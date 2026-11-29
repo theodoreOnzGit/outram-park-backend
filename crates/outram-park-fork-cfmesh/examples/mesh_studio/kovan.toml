@@ -30,7 +30,7 @@ name = "MeshStudio"
 qual = "MeshStudio"
 item = "type"
 shape = "struct"
-hash = "sha256:eac3427c278916c6721d7a13d6f434dc4bc78b98de5c7247ce3970d1c1414fee"
+hash = "sha256:e7ef327285a25aa0c8bde5ba39d5e192ef708835a7ece4693962635a08384231"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."main.rs".function]]
@@ -51,7 +51,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:c21d1330aef8b55d"
 name = "default"
 qual = "MeshStudio::default"
-hash = "sha256:4b7f406d1b547e763338b4c6ecb5306835f8aa1e32a728afc77030d9428907f7"
+hash = "sha256:8931cb579a645026a16502b524070e43f6309763f9d81d78897a77e39c601f72"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."main.rs".function]]
@@ -79,14 +79,14 @@ doc_hash = "sha256:3c06359ea5c6d2e0442ad3cc5ee1f124d5e42c2a590061b702d8f58c991c8
 id = "fn:e0187e41a4a50ea5"
 name = "project"
 qual = "MeshStudio::project"
-hash = "sha256:6e288154fc0dd92446ae9cfd04c4452301963c7d4fd02b568f2dba32c51a94ec"
+hash = "sha256:dca60297fe0068a46bae0179a10adc40b5a88684db143cf2902bbcc077277bf7"
 doc_hash = "sha256:237ae2155af385060dee8c63ffcaf651b8f589419c1e3bc02edb67370e6bff8d"
 
 [[module."main.rs".function]]
 id = "fn:b352af977281ee36"
 name = "ui"
 qual = "MeshStudio::ui"
-hash = "sha256:e929dde665ef5fdfa0e1ca16347963dae2314424592d497141a589f5599e846c"
+hash = "sha256:081039c20aa5ace37ba9ae614e8e80dfed60e3f60f2849922a6996886e3a3728"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."main.rs".function]]
@@ -125,7 +125,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:6a297dd1564a8942"
 name = "main"
 qual = "main#2"
-hash = "sha256:d664005f6e2f213bd31f43701b9213486f18da2c1535eb19deb732cfea865627"
+hash = "sha256:72dceb104311ae19d7270661b08a00a6decb79b07110435cf0182555daa022a7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."main.rs".function]]

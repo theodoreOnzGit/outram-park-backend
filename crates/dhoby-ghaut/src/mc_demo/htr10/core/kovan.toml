@@ -1182,7 +1182,7 @@ name = "CoreScreen"
 qual = "CoreScreen"
 item = "type"
 shape = "struct"
-hash = "sha256:6a7c5fc90f298b6bf36209b643fedc34b22867355a7b988c8768f164a7151de9"
+hash = "sha256:5c6a126a29f792575587bde7c57e621103555bf0521dfb30706965716059493c"
 doc_hash = "sha256:becd1473e51375f33092d3a509a40a9eabf6b02117ff69a16dc7eed86b12a496"
 
 [[module."screen.rs".function]]
@@ -1217,7 +1217,7 @@ doc_hash = "sha256:17319ff2a9af50ae4f9243d6452b2de7df31c46489c3a31b6ce06090d7224
 id = "fn:bbf56c2ab41c4f27"
 name = "keff_body"
 qual = "CoreScreen::keff_body"
-hash = "sha256:6fd073f0ea7d02f2084679845bfba37c594632e8e6f64fa0ac66a32c04c0f55b"
+hash = "sha256:dca94ab6fa773273fc4f9f72e18c8699894e0dca1481d182ca4d093e8ac09bde"
 doc_hash = "sha256:413300291fc14abe8d49829904a65311db36c371a7b86eebda107d9fd38b1b39"
 
 [[module."screen.rs".function]]
