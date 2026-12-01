@@ -1,0 +1,20 @@
+<simulation>
+  <control><duration>6</duration><startmonth>1</startmonth><startyear>2000</startyear><tolerance_generic>1e-9</tolerance_generic></control>
+  <archetypes>
+    <spec><lib>cycamore</lib><name>Source</name></spec>
+    <spec><lib>cycamore</lib><name>Sink</name></spec>
+    <spec><lib>agents</lib><name>NullRegion</name></spec>
+    <spec><lib>agents</lib><name>NullInst</name></spec>
+  </archetypes>
+  <facility><name>A</name><config><Source><outcommod>a</outcommod><throughput>1e-7</throughput></Source></config></facility>
+  <facility><name>B</name><config><Source><outcommod>b</outcommod><throughput>1</throughput></Source></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>a</val><val>b</val></in_commods><in_commod_prefs><val>2</val><val>1</val></in_commod_prefs><capacity>1</capacity><max_inv_size>3.5</max_inv_size></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist>
+      <entry><prototype>A</prototype><number>1</number></entry>
+      <entry><prototype>B</prototype><number>1</number></entry>
+      <entry><prototype>K</prototype><number>1</number></entry>
+    </initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>unused</name><basis>mass</basis><nuclide><id>U238</id><comp>1</comp></nuclide></recipe>
+</simulation>

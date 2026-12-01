@@ -24,7 +24,7 @@ use crate::composition::{AtomicMasses, Composition};
 use crate::context::Context;
 use crate::error::{CyclusError, Result};
 use crate::exchange::{BidPortfolio, CapacityConstraint};
-use crate::limits::{EPS, UNLIMITED};
+use crate::limits::UNLIMITED;
 use crate::material::Material;
 use crate::package::{count_as_i32, UNPACKAGED, UNRESTRICTED};
 use crate::resource::Resource;
@@ -233,7 +233,7 @@ impl Facility for Source {
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
         let max_qty = self.max_qty();
-        if max_qty < EPS {
+        if max_qty < ctx.sim_info().eps {
             return Ok(Vec::new());
         }
         let Some(requests) = commod_requests.get(&self.outcommod) else {
@@ -345,7 +345,7 @@ impl Facility for Source {
                 Ok(v) => v,
                 Err(e) => return Err(e),
             };
-            if m.quantity() > EPS {
+            if m.quantity() > ctx.sim_info().eps {
                 // return the unpackaged excess to the inventory
                 match self.inventory.push(m) {
                     Ok(()) => {}

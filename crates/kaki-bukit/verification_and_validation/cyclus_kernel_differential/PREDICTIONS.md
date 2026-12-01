@@ -37,3 +37,23 @@ a finding and is reported as such, not re-predicted.
 | P22 | `DecayData::from_half_life(pyne::half_life)` | `pyne::decay_const` | bit-identical | both `ln 2 / t_half` |
 | P23 | `decay_material` | `Material::Decay` (untracked) | **differs**: composition to CRAM48-vs-CRAM14 level (< 1e-10 relative on major nuclides); upstream keeps the quantity fixed, the port rebuilds it from atoms (difference = physical mass change, ~1e-6..1e-3); upstream skips the step entirely when no nuclide changes by >= 1e-4, the port always decays | three documented-or-not design differences |
 | P24 | `UniformTaylor::solve` | `UniformTaylor::MatrixExpSolver` | **not bit-identical**; worst relative < 1e-12 | upstream holds the series in `long double` |
+
+## Second pass: the gaps listed under "Not compared" (G rows)
+
+Written 2026-12-01 **before** `harness_gaps.cc` was built or any port code
+for these routines was written. Fixture: `output/gaps.txt`. "Overflow" means
+an input for which upstream evaluates a signed-int product or difference that
+overflows (undefined behaviour in C++): the compiled reference is not a
+meaningful specification there, so the port reports it as an error and the
+test counts those inputs separately instead of comparing them.
+
+| # | port routine (new unless noted) | upstream | prediction | why |
+|---|---|---|---|---|
+| G1 | `nucname::{id, zzaaam, zzzaaa, zzllaaam, mcnp, serpent, nist, cinder, fluka, alara, sza, groundstate, name, isnuclide, iselement}` on ints | `pyne::nucname::*(int)` | identical value or identical exception class (NotANuclide / IndeterminateNuclideForm) on every non-overflow int; the MCNP metastable loop (`float` ratio) identical because both sides divide in binary32 | literal translation of integer control flow; pyne's own element table (no Nh, Mc, Ts, Og) ported verbatim |
+| G2 | `nucname::{zzaaam_to_id, zzzaaa_to_id, mcnp_to_id, cinder_to_id, sza_to_id}` | same, int | identical except overflow inputs (common for random ints: e.g. `cinder_to_id` multiplies a 3-digit `zzz` by 10^7) | |
+| G3 | `nucname::id_str` and `{zzllaaam, serpent, nist, alara, fluka}_to_id(&str)`, `isnuclide/iselement` on strings | string overloads | identical value or exception class, **including `std::out_of_range`** where upstream calls `last_char`/`substr` on an empty string (e.g. `"-"`, `"AB"` to `zzllaaam_to_id`) | `atoi` reproduced as glibc `strtol` truncated to `int` |
+| G4 | `nucname::{state_id_to_id, id_to_state_id}` with a caller-supplied `StateIdMap` (pyne's 922-entry table, exported by the harness; not vendored in `src`) | same | identical; `id_to_state_id` with no match throws (upstream first dereferences `end()` of a `std::map`, which is UB but has no observable effect in the compiled reference) | |
+| G5 | `Position::to_iso6709` (three formats) | `Position::ToString` | identical strings, **unless** `core::fmt`'s exact-decimal rounding differs from glibc `printf` on exact binary ties (`%.1f` of the seconds field is the likeliest place) | `std::setprecision(n)` is `%.{n}g`, `fixed` is `%.{n}f` |
+| G6 | `res_buf::squash_all` direct (existing) | `toolkit::Squash` (Material and Product overloads) | bit-identical quantity, unit value and composition; empty list and mixed product qualities refused on both sides | same `absorb` path already bit-identical in P7/P10 |
+| G7 | `toolkit::commodity_recipe_context::CommodityRecipeContext` | `toolkit::CommodityRecipeContext` | identical query answers and `==` results over random op sequences, including two upstream quirks reproduced deliberately: `commod()`/`out_commod()`/`in_recipe()`/`out_recipe()` insert an empty entry (`operator[]`) that later changes `==`, and `==` compares the commodity *sets* by size only | |
+| G8 | `material_decay::{decay, comp, absorb, extract_qty}` (tracked materials, an explicit `DecayClock` in place of a `Context`) | `Material::{Decay, comp, Absorb, ExtractQty}` with a `Context` (test double overriding `time()`) | identical outcomes (decayed or not, errors), quantities and `prev_decay_time` **bit for bit**; mass fractions differ by the CRAM14 (upstream) vs CRAM48 (port) approximation, about 1e-14 absolute, and additionally where upstream returns a **cached** composition from its decay line (a two-step decay answered by an earlier one-step result) | upstream's `Composition::NewDecay` runs `cram.c`'s generated CRAM14 solver on its compiled matrix; the port solves the same matrix (supplied as a `DecayChain`) with PETIR's CRAM48 |

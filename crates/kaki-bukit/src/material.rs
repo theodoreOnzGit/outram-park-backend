@@ -315,7 +315,9 @@ impl Material {
     /// That path needs a `Context` and a decay-chain, neither of which this
     /// function has. Here the caller decays first and then absorbs; the guard
     /// above is what makes forgetting to do so an error rather than a silent
-    /// wrong answer.
+    /// wrong answer. [`material_decay::absorb`](crate::material_decay::absorb)
+    /// (added 2026-12-01) is upstream's full `Absorb`, decay included, with
+    /// the context's part passed explicitly.
     pub fn absorb(&mut self, other: Self, masses: &AtomicMasses) -> Result<()> {
         if other.prev_decay_time > self.prev_decay_time {
             return Err(CyclusError::Value(

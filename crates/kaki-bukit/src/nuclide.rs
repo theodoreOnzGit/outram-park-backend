@@ -31,12 +31,15 @@
 //! # Scope of this translation
 //!
 //! PyNE's `nucname` also parses and prints roughly a dozen other conventions
-//! (`zzaaam`, MCNP, Serpent, NIST, CINDER, ALARA, SZA). **None of those are
+//! (`zzaaam`, MCNP, Serpent, NIST, CINDER, ALARA, SZA). ~~**None of those are
 //! ported**, because Cyclus itself only ever calls `id`, `isnuclide`, `znum`,
 //! `anum`, `snum` and `name`, and the remaining converters exist to talk to
 //! specific external codes that this crate does not talk to. Porting them
 //! speculatively would add several hundred lines of lookup tables with no
-//! caller to exercise them.
+//! caller to exercise them.~~ **CORRECTED 2026-12-01:** all of them, and the
+//! form-guessing `id()`, are ported in [`nucname`](crate::nucname) and
+//! compared against libcyclus (kernel differential rows G1-G4). `Nuc` itself
+//! still reads id form only.
 //!
 //! ~~What *is* ported is exact: [`Nuc::is_nuclide`] reproduces
 //! `pyne::nucname::isnuclide(int)` condition for condition, including the
@@ -52,6 +55,8 @@
 //! `CompMap` keyed `922350` and this port refuses it. Kept: id form is what
 //! every `CompMap` key is meant to be, and porting `id()` alone would make
 //! [`AtomicMasses`](crate::composition::AtomicMasses) inconsistent with it.
+//! The faithful form-guessing answer is
+//! [`nucname::isnuclide`](crate::nucname::isnuclide).
 
 use core::fmt;
 
