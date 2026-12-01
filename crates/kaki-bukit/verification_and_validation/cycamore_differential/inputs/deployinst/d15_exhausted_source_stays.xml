@@ -7,7 +7,6 @@
     <spec><lib>agents</lib><name>NullInst</name></spec>
     <spec><lib>cycamore</lib><name>DeployInst</name></spec>
     <spec><lib>cycamore</lib><name>ManagerInst</name></spec>
-    <spec><lib>cycamore</lib><name>GrowthRegion</name></spec>
   </archetypes>
   <facility><name>S</name><config><Source><outcommod>u</outcommod><outrecipe>r</outrecipe><throughput>10</throughput><inventory_size>25</inventory_size></Source></config></facility>
   <facility><name>K</name><config><Sink><in_commods><val>u</val></in_commods><capacity>100</capacity></Sink></config></facility>

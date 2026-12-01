@@ -48,7 +48,7 @@ runs:
 | `d13_two_insts_same_lifetime_proto` | **fails at load**: `Prototype name S_life_2 has already been added and cannot be overwritten.` | the dedupe set is per `DeployInst`; the second one's `AddPrototype` of the same name throws. Upstream quirk, reproduced |
 | `d14_missing_prototype` | **fails at t=2**: `Invalid prototype name X` | without `lifetimes`, `Build` never looks the prototype up; `CreateAgent` throws in `DoBuild` |
 | `d15_exhausted_source_stays` | `S` (inventory 25) and `K` enter 1; transactions 10, 10, 5 at t=1..3, then none; **`S` never exits** | upstream `Source` does not override `CheckDecommissionCondition`, and nothing decommissions an exhausted source |
-| `d16_zero_n_build_at_time_zero` | runs; only `R`, `I`, and `K` (enters 1) | with `n_build` 0 the `SchedBuild` loop is empty, so build time 0 is never checked |
+| `d16_zero_n_build_at_time_zero` | runs; `R`, `I`, initial `S` (enters 0), `K` (enters 1); 10 kg per step t=1..5 (deck edited after the first run only to add the initial `S`: `run_cyclus.sh` stops on a case with no `Transactions` table) | with `n_build` 0 the `SchedBuild` loop is empty, so build time 0 is never checked |
 | `d17_two_deployinsts` | build order at t=1: `S`, `S` (from `I`, lifetime 3, exit 3), then `K`, `S` (from `J`, lifetime 4, exit 4) | `BuildSchedule` order is the order the institutions were loaded |
 
 ## Results
