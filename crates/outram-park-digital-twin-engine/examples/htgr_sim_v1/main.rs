@@ -142,11 +142,20 @@ fn main() -> eframe::Result<()> {
         return twin::gui();
     }
 
-    if args.iter().any(|a| a == "--headless") {
+    // The engine's two modes (maintainer, 2026-12-01): headless writes the
+    // live trend log, the GUI does not.
+    let mode = outram_park_digital_twin_engine::run_mode::RunMode::from_args(&args);
+    if mode == outram_park_digital_twin_engine::run_mode::RunMode::Headless {
+        // `--dlofc-at <s>` / `--dlofc-scram-at <s>` start a DLOFC partway
+        // through; their values are not step counts.
         let nums: Vec<usize> = args[1..]
             .iter()
-            .filter(|a| !a.starts_with("--"))
-            .filter_map(|a| a.parse().ok())
+            .enumerate()
+            .filter(|(i, a)| {
+                !a.starts_with("--")
+                    && !matches!(args[*i].as_str(), "--dlofc-at" | "--dlofc-scram-at")
+            })
+            .filter_map(|(_, a)| a.parse().ok())
             .collect();
         let cfg = headless::HeadlessConfig {
             steps: nums.first().copied().unwrap_or(600),
@@ -157,7 +166,13 @@ fn main() -> eframe::Result<()> {
             "htgr_sim_v1 headless: {} steps, sampling every {}",
             cfg.steps, cfg.sample_every
         );
-        headless::run_and_print(&cfg);
+        let trend = outram_park_digital_twin_engine::trend_log::TrendLog::for_mode(
+            mode,
+            "htgr_sim_v1",
+            &app::state::HtgrSnapshot::TREND_COLUMNS,
+            1.0,
+        );
+        headless::run_and_print(&cfg, headless::DlofcAt::from_args(&args), trend);
         return Ok(());
     }
 

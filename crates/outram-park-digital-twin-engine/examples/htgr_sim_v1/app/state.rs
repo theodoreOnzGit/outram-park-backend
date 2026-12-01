@@ -894,6 +894,58 @@ fn default_feedwater_manual_flow_kg_per_s() -> f64 {
     }
 }
 
+impl HtgrSnapshot {
+    /// The live trend log's columns (`outram_park_digital_twin_engine::
+    /// trend_log`, maintainer 2026-12-01), after `sim_time_s`, in
+    /// [`Self::trend_row`]'s order: the power and heat balance, every core
+    /// temperature, the flow and pressure, the rods and the DLOFC discharge.
+    /// Temperatures in K, as the snapshot stores them.
+    pub const TREND_COLUMNS: [&'static str; 18] = [
+        "fission_mw",
+        "decay_heat_mw",
+        "passive_heat_loss_mw",
+        "riser_heat_mw",
+        "sg_secondary_duty_mw",
+        "fuel_node_k",
+        "bed_k",
+        "peak_kernel_k",
+        "core_inlet_k",
+        "core_outlet_k",
+        "reflector_k",
+        "rpv_k",
+        "helium_flow_kg_s",
+        "helium_tracer_flow_kg_s",
+        "primary_pressure_mpa",
+        "rod_insertion",
+        "scram_insertion",
+        "dlofc_discharged_kg",
+    ];
+
+    /// One trend-log row, matching [`Self::TREND_COLUMNS`].
+    pub fn trend_row(&self) -> [f64; 18] {
+        [
+            self.reactor_power_mw,
+            self.decay_heat_mw,
+            self.passive_heat_loss_mw,
+            self.riser_heat_mw,
+            self.sg_secondary_duty_mw,
+            self.fuel_temperature_k,
+            self.bed_temperature_k,
+            self.peak_kernel_temperature_k,
+            self.core_inlet_temp_k,
+            self.core_outlet_temp_k,
+            self.reflector_temp_k,
+            self.rpv_temp_k,
+            self.helium_mass_flow_kg_per_s,
+            self.helium_tracer_flow_kg_per_s,
+            self.primary_pressure_mpa,
+            self.control_rod_insertion_fraction,
+            self.scram_insertion_fraction,
+            self.dlofc_discharged_kg,
+        ]
+    }
+}
+
 impl Default for HtgrSnapshot {
     /// The **first frame only**: the physics thread overwrites every output
     /// field on its first tick, roughly one `PHYSICS_TICK` (100 ms) after the
@@ -1214,6 +1266,25 @@ fn push_capped(buf: &mut Vec<[f64; 2]>, sample: [f64; 2]) {
 
 #[cfg(test)]
 mod tests {
+    /// The trend row lines up with its header: each named column carries
+    /// that field (2026-12-01). A harness check on the logging glue.
+    #[test]
+    fn the_trend_row_matches_its_columns() {
+        let mut s = HtgrSnapshot::default();
+        s.reactor_power_mw = 1.5;
+        s.bed_temperature_k = 1234.0;
+        s.peak_kernel_temperature_k = 1300.0;
+        s.primary_pressure_mpa = 2.25;
+        s.dlofc_discharged_kg = 42.0;
+        let row = s.trend_row();
+        let at = |name: &str| row[HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == name).expect("column")];
+        assert_eq!(at("fission_mw"), 1.5);
+        assert_eq!(at("bed_k"), 1234.0);
+        assert_eq!(at("peak_kernel_k"), 1300.0);
+        assert_eq!(at("primary_pressure_mpa"), 2.25);
+        assert_eq!(at("dlofc_discharged_kg"), 42.0);
+    }
+
     use super::*;
     use petir::mathf::RealMath;
 

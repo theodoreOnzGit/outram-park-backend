@@ -273,6 +273,7 @@ impl HtgrHeadless {
 /// Advance a fresh plant for `cfg.steps` and return the sampled trace.
 ///
 /// Single-threaded, no clock, no I/O. See the module docs on determinism.
+#[cfg_attr(not(test), allow(dead_code))] // the regression tests' driver; `--headless` prints live through `run_and_print`
 pub fn run(cfg: &HeadlessConfig) -> Vec<TraceRow> {
     let mut model = HtgrHeadless::new();
     outram_park_digital_twin_engine::prelude::run(
@@ -287,6 +288,7 @@ pub fn run(cfg: &HeadlessConfig) -> Vec<TraceRow> {
 
 /// [`run`], also returning the peak-fuel record (gh:#964) at the end of the
 /// run. The trace is identical to [`run`]'s.
+#[cfg_attr(not(test), allow(dead_code))] // the regression tests' driver; `--headless` prints live through `run_and_print`
 pub fn run_with_peak(cfg: &HeadlessConfig) -> (Vec<TraceRow>, PeakFuelRecord) {
     let mut model = HtgrHeadless::new();
     let rows = outram_park_digital_twin_engine::prelude::run(
@@ -315,17 +317,95 @@ pub fn dump_cvs(steps: usize) -> String {
     crate::physics::control_volumes::control_volume_map(runtime.plant()).to_csv()
 }
 
-/// Run and print the trace as CSV on stdout. The `--headless` entry point.
-///
-/// The peak-fuel record is printed on stderr (not stdout, so the CSV stays
-/// clean for the committed-fixture consumers).
-pub fn run_and_print(cfg: &HeadlessConfig) {
-    let (rows, peak) = run_with_peak(cfg);
-    println!("{}", TraceRow::csv_header());
-    for row in rows {
-        println!("{}", row.to_csv());
+/// A DLOFC started partway through a headless run (2026-12-01), as the Map
+/// tab's buttons start one in the GUI: `--dlofc-at <s>` (the ATWS case) or
+/// `--dlofc-scram-at <s>` (the design-basis case, scram at 7.06 s).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DlofcAt {
+    /// Plant time of the rupture \[s\].
+    pub at_s: f64,
+    /// The design-basis case (scram) rather than the ATWS one.
+    pub scram: bool,
+}
+
+impl DlofcAt {
+    /// Read `--dlofc-at <s>` or `--dlofc-scram-at <s>` from `args`.
+    pub fn from_args(args: &[String]) -> Option<Self> {
+        let value = |flag: &str| {
+            args.iter()
+                .position(|a| a == flag)
+                .and_then(|i| args.get(i + 1))
+                .and_then(|v| v.parse::<f64>().ok())
+        };
+        match (value("--dlofc-scram-at"), value("--dlofc-at")) {
+            (Some(at_s), _) => Some(Self { at_s, scram: true }),
+            (None, Some(at_s)) => Some(Self { at_s, scram: false }),
+            (None, None) => None,
+        }
     }
-    eprintln!("{}", peak_line(&peak));
+
+    /// The step the rupture is applied before.
+    fn step(self) -> usize {
+        (self.at_s / PLANT_TIMESTEP_S).round().max(0.0) as usize
+    }
+}
+
+impl HtgrHeadless {
+    /// The full snapshot now, for the trend log.
+    fn snapshot(&self) -> HtgrSnapshot {
+        let mut snap = self.scratch.borrow_mut();
+        self.runtime.publish(&mut snap);
+        snap.clone()
+    }
+}
+
+/// Run and print the trace as CSV on stdout, **as it runs**. The
+/// `--headless` entry point ([`RunMode::Headless`](outram_park_digital_twin_engine::run_mode::RunMode)).
+///
+/// The loop is [`run`]'s (submit, then tick and sample), so without a
+/// `dlofc` the trace is the same rows; each row is printed when it is
+/// taken, so a long run can be watched. `dlofc` starts a DLOFC at its
+/// time. `trend`, when given, gets one row of
+/// [`HtgrSnapshot::TREND_COLUMNS`] per plant second (the headless mode's
+/// live log, maintainer 2026-12-01; a write error stops the log, not the
+/// run). The peak-fuel record is printed on stderr at the end (not stdout,
+/// so the CSV stays clean for the committed-fixture consumers).
+pub fn run_and_print(
+    cfg: &HeadlessConfig,
+    dlofc: Option<DlofcAt>,
+    mut trend: Option<outram_park_digital_twin_engine::trend_log::TrendLog>,
+) {
+    let mut model = HtgrHeadless::new();
+    model.submit(cfg.controls.clone());
+    println!("{}", TraceRow::csv_header());
+    let every = cfg.sample_every.max(1);
+    let log_every = (1.0 / PLANT_TIMESTEP_S).round().max(1.0) as usize;
+    for step in 0..cfg.steps {
+        if let Some(d) = dlofc.filter(|d| d.step() == step) {
+            let mut c = cfg.controls.clone();
+            c.circulator_tripped = true;
+            c.dlofc = true;
+            c.dlofc_scram = d.scram;
+            model.submit(c);
+        }
+        model.tick();
+        if step % every == 0 || step + 1 == cfg.steps {
+            println!("{}", model.sample(step).to_csv());
+        }
+        if step % log_every == 0 {
+            if let Some(log) = trend.as_mut() {
+                let s = model.snapshot();
+                match log.record(s.sim_time_s, &s.trend_row()) {
+                    Ok(_) => {}
+                    Err(e) => {
+                        eprintln!("htgr_sim_v1: trend log stopped: {e}");
+                        trend = None;
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("{}", peak_line(&model.peak_fuel()));
 }
 
 /// The one-line peak-fuel report of a headless run.
@@ -391,6 +471,39 @@ pub fn print_bounding_air_ingress() {
 
 #[cfg(test)]
 mod tests {
+    /// The headless DLOFC switch and the live trend log (2026-12-01): the
+    /// flags parse, a short run with a DLOFC at 1 s writes one trend row
+    /// per plant second with the discharge counting up after the rupture,
+    /// and the trend columns match the header. A harness check on the
+    /// headless glue, not physics V&V.
+    #[test]
+    fn a_headless_dlofc_run_writes_the_live_trend_log() {
+        let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(DlofcAt::from_args(&args(&["x", "--dlofc-at", "60"])), Some(DlofcAt { at_s: 60.0, scram: false }));
+        assert_eq!(DlofcAt::from_args(&args(&["x", "--dlofc-scram-at", "5"])), Some(DlofcAt { at_s: 5.0, scram: true }));
+        assert_eq!(DlofcAt::from_args(&args(&["x", "--headless"])), None);
+        let path = std::env::temp_dir()
+            .join("outram-park-trend-log-test")
+            .join(format!("htgr_headless_{}.csv", std::process::id()));
+        let log = match outram_park_digital_twin_engine::trend_log::TrendLog::create(&path, &HtgrSnapshot::TREND_COLUMNS, 1.0) {
+            Ok(l) => l,
+            Err(e) => panic!("the temp dir must be writable in a test: {e}"),
+        };
+        let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
+        run_and_print(&cfg, Some(DlofcAt { at_s: 1.0, scram: false }), Some(log));
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => panic!("{e}"),
+        };
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines[0].split(',').count(), 1 + HtgrSnapshot::TREND_COLUMNS.len());
+        assert_eq!(lines.len(), 1 + 3, "rows at 0.1, 1.1 and 2.1 s: {text}");
+        let discharged = HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == "dlofc_discharged_kg").expect("column") + 1;
+        let last: f64 = lines[3].split(',').nth(discharged).and_then(|v| v.parse().ok()).expect("a number");
+        assert!(last > 0.0, "the blowdown has started by 2.1 s: {}", lines[3]);
+        let _ = std::fs::remove_file(&path);
+    }
+
     use super::*;
 
     /// `--dump-cvs` (gh:#1718): deterministic like the trace, headed, and
