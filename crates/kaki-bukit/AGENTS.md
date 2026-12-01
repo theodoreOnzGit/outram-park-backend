@@ -225,9 +225,13 @@ excluding `outram-park-digital-twin-engine` and `kovan` makes it pass.~~
 toolchain-mismatch reason above no longer applies. Not re-checked here by
 building kovan-cli in that container.
 
-Both prerequisites the workspace rule names **are** installed (checked, not
+~~Both prerequisites the workspace rule names **are** installed (checked, not
 assumed: `which rustdoc-md` and `rustup toolchain list`), so the mirror is
-generated through the two commands `kovan-cli api-docs` wraps:
+generated through the two commands `kovan-cli api-docs` wraps:~~
+**CORRECTED 2026-12-01:** in the cloud container of that date the nightly
+toolchain was installed but `rustdoc-md` was not (`which rustdoc-md` empty);
+`cargo install --root <scratch> rustdoc-md` installed it, and the mirror was
+regenerated with the two commands `kovan-cli api-docs` wraps:
 
 ```bash
 RUSTDOCFLAGS="-Z unstable-options --output-format json" \

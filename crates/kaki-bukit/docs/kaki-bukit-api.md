@@ -1,6 +1,6 @@
 # Crate Documentation
 
-**Version:** 0.0.0
+**Version:** 0.0.5
 
 **Format Version:** 61
 
@@ -177,7 +177,7 @@ pub struct AgentId(pub usize);
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> AgentId { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -192,6 +192,7 @@ pub struct AgentId(pub usize);
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -210,19 +211,20 @@ pub struct AgentId(pub usize);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &AgentId) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &AgentId) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &AgentId) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -321,7 +323,7 @@ string `"Facility"`.
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> AgentRole { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -336,6 +338,7 @@ string `"Facility"`.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -354,19 +357,20 @@ string `"Facility"`.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &AgentRole) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &AgentRole) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &AgentRole) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -442,6 +446,11 @@ Fields:
   ```
   Decodes upstream's integer encoding.
 
+- ```rust
+  pub fn from_upstream_int_unchecked(n: i64) -> Self { /* ... */ }
+  ```
+  Decodes upstream's integer encoding **as upstream does**: `-1` is
+
 ###### Trait Implementations
 
 - **Any**
@@ -461,7 +470,7 @@ Fields:
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Lifetime { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -477,10 +486,11 @@ Fields:
 
 - **Default**
   - ```rust
-    fn default() -> Lifetime { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -494,9 +504,10 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Lifetime) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -545,6 +556,7 @@ pub struct AgentInfo {
     pub enter_time: i64,
     pub lifetime: Lifetime,
     pub decommissioned: bool,
+    pub decommission_time: Option<i64>,
 }
 ```
 
@@ -561,6 +573,7 @@ pub struct AgentInfo {
 | `enter_time` | `i64` | The time step at which the agent entered the simulation. Upstream<br>`Agent::enter_time()`. |
 | `lifetime` | `Lifetime` | How long it lives. |
 | `decommissioned` | `bool` | `true` once it has been decommissioned. |
+| `decommission_time` | `Option<i64>` | The time step it was decommissioned on, upstream's<br>`AgentExit.ExitTime`; `None` while it is in the simulation. |
 
 ##### Implementations
 
@@ -620,7 +633,7 @@ pub struct AgentInfo {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> AgentInfo { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -633,6 +646,7 @@ pub struct AgentInfo {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -646,9 +660,10 @@ pub struct AgentInfo {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &AgentInfo) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -727,28 +742,2856 @@ Here, adding a variant to [`AgentKind`] makes the compiler point at every
 
 | Archetype | Status |
 |---|---|
-| [`Source`] | implemented |
+| [`Source`] | implemented; packaged bids and trades (gh:#2017) in the 19-case differential `verification_and_validation/cycamore_differential/packaging.md` |
 | [`Sink`] | implemented |
-| `Storage`, `Enrichment`, `Reactor`, `Separations`, `FuelFab`, `Mixer` | not yet ported |
-| `DeployInst`, `ManagerInst`, `GrowthRegion` | not yet ported |
+| [`Reactor`] | implemented; differential vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_reactor.rs` (gh:#2006) |
+| [`Separations`] | implemented; differential against the pinned CYCAMORE build in `tests/cycamore_differential_separations.rs` (gh:#2009) |
+| [`Enrichment`] | implemented; 16-case differential against the pinned build, `verification_and_validation/cycamore_differential/enrichment.md` (gh:#2007) |
+| [`Storage`] | implemented (gh:#2005); 18-case differential, `verification_and_validation/cycamore_differential/storage.md`; ~~random buy-policy distributions refused~~ random buy-policy distributions ported 2026-12-01 (gh:#2016), 18-case differential `storage_random.md` |
+| [`Mixer`] | implemented (gh:#2010); 10-case differential, `mixer.md` beside it |
+| [`Conversion`] | implemented (gh:#2011); 9-case differential, `conversion.md` beside it |
+| [`FuelFab`] | implemented; differential vs CYCAMORE `fee8c80`: `verification_and_validation/cycamore_differential/fuelfab.md` (gh:#2008) |
+| [`DeployInst`], [`ManagerInst`], [`GrowthRegion`] | implemented as [`Hierarchy`] behaviour (not `AgentKind` variants), with the build/decommission kernel they need; differentials vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_{deployinst,managerinst,growthregion}.rs` (gh:#2012) |
 
 The unported archetypes are absent rather than stubbed: a stub that
 silently trades nothing is worse than a missing variant, because a
 simulation built on it runs and produces a plausible, wrong answer.
 
-# Not ported: trade packaging
+# ~~Not ported:~~ Trade packaging
 
-Recent upstream splits a trade into `Package`-sized units and limits how
-many `TransportUnit`s may ship per step. That changes the *numbers* a
-simulation produces, not merely how they are recorded, so it is a genuine
-feature gap rather than an infrastructure boundary. Agents here trade the
-matched quantity in one piece. See `docs/port-notes.md`.
+~~Recent upstream splits a trade into `Package`-sized units … Agents here
+trade the matched quantity in one piece.~~ **CORRECTED 2026-12-01
+(gh:#2017):** packaging is ported ([`package`](crate::package)): `Source`
+and the sell policy (`Storage`) bid and ship in packages limited by a
+transport unit, and `Sink`/`Reactor` honour `keep_packaging`. A supplier
+may therefore answer only a prefix of its orders, and an empty response
+is delivered but not recorded, as upstream's trade executor does.
+Differential: `verification_and_validation/cycamore_differential/packaging.md`.
+The random package strategies wait on the RNG (gh:#2016).
 
 ```rust
 pub mod agents { /* ... */ }
 ```
 
 ### Modules
+
+## Module `conversion`
+
+A conversion facility: moves a fixed throughput per step from an input
+buffer to an output buffer and offers it as another commodity.
+
+Upstream `cycamore::Conversion`. The composition is passed through
+unchanged — upstream converts the commodity name, not the material. Both
+buffers are **bulk** buffers (`ResBuf<Material>(true)`): every push into a
+non-empty one is absorbed into the single object it holds, so every
+delivery blends into what is already there
+([`ResBuf::push_bulk`](crate::toolkit::res_buf::ResBuf::push_bulk)).
+
+An upstream quirk reproduced on purpose: with a throughput of 0, `Convert`
+pops 0 kg from a non-empty input, and `Squash` of the empty result throws
+"cannot squash zero resources together", which aborts CYCLUS. The port
+fails the same step with an error rather than running on.
+
+```rust
+pub mod conversion { /* ... */ }
+```
+
+### Types
+
+#### Struct `Conversion`
+
+Upstream `cycamore::Conversion`.
+
+```rust
+pub struct Conversion {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(incommods: &[&str], outcommod: &str) -> Result<Self> { /* ... */ }
+  ```
+  A conversion of `incommods` into `outcommod` with upstream's defaults
+
+- ```rust
+  pub fn with_throughput(self: Self, kg: f64) -> Self { /* ... */ }
+  ```
+  Upstream `throughput`, kg converted per step.
+
+- ```rust
+  pub fn with_input_capacity(self: Self, kg: f64) -> Result<Self> { /* ... */ }
+  ```
+  Upstream `input_capacity`, kg.
+
+- ```rust
+  pub fn input_quantity(self: &Self) -> f64 { /* ... */ }
+  ```
+  Kilograms waiting in the input buffer.
+
+- ```rust
+  pub fn available_feedstock_capacity(self: &Self) -> f64 { /* ... */ }
+  ```
+  Upstream `AvailableFeedstockCapacity`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn tick(self: &mut Self, _ctx: &mut Context) -> Result<()> { /* ... */ }
+    ```
+    Upstream `Tick`: convert.
+
+  - ```rust
+    fn material_requests(self: &mut Self, _ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlRequests`: one blank-composition request per input
+
+  - ```rust
+    fn material_bids(self: &mut Self, _ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlBids`: `min(output, requested)` per request, under a
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, _ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+    Upstream `GetMatlTrades`: `output.Pop(amt)` per trade (no tolerance).
+
+  - ```rust
+    fn accept_trades(self: &mut Self, _ctx: &mut Context, deliveries: Vec<Delivery>, masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+    Upstream `AcceptMatlTrades`: bulk push into the input.
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `deploy_inst`
+
+An institution that deploys facilities on a fixed schedule.
+
+The deck lists prototypes with a build time and a count each, and
+optionally a lifetime each that overrides the prototype's. Everything
+happens once, when the institution is built: [`DeployInst::build`]
+schedules every deployment. Built facilities that produce a commodity are
+registered as supply for a parent `GrowthRegion`.
+
+# Upstream behaviour reproduced, including the odd parts
+
+All checked against CYCLUS at the pins (`tests/cycamore_differential_deployinst.rs`):
+
+- **A build time of 0 is an error.** The deck is loaded with the clock at
+  0 and `Timer::SchedBuild` refuses `t <= time` (`d08`), unless that entry
+  builds 0 (`d16`: the scheduling loop never runs).
+- **`deployyear`** shifts every build time by
+  `deployyear * 12 - (12 * y0 + m0)` (`d07`), with `m0` 1-based, so the
+  shift from 2000-03 to 2001 is 9, not 10. A shifted time below 0 is an
+  error (`d09`); one at or past the end is scheduled and never happens
+  (`d10`, upstream only warns).
+- **A lifetime override** registers a new prototype `<name>_life_<n>`
+  (`_life_forever` for -1) when it differs from the prototype's own, once
+  per institution. A second `DeployInst` asking for the same name fails,
+  because `AddPrototype` refuses to overwrite (`d13`). Built agents keep
+  the original prototype name (`d04`, `d06`). Lifetimes of 0 or below
+  other than -1 are accepted and retire the agent on its entry step
+  (`d05`).
+- **Initial facilities are not registered as producers.** Upstream
+  registers them while the deck loads, on objects `SimInit` then replaces;
+  the replacement's `EnterNotify`, unlike `ManagerInst`'s, does not
+  re-register children (`m09`).
+- **A missing prototype** is found only when the build comes due
+  (`d14`), unless `lifetimes` makes `build` look it up first.
+
+# Not ported
+
+`latitude`/`longitude` (`toolkit::Position`) only feed upstream's
+`AgentPosition` output table; nothing in the simulation reads them.
+
+```rust
+pub mod deploy_inst { /* ... */ }
+```
+
+### Types
+
+#### Struct `DeployInst`
+
+A fixed deployment schedule. Upstream `cycamore::DeployInst`.
+
+```rust
+pub struct DeployInst {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(prototypes: &[&str], build_times: &[i64], n_build: &[i64]) -> Self { /* ... */ }
+  ```
+  A schedule: build `n_build[i]` of `prototypes[i]` at `build_times[i]`.
+
+- ```rust
+  pub fn with_lifetimes(self: Self, lifetimes: &[i64]) -> Self { /* ... */ }
+  ```
+  Lifetimes overriding each prototype's, same order (upstream
+
+- ```rust
+  pub fn with_deploy_year(self: Self, year: i64) -> Self { /* ... */ }
+  ```
+  The calendar year the build times count from (upstream
+
+- ```rust
+  pub fn manager(self: &Self) -> &CommodityProducerManager { /* ... */ }
+  ```
+  The producers registered so far (upstream's
+
+- ```rust
+  pub fn validate(self: &Self) -> Result<()> { /* ... */ }
+  ```
+  The list-length checks of upstream `DeployInst::EnterNotify`.
+
+- ```rust
+  pub fn build(self: &Self, me: AgentId, ctx: &mut Context, protos: &mut Prototypes) -> Result<()> { /* ... */ }
+  ```
+  Schedules every deployment, under `me`. Upstream `DeployInst::Build`
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `enrichment`
+
+A uranium enrichment plant.
+
+It buys a feed commodity (natural uranium, by its feed recipe), sells an
+enriched product at whatever U-235 assay each requester asks for, and sells
+the depleted tails it accumulates. Every enrichment is the two-isotope
+cascade arithmetic of [`toolkit::enrichment`](crate::toolkit::enrichment):
+the feed and separative work for `P` kg of product at assay `xp` are
+`F = P (xp - xt) / (xf - xt)` and
+`SWU = P V(xp) + T V(xt) - F V(xf)`, with every assay a U-235 **mass**
+fraction of the uranium.
+
+# What limits a step's product
+
+The product bid portfolio carries two constraints, upstream's
+`SWUConverter` and `NatUConverter`
+([`Converter::Swu`], [`Converter::NatU`]):
+
+- **separative work**: `swu_capacity` kg-SWU per step (unlimited by
+  default, [`CY_LARGE_DOUBLE`]);
+- **feed**: the feed inventory held at bid time.
+
+Feed is bought each step up to `max_feed_inventory` (unlimited by
+default), and a step's purchases arrive *after* that step's bids, so a plant
+that starts empty sells nothing on its first step.
+
+# Feed preference ordering
+
+With `order_prefs` on (the default) the plant ranks the feed bids it
+receives by U-235 mass fraction, giving preference `1, 2, ..., n` from
+leanest to richest and `-1` (arc dropped) to any bid with no U-235 at all.
+That is upstream's `AdjustMatlPrefs`, the only preference adjustment in
+CYCAMORE at `fee8c80`; see [`Facility::adjust_matl_prefs`].
+
+# Upstream behaviours kept as they are
+
+- **The SWU constraint uses `swu_capacity`, not what is left of it.**
+  `current_swu_capacity` is decremented per enrichment and only checked
+  for going negative afterwards.
+- **Reading the feed assay re-squashes the feed inventory.** Upstream's
+  `FeedAssay()` pops the whole inventory, merges it into one material and
+  pushes it back. That changes later arithmetic (one blended material
+  instead of several), so it is reproduced call for call.
+- **A tails trade pops from the front of the tails buffer**, whichever
+  tails piece the matched bid offered.
+- **Non-uranium nuclides and U-234/U-236 go to tails**: product is
+  extracted with the requested U-235/U-238 composition and the remainder,
+  whatever it holds, becomes tails. Upstream also logs a warning; this
+  crate has no warning channel.
+
+~~Packaging is not ported (`docs/port-notes.md`).~~ **CORRECTED 2026-12-01
+(gh:#2017):** packaging is ported (`crate::package`); CYCAMORE
+`Enrichment` at `fee8c80` has no package parameter, so every trade is
+unpackaged there as here.
+
+```rust
+pub mod enrichment { /* ... */ }
+```
+
+### Types
+
+#### Struct `EnrichmentRecord`
+
+One enrichment performed: upstream's `Enrichments` output table row.
+
+```rust
+pub struct EnrichmentRecord {
+    pub time: i64,
+    pub natural_uranium: f64,
+    pub swu: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `i64` | The time step it happened on. |
+| `natural_uranium` | `f64` | Feed consumed, in kilograms (upstream column `Natural_Uranium`). |
+| `swu` | `f64` | Separative work spent, in kg-SWU (upstream column `SWU`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Enrichment`
+
+A uranium enrichment facility. Upstream `cycamore::Enrichment`.
+
+Built with [`Enrichment::new`] and the `with_*` setters, then
+[`build`](Enrichment::build) once before it enters a simulation (upstream
+`Build`, which loads the initial feed and tails).
+
+```rust
+pub struct Enrichment {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(feed_commod: &str, feed_recipe: &str, product_commod: &str, tails_commod: &str) -> Result<Self> { /* ... */ }
+  ```
+  A plant buying `feed_commod` (requested with recipe `feed_recipe`),
+
+- ```rust
+  pub fn with_tails_assay(self: Self, assay: f64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the tails assay, a U-235 mass fraction (upstream input range
+
+- ```rust
+  pub fn with_initial_feed(self: Self, kg: f64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the feed held at the start, in kilograms of the feed recipe.
+
+- ```rust
+  pub fn with_initial_tails(self: Self, kg: f64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the tails held at the start, in kilograms, at the tails assay
+
+- ```rust
+  pub fn with_max_feed_inventory(self: Self, kg: f64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the largest feed inventory, in kilograms.
+
+- ```rust
+  pub fn with_max_enrich(self: Self, assay: f64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the largest product assay served, a U-235 mass fraction in
+
+- ```rust
+  pub fn with_order_prefs(self: Self, on: bool) -> Self { /* ... */ }
+  ```
+  Turns feed preference ordering by U-235 content on or off.
+
+- ```rust
+  pub fn with_swu_capacity(self: Self, swu: f64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the separative-work capacity, in kg-SWU per time step.
+
+- ```rust
+  pub fn build(self: Self, ctx: &Context, masses: &AtomicMasses) -> Result<Self> { /* ... */ }
+  ```
+  Loads the initial feed and tails. Upstream `Enrichment::Build`.
+
+- ```rust
+  pub fn feed_inventory(self: &Self) -> f64 { /* ... */ }
+  ```
+  The feed inventory, in kilograms.
+
+- ```rust
+  pub fn tails_inventory(self: &Self) -> f64 { /* ... */ }
+  ```
+  The tails inventory, in kilograms.
+
+- ```rust
+  pub fn records(self: &Self) -> &[EnrichmentRecord] { /* ... */ }
+  ```
+  Every enrichment performed so far, in order: upstream's
+
+- ```rust
+  pub fn last_step_swu(self: &Self) -> f64 { /* ... */ }
+  ```
+  The separative work spent in the last trading step, in kg-SWU.
+
+- ```rust
+  pub fn last_step_feed(self: &Self) -> f64 { /* ... */ }
+  ```
+  The feed consumed in the last trading step, in kilograms.
+
+- ```rust
+  pub fn valid_req(self: &Self, mat: &Material) -> bool { /* ... */ }
+  ```
+  Whether a product request can be served at all: it holds U-238 and its
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn tick(self: &mut Self, _ctx: &mut Context) -> Result<()> { /* ... */ }
+    ```
+    Resets the SWU left this step. Upstream `Tick`.
+
+  - ```rust
+    fn material_requests(self: &mut Self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+    Requests feed up to the free inventory space, with the feed recipe.
+
+  - ```rust
+    fn material_bids(self: &mut Self, _ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+    Bids tails pieces on tails requests and enriched product on every
+
+  - ```rust
+    fn adjust_matl_prefs(self: &mut Self, _ctx: &Context, xctx: &ExchangeContext, prefs: &mut PrefMap) -> Result<()> { /* ... */ }
+    ```
+    Ranks the feed bids on each of this plant's requests by U-235 mass
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+    Fills the orders: tails from the front of the tails buffer, product by
+
+  - ```rust
+    fn accept_trades(self: &mut Self, _ctx: &mut Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+    Adds received feed to the inventory. Upstream `AcceptMatlTrades` /
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `growth_region`
+
+A region that builds capacity to meet a demand curve.
+
+Each Tick, for every commodity with a demand curve (in name order), the
+region evaluates the demand at the current step, subtracts the capacity
+its institutions report (the **supply**, upstream
+`SupplyDemandManager::Supply`), and if anything is unmet asks its
+`ManagerInst`s for the cheapest set of builds that covers it
+([`make_build_decision`](crate::toolkit::building_manager::make_build_decision)).
+The builds land on the next step. The Tick itself is driven by
+[`Simulation`](super::Simulation), which owns the agents whose capacity
+is summed; this type holds the configuration and registrations.
+
+Demand curves are given as upstream's input: per commodity, a list of
+`(start, type, params)` pieces, assembled into one continuous piecewise
+function by [`basic_function`] and
+[`PiecewiseFunction::add_function`] (only the first piece is not joined
+continuously).
+
+# Upstream requires COIN
+
+Upstream throws in the constructor unless CYCLUS and CYCAMORE were built
+with COIN-OR (`CYCLUS_HAS_COIN`). The differential reference is the
+pinned commits rebuilt with `-DDEFAULT_ALLOW_MILPS=TRUE`
+(`verification_and_validation/cycamore_differential/growthregion.md`).
+
+```rust
+pub mod growth_region { /* ... */ }
+```
+
+### Types
+
+#### Struct `GrowthRegion`
+
+Upstream `cycamore::GrowthRegion`.
+
+```rust
+pub struct GrowthRegion {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(commodity_demand: &[(&str, &[(i64, &str, &str)])]) -> Result<Self> { /* ... */ }
+  ```
+  A region with the demand curve `pieces` for each commodity. Upstream
+
+- ```rust
+  pub fn demands(self: &Self) -> &BTreeMap<String, SymFunction> { /* ... */ }
+  ```
+  The demand curves, by commodity name.
+
+- ```rust
+  pub fn demand(self: &Self, commodity: &str, time: i64) -> Option<f64> { /* ... */ }
+  ```
+  The demand for `commodity` at step `time`, or `None` if the region
+
+- ```rust
+  pub fn managers(self: &Self) -> &[AgentId] { /* ... */ }
+  ```
+  The institutions whose producers count as supply, in registration
+
+- ```rust
+  pub fn builders(self: &Self) -> &[AgentId] { /* ... */ }
+  ```
+  The institutions builds can be ordered from, in registration order.
+
+- ```rust
+  pub fn register(self: &mut Self, child: AgentId, is_manager: bool, is_builder: bool) { /* ... */ }
+  ```
+  Upstream `Register_` for one child: a producer manager joins the
+
+- ```rust
+  pub fn unregister(self: &mut Self, child: AgentId) { /* ... */ }
+  ```
+  Upstream `Unregister_` (from `DecomNotify`).
+
+- ```rust
+  pub fn clear(self: &mut Self) { /* ... */ }
+  ```
+  Forgets every registration.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `hierarchy`
+
+Behaviour for the hierarchy agents: regions and institutions that build.
+
+Upstream gives `Region` and `Institution` subclasses virtual hooks
+(`Build`, `EnterNotify`, `BuildNotify`, `DecomNotify`, `Tick`) and casts
+between toolkit mix-ins (`CommodityProducerManager`, `Builder`). Here the
+three CYCAMORE hierarchy archetypes are one enum, [`Hierarchy`], held by
+[`Simulation`](super::Simulation) beside the agent arena; the agent's own
+slot stays [`AgentKind::Inert`](super::AgentKind::Inert), so **hierarchy
+agents never trade** (they are not facilities, and
+[`Simulation::trading_agents`](super::Simulation::trading_agents) filters
+on role anyway).
+
+A separate enum, rather than more `AgentKind` variants, is deliberate:
+adding a facility archetype touches no `match` here, and adding a
+hierarchy archetype touches no facility `match`.
+
+```rust
+pub mod hierarchy { /* ... */ }
+```
+
+### Types
+
+#### Enum `Hierarchy`
+
+A region or institution with behaviour. A plain `NullRegion`/`NullInst`
+has none and is not represented here.
+
+```rust
+pub enum Hierarchy {
+    DeployInst(super::DeployInst),
+    ManagerInst(super::ManagerInst),
+    GrowthRegion(super::GrowthRegion),
+}
+```
+
+##### Variants
+
+###### `DeployInst`
+
+See [`DeployInst`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `super::DeployInst` |  |
+
+###### `ManagerInst`
+
+See [`ManagerInst`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `super::ManagerInst` |  |
+
+###### `GrowthRegion`
+
+See [`GrowthRegion`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `super::GrowthRegion` |  |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn role(self: &Self) -> AgentRole { /* ... */ }
+  ```
+  The hierarchy level this archetype sits at.
+
+- ```rust
+  pub fn producer_manager(self: &Self) -> Option<&CommodityProducerManager> { /* ... */ }
+  ```
+  The `CommodityProducerManager` half, if this archetype has one
+
+- ```rust
+  pub fn builder(self: &Self) -> Option<&Builder> { /* ... */ }
+  ```
+  The `Builder` half, if any (upstream's `dynamic_cast<Builder*>`).
+
+- ```rust
+  pub fn build_notify(self: &mut Self, child: AgentId, is_producer: bool) { /* ... */ }
+  ```
+  Upstream `BuildNotify(child)` for a built facility: `DeployInst` and
+
+- ```rust
+  pub fn decom_notify(self: &mut Self, child: AgentId) { /* ... */ }
+  ```
+  Upstream `DecomNotify(child)`: unregister it.
+
+- ```rust
+  pub fn reset_registrations(self: &mut Self) { /* ... */ }
+  ```
+  Drops every registration. Upstream re-creates every agent from its
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `manager_inst`
+
+An institution that a `GrowthRegion` can order facilities from.
+
+A `ManagerInst` does nothing on its own. It is two registries:
+
+- a **`CommodityProducerManager`** of the facilities it owns that produce
+  something (its initial facilities, registered when it enters, and every
+  facility built under it afterwards), whose capacity is the region's
+  supply; and
+- a **`Builder`** of the listed prototypes that produce something, which
+  are the columns of the region's build decision.
+
+A listed prototype that produces nothing (a `Sink`) is skipped, as
+upstream's `dynamic_cast<CommodityProducer*>` skips it
+(`cycamore_differential` case `m01`). An unknown prototype name fails when
+the institution enters (`m06`).
+
+`latitude`/`longitude` are not ported (see `deploy_inst`).
+
+```rust
+pub mod manager_inst { /* ... */ }
+```
+
+### Types
+
+#### Struct `ManagerInst`
+
+Upstream `cycamore::ManagerInst`.
+
+```rust
+pub struct ManagerInst {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(prototypes: &[&str]) -> Self { /* ... */ }
+  ```
+  A manager able to build `prototypes`.
+
+- ```rust
+  pub fn manager(self: &Self) -> &CommodityProducerManager { /* ... */ }
+  ```
+  The producing facilities registered so far.
+
+- ```rust
+  pub fn builder(self: &Self) -> &Builder { /* ... */ }
+  ```
+  The buildable prototypes registered at entry.
+
+- ```rust
+  pub fn enter(self: &mut Self, children: &[(AgentId, Option<CommodityProducer>)], protos: &Prototypes) -> Result<()> { /* ... */ }
+  ```
+  Upstream `ManagerInst::EnterNotify`: registers every child that is a
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `mixer`
+
+A mixer: blends N input streams in fixed mass ratios into one output.
+
+Upstream `cycamore::Mixer`. Each stream has a mixing ratio, an input buffer
+of a given size and one or more commodities (each with a preference) that
+fill it. Every [`tick`](Facility::tick) the mixer blends as much as the
+output space, the stream buffers (`content / ratio`) and the throughput
+allow; the output is sold by a default [`MatlSellPolicy`].
+
+# How a delivery finds its stream
+
+Upstream remembers which stream each `Request*` was made for
+(`req_inventories_`). Requests here are identified by
+[`RequestId`](crate::exchange::RequestId), whose portfolio index is
+assigned by the driver, so the mixer records the stream of every portfolio
+it posts and the driver tells it the index of the first one through
+[`Facility::requests_posted`]. That keeps two streams that request the same
+commodity apart, as upstream does.
+
+```rust
+pub mod mixer { /* ... */ }
+```
+
+### Types
+
+#### Struct `MixerStream`
+
+One input stream: upstream's `((mixing_ratio, buf_size), {commodity: pref})`.
+
+```rust
+pub struct MixerStream {
+    pub mixing_ratio: f64,
+    pub buf_size: f64,
+    pub commodities: alloc::collections::BTreeMap<alloc::string::String, f64>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mixing_ratio` | `f64` | Mass ratio of this stream in the blend (renormalised over all streams). |
+| `buf_size` | `f64` | Buffer size in kg; negative means unbounded. |
+| `commodities` | `alloc::collections::BTreeMap<alloc::string::String, f64>` | Commodities that fill the stream, with their request preferences. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Mixer`
+
+Upstream `cycamore::Mixer`.
+
+```rust
+pub struct Mixer {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(streams: Vec<MixerStream>, out_commod: &str) -> Result<Self> { /* ... */ }
+  ```
+  A mixer of `streams` into `out_commod`, with upstream's defaults for
+
+- ```rust
+  pub fn with_out_buf_size(self: Self, kg: f64) -> Result<Self> { /* ... */ }
+  ```
+  Upstream `out_buf_size`, kg.
+
+- ```rust
+  pub fn with_throughput(self: Self, kg: f64) -> Self { /* ... */ }
+  ```
+  Upstream `throughput`, kg mixed per step.
+
+- ```rust
+  pub fn mixing_ratios(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  The renormalised mixing ratios (empty before the mixer enters).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn tick(self: &mut Self, _ctx: &mut Context) -> Result<()> { /* ... */ }
+    ```
+    Upstream `Tick`: mix (after `EnterNotify` on the first call).
+
+  - ```rust
+    fn material_requests(self: &mut Self, _ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlRequests`: one portfolio per stream with space.
+
+  - ```rust
+    fn requests_posted(self: &mut Self, first_portfolio: usize) { /* ... */ }
+    ```
+
+  - ```rust
+    fn material_bids(self: &mut Self, ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+
+  - ```rust
+    fn accept_trades(self: &mut Self, _ctx: &mut Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+    Upstream `AcceptMatlTrades`: each delivery goes to the stream its
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `prototype`
+
+The prototype registry: named facility templates that can be built
+during a simulation.
+
+Upstream `Context` keeps `std::map<std::string, Agent*> protos_`;
+`AddPrototype` registers a configured agent under a name and
+`CreateAgent` clones it. Here a [`Prototype`] is the configured
+[`AgentKind`] plus the agent-level settings (prototype name, spec,
+lifetime), and building one is cloning it — the same thing, without the
+dynamic cast.
+
+The registry key and the prototype's own [`name`](Prototype::name) can
+differ, exactly as upstream: `DeployInst` registers a copy of `S` with a
+different lifetime under the key `S_life_2`, and the agents built from it
+are still called `S`.
+
+```rust
+pub mod prototype { /* ... */ }
+```
+
+### Types
+
+#### Struct `Prototype`
+
+A buildable facility template. Upstream a prototype `Agent*` in
+`Context::protos_`.
+
+```rust
+pub struct Prototype {
+    pub name: alloc::string::String,
+    pub spec: alloc::string::String,
+    pub lifetime: crate::agent::Lifetime,
+    pub kind: super::AgentKind,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `name` | `alloc::string::String` | The prototype name every agent built from this carries (upstream<br>`Agent::prototype()`). |
+| `spec` | `alloc::string::String` | The archetype spec, e.g. `":cycamore:Source"`. |
+| `lifetime` | `crate::agent::Lifetime` | The lifetime every agent built from this starts with. |
+| `kind` | `super::AgentKind` | The configured archetype, cloned at each build. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(name: &str, spec: &str, lifetime: Lifetime, kind: AgentKind) -> Self { /* ... */ }
+  ```
+  A prototype named `name`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Prototypes`
+
+The registry. Upstream `Context::protos_` with `AddPrototype` and the
+lookup half of `CreateAgent`.
+
+```rust
+pub struct Prototypes {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  An empty registry.
+
+- ```rust
+  pub fn add(self: &mut Self, key: &str, proto: Prototype) -> Result<()> { /* ... */ }
+  ```
+  Registers `proto` under `key`. Upstream `Context::AddPrototype(name,
+
+- ```rust
+  pub fn get(self: &Self, key: &str) -> Result<&Prototype> { /* ... */ }
+  ```
+  The prototype registered under `key`. Upstream `CreateAgent`'s
+
+- ```rust
+  pub fn contains(self: &Self, key: &str) -> bool { /* ... */ }
+  ```
+  `true` if `key` is registered.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `reactor`
+
+A batch-loaded reactor with recipe-based burnup: CYCAMORE's `Reactor`.
+
+Fuel arrives as discrete **assemblies** of `assem_size` kg, never split or
+combined. The core holds `n_assem_core` of them; at the end of each
+`cycle_time`-step cycle the oldest `n_assem_batch` are **transmuted**
+instantly from their fresh recipe to their spent recipe and discharged to
+the spent inventory, which is offered for trade. After `refuel_time` steps
+the next cycle starts *if* the core is full again. There is no burnup
+calculation: compositions only ever change by recipe substitution.
+
+# Translated faithfully, including these upstream behaviours
+
+- **Fuel index, not recipe name, follows an assembly.** Upstream keeps
+  `res_indexes[obj_id] = i` (the position of the in-commodity it arrived
+  on) and looks the out-recipe up *at transmute time*. So a
+  `recipe_change` also changes the burnt recipe of fuel already loaded.
+- **Initial-inventory assemblies have fuel index 0.** They are never
+  indexed, and `std::map::operator[]` returns a default `0` for them: they
+  transmute to `fuel_outrecipes[0]` and are offered on
+  `fuel_outcommods[0]`, whatever recipe they were built from.
+- **Peek is not free.** Upstream's `PeekSpent` pops and re-pushes the whole
+  spent buffer, which re-derives the buffer's running mass total. It is
+  called at the same points here (once per out-commodity in
+  `Discharge`, once per requested commodity in `GetMatlBids`) so the
+  running total — and so `space()` — has the same bits.
+- **`PushSpent` reorders the spent buffer** by out-commodity name after a
+  trade; reproduced.
+- **Retirement** (`time > exit_time`): half the core (rounded up), or all
+  of it with `decom_transmute_all`, is transmuted once; the rest leaves
+  with its fresh composition. The core and fresh inventory are emptied
+  into spent as space allows, and the reactor keeps trading until spent is
+  empty, then decommissions.
+
+# Where the port differs, and why it is equivalent
+
+- **Lifetime is held by the reactor**, through [`Reactor::with_lifetime`],
+  not by [`AgentInfo`](crate::agent::AgentInfo). The kernel's
+  `AgentInfo::alive` drops an agent from its exit step onward, whereas an
+  upstream reactor keeps ticking and trading past its exit time until its
+  spent fuel is gone. The reactor's `check_decommission`
+  answers upstream's two decommission
+  routes at once: `Institution::Tock` (time ≥ exit time and an empty core
+  and spent buffer) and the reactor's own `SchedDecom` in a retired `Tick`
+  (same state; nothing can enter or leave between that Tick and the
+  decision phase, since a retired reactor neither requests nor, with an
+  empty spent buffer, bids).
+  **CORRECTED 2026-12-01 (gh:#2012 kernel lifetimes):** the kernel no
+  longer drops an agent at its exit step, and a reactor built from a
+  prototype by an institution now takes the kernel's lifetime
+  ([`Reactor::adopt_lifetime`], called by the driver) and answers the
+  kernel's `Institution::Tock` route through
+  [`Reactor::decommission_condition`]. `with_lifetime` remains for a
+  reactor added directly (no prototype); setting both to different values
+  is an error. Compared against CYCLUS in
+  `tests/cycamore_differential_reactor_deployed.rs` (DeployInst and
+  prototype lifetimes, 4 decks, bit-identical).
+- **The enter step is taken from the first `tick`.** Upstream's `Build`
+  (which loads the initial inventory) runs in `DoBuild`, immediately before
+  the same step's `DoTick`, so loading it at the first tick is the same
+  point in the step.
+- **A negative fuel preference omits that request** from the mutual
+  portfolio. Upstream keeps the request and drops its arcs during
+  translation; because every request in the set is one assembly of the
+  same mass, the mutual average and mass coefficients are unchanged, so
+  the matching is the same. A zero preference is an error, as upstream's
+  translator throws on it.
+- **Not ported:** `CommodityProducer` registration (only build decisions
+  read it), the `demand*`/`supply*` time series, the inventory-overflow
+  warning in `LoadInitial` and position. None changes a trade.
+  ~~Packaging (`keep_packaging`; this kernel does not package trades).~~
+  **CORRECTED 2026-12-01 (gh:#2017):** `keep_packaging` is ported
+  ([`Reactor::with_keep_packaging`], default `true`); it decides the
+  package name of discharged assemblies, not their quantities.
+
+```rust
+pub mod reactor { /* ... */ }
+```
+
+### Types
+
+#### Struct `Fuel`
+
+One fuel type: what it arrives as and what it leaves as.
+
+One entry each of upstream's parallel lists `fuel_incommods`,
+`fuel_inrecipes`, `fuel_outcommods` and `fuel_outrecipes`.
+
+```rust
+pub struct Fuel {
+    pub incommod: alloc::string::String,
+    pub inrecipe: alloc::string::String,
+    pub outcommod: alloc::string::String,
+    pub outrecipe: alloc::string::String,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `incommod` | `alloc::string::String` | The commodity fresh fuel is requested on. |
+| `inrecipe` | `alloc::string::String` | The recipe fresh fuel is requested with. |
+| `outcommod` | `alloc::string::String` | The commodity spent fuel is offered on. |
+| `outrecipe` | `alloc::string::String` | The recipe fuel is transmuted to when its cycle ends. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(incommod: &str, inrecipe: &str, outcommod: &str, outrecipe: &str) -> Self { /* ... */ }
+  ```
+  A fuel entry from its four names.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `ReactorEvent`
+
+One row of upstream's `ReactorEvents` table.
+
+```rust
+pub struct ReactorEvent {
+    pub time: i64,
+    pub event: &''static str,
+    pub value: alloc::string::String,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `i64` | The time step it happened on. |
+| `event` | `&''static str` | `LOAD`, `CYCLE_START`, `TRANSMUTE`, `CYCLE_END`, `DISCHARGE` or<br>`RETIRED`. |
+| `value` | `alloc::string::String` | Upstream's note: `"<n> assemblies"`, `"failed"` or empty. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Reactor`
+
+CYCAMORE's `Reactor`. See the [module documentation](self).
+
+```rust
+pub struct Reactor {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(fuels: &[Fuel], assem_size: f64, n_assem_batch: i64) -> Result<Self> { /* ... */ }
+  ```
+  A reactor burning `fuels`, with assemblies of `assem_size` kg and
+
+- ```rust
+  pub fn with_keep_packaging(self: Self, keep: bool) -> Self { /* ... */ }
+  ```
+  Whether assemblies keep their package through the fresh, core and
+
+- ```rust
+  pub fn with_preferences(self: Self, prefs: &[f64]) -> Result<Self> { /* ... */ }
+  ```
+  Sets one request preference per fuel, in `fuels` order. Larger is more
+
+- ```rust
+  pub fn with_inventories(self: Self, core: i64, fresh: i64, spent: i64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the core size and the fresh and spent inventory sizes, in
+
+- ```rust
+  pub fn with_cycle(self: Self, cycle_time: i64, refuel_time: i64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the cycle length and refuelling outage, in time steps.
+
+- ```rust
+  pub fn with_cycle_step(self: Self, cycle_step: i64) -> Result<Self> { /* ... */ }
+  ```
+  Sets the time since the start of the last cycle (upstream
+
+- ```rust
+  pub fn with_power(self: Self, power_cap: f64, power_name: &str) -> Result<Self> { /* ... */ }
+  ```
+  Sets the nominal power (MWe) and its commodity name.
+
+- ```rust
+  pub fn with_side_products(self: Self, products: &[(&str, f64)]) -> Self { /* ... */ }
+  ```
+  Sets side products and the quantity of each produced per operating
+
+- ```rust
+  pub fn with_decom_transmute_all(self: Self, all: bool) -> Self { /* ... */ }
+  ```
+  Transmute the whole core at retirement rather than half of it.
+
+- ```rust
+  pub fn with_lifetime(self: Self, steps: i64) -> Result<Self> { /* ... */ }
+  ```
+  Gives the reactor a lifetime of `steps` time steps from the step it
+
+- ```rust
+  pub fn decommission_condition(self: &Self) -> bool { /* ... */ }
+  ```
+  Upstream `CheckDecommissionCondition`: the core and the spent
+
+- ```rust
+  pub fn adopt_lifetime(self: &mut Self, steps: i64) -> Result<()> { /* ... */ }
+  ```
+  Takes the lifetime the kernel gave this reactor when an institution
+
+- ```rust
+  pub fn with_recipe_change(self: Self, time: i64, commod: &str, inrecipe: &str, outrecipe: &str) -> Self { /* ... */ }
+  ```
+  From step `time` on, fuel on `commod` is requested as `inrecipe` and
+
+- ```rust
+  pub fn with_pref_change(self: Self, time: i64, commod: &str, value: f64) -> Result<Self> { /* ... */ }
+  ```
+  From step `time` on, fuel on `commod` is requested at preference
+
+- ```rust
+  pub fn with_initial_core(self: Self, inv: &[(&str, i64)]) -> Result<Self> { /* ... */ }
+  ```
+  Initial core assemblies, as `(recipe, count)` (upstream
+
+- ```rust
+  pub fn with_initial_fresh(self: Self, inv: &[(&str, i64)]) -> Result<Self> { /* ... */ }
+  ```
+  Initial fresh-inventory assemblies; as [`with_initial_core`](Self::with_initial_core).
+
+- ```rust
+  pub fn with_initial_spent(self: Self, inv: &[(&str, i64)]) -> Result<Self> { /* ... */ }
+  ```
+  Initial spent-inventory assemblies; recipes must be out-recipes.
+
+- ```rust
+  pub fn events(self: &Self) -> &[ReactorEvent] { /* ... */ }
+  ```
+  Every `ReactorEvents` row this reactor has recorded, in order.
+
+- ```rust
+  pub fn power(self: &Self) -> &[(i64, f64)] { /* ... */ }
+  ```
+  The `TimeSeriesPower` record: `(time, MWe)` once per operating step.
+
+- ```rust
+  pub fn power_name(self: &Self) -> &str { /* ... */ }
+  ```
+  The power commodity name.
+
+- ```rust
+  pub fn side_products_log(self: &Self) -> &[(i64, String, f64)] { /* ... */ }
+  ```
+  The `ReactorSideProducts` record: `(time, product, quantity)`.
+
+- ```rust
+  pub fn counts(self: &Self) -> (i64, i64, i64) { /* ... */ }
+  ```
+  Assemblies in the core, fresh and spent inventories.
+
+- ```rust
+  pub fn cycle_step(self: &Self) -> i64 { /* ... */ }
+  ```
+  Steps since the start of the current cycle.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn tick(self: &mut Self, ctx: &mut Context) -> Result<()> { /* ... */ }
+    ```
+    Upstream `Tick` (and, on the first call, `Build`'s initial inventory).
+
+  - ```rust
+    fn material_requests(self: &mut Self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlRequests`: one portfolio per assembly wanted, each
+
+  - ```rust
+    fn material_bids(self: &mut Self, _ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlBids`: one portfolio per out-commodity with
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, _ctx: &mut Context, orders: &[Order], _masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+    Upstream `GetMatlTrades`: hands over the oldest spent assembly of the
+
+  - ```rust
+    fn accept_trades(self: &mut Self, ctx: &mut Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+    Upstream `AcceptMatlTrades`: fills the core first, then fresh.
+
+  - ```rust
+    fn tock(self: &mut Self, ctx: &Context) -> Result<()> { /* ... */ }
+    ```
+    Upstream `Tock`: starts a cycle when refuelled, records power, and
+
+  - ```rust
+    fn check_decommission(self: &Self, ctx: &Context) -> bool { /* ... */ }
+    ```
+    At or after the exit time, with an empty core and spent inventory:
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `separations`
+
+A separations plant: splits feed material into element- or
+nuclide-specific output streams by mass-based efficiencies.
+
+Upstream `cycamore::Separations`. Each time step the facility pops up to
+`throughput` kilograms of feed, computes for every stream the material
+that stream's efficiencies would take ([`sep_material`], upstream
+`SepMaterial`), scales every stream down by the same fraction if any
+stream buffer lacks the room, extracts the streams, pushes any unprocessed
+feed back, and sends whatever no stream took to the **leftover** buffer.
+Every buffer is traded on its own commodity.
+
+# Efficiencies: element or nuclide keys
+
+A stream's efficiency map is keyed by PyNE id. A **nuclide** key
+(`942390000`, Pu-239) applies to that nuclide; an **element** key
+(`940000000`, Pu) applies to every nuclide of that element that has no
+nuclide key of its own *in the same stream*. The element of a nuclide id
+is found exactly as upstream does it, by integer arithmetic,
+`(nuc / 10000000) * 10000000`, so a metastable state also falls under its
+element. Upstream's deck reader turns the text `U` or `Pu239` into these
+ids with `pyne::nucname::id`; this port has no deck reader, so the caller
+passes the ids (see [`Nuc`]).
+
+# Composition identity, and why this module keeps its own buffer
+
+Upstream `Material::Absorb` and `Material::ExtractComp` decide whether to
+re-derive a composition by comparing `Composition::Ptr` **pointers**. The
+kernel's [`Material`] compares compositions by **value**. The two disagree
+whenever two materials carry value-equal but separately built
+compositions, which is the normal case here: a steady feed separates into
+the same composition every step, but each step's is a new object
+upstream, so squashing two steps' output does the add-and-renormalise
+arithmetic upstream and skips it under a value comparison. The results can
+differ in the last bit.
+
+To reproduce upstream exactly, this module holds its inventories in a
+private buffer that is a line-by-line translation of
+`cyclus::toolkit::ResBuf<Material>` and tags every material with a
+composition-identity number standing in for the pointer. A new tag is
+minted wherever upstream builds a new `Composition` object; a split
+(`ExtractQty`) keeps the tag, as upstream shares the pointer.
+
+Material **received** from a trade has no pointer to carry, so its tag is
+decided from where upstream's pointer would have come from. Upstream
+shares one composition object across deliveries only when it comes from
+`Context::GetRecipe` (a CYCAMORE `Source` with an `outrecipe`, or one
+answering a recipe request); every other composition a supplier ships
+(a squash, a separation, `NewBlankMaterial`) is a new object. So a
+received composition value-equal to a registered recipe takes that
+recipe's tag, and any other takes a new tag. This is an inference, not a
+translation: a supplier that rebuilt a recipe-equal composition from
+scratch would be mistaken for one sharing the recipe. The differential
+(`tests/cycamore_differential_separations.rs`, case s11) chains two
+Separations to test the non-recipe branch.
+
+# Not ported
+
+- **The end-of-life feed cut-off.** Upstream stops requesting feed once
+  `feed.quantity() >= (exit_time - t) * throughput`. The kernel's
+  facilities are not told their exit time, so this port always requests
+  (identical for a facility that never retires, the only case the
+  kernel's driver builds).
+- **Output-table records.** `SeparationEvents` is kept in memory
+  ([`Separations::events`]); the `TimeSeries*` supply/demand records are
+  not kept, as nothing reads them back.
+- **Snapshots** (`SnapshotInv`/`InitInv`): this kernel has no restart.
+
+```rust
+pub mod separations { /* ... */ }
+```
+
+### Types
+
+#### Struct `Stream`
+
+One output stream: its buffer size and its efficiencies.
+
+Upstream's `std::pair<double, std::map<int, double>>` value of
+`streams_`.
+
+```rust
+pub struct Stream {
+    pub buf_size: f64,
+    pub effs: alloc::collections::BTreeMap<crate::nuclide::Nuc, f64>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `buf_size` | `f64` | Buffer capacity in kilograms; negative means unlimited (upstream sets<br>the capacity only when `buf_size >= 0`). |
+| `effs` | `alloc::collections::BTreeMap<crate::nuclide::Nuc, f64>` | Mass fraction of each component (element or nuclide id) separated into<br>this stream, dimensionless. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SeparationEvent`
+
+One `SeparationEvents` row (upstream `Separations::Record`).
+
+```rust
+pub struct SeparationEvent {
+    pub time: i64,
+    pub event: &''static str,
+    pub value: f64,
+    pub kind: alloc::string::String,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `i64` | The time step. |
+| `event` | `&''static str` | `"Separating"` (feed popped in a Tick) or `"Separated"` (mass pushed<br>into a stream). |
+| `value` | `f64` | The mass, in kilograms. |
+| `kind` | `alloc::string::String` | `"feed"` for a `Separating` event, else the stream's commodity. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Separations`
+
+A separations facility. Upstream `cycamore::Separations`.
+
+Build with [`Separations::new`] and the `with_*` methods, one per
+upstream input parameter; defaults are upstream's.
+
+```rust
+pub struct Separations {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(feed_commods: &[&str], feedbuf_size: f64) -> Result<Self> { /* ... */ }
+  ```
+  A facility requesting feed on `feed_commods` (in order) into a feed
+
+- ```rust
+  pub fn with_feed_commod_prefs(self: Self, prefs: &[f64]) -> Result<Self> { /* ... */ }
+  ```
+  Feed request preferences, one per feed commodity in order (upstream
+
+- ```rust
+  pub fn with_feed_recipe(self: Self, recipe: &str) -> Self { /* ... */ }
+  ```
+  Requests feed of this recipe (upstream `feed_recipe`); an empty name
+
+- ```rust
+  pub fn with_throughput(self: Self, kg_per_step: f64) -> Self { /* ... */ }
+  ```
+  Maximum feed processed per time step, in kilograms (upstream
+
+- ```rust
+  pub fn with_leftover_commod(self: Self, commod: &str) -> Self { /* ... */ }
+  ```
+  The commodity the leftover buffer trades on (upstream
+
+- ```rust
+  pub fn with_leftoverbuf_size(self: Self, kg: f64) -> Result<Self> { /* ... */ }
+  ```
+  Leftover buffer capacity, in kilograms (upstream `leftoverbuf_size`).
+
+- ```rust
+  pub fn with_stream(self: Self, commod: &str, buf_size: f64, effs: &[(Nuc, f64)]) -> Result<Self> { /* ... */ }
+  ```
+  Adds an output stream traded on `commod`, with buffer `buf_size` kg
+
+- ```rust
+  pub fn enter_notify(self: &mut Self) -> Result<()> { /* ... */ }
+  ```
+  Upstream `EnterNotify`: sizes the stream buffers and rejects a
+
+- ```rust
+  pub fn decommission_condition(self: &Self) -> bool { /* ... */ }
+  ```
+  Upstream `CheckDecommissionCondition`: `true` once the leftover and
+
+- ```rust
+  pub fn events(self: &Self) -> &[SeparationEvent] { /* ... */ }
+  ```
+  The `SeparationEvents` records so far, in order.
+
+- ```rust
+  pub fn streams(self: &Self) -> &BTreeMap<String, Stream> { /* ... */ }
+  ```
+  The streams, by commodity.
+
+- ```rust
+  pub fn feed_quantity(self: &Self) -> f64 { /* ... */ }
+  ```
+  Feed held, in kilograms (the buffer's running total, as upstream).
+
+- ```rust
+  pub fn leftover_quantity(self: &Self) -> f64 { /* ... */ }
+  ```
+  Leftover held, in kilograms.
+
+- ```rust
+  pub fn stream_quantity(self: &Self, commod: &str) -> f64 { /* ... */ }
+  ```
+  Mass held in the buffer of stream `commod`, in kilograms; `0.0` for an
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn tick(self: &mut Self, ctx: &mut Context) -> Result<()> { /* ... */ }
+    ```
+    Upstream `Tick`: separate up to `throughput` of feed.
+
+  - ```rust
+    fn material_requests(self: &mut Self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlRequests`: one portfolio requesting `feed.space()` on
+
+  - ```rust
+    fn material_bids(self: &mut Self, _ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlBids`: each stream buffer, in commodity order, then
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, _ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+    Upstream `GetMatlTrades`: each order is filled from the leftover
+
+  - ```rust
+    fn accept_trades(self: &mut Self, ctx: &mut Context, deliveries: Vec<Delivery>, masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+    Upstream `AcceptMatlTrades`: every delivery goes into the feed buffer.
+
+  - ```rust
+    fn check_decommission(self: &Self, _ctx: &Context) -> bool { /* ... */ }
+    ```
+    Always `false`; see [`Separations::decommission_condition`].
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `sep_material`
+
+The material a stream with efficiencies `effs` would take from `mat`.
+Upstream free function `cycamore::SepMaterial`.
+
+For every nuclide in `mat`, in nuclide order: its mass (the composition
+normalised to `mat`'s quantity) times the efficiency of its nuclide key,
+else of its element key (`(nuc / 10000000) * 10000000`), else it is
+skipped. The total is the plain running sum of those products.
+
+# Errors
+
+[`CyclusError::Value`] if an efficiency is negative (upstream's
+`CreateFromMass` rejects the negative quantity), or whatever
+[`Composition::from_mass`] reports for `masses`.
+
+```rust
+pub fn sep_material(effs: &alloc::collections::BTreeMap<crate::nuclide::Nuc, f64>, mat: &crate::material::Material, masses: &crate::composition::AtomicMasses) -> crate::error::Result<crate::material::Material> { /* ... */ }
+```
+
+### Constants and Statics
+
+#### Constant `DEFAULT_LEFTOVER_COMMOD`
+
+Upstream's default `leftover_commod`.
+
+```rust
+pub const DEFAULT_LEFTOVER_COMMOD: &str = "default-waste-stream";
+```
 
 ## Module `sink`
 
@@ -773,8 +3616,11 @@ A facility that accepts one or more commodities and supplies nothing.
 If `inrecipe` is set the sink requests that composition; otherwise it
 requests a placeholder composition, since the exchange needs a target
 resource to size the request even when the requester does not care what it
-receives. Upstream does the same, using a single unit of a nuclide as the
-placeholder.
+receives. ~~Upstream does the same, using a single unit of a nuclide as the
+placeholder.~~ **CORRECTED 2026-12-01 (gh:#1432 differential):** upstream
+requests `NewBlankMaterial`, an empty composition, and so does this port
+now; the old single-nuclide placeholder leaked into every recipe-less
+Source's offer.
 
 ```rust
 pub struct Sink {
@@ -806,6 +3652,16 @@ pub struct Sink {
   pub fn with_max_inventory(self: Self, kg: f64) -> Result<Self> { /* ... */ }
   ```
   Sets the total mass this sink can ever hold, in kilograms.
+
+- ```rust
+  pub fn with_keep_packaging(self: Self, keep: bool) -> Self { /* ... */ }
+  ```
+  Whether received resources keep their package (default `true`).
+
+- ```rust
+  pub fn with_preferences(self: Self, prefs: &[f64]) -> Result<Self> { /* ... */ }
+  ```
+  Sets one request preference per accepted commodity, in the order given
 
 - ```rust
   pub fn with_recipe(self: Self, recipe: &str) -> Self { /* ... */ }
@@ -856,7 +3712,7 @@ pub struct Sink {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Sink { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -871,17 +3727,17 @@ pub struct Sink {
 
 - **Facility**
   - ```rust
-    fn material_requests(self: &mut Self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    fn material_requests(self: &mut Self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
     ```
     Requests [`request_amt`](Sink::request_amt) of each accepted commodity.
 
   - ```rust
-    fn respond_to_trades(self: &mut Self, _ctx: &Context, orders: &[Order], _masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    fn respond_to_trades(self: &mut Self, _ctx: &mut Context, orders: &[Order], _masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
     ```
     A sink never supplies anything.
 
   - ```rust
-    fn accept_trades(self: &mut Self, _ctx: &Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    fn accept_trades(self: &mut Self, _ctx: &mut Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
     ```
     Stores everything received.
 
@@ -889,6 +3745,7 @@ pub struct Sink {
     fn summary(self: &Self) -> String { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -902,9 +3759,10 @@ pub struct Sink {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Sink) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -990,6 +3848,11 @@ pub struct Source {
   Sets the total mass this source can ever supply, in kilograms.
 
 - ```rust
+  pub fn with_packaging(self: Self, package: &str, transport_unit: &str) -> Self { /* ... */ }
+  ```
+  Offers and ships in packages of `package`, at most as many as
+
+- ```rust
   pub fn with_recipe(self: Self, recipe: &str) -> Self { /* ... */ }
   ```
   Supplies this named recipe instead of the requested composition.
@@ -1002,17 +3865,22 @@ pub struct Source {
 - ```rust
   pub fn supplied(self: &Self) -> f64 { /* ... */ }
   ```
-  Total mass supplied so far, in kilograms.
+  Total mass shipped so far, in kilograms (not an upstream member).
 
 - ```rust
   pub fn remaining(self: &Self) -> f64 { /* ... */ }
   ```
-  Mass still available over the source's lifetime, in kilograms.
+  Mass still available over the source's lifetime, in kilograms:
 
 - ```rust
   pub fn max_qty(self: &Self) -> f64 { /* ... */ }
   ```
-  The most this source may supply this step: the lesser of its throughput
+  The most this source may supply this step: upstream's
+
+- ```rust
+  pub fn commodity_producer(self: &Self) -> CommodityProducer { /* ... */ }
+  ```
+  What this source produces, for a `CommodityProducerManager` or a
 
 ###### Trait Implementations
 
@@ -1033,7 +3901,7 @@ pub struct Source {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Source { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -1048,29 +3916,25 @@ pub struct Source {
 
 - **Facility**
   - ```rust
-    fn material_bids(self: &mut Self, ctx: &Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    fn material_bids(self: &mut Self, ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
     ```
     Bids on every request for [`outcommod`](Source::outcommod), up to
 
   - ```rust
-    fn respond_to_trades(self: &mut Self, ctx: &Context, orders: &[Order], _masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    fn respond_to_trades(self: &mut Self, ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
     ```
-    Produces the matched material and charges it against the inventory.
+    Pops each matched quantity from the inventory and ships it packaged.
 
   - ```rust
-    fn accept_trades(self: &mut Self, _ctx: &Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    fn accept_trades(self: &mut Self, _ctx: &mut Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
     ```
     A source never receives anything.
-
-  - ```rust
-    fn check_decommission(self: &Self, _ctx: &Context) -> bool { /* ... */ }
-    ```
-    Retires once the lifetime inventory is exhausted. Upstream's
 
   - ```rust
     fn summary(self: &Self) -> String { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1084,9 +3948,10 @@ pub struct Source {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Source) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -1115,7 +3980,813 @@ pub struct Source {
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+## Module `storage`
+
+A storage facility: holds material for a residence time, then resells it.
+
+Upstream `cycamore::Storage`. Material bought on any of `in_commods`
+passes through four buffers — `inventory` (received this step),
+`processing` (waiting out `residence_time`), `ready`, and `stocks` (on
+offer as `out_commod`) — with at most `throughput` kilograms moved from
+ready to stocks per step and at most `max_inv_size` kilograms across all
+four. Buying is a [`MatlBuyPolicy`] on `inventory` and selling a
+[`MatlSellPolicy`] on `stocks`, configured as upstream's `EnterNotify`
+does.
+
+The policies are initialised at the agent's first [`tick`](Facility::tick)
+— the step it enters the simulation, which is when upstream's
+`EnterNotify` runs — because that is the first moment the port sees the
+simulation clock.
+
+```rust
+pub mod storage { /* ... */ }
+```
+
 ### Types
+
+#### Struct `Storage`
+
+Upstream `cycamore::Storage`.
+
+```rust
+pub struct Storage {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(in_commods: &[&str], out_commod: &str) -> Result<Self> { /* ... */ }
+  ```
+  A storage facility buying `in_commods` and selling `out_commod`, every
+
+- ```rust
+  pub fn with_prefs(self: Self, prefs: &[f64]) -> Self { /* ... */ }
+  ```
+  Upstream `in_commod_prefs`, one per input commodity (checked at entry).
+
+- ```rust
+  pub fn with_in_recipe(self: Self, recipe: &str) -> Self { /* ... */ }
+  ```
+  Upstream `in_recipe`: the composition requested.
+
+- ```rust
+  pub fn with_residence_time(self: Self, steps: i64) -> Result<Self> { /* ... */ }
+  ```
+  Upstream `residence_time`, in time steps.
+
+- ```rust
+  pub fn with_throughput(self: Self, kg: f64) -> Self { /* ... */ }
+  ```
+  Upstream `throughput`, kg per step (buying and ready→stocks).
+
+- ```rust
+  pub fn with_max_inv_size(self: Self, kg: f64) -> Self { /* ... */ }
+  ```
+  Upstream `max_inv_size`, kg across all four buffers.
+
+- ```rust
+  pub fn with_discrete_handling(self: Self, on: bool) -> Self { /* ... */ }
+  ```
+  Upstream `discrete_handling`: move whole batches only.
+
+- ```rust
+  pub fn with_sell_quantity(self: Self, kg: f64) -> Self { /* ... */ }
+  ```
+  Upstream `sell_quantity` (from `matl_sell_policy.cycpp.h`), kg.
+
+- ```rust
+  pub fn with_reorder(self: Self, point: f64, quantity: f64) -> Self { /* ... */ }
+  ```
+  Upstream `reorder_point` and `reorder_quantity` (−1 = unset).
+
+- ```rust
+  pub fn with_cumulative_cap(self: Self, kg: f64) -> Self { /* ... */ }
+  ```
+  Upstream `cumulative_cap`, kg (−1 = unset).
+
+- ```rust
+  pub fn with_buy_params(self: Self, p: BuyPolicyParams) -> Self { /* ... */ }
+  ```
+  The active/dormant/size buy-policy parameters.
+
+- ```rust
+  pub fn with_packaging(self: Self, package: &str, transport_unit: &str) -> Self { /* ... */ }
+  ```
+  Upstream `package` and `transport_unit`, looked up on the context at
+
+- ```rust
+  pub fn total_quantity(self: &Self) -> Result<f64> { /* ... */ }
+  ```
+  Total mass held, kg. Upstream `inventory_tracker.quantity()`.
+
+- ```rust
+  pub fn stocks_quantity(self: &Self) -> f64 { /* ... */ }
+  ```
+  The kilograms currently on offer. Upstream `stocks.quantity()`.
+
+- ```rust
+  pub fn buy_policy(self: &Self) -> &MatlBuyPolicy { /* ... */ }
+  ```
+  The buy policy on `inventory` (for its
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn tick(self: &mut Self, ctx: &mut Context) -> Result<()> { /* ... */ }
+    ```
+    Upstream `Tick` only logs; the port runs `EnterNotify` here on the
+
+  - ```rust
+    fn tock(self: &mut Self, ctx: &Context) -> Result<()> { /* ... */ }
+    ```
+    Upstream `Tock`: inventory → processing, processing → ready once the
+
+  - ```rust
+    fn material_requests(self: &mut Self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+    The buy policy's requests on `inventory`.
+
+  - ```rust
+    fn material_bids(self: &mut Self, ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+    The sell policy's bids from `stocks`.
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+
+  - ```rust
+    fn accept_trades(self: &mut Self, ctx: &mut Context, deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `fuel_fab`
+
+A fuel fabrication facility: blends a fissile stream with a filler stream
+(or a top-up stream with the fissile one) to match the neutronic
+*equivalence weight* of whatever fuel is requested.
+
+# The method (upstream's class comment, restated)
+
+Every composition gets a weight
+
+```text
+w = Σ_i N_i (p_i - p_U238) / (p_Pu239 - p_U238),   p = ν σ_f - σ_a
+```
+
+with `N_i` the **atom** fraction of nuclide `i`, so pure U-238 weighs 0
+and pure Pu-239 weighs 1 (Baker and Ross, 1963, via COSI). A request of
+weight `w_tgt` between the filler weight `w_fill` and the fissile weight
+`w_fiss` is met by the atom-fraction blend `(w_tgt - w_fill)/(w_fiss -
+w_fill)` of fissile, converted to a mass fraction for mixing. If the
+target is heavier than the fissile stream, the fissile stream plays
+filler and the top-up stream plays fissile.
+
+# Nuclear data is a parameter, as everywhere in this crate
+
+Upstream reads `σ_f` and `σ_a` from PyNE's `simple_xs` table
+(`pyne::simple_xs(nuc, "fission" | "absorption", spectrum)`) and atomic
+masses from `pyne::atomic_mass`. Both are nuclear data, so here they are
+caller-supplied: a [`SimpleXs`] table for the chosen [`Spectrum`] and an
+[`AtomicMasses`] table. The ν values (2.85/2.5/2.43 thermal,
+3.1/2.63/2.58 fast) are **upstream code constants** in `CosiWeight`, not a
+data table, and are translated as such in [`Spectrum::nu`].
+
+# Divergences from upstream, all explicit
+
+* **Atomic masses are held by the facility.** The bid phase
+  ([`Facility::material_bids`]) is not handed the simulation's mass table,
+  but blending needs one; the fab keeps its own and refuses
+  ([`CyclusError::Value`]) a respond/accept call whose table differs.
+* **A commodity may feed only one stream.** Upstream routes a delivery by
+  the request pointer it answers; here a delivery is routed by commodity,
+  so the constructor rejects a commodity named by two streams.
+* **An unknown spectrum is rejected at construction** ([`Spectrum::from_upstream`]),
+  where upstream throws `InvalidSimpleXS` at the first weight.
+* Upstream's "weights do not span the request" warning is not emitted
+  (this kernel has no warning channel); the bid is skipped as upstream.
+* Positions are not ported. ~~Packaging … not ported.~~ **CORRECTED
+  2026-12-01 (gh:#2017):** packaging is ported (`crate::package`);
+  CYCAMORE `FuelFab` at `fee8c80` has no package parameter, so its trades
+  are unpackaged there as here.
+
+```rust
+pub mod fuel_fab { /* ... */ }
+```
+
+### Types
+
+#### Enum `Spectrum`
+
+The PyNE `simple_xs` energy group the weights are computed in. Upstream's
+`spectrum` string.
+
+```rust
+pub enum Spectrum {
+    Thermal,
+    ThermalMaxwellAve,
+    FissionSpectrumAve,
+    ResonanceIntegral,
+    FourteenMeV,
+}
+```
+
+##### Variants
+
+###### `Thermal`
+
+`"thermal"`: thermal ν values.
+
+###### `ThermalMaxwellAve`
+
+`"thermal_maxwell_ave"`.
+
+###### `FissionSpectrumAve`
+
+`"fission_spectrum_ave"`: the fast-reactor choice.
+
+###### `ResonanceIntegral`
+
+`"resonance_integral"`.
+
+###### `FourteenMeV`
+
+`"fourteen_MeV"`.
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_upstream(name: &str) -> Result<Self> { /* ... */ }
+  ```
+  Parses upstream's spectrum string: the five `simple_xs` groups
+
+- ```rust
+  pub fn nu(self: Self, nuc: Nuc) -> f64 { /* ... */ }
+  ```
+  Average neutrons per fission, dimensionless: upstream `CosiWeight`'s
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SimpleXs`
+
+One-group microscopic cross sections for one [`Spectrum`]: PyNE's
+`simple_xs` `"fission"` (`sigma_f`) and `"absorption"` (`sigma_a`)
+columns, in barns. **Caller-supplied nuclear data**; this crate ships none.
+
+A nuclide absent from the table has zero cross sections, which is what
+upstream's `catch (pyne::InvalidSimpleXS)` does — except U-238 and
+Pu-239, which upstream looks up outside the `try` and which are therefore
+required ([`cosi_weight`] fails without them).
+
+```rust
+pub struct SimpleXs {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_triples(rows: &[(Nuc, f64, f64)]) -> Self { /* ... */ }
+  ```
+  Builds a table from `(nuclide, sigma_f, sigma_a)` triples in barns.
+
+- ```rust
+  pub fn get(self: &Self, nuc: Nuc) -> Option<(f64, f64)> { /* ... */ }
+  ```
+  `(sigma_f, sigma_a)` for `nuc`, in barns, if tabulated.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `FuelFab`
+
+A fuel fabrication facility. Upstream `cycamore::FuelFab`.
+
+Three input buffers — filler, fissile and an optional top-up — each kept
+as a single homogeneous material (squashed after every delivery), and one
+output commodity supplied as an equivalence-weight blend, limited by the
+buffers and a per-step throughput in kilograms.
+
+```rust
+pub struct FuelFab {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(fill_commods: &[&str], fill_recipe: &str, fill_size: f64, fiss_commods: &[&str], fiss_size: f64, outcommod: &str, spectrum: Spectrum, xs: SimpleXs, masses: AtomicMasses) -> Result<Self> { /* ... */ }
+  ```
+  A fuel fab with upstream's defaults for every optional parameter:
+
+- ```rust
+  pub fn with_fill_prefs(self: Self, prefs: &[f64]) -> Result<Self> { /* ... */ }
+  ```
+  Per-commodity filler request preferences. Upstream
+
+- ```rust
+  pub fn with_fiss_prefs(self: Self, prefs: &[f64]) -> Result<Self> { /* ... */ }
+  ```
+  Per-commodity fissile request preferences. Upstream
+
+- ```rust
+  pub fn with_fiss_recipe(self: Self, recipe: &str) -> Self { /* ... */ }
+  ```
+  Requests fissile material of this recipe rather than a blank
+
+- ```rust
+  pub fn with_topup(self: Self, commod: &str, recipe: &str, size: f64) -> Result<Self> { /* ... */ }
+  ```
+  Adds the top-up stream: `size` kg of `recipe`, bought on `commod`.
+
+- ```rust
+  pub fn with_topup_pref(self: Self, pref: f64) -> Self { /* ... */ }
+  ```
+  The top-up request preference (default 1.0). Upstream `topup_pref`.
+
+- ```rust
+  pub fn with_throughput(self: Self, kg_per_step: f64) -> Result<Self> { /* ... */ }
+  ```
+  Kilograms of fuel suppliable per time step. Upstream `throughput`;
+
+- ```rust
+  pub fn outcommod(self: &Self) -> &str { /* ... */ }
+  ```
+  The fuel commodity supplied.
+
+- ```rust
+  pub fn fill(self: &Self) -> &ResBuf { /* ... */ }
+  ```
+  The filler buffer.
+
+- ```rust
+  pub fn fiss(self: &Self) -> &ResBuf { /* ... */ }
+  ```
+  The fissile buffer.
+
+- ```rust
+  pub fn topup(self: &Self) -> &ResBuf { /* ... */ }
+  ```
+  The top-up buffer.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn material_requests(self: &mut Self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlRequests`: one mutual portfolio per stream with
+
+  - ```rust
+    fn accept_trades(self: &mut Self, _ctx: &mut Context, deliveries: Vec<Delivery>, masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+    Upstream `AcceptMatlTrades`: route each delivery to its stream
+
+  - ```rust
+    fn material_bids(self: &mut Self, ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+    Upstream `GetMatlBids`: one blended bid per request on the output
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, _ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+    Upstream `GetMatlTrades`: pops and blends each matched order.
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `cosi_weight`
+
+The COSI equivalence weight of `c`, dimensionless. Upstream `CosiWeight`.
+
+Uses `c`'s **atom** basis, normalised to 1, and sums in nuclide order with
+upstream's operation order, `N * (p - p_u238) / (p_pu239 - p_u238)`.
+
+# Errors
+
+[`CyclusError::Key`] if `xs` lacks U-238 or Pu-239.
+
+```rust
+pub fn cosi_weight(c: &crate::composition::Composition, spectrum: Spectrum, xs: &SimpleXs) -> crate::error::Result<f64> { /* ... */ }
+```
+
+#### Function `valid_weights`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`true` if `w_target` lies in `[w_low, w_high]`, so a blend of the two
+streams can reach it. Upstream `ValidWeights`.
+
+```rust
+pub fn valid_weights(w_low: f64, w_target: f64, w_high: f64) -> bool { /* ... */ }
+```
+
+#### Function `high_frac`
+
+The atom fraction of the high-weight stream in the blend that hits
+`w_target`, snapped to 0 or 1 within `eps`. Upstream `HighFrac`.
+
+# Errors
+
+[`CyclusError::Value`] if the weights do not span the target.
+
+```rust
+pub fn high_frac(w_low: f64, w_target: f64, w_high: f64, eps: f64) -> crate::error::Result<f64> { /* ... */ }
+```
+
+#### Function `low_frac`
+
+`1 - high_frac(..)`: the low-weight stream's atom fraction. Upstream
+`LowFrac`.
+
+# Errors
+
+As [`high_frac`].
+
+```rust
+pub fn low_frac(w_low: f64, w_target: f64, w_high: f64, eps: f64) -> crate::error::Result<f64> { /* ... */ }
+```
+
+#### Function `atom_to_mass_frac`
+
+Converts the atom fraction `n1/(n1+n2)` of stream `c1` in a `c1`+`c2`
+blend to its mass fraction `m1/(m1+m2)`. Upstream `AtomToMassFrac`.
+
+# Errors
+
+Whatever [`AtomicMasses::mass_of`] reports.
+
+```rust
+pub fn atom_to_mass_frac(atomfrac: f64, c1: &crate::composition::Composition, c2: &crate::composition::Composition, masses: &crate::composition::AtomicMasses) -> crate::error::Result<f64> { /* ... */ }
+```
+
+### Types
+
+#### Type Alias `PrefMap`
+
+One requester's arc preferences, as upstream's `PrefMap<T>::type`: for
+each of its requests, every bid answering it with the preference its arc
+will carry.
+
+Upstream keys the inner map on `Bid*`, so it iterates in heap-address
+order; here the bids are listed in creation order (bid portfolio, then bid
+index), which is the order upstream's allocator usually, but not
+necessarily, produces. Only an adjustment that depends on that order for
+equal keys can tell the two apart (see
+[`Enrichment`]'s preference ordering).
+
+```rust
+pub type PrefMap = alloc::collections::BTreeMap<crate::exchange::RequestId, alloc::vec::Vec<(crate::exchange::BidId, f64)>>;
+```
 
 #### Type Alias `CommodRequests`
 
@@ -1180,7 +4851,7 @@ pub struct Order {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Order { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -1193,6 +4864,7 @@ pub struct Order {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1206,9 +4878,10 @@ pub struct Order {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Order) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -1278,7 +4951,7 @@ pub struct Delivery {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Delivery { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -1291,6 +4964,7 @@ pub struct Delivery {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1304,9 +4978,10 @@ pub struct Delivery {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Delivery) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -1351,7 +5026,14 @@ simulation.
 pub enum AgentKind {
     Source(Source),
     Sink(Sink),
+    Storage(Storage),
+    Mixer(Mixer),
+    Conversion(Conversion),
     Inert,
+    Reactor(Reactor),
+    Separations(Separations),
+    Enrichment(Enrichment),
+    FuelFab(FuelFab),
 }
 ```
 
@@ -1377,6 +5059,36 @@ Fields:
 |-------|------|---------------|
 | 0 | `Sink` |  |
 
+###### `Storage`
+
+A storage facility. See [`Storage`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Storage` |  |
+
+###### `Mixer`
+
+A stream mixer. See [`Mixer`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Mixer` |  |
+
+###### `Conversion`
+
+A conversion facility. See [`Conversion`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Conversion` |  |
+
 ###### `Inert`
 
 An agent with no behaviour of its own.
@@ -1393,6 +5105,216 @@ produce a plausible wrong answer, which is why the unported facility
 archetypes are absent rather than inert. Upstream's own base `Region`
 and `Institution` genuinely do almost nothing beyond the hierarchy, so
 this variant is a faithful translation rather than a placeholder.
+
+###### `Reactor`
+
+A batch-loaded recipe-burnup reactor. See [`Reactor`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Reactor` |  |
+
+###### `Separations`
+
+A separations plant. See [`Separations`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Separations` |  |
+
+###### `Enrichment`
+
+A uranium enrichment plant. See [`Enrichment`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Enrichment` |  |
+
+###### `FuelFab`
+
+A fuel fabrication facility. See [`FuelFab`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `FuelFab` |  |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn commodity_producer(self: &Self) -> Option<CommodityProducer> { /* ... */ }
+  ```
+  What this facility produces, if it is an upstream
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Facility**
+  - ```rust
+    fn tick(self: &mut Self, ctx: &mut Context) -> Result<()> { /* ... */ }
+    ```
+
+  - ```rust
+    fn tock(self: &mut Self, ctx: &Context) -> Result<()> { /* ... */ }
+    ```
+
+  - ```rust
+    fn material_requests(self: &mut Self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+    ```
+
+  - ```rust
+    fn material_bids(self: &mut Self, ctx: &mut Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+    ```
+
+  - ```rust
+    fn respond_to_trades(self: &mut Self, ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+    ```
+
+  - ```rust
+    fn adjust_matl_prefs(self: &mut Self, ctx: &Context, xctx: &ExchangeContext, prefs: &mut PrefMap) -> Result<()> { /* ... */ }
+    ```
+    Only [`Enrichment`] overrides this upstream (`grep AdjustMatlPrefs
+
+  - ```rust
+    fn accept_trades(self: &mut Self, ctx: &mut Context, deliveries: Vec<Delivery>, masses: &AtomicMasses) -> Result<()> { /* ... */ }
+    ```
+
+  - ```rust
+    fn adopt_lifetime(self: &mut Self, steps: i64) -> Result<()> { /* ... */ }
+    ```
+
+  - ```rust
+    fn requests_posted(self: &mut Self, first_portfolio: usize) { /* ... */ }
+    ```
+
+  - ```rust
+    fn check_decommission(self: &Self, ctx: &Context) -> bool { /* ... */ }
+    ```
+
+  - ```rust
+    fn decommission_condition(self: &Self, ctx: &Context) -> bool { /* ... */ }
+    ```
+    Upstream `CheckDecommissionCondition` per archetype. The wildcard is
+
+  - ```rust
+    fn summary(self: &Self) -> String { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Transaction`
+
+One cleared trade with its endpoints resolved: one row of upstream's
+`Transactions` table joined to its `Resources` row, minus the ids.
+
+`amt` is the quantity of the resource the supplier actually handed over
+(upstream records `Resources.Quantity`, not the matched trade amount), and
+`resource` is that resource, so a differential can compare composition as
+well as mass.
+
+```rust
+pub struct Transaction {
+    pub time: i64,
+    pub sender: crate::agent::AgentId,
+    pub receiver: crate::agent::AgentId,
+    pub commodity: alloc::string::String,
+    pub amt: f64,
+    pub resource: crate::resource::Resource,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `i64` | The time step it cleared on. |
+| `sender` | `crate::agent::AgentId` | The supplier. |
+| `receiver` | `crate::agent::AgentId` | The requester. |
+| `commodity` | `alloc::string::String` | The commodity traded (upstream `Transactions.Commodity`). |
+| `amt` | `f64` | The mass moved, in kilograms: the delivered resource's quantity. |
+| `resource` | `crate::resource::Resource` | The resource delivered, as the supplier produced it. |
 
 ##### Implementations
 
@@ -1415,7 +5337,7 @@ this variant is a faithful translation rather than a placeholder.
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> AgentKind { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -1428,39 +5350,7 @@ this variant is a faithful translation rather than a placeholder.
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
-- **Facility**
-  - ```rust
-    fn tick(self: &mut Self, ctx: &Context) -> Result<()> { /* ... */ }
-    ```
-
-  - ```rust
-    fn tock(self: &mut Self, ctx: &Context) -> Result<()> { /* ... */ }
-    ```
-
-  - ```rust
-    fn material_requests(self: &mut Self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
-    ```
-
-  - ```rust
-    fn material_bids(self: &mut Self, ctx: &Context, me: AgentId, commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
-    ```
-
-  - ```rust
-    fn respond_to_trades(self: &mut Self, ctx: &Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
-    ```
-
-  - ```rust
-    fn accept_trades(self: &mut Self, ctx: &Context, deliveries: Vec<Delivery>, masses: &AtomicMasses) -> Result<()> { /* ... */ }
-    ```
-
-  - ```rust
-    fn check_decommission(self: &Self, ctx: &Context) -> bool { /* ... */ }
-    ```
-
-  - ```rust
-    fn summary(self: &Self) -> String { /* ... */ }
-    ```
-
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1474,9 +5364,10 @@ this variant is a faithful translation rather than a placeholder.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &AgentKind) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -1536,6 +5427,31 @@ pub struct Simulation {
   Creates a simulation over `ctx`, converting compositions with `masses`.
 
 - ```rust
+  pub fn add_prototype(self: &mut Self, name: &str, spec: &str, lifetime: Lifetime, kind: AgentKind) -> Result<()> { /* ... */ }
+  ```
+  Registers a buildable facility prototype under `name`. Upstream
+
+- ```rust
+  pub fn prototypes(self: &Self) -> &Prototypes { /* ... */ }
+  ```
+  The prototype registry.
+
+- ```rust
+  pub fn build_prototype(self: &mut Self, key: &str, parent: AgentId) -> Result<AgentId> { /* ... */ }
+  ```
+  Builds a facility from the prototype registered under `key`, under
+
+- ```rust
+  pub fn add_hierarchy_agent(self: &mut Self, prototype: &str, spec: &str, parent: Option<AgentId>, behaviour: Hierarchy) -> Result<AgentId> { /* ... */ }
+  ```
+  Adds a region or institution with behaviour, and runs its `Build`
+
+- ```rust
+  pub fn hierarchy(self: &Self, id: AgentId) -> Option<&Hierarchy> { /* ... */ }
+  ```
+  The behaviour of hierarchy agent `id`, if it has any.
+
+- ```rust
   pub fn add_agent(self: &mut Self, role: AgentRole, prototype: &str, spec: &str, parent: Option<AgentId>, agent: AgentKind) -> Result<AgentId> { /* ... */ }
   ```
   Adds an agent and returns its handle.
@@ -1559,6 +5475,11 @@ pub struct Simulation {
   pub fn trade_log(self: &Self) -> &[(i64, Trade)] { /* ... */ }
   ```
   Every trade that has cleared, with the time step it cleared on.
+
+- ```rust
+  pub fn transactions(self: &Self) -> &[Transaction] { /* ... */ }
+  ```
+  Every cleared trade with sender and receiver resolved, in the order the
 
 - ```rust
   pub fn trading_agents(self: &Self) -> Vec<AgentId> { /* ... */ }
@@ -1599,7 +5520,7 @@ pub struct Simulation {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Simulation { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -1612,6 +5533,7 @@ pub struct Simulation {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1625,9 +5547,10 @@ pub struct Simulation {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Simulation) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -1668,9 +5591,12 @@ archetype implements only the phases it participates in; a pure consumer
 never writes a `material_bids`, and a pure producer never writes a
 `material_requests`.
 
-Every method takes `&Context` rather than holding one. An agent therefore
-cannot mutate the simulation from inside a phase — it returns what it
-wants and the driver applies it.
+Every method is handed the context rather than holding one. An agent
+therefore cannot reshape the simulation from inside a phase — it returns
+what it wants and the driver applies it. The phases that may draw random
+numbers (`tick`, `material_requests`, `material_bids`,
+`respond_to_trades`, `accept_trades`) take `&mut Context`, because the
+one random stream is owned state there (gh:#2016; `context` module docs).
 
 ```rust
 pub trait Facility {
@@ -1687,7 +5613,7 @@ pub trait Facility {
 ##### Provided Methods
 
 - ```rust
-  fn tick(self: &mut Self, _ctx: &Context) -> Result<()> { /* ... */ }
+  fn tick(self: &mut Self, _ctx: &mut Context) -> Result<()> { /* ... */ }
   ```
   Update internal state at the start of a time step, before any trading.
 
@@ -1697,39 +5623,132 @@ pub trait Facility {
   Process whatever was received, after trading. Upstream
 
 - ```rust
-  fn material_requests(self: &mut Self, _ctx: &Context, _me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+  fn material_requests(self: &mut Self, _ctx: &mut Context, _me: AgentId) -> Result<Vec<RequestPortfolio>> { /* ... */ }
   ```
   Say what this agent wants this step. Upstream
 
 - ```rust
-  fn material_bids(self: &mut Self, _ctx: &Context, _me: AgentId, _commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
+  fn material_bids(self: &mut Self, _ctx: &mut Context, _me: AgentId, _commod_requests: &CommodRequests) -> Result<Vec<BidPortfolio>> { /* ... */ }
   ```
   Answer the requests this agent can serve. Upstream
 
 - ```rust
-  fn respond_to_trades(self: &mut Self, _ctx: &Context, _orders: &[Order], _masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+  fn respond_to_trades(self: &mut Self, _ctx: &mut Context, _orders: &[Order], _masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
   ```
   Produce the resources for the orders this agent won. Upstream
 
 - ```rust
-  fn accept_trades(self: &mut Self, _ctx: &Context, _deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
+  fn adjust_matl_prefs(self: &mut Self, _ctx: &Context, _xctx: &ExchangeContext, _prefs: &mut PrefMap) -> Result<()> { /* ... */ }
+  ```
+  Rewrite the preferences of the arcs leading to this agent's own
+
+- ```rust
+  fn accept_trades(self: &mut Self, _ctx: &mut Context, _deliveries: Vec<Delivery>, _masses: &AtomicMasses) -> Result<()> { /* ... */ }
   ```
   Take delivery. Upstream `Trader::AcceptMatlTrades`.
 
 - ```rust
+  fn requests_posted(self: &mut Self, _first_portfolio: usize) { /* ... */ }
+  ```
+  Told, right after this agent's request portfolios were added to the
+
+- ```rust
   fn check_decommission(self: &Self, _ctx: &Context) -> bool { /* ... */ }
   ```
-  Whether this agent should be decommissioned at the end of this step.
+  Whether this agent decommissions **itself** at the end of this step,
+
+- ```rust
+  fn decommission_condition(self: &Self, _ctx: &Context) -> bool { /* ... */ }
+  ```
+  Whether this facility may be decommissioned now that its lifetime is
+
+- ```rust
+  fn adopt_lifetime(self: &mut Self, _steps: i64) -> Result<()> { /* ... */ }
+  ```
+  Told the finite lifetime, in time steps, that the kernel gave this
 
 ##### Implementations
 
 This trait is implemented for the following types:
 
+- `Conversion`
+- `Enrichment`
+- `Mixer`
+- `Reactor`
+- `Separations`
 - `Sink`
 - `Source`
+- `Storage`
+- `FuelFab`
 - `AgentKind`
 
 ### Re-exports
+
+#### Re-export `Conversion`
+
+```rust
+pub use conversion::Conversion;
+```
+
+#### Re-export `DeployInst`
+
+```rust
+pub use deploy_inst::DeployInst;
+```
+
+#### Re-export `Enrichment`
+
+```rust
+pub use enrichment::Enrichment;
+```
+
+#### Re-export `GrowthRegion`
+
+```rust
+pub use growth_region::GrowthRegion;
+```
+
+#### Re-export `Hierarchy`
+
+```rust
+pub use hierarchy::Hierarchy;
+```
+
+#### Re-export `ManagerInst`
+
+```rust
+pub use manager_inst::ManagerInst;
+```
+
+#### Re-export `Mixer`
+
+```rust
+pub use mixer::Mixer;
+```
+
+#### Re-export `MixerStream`
+
+```rust
+pub use mixer::MixerStream;
+```
+
+#### Re-export `Prototype`
+
+```rust
+pub use prototype::Prototype;
+```
+
+#### Re-export `Prototypes`
+
+```rust
+pub use prototype::Prototypes;
+```
+
+#### Re-export `Reactor`
+
+```rust
+pub use reactor::Reactor;
+```
 
 #### Re-export `Sink`
 
@@ -1741,6 +5760,24 @@ pub use sink::Sink;
 
 ```rust
 pub use source::Source;
+```
+
+#### Re-export `FuelFab`
+
+```rust
+pub use fuel_fab::FuelFab;
+```
+
+#### Re-export `Separations`
+
+```rust
+pub use separations::Separations;
+```
+
+#### Re-export `Storage`
+
+```rust
+pub use storage::Storage;
 ```
 
 ## Module `arithmetic`
@@ -2140,7 +6177,7 @@ pub struct CompId(pub u64);
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> CompId { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -2155,6 +6192,7 @@ pub struct CompId(pub u64);
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2173,19 +6211,20 @@ pub struct CompId(pub u64);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &CompId) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &CompId) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &CompId) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -2292,7 +6331,7 @@ Fields:
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> AtomicMasses { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -2305,6 +6344,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2318,9 +6358,10 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &AtomicMasses) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -2362,6 +6403,20 @@ Neither basis is normalised. To read fractions rather than raw ratios, use
 [`Composition::atom_frac`] and [`Composition::mass_frac`], or
 [`MatQuery`](crate::toolkit::mat_query::MatQuery) for quantities on a
 specific material.
+
+# Object identity (added 2026-12-01, gh:#2005)
+
+Upstream compares compositions **by pointer** where it decides whether to
+recompute: `Material::Absorb` and `Material::ExtractComp` blend only
+`if (c0 != c1)`. Two separately built compositions with equal values are
+therefore blended (and the blend can differ from either in the last bit),
+while two handles to the same object are not. The Storage differential
+(case s06) showed the port, which compared by value, skipping a blend
+CYCLUS made and differing by 1 ulp. Each composition therefore carries an
+object tag, assigned at construction and kept by `clone` (a `shared_ptr`
+copy); [`same_object`](Composition::same_object) is upstream's pointer
+test. The tag is never recorded or exposed as an id (see point 2 of the
+module docs), and `==` still compares values.
 
 ```rust
 pub struct Composition {
@@ -2415,6 +6470,16 @@ pub struct Composition {
   The mass fraction of `nuc`: its mass quantity over the total.
 
 - ```rust
+  pub fn same_object(self: &Self, other: &Self) -> bool { /* ... */ }
+  ```
+  Whether `self` and `other` are the same composition object (one is a
+
+- ```rust
+  pub fn object_id(self: &Self) -> u32 { /* ... */ }
+  ```
+  The object identity [`same_object`](Self::same_object) compares: equal
+
+- ```rust
   pub fn normalized_atom(self: &Self) -> CompMap { /* ... */ }
   ```
   The atom-basis composition normalised to sum to 1.
@@ -2458,7 +6523,7 @@ pub struct Composition {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Composition { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -2471,6 +6536,7 @@ pub struct Composition {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2484,14 +6550,15 @@ pub struct Composition {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Composition) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
+    Value equality on both bases; the object tag is ignored.
 
 - **RefUnwindSafe**
 - **Send**
-- **StructuralPartialEq**
 - **Sync**
 - **ToOwned**
   - ```rust
@@ -2538,21 +6605,37 @@ half independently testable:
 
 | | owns | this crate |
 |---|---|---|
-| [`Context`] | clock, recipes, build/decom schedule | this module |
+| [`Context`] | clock, recipes, build/decom schedule, the random number generator | this module |
 | `Simulation` | the agent arena and the phase loop | [`agents`](crate::agents) |
 
-An agent is then *handed* `&Context` for the duration of a phase call
+An agent is then *handed* the context for the duration of a phase call
 rather than holding a pointer to it. That is a real interface change and it
 is stated here rather than hidden: an agent cannot mutate the simulation
 from inside `Tick`, it returns what it wants and the driver applies it.
 
+# The random stream (gh:#2016)
+
+Upstream draws every random number from one process-wide
+`static boost::random::mt19937`, so the order of draws across agents and
+phases is part of a simulation's result. Here that stream is an ordinary
+owned field, [`Context::rng_mut`]: no interior mutability (the workspace
+rule allows shared mutable state only as `Arc<RwLock<_>>`, which `no_std`
+does not have), so the phases that can draw (`tick`, `material_requests`,
+`material_bids`, `respond_to_trades`, `accept_trades`) receive
+`&mut Context`, and the driver passes its own context (a disjoint field
+borrow) instead of a copy. Cloning a `Context` therefore **forks** the
+stream; the driver never clones it, which is what keeps exactly one stream
+in upstream's draw order.
+
 # Not carried over
 
-The output recorder, the prototype registry (Rust resolves archetypes at
-compile time through an enum), and the `Package`/`TransportUnit`
-registries. Packaging is a recent upstream feature that discretises a trade
-into shippable units; it is a genuine feature gap here, noted in
-[`agents`](crate::agents) rather than silently skipped.
+The output recorder and the prototype registry (Rust resolves archetypes at
+compile time through an enum). ~~And the `Package`/`TransportUnit`
+registries … a genuine feature gap here.~~ **CORRECTED 2026-12-01
+(gh:#2017):** the package and transport-unit registries are ported
+([`Context::add_package`], [`Context::package`],
+[`Context::add_transport_unit`], [`Context::transport_unit`]; the types are
+in [`package`](crate::package)).
 
 ```rust
 pub mod context { /* ... */ }
@@ -2602,7 +6685,7 @@ pub struct ScheduledBuild {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ScheduledBuild { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -2616,6 +6699,7 @@ pub struct ScheduledBuild {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2629,9 +6713,10 @@ pub struct ScheduledBuild {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ScheduledBuild) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -2699,7 +6784,7 @@ pub struct ScheduledDecom {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ScheduledDecom { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -2713,6 +6798,7 @@ pub struct ScheduledDecom {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2726,9 +6812,10 @@ pub struct ScheduledDecom {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ScheduledDecom) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -2802,6 +6889,56 @@ pub struct Context {
   The clock.
 
 - ```rust
+  pub fn rng_mut(self: &mut Self) -> &mut RandomNumberGenerator { /* ... */ }
+  ```
+  The simulation's random number generator, for a sampling call.
+
+- ```rust
+  pub fn rng(self: &Self) -> &RandomNumberGenerator { /* ... */ }
+  ```
+  The generator's current state, read-only.
+
+- ```rust
+  pub fn seed(self: &Self) -> u64 { /* ... */ }
+  ```
+  Upstream `Context::seed()`.
+
+- ```rust
+  pub fn stride(self: &Self) -> u64 { /* ... */ }
+  ```
+  Upstream `Context::stride()`.
+
+- ```rust
+  pub fn random(self: &mut Self) -> i32 { /* ... */ }
+  ```
+  Upstream `Context::random()`: the raw 32-bit draw, returned through
+
+- ```rust
+  pub fn random_01(self: &mut Self) -> f64 { /* ... */ }
+  ```
+  Upstream `Context::random_01()`.
+
+- ```rust
+  pub fn random_uniform_int(self: &mut Self, low: i32, high: i32) -> i32 { /* ... */ }
+  ```
+  Upstream `Context::random_uniform_int(low, high)`, `[low, high]`.
+
+- ```rust
+  pub fn random_uniform_real(self: &mut Self, low: f64, high: f64) -> f64 { /* ... */ }
+  ```
+  Upstream `Context::random_uniform_real(low, high)`.
+
+- ```rust
+  pub fn random_normal_real(self: &mut Self, mean: f64, std_dev: f64, low: f64, high: f64) -> f64 { /* ... */ }
+  ```
+  Upstream `Context::random_normal_real(mean, std_dev, low, high)`.
+
+- ```rust
+  pub fn random_normal_int(self: &mut Self, mean: f64, std_dev: f64, low: i32, high: i32) -> i32 { /* ... */ }
+  ```
+  Upstream `Context::random_normal_int(mean, std_dev, low, high)`.
+
+- ```rust
   pub fn timer_mut(self: &mut Self) -> &mut Timer { /* ... */ }
   ```
   The clock, mutably — for the driver that advances it.
@@ -2830,6 +6967,26 @@ pub struct Context {
   pub fn recipe_names(self: &Self) -> Vec<&str> { /* ... */ }
   ```
   The registered recipe names, in sorted order.
+
+- ```rust
+  pub fn add_package(self: &mut Self, name: &str, fill_min: f64, fill_max: f64, strategy: &str) -> Result<()> { /* ... */ }
+  ```
+  Registers a package type. Upstream `Context::AddPackage`.
+
+- ```rust
+  pub fn package(self: &Self, name: &str) -> Result<&Package> { /* ... */ }
+  ```
+  Looks up a package. Upstream `Context::GetPackage`: `"unpackaged"` is
+
+- ```rust
+  pub fn add_transport_unit(self: &mut Self, name: &str, fill_min: i32, fill_max: i32, strategy: &str) -> Result<()> { /* ... */ }
+  ```
+  Registers a transport-unit type. Upstream `Context::AddTransportUnit`.
+
+- ```rust
+  pub fn transport_unit(self: &Self, name: &str) -> Result<&TransportUnit> { /* ... */ }
+  ```
+  Looks up a transport unit. Upstream `Context::GetTransportUnit`:
 
 - ```rust
   pub fn sched_build(self: &mut Self, parent: AgentId, prototype: &str, t: i64) -> Result<()> { /* ... */ }
@@ -2880,7 +7037,7 @@ pub struct Context {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Context { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -2893,6 +7050,7 @@ pub struct Context {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2906,9 +7064,10 @@ pub struct Context {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Context) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -2956,10 +7115,21 @@ sparse decay matrix from `pyne_cram_transmute_info` and calls
 `pyne_cram_expm_multiply14`, a 14th-order Chebyshev Rational
 Approximation.
 
-So **this module will not reproduce a modern Cyclus decay result.** It is a
+~~So **this module will not reproduce a modern Cyclus decay result.** It is a
 correct matrix-exponential solver — verified against the closed-form
 two-species Bateman solution to 7.7e-11 at tight tolerance — but it is a
-different algorithm from the one upstream actually runs.
+different algorithm from the one upstream actually runs.~~ **CORRECTED
+2026-10-20 (gh:#999):** the Taylor port is still here and still a
+different algorithm from upstream's, but it is no longer the default: the
+default is PETIR's CRAM48 (next sections), the same family as upstream's
+CRAM14. ~~Nothing here has been compared against a Cyclus run.~~
+**CORRECTED 2026-12-01:** compared twice since: gh:#1431
+(`verification_and_validation/cyclus_differential_gh1431/`, rows C3c/C3d:
+`decay_composition` vs `Composition::Decay`, the Taylor solver vs
+`Decayer`) and the kernel differential
+(`verification_and_validation/cyclus_kernel_differential/`, rows P22-P24:
+`decay_material` vs `Material::Decay`, `UniformTaylor::solve` vs
+`MatrixExpSolver`, `DecayData::from_half_life` vs `pyne::decay_const`).
 
 Two further consequences, both measured:
 
@@ -2977,10 +7147,55 @@ Two further consequences, both measured:
   "gross heuristic for mostly stable nuclides" in fact freezes every
   nuclide with a half-life under ~31.3 days as stable.
 
-**Adding a CRAM backend is tracked as `op-i68k`**, and
+~~**Adding a CRAM backend is tracked as `op-i68k`**, and
 `crates/outram-park-fork-onix/src/cram.rs` already has `cram16()` — reuse
 it rather than writing a third matrix-exponential routine. Uniform Taylor
-should stay alongside as an independent check.
+should stay alongside as an independent check.~~ **CORRECTED 2026-10-20
+(gh:#999, closes `op-i68k`)** — the CRAM backend now exists and is the
+**default**: [`decay_composition`] and [`decay_material`] solve with
+PETIR's order-48 IPF CRAM ([`petir::depletion::cram48`], OpenMC's
+`CRAM48`), the workspace's one CRAM. ONIX's own `cram16` is being moved into
+PETIR as well (same issue), so PETIR, not onix, is the place to reuse.
+Uniform Taylor stays, reachable by the explicit
+[`DecaySolver::UniformTaylor`] choice (and through the `*_with_tol`
+functions, whose tolerance is Taylor's knob), as the independent check.
+
+# CRAM is the default, and it is CLOSER to upstream than Taylor
+
+Modern Cyclus decays with PyNE's CRAM14 (above), so swapping the deprecated
+Taylor solver for a CRAM moves this port *towards* upstream, not away from
+it. The order differs: PETIR carries OpenMC's CRAM16 and CRAM48, not
+PyNE's CRAM14. **The order is CRAM48** because it is the most accurate
+of the two and OpenMC's own default; CRAM14 is not ported (gh:#999,
+maintainer: not now).
+
+**Does CRAM48 vs CRAM14 matter for reproducing Cyclus?** No, at any level
+a fuel-cycle mass balance can see. The error of the best order-`n`
+rational approximation of `exp` on the negative real axis falls like
+Halphen's constant `9.289^-n`: about `2.8e-14` of the inventory for
+`n = 14`, `3.2e-16` for `n = 16` and round-off for `n = 48`. Measured as a
+proxy (`decay::tests::vv_report`), CRAM16 and CRAM48 differ by **at most
+5.1e-16 of the total inventory** on the Sr-90, Po-210 and Pb-212 cases
+(5.075e-16, 3.608e-16, 2.961e-16): round-off. CRAM14's bound is ~90x
+CRAM16's, still ~3e-14. Both are thirteen orders below
+the Taylor default's 9.5e-4 loss, and far below any decay-data
+uncertainty. ~~Not re-checked against a compiled PyNE CRAM14 — none is in
+this workspace.~~ **CORRECTED 2026-12-01:** checked against the CRAM14
+compiled into libcyclus at the pinned commit: given `cram.c`'s own
+decay matrix, `decay_material` (CRAM48) agrees with `Material::Decay`
+(CRAM14) to 3.1e-14 in normalised mass fraction over 32 decayed cases
+(kernel differential, row P23). With the decay constants of
+`cyclus_nuc_data.h5` instead, the worst is 4.5e-5, because `cram.c`'s
+matrix was generated from different data (Pu-241 lambda -0.27 %).
+
+**What CRAM fixes, measured 2026-10-20** (`vv_report`): the one-signed
+atom loss is gone. Sr-90 chain, one year: Taylor at the default
+`tol = 1e-3` loses **9.515e-4** of the atoms; CRAM48 conserves them to
+**1.421e-15**. Isobaric Sr-90 chain mass over five years: Taylor default
+**9.331e-4** light; CRAM48 **1.599e-15** (see the V&V table for every row).
+And the 1023-half-life cap below is a Taylor limit only: CRAM has no
+`exp(-alpha t)` factor, so a step far longer than the shortest half-life
+is solved rather than refused (`cram_solves_a_step_taylor_refuses`).
 
 
 # The physics in one paragraph
@@ -3096,17 +7311,22 @@ published benchmark is involved and none is claimed.
 as relative error against the closed form. Every row is a real number
 printed by `decay::tests::vv_report`, which regenerates the whole table:
 
-| Case | at `tol = 1e-3` (the default) | at a tight `tol` |
-|---|---|---|
-| Sr-90 single nuclide, 1 a | 0.000e0 (bit-exact) | — |
-| Sr-90 -> Y-90 Bateman **daughter**, 1 a | 9.431e-4 | 7.737e-11 (`tol` 1e-10) |
-| Sr-90 -> Y-90 Bateman **parent**, 1 a | 9.431e-4 | 7.737e-11 (`tol` 1e-10) |
-| diagonal `exp`, `alpha t = 2` | — | 1.128e-11 (`tol` 1e-10) |
-| atom conservation, 3-nuclide chain, 1 a | 9.515e-4 | 7.446e-13 (`tol` 1e-12) |
-| atom conservation, 3-nuclide chain, 5 a | 9.331e-4 | 9.731e-13 (`tol` 1e-12) |
-| half-life: fraction left after one `T_1/2` | 0.000e0 (bit-exact) | — |
-| 1 kg Po-210 -> Pb-206 mass ratio, 1 a | 6.216e-4 | 1.398e-13 (`tol` 1e-12) |
-| isobaric chain mass, 5 a | 9.331e-4 | 9.688e-13 (`tol` 1e-12) |
+| Case | Taylor at `tol = 1e-3` (~~the default~~ upstream's) | Taylor at a tight `tol` | **CRAM48, the default since 2026-10-20** |
+|---|---|---|---|
+| Sr-90 single nuclide, 1 a | 0.000e0 (bit-exact) | — | 1.170e-15 |
+| Sr-90 -> Y-90 Bateman **daughter**, 1 a | 9.431e-4 | 7.737e-11 (`tol` 1e-10) | 1.125e-15 |
+| Sr-90 -> Y-90 Bateman **parent**, 1 a | 9.431e-4 | 7.737e-11 (`tol` 1e-10) | 1.170e-15 |
+| diagonal `exp`, `alpha t = 2` | — | 1.128e-11 (`tol` 1e-10) | — |
+| atom conservation, 3-nuclide chain, 1 a | 9.515e-4 | 7.446e-13 (`tol` 1e-12) | 1.421e-15 |
+| atom conservation, 3-nuclide chain, 5 a | 9.331e-4 | 9.731e-13 (`tol` 1e-12) | 1.066e-15 |
+| half-life: fraction left after one `T_1/2` | 0.000e0 (bit-exact) | — | 1.332e-15 |
+| 1 kg Po-210 -> Pb-206 mass ratio, 1 a | 6.216e-4 | 1.398e-13 (`tol` 1e-12) | 3.385e-16 |
+| isobaric chain mass, 5 a | 9.331e-4 | 9.688e-13 (`tol` 1e-12) | 1.599e-15 |
+
+The CRAM48 column was measured 2026-10-20 (gh:#999) by the same
+`vv_report`, which now also prints CRAM16 vs CRAM48. The Taylor columns
+are unchanged to the last digit: the Taylor code did not change, only
+which method is the default.
 
 **Interpretation, and the one thing to take away.** The solver is correct
 to round-off; **upstream's default tolerance is not tight enough for a
@@ -3227,7 +7447,7 @@ pub struct DecayData {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> DecayData { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -3240,6 +7460,7 @@ pub struct DecayData {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3253,9 +7474,10 @@ pub struct DecayData {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &DecayData) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -3396,7 +7618,7 @@ pub struct DecayChain {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> DecayChain { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -3411,9 +7633,10 @@ pub struct DecayChain {
 
 - **Default**
   - ```rust
-    fn default() -> DecayChain { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3427,9 +7650,143 @@ pub struct DecayChain {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &DecayChain) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `DecaySolver`
+
+Which matrix-exponential method solves the decay system.
+
+**The default is [`DecaySolver::Cram48`]** (gh:#999): it is closer to
+what modern Cyclus runs (PyNE CRAM14, see the module docs), it conserves
+atoms to round-off, and it has no step-length cap. Upstream's deprecated
+uniformized Taylor series stays as the explicit
+[`DecaySolver::UniformTaylor`] choice, the independent check the
+comparison tests use.
+
+```rust
+pub enum DecaySolver {
+    Cram48,
+    UniformTaylor {
+        tol: f64,
+    },
+}
+```
+
+##### Variants
+
+###### `Cram48`
+
+PETIR's order-48 IPF CRAM ([`petir::depletion::cram48`], a port of
+OpenMC's `CRAM48`). One substep. **The default.**
+
+###### `UniformTaylor`
+
+Upstream's `UniformTaylor::MatrixExpSolver` ([`UniformTaylor::solve`])
+with truncation tolerance `tol` in `(0, 1)`; upstream's hard-coded
+value is [`DEFAULT_TOL`]. Loses up to `tol` of the atoms per call,
+always as a loss; see the module docs.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `tol` | `f64` | Discarded-Poisson-tail bound, dimensionless. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn solve(self: &Self, a: &Matrix, x0: &[f64], t: f64) -> Result<Vec<f64>> { /* ... */ }
+  ```
+  `x(t) = exp(A t) x0` by this method. `a` is a decay matrix as
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -3524,7 +7881,7 @@ pub struct UniformTaylor;
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> UniformTaylor { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -3540,10 +7897,11 @@ pub struct UniformTaylor;
 
 - **Default**
   - ```rust
-    fn default() -> UniformTaylor { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3557,9 +7915,10 @@ pub struct UniformTaylor;
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &UniformTaylor) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -3669,6 +8028,27 @@ assert_eq!(m.get(1, 1), 0.0);  // daughter is stable
 pub fn build_decay_matrix(chain: &DecayChain, nuclides: &[crate::nuclide::Nuc]) -> crate::error::Result<petir::linalg::Matrix> { /* ... */ }
 ```
 
+#### Function `cram48_solve`
+
+`x(t) = exp(A t) x0` by PETIR's order-48 IPF CRAM
+([`petir::depletion::cram48`]).
+
+Copies the [`Matrix`] into a [`petir::depletion::DepletionMatrix`] (same
+convention: parent by column, daughter by row, per second) and calls CRAM
+with one substep. Exact for `t = 0` and for an all-zero matrix (PETIR's
+early return). Unlike [`UniformTaylor::solve`] there is no cap on
+`max lambda * t`.
+
+# Errors
+
+[`CyclusError::Value`] for a non-square `a`, a length mismatch, or a
+negative or non-finite `t`; [`CyclusError::Numeric`] if a CRAM pole solve
+is singular.
+
+```rust
+pub fn cram48_solve(a: &petir::linalg::Matrix, x0: &[f64], t: f64) -> crate::error::Result<alloc::vec::Vec<f64>> { /* ... */ }
+```
+
 #### Function `decay_composition`
 
 Decays a composition for `secs` seconds, in the **atom basis**.
@@ -3724,6 +8104,9 @@ zero) with no cross-call coupling and no global mutable state, which
 Upstream's `GetResult` copies a nuclide into the output only when its atom
 count is `> 0`, and this does the same. The uniformized series produces
 only non-negative terms, so an entry is zero exactly when nothing fed it.
+CRAM (the default since gh:#999) is not sign-preserving: a fully decayed
+nuclide can come out as a round-off-sized negative, and is then dropped
+by the same `> 0` test.
 
 # Errors
 
@@ -3759,12 +8142,17 @@ let comp = Composition::from_atom(v, &AtomicMasses::MassNumber)?;
 let year = 365.25 * 86400.0;
 let after = decay_composition(&comp, &chain, year, &AtomicMasses::MassNumber)?;
 
-// Atom count is conserved -- but only to the solver's tolerance, which
-// defaults to upstream's 1e-3 and always errs by LOSING atoms.
+// The default solver is CRAM48: atom count is conserved to round-off.
 let total: f64 = after.atom().values().sum();
-assert!((total - 1.0).abs() < 1e-3);
+assert!((total - 1.0).abs() < 1e-12);
 
-// Ask for a tighter answer when the books have to balance.
+// Upstream's deprecated Taylor solver is an explicit choice. At its
+// default tolerance 1e-3 it always errs by LOSING atoms ...
+let taylor = decay_composition_with_tol(&comp, &chain, year, &AtomicMasses::MassNumber, 1e-3)?;
+let total: f64 = taylor.atom().values().sum();
+assert!(total < 1.0 && (total - 1.0).abs() < 1e-3);
+
+// ... and agrees with CRAM when asked for a tight answer.
 let tight = decay_composition_with_tol(&comp, &chain, year, &AtomicMasses::MassNumber, 1e-12)?;
 let total: f64 = tight.atom().values().sum();
 assert!((total - 1.0).abs() < 1e-9);
@@ -3777,11 +8165,16 @@ pub fn decay_composition(comp: &crate::composition::Composition, chain: &DecayCh
 
 #### Function `decay_composition_with_tol`
 
-[`decay_composition`] with an explicit solver tolerance.
+[`decay_composition`] by **upstream's deprecated uniformized Taylor
+solver**, with an explicit tolerance.
 
 `tol` is dimensionless and must lie strictly within `(0, 1)`; see
-[`UniformTaylor::solve`]. [`decay_composition`] is this function with
-[`DEFAULT_TOL`], which is upstream's hard-coded value.
+[`UniformTaylor::solve`]. ~~[`decay_composition`] is this function with
+[`DEFAULT_TOL`], which is upstream's hard-coded value.~~ **CORRECTED
+2026-10-20 (gh:#999):** [`decay_composition`] now solves with CRAM48;
+this function is the explicit Taylor choice,
+`decay_composition_with_solver(.., DecaySolver::UniformTaylor { tol })`,
+and with `tol = DEFAULT_TOL` reproduces the old default.
 
 Not an upstream entry point — upstream offers no way to ask for a tighter
 answer. It is here because the tolerance is the one knob that trades cost
@@ -3797,10 +8190,43 @@ As [`decay_composition`], plus [`CyclusError::Value`] for a `tol` outside
 pub fn decay_composition_with_tol(comp: &crate::composition::Composition, chain: &DecayChain, secs: f64, masses: &crate::composition::AtomicMasses, tol: f64) -> crate::error::Result<crate::composition::Composition> { /* ... */ }
 ```
 
+#### Function `decay_composition_with_solver`
+
+[`decay_composition`] with the matrix-exponential method chosen
+explicitly ([`DecaySolver`]). Same errors.
+
+```rust
+pub fn decay_composition_with_solver(comp: &crate::composition::Composition, chain: &DecayChain, secs: f64, masses: &crate::composition::AtomicMasses, solver: DecaySolver) -> crate::error::Result<crate::composition::Composition> { /* ... */ }
+```
+
 #### Function `decay_material`
 
 Decays a material in place for `secs` seconds, recording `now` as its new
 decay time.
+
+# How this differs from upstream `Material::Decay` (measured)
+
+The kernel differential
+(`verification_and_validation/cyclus_kernel_differential/`, row P23)
+compared this with `Material::Decay` on untracked materials. Three
+differences, all deliberate or structural:
+
+1. **Upstream keeps the quantity fixed** (`Transmute` of the decayed
+   composition); this function rebuilds it from the decayed atoms (next
+   section). Worst difference measured: 1.9e-2 relative (alpha decay).
+2. **Upstream skips the step** when no nuclide would change by
+   `eps_decay = 1e-4` or more (`material.cc`); this function always
+   decays. On the 28 skipped cases measured the port moved the
+   normalised fractions by at most 9.7e-9.
+3. **Upstream's live decay data is the matrix compiled into `cram.c`**,
+   not `pyne::decay_const`; the two disagree for some nuclides
+   (Pu-241 by -0.27 %). With `cram.c`'s matrix as the chain, the results
+   agree to 3.1e-14 (CRAM48 vs CRAM14).
+
+For upstream's behaviour itself (fixed quantity, the threshold, the
+modes, the decay-line cache) use
+[`material_decay::decay`](crate::material_decay::decay) (added
+2026-12-01, row G8 of the kernel differential).
 
 # What is conserved, and what is not — read this
 
@@ -3859,11 +8285,14 @@ pub fn decay_material(mat: &mut crate::material::Material, chain: &DecayChain, s
 
 #### Function `decay_material_with_tol`
 
-[`decay_material`] with an explicit solver tolerance.
+[`decay_material`] by **upstream's deprecated uniformized Taylor solver**,
+with an explicit tolerance.
 
 `tol` is dimensionless and must lie strictly within `(0, 1)`; see
-[`UniformTaylor::solve`]. [`decay_material`] is this function with
-[`DEFAULT_TOL`], upstream's hard-coded value.
+[`UniformTaylor::solve`]. ~~[`decay_material`] is this function with
+[`DEFAULT_TOL`], upstream's hard-coded value.~~ **CORRECTED 2026-10-20
+(gh:#999):** [`decay_material`] now solves with CRAM48; this is the
+explicit Taylor choice.
 
 **Pass a tighter `tol` than the default for anything that has to balance.**
 At `tol = 1e-3` the truncated series discards up to that fraction of the
@@ -3881,6 +8310,15 @@ As [`decay_material`], plus [`CyclusError::Value`] for a `tol` outside
 
 ```rust
 pub fn decay_material_with_tol(mat: &mut crate::material::Material, chain: &DecayChain, secs: f64, now: i64, masses: &crate::composition::AtomicMasses, tol: f64) -> crate::error::Result<()> { /* ... */ }
+```
+
+#### Function `decay_material_with_solver`
+
+[`decay_material`] with the matrix-exponential method chosen explicitly
+([`DecaySolver`]). Same errors.
+
+```rust
+pub fn decay_material_with_solver(mat: &mut crate::material::Material, chain: &DecayChain, secs: f64, now: i64, masses: &crate::composition::AtomicMasses, solver: DecaySolver) -> crate::error::Result<()> { /* ... */ }
 ```
 
 ### Constants and Statics
@@ -4100,7 +8538,7 @@ Fields:
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> CyclusError { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -4119,6 +8557,7 @@ Fields:
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4141,9 +8580,10 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &CyclusError) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -4440,7 +8880,7 @@ pub struct BidId {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> BidId { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -4455,6 +8895,7 @@ pub struct BidId {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4473,19 +8914,20 @@ pub struct BidId {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &BidId) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &BidId) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &BidId) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -4552,6 +8994,16 @@ pub struct Bid {
   Tags this bid as offering the same physical resource as every other bid
 
 - ```rust
+  pub fn with_converted(self: Self, values: Vec<f64>) -> Self { /* ... */ }
+  ```
+  Attaches the values of this bid's
+
+- ```rust
+  pub fn converted(self: &Self, k: usize) -> Result<f64> { /* ... */ }
+  ```
+  Slot `k` of the bidder-computed converter values.
+
+- ```rust
   pub fn request(self: &Self) -> RequestId { /* ... */ }
   ```
   The request being answered.
@@ -4605,7 +9057,7 @@ pub struct Bid {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Bid { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -4618,6 +9070,7 @@ pub struct Bid {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4631,9 +9084,10 @@ pub struct Bid {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Bid) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -4721,6 +9175,15 @@ pub enum Converter {
     Scaled(f64),
     Constant(f64),
     RequestMassCoeff,
+    Swu {
+        feed: f64,
+        tails: f64,
+    },
+    NatU {
+        feed: f64,
+        tails: f64,
+    },
+    BidSupplied(usize),
 }
 ```
 
@@ -4746,9 +9209,13 @@ Covers two upstream converters:
   get coefficients `9.5/10` and `9.5/9`). The coefficient is per
   request, so translation resolves it — see
   [`Converter::RequestMassCoeff`].
-* CYCAMORE's fuel-fab `FissConverter` / `FillConverter` /
+* ~~CYCAMORE's fuel-fab `FissConverter` / `FillConverter` /
   `TopupConverter`, each of which is a blending fraction times the
-  offered quantity.
+  offered quantity.~~ **CORRECTED 2026-12-01 (gh:#2008):** the
+  fuel-fab converters choose their fraction from the *offer's own
+  weight*, so one constraint cannot carry a single coefficient for
+  every bid; [`FuelFab`](crate::agents::FuelFab) uses
+  [`Converter::BidSupplied`].
 
 The coefficient is dimensionless and normally in `[0, 1]`, though
 nothing requires that.
@@ -4763,11 +9230,13 @@ Fields:
 
 A fixed amount, independent of the resource.
 
-Covers the two constant branches of CYCAMORE's fuel-fab converters:
+~~Covers the two constant branches of CYCAMORE's fuel-fab converters:
 `0.0` ("this stream is not needed for this blend") and
 [`CY_LARGE_DOUBLE`](crate::limits::CY_LARGE_DOUBLE) ("this blend is
 impossible — do not bid at all", which drives the computed capacity to
-effectively zero).
+effectively zero).~~ **CORRECTED 2026-12-01 (gh:#2008):** those
+branches are per offer too, and reach the exchange through
+[`Converter::BidSupplied`], not through this variant.
 
 Fields:
 
@@ -4789,6 +9258,69 @@ and the translator supplies it.
 Everywhere else the second argument is `1.0`, making this identical to
 [`Converter::Quantity`].
 
+###### `Swu`
+
+The separative work, in kg-SWU, to make the offered material from feed
+at assay `feed` leaving tails at assay `tails`: CYCAMORE's
+`SWUConverter` (`cycamore/src/enrichment.h`).
+
+`SwuRequired(offer.quantity(), Assays(feed, UraniumAssayMass(offer),
+tails))`. Both assays are dimensionless U-235 **mass** fractions of
+the uranium. Added 2026-12-01 with the Enrichment port (gh:#2007),
+replacing this module's earlier note that the two enrichment
+converters were not ported.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `feed` | `f64` | Feed assay, a U-235 mass fraction in `(0, 1)`. |
+| `tails` | `f64` | Tails assay, a U-235 mass fraction in `(0, 1)`. |
+
+###### `NatU`
+
+The feed material, in kg, consumed to make the offered material:
+CYCAMORE's `NatUConverter` (`cycamore/src/enrichment.h`).
+
+`FeedQty(offer.quantity(), assays) / natu_frac`, where `natu_frac` is
+the offer's combined U-235 + U-238 mass fraction (upstream
+`MatQuery::mass_frac(std::set<Nuc>)`).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `feed` | `f64` | Feed assay, a U-235 mass fraction in `(0, 1)`. |
+| `tails` | `f64` | Tails assay, a U-235 mass fraction in `(0, 1)`. |
+
+###### `BidSupplied`
+
+The amount the **bidder** computed for this bid, stored on the bid
+itself in slot `k` of [`Bid::converted`](crate::exchange::Bid::converted).
+
+Covers CYCAMORE's fuel-fab `FissConverter`, `FillConverter` and
+`TopupConverter` (`fuel_fab.cc`). Each evaluates the *offer's own
+composition* — its COSI weight against the fab's stream weights, then
+an atom-to-mass fraction through the fab's stream compositions and
+atomic masses — which needs the fab's cross sections, compositions and
+mass table. None of that belongs in a `Copy` enum in the exchange, and
+all of it is fixed once the offer is: upstream calls `convert` on the
+same `bid->offer()` the bidder built. So the bidder evaluates its
+converter on its own offer when it makes the bid (same inputs, same
+operations, the same bits) and translation reads the value back.
+
+Only meaningful on a **bid-side** constraint; translation rejects it
+on a request portfolio. [`try_convert`](Self::try_convert) cannot see
+the bid, so it reports an error for this variant (and
+[`convert`](Self::convert) NaN) — translation never calls either for
+one.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `usize` |  |
+
 ##### Implementations
 
 ###### Methods
@@ -4797,6 +9329,11 @@ Everywhere else the second argument is `1.0`, making this identical to
   pub fn convert(self: &Self, offer: &Resource, request_mass_coeff: f64) -> f64 { /* ... */ }
   ```
   Converts `offer` into the constrained quantity it would consume.
+
+- ```rust
+  pub fn try_convert(self: &Self, offer: &Resource, request_mass_coeff: f64) -> Result<f64> { /* ... */ }
+  ```
+  As [`convert`](Self::convert), reporting a failed enrichment
 
 ###### Trait Implementations
 
@@ -4817,7 +9354,7 @@ Everywhere else the second argument is `1.0`, making this identical to
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Converter { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -4837,6 +9374,7 @@ Everywhere else the second argument is `1.0`, making this identical to
     ```
     [`Converter::Quantity`], matching upstream's `TrivialConverter` default.
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4850,9 +9388,10 @@ Everywhere else the second argument is `1.0`, making this identical to
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Converter) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -4890,11 +9429,13 @@ Upstream `cyclus::CapacityConstraint<T>`.
 
 # ~~Conversions deliberately not ported~~ Enrichment conversions
 
-**CORRECTED 2026-12-01 (gh:#2007; hand-patched in this mirror, rustdoc-md
-not installed in the porting container — regenerate when it is):** CYCAMORE's
-`SWUConverter` and `NatUConverter` are now `Converter::Swu` and
-`Converter::NatU`, built on `toolkit::enrichment`, with a fallible
-`Converter::try_convert` used by the exchange translator.
+~~CYCAMORE's `SWUConverter` and `NatUConverter` (separative work and natural
+uranium feed for an enrichment plant) are **not** variants of
+[`Converter`]. [...] When the toolkit lands they are two more variants and
+one more `match` arm each.~~ **CORRECTED 2026-12-01 (gh:#2007):** they are
+now [`Converter::Swu`] and [`Converter::NatU`], built on the existing
+[`toolkit::enrichment`](crate::toolkit::enrichment) arithmetic rather than
+a second copy of it, and verified through the Enrichment differential.
 
 ```rust
 pub struct CapacityConstraint {
@@ -4956,7 +9497,7 @@ pub struct CapacityConstraint {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> CapacityConstraint { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -4970,6 +9511,7 @@ pub struct CapacityConstraint {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4983,9 +9525,10 @@ pub struct CapacityConstraint {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &CapacityConstraint) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5116,7 +9659,7 @@ pub struct NodeId(pub usize);
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> NodeId { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5131,6 +9674,7 @@ pub struct NodeId(pub usize);
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5149,19 +9693,20 @@ pub struct NodeId(pub usize);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &NodeId) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &NodeId) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &NodeId) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5229,7 +9774,7 @@ pub struct ArcId(pub usize);
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ArcId { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5244,6 +9789,7 @@ pub struct ArcId(pub usize);
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5262,19 +9808,20 @@ pub struct ArcId(pub usize);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &ArcId) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ArcId) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &ArcId) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5341,7 +9888,7 @@ pub struct GroupId(pub usize);
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> GroupId { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5356,6 +9903,7 @@ pub struct GroupId(pub usize);
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5374,19 +9922,20 @@ pub struct GroupId(pub usize);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &GroupId) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &GroupId) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &GroupId) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5462,7 +10011,7 @@ A bidder's portfolio. Upstream a plain `ExchangeNodeGroup`.
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> GroupKind { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5477,6 +10026,7 @@ A bidder's portfolio. Upstream a plain `ExchangeNodeGroup`.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5495,19 +10045,20 @@ A bidder's portfolio. Upstream a plain `ExchangeNodeGroup`.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &GroupKind) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &GroupKind) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &GroupKind) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5616,7 +10167,7 @@ pub struct ExchangeNode {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ExchangeNode { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5635,6 +10186,7 @@ pub struct ExchangeNode {
     ```
     An unconstrained node: quantity [`UNLIMITED`], not exclusive, no
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5648,9 +10200,10 @@ pub struct ExchangeNode {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ExchangeNode) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5746,7 +10299,7 @@ pub struct Arc {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Arc { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5760,6 +10313,7 @@ pub struct Arc {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5773,9 +10327,10 @@ pub struct Arc {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Arc) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5876,7 +10431,7 @@ pub struct ExchangeNodeGroup {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ExchangeNodeGroup { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5889,6 +10444,7 @@ pub struct ExchangeNodeGroup {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5902,9 +10458,10 @@ pub struct ExchangeNodeGroup {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ExchangeNodeGroup) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -5976,7 +10533,7 @@ pub struct Match {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Match { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -5990,6 +10547,7 @@ pub struct Match {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6003,9 +10561,10 @@ pub struct Match {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Match) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -6183,7 +10742,7 @@ pub struct ExchangeGraph {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ExchangeGraph { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -6198,9 +10757,10 @@ pub struct ExchangeGraph {
 
 - **Default**
   - ```rust
-    fn default() -> ExchangeGraph { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6214,9 +10774,10 @@ pub struct ExchangeGraph {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ExchangeGraph) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -6397,6 +10958,11 @@ pub struct GreedySolver {
   A solver with exclusive orders enforced and a default (unweighted)
 
 - ```rust
+  pub fn with_eps(self: Self, eps: f64) -> Self { /* ... */ }
+  ```
+  Sets the generic tolerance `eps()` the matching loop and its
+
+- ```rust
   pub fn with_exclusive_orders(self: Self, exclusive_orders: bool) -> Self { /* ... */ }
   ```
   Chooses whether exclusive orders are enforced when costing arcs.
@@ -6480,7 +11046,7 @@ pub struct GreedySolver {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> GreedySolver { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -6495,9 +11061,10 @@ pub struct GreedySolver {
 
 - **Default**
   - ```rust
-    fn default() -> GreedySolver { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6511,9 +11078,10 @@ pub struct GreedySolver {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &GreedySolver) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -6679,7 +11247,7 @@ pub struct RequestPortfolio {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> RequestPortfolio { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -6694,9 +11262,10 @@ pub struct RequestPortfolio {
 
 - **Default**
   - ```rust
-    fn default() -> RequestPortfolio { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6710,9 +11279,10 @@ pub struct RequestPortfolio {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &RequestPortfolio) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -6817,7 +11387,7 @@ pub struct BidPortfolio {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> BidPortfolio { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -6832,9 +11402,10 @@ pub struct BidPortfolio {
 
 - **Default**
   - ```rust
-    fn default() -> BidPortfolio { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6848,9 +11419,10 @@ pub struct BidPortfolio {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &BidPortfolio) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -6964,7 +11536,7 @@ Weights are already heaviest-first and are used as given. Upstream
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> WgtOrder { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -6979,6 +11551,7 @@ Weights are already heaviest-first and are used as given. Upstream
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6992,9 +11565,10 @@ Weights are already heaviest-first and are used as given. Upstream
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &WgtOrder) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -7090,7 +11664,7 @@ pub struct GreedyPreconditioner {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> GreedyPreconditioner { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -7105,9 +11679,10 @@ pub struct GreedyPreconditioner {
 
 - **Default**
   - ```rust
-    fn default() -> GreedyPreconditioner { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7121,9 +11696,10 @@ pub struct GreedyPreconditioner {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &GreedyPreconditioner) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -7295,7 +11871,7 @@ pub struct RequestId {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> RequestId { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -7310,6 +11886,7 @@ pub struct RequestId {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7328,19 +11905,20 @@ pub struct RequestId {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &RequestId) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &RequestId) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &RequestId) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -7450,7 +12028,7 @@ pub struct Request {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Request { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -7463,6 +12041,7 @@ pub struct Request {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7476,9 +12055,10 @@ pub struct Request {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Request) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -7586,7 +12166,7 @@ pub struct Trade {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Trade { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -7600,6 +12180,7 @@ pub struct Trade {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7613,9 +12194,10 @@ pub struct Trade {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Trade) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -7732,6 +12314,16 @@ pub struct ExchangeContext {
   The preference of the arc a bid would create.
 
 - ```rust
+  pub fn set_adjusted_preference(self: &mut Self, bid: BidId, pref: f64) { /* ... */ }
+  ```
+  Overrides the preference of the arc `bid` would create. Upstream: a
+
+- ```rust
+  pub fn effective_preference(self: &Self, bid: BidId) -> Result<f64> { /* ... */ }
+  ```
+  The preference the arc of `bid` will carry: the adjusted value if a
+
+- ```rust
   pub fn translate(self: &Self) -> Result<Translation> { /* ... */ }
   ```
   Builds the exchange graph.
@@ -7755,7 +12347,7 @@ pub struct ExchangeContext {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ExchangeContext { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -7770,9 +12362,10 @@ pub struct ExchangeContext {
 
 - **Default**
   - ```rust
-    fn default() -> ExchangeContext { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7786,9 +12379,10 @@ pub struct ExchangeContext {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ExchangeContext) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -7877,7 +12471,7 @@ pub struct Translation {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Translation { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -7890,6 +12484,7 @@ pub struct Translation {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7903,9 +12498,10 @@ pub struct Translation {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Translation) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -8179,18 +12775,35 @@ function.
 
 # How it works
 
-IEEE-754 binary64 is ordered such that, for two finite values of the same
+~~IEEE-754 binary64 is ordered such that, for two finite values of the same
 sign, reinterpreting the bit patterns as `i64` and subtracting gives
 exactly the count of representable values between them. Values of opposite
 sign are handled by mapping each to a monotone key first. Boost documents
-the same construction.
+the same construction.~~
+**CORRECTED 2026-12-01** (exchange differential against libcyclus d4faab7
+with Boost 1.85): Boost does *not* subtract bit patterns. It splits the
+distance at zero (`2 + d(dmin, b) + d(dmin, a)` across a sign change) and
+at binade boundaries (`d(2^k, b) + n * 2^52 + d(a, 2^m)`), and adds the
+exact partial counts in `double`, so a distance above 2^53 is rounded once
+per addition. The bit-pattern version disagreed with it in the last bit on
+such distances and overflowed `i64` (a panic under release overflow
+checks) from `(-1.0, 4.0)` on. Finite arguments now follow Boost's
+algorithm step for step (`boost_distance`); 8304 finite pairs agree bit
+for bit. Bit-pattern subtraction survives, in `i128`, only for an infinite
+argument, where Boost has no value.
 
 # Returns
 
 `b - a` measured in ULPs, positive when `b > a`. Returns `0.0` when either
-argument is NaN, which matches how the two call sites behave: a NaN
+argument is NaN~~, which matches how the two call sites behave: a NaN
 quantity there is already a bug upstream of this comparison, and returning
-`0` makes it surface as a rejected match rather than a panic.
+`0` makes it surface as a rejected match rather than a panic~~.
+**CORRECTED 2026-12-01** (exchange differential): Boost does not return
+for a NaN or an infinite argument, it throws `std::domain_error`; this
+port returns a number there instead (`0.0` for NaN). A `0.0` distance is
+read by both call sites as *equal*, so it would *accept* an exclusive
+match, not reject it. Neither call site can be handed a NaN by the greedy
+solver: `std::min(remain, NaN)` (here `min2`) yields `remain`.
 
 # Examples
 
@@ -8204,6 +12817,23 @@ assert_eq!(float_distance(f64::from_bits(1.0f64.to_bits() + 1), 1.0), -1.0);
 
 ```rust
 pub fn float_distance(a: f64, b: f64) -> f64 { /* ... */ }
+```
+
+#### Function `float_distance_checked`
+
+[`float_distance`] with Boost's error handling: a NaN or infinite
+argument is an error, as `boost::math::float_distance` raises
+`std::domain_error` for it (default policy) and the exception propagates
+out of upstream's caller. Used where upstream calls `float_distance` on a
+value that can be non-finite (the greedy solver's exclusivity
+adjustment).
+
+# Errors
+
+[`CyclusError::Value`] if `a` or `b` is not finite.
+
+```rust
+pub fn float_distance_checked(a: f64, b: f64) -> crate::error::Result<f64> { /* ... */ }
 ```
 
 ### Constants and Statics
@@ -8427,6 +13057,26 @@ pub struct Material {
   Replaces the composition, keeping the mass. Upstream
 
 - ```rust
+  pub fn package_name(self: &Self) -> &str { /* ... */ }
+  ```
+  The package this material is in. Upstream `Material::package_name()`.
+
+- ```rust
+  pub fn package_extract(self: &mut Self, qty: f64, new_package_name: &str) -> Result<Self> { /* ... */ }
+  ```
+  Splits `qty` kilograms off into a new material in package
+
+- ```rust
+  pub fn change_package(self: &mut Self, new_package_name: &str, ctx: &Context) -> Result<()> { /* ... */ }
+  ```
+  Moves this material to package `new_package_name`. Upstream
+
+- ```rust
+  pub fn unpackage(self: &mut Self) { /* ... */ }
+  ```
+  Strips the package. Upstream `ChangePackage()` with its default
+
+- ```rust
   pub fn is_empty(self: &Self) -> bool { /* ... */ }
   ```
   `true` if the quantity is at or below the resource epsilon.
@@ -8450,7 +13100,7 @@ pub struct Material {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Material { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -8463,6 +13113,7 @@ pub struct Material {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8484,9 +13135,10 @@ pub struct Material {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Material) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -8521,17 +13173,469 @@ pub struct Material {
 
 The default extraction threshold, in kilograms: upstream's default
 argument of `Material::ExtractComp`, `threshold = eps_rsrc()` (1e-6 kg).
-~~Upstream `Material::kDefaultThreshold`, `1e-14`.~~ **CORRECTED 2026-12-01
-(gh:#2007; hand-patched in this mirror)**: no `kDefaultThreshold` exists at
-cyclus `d4faab7`.
 
 Quantities at or below this are cleared from the remainder composition
 after an [`extract_comp`](Material::extract_comp), so a separation that
 removes "all" of a nuclide does not leave `1e-30` kg of it behind to be
 carried for the rest of the simulation.
 
+~~Upstream `Material::kDefaultThreshold`, `1e-14`.~~ **CORRECTED
+2026-12-01 (gh:#2007):** there is no `kDefaultThreshold` at cyclus
+`d4faab7`; `material.h` declares `ExtractComp(double qty, Composition::Ptr
+c, double threshold = eps_rsrc())` and `context.cc` sets
+`cy_eps_rsrc = 1e-6`. The value was 1e-14 until this correction; no caller
+in the crate used it before the Enrichment port. Independently confirmed by
+the kernel differential (`verification_and_validation/cyclus_kernel_differential/`,
+row P7): with 1e-14 the port refused extractions upstream accepts.
+
 ```rust
 pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
+```
+
+## Module `material_decay`
+
+Decay of **tracked** materials under the simulation's decay mode:
+upstream `Material::Decay`, the lazy `Material::comp()`, and the decay
+`Material::Absorb` performs, without a `Context`.
+
+# The smallest faithful design
+
+Upstream's decay logic reads four things from a material's `Context`: the
+decay mode (`never`, `manual`, `lazy`), the current time, the time-step
+length, and whether there is a context at all (an untracked material has
+none). Here those are a [`DecayClock`], passed explicitly, and
+`Option<&DecayClock>` stands for "has a context". The nuclear data is
+[`MaterialDecayData`], caller-supplied, never vendored:
+
+- `threshold`: the decay constants `Material::Decay` tests against its
+  `eps_decay` = 1e-4 threshold, which upstream reads from
+  `pyne::decay_const` (`cyclus_nuc_data.h5`);
+- `solve`: the chain the decay itself uses. Upstream's
+  `Composition::NewDecay` does **not** use pyne's decay data: it uses the
+  matrix compiled into `cram.c` (`pyne_cram_transmute_info`), which
+  disagrees with `cyclus_nuc_data.h5` on several nuclides (kernel
+  differential, finding 2). Build `solve` from that matrix to match
+  upstream. Nuclides the `solve` chain does not list are **dropped**, as
+  `NewDecay` drops nuclides `cram.c` does not know.
+
+# What follows upstream, and what does not
+
+Follows, literally: the mode tests; the `-1` meaning "now"; the refusal
+to decay backwards or past "now" with a context, and to use "now"
+without one; the threshold loop and its "more than 100 nuclides: just
+decay" shortcut; the quantity kept fixed (`Transmute`); `prev_decay_time`
+set to the target time and then, with a context, raised to "now" by
+`Transmute`; `Absorb`'s untracked catch-up decay, its lazy-mode decay of
+both operands, and its refusal to mix tracked and untracked materials;
+and **the decay-line cache** ([`DecayLines`]). Upstream memoises every
+decayed composition in a line shared by all compositions decayed from
+the same original (`Composition::decay_line_`, keyed by total decay
+time): a decay whose total time is already in the line returns that
+stored composition object, so a two-step decay can be answered by an
+earlier one-step result, and a zero-step decay of a decayed composition
+returns the composition itself. The cache is observable (which object a
+material holds, and its values), so it is ported, as a caller-owned
+[`DecayLines`] passed to every call.
+
+Does not, by design:
+
+- **The solver.** Upstream runs `cram.c`'s generated CRAM order-14
+  solver; this runs PETIR's CRAM48 (`DecaySolver::Cram48`). The two
+  differ by CRAM14's approximation error, about 1e-14 relative to the
+  largest nuclide.
+# Verification
+
+`verification_and_validation/cyclus_kernel_differential/` row G8,
+`tests/cyclus_kernel_differential_gaps_decay.rs`.
+
+```rust
+pub mod material_decay { /* ... */ }
+```
+
+### Types
+
+#### Struct `DecayClock`
+
+The part of a `Context` that decay reads.
+
+```rust
+pub struct DecayClock {
+    pub mode: crate::sim::DecayMode,
+    pub time: i64,
+    pub dt: u64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mode` | `crate::sim::DecayMode` | `sim_info().decay`. |
+| `time` | `i64` | `time()`, in time steps. |
+| `dt` | `u64` | `sim_info().dt`, seconds per time step. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_context(ctx: &Context) -> Self { /* ... */ }
+  ```
+  The clock of a simulation context.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `MaterialDecayData`
+
+The caller-supplied data decay needs. See the [module docs](self).
+
+```rust
+pub struct MaterialDecayData {
+    pub threshold: crate::decay::DecayChain,
+    pub solve: crate::decay::DecayChain,
+    pub masses: crate::composition::AtomicMasses,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `threshold` | `crate::decay::DecayChain` | Decay constants (per second) for the `eps_decay` test: upstream<br>`pyne::decay_const`. |
+| `solve` | `crate::decay::DecayChain` | The chain the decay solves: upstream's `cram.c` matrix. |
+| `masses` | `crate::composition::AtomicMasses` | Atomic masses for the atom/mass conversions. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `DecayLines`
+
+Upstream's decay-line cache (`Composition::decay_line_` and
+`prev_decay_`), keyed by composition object
+([`Composition::object_id`]). Caller-owned, one per simulation; it grows
+as upstream's does.
+
+```rust
+pub struct DecayLines {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  An empty cache.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `decay`
+
+Decays `m` to `curr_time` (`-1`: the clock's time). Upstream
+`Material::Decay(int curr_time)`. Returns `true` if the composition was
+replaced.
+
+`clock` is `Some` for a tracked material (one with a context);
+`lines` is the simulation's decay-line cache.
+
+# Errors
+
+- [`CyclusError::Value`]: `curr_time < 0` without a clock.
+- [`CyclusError::State`]: with a clock, a target before the material's
+  last decay or after the clock's time.
+- Whatever the solve reports.
+
+```rust
+pub fn decay(m: &mut crate::material::Material, curr_time: i64, clock: Option<&DecayClock>, data: &MaterialDecayData, lines: &mut DecayLines) -> crate::error::Result<bool> { /* ... */ }
+```
+
+#### Function `comp`
+
+The composition, decayed first in `lazy` mode. Upstream
+`Material::comp()`, which calls `Decay(-1)` when the material has a
+context whose mode is `lazy`.
+
+# Errors
+
+As [`decay`].
+
+```rust
+pub fn comp<''m>(m: &''m mut crate::material::Material, clock: Option<&DecayClock>, data: &MaterialDecayData, lines: &mut DecayLines) -> crate::error::Result<&''m crate::composition::Composition> { /* ... */ }
+```
+
+#### Function `absorb`
+
+Absorbs `other` into `m`, decaying as upstream does, and leaves `other`
+empty (quantity 0, composition and decay time unchanged), as upstream's
+`mat->qty_ = 0` does. Upstream `Material::Absorb`.
+
+`m_clock` and `other_clock` say whether each has a context (the same
+context, when both do; `m_clock` is used).
+
+- Untracked: refuses an `other` decayed further than `m`, then decays
+  `other` to `m`'s decay time.
+- Tracked, `lazy` mode: decays both to the clock's time and sets `m`'s
+  decay time to it. **No** "more decayed" check (upstream has none on
+  this path).
+- Tracked, other modes: no decay and no check.
+
+Then reads both compositions (lazy decay again, a no-op at `dt = 0`) and
+merges by mass, as [`Material::absorb`].
+
+# Errors
+
+[`CyclusError::Generic`] when one is tracked and the other not;
+[`CyclusError::Value`] for the untracked decay-time check; as [`decay`].
+
+```rust
+pub fn absorb(m: &mut crate::material::Material, other: &mut crate::material::Material, m_clock: Option<&DecayClock>, other_clock: Option<&DecayClock>, data: &MaterialDecayData, lines: &mut DecayLines) -> crate::error::Result<()> { /* ... */ }
+```
+
+### Constants and Statics
+
+#### Constant `EPS_DECAY`
+
+Upstream's `eps_decay` in `Material::Decay`: decay only if some nuclide's
+number density would change by at least this fraction ("such that tritium
+decays over 1 day").
+
+```rust
+pub const EPS_DECAY: f64 = 1e-4;
 ```
 
 ## Module `nuclide`
@@ -8556,16 +13660,32 @@ natural element, with no mass number, is `920000000`.
 # Scope of this translation
 
 PyNE's `nucname` also parses and prints roughly a dozen other conventions
-(`zzaaam`, MCNP, Serpent, NIST, CINDER, ALARA, SZA). **None of those are
+(`zzaaam`, MCNP, Serpent, NIST, CINDER, ALARA, SZA). ~~**None of those are
 ported**, because Cyclus itself only ever calls `id`, `isnuclide`, `znum`,
 `anum`, `snum` and `name`, and the remaining converters exist to talk to
 specific external codes that this crate does not talk to. Porting them
 speculatively would add several hundred lines of lookup tables with no
-caller to exercise them.
+caller to exercise them.~~ **CORRECTED 2026-12-01:** all of them, and the
+form-guessing `id()`, are ported in [`nucname`](crate::nucname) and
+compared against libcyclus (kernel differential rows G1-G4). `Nuc` itself
+still reads id form only.
 
-What *is* ported is exact: [`Nuc::is_nuclide`] reproduces
+~~What *is* ported is exact: [`Nuc::is_nuclide`] reproduces
 `pyne::nucname::isnuclide(int)` condition for condition, including the
-`aaa <= zzz * 7` physicality bound that upstream applies in `id()`.
+`aaa <= zzz * 7` physicality bound that upstream applies in `id()`.~~
+**CORRECTED 2026-12-01** (kernel differential against libcyclus at the
+pin, `verification_and_validation/cyclus_kernel_differential/`): exact for
+every int above `10_000_000` and every negative (1142 ints compared, no
+difference there). Upstream's `isnuclide(int)` first runs `id(int)`, which
+re-reads a small int as zzaaam (`922350`), MCNP (`92235`; `95242` is
+Am-242m), cinder (`2350920`) or a bare Z, so for ints in `1..=10_000_000`
+upstream can answer `true` where this port, which takes id form only,
+answers `false`. `compmath::ValidNucs` inherits this, so upstream accepts a
+`CompMap` keyed `922350` and this port refuses it. Kept: id form is what
+every `CompMap` key is meant to be, and porting `id()` alone would make
+[`AtomicMasses`](crate::composition::AtomicMasses) inconsistent with it.
+The faithful form-guessing answer is
+[`nucname::isnuclide`](crate::nucname::isnuclide).
 
 ```rust
 pub mod nuclide { /* ... */ }
@@ -8748,7 +13868,7 @@ pub struct Nuc(pub i32);
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Nuc { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -8768,6 +13888,7 @@ pub struct Nuc(pub i32);
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8786,19 +13907,20 @@ pub struct Nuc(pub i32);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &Nuc) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Nuc) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &Nuc) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -8844,6 +13966,1450 @@ The IUPAC symbol for proton number `z`, or `None` outside 1..=118.
 
 ```rust
 pub fn element_symbol(z: i32) -> Option<&''static str> { /* ... */ }
+```
+
+## Module `nucname`
+
+PyNE's nuclide-name converters, `pyne::nucname`, translated literally.
+
+[`Nuc`](crate::nuclide::Nuc) holds an id-form nuclide and only reads id
+form. This module is the rest of `nucname`: every naming convention
+upstream parses and prints, and the form-guessing [`id`] that accepts all
+of them. It is a separate module so `Nuc`'s cheap, id-form-only
+behaviour does not change.
+
+| form | example (U-235, Am-242m) | to | from |
+|---|---|---|---|
+| id | `922350000`, `952420001` | [`id`] | [`id`], [`id_str`] |
+| name | `U235`, `Am242M` | [`name`] | [`id_str`] |
+| zzaaam | `922350`, `952421` | [`zzaaam`] | [`zzaaam_to_id`] |
+| zzzaaa | `92235` | [`zzzaaa`] | [`zzzaaa_to_id`] |
+| zzllaaam | `92-U-235`, `95-Am-242m` | [`zzllaaam`] | [`zzllaaam_to_id`] |
+| MCNP | `92235`, `95242` (Am-242m is the *ground* entry) | [`mcnp`] | [`mcnp_to_id`] |
+| FLUKA | `URANIUM`, `235-U` | [`fluka`] | [`fluka_to_id`] |
+| Serpent | `U-235`, `Am-242m` | [`serpent`] | [`serpent_to_id`] |
+| NIST | `235U` | [`nist`] | [`nist_to_id`] |
+| CINDER | `2350920` | [`cinder`] | [`cinder_to_id`] |
+| ALARA | `u:235` | [`alara`] | [`alara_to_id`] |
+| SZA | `92235`, `1095242` | [`sza`] | [`sza_to_id`] |
+| state id | ENSDF level index | [`id_to_state_id`] | [`state_id_to_id`] |
+
+# What "literal" means here
+
+Every quirk of the compiled upstream is reproduced, because a converter
+that is "fixed" disagrees with every input deck and output file written
+by the real code. The ones a reader trips over:
+
+- pyne's element table has **no Nh, Mc, Ts or Og** (Z 113, 115, 117,
+  118): every printer refuses those, and `id` only accepts their bare
+  id form.
+- The FLUKA table maps `LITHIUM` to **6291456**: upstream writes the
+  literal `030000000`, which C++ reads as octal. `TRITIUM` is `10040000`
+  (H-4) and `239-PU`, `99-TC`, `241-AM` map to the *element*.
+- [`zzllaaam`] prints an `A` of `0` for an element in a metastable state
+  (`92-U-0m`), because upstream tests `aaassss`, not `aaa`.
+- `id("9X2")` is `90000000` (fluorine): a string that starts and ends
+  with a digit is read with `atoi`, which stops at the `X`.
+- The MCNP metastable form is decoded by a loop on a **binary32** ratio,
+  reproduced in `f32`.
+
+# Errors: the four outcomes
+
+Upstream throws `NotANuclide` or `IndeterminateNuclideForm`, and where it
+takes `last_char` or a `substr` of an empty string, `std::out_of_range`.
+Those are [`NucnameError::NotANuclide`],
+[`NucnameError::IndeterminateNuclideForm`] and
+[`NucnameError::OutOfRange`]. The fourth, [`NucnameError::Overflow`], has
+no upstream counterpart: upstream evaluates several `int` products
+(`nuc * 10000`, `zzz * 10000000`) that overflow for large inputs, which
+is undefined behaviour in C++. The port refuses those inputs rather than
+inventing a value. `isnuclide` and `iselement` catch exactly the
+exceptions upstream catches (`iselement` only `NotANuclide`), so the
+others propagate as errors, as upstream's do.
+
+# Verification
+
+Compared against libcyclus built at the pinned commit, every function
+here on thousands of random and hand-picked ints and strings:
+`verification_and_validation/cyclus_kernel_differential/` (rows G1-G4),
+`tests/cyclus_kernel_differential_nucname.rs`. Results in that README.
+
+```rust
+pub mod nucname { /* ... */ }
+```
+
+### Types
+
+#### Enum `NucnameError`
+
+How a `nucname` conversion failed. See the [module docs](self).
+
+```rust
+pub enum NucnameError {
+    NotANuclide,
+    IndeterminateNuclideForm,
+    OutOfRange,
+    Overflow,
+}
+```
+
+##### Variants
+
+###### `NotANuclide`
+
+Upstream `pyne::nucname::NotANuclide`.
+
+###### `IndeterminateNuclideForm`
+
+Upstream `pyne::nucname::IndeterminateNuclideForm`.
+
+###### `OutOfRange`
+
+Upstream `std::out_of_range`, thrown by `std::string::substr` on an
+empty string (`last_char("")`).
+
+###### `Overflow`
+
+The input drives upstream into a signed-`int` overflow (undefined
+behaviour in C++); refused here.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Type Alias `NucResult`
+
+`Result` of a `nucname` conversion.
+
+```rust
+pub type NucResult<T> = core::result::Result<T, NucnameError>;
+```
+
+#### Struct `StateIdMap`
+
+pyne's map from decay-data state ids to metastable indices
+(`state_id_map`, built from `map_nuc_ids` and `map_metastable`).
+
+**Caller-supplied**: the 922-entry table is ENSDF-derived
+nuclear-structure data, which this crate does not ship (`AGENTS.md`).
+The kernel differential exports pyne's table from libcyclus and builds
+this from it.
+
+```rust
+pub struct StateIdMap {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_pairs(pairs: &[(i32, i32)]) -> Self { /* ... */ }
+  ```
+  A map from `(state id, metastable index)` pairs; a repeated state id
+
+- ```rust
+  pub fn len(self: &Self) -> usize { /* ... */ }
+  ```
+  Number of entries.
+
+- ```rust
+  pub fn is_empty(self: &Self) -> bool { /* ... */ }
+  ```
+  `true` if there are no entries.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `atoi`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`pyne::to_int`, which is C `atoi`, reproduced as glibc implements it:
+`strtol` (leading white space, an optional sign, decimal digits,
+saturating at the 64-bit `long` range) narrowed to `int` by truncation.
+
+```rust
+pub fn atoi(s: &[u8]) -> i32 { /* ... */ }
+```
+
+#### Function `id`
+
+Any nuclide form as an id (`zzzaaammmm`). Upstream
+`pyne::nucname::id(int)`.
+
+Tries, in upstream's order: id form (with `Z <= A <= 7Z`), a natural
+element id, a bare proton number below 1000, zzaaam, CINDER (`aaazzzm`),
+a zzaaam natural element, then (below 10^6 only) MCNP including its
+metastable form, an MCNP natural element, and a bare proton number.
+
+# Errors
+
+[`NucnameError::NotANuclide`] for a negative input,
+[`NucnameError::IndeterminateNuclideForm`] when no form fits,
+[`NucnameError::Overflow`] where upstream overflows.
+
+```rust
+pub fn id(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `isnuclide`
+
+`true` if `nuc`, read in any form, is a nuclide (not an element).
+Upstream `pyne::nucname::isnuclide(int)`. Contrast
+[`Nuc::is_nuclide`](crate::nuclide::Nuc::is_nuclide), which reads id form
+only.
+
+# Errors
+
+[`NucnameError::Overflow`] only; the two upstream exceptions are caught
+and answered `false`, as upstream does.
+
+```rust
+pub fn isnuclide(nuc: i32) -> NucResult<bool> { /* ... */ }
+```
+
+#### Function `iselement`
+
+`true` if `nuc`, read in any form, is a natural element. Upstream
+`pyne::nucname::iselement(int)`.
+
+# Errors
+
+Upstream catches only `NotANuclide`, so
+[`NucnameError::IndeterminateNuclideForm`] propagates, as does
+[`NucnameError::Overflow`].
+
+```rust
+pub fn iselement(nuc: i32) -> NucResult<bool> { /* ... */ }
+```
+
+#### Function `znum`
+
+Proton number of any form. Upstream `znum(int)`: `id(nuc) / 10^7`.
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn znum(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `anum`
+
+Mass number of any form. Upstream `anum(int)`.
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn anum(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `snum`
+
+Metastable state of any form. Upstream `snum(int)`.
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn snum(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `groundstate`
+
+The id with its state removed. Upstream `groundstate(int)`.
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn groundstate(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `name`
+
+Symbol, mass number and `M` for any metastable state: `U235`, `Am242M`,
+`U`. Upstream `name(int)`.
+
+# Errors
+
+As [`id`], and [`NucnameError::NotANuclide`] for a proton number pyne's
+table lacks.
+
+```rust
+pub fn name(nuc: i32) -> NucResult<alloc::string::String> { /* ... */ }
+```
+
+#### Function `zzaaam`
+
+zzaaam form (state capped at 9). Upstream `zzaaam(int)`.
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn zzaaam(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `zzaaam_to_id`
+
+Upstream `zzaaam_to_id(int)`: `(nuc / 10) * 10000 + nuc % 10`, unchecked.
+
+# Errors
+
+[`NucnameError::Overflow`] where upstream overflows.
+
+```rust
+pub fn zzaaam_to_id(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `zzzaaa`
+
+zzzaaa form (state dropped). Upstream `zzzaaa(int)`.
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn zzzaaa(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `zzzaaa_to_id`
+
+Upstream `zzzaaa_to_id(int)`: `nuc * 10000`, unchecked.
+
+# Errors
+
+[`NucnameError::Overflow`] where upstream overflows.
+
+```rust
+pub fn zzzaaa_to_id(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `zzllaaam`
+
+`92-U-235`, `95-Am-242m`, `92-U-`. Upstream `zzllaaam(int)`.
+
+# Errors
+
+As [`name`].
+
+```rust
+pub fn zzllaaam(nuc: i32) -> NucResult<alloc::string::String> { /* ... */ }
+```
+
+#### Function `zzllaaam_to_id`
+
+Parses `92-U-235m`. Upstream `zzllaaam_to_id(std::string)`: the first
+two characters are dropped unread, then every dash.
+
+# Errors
+
+[`NucnameError::NotANuclide`], [`NucnameError::OutOfRange`] (nothing left
+after the two characters), [`NucnameError::Overflow`].
+
+```rust
+pub fn zzllaaam_to_id(nuc: &str) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `mcnp`
+
+MCNP ZAID form. Upstream `mcnp(int)`, including its Am-242 swap (the
+ground state is written as a metastable one and vice versa).
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn mcnp(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `mcnp_to_id`
+
+Upstream `mcnp_to_id(int)`.
+
+# Errors
+
+[`NucnameError::NotANuclide`] when `nuc / 1000 == 0`,
+[`NucnameError::IndeterminateNuclideForm`], [`NucnameError::Overflow`].
+
+```rust
+pub fn mcnp_to_id(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `fluka`
+
+The FLUKA material name. Upstream `fluka(int)`.
+
+# Errors
+
+As [`id`]; [`NucnameError::NotANuclide`] where FLUKA has no name.
+
+```rust
+pub fn fluka(nuc: i32) -> NucResult<alloc::string::String> { /* ... */ }
+```
+
+#### Function `fluka_to_id`
+
+Upstream `fluka_to_id(std::string)`: an exact, case-sensitive lookup.
+
+# Errors
+
+[`NucnameError::NotANuclide`] for a name not in the table.
+
+```rust
+pub fn fluka_to_id(name: &str) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `serpent`
+
+`U-235`, `Am-242m`, `U-nat`. Upstream `serpent(int)`.
+
+# Errors
+
+As [`name`].
+
+```rust
+pub fn serpent(nuc: i32) -> NucResult<alloc::string::String> { /* ... */ }
+```
+
+#### Function `serpent_to_id`
+
+Upstream `serpent_to_id(std::string)`.
+
+# Errors
+
+As [`zzllaaam_to_id`].
+
+```rust
+pub fn serpent_to_id(nuc: &str) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `nist`
+
+`235U` (no state). Upstream `nist(int)`.
+
+# Errors
+
+As [`name`].
+
+```rust
+pub fn nist(nuc: i32) -> NucResult<alloc::string::String> { /* ... */ }
+```
+
+#### Function `nist_to_id`
+
+Upstream `nist_to_id(std::string)`.
+
+# Errors
+
+[`NucnameError::NotANuclide`], [`NucnameError::Overflow`].
+
+```rust
+pub fn nist_to_id(nuc: &str) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `alara`
+
+`u:235`, `u` (no state). Upstream `alara(int)`.
+
+# Errors
+
+As [`name`].
+
+```rust
+pub fn alara(nuc: i32) -> NucResult<alloc::string::String> { /* ... */ }
+```
+
+#### Function `alara_to_id`
+
+Upstream `alara_to_id(std::string)`: colons removed, then as NIST.
+
+# Errors
+
+As [`nist_to_id`].
+
+```rust
+pub fn alara_to_id(nuc: &str) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `cinder`
+
+CINDER `aaazzzm` (state capped at 9). Upstream `cinder(int)`.
+
+# Errors
+
+As [`id`].
+
+```rust
+pub fn cinder(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `cinder_to_id`
+
+Upstream `cinder_to_id(int)`, unchecked.
+
+# Errors
+
+[`NucnameError::Overflow`] where upstream overflows.
+
+```rust
+pub fn cinder_to_id(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `sza`
+
+SZA `sssZZZAAA`. Upstream `sza(int)`.
+
+# Errors
+
+As [`id`], and [`NucnameError::Overflow`].
+
+```rust
+pub fn sza(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `sza_to_id`
+
+Upstream `sza_to_id(int)`, unchecked (upstream only warns above state 5).
+
+# Errors
+
+[`NucnameError::Overflow`] where upstream overflows.
+
+```rust
+pub fn sza_to_id(nuc: i32) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `id_str`
+
+Any nuclide string as an id. Upstream `pyne::nucname::id(std::string)`.
+
+A string of length >= 5 with two dashes is zzllaaam (after checking its
+proton number against its symbol); otherwise the dashes are removed and
+the string is an integer (it starts and ends with a digit, read with
+[`atoi`]), NIST-like `242AM` (starts with a digit), or name-like
+`AM242M` / `U` (starts with a letter). Case-insensitive.
+
+# Errors
+
+[`NucnameError::NotANuclide`], [`NucnameError::IndeterminateNuclideForm`],
+[`NucnameError::OutOfRange`] (e.g. `"-"`), [`NucnameError::Overflow`].
+
+```rust
+pub fn id_str(nuc: &str) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `isnuclide_str`
+
+Upstream `isnuclide(std::string)`: catches the two `nucname` exceptions,
+so [`NucnameError::OutOfRange`] still propagates.
+
+# Errors
+
+[`NucnameError::OutOfRange`], [`NucnameError::Overflow`].
+
+```rust
+pub fn isnuclide_str(nuc: &str) -> NucResult<bool> { /* ... */ }
+```
+
+#### Function `iselement_str`
+
+Upstream `iselement(std::string)`: catches only `NotANuclide`.
+
+# Errors
+
+The other three [`NucnameError`]s.
+
+```rust
+pub fn iselement_str(nuc: &str) -> NucResult<bool> { /* ... */ }
+```
+
+#### Function `name_str`
+
+Upstream `name(std::string)`: `name(id(nuc))`.
+
+# Errors
+
+As [`id_str`] and [`name`].
+
+```rust
+pub fn name_str(nuc: &str) -> NucResult<alloc::string::String> { /* ... */ }
+```
+
+#### Function `int_to_id_str`
+
+Upstream's string overloads of the integer `*_to_id` converters
+(`zzaaam_to_id`, `zzzaaa_to_id`, `mcnp_to_id`, `cinder_to_id`,
+`sza_to_id`): the string is read with [`atoi`] first.
+
+# Errors
+
+As `f`.
+
+```rust
+pub fn int_to_id_str(nuc: &str, f: fn(i32) -> NucResult<i32>) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `state_id_to_id`
+
+A state id (decay data) to an id. Upstream `state_id_to_id`, with the
+map passed in. Upstream loads its own table on first use; here `map` is
+that table.
+
+# Errors
+
+[`NucnameError::IndeterminateNuclideForm`] for an excited state id the
+map lacks; [`NucnameError::Overflow`] where upstream overflows.
+
+```rust
+pub fn state_id_to_id(state: i32, map: &StateIdMap) -> NucResult<i32> { /* ... */ }
+```
+
+#### Function `id_to_state_id`
+
+An id to its state id. Upstream `id_to_state_id`: the first map entry
+keyed in `[nuc_id, nuc_id + 10000]` whose metastable index equals the
+id's state.
+
+# Errors
+
+[`NucnameError::IndeterminateNuclideForm`] when none matches (upstream
+first dereferences the `end()` iterator of a `std::map` there, which is
+undefined but unobservable in the compiled reference);
+[`NucnameError::Overflow`] where `nuc_id + 10000` overflows (upstream
+then walks the map without end).
+
+```rust
+pub fn id_to_state_id(nuc_id: i32, map: &StateIdMap) -> NucResult<i32> { /* ... */ }
+```
+
+## Module `package`
+
+Packages and transport units: upstream `Package` and `TransportUnit`
+(gh:#2017).
+
+A [`Package`] discretises a quantity of material into package-sized
+pieces ([`Package::get_fill_mass`]); a [`TransportUnit`] limits how many
+packages may ship at once ([`TransportUnit::max_shippable_packages`]).
+Both are registered on the [`Context`](crate::context::Context) by name and
+used by CYCAMORE `Source` and the toolkit `MatlSellPolicy` when they bid and
+trade. The defaults — [`Package::unpackaged`] (fill 0 to `f64::MAX`,
+strategy `first`) and [`TransportUnit::unrestricted`] — reproduce an
+unpackaged trade exactly.
+
+Quantities are kilograms for packages and dimensionless package counts for
+transport units.
+
+# Differences from upstream
+
+- ~~**`uniform` and `normal` package strategies are accepted at creation but
+  [`get_fill_mass`](Package::get_fill_mass) refuses them** with an error
+  naming gh:#2016~~ **CORRECTED 2026-12-01 (gh:#2016):** they are ported.
+  As upstream's `SetDistribution`, a `uniform` package draws fills from a
+  `UniformDoubleDist(fill_min, fill_max)` and a `normal` one from a
+  `NormalDoubleDist((fill_min + fill_max) / 2, (fill_max - fill_min) / 6,
+  fill_min, fill_max)`, on the simulation's one stream, which
+  [`get_fill_mass`](Package::get_fill_mass) therefore takes.
+- **Conversions that are undefined behaviour in ISO C++ are reproduced as
+  x86-64 executes them**, because that is what the reference build does:
+  a `double` → `int` conversion of NaN or of a value outside `int`'s range
+  gives `INT_MIN` ([`cvt_i32`]), and `int` overflow wraps. Both decide
+  whether upstream throws (`ExceedsSplitLimits`) in edge cases such as a
+  zero quantity, so they are part of the behaviour, not an accident of it.
+- **An integer division by zero** — a `equal`/`hybrid` transport unit with
+  `fill_min` 0 — kills upstream with `SIGFPE`; here it is an error.
+- Upstream logs a warning above `SplitWarn()` packages; there is no logger.
+
+```rust
+pub mod package { /* ... */ }
+```
+
+### Types
+
+#### Enum `PackageStrategy`
+
+How a [`Package`] divides a quantity. Upstream's strategy string.
+
+```rust
+pub enum PackageStrategy {
+    First,
+    Equal,
+    Uniform,
+    Normal,
+}
+```
+
+##### Variants
+
+###### `First`
+
+Fill each package to the maximum; one partial package for the rest.
+
+###### `Equal`
+
+Fill every package to the same mass where that is possible.
+
+###### `Uniform`
+
+Random fills from `UniformDoubleDist(fill_min, fill_max)`, `[min, max)`.
+
+###### `Normal`
+
+Random fills from `NormalDoubleDist((min + max) / 2, (max - min) / 6,
+min, max)`.
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn parse(s: &str) -> Result<Self> { /* ... */ }
+  ```
+  Parses upstream's strategy string. Upstream `IsValidStrategy`.
+
+- ```rust
+  pub fn as_str(self: Self) -> &''static str { /* ... */ }
+  ```
+  Upstream's string for this strategy.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Package`
+
+A package type: the fill limits, in kilograms, and the strategy. Upstream
+`Package`.
+
+```rust
+pub struct Package {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn create(name: &str, fill_min: f64, fill_max: f64, strategy: &str) -> Result<Self> { /* ... */ }
+  ```
+  Upstream `Package::Create(name, fill_min, fill_max, strategy)`.
+
+- ```rust
+  pub fn unpackaged() -> Self { /* ... */ }
+  ```
+  The default package: `"unpackaged"`, fill 0 to `f64::MAX`, `first`.
+
+- ```rust
+  pub fn name(self: &Self) -> &str { /* ... */ }
+  ```
+  The package name.
+
+- ```rust
+  pub fn fill_min(self: &Self) -> f64 { /* ... */ }
+  ```
+  The minimum fill, kg.
+
+- ```rust
+  pub fn fill_max(self: &Self) -> f64 { /* ... */ }
+  ```
+  The maximum fill, kg.
+
+- ```rust
+  pub fn strategy(self: &Self) -> PackageStrategy { /* ... */ }
+  ```
+  The fill strategy.
+
+- ```rust
+  pub fn get_fill_mass(self: &Self, qty: f64, rng: &mut RandomNumberGenerator) -> Result<Vec<f64>> { /* ... */ }
+  ```
+  The package fills `qty` kilograms divides into, in kilograms. Upstream
+
+- ```rust
+  pub fn get_fill_mass_deterministic(self: &Self, qty: f64) -> Result<Vec<f64>> { /* ... */ }
+  ```
+  [`get_fill_mass`](Self::get_fill_mass) where upstream guarantees a
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `TransportStrategy`
+
+How a [`TransportUnit`] groups packages. Upstream's strategy string.
+
+```rust
+pub enum TransportStrategy {
+    First,
+    Equal,
+    Hybrid,
+}
+```
+
+##### Variants
+
+###### `First`
+
+Ship only full transport units.
+
+###### `Equal`
+
+Fill every unit with the same number of packages where possible.
+
+###### `Hybrid`
+
+Repeatedly fill units, the remainder at least the minimum.
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn parse(s: &str) -> Result<Self> { /* ... */ }
+  ```
+  Parses upstream's strategy string.
+
+- ```rust
+  pub fn as_str(self: Self) -> &''static str { /* ... */ }
+  ```
+  Upstream's string for this strategy.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TransportUnit`
+
+A transport unit type: how many packages fit in one, and the strategy.
+Upstream `TransportUnit`.
+
+```rust
+pub struct TransportUnit {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn create(name: &str, fill_min: i32, fill_max: i32, strategy: &str) -> Result<Self> { /* ... */ }
+  ```
+  Upstream `TransportUnit::Create(name, fill_min, fill_max, strategy)`.
+
+- ```rust
+  pub fn unrestricted() -> Self { /* ... */ }
+  ```
+  The default transport unit: `"unrestricted"`, fill 0 to `INT_MAX`,
+
+- ```rust
+  pub fn name(self: &Self) -> &str { /* ... */ }
+  ```
+  The transport unit name.
+
+- ```rust
+  pub fn fill_min(self: &Self) -> i32 { /* ... */ }
+  ```
+  The minimum number of packages per unit.
+
+- ```rust
+  pub fn fill_max(self: &Self) -> i32 { /* ... */ }
+  ```
+  The maximum number of packages per unit.
+
+- ```rust
+  pub fn strategy(self: &Self) -> TransportStrategy { /* ... */ }
+  ```
+  The fill strategy.
+
+- ```rust
+  pub fn get_transport_unit_fill(self: &Self, qty: i32) -> Result<i32> { /* ... */ }
+  ```
+  Packages per transport unit for `qty` packages. Upstream
+
+- ```rust
+  pub fn max_shippable_packages(self: &Self, pkgs: i32) -> Result<i32> { /* ... */ }
+  ```
+  How many of `pkgs` packages may ship. Upstream
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `cvt_i32`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+A `double` → `int` conversion as x86-64's `cvttsd2si` performs it: truncate
+toward zero, and `INT_MIN` for NaN or for anything outside `int`'s range.
+
+ISO C++ leaves the out-of-range case undefined; the reference build runs on
+x86-64, where this is the result, and upstream's `ExceedsSplitLimits` then
+sees `INT_MIN` and throws. Rust's `as` would saturate instead and change
+which inputs throw.
+
+```rust
+pub fn cvt_i32(x: f64) -> i32 { /* ... */ }
+```
+
+#### Function `exceeds_split_limits`
+
+Upstream `Package::ExceedsSplitLimits`.
+
+# Errors
+
+[`CyclusError::Value`] when `pkgs` exceeds [`SPLIT_LIMIT`] or is below
+`0.9 · INT_MIN` (upstream's overflow test).
+
+```rust
+pub fn exceeds_split_limits(pkgs: i32) -> crate::error::Result<()> { /* ... */ }
+```
+
+#### Function `count_as_i32`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`pkgs.len()` as upstream's `int` argument to `MaxShippablePackages`.
+
+```rust
+pub fn count_as_i32(n: usize) -> i32 { /* ... */ }
+```
+
+### Constants and Statics
+
+#### Constant `UNPACKAGED`
+
+Upstream `Package::unpackaged_name()`.
+
+```rust
+pub const UNPACKAGED: &str = "unpackaged";
+```
+
+#### Constant `UNRESTRICTED`
+
+Upstream `TransportUnit::unrestricted_name()`.
+
+```rust
+pub const UNRESTRICTED: &str = "unrestricted";
+```
+
+#### Constant `SPLIT_WARN`
+
+Upstream `Package::SplitWarn()`: the package count above which upstream
+logs a warning.
+
+```rust
+pub const SPLIT_WARN: i32 = 100_000;
+```
+
+#### Constant `SPLIT_LIMIT`
+
+Upstream `Package::SplitLimit()`: `INT_MAX / 10`, the most packages one
+call may create.
+
+```rust
+pub const SPLIT_LIMIT: i32 = _;
 ```
 
 ## Module `product`
@@ -8925,6 +15491,26 @@ pub struct Product {
   Merges `other` into this product. Upstream `Product::Absorb`.
 
 - ```rust
+  pub fn package_name(self: &Self) -> &str { /* ... */ }
+  ```
+  The package this product is in. Upstream `Product::package_name()`.
+
+- ```rust
+  pub fn package_extract(self: &mut Self, qty: f64, new_package_name: &str) -> Result<Self> { /* ... */ }
+  ```
+  Splits `qty` off into a new product in package `new_package_name`.
+
+- ```rust
+  pub fn change_package(self: &mut Self, new_package_name: &str, ctx: &Context) -> Result<()> { /* ... */ }
+  ```
+  Moves this product to package `new_package_name`. Upstream
+
+- ```rust
+  pub fn unpackage(self: &mut Self) { /* ... */ }
+  ```
+  Strips the package: upstream `ChangePackage()` with its default
+
+- ```rust
   pub fn is_empty(self: &Self) -> bool { /* ... */ }
   ```
   `true` if the quantity is at or below the resource epsilon.
@@ -8948,7 +15534,7 @@ pub struct Product {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Product { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -8961,6 +15547,7 @@ pub struct Product {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8978,9 +15565,10 @@ pub struct Product {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Product) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -9009,6 +15597,1357 @@ pub struct Product {
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+## Module `random`
+
+CYCLUS's random number generator: one `boost::random::mt19937` stream and
+the distribution wrappers archetypes draw from.
+
+Upstream keeps **one process-wide** `static Generator gen_`, seeded once
+by `Context::InitSim` from `SimInfo::seed`; every distribution samples
+from it, so the order of draws across agents is part of a simulation's
+result. Here the generator is [`RandomNumberGenerator`], owned by the
+[`Context`](crate::context::Context) as plain owned state (no interior
+mutability; the phases that draw receive `&mut Context`, and the driver
+never copies the context, so there is one stream, as upstream's static)
+and passed `&mut` to every sampling call.
+
+Every Boost algorithm is translated from the 1.85.0 header, keeping its
+order of floating-point operations, so that a draw is bit-identical to the
+pinned libcyclus (`tests/cyclus_random_differential.rs`). The libm calls
+(`exp`, `log`, `pow`, `sqrt`, `tan`, `floor`) come from PETIR.
+
+# Upstream defects, and what the port does
+
+- `PoissonDoubleDist(mean) : dist(mean_)` and `PoissonIntDist` the same:
+  the boost distribution is built from the **uninitialised member**
+  `mean_`, not the argument (undefined behaviour; the harness saw
+  `mean() = 6.1e64` and every sample `INT_MIN`). The port uses the
+  argument.
+- `PoissonDoubleDist`, `ExponentialDoubleDist` and `BinaryDoubleDist`
+  never override the pure virtual `DoubleDistribution::max()`, so upstream
+  cannot construct them at all. The port offers them;
+  [`DoubleDist::max`] is an error for them.
+- `BinaryDoubleDist::p()` returns an uninitialised field; the port does
+  not offer `p()` on it. `BinomialIntDist::p()` and
+  `NegativeBinomialIntDist::p()` return `int` (the probability truncated);
+  preserved in [`IntDist::p_truncated`].
+- `NormalDoubleDist` / `NormalIntDist` warn when the window lies more than
+  three standard deviations out; there is no logger here, the warning is
+  dropped.
+
+```rust
+pub mod random { /* ... */ }
+```
+
+### Types
+
+#### Struct `Mt19937`
+
+Boost's `mt19937` (`mersenne_twister_engine<uint32_t,32,624,397,31,
+0x9908b0df,11,0xffffffff,7,0x9d2c5680,15,0xefc60000,18,1812433253>`),
+including Boost's own `seed` and `normalize_state`.
+
+```rust
+pub struct Mt19937 {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(value: u32) -> Self { /* ... */ }
+  ```
+  An engine seeded with `value`.
+
+- ```rust
+  pub fn seed(self: &mut Self, value: u32) { /* ... */ }
+  ```
+  Boost `seed(const UIntType& value)`.
+
+- ```rust
+  pub fn next_u32(self: &mut Self) -> u32 { /* ... */ }
+  ```
+  Boost `operator()`: the next tempered 32-bit output.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut fmt::Formatter<''_>) -> fmt::Result { /* ... */ }
+    ```
+    The 624-word state is not printed; the position and first word are.
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `PoissonDistribution`
+
+Boost `poisson_distribution<int, double>`: inversion below a mean of 10,
+PTRD (Hörmann 1993) above.
+
+```rust
+pub struct PoissonDistribution {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(mean: f64) -> Self { /* ... */ }
+  ```
+  Boost's constructor and `init()`. (Boost asserts `mean > 0`; the
+
+- ```rust
+  pub fn mean(self: &Self) -> f64 { /* ... */ }
+  ```
+  The mean.
+
+- ```rust
+  pub fn sample(self: &Self, g: &mut Mt19937) -> i32 { /* ... */ }
+  ```
+  Boost `operator()(urng)`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `BinomialDistribution`
+
+Boost `binomial_distribution<int, double>`: inversion when
+`m = int((t+1) p') < 11`, BTRD (Hörmann 1993) otherwise.
+
+```rust
+pub struct BinomialDistribution {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(t: i32, p: f64) -> Self { /* ... */ }
+  ```
+  Boost's constructor and `init()`.
+
+- ```rust
+  pub fn sample(self: &Self, g: &mut Mt19937) -> i32 { /* ... */ }
+  ```
+  Boost `operator()(urng)`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `GammaDistribution`
+
+Boost `gamma_distribution<double>(alpha, beta)`.
+
+```rust
+pub struct GammaDistribution {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(alpha: f64, beta: f64) -> Self { /* ... */ }
+  ```
+  Boost's constructor and `init()`: `p = e / (alpha + e)`.
+
+- ```rust
+  pub fn sample(self: &Self, g: &mut Mt19937) -> f64 { /* ... */ }
+  ```
+  Boost `operator()(eng)`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `RandomNumberGenerator`
+
+Upstream `RandomNumberGenerator`: the simulation's one `mt19937` and its
+convenience draws.
+
+```rust
+pub struct RandomNumberGenerator {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  A generator in upstream's pre-`Initialize` state: Boost's default
+
+- ```rust
+  pub fn with_seed(seed: u64) -> Self { /* ... */ }
+  ```
+  A generator seeded as `Initialize(si)` with `si.seed == seed`.
+
+- ```rust
+  pub fn initialize(self: &mut Self, seed: u64) { /* ... */ }
+  ```
+  Upstream `Initialize(SimInfo si)`: `gen_.seed(si.seed)`. `SimInfo::seed`
+
+- ```rust
+  pub fn generator(self: &mut Self) -> &mut Mt19937 { /* ... */ }
+  ```
+  The engine.
+
+- ```rust
+  pub fn random(self: &mut Self) -> u32 { /* ... */ }
+  ```
+  Upstream `random()`: the next raw 32-bit output.
+
+- ```rust
+  pub fn random_01(self: &mut Self) -> f64 { /* ... */ }
+  ```
+  Upstream `random_01()`: `uniform_01<>`, `[0, 1)`.
+
+- ```rust
+  pub fn random_uniform_int(self: &mut Self, low: i32, high: i32) -> i32 { /* ... */ }
+  ```
+  Upstream `random_uniform_int(low, high)`: `uniform_int_distribution`,
+
+- ```rust
+  pub fn random_uniform_real(self: &mut Self, low: f64, high: f64) -> f64 { /* ... */ }
+  ```
+  Upstream `random_uniform_real(low, high)`: `[low, high)`.
+
+- ```rust
+  pub fn random_normal_real(self: &mut Self, mean: f64, std_dev: f64, low: f64, high: f64) -> f64 { /* ... */ }
+  ```
+  Upstream `random_normal_real(mean, std_dev, low, high)`: normal draws,
+
+- ```rust
+  pub fn random_normal_int(self: &mut Self, mean: f64, std_dev: f64, low: i32, high: i32) -> i32 { /* ... */ }
+  ```
+  Upstream `random_normal_int(mean, std_dev, low, high)`: as
+
+- ```rust
+  pub fn make_normal_dist(mean: f64, std_dev: f64, _min: f64, _max: f64) -> NormalDist { /* ... */ }
+  ```
+  Upstream `makeNormalDist(mean, std_dev, min, max)`: an untruncated
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `NormalDist`
+
+Upstream `NormalDist`, a `variate_generator` over the shared engine.
+
+```rust
+pub struct NormalDist {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn sample(self: &Self, rng: &mut RandomNumberGenerator) -> f64 { /* ... */ }
+  ```
+  One draw (`operator()`).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `IntDist`
+
+Upstream's `IntDistribution` hierarchy, as an enum.
+
+`Fixed` holds an `i64` (upstream `int`) because the buy policy's lengths
+are carried as `i64` here; every other variant samples upstream's `int`.
+
+```rust
+pub enum IntDist {
+    Fixed(i64),
+    Uniform {
+        min: i32,
+        max: i32,
+    },
+    Normal {
+        mean: f64,
+        std_dev: f64,
+        min: i32,
+        max: i32,
+    },
+    Binomial(BinomialDistribution),
+    NegativeBinomial {
+        successes: i32,
+        p: f64,
+    },
+    Poisson(PoissonDistribution),
+    Exponential {
+        lambda: f64,
+    },
+    Binary {
+        dist: BinomialDistribution,
+        choice_a: i32,
+        choice_b: i32,
+    },
+}
+```
+
+##### Variants
+
+###### `Fixed`
+
+`FixedIntDist`: always the same value.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `i64` |  |
+
+###### `Uniform`
+
+`UniformIntDist(min, max)`: `[min, max]`.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `min` | `i32` | Lower bound, included. |
+| `max` | `i32` | Upper bound, included. |
+
+###### `Normal`
+
+`NormalIntDist(mean, std_dev, min, max)`: rejection to
+`[min, max]`, then `lrint`.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mean` | `f64` | Mean. |
+| `std_dev` | `f64` | Standard deviation. |
+| `min` | `i32` | Lower bound. |
+| `max` | `i32` | Upper bound. |
+
+###### `Binomial`
+
+`BinomialIntDist(trials, p)`: number of successes.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `BinomialDistribution` |  |
+
+###### `NegativeBinomial`
+
+`NegativeBinomialIntDist(successes, p)`: Boost's negative binomial,
+i.e. the number of **failures** before `successes` successes.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `successes` | `i32` | Successes wanted. |
+| `p` | `f64` | Probability of success. |
+
+###### `Poisson`
+
+`PoissonIntDist(mean)` (with the argument; see the module docs).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `PoissonDistribution` |  |
+
+###### `Exponential`
+
+`ExponentialIntDist(lambda)`: the exponential draw converted to `int`
+(truncation toward zero).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `lambda` | `f64` | Rate. |
+
+###### `Binary`
+
+`BinaryIntDist(p, a, b)`: `a` if a binomial(1, p) draw is nonzero,
+else `b`.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `dist` | `BinomialDistribution` | The binomial(1, p) it draws. |
+| `choice_a` | `i32` | Value on success. |
+| `choice_b` | `i32` | Value on failure. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn uniform(min: i32, max: i32) -> Self { /* ... */ }
+  ```
+  `UniformIntDist(min, max)` (no checks upstream).
+
+- ```rust
+  pub fn normal(mean: f64, std_dev: f64, min: i32, max: i32) -> Result<Self> { /* ... */ }
+  ```
+  `NormalIntDist(mean, std_dev, min, max)`.
+
+- ```rust
+  pub fn binomial(trials: i32, p: f64) -> Result<Self> { /* ... */ }
+  ```
+  `BinomialIntDist(trials, p)`.
+
+- ```rust
+  pub fn negative_binomial(successes: i32, p: f64) -> Result<Self> { /* ... */ }
+  ```
+  `NegativeBinomialIntDist(successes, p)`.
+
+- ```rust
+  pub fn poisson(mean: f64) -> Result<Self> { /* ... */ }
+  ```
+  `PoissonIntDist(mean)`.
+
+- ```rust
+  pub fn exponential(lambda: f64) -> Result<Self> { /* ... */ }
+  ```
+  `ExponentialIntDist(lambda)`.
+
+- ```rust
+  pub fn binary(p: f64, choice_a: i32, choice_b: i32) -> Result<Self> { /* ... */ }
+  ```
+  `BinaryIntDist(p, choice_a, choice_b)`.
+
+- ```rust
+  pub fn sample(self: &Self, rng: &mut RandomNumberGenerator) -> i64 { /* ... */ }
+  ```
+  Upstream `sample()`, drawing from `rng` where the distribution is
+
+- ```rust
+  pub fn max(self: &Self) -> Option<i64> { /* ... */ }
+  ```
+  Upstream `max()` where the class has one (`UniformIntDist`,
+
+- ```rust
+  pub fn p_truncated(self: &Self) -> Option<i32> { /* ... */ }
+  ```
+  Upstream `BinomialIntDist::p()` / `NegativeBinomialIntDist::p()`,
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `DoubleDist`
+
+Upstream's `DoubleDistribution` hierarchy, as an enum.
+
+```rust
+pub enum DoubleDist {
+    Fixed(f64),
+    Uniform {
+        min: f64,
+        max: f64,
+    },
+    Normal {
+        mean: f64,
+        std_dev: f64,
+        min: f64,
+        max: f64,
+    },
+    Poisson(PoissonDistribution),
+    Exponential {
+        lambda: f64,
+    },
+    Binary {
+        dist: BinomialDistribution,
+        choice_a: f64,
+        choice_b: f64,
+    },
+}
+```
+
+##### Variants
+
+###### `Fixed`
+
+`FixedDoubleDist`: always the same value.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `f64` |  |
+
+###### `Uniform`
+
+`UniformDoubleDist(min, max)`: `[min, max)`.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `min` | `f64` | Lower bound. |
+| `max` | `f64` | Upper bound (excluded). |
+
+###### `Normal`
+
+`NormalDoubleDist(mean, std_dev, min, max)`: rejection to
+`[min, max]`.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mean` | `f64` | Mean. |
+| `std_dev` | `f64` | Standard deviation. |
+| `min` | `f64` | Lower bound. |
+| `max` | `f64` | Upper bound. |
+
+###### `Poisson`
+
+`PoissonDoubleDist(mean)` — abstract upstream (see module docs).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `PoissonDistribution` |  |
+
+###### `Exponential`
+
+`ExponentialDoubleDist(lambda)` — abstract upstream.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `lambda` | `f64` | Rate. |
+
+###### `Binary`
+
+`BinaryDoubleDist(p, a, b)` — abstract upstream.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `dist` | `BinomialDistribution` | The binomial(1, p) it draws. |
+| `choice_a` | `f64` | Value on success. |
+| `choice_b` | `f64` | Value on failure. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn uniform(min: f64, max: f64) -> Self { /* ... */ }
+  ```
+  `UniformDoubleDist(min, max)` (upstream defaults 0 and 1).
+
+- ```rust
+  pub fn normal(mean: f64, std_dev: f64, min: f64, max: f64) -> Result<Self> { /* ... */ }
+  ```
+  `NormalDoubleDist(mean, std_dev, min, max)` (upstream defaults 0, 1).
+
+- ```rust
+  pub fn poisson(mean: f64) -> Result<Self> { /* ... */ }
+  ```
+  `PoissonDoubleDist(mean)`, with the argument.
+
+- ```rust
+  pub fn exponential(lambda: f64) -> Result<Self> { /* ... */ }
+  ```
+  `ExponentialDoubleDist(lambda)`.
+
+- ```rust
+  pub fn binary(p: f64, choice_a: f64, choice_b: f64) -> Result<Self> { /* ... */ }
+  ```
+  `BinaryDoubleDist(p, choice_a, choice_b)`.
+
+- ```rust
+  pub fn sample(self: &Self, rng: &mut RandomNumberGenerator) -> f64 { /* ... */ }
+  ```
+  Upstream `sample()`.
+
+- ```rust
+  pub fn max(self: &Self) -> Result<f64> { /* ... */ }
+  ```
+  Upstream `max()`: the value, the uniform's upper bound, the normal's
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `uniform_01`
+
+Boost `detail::new_uniform_01<double>`: `[0, 1)`.
+
+```rust
+pub fn uniform_01(g: &mut Mt19937) -> f64 { /* ... */ }
+```
+
+#### Function `generate_uniform_real`
+
+Boost `detail::generate_uniform_real` for an integer engine: `[min, max)`.
+Loops forever when `min == max`, as upstream does.
+
+```rust
+pub fn generate_uniform_real(g: &mut Mt19937, min: f64, max: f64) -> f64 { /* ... */ }
+```
+
+#### Function `generate_uniform_int`
+
+Boost `detail::generate_uniform_int<mt19937, int>`: `[min, max]`.
+
+```rust
+pub fn generate_uniform_int(g: &mut Mt19937, min: i32, max: i32) -> i32 { /* ... */ }
+```
+
+#### Function `unit_normal`
+
+Boost `detail::unit_normal_distribution<double>`: the 128-layer
+ziggurat with Boost's tables and tail.
+
+```rust
+pub fn unit_normal(g: &mut Mt19937) -> f64 { /* ... */ }
+```
+
+#### Function `normal`
+
+Boost `normal_distribution<double>(mean, sigma)(eng)`.
+
+```rust
+pub fn normal(g: &mut Mt19937, mean: f64, sigma: f64) -> f64 { /* ... */ }
+```
+
+#### Function `unit_exponential`
+
+Boost `detail::unit_exponential_distribution<double>`: 256-layer
+ziggurat.
+
+```rust
+pub fn unit_exponential(g: &mut Mt19937) -> f64 { /* ... */ }
+```
+
+#### Function `exponential`
+
+Boost `exponential_distribution<double>(lambda)(eng)`.
+
+```rust
+pub fn exponential(g: &mut Mt19937, lambda: f64) -> f64 { /* ... */ }
+```
+
+#### Function `negative_binomial`
+
+Boost `negative_binomial_distribution<int, double>(k, p)`: a gamma–Poisson
+mixture; the number of failures before the `k`-th success.
+
+```rust
+pub fn negative_binomial(g: &mut Mt19937, k: i32, p: f64) -> i32 { /* ... */ }
+```
+
+### Re-exports
+
+#### Re-export `BINOMIAL_FC`
+
+```rust
+pub use boost_tables::BINOMIAL_FC;
+```
+
+#### Re-export `EXP_X`
+
+```rust
+pub use boost_tables::EXP_X;
+```
+
+#### Re-export `EXP_Y`
+
+```rust
+pub use boost_tables::EXP_Y;
+```
+
+#### Re-export `NORMAL_X`
+
+```rust
+pub use boost_tables::NORMAL_X;
+```
+
+#### Re-export `NORMAL_Y`
+
+```rust
+pub use boost_tables::NORMAL_Y;
+```
+
+#### Re-export `POISSON_LOG_FACTORIAL`
+
+```rust
+pub use boost_tables::POISSON_LOG_FACTORIAL;
+```
+
 ## Module `resource`
 
 The traded-resource enum.
@@ -9100,6 +17039,31 @@ Fields:
   Splits `qty` off this resource. Upstream `Resource::ExtractRes`.
 
 - ```rust
+  pub fn package_name(self: &Self) -> &str { /* ... */ }
+  ```
+  The package this resource is in. Upstream `Resource::package_name()`.
+
+- ```rust
+  pub fn package_extract(self: &mut Self, qty: f64, new_package_name: &str) -> Result<Self> { /* ... */ }
+  ```
+  Upstream `Resource::PackageExtract`: see
+
+- ```rust
+  pub fn change_package(self: &mut Self, new_package_name: &str, ctx: &Context) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Resource::ChangePackage`: see
+
+- ```rust
+  pub fn unpackage(self: &mut Self) { /* ... */ }
+  ```
+  Strips the package: upstream `ChangePackage()` with its default
+
+- ```rust
+  pub fn package(self: &mut Self, pkg: &Package, rng: &mut RandomNumberGenerator) -> Result<Vec<Self>> { /* ... */ }
+  ```
+  Splits this resource into packages of `pkg`. Upstream
+
+- ```rust
   pub fn as_material(self: &Self) -> Option<&Material> { /* ... */ }
   ```
   Borrows the inner material, or `None` if this is a product.
@@ -9148,7 +17112,7 @@ Fields:
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Resource { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -9161,6 +17125,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9182,9 +17147,10 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Resource) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -9263,7 +17229,7 @@ pub enum ResourceType {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ResourceType { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -9278,6 +17244,7 @@ pub enum ResourceType {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9296,19 +17263,20 @@ pub enum ResourceType {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &ResourceType) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ResourceType) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &ResourceType) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -9408,10 +17376,16 @@ Decay is applied only when an agent explicitly asks for it. Upstream
 Upstream `"lazy"`: decay is applied implicitly whenever a composition
 is read, memoised along a shared decay chain.
 
-**Not implemented here.** The memo is a `shared_ptr` graph of exactly
+~~**Not implemented here.** The memo is a `shared_ptr` graph of exactly
 the kind the workspace's Rust rules exclude, and "decay happens when
 you look at it" makes a result depend on which accessors a caller
-happened to invoke. Selecting it is accepted so a configuration can
+happened to invoke.~~ **CORRECTED 2026-12-01:** the material-level
+semantics, memo included, are ported in
+[`material_decay`](crate::material_decay) (a caller-owned
+`DecayLines` replaces the `shared_ptr` graph) and compared against
+libcyclus. The [`Simulation`](crate::agents::Simulation) driver does
+not route materials through it, so a *simulation* in this mode is
+still not supported: selecting it is accepted so a configuration can
 round-trip, but [`SimInfo::validate`] rejects it rather than silently
 behaving like [`DecayMode::Manual`].
 
@@ -9448,7 +17422,7 @@ behaving like [`DecayMode::Manual`].
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> DecayMode { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -9464,10 +17438,11 @@ behaving like [`DecayMode::Manual`].
 
 - **Default**
   - ```rust
-    fn default() -> DecayMode { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9481,9 +17456,10 @@ behaving like [`DecayMode::Manual`].
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &DecayMode) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -9550,9 +17526,9 @@ pub struct SimInfo {
 | `y0` | `i32` | Start year, e.g. 1973. |
 | `m0` | `i32` | Start month, 1 (January) through 12 (December). |
 | `dt` | `u64` | Duration of one time step, in seconds. Defaults to<br>[`DEFAULT_TIME_STEP_DUR`]. |
-| `eps` | `f64` | Generic tolerance for this simulation. Defaults to<br>[`crate::limits::EPS`]. |
-| `eps_rsrc` | `f64` | Resource tolerance, in kilograms. Defaults to<br>[`crate::limits::EPS_RSRC`]. |
-| `seed` | `u64` | Seed for a random number generator, for agents that need one. |
+| `eps` | `f64` | Generic tolerance for this simulation (upstream `<tolerance_generic>`,<br>`cy_eps`). Defaults to [`crate::limits::EPS`]. Read (since<br>2026-12-01, `tiny_trades` differential) by the exchange solver and by<br>Source and Sink; other code still uses the constant. |
+| `eps_rsrc` | `f64` | Resource tolerance, in kilograms (upstream `<tolerance_resource>`).<br>Defaults to [`crate::limits::EPS_RSRC`]. Read by the exchange's<br>transaction-recording rule; other code still uses the constant. |
+| `seed` | `u64` | Seed of the simulation's random number generator<br>([`RandomNumberGenerator`](crate::random::RandomNumberGenerator),<br>owned by the [`Context`](crate::context::Context)). Upstream's<br>`uint64_t`; the engine's `seed` takes 32 bits, so only the low 32 bits<br>count. A CYCLUS deck can set 1 to 2147483647 through<br>`<control><seed>` (0 there means "from the clock"). |
 | `stride` | `u64` | Stride length for a random number generator. Unused by this crate;<br>carried because upstream carries it. |
 
 ##### Implementations
@@ -9618,7 +17594,7 @@ pub struct SimInfo {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> SimInfo { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -9637,6 +17613,7 @@ pub struct SimInfo {
     ```
     Upstream's `SimInfo()` default: one time step, starting January 2010,
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9650,9 +17627,10 @@ pub struct SimInfo {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &SimInfo) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -9752,7 +17730,7 @@ Agents scheduled for decommissioning leave. Upstream `Timer::DoDecom`.
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Phase { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -9767,6 +17745,7 @@ Agents scheduled for decommissioning leave. Upstream `Timer::DoDecom`.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9785,19 +17764,20 @@ Agents scheduled for decommissioning leave. Upstream `Timer::DoDecom`.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &Phase) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Phase) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &Phase) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -9922,7 +17902,7 @@ pub struct Timer {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Timer { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -9935,6 +17915,7 @@ pub struct Timer {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9948,9 +17929,10 @@ pub struct Timer {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Timer) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -10057,10 +18039,13 @@ vocabulary a facility is written in.
 | [`commodity`] | `commodity.{h,cc}`, `commodity_producer.{h,cc}` | Named commodities, and who produces them at what capacity and cost |
 | [`symbolic`] | `symbolic_functions.{h,cc}` | Linear / exponential / piecewise demand curves |
 | [`position`] | `position.{h,cc}` | Latitude, longitude and great-circle distance |
+| [`commodity_recipe_context`] | `commodity_recipe_context.{h,cc}` | Which input commodity and recipe become which output, and which commodity each held resource came as |
+| [`matl_buy_policy`] | `matl_buy_policy.{h,cc}`, `.cycpp.h` | Requests that keep a buffer filled ((s,S), (R,Q), cumulative cap, active/dormant) |
+| [`matl_sell_policy`] | `matl_sell_policy.{h,cc}`, `.cycpp.h` | Bids that drain a buffer, optionally in quantized lots |
 
 # What is NOT here, and what comes next
 
-**`matl_buy_policy` and `matl_sell_policy` are the intended next step.**
+~~**`matl_buy_policy` and `matl_sell_policy` are the intended next step.**
 They are the two pieces that turn a [`ResBuf`](res_buf::ResBuf) into a
 participant in the dynamic resource exchange — a buy policy posts requests
 to fill a buffer, a sell policy posts bids to drain one — and they are
@@ -10068,17 +18053,19 @@ deliberately absent here because both need the `Agent`/`Context` framework
 (`Agent::context()`, `Context::NewDatum`, trade callbacks) that is being
 built separately. Once an agent can be handed a context, those two files
 are the obvious next port and they slot straight onto [`res_buf`] and
-[`commodity`].
+[`commodity`].~~ **CORRECTED 2026-12-01 (gh:#2004):** both are ported, as
+components the owning archetype calls rather than registered traders; the
+random buying distributions are refused (see [`matl_buy_policy`]).
 
 Also not ported, with reasons:
 
 | Upstream | Why not |
 |---|---|
-| `res_manip.{h,cc}` (`Squash`, `ResCast`) | `ResCast` is C++ pointer down-casting that the [`Resource`](crate::resource::Resource) enum makes unnecessary. `Squash` needs [`AtomicMasses`](crate::composition::AtomicMasses) to absorb materials, which upstream reaches through a global PyNE table; see [`res_buf`] for how the split-pop path works without it. |
-| `building_manager`, `supply_demand_manager`, `commodity_producer_manager` | All are `Agent`-framework managers. |
+| `res_manip.{h,cc}` (`Squash`, `ResCast`) | `ResCast` is C++ pointer down-casting that the [`Resource`](crate::resource::Resource) enum makes unnecessary. ~~`Squash` needs [`AtomicMasses`](crate::composition::AtomicMasses) to absorb materials, which upstream reaches through a global PyNE table; see [`res_buf`] for how the split-pop path works without it.~~ **CORRECTED 2026-12-01:** `Squash` is ported, as [`res_buf::squash_all`] with the masses passed in, and compared against libcyclus (kernel differential, row G6). |
+| ~~`building_manager`,~~ `supply_demand_manager`, ~~`commodity_producer_manager`~~ | All are `Agent`-framework managers. **CORRECTED 2026-12-01:** `building_manager` and `commodity_producer_manager` are ported, in [`building_manager`]; `supply_demand_manager` has no toolkit module (`GrowthRegion` in `agents` carries what it needs). |
 | `symbolic_function_factories` | XML-input parsing for the function types in [`symbolic`]. There is no XML layer in this kernel; build the enums directly. |
 | `timeseries`, `infile_converters`, `*.cycpp.h` | Output recording and the C++ preprocessor's generated state, neither of which exists here. |
-| `agent_managed`, `commodity_recipe_context` | `Agent` framework. |
+| `agent_managed`, ~~`commodity_recipe_context`~~ | `Agent` framework. **CORRECTED 2026-12-01:** `commodity_recipe_context` is ported ([`commodity_recipe_context`]) with resources named by object id; only its database methods are not. |
 
 # Translation rules, applied here
 
@@ -10099,6 +18086,639 @@ pub mod toolkit { /* ... */ }
 ```
 
 ### Modules
+
+## Module `building_manager`
+
+Who produces what, who can build what, and how many to build.
+
+Three upstream toolkit pieces that the CYCAMORE hierarchy archetypes
+(`DeployInst`, `ManagerInst`, `GrowthRegion`) are made of:
+
+| Here | Upstream | Holds |
+|---|---|---|
+| [`CommodityProducerManager`] | `CommodityProducerManager` | the facilities (by [`AgentId`]) whose production capacity counts as supply |
+| [`Builder`] | `Builder` | the prototypes an institution can build, each with its production profile |
+| [`make_build_decision`] | `BuildingManager::MakeBuildDecision` | the cheapest integer number of each buildable prototype that covers an unmet demand |
+
+# Pointers become ids, sets become insertion-ordered lists
+
+Upstream keeps `std::set<CommodityProducer*>`: ordered by **heap
+address**. That order decides the summation order of
+`TotalCapacity` and the column order of the build problem, and it carries
+no meaning (`cycamore_differential` cases `g06`/`m03` show CYCLUS building
+the second-listed prototype first). Here the lists keep registration
+order, with set semantics (no duplicates by id). Supply sums therefore
+agree bit for bit whenever capacities add exactly (all differential
+cases but `g01`/`g13`, which agree too, see their docs), and same-step
+build order is compared as a multiset.
+
+# The build decision is solved exactly, not by Cbc
+
+Upstream poses an integer program to COIN-OR Cbc: minimise
+`sum(cost_i * n_i)` subject to `sum(capacity_i * n_i) >= demand`,
+`n_i >= 0` integer, one column per (builder, buildable prototype) pair
+that produces the commodity. [`make_build_decision`] solves the same
+problem exactly by depth-first branch and bound. Two differences are
+inherent and documented rather than hidden:
+
+- **Ties.** When several integer solutions share the optimal cost, Cbc
+  returns whichever its search reaches; this solver returns the first it
+  finds (columns in order, larger counts first) and replaces it only on a
+  strictly lower cost. `cycamore_differential` case
+  `g07_tie_between_prototypes` is such a tie, and the two differ there.
+- **Tolerances.** Cbc accepts a row activity within its primal tolerance
+  of the bound; here feasibility is exact (`>=`). The differential decks
+  keep every unmet demand well away from a build boundary (smallest margin
+  0.04, `g13`).
+
+```rust
+pub mod building_manager { /* ... */ }
+```
+
+### Types
+
+#### Struct `CommodityProducerManager`
+
+The producers an agent manages. Upstream `CommodityProducerManager`.
+
+`DeployInst` and `ManagerInst` register the facilities they build (and
+`ManagerInst` its initial ones); a `GrowthRegion` sums their capacity as
+supply.
+
+```rust
+pub struct CommodityProducerManager {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  An empty manager.
+
+- ```rust
+  pub fn register(self: &mut Self, producer: AgentId) { /* ... */ }
+  ```
+  Registers `producer`; a second registration is a no-op, as inserting
+
+- ```rust
+  pub fn unregister(self: &mut Self, producer: AgentId) { /* ... */ }
+  ```
+  Unregisters `producer` if registered. Upstream `Unregister`.
+
+- ```rust
+  pub fn producers(self: &Self) -> &[AgentId] { /* ... */ }
+  ```
+  The registered producers, in registration order.
+
+- ```rust
+  pub fn clear(self: &mut Self) { /* ... */ }
+  ```
+  Forgets every registration.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `BuildableProducer`
+
+One prototype a [`Builder`] can build.
+
+```rust
+pub struct BuildableProducer {
+    pub prototype: alloc::string::String,
+    pub producer: crate::toolkit::commodity::CommodityProducer,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `prototype` | `alloc::string::String` | The prototype name a build order is placed under: upstream's<br>`agentcast->prototype()` of the registered prototype clone. |
+| `producer` | `crate::toolkit::commodity::CommodityProducer` | What one instance would produce. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `Builder`
+
+The prototypes an institution can build. Upstream `Builder`.
+
+Upstream registers a fresh clone of each listed prototype, so a
+prototype listed twice is two producers (two columns of the build
+problem). That is kept: entries are not deduplicated.
+
+```rust
+pub struct Builder {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  An empty builder.
+
+- ```rust
+  pub fn register(self: &mut Self, producer: BuildableProducer) { /* ... */ }
+  ```
+  Registers a buildable prototype. Upstream `Builder::Register`.
+
+- ```rust
+  pub fn producers(self: &Self) -> &[BuildableProducer] { /* ... */ }
+  ```
+  The buildable prototypes, in registration order. Upstream
+
+- ```rust
+  pub fn clear(self: &mut Self) { /* ... */ }
+  ```
+  Forgets every registration.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `BuildColumn`
+
+One column of the build problem: what one more instance costs and adds.
+
+```rust
+pub struct BuildColumn {
+    pub cost: f64,
+    pub capacity: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `cost` | `f64` | Cost of one instance (upstream `CommodityProducer::Cost`). |
+| `capacity` | `f64` | Capacity one instance adds (upstream `CommodityProducer::Capacity`),<br>in the commodity's units per time step. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `BuildOrder`
+
+An order to build `number` of column `column`. Upstream `BuildOrder`,
+with the builder and producer pointers replaced by the column index the
+caller resolves.
+
+```rust
+pub struct BuildOrder {
+    pub column: usize,
+    pub number: i64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `column` | `usize` | Index into the columns passed to [`make_build_decision`]. |
+| `number` | `i64` | How many to build; always positive. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `make_build_decision`
+
+The cheapest integer combination of `columns` whose capacity covers
+`demand`. Upstream `BuildingManager::MakeBuildDecision`.
+
+Returns one order per column with a positive count, in column order (the
+order upstream reads Cbc's solution vector). No columns, or a demand that
+is not positive, gives no orders: upstream skips the solve for the
+latter, and for the former its empty problem has nothing to return
+(`cycamore_differential` case `g09_no_builder`).
+
+# Errors
+
+[`CyclusError::Value`] if a column's cost or capacity is not finite and
+positive. Cbc would accept such a column and return an unbounded or
+degenerate answer; no upstream archetype produces one (a `Source`'s
+capacity and cost are both its throughput), so it is refused rather than
+guessed at.
+
+```rust
+pub fn make_build_decision(columns: &[BuildColumn], demand: f64) -> crate::error::Result<alloc::vec::Vec<BuildOrder>> { /* ... */ }
+```
 
 ## Module `commodity`
 
@@ -10195,7 +18815,7 @@ pub struct Commodity {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Commodity { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -10210,10 +18830,11 @@ pub struct Commodity {
 
 - **Default**
   - ```rust
-    fn default() -> Commodity { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10240,19 +18861,20 @@ pub struct Commodity {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **Ord**
   - ```rust
-    fn cmp(self: &Self, other: &Commodity) -> $crate::cmp::Ordering { /* ... */ }
+    fn cmp(self: &Self, other: &Self) -> $crate::cmp::Ordering { /* ... */ }
     ```
 
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Commodity) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **PartialOrd**
   - ```rust
-    fn partial_cmp(self: &Self, other: &Commodity) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
+    fn partial_cmp(self: &Self, other: &Self) -> $crate::option::Option<$crate::cmp::Ordering> { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -10330,7 +18952,7 @@ pub struct CommodInfo {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> CommodInfo { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -10350,6 +18972,7 @@ pub struct CommodInfo {
     ```
     Upstream's defaults: zero capacity, cost
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10363,9 +18986,10 @@ pub struct CommodInfo {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &CommodInfo) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -10528,7 +19152,7 @@ pub struct CommodityProducer {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> CommodityProducer { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -10546,6 +19170,7 @@ pub struct CommodityProducer {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10559,14 +19184,214 @@ pub struct CommodityProducer {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &CommodityProducer) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
 - **Send**
 - **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `commodity_recipe_context`
+
+Which commodity and recipe go with which: upstream
+`toolkit::CommodityRecipeContext`.
+
+A facility that turns input commodities into output commodities (a
+reactor taking `fresh_fuel` with recipe `uox` and returning `spent_fuel`
+with recipe `spent_uox`) keeps these relations, plus which commodity each
+resource it holds arrived as.
+
+# Translation notes
+
+- **Resources are named by object id.** Upstream keys the resource map on
+  `Resource::Ptr::obj_id()`; this port's resources carry no id, so
+  [`add_rsrc`](CommodityRecipeContext::add_rsrc) and its siblings take the
+  id the caller tracks.
+- **Reading inserts.** Upstream's readers (`out_commod`, `in_recipe`,
+  `out_recipe`, `commod`) use `std::map::operator[]`, which inserts an
+  empty string for a missing key; the inserted entry then counts in
+  `==`. Reproduced: those readers take `&mut self`.
+- **`==` compares the two commodity sets by size only**, then the four
+  maps entry by entry (`map_compare`). Reproduced.
+- Not ported: `InfileToDb`, `InitFrom`, `Snapshot` and `schema` (the
+  `StateWrangler` database interface; this kernel has no database).
+
+# Verification
+
+Compared against libcyclus at the pin over 200 random sequences of 40
+operations on two contexts, every query answer and every `==`/`!=`:
+`verification_and_validation/cyclus_kernel_differential/` (row G7).
+
+```rust
+pub mod commodity_recipe_context { /* ... */ }
+```
+
+### Types
+
+#### Struct `CommodityRecipeContext`
+
+Upstream `toolkit::CommodityRecipeContext`. See the [module docs](self).
+
+```rust
+pub struct CommodityRecipeContext {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  An empty context.
+
+- ```rust
+  pub fn add_in_commod(self: &mut Self, in_commod: &str, in_recipe: &str, out_commod: &str, out_recipe: &str) { /* ... */ }
+  ```
+  Adds an input commodity, its recipe, and the output commodity and
+
+- ```rust
+  pub fn add_rsrc(self: &mut Self, commod: &str, obj_id: i32) { /* ... */ }
+  ```
+  Records that resource `obj_id` arrived as `commod`. Upstream
+
+- ```rust
+  pub fn update_rsrc(self: &mut Self, commod: &str, obj_id: i32) { /* ... */ }
+  ```
+  Upstream `UpdateRsrc`, identical to [`add_rsrc`](Self::add_rsrc).
+
+- ```rust
+  pub fn remove_rsrc(self: &mut Self, obj_id: i32) { /* ... */ }
+  ```
+  Forgets resource `obj_id`. Upstream `RemoveRsrc`.
+
+- ```rust
+  pub fn update_in_rec(self: &mut Self, in_commod: &str, recipe: &str) { /* ... */ }
+  ```
+  Replaces the recipe of an input commodity (adding the commodity to
+
+- ```rust
+  pub fn in_commods(self: &Self) -> &BTreeSet<String> { /* ... */ }
+  ```
+  The input commodities. Upstream `in_commods()`.
+
+- ```rust
+  pub fn out_commods(self: &Self) -> &BTreeSet<String> { /* ... */ }
+  ```
+  The output commodities. Upstream `out_commods()`.
+
+- ```rust
+  pub fn out_commod(self: &mut Self, in_commod: &str) -> String { /* ... */ }
+  ```
+  The output commodity of `in_commod`, empty if unknown (and then
+
+- ```rust
+  pub fn in_recipe(self: &mut Self, in_commod: &str) -> String { /* ... */ }
+  ```
+  The input recipe of `in_commod`; inserts like
+
+- ```rust
+  pub fn out_recipe(self: &mut Self, in_commod: &str) -> String { /* ... */ }
+  ```
+  The output recipe of `in_commod`; inserts like
+
+- ```rust
+  pub fn commod(self: &mut Self, obj_id: i32) -> String { /* ... */ }
+  ```
+  The commodity resource `obj_id` arrived as, empty if unknown (and
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
 - **Sync**
 - **ToOwned**
   - ```rust
@@ -10741,7 +19566,7 @@ pub struct Assays {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Assays { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -10755,6 +19580,7 @@ pub struct Assays {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10768,9 +19594,10 @@ pub struct Assays {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Assays) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -11181,7 +20008,7 @@ pub struct MatQuery {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> MatQuery { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -11194,6 +20021,7 @@ pub struct MatQuery {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11211,9 +20039,10 @@ pub struct MatQuery {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &MatQuery) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -11482,7 +20311,9 @@ does the scarcest ingredient allow?
 
 Because step 1 normalises `c` to sum to 1, step 3's sum is just
 `min_ratio * m.quantity()` — upstream's explicit re-sum is arithmetically
-redundant, and is kept here only so the two files read alike.
+redundant up to rounding, and is kept so the result matches upstream to the
+bit: it is a plain left-to-right sum in nuclide order, as upstream writes
+it, not the Kahan [`comp_math::sum`].
 
 # Returns
 
@@ -11493,6 +20324,1087 @@ upstream's.
 
 ```rust
 pub fn amount(m: &crate::material::Material, c: &crate::composition::Composition) -> f64 { /* ... */ }
+```
+
+## Module `matl_buy_policy`
+
+Semi-automatic buying for one material buffer: upstream `MatlBuyPolicy`.
+
+A buy policy keeps a [`ResBuf`] filled through the resource exchange. Each
+step it posts requests for the space it may fill, on every commodity it was
+[`set`](MatlBuyPolicy::set) to, and pushes what it receives into the
+buffer. It supports upstream's inventory policies:
+
+- **default**: request the whole available amount every step;
+- **(s, S)**: request only when the tracked inventory is at or below `s`,
+  and only up to `S`;
+- **(R, Q)**: when at or below `R`, post exclusive requests of exactly `Q`;
+- **cumulative cap**: go dormant for a sampled length after receiving
+  `cumulative_cap` kilograms in one active cycle;
+- **active/dormant cycling** and a **request-size fraction**, each drawn
+  from a distribution.
+
+# Differences from upstream, and why
+
+- **Not a registered trader.** Upstream's policy registers itself with the
+  context and is called by the exchange directly; here it is a component
+  the owning archetype calls from its own
+  [`Facility`](crate::agents::Facility) methods. The buffer and the total
+  inventory tracker are passed into each call instead of held as raw
+  pointers (the workspace forbids borrows in structs).
+- ~~**Only the deterministic distributions are ported.** `Fixed` lengths and
+  sizes are reproduced exactly. `Uniform`, `Normal`, `Binomial` and
+  `FixedWithDisruption` draw from upstream's global `boost::random::mt19937`
+  stream [...] They are refused with [`CyclusError::Value`] rather than
+  approximated~~ **CORRECTED 2026-12-01 (gh:#2016):** every distribution
+  type is ported. The random ones draw from the simulation's one stream,
+  [`RandomNumberGenerator`] (held by the
+  [`Context`](crate::context::Context)), through translations of Boost
+  1.85's algorithms, bit-identical to the pinned libcyclus
+  (`tests/cyclus_random_differential.rs`,
+  `tests/cycamore_differential_storage_random.rs`). The methods that
+  sample therefore take the generator.
+- **No `BuyPolActiveDormant` table.** There is no output database here;
+  the same records are kept in memory ([`MatlBuyPolicy::active_dormant_log`]).
+
+All quantities are kilograms; lengths and times are time steps.
+
+```rust
+pub mod matl_buy_policy { /* ... */ }
+```
+
+### Types
+
+#### Enum `FrequencyType`
+
+Upstream's `active_buying_frequency_type` / `dormant_buying_frequency_type`
+options (`matl_buy_policy.cycpp.h`).
+
+```rust
+pub enum FrequencyType {
+    Fixed,
+    Uniform,
+    Normal,
+    Binomial,
+    FixedWithDisruption,
+}
+```
+
+##### Variants
+
+###### `Fixed`
+
+`"Fixed"`: `FixedIntDist(val)`.
+
+###### `Uniform`
+
+`"Uniform"`: `UniformIntDist(min, max)`.
+
+###### `Normal`
+
+`"Normal"`: `NormalIntDist(mean, stddev, min, max)`.
+
+###### `Binomial`
+
+`"Binomial"`: `NegativeBinomialIntDist(1, end_probability)`.
+
+###### `FixedWithDisruption`
+
+`"FixedWithDisruption"`: `BinaryIntDist(disruption_probability,
+disruption, val)`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `SizeType`
+
+Upstream's `buying_size_type` options.
+
+```rust
+pub enum SizeType {
+    Fixed,
+    Uniform,
+    Normal,
+}
+```
+
+##### Variants
+
+###### `Fixed`
+
+`"Fixed"`: `FixedDoubleDist(val)`.
+
+###### `Uniform`
+
+`"Uniform"`: `UniformDoubleDist(min, max)`.
+
+###### `Normal`
+
+`"Normal"`: `NormalDoubleDist(mean, stddev, min, max)`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `BuyPolicyParams`
+
+The buy-policy input parameters an archetype injects with
+`matl_buy_policy.cycpp.h`, with upstream's defaults.
+
+Only the fields [`init_buy_policy_parameters`] reads are here; the
+reorder point, reorder quantity and cumulative cap are the archetype's to
+interpret (see [`Storage`](crate::agents::Storage)).
+
+```rust
+pub struct BuyPolicyParams {
+    pub active_type: FrequencyType,
+    pub active_val: i64,
+    pub active_min: i64,
+    pub active_max: i64,
+    pub active_mean: f64,
+    pub active_stddev: f64,
+    pub active_end_probability: f64,
+    pub active_disruption_probability: f64,
+    pub active_disruption: i64,
+    pub dormant_type: FrequencyType,
+    pub dormant_val: i64,
+    pub dormant_min: i64,
+    pub dormant_max: i64,
+    pub dormant_mean: f64,
+    pub dormant_stddev: f64,
+    pub dormant_end_probability: f64,
+    pub dormant_disruption_probability: f64,
+    pub dormant_disruption: i64,
+    pub size_type: SizeType,
+    pub size_val: f64,
+    pub size_min: f64,
+    pub size_max: f64,
+    pub size_mean: f64,
+    pub size_stddev: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `active_type` | `FrequencyType` | Upstream `active_buying_frequency_type`, default `Fixed`. |
+| `active_val` | `i64` | Upstream `active_buying_val`, default −1. |
+| `active_min` | `i64` | Upstream `active_buying_min`, default −1. |
+| `active_max` | `i64` | Upstream `active_buying_max`, default −1. |
+| `active_mean` | `f64` | Upstream `active_buying_mean`, default −1. |
+| `active_stddev` | `f64` | Upstream `active_buying_stddev`, default −1. |
+| `active_end_probability` | `f64` | Upstream `active_buying_end_probability`, default 0. |
+| `active_disruption_probability` | `f64` | Upstream `active_buying_disruption_probability`, default 0. |
+| `active_disruption` | `i64` | Upstream `active_buying_disruption`, default −1. |
+| `dormant_type` | `FrequencyType` | Upstream `dormant_buying_frequency_type`, default `Fixed`. |
+| `dormant_val` | `i64` | Upstream `dormant_buying_val`, default −1 (never dormant). |
+| `dormant_min` | `i64` | Upstream `dormant_buying_min`, default −1. |
+| `dormant_max` | `i64` | Upstream `dormant_buying_max`, default −1. |
+| `dormant_mean` | `f64` | Upstream `dormant_buying_mean`, default −1. |
+| `dormant_stddev` | `f64` | Upstream `dormant_buying_stddev`, default −1. |
+| `dormant_end_probability` | `f64` | Upstream `dormant_buying_end_probability`, default 0. |
+| `dormant_disruption_probability` | `f64` | Upstream `dormant_buying_disruption_probability`, default 0. |
+| `dormant_disruption` | `i64` | Upstream `dormant_buying_disruption`, default −1. |
+| `size_type` | `SizeType` | Upstream `buying_size_type`, default `Fixed`. |
+| `size_val` | `f64` | Upstream `buying_size_val`, default 1.0 (a fraction, dimensionless). |
+| `size_min` | `f64` | Upstream `buying_size_min`, default −1.0. |
+| `size_max` | `f64` | Upstream `buying_size_max`, default −1.0. |
+| `size_mean` | `f64` | Upstream `buying_size_mean`, default −1.0. |
+| `size_stddev` | `f64` | Upstream `buying_size_stddev`, default −1.0. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `InvPolicy`
+
+Upstream's inventory-policy names for `set_inv_policy`.
+
+```rust
+pub enum InvPolicy {
+    SS,
+    RQ,
+}
+```
+
+##### Variants
+
+###### `SS`
+
+`"sS"`: order up to `fill` whenever at or below `req_at`.
+
+###### `RQ`
+
+`"RQ"` (or `"QR"`): order exactly `fill` (exclusive) whenever at or
+below `req_at`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `ActiveDormantRecord`
+
+One row of upstream's `BuyPolActiveDormant` table, written by
+`RecordActiveDormantTime`: the step a period starts, its type
+(`"Active"`, `"CumulativeCap"` or `"Dormant"`) and its sampled length.
+
+```rust
+pub struct ActiveDormantRecord {
+    pub time: i64,
+    pub kind: &''static str,
+    pub length: i64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `i64` | Upstream `Time`: the step the period starts. |
+| `kind` | `&''static str` | Upstream `Type`. |
+| `length` | `i64` | Upstream `Length`, in steps. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `MatlBuyPolicy`
+
+A buy policy for one material buffer. Upstream `MatlBuyPolicy`.
+
+```rust
+pub struct MatlBuyPolicy {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  An uninitialised policy with upstream's constructor defaults: unbounded
+
+- ```rust
+  pub fn init(self: &mut Self, rng: &mut RandomNumberGenerator, now: i64) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Init(manager, buf, name, tracker)`: default behaviour.
+
+- ```rust
+  pub fn init_with_dists(self: &mut Self, rng: &mut RandomNumberGenerator, now: i64, throughput: f64, active: Option<IntDist>, dormant: Option<IntDist>, size: Option<DoubleDist>) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Init(..., throughput, active_dist, dormant_dist, size_dist)`.
+
+- ```rust
+  pub fn init_quantized(self: &mut Self, rng: &mut RandomNumberGenerator, now: i64, throughput: f64, quantize: f64) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Init(..., throughput, quantize)`.
+
+- ```rust
+  pub fn init_inv_policy(self: &mut Self, rng: &mut RandomNumberGenerator, now: i64, buf_capacity: f64, throughput: f64, policy: InvPolicy, fill: f64, req_at: f64) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Init(..., throughput, inv_policy, fill_behav, req_at)`.
+
+- ```rust
+  pub fn init_cumulative(self: &mut Self, rng: &mut RandomNumberGenerator, now: i64, buf_capacity: f64, throughput: f64, cumulative_cap: f64, dormant: Option<IntDist>) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Init(..., throughput, cumulative_cap, dormant_dist)`.
+
+- ```rust
+  pub fn set(self: &mut Self, commod: &str, comp: Composition, pref: f64) { /* ... */ }
+  ```
+  Requests `commod` with composition `comp` at preference `pref`.
+
+- ```rust
+  pub fn unset(self: &mut Self, commod: &str) { /* ... */ }
+  ```
+  Stops requesting `commod`. Upstream `Unset`.
+
+- ```rust
+  pub fn use_cumulative_capacity(self: &Self) -> bool { /* ... */ }
+  ```
+  Whether a cumulative capacity is in force. Upstream
+
+- ```rust
+  pub fn dormant(self: &Self, time: i64) -> bool { /* ... */ }
+  ```
+  Whether `time` falls in a dormant period. Upstream `dormant`.
+
+- ```rust
+  pub fn make_req(self: &Self, tracker_qty: f64) -> bool { /* ... */ }
+  ```
+  Whether the tracked inventory `tracker_qty` (kg) is low enough to
+
+- ```rust
+  pub fn excl(self: &Self) -> bool { /* ... */ }
+  ```
+  Whether requests are exclusive (a positive quantize). Upstream `Excl`.
+
+- ```rust
+  pub fn total_available(self: &Self, buf: &ResBuf, tracker_space: f64) -> f64 { /* ... */ }
+  ```
+  The amount that may be requested now, in kg. Upstream
+
+- ```rust
+  pub fn active_dormant_log(self: &Self) -> &[ActiveDormantRecord] { /* ... */ }
+  ```
+  The `BuyPolActiveDormant` rows upstream would have recorded, in order.
+
+- ```rust
+  pub fn material_requests(self: &mut Self, rng: &mut RandomNumberGenerator, now: i64, me: AgentId, buf: &ResBuf, tracker_qty: f64, tracker_space: f64) -> Result<Vec<RequestPortfolio>> { /* ... */ }
+  ```
+  The requests for this step. Upstream `GetMatlRequests`.
+
+- ```rust
+  pub fn accept(self: &mut Self, rng: &mut RandomNumberGenerator, now: i64, buf: &mut ResBuf, received: Vec<Resource>) -> Result<()> { /* ... */ }
+  ```
+  Takes delivery into `buf`. Upstream `AcceptMatlTrades`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `init_buy_policy_parameters`
+
+Upstream `InitBuyPolicyParameters()`: validates the parameters and builds
+the active, dormant and size distributions (`matl_buy_policy.cycpp.h`).
+
+Constructing a distribution draws nothing; the draws happen when the
+policy samples them.
+
+# Errors
+
+[`CyclusError::Value`] for upstream's own checks: a min above its max, a
+Uniform type without both bounds, a Normal type without mean and standard
+deviation, an end probability outside `[0, 1]`, a negative disruption,
+and the distribution constructors' checks (equal Normal bounds, ...).
+
+```rust
+pub fn init_buy_policy_parameters(p: &BuyPolicyParams) -> crate::error::Result<(IntDist, IntDist, DoubleDist)> { /* ... */ }
+```
+
+### Re-exports
+
+#### Re-export `DoubleDist`
+
+```rust
+pub use crate::random::DoubleDist;
+```
+
+#### Re-export `IntDist`
+
+```rust
+pub use crate::random::IntDist;
+```
+
+## Module `matl_sell_policy`
+
+Semi-automatic selling from one material buffer: upstream
+`MatlSellPolicy`.
+
+Each step the policy bids the buffer's contents, up to a throughput, on
+every request for the commodities it was [`set`](MatlSellPolicy::set) to;
+when it wins, it pops the matched quantity from the buffer. With a positive
+`quantize` the bids are exclusive and integral multiples of it.
+
+# Differences from upstream
+
+- **A component, not a registered trader**, exactly as for
+  [`MatlBuyPolicy`](super::matl_buy_policy::MatlBuyPolicy).
+- ~~**Packaging and transport units are not ported** (`docs/port-notes.md`).
+  Only upstream's defaults … are accepted; any other name is refused at
+  [`init`](MatlSellPolicy::init).~~ **CORRECTED 2026-12-01 (gh:#2017):**
+  packaging is ported. [`init_in_context`](MatlSellPolicy::init_in_context)
+  looks the package and transport unit up on the [`Context`] (upstream
+  `set_package` and `set_transport_unit`, with their quantize checks);
+  bids are `Package::GetFillMass` pieces cut to `MaxShippablePackages`,
+  and trades are packaged with the unpackageable remainder pushed back.
+  [`init`](MatlSellPolicy::init), which has no context, still accepts only
+  the default names (upstream, without a manager, silently keeps the
+  defaults; refusing is a hardening).
+- Upstream ships only the **first** package of a trade (`mat_pkgd[0]`) and
+  drops any further ones, so that mass leaves the simulation. Bids are
+  package-sized, so a trade is normally one package; the quirk is
+  reproduced, not fixed.
+- `GetMatlTrades` answers trades only while `MaxShippablePackages` of the
+  trade count lasts; the rest get no response (nothing moves, no
+  transaction), so [`trades`](MatlSellPolicy::trades) may return fewer
+  resources than orders — always a prefix.
+- Upstream always returns its bid portfolio, even when no bid was added to
+  it; an empty portfolio carries no arcs, so this port omits it.
+
+Quantities are kilograms.
+
+```rust
+pub mod matl_sell_policy { /* ... */ }
+```
+
+### Types
+
+#### Struct `MatlSellPolicy`
+
+A sell policy for one material buffer. Upstream `MatlSellPolicy`.
+
+```rust
+pub struct MatlSellPolicy {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  Upstream's constructor defaults: no quantize, unbounded throughput,
+
+- ```rust
+  pub fn init(self: &mut Self, throughput: f64, ignore_comp: bool, quantize: f64, package: &str, transport_unit: &str) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Init(manager, buf, name, throughput, ignore_comp, quantize,
+
+- ```rust
+  pub fn init_in_context(self: &mut Self, ctx: &Context, throughput: f64, ignore_comp: bool, quantize: f64, package: &str, transport_unit: &str) -> Result<()> { /* ... */ }
+  ```
+  Upstream `Init(manager, buf, name, throughput, ignore_comp, quantize,
+
+- ```rust
+  pub fn set_package(self: &mut Self, ctx: &Context, name: &str) -> Result<()> { /* ... */ }
+  ```
+  Upstream `set_package`: with a positive quantize and a named package,
+
+- ```rust
+  pub fn set_transport_unit(self: &mut Self, ctx: &Context, name: &str) -> Result<()> { /* ... */ }
+  ```
+  Upstream `set_transport_unit`: with a positive quantize and a named
+
+- ```rust
+  pub fn package(self: &Self) -> &Package { /* ... */ }
+  ```
+  The package bids and trades are made in.
+
+- ```rust
+  pub fn transport_unit(self: &Self) -> &TransportUnit { /* ... */ }
+  ```
+  The transport unit limiting how many packages ship.
+
+- ```rust
+  pub fn set(self: &mut Self, commod: &str) { /* ... */ }
+  ```
+  Adds a commodity to bid on. Upstream `Set`.
+
+- ```rust
+  pub fn excl(self: &Self) -> bool { /* ... */ }
+  ```
+  Whether bids are exclusive. Upstream `Excl`.
+
+- ```rust
+  pub fn limit(self: &Self, buf: &ResBuf) -> f64 { /* ... */ }
+  ```
+  The most that may be offered this step, in kg. Upstream `Limit`.
+
+- ```rust
+  pub fn bids(self: &Self, rng: &mut RandomNumberGenerator, me: AgentId, buf: &ResBuf, commod_requests: &CommodRequests) -> Result<Option<BidPortfolio>> { /* ... */ }
+  ```
+  The bids for this step. Upstream `GetMatlBids`.
+
+- ```rust
+  pub fn trades(self: &Self, rng: &mut RandomNumberGenerator, buf: &mut ResBuf, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> { /* ... */ }
+  ```
+  Pops the matched material for each order. Upstream `GetMatlTrades`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Re-exports
+
+#### Re-export `UNPACKAGED`
+
+Re-exported from [`package`](crate::package), where they now live.
+
+```rust
+pub use crate::package::UNPACKAGED;
+```
+
+#### Re-export `UNRESTRICTED`
+
+Re-exported from [`package`](crate::package), where they now live.
+
+```rust
+pub use crate::package::UNRESTRICTED;
 ```
 
 ## Module `position`
@@ -11537,19 +21449,22 @@ compares false against every threshold. Here
 warning channel in a `no_std` kernel to write to, and a rejected coordinate
 is strictly better than a contagious NaN.
 
-# Not ported: ISO 6709 string formatting
+# ~~Not ported~~: ISO 6709 string formatting
 
-Upstream's `ToString` / `ToStringHelper*` produce ISO 6709 Annex H strings
+~~Upstream's `ToString` / `ToStringHelper*` produce ISO 6709 Annex H strings
 (`+51.5074-000.1278/`) through `std::stringstream` with `setprecision`,
 `modf` and a stack of digit-padding special cases. Reproducing
 `std::setprecision`'s exact output in `core::fmt` is a formatting exercise
 with no physics in it, and the only consumer upstream is the output
-database — which is out of scope for this kernel (see the crate root).
-[`Position::latitude`] and [`Position::longitude`] give a caller everything
-needed to format the pair however its own output layer wants.
+database — which is out of scope for this kernel (see the crate root).~~
+**CORRECTED 2026-12-01:** ported as [`Position::to_iso6709`], with
+`std::setprecision(n)` reproduced as C's `%.{n}g` and `std::fixed` as
+`%.{n}f` on top of `core::fmt`'s exact decimal conversion. Compared
+against libcyclus at the pin on 1520 positions in all three formats
+(`verification_and_validation/cyclus_kernel_differential/`, row G5).
 
-`RecordPosition` is likewise absent: it writes an `AgentPosition` datum
-through an agent's context.
+`RecordPosition` is still absent: it writes an `AgentPosition` datum
+through an agent's context, and this kernel has no output database.
 
 # Verification
 
@@ -11644,6 +21559,11 @@ pub struct Position {
   ```
   The great-circle distance to `target`, in **kilometres**. Upstream
 
+- ```rust
+  pub fn to_iso6709(self: &Self, format: StringFormat) -> String { /* ... */ }
+  ```
+  The position as an ISO 6709 Annex H string, e.g.
+
 ###### Trait Implementations
 
 - **Any**
@@ -11663,7 +21583,7 @@ pub struct Position {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Position { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -11679,9 +21599,10 @@ pub struct Position {
 
 - **Default**
   - ```rust
-    fn default() -> Position { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11695,9 +21616,123 @@ pub struct Position {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Position) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `StringFormat`
+
+The three ISO 6709 layouts. Upstream `Position::StringFormat`.
+
+```rust
+pub enum StringFormat {
+    Degrees,
+    DegreesMinutes,
+    DegreesMinutesSeconds,
+}
+```
+
+##### Variants
+
+###### `Degrees`
+
+`+DD.DDDDDD`, upstream `DEGREES` (the default).
+
+###### `DegreesMinutes`
+
+`+DDMM.MMM`, upstream `DEGREES_MINUTES`.
+
+###### `DegreesMinutesSeconds`
+
+`+DDMMSS.S`, upstream `DEGREES_MINUTES_SECONDS`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -11800,8 +21835,8 @@ enum — instead**, for two reasons:
 | Upstream | Status |
 |---|---|
 | `rs_present_`, the duplicate-push guard | **Unrepresentable, so removed.** Upstream stores `shared_ptr`s and two buffers can hold the same object; here a [`Resource`] is owned by exactly one place and a duplicate push cannot be written. |
-| `is_bulk_` / bulk squashing on push | Squashing needs `Material::Absorb`, which needs an [`AtomicMasses`](crate::composition::AtomicMasses) table — upstream reaches one globally through PyNE, this crate has no nuclear data of its own. Call [`squash`](ResBuf::squash) explicitly instead; it does the same thing at a moment the caller chooses, with the table named. |
-| `keep_packaging_` / `ChangePackage` | There is no `Package` type in this kernel. |
+| `is_bulk_` / bulk squashing on push | ~~Squashing needs `Material::Absorb`, which needs an [`AtomicMasses`](crate::composition::AtomicMasses) table — upstream reaches one globally through PyNE, this crate has no nuclear data of its own. Call [`squash`](ResBuf::squash) explicitly instead.~~ **CORRECTED 2026-12-01 (gh:#2011):** the buffer is not flagged bulk, but [`push_bulk`](ResBuf::push_bulk) is upstream's bulk `Push` with the masses table named per call; CYCAMORE `Conversion` uses it. |
+| `keep_packaging_` / `ChangePackage` | ~~There is no `Package` type in this kernel.~~ **CORRECTED 2026-12-01 (gh:#2017):** ported. [`set_keep_packaging`](ResBuf::set_keep_packaging); every push strips the package unless it is set, and [`squash_all`] strips it as `res_manip::Squash` does. Upstream's refusal to keep packaging in a bulk buffer has no counterpart, because this buffer is not flagged bulk ([`push_bulk`](ResBuf::push_bulk) strips on its first push regardless). |
 | `Pop(qty)` returning one squashed resource | Same reason as bulk mode: upstream's `res_manip::Squash`. [`pop_qty`](ResBuf::pop_qty) returns the pieces; squash them with [`squash_all`] if you want one object. |
 | `Decay(curr_time)` | [`decay`](crate::decay) takes a caller-supplied chain rather than a context; a facility decays its buffer by popping, decaying and pushing back. |
 
@@ -11885,7 +21920,7 @@ pub struct Rejected {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> Rejected { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -11898,6 +21933,7 @@ pub struct Rejected {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11916,9 +21952,10 @@ pub struct Rejected {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &Rejected) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -12003,6 +22040,16 @@ pub struct ResBuf {
   Sets the maximum mass, in kilograms. Upstream `capacity(double)`.
 
 - ```rust
+  pub fn keep_packaging(self: &Self) -> bool { /* ... */ }
+  ```
+  Whether pushed resources keep their package. Upstream
+
+- ```rust
+  pub fn set_keep_packaging(self: &mut Self, keep: bool) { /* ... */ }
+  ```
+  Sets whether pushed resources keep their package; otherwise each push
+
+- ```rust
   pub fn count(self: &Self) -> usize { /* ... */ }
   ```
   The number of resource objects held, dimensionless. Upstream `count()`.
@@ -12041,6 +22088,11 @@ pub struct ResBuf {
   pub fn push_all(self: &mut Self, rs: Vec<Resource>) -> PushResult { /* ... */ }
   ```
   Adds several resources, all or nothing. Upstream
+
+- ```rust
+  pub fn push_bulk(self: &mut Self, r: Resource, masses: &AtomicMasses) -> PushResult { /* ... */ }
+  ```
+  Adds one material to a **bulk** buffer: upstream `Push` with
 
 - ```rust
   pub fn pop_qty(self: &mut Self, qty: f64) -> Result<Vec<Resource>> { /* ... */ }
@@ -12091,7 +22143,7 @@ pub struct ResBuf {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> ResBuf { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -12106,9 +22158,10 @@ pub struct ResBuf {
 
 - **Default**
   - ```rust
-    fn default() -> ResBuf { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12122,9 +22175,10 @@ pub struct ResBuf {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &ResBuf) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -12163,7 +22217,8 @@ Materials are merged with
 [`Material::absorb`](crate::material::Material::absorb), which mass-weights
 the compositions; products are merged with
 [`Product::absorb`](crate::product::Product::absorb), which requires equal
-quality strings. The result's mass is the sum of the inputs' masses.
+quality strings. The result's mass is the sum of the inputs' masses, and
+it is unpackaged: upstream `Squash` ends with `ChangePackage()`.
 
 # Parameters
 
@@ -12216,13 +22271,20 @@ allocation breaks the cycle.
 `std`-only. See the crate root on why that also buys bit-identical results
 across platforms.
 
-# Not ported: the factories
+# ~~Not ported: the factories~~ The factories
 
-Upstream's `symbolic_function_factories.{h,cc}` build these from XML input
+~~Upstream's `symbolic_function_factories.{h,cc}` build these from XML input
 strings. There is no XML layer in this kernel (see the crate root's scope
 table), so construct the enums directly — [`PiecewiseFunction::push`] is the
 replacement for `PiecewiseFunctionFactory`, which upstream declares a
-`friend` purely to reach the private piece list.
+`friend` purely to reach the private piece list.~~
+**CORRECTED 2026-12-01 (gh:#2012):** `GrowthRegion` takes its demand
+curves as upstream's `(start, type, params)` strings, so the factories are
+now ported: [`basic_function`] is `BasicFunctionFactory::GetFunctionPtr`
+and [`PiecewiseFunction::add_function`] is
+`PiecewiseFunctionFactory::AddFunction`, with its order check and its
+continuity offset. [`PiecewiseFunction::push`] stays as the direct,
+order-repairing constructor.
 
 # Verification
 
@@ -12295,7 +22357,7 @@ pub struct PiecewisePiece {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> PiecewisePiece { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -12308,6 +22370,7 @@ pub struct PiecewisePiece {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12321,9 +22384,10 @@ pub struct PiecewisePiece {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &PiecewisePiece) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -12407,6 +22471,11 @@ pub struct PiecewiseFunction {
   ```
   The number of pieces.
 
+- ```rust
+  pub fn add_function(self: &mut Self, function: SymFunction, starting_coord: f64, continuous: bool) -> Result<()> { /* ... */ }
+  ```
+  Appends `function` starting at `starting_coord`. Upstream
+
 ###### Trait Implementations
 
 - **Any**
@@ -12426,7 +22495,7 @@ pub struct PiecewiseFunction {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> PiecewiseFunction { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -12441,9 +22510,10 @@ pub struct PiecewiseFunction {
 
 - **Default**
   - ```rust
-    fn default() -> PiecewiseFunction { /* ... */ }
+    fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12457,9 +22527,10 @@ pub struct PiecewiseFunction {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &PiecewiseFunction) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -12597,7 +22668,7 @@ Fields:
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> SymFunction { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -12610,6 +22681,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12623,9 +22695,10 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &SymFunction) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
@@ -12654,6 +22727,29 @@ Fields:
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+### Functions
+
+#### Function `basic_function`
+
+Builds a linear or exponential function from its input-file type name and
+parameter string. Upstream `BasicFunctionFactory::GetFunctionPtr(type,
+params)` with `LinFunctionFactory` and `ExpFunctionFactory`.
+
+| `kind` | `params` | Result |
+|---|---|---|
+| `"lin"`, `"linear"` | `"m b"` | `m * x + b` |
+| `"exp"`, `"exponential"` | `"a b [c]"` | `a * exp(b * x) + c`, `c` defaulting to 0 |
+
+# Errors
+
+[`CyclusError::Generic`] with upstream's message for any other `kind`;
+[`CyclusError::Value`] for a parameter that is not a number (see
+`read_params`).
+
+```rust
+pub fn basic_function(kind: &str, params: &str) -> crate::error::Result<SymFunction> { /* ... */ }
+```
+
 ## Module `total_inv_tracker`
 
 A facility-wide inventory cap spanning several [`ResBuf`]s.
@@ -12790,7 +22886,7 @@ pub struct TotalInvTracker {
 
 - **Clone**
   - ```rust
-    fn clone(self: &Self) -> TotalInvTracker { /* ... */ }
+    fn clone(self: &Self) -> Self { /* ... */ }
     ```
 
 - **CloneToUninit**
@@ -12810,6 +22906,7 @@ pub struct TotalInvTracker {
     ```
     An effectively unbounded tracker. Upstream's default-constructed
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12823,9 +22920,10 @@ pub struct TotalInvTracker {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
-    fn eq(self: &Self, other: &TotalInvTracker) -> bool { /* ... */ }
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
     ```
 
 - **RefUnwindSafe**
