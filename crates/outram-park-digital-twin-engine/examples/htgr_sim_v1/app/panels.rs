@@ -18,8 +18,6 @@ use outram_park_digital_twin_engine::components::htr10_reactor_schematic::{
 };
 use outram_park_digital_twin_engine::components::LegendUnit;
 
-use crate::app::plant_v1_1::draw_plant_v1_1;
-use crate::app::schematic::SchematicTracers;
 use crate::app::state::{HtgrPlotData, HtgrSnapshot};
 use crate::physics::secondary_loop::ranges;
 
@@ -191,24 +189,6 @@ pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
     }
 }
 
-/// Draw the live peak-fuel indicator on the main (Schematic) page. GUI
-/// drawing code, exempt from a reaching test (egui paint cannot be driven
-/// here); it wraps the tested [`peak_fuel_text`].
-fn draw_peak_fuel_indicator(ui: &mut Ui, snapshot: &HtgrSnapshot, display_unit: LegendUnit) {
-    ui.label(egui::RichText::new(PEAK_FUEL_LABEL).strong())
-        .on_hover_text(PEAK_FUEL_HOVER);
-    ui.label(
-        egui::RichText::new(peak_fuel_text(
-            display_unit,
-            snapshot.peak_kernel_temperature_k,
-        ))
-        .size(28.0)
-        .strong()
-        .color(egui::Color32::from_rgb(220, 120, 40)),
-    )
-    .on_hover_text(PEAK_FUEL_HOVER);
-}
-
 /// The Plant page's bottom-right corner (maintainer, 2026-12-01): the live
 /// peak fuel in large type over a graph of it against time, laid over
 /// `rect` (the central view). GUI drawing code, exempt from a reaching test
@@ -231,7 +211,7 @@ pub(crate) fn draw_peak_fuel_corner(
     egui::Frame::popup(child.style())
         .fill(child.visuals().extreme_bg_color.gamma_multiply(0.9))
         .show(&mut child, |ui| {
-            ui.label(egui::RichText::new("Peak fuel, live").small().strong())
+            ui.label(egui::RichText::new(PEAK_FUEL_LABEL).small().strong())
                 .on_hover_text(PEAK_FUEL_HOVER);
             ui.label(
                 egui::RichText::new(peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k))
@@ -893,66 +873,6 @@ fn compass_point(bearing_deg: f64) -> &'static str {
     const POINTS: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     let idx = ((bearing_deg.rem_euclid(360.0) / 45.0).round() as usize) % 8;
     POINTS[idx]
-}
-
-/// Schematic panel body.
-///
-/// `display_unit` is passed through to the schematic so its instrumentation
-/// readouts and its colour legend follow the same toggle as every other
-/// temperature on screen (display only -- see [`temperature_display`]).
-pub fn draw_schematic_panel(
-    ui: &mut Ui,
-    snapshot: &HtgrSnapshot,
-    tracers: &SchematicTracers,
-    display_unit: LegendUnit,
-) {
-    // On a phone (2026-10-27, maintainer: the plant "shld take most of the
-    // screen real estate"): only the peak-fuel readout, on one line, above
-    // the plant. The top bar already says "offline demonstration, not
-    // validated", and the plant's zoom buttons sit over the drawing.
-    if ui.available_width() < 700.0 {
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("Peak fuel, live").strong())
-                .on_hover_text(PEAK_FUEL_HOVER);
-            ui.label(
-                egui::RichText::new(peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k))
-                    .size(18.0)
-                    .strong()
-                    .color(egui::Color32::from_rgb(220, 120, 40)),
-            )
-            .on_hover_text(PEAK_FUEL_HOVER);
-        });
-        draw_plant_v1_1(ui, snapshot, tracers);
-        return;
-    }
-    // The version title, drawn large and first so it is always on screen.
-    ui.label(
-        egui::RichText::new("HTGR Simulator v1.1")
-            .size(26.0)
-            .strong(),
-    );
-    ui.label(
-        "HTR-10-style helium-cooled pebble-bed plant, driven by the running model \
-         -- offline demonstration only",
-    );
-    // egui's built-in whole-window zoom (Options::zoom_with_keyboard,
-    // default on) -- not schematic-specific, but this heading is the first
-    // thing a reader sees, so it is the natural place to mention it.
-    // A keyboard tip, so only where there is likely to be a keyboard (the
-    // phone layout above leaves it out).
-    ui.small("Tip: Ctrl+ / Ctrl- zoom the whole window in/out, Ctrl+0 resets.");
-    ui.separator();
-    // The headline readout (gh:#964, maintainer 2026-10-19: on the MAIN page,
-    // the screen the simulator opens on, no tab switch needed).
-    egui::Frame::group(ui.style()).show(ui, |ui| {
-        draw_peak_fuel_indicator(ui, snapshot, display_unit);
-    });
-    ui.separator();
-    // v1.1 replaced the v1 schematic (2026-09-22). The shared plant drawing
-    // has no unit toggle yet; `display_unit` only formats the peak-fuel
-    // headline above.
-    // The central panel already scrolls; the plant scales itself to fit it.
-    draw_plant_v1_1(ui, snapshot, tracers);
 }
 
 /// Time-history plots panel body.

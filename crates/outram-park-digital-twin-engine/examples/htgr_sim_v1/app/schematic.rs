@@ -13,8 +13,9 @@
 //! free `pub fn` in a `pub mod` of a *binary* crate escapes the `dead_code`
 //! lint, so the file looks live and is not.
 //!
-//! **The panel a reader sees is [`crate::app::plant_v1_1::draw_plant_v1_1`]**,
-//! reached through [`crate::app::panels::draw_schematic_panel`], and it builds
+//! **The panel a reader sees is [`crate::app::plant_v1_1::draw_plant_viewport`]**
+//! (~~`draw_plant_v1_1`, through `panels::draw_schematic_panel`~~ removed
+//! 2026-12-01, when the desktop took the web layout), and it builds
 //! [`Htr10ReactorSchematic`](outram_park_digital_twin_engine::components::Htr10ReactorSchematic)
 //! -- the *simplified* HTR-10 widget with the refuelling and defuelling chutes
 //! -- not the [`Htr10ReactorVesselVisual`] cut-away this module uses. A change

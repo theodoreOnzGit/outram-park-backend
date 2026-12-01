@@ -157,8 +157,7 @@ use outram_park_digital_twin_engine::components::LegendUnit;
 use crate::physics::secondary_loop::{FeedwaterCommand, SecondaryCommands};
 use crate::physics::{HtgrPlant, PlantCommands};
 use panels::{
-    draw_controls, draw_diagnostics_panel, draw_plots_csv_panel, draw_plots_panel,
-    draw_schematic_panel, Panel,
+    draw_controls, draw_diagnostics_panel, draw_plots_csv_panel, draw_plots_panel, Panel,
 };
 use schematic::SchematicTracers;
 
@@ -374,8 +373,9 @@ pub struct HtgrSimApp {
     /// "Controls »" button on the main view (the mobile-first HARD RULE).
     /// The desktop build keeps its always-open right-hand panel; a phone only
     /// ever runs the browser build.
-    /// The browser's + / − / Reset pressed last frame, for the plant viewport.
-    #[cfg(target_arch = "wasm32")]
+    /// The + / − / Reset pressed last frame, for the plant viewport. The
+    /// desktop and the browser share it (maintainer, 2026-12-01: the local
+    /// simulator looks the same as the web one).
     web_zoom: Option<plant_v1_1::ZoomAction>,
     /// The Map tab's own retained state: the `chi/Q` field texture and the
     /// key it was built for.
@@ -677,7 +677,6 @@ impl HtgrSimApp {
             display_unit: LegendUnit::default(),
             tracers: SchematicTracers::new(),
             plant_clock_rate: PlantClockRate::default(),
-            #[cfg(target_arch = "wasm32")]
             web_zoom: None,
         }
     }
@@ -878,9 +877,9 @@ impl HtgrSimApp {
     /// "Controls »" and + / − / Reset (GUI drawing code; exempt, as above).
     fn draw_plant_view(&mut self, ui: &mut egui::Ui, snapshot: &HtgrSnapshot, plots: &HtgrPlotData, display_unit: LegendUnit) {
         let rect = ui.max_rect();
-        #[cfg(not(target_arch = "wasm32"))]
-        draw_schematic_panel(ui, snapshot, &self.tracers, display_unit);
-        #[cfg(target_arch = "wasm32")]
+        // One layout on the desktop and in the browser (maintainer,
+        // 2026-12-01): the plant fills the view, the shell's + / − / Reset
+        // sit over it.
         plant_v1_1::draw_plant_viewport(ui, snapshot, &self.tracers, self.web_zoom.take());
         // The live peak fuel, large, over its graph, bottom right
         // (maintainer, 2026-12-01).
@@ -1013,19 +1012,16 @@ impl ShellHost for HtgrSimApp {
     }
 
     fn zoomable(&self, at: ShellAt) -> bool {
-        cfg!(target_arch = "wasm32") && at.page == TwinPage::Plant && at.sub == 0
+        at.page == TwinPage::Plant && at.sub == 0
     }
 
-    fn zoom(&mut self, _at: ShellAt, _z: bugis::web_demo::view::Zoom) {
-        #[cfg(target_arch = "wasm32")]
-        {
-            use bugis::web_demo::view::Zoom;
-            self.web_zoom = Some(match _z {
-                Zoom::In => plant_v1_1::ZoomAction::In,
-                Zoom::Out => plant_v1_1::ZoomAction::Out,
-                Zoom::Reset => plant_v1_1::ZoomAction::Fit,
-            });
-        }
+    fn zoom(&mut self, _at: ShellAt, z: bugis::web_demo::view::Zoom) {
+        use bugis::web_demo::view::Zoom;
+        self.web_zoom = Some(match z {
+            Zoom::In => plant_v1_1::ZoomAction::In,
+            Zoom::Out => plant_v1_1::ZoomAction::Out,
+            Zoom::Reset => plant_v1_1::ZoomAction::Fit,
+        });
     }
 
     fn central(&mut self, ui: &mut egui::Ui, rect: egui::Rect, at: ShellAt) {
