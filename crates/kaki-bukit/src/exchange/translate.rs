@@ -45,6 +45,10 @@ use crate::exchange::trade::Trade;
 pub struct ExchangeContext {
     requests: Vec<RequestPortfolio>,
     bids: Vec<BidPortfolio>,
+    /// Arc preferences a requester rewrote after bidding (upstream
+    /// `trader_prefs` after `ResourceExchange::AdjustAll`). A bid absent from
+    /// this map keeps [`arc_preference`](Self::arc_preference).
+    adjusted_prefs: BTreeMap<BidId, f64>,
 }
 
 impl ExchangeContext {
@@ -117,6 +121,34 @@ impl ExchangeContext {
         match bid.preference() {
             Some(p) => Ok(p),
             None => Ok(self.request(bid.request())?.preference()),
+        }
+    }
+
+    /// Overrides the preference of the arc `bid` would create. Upstream: a
+    /// requester's `AdjustMatlPrefs` writing into its `PrefMap`, which
+    /// `ExchangeTranslator::AddArc` then reads. A negative value drops the arc
+    /// at translation, exactly as upstream; zero is rejected there.
+    ///
+    /// Added 2026-12-01 for CYCAMORE's Enrichment (gh:#2007), the only
+    /// archetype at `fee8c80` that adjusts preferences.
+    pub fn set_adjusted_preference(&mut self, bid: BidId, pref: f64) {
+        self.adjusted_prefs.insert(bid, pref);
+    }
+
+    /// The preference the arc of `bid` will carry: the adjusted value if a
+    /// requester set one, otherwise [`arc_preference`](Self::arc_preference).
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if `bid` names no bid, or its request is not in
+    /// this context.
+    pub fn effective_preference(&self, bid: BidId) -> Result<f64> {
+        match self.adjusted_prefs.get(&bid) {
+            Some(p) => Ok(*p),
+            None => match self.bid(bid) {
+                Ok(b) => self.arc_preference(b),
+                Err(e) => Err(e),
+            },
         }
     }
 
@@ -216,7 +248,13 @@ impl ExchangeContext {
             }
 
             for (j, b) in bp.bids().iter().enumerate() {
-                let pref = self.arc_preference(b)?;
+                let pref = match self.effective_preference(BidId {
+                    portfolio: q,
+                    index: j,
+                }) {
+                    Ok(p) => p,
+                    Err(e) => return Err(e),
+                };
                 if pref < 0.0 {
                     continue; // upstream drops the arc entirely
                 }
@@ -241,13 +279,13 @@ impl ExchangeContext {
                 let mut v_caps = Vec::with_capacity(bp.constraints().len());
                 for c in bp.constraints() {
                     let amount = match c.converter() {
-                        Converter::BidSupplied(k) => match b.converted(k) {
-                            Ok(v) => v,
-                            Err(e) => return Err(e),
-                        },
-                        _ => c.convert(b.offer(), 1.0),
+                        Converter::BidSupplied(k) => b.converted(k),
+                        other => other.try_convert(b.offer(), 1.0),
                     };
-                    v_caps.push(amount / offer_qty);
+                    match amount {
+                        Ok(v) => v_caps.push(v / offer_qty),
+                        Err(e) => return Err(e),
+                    }
                 }
                 if !v_caps.is_empty() {
                     graph.node_mut(vnode)?.unit_capacities.insert(a, v_caps);
@@ -268,7 +306,10 @@ impl ExchangeContext {
                     } else {
                         1.0
                     };
-                    u_caps.push(c.convert(b.offer(), m) / offer_qty);
+                    match c.converter().try_convert(b.offer(), m) {
+                        Ok(v) => u_caps.push(v / offer_qty),
+                        Err(e) => return Err(e),
+                    }
                 }
                 if !u_caps.is_empty() {
                     graph.node_mut(unode)?.unit_capacities.insert(a, u_caps);

@@ -14,7 +14,7 @@ for f in inputs/*.xml; do
   rm -f "/tmp/$c.sqlite"
   cyclus -o "/tmp/$c.sqlite" "$f" > /dev/null 2>&1
   sqlite3 -csv "/tmp/$c.sqlite" \
-    "SELECT t.Time, s.Prototype, r.Prototype, t.Commodity, printf('%.17g', res.Quantity)
+    "SELECT t.Time, s.Prototype, r.Prototype, t.Commodity, printf('%!.17g', res.Quantity)
      FROM Transactions t
      JOIN AgentEntry s ON s.AgentId=t.SenderId
      JOIN AgentEntry r ON r.AgentId=t.ReceiverId

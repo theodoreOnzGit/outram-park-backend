@@ -293,13 +293,30 @@ impl Composition {
     }
 }
 
-/// `v[nuc] / sum(v)`, or `0.0` when the total is zero.
+/// `v[nuc]` after normalising `v` to sum to 1, or `0.0` when absent.
+///
+/// Upstream `MatQuery::mass_frac` / `atom_frac` copy the map, run
+/// `compmath::Normalize` on it and index it. `Normalize` multiplies by
+/// `1 / sum` (and does nothing when the sum is exactly 1 or 0), so this is
+/// `v[nuc] * (1 / sum)`, **not** `v[nuc] / sum`: the two differ in the last
+/// bit for some inputs.
+///
+/// ~~`v[nuc] / sum(v)`, or `0.0` when the total is zero.~~ **CORRECTED
+/// 2026-12-01 (gh:#2007):** the division was found by reading upstream before
+/// the Enrichment differential, whose product compositions and assays
+/// (`Offer_`, `UraniumAssayMass`, `ValidReq`) all go through it; the fix is
+/// what that differential measures as bit-identical.
 fn frac(v: &CompMap, nuc: Nuc) -> f64 {
+    let x = match v.get(&nuc) {
+        Some(q) => *q,
+        None => 0.0,
+    };
     let total = comp_math::sum(v);
-    if total == 0.0 {
-        return 0.0;
+    if total != 1.0 && total != 0.0 {
+        x * (1.0 / total)
+    } else {
+        x
     }
-    v.get(&nuc).copied().unwrap_or(0.0) / total
 }
 
 #[cfg(test)]

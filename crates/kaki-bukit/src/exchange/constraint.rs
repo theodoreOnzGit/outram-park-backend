@@ -50,7 +50,10 @@
 //! visible in one place is the trade this crate wants.
 
 use crate::error::{CyclusError, Result};
+use crate::nuclide::nuc;
 use crate::resource::Resource;
+use crate::toolkit::enrichment::{feed_qty, swu_required, uranium_assay_mass, Assays};
+use crate::toolkit::mat_query;
 
 /// How much of a constrained quantity one resource consumes.
 ///
@@ -111,6 +114,35 @@ pub enum Converter {
     /// [`Converter::Quantity`].
     RequestMassCoeff,
 
+    /// The separative work, in kg-SWU, to make the offered material from feed
+    /// at assay `feed` leaving tails at assay `tails`: CYCAMORE's
+    /// `SWUConverter` (`cycamore/src/enrichment.h`).
+    ///
+    /// `SwuRequired(offer.quantity(), Assays(feed, UraniumAssayMass(offer),
+    /// tails))`. Both assays are dimensionless U-235 **mass** fractions of
+    /// the uranium. Added 2026-12-01 with the Enrichment port (gh:#2007),
+    /// replacing this module's earlier note that the two enrichment
+    /// converters were not ported.
+    Swu {
+        /// Feed assay, a U-235 mass fraction in `(0, 1)`.
+        feed: f64,
+        /// Tails assay, a U-235 mass fraction in `(0, 1)`.
+        tails: f64,
+    },
+
+    /// The feed material, in kg, consumed to make the offered material:
+    /// CYCAMORE's `NatUConverter` (`cycamore/src/enrichment.h`).
+    ///
+    /// `FeedQty(offer.quantity(), assays) / natu_frac`, where `natu_frac` is
+    /// the offer's combined U-235 + U-238 mass fraction (upstream
+    /// `MatQuery::mass_frac(std::set<Nuc>)`).
+    NatU {
+        /// Feed assay, a U-235 mass fraction in `(0, 1)`.
+        feed: f64,
+        /// Tails assay, a U-235 mass fraction in `(0, 1)`.
+        tails: f64,
+    },
+
     /// The amount the **bidder** computed for this bid, stored on the bid
     /// itself in slot `k` of [`Bid::converted`](crate::exchange::Bid::converted).
     ///
@@ -126,9 +158,10 @@ pub enum Converter {
     /// operations, the same bits) and translation reads the value back.
     ///
     /// Only meaningful on a **bid-side** constraint; translation rejects it
-    /// on a request portfolio. [`convert`](Self::convert) cannot see the bid,
-    /// so it returns `NaN` for this variant — translation never calls it
-    /// for one.
+    /// on a request portfolio. [`try_convert`](Self::try_convert) cannot see
+    /// the bid, so it reports an error for this variant (and
+    /// [`convert`](Self::convert) NaN) — translation never calls either for
+    /// one.
     BidSupplied(usize),
 }
 
@@ -141,14 +174,57 @@ impl Converter {
     ///
     /// The returned value is in the *constraint's* units, which are not
     /// generally the resource's.
+    ///
+    /// The two enrichment variants can fail (an assay outside `(0, 1)`, or an
+    /// offer that is not a material); this infallible form returns NaN for
+    /// them in that case. The exchange translator calls
+    /// [`try_convert`](Self::try_convert) instead, which reports the error.
     #[must_use]
     pub fn convert(&self, offer: &Resource, request_mass_coeff: f64) -> f64 {
+        match self.try_convert(offer, request_mass_coeff) {
+            Ok(v) => v,
+            Err(_) => f64::NAN,
+        }
+    }
+
+    /// As [`convert`](Self::convert), reporting a failed enrichment
+    /// conversion instead of returning NaN.
+    ///
+    /// # Errors
+    ///
+    /// For [`Converter::Swu`] and [`Converter::NatU`]:
+    /// [`CyclusError::Value`] if `offer` is not a material, or whatever
+    /// [`swu_required`](crate::toolkit::enrichment::swu_required) reports for
+    /// an assay outside `(0, 1)`. The other variants never fail.
+    pub fn try_convert(&self, offer: &Resource, request_mass_coeff: f64) -> Result<f64> {
         match self {
-            Self::Quantity => offer.quantity(),
-            Self::Scaled(c) => c * offer.quantity(),
-            Self::Constant(c) => *c,
-            Self::RequestMassCoeff => offer.quantity() * request_mass_coeff,
-            Self::BidSupplied(_) => f64::NAN,
+            Self::Quantity => Ok(offer.quantity()),
+            Self::Scaled(c) => Ok(c * offer.quantity()),
+            Self::Constant(c) => Ok(*c),
+            Self::RequestMassCoeff => Ok(offer.quantity() * request_mass_coeff),
+            Self::Swu { feed, tails } => match offer.as_material() {
+                Some(m) => {
+                    let assays = Assays::new(*feed, uranium_assay_mass(m), *tails);
+                    swu_required(m.quantity(), &assays)
+                }
+                None => Err(CyclusError::Value(
+                    "the SWU converter applies only to a material",
+                )),
+            },
+            Self::NatU { feed, tails } => match offer.as_material() {
+                Some(m) => {
+                    let assays = Assays::new(*feed, uranium_assay_mass(m), *tails);
+                    let natu_frac = mat_query::mass_frac_of(m, &[nuc::U235, nuc::U238]);
+                    let natu_req = feed_qty(m.quantity(), &assays);
+                    Ok(natu_req / natu_frac)
+                }
+                None => Err(CyclusError::Value(
+                    "the natural-uranium converter applies only to a material",
+                )),
+            },
+            Self::BidSupplied(_) => Err(CyclusError::Value(
+                "a bid-supplied converter is read from its bid, not evaluated",
+            )),
         }
     }
 }
@@ -165,16 +241,15 @@ impl Default for Converter {
 ///
 /// Upstream `cyclus::CapacityConstraint<T>`.
 ///
-/// # Conversions deliberately not ported
+/// # ~~Conversions deliberately not ported~~ Enrichment conversions
 ///
-/// CYCAMORE's `SWUConverter` and `NatUConverter` (separative work and natural
+/// ~~CYCAMORE's `SWUConverter` and `NatUConverter` (separative work and natural
 /// uranium feed for an enrichment plant) are **not** variants of
-/// [`Converter`]. Both are built on the enrichment toolkit — `Assays`,
-/// `SwuRequired`, `FeedQty`, `UraniumAssayMass` — which lives in
-/// [`toolkit`](crate::toolkit) and is not part of this module's port. Writing
-/// the assay arithmetic a second time here to fill the enum would create the
-/// duplicate implementation this workspace exists to avoid. When the toolkit
-/// lands they are two more variants and one more `match` arm each.
+/// [`Converter`]. [...] When the toolkit lands they are two more variants and
+/// one more `match` arm each.~~ **CORRECTED 2026-12-01 (gh:#2007):** they are
+/// now [`Converter::Swu`] and [`Converter::NatU`], built on the existing
+/// [`toolkit::enrichment`](crate::toolkit::enrichment) arithmetic rather than
+/// a second copy of it, and verified through the Enrichment differential.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CapacityConstraint {
     capacity: f64,

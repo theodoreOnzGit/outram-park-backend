@@ -80,7 +80,7 @@ use crate::agent::AgentId;
 use crate::error::{CyclusError, Result};
 use crate::exchange::graph::{Arc, ArcId, ExchangeGraph, GroupId, NodeId};
 use crate::exchange::preconditioner::{avg_pref, GreedyPreconditioner};
-use crate::limits::{float_distance, is_negative, EPS, FLOAT_ULP_EQ, UNLIMITED};
+use crate::limits::{float_distance_checked, is_negative, EPS, FLOAT_ULP_EQ, UNLIMITED};
 
 /// `std::min` for two floats, with upstream's exact tie/NaN behaviour
 /// (`b < a ? b : a`). `f64::min` is not used because it is a `std` inherent
@@ -320,6 +320,13 @@ impl GreedySolver {
     /// A node with no unit capacities recorded for this arc is unconstrained,
     /// and its remaining quantity is returned directly.
     ///
+    /// The selection is upstream's `std::min_element`/`std::max_element`,
+    /// including its NaN behaviour: a NaN cap (`0 / 0`) in **first** position
+    /// is returned, survives the cap by the remaining quantity (`std::min`
+    /// returns its first argument unless the second is strictly smaller), and
+    /// so makes the caller's `min(remain, cap)` equal `remain`; a NaN in any
+    /// later position is skipped. This is an upstream quirk, reproduced.
+    ///
     /// # Errors
     ///
     /// [`CyclusError::Key`] for an unknown node, [`CyclusError::State`] if the
@@ -350,11 +357,16 @@ impl GreedySolver {
             ));
         }
 
-        let mut cap = if min_cap {
-            f64::INFINITY
-        } else {
-            f64::NEG_INFINITY
-        };
+        // `std::min_element` / `std::max_element` over the per-constraint
+        // caps, reproduced exactly: start from the FIRST cap and replace it
+        // only on a strict `<` (min) or `>` (max). Folding from +-infinity
+        // instead, as this port first did, differs when the first cap is NaN
+        // (`0/0`: a group capacity consumed to exactly 0 with a unit capacity
+        // of 0): upstream then returns NaN, `std::min(NaN, q)` keeps it, and
+        // `std::min(remain, NaN)` in the caller yields `remain`, so upstream
+        // ignores every constraint of that node on that arc. Found by the
+        // exchange differential against libcyclus d4faab7, 2026-12-01.
+        let mut cap = f64::NAN;
         for (i, &u_cap) in unit_caps.iter().enumerate() {
             let grp_cap = group_caps[i];
             // Sentinel check by exact equality — see the module doc.
@@ -363,7 +375,13 @@ impl GreedySolver {
             } else {
                 grp_cap / u_cap
             };
-            cap = if min_cap { min2(cap, c) } else { max2(cap, c) };
+            cap = if i == 0 {
+                c
+            } else if min_cap {
+                min2(cap, c)
+            } else {
+                max2(cap, c)
+            };
         }
 
         Ok(min2(cap, n.qty - curr_qty))
@@ -405,7 +423,15 @@ impl GreedySolver {
                 // Exclusivity adjustment: all, or nothing.
                 if arc.exclusive() {
                     let excl_val = arc.excl_val();
-                    let dist = float_distance(tomatch, excl_val);
+                    // Boost's float_distance raises std::domain_error on a
+                    // non-finite argument, which aborts upstream's solve.
+                    // `tomatch` is -inf when a group capacity rounded below
+                    // zero meets a unit capacity of 0 (exchange
+                    // differential, 2026-12-01), so this is reachable.
+                    let dist = match float_distance_checked(tomatch, excl_val) {
+                        Ok(d) => d,
+                        Err(e) => return Err(e),
+                    };
                     tomatch = if dist >= FLOAT_ULP_EQ { 0.0 } else { excl_val };
                 }
 
@@ -1070,5 +1096,51 @@ mod tests {
         let (s, _) = f.solve();
         assert!(f.graph.matches().is_empty());
         assert_eq!(s.unmatched(), 10.0);
+    }
+
+    /// Builds request 5 / bid 3 with bid-side group capacities `caps` and
+    /// unit capacities `units`, solves, and returns the outcome.
+    fn nan_cap_case(caps: [f64; 2], units: [f64; 2]) -> (Result<f64>, Vec<f64>) {
+        let mut f = Fixture::new(5.0);
+        let u = f.request(5.0);
+        let v = f.bid(3.0);
+        let a = f.arc(u, v, 1.0);
+        for c in caps {
+            match f.graph.add_capacity(f.sg, c) {
+                Ok(()) => {}
+                Err(e) => panic!("the fixture's supply group exists: {e:?}"),
+            }
+        }
+        match f.graph.node_mut(v) {
+            Ok(n) => {
+                n.unit_capacities.insert(a, units.to_vec());
+            }
+            Err(e) => panic!("the fixture's bid node exists: {e:?}"),
+        }
+        let r = GreedySolver::new().solve(&mut f.graph);
+        (r, f.graph.matches().iter().map(|m| m.qty).collect())
+    }
+
+    /// `0/0 = NaN` as the FIRST bid capacity: upstream's `std::min_element`
+    /// returns it, the arc capacity becomes the request side's 5, the bid of
+    /// 3 is matched 5, and `UpdateCapacity` throws. libcyclus d4faab7 does
+    /// exactly that (exchange differential, hand graph 5).
+    #[test]
+    fn a_nan_first_capacity_disables_the_bid_constraints_as_upstream_does() {
+        let (r, _) = nan_cap_case([0.0, 10.0], [0.0, 1.0]);
+        match r {
+            Err(CyclusError::Value(_)) => {}
+            other => panic!("expected upstream's over-match error, got {other:?}"),
+        }
+    }
+
+    /// The same NaN in SECOND place is skipped by `min_element`: 3 flows.
+    #[test]
+    fn a_nan_later_capacity_is_skipped() {
+        let (r, m) = nan_cap_case([10.0, 0.0], [1.0, 0.0]);
+        match r {
+            Ok(_) => assert_eq!(m, vec![3.0]),
+            Err(e) => panic!("a NaN in second place must not error: {e:?}"),
+        }
     }
 }

@@ -60,7 +60,11 @@ the pinned install's `cyclus_nuc_data.h5` (provenance in the test's `//!`).
 
 **230 of 230 transaction rows bit-identical in quantity and in every mass
 fraction, across 20 cases; c20 aborts in both codes at t=1 with the same
-cause.** Worst relative difference 0 everywhere.
+cause.** Worst relative difference 0 everywhere. Re-run after merging develop `9ad86fb3` (Reactor, Separations,
+Enrichment, the exchange-solver fixes, `mass_frac` as multiply-by-1/sum,
+`DEFAULT_THRESHOLD` = 1e-6): unchanged, 230 of 230; the regenerated CYCLUS
+tables differ from the committed ones only in the order of same-step rows
+(heap-address order), which the comparator sorts away.
 
 | Case | Rows | Qty bit-identical | Comp bit-identical | Prediction |
 |---|---|---|---|---|
@@ -128,7 +132,13 @@ comparison the port could pass or fail.
    offer at bid time (same inputs, same bits) and translation reads it back.
    Also note: with no top-up stream, the converters' `w_topup` is
    `CosiWeight(c_fill)`, not the bid loop's 0; the port keeps both.
-5. **Upstream quirk reproduced (c20):** a blank-composition fuel request
+5. **Ties are stable in the reference.** c05 (which sink gets 10 kg), c07
+   (which filler wins a preference tie) and c17 (which fab supplies 6 kg)
+   depend on upstream's heap-address bid order (`std::set<Bid*>`). Re-running
+   CYCLUS 10 times (6 for c07) gave the same split every time, and the port
+   matches it; a different allocator could flip these splits without either
+   code being wrong, in which case compare per-step totals instead.
+6. **Upstream quirk reproduced (c20):** a blank-composition fuel request
    (weight 0) against a pure-U-238 filler (weight 0) gives fissile fraction 0,
    and `fiss.Pop(0)` squashes an empty vector and aborts the simulation.
 
