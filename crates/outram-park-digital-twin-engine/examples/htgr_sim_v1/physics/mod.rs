@@ -399,6 +399,20 @@ use turbine_generator::TurbineGeneratorShaft;
 ///
 pub const GUI_INITIAL_ROD_INSERTION: f64 = 0.45;
 
+/// **The R-Z tier's opening power** \[W\] (gh:#2033 stage 6): **3315 kW**,
+/// the HTR-10 LOFC/ATWS test's initial power as [J09] Tab 2 states it and
+/// as `nee_soon`'s `RZ-BASE` takes it (`LofcCase::base`, decision D4 of
+/// `crates/nee_soon/verification_and_validation/htr10_rz_transients/README.md`).
+/// The R-Z tier's power shape (TECDOC-1694 Tab 2.56) is that test's map, so
+/// the opening is the state the map describes. A cited input, not a value
+/// chosen for the temperatures it gives: the rods are solved to hold it
+/// critical (`HtgrPlant::new_rz_porous_at_power`). The plant keeps its own
+/// opening flow (1.29 kg/s, maintainer), inlet (250 degC) and pressure
+/// (3.0 MPa), against the as-run 1.457 kg/s, 212 degC and 2476 kPa: the
+/// test's power, not its whole state. `reference/rz_tier_dlofc.md`,
+/// "Stage 6".
+pub const RZ_OPENING_POWER_W: f64 = 3.315e6;
+
 /// **Temperature the core graphite and fuel open at** \[K\]: ~~1500 degC~~
 /// **1000 degC** (maintainer direction, 2026-10-19, gh:#970).
 ///
@@ -1398,13 +1412,39 @@ pub struct HtgrPlant {
     /// A bank worth \[dk/k\] sent to the plant (gh:#1740); `None`, the
     /// default, is the cited [`control_rods::BANK_WORTH_PERCENT_DK_K`].
     bank_worth_override: Option<f64>,
+    /// The rod insertion this plant opened at (gh:#2033 stage 6): the
+    /// operator's [`GUI_INITIAL_ROD_INSERTION`] on the one-node tier; on
+    /// the R-Z tier the insertion that holds its cited opening power
+    /// critical ([`Self::new_rz_porous_at_power`]). Read by
+    /// [`Self::opening_commands`].
+    opening_rod_insertion: f64,
 }
 
 impl HtgrPlant {
-    /// Construct the plant at the published HTR-10 operating point.
+    /// **The plant, on the default core tier: the R-Z core** (gh:#2033
+    /// stage 6, maintainer decision 2026-12-01), opened at its cited power
+    /// with the rods solved ([`Self::new_rz_porous`]). The one-node bed is
+    /// the explicit ablation [`Self::new_one_node`]. Pinned by
+    /// `tests::the_r_z_core_is_the_default_tier`.
+    ///
+    /// Panics if the R-Z opening fails: its inputs are the embedded HTR-10
+    /// data and cited constants, not an operator's, so a failure is a
+    /// defect with nothing to open on.
     pub fn new() -> Self {
+        match Self::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("the default plant (R-Z tier) must open from its cited inputs: {e}"),
+        }
+    }
+
+    /// **Ablation: the plant on the one-node porous-media bed** (the
+    /// default tier until 2026-12-01; `HtgrPlant::new` before then), at the
+    /// published HTR-10 operating point, opened hot
+    /// ([`OPENING_CORE_TEMPERATURE_K`]) at the GUI's rods. Every record
+    /// measured before stage 6 of gh:#2033 was measured on this plant.
+    pub fn new_one_node() -> Self {
         let nominal_power = nominal_thermal_power();
-        let mut core = ReactorModel::default(); // ReactorModelKind::OneNodePorousMedia as of 2026-08-17
+        let mut core = ReactorModel::new(ReactorModelKind::OneNodePorousMedia);
         let mut kinetics = HtgrKinetics::new_htr10_published(nominal_power);
         // The hot opening (gh:#970): core graphite and fuel start at
         // OPENING_CORE_TEMPERATURE_K, above the design point the feedback is
@@ -1450,144 +1490,113 @@ impl HtgrPlant {
             energy: PlantEnergyLedger::default(),
             peak_fuel: PeakFuelRecord::empty(),
             bank_worth_override: None,
+            opening_rod_insertion: GUI_INITIAL_ROD_INSERTION,
         }
     }
 
-    /// The plant on the **R-Z core tier** (gh:#2033), opened at a **critical
-    /// steady state** for the opening commands ([`PlantCommands::default`]:
-    /// the GUI's rod position and helium flow). See
-    /// [`Self::new_rz_porous_critical_at`].
+    /// The plant on the **R-Z core tier** (gh:#2033), opened at its cited
+    /// opening power [`RZ_OPENING_POWER_W`] and the opening flow
+    /// ([`PlantCommands::default`]'s helium flow). See
+    /// [`Self::new_rz_porous_at_power`].
     ///
     /// # Errors
-    /// As [`Self::new_rz_porous_critical_at`].
+    /// As [`Self::new_rz_porous_at_power`].
     pub fn new_rz_porous() -> Result<Self, String> {
         let c = PlantCommands::default();
-        Self::new_rz_porous_critical_at(c.control_rod_insertion_fraction, c.helium_flow_setpoint)
+        Self::new_rz_porous_at_power(Power::new::<watt>(RZ_OPENING_POWER_W), c.helium_flow_setpoint)
     }
 
-    /// The plant on the R-Z tier, opened at the steady state the rods at
-    /// `rod_insertion` hold critical at helium flow `flow`.
+    /// The plant on the R-Z tier, opened at the R-Z steady state of `power`
+    /// at helium flow `flow`, with the **rods solved** to hold it critical
+    /// (gh:#2033 stage 6).
     ///
-    /// **Why critical, and not the design point.** Opened at the R-Z steady
-    /// state of the nominal 10 MW, the core's fuel sits ~50 K BELOW the
-    /// feedback reference while the opening rods are worth several dollars
-    /// positive, and the first run (2026-12-01, in
-    /// `the_plant_opens_at_a_steady_state_on_the_rz_tier` before this) went
-    /// prompt critical: **96 MW and an R-Z fuel of 1676 K after 1 s**. The
-    /// one-node tier meets the same problem by opening its bed hot at
-    /// `OPENING_CORE_TEMPERATURE_K`, a temperature chosen by measurement
-    /// (gh:#970). Here the opening is computed instead: the power `P` whose
-    /// R-Z steady state makes the net reactivity zero,
+    /// **The power is the input, the rod position the output.** The R-Z
+    /// core is solved steady at `power` (the plant's own core inlet and
+    /// pressure); its power-weighted fuel zones and pebble graphite give the
+    /// feedback `rho_fb` with the plant's coefficients and design-point
+    /// references (unchanged); the insertion `x` with
+    /// `rho_rods(x) + rho_fb = 0` on the cited bank curve
+    /// ([`Self::external_reactivity_dollars`]) is found by bisection on
+    /// `0..=1`, to the last bit. It is kept as
+    /// [`Self::opening_rod_insertion`] and handed out by
+    /// [`Self::opening_commands`], so a caller steps the plant with the rods
+    /// it opened at. The kinetics opens at `power` (decay heat at
+    /// equilibrium, the delayed bank empty as on every tier); the loop's
+    /// core outlet and hot duct are seated at the R-Z outlet. The steam
+    /// generator and secondary open as [`Self::new_one_node`] builds them,
+    /// so the CORE is steady, not the whole plant.
     ///
-    /// ```text
-    /// rho_rods + alpha_f (T_f(P) - T_f,ref) + alpha_m (T_m(P) - T_m,ref) = 0
-    /// ```
-    ///
-    /// with the plant's own coefficients and design-point references
-    /// (unchanged), `T_f`, `T_m` the R-Z power-weighted fuel zones and pebble
-    /// graphite, solved by regula falsi (Illinois) on `P` to 1e-6 $. The
-    /// rods are the operator's input and the power is what the physics
-    /// returns: nothing is fitted. The R-Z core is solved steady at `P`, the
-    /// kinetics opened at `P` (decay heat at equilibrium, the delayed bank
-    /// empty as on every tier), the loop's core outlet and hot duct seated at
-    /// the R-Z outlet. The steam generator and secondary open as
-    /// [`Self::new`] builds them, so the plant as a whole is not steady:
-    /// the CORE is.
+    /// ~~**Rods in, power out** (`new_rz_porous_critical_at`, stages 2-5):
+    /// the power whose R-Z steady state made the net reactivity zero at the
+    /// GUI's rods 0.45, solved by regula falsi; it opened at 6.0155 MW and a
+    /// 1616 degC hottest fuel zone~~ **REPLACED 2026-12-01** (maintainer,
+    /// stage 6): 0.45 is a demonstration rod position that holds no cited
+    /// power (`GUI_INITIAL_ROD_INSERTION`'s docs), so the opening is now a
+    /// cited power with the rods solved. `reference/rz_tier_dlofc.md`,
+    /// "Stage 6".
     ///
     /// # Errors
-    /// The R-Z build or steady-solve error, as text; no power in
-    /// 0.05-40 MW holds the rods critical.
-    pub fn new_rz_porous_critical_at(rod_insertion: f64, flow: MassRate) -> Result<Self, String> {
-        let mut plant = Self::new();
-        let rods = plant.external_reactivity_dollars(rod_insertion);
+    /// The R-Z build or steady-solve error, as text; no insertion in `0..=1`
+    /// holds `power` critical.
+    pub fn new_rz_porous_at_power(power: Power, flow: MassRate) -> Result<Self, String> {
+        let mut plant = Self::new_one_node();
         let inlet = plant.primary.core_inlet_temperature();
         let pressure = plant.primary_pressure();
-        let mw = |p: f64| Power::new::<megawatt>(p);
-        let mut core = match ReactorModel::new_rz_at(mw(3.0), flow, inlet, pressure) {
+        let core = match ReactorModel::new_rz_at(power, flow, inlet, pressure) {
             Ok(c) => c,
             Err(e) => return Err(e),
         };
-        let kinetics = plant.kinetics.clone();
-        let net = |core: &mut ReactorModel, p: f64| -> Result<f64, String> {
-            let Some(rz) = core.rz_mut() else {
-                return Err("not the R-Z tier".into());
-            };
-            match rz.resolve_steady(mw(p), flow, inlet, pressure) {
-                Ok(()) => {}
-                Err(e) => return Err(e),
-            }
-            let fb = rz.feedback();
-            Ok(rods + kinetics.temperature_feedback_dollars_at(fb.fuel, fb.moderator))
+        let fb = match core.rz() {
+            Some(rz) => rz.feedback(),
+            None => return Err("ReactorModel::new_rz_at built another tier".into()),
         };
-        // Bracket: the net reactivity falls with power (negative feedback).
-        let (mut lo, mut hi) = (1.0, 10.0);
-        let mut g_lo = match net(&mut core, lo) {
-            Ok(g) => g,
-            Err(e) => return Err(e),
-        };
-        let mut g_hi = match net(&mut core, hi) {
-            Ok(g) => g,
-            Err(e) => return Err(e),
-        };
-        while g_lo < 0.0 && lo > 0.05 {
-            hi = lo;
-            g_hi = g_lo;
-            lo *= 0.5;
-            g_lo = match net(&mut core, lo) {
-                Ok(g) => g,
-                Err(e) => return Err(e),
-            };
-        }
-        while g_hi > 0.0 && hi < 40.0 {
-            lo = hi;
-            g_lo = g_hi;
-            hi *= 2.0;
-            g_hi = match net(&mut core, hi) {
-                Ok(g) => g,
-                Err(e) => return Err(e),
-            };
-        }
-        if !(g_lo >= 0.0 && g_hi <= 0.0) {
+        let feedback = plant.kinetics.temperature_feedback_dollars_at(fb.fuel, fb.moderator);
+        // The net reactivity falls as the bank goes in.
+        let net = |x: f64| plant.external_reactivity_dollars(x) + feedback;
+        let (mut lo, mut hi) = (0.0f64, 1.0f64);
+        if net(lo) < 0.0 || net(hi) > 0.0 {
             return Err(format!(
-                "no power in 0.05-40 MW holds rods {rod_insertion} critical (net {g_lo} $ at {lo} MW, {g_hi} $ at {hi} MW)"
+                "no rod insertion holds {} MW critical (net {} $ withdrawn, {} $ inserted)",
+                power.get::<megawatt>(),
+                net(lo),
+                net(hi)
             ));
         }
-        // Illinois regula falsi.
-        let mut p = hi;
-        let mut side = 0i8;
-        for _ in 0..60 {
-            p = (lo * g_hi - hi * g_lo) / (g_hi - g_lo);
-            let g = match net(&mut core, p) {
-                Ok(g) => g,
-                Err(e) => return Err(e),
-            };
-            if g.abs() < 1e-6 {
+        for _ in 0..200 {
+            let mid = 0.5 * (lo + hi);
+            if mid <= lo || mid >= hi {
                 break;
             }
-            if g > 0.0 {
-                lo = p;
-                g_lo = g;
-                if side == 1 {
-                    g_hi *= 0.5;
-                }
-                side = 1;
-            } else {
-                hi = p;
-                g_hi = g;
-                if side == -1 {
-                    g_lo *= 0.5;
-                }
-                side = -1;
+            match net(mid) >= 0.0 {
+                true => lo = mid,
+                false => hi = mid,
             }
         }
-        // The last evaluation solved the core at `p`.
-        plant.kinetics.open_at_power(mw(p));
-        if let Some(rz) = core.rz() {
-            plant.kinetics.open_at_temperature(rz.feedback().fuel);
-        }
+        let rods = match net(lo).abs() <= net(hi).abs() {
+            true => lo,
+            false => hi,
+        };
+        plant.opening_rod_insertion = rods;
+        plant.kinetics.open_at_power(power);
+        plant.kinetics.open_at_temperature(fb.fuel);
         plant.primary.seat_core_outlet(core.helium_outlet_enthalpy());
         plant.core = core;
         Ok(plant)
+    }
+
+    /// The rod insertion this plant opened at (see the field docs).
+    pub fn opening_rod_insertion(&self) -> f64 {
+        self.opening_rod_insertion
+    }
+
+    /// [`PlantCommands::default`] with the rods this plant opened at
+    /// ([`Self::opening_rod_insertion`]): the commands that hold the opening.
+    #[cfg_attr(not(test), allow(dead_code))] // the R-Z plant tests; the runtime uses `PlantControls::opening_for`
+    pub fn opening_commands(&self) -> PlantCommands {
+        PlantCommands {
+            control_rod_insertion_fraction: self.opening_rod_insertion,
+            ..PlantCommands::default()
+        }
     }
 
     /// The current peak-kernel temperature \[K\], `NAN` when the plant
@@ -2811,12 +2820,12 @@ mod tests {
     #[test]
     fn the_live_map_field_is_off_by_default_and_only_the_gui_builder_turns_it_on() {
         assert!(
-            !HtgrPlant::new().map_field_live,
-            "HtgrPlant::new() must not take the wall-clock-gated map refresh; \
+            !HtgrPlant::new_one_node().map_field_live,
+            "HtgrPlant::new_one_node() must not take the wall-clock-gated map refresh; \
              headless determinism depends on it"
         );
         assert!(
-            HtgrPlant::new().with_live_map_field().map_field_live,
+            HtgrPlant::new_one_node().with_live_map_field().map_field_live,
             "with_live_map_field() is the GUI's opt-in and must set the flag"
         );
     }
@@ -3184,7 +3193,7 @@ mod tests {
         let commands = design_commands();
         let dt = plant_timestep();
 
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let started = std::time::Instant::now();
         for _ in 0..steps {
             plant.step(dt, commands);
@@ -3381,7 +3390,7 @@ mod tests {
    /// survives its own GUI timestep.
     #[test]
     fn the_whole_plant_steps_at_the_gui_timestep() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let mut snapshot = HtgrSnapshot::default();
         // The GUI's plant timestep -- the same constant `crate::app` reads.
         let dt = plant_timestep();
@@ -3690,7 +3699,7 @@ mod tests {
         use uom::si::energy::joule;
         use uom::si::power::watt;
         for n_outer in [1, PLANT_OUTER_CORRECTORS, 4] {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             // Start the chain OUT of equilibrium with the bed (seeded for a
             // bed 150 K hotter), so every corrector pass moves real heat. From
             // the design state the chain is balanced and a missing rewind
@@ -3770,7 +3779,7 @@ mod tests {
     fn the_gh351_excursion_runs_through_2000_k_with_a_resolved_fuel_stack() {
         use uom::si::energy::joule;
         use uom::si::power::watt;
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let mut commands = design_commands();
         commands.control_rod_insertion_fraction = 0.30;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
@@ -3863,7 +3872,7 @@ mod tests {
     fn the_core_side_energy_chain_conserves_energy() {
         use uom::si::energy::joule;
         use uom::si::power::watt;
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(0.1);
         let dt_s = dt.get::<second>();
         let mut sources = 0.0;
@@ -4004,7 +4013,7 @@ mod tests {
     /// reaches 1010.6 s at the 0.01 kg/s floor (it was a fixed 8 s).
     #[test]
     fn the_whole_plant_conserves_energy_from_fission_to_the_steam_generator() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let dt_s = dt.get::<second>();
         let mut worst_normal = 0.0f64;
@@ -4085,12 +4094,60 @@ mod tests {
         );
     }
 
+    /// **The R-Z core is the default tier** (gh:#2033 stage 6, maintainer
+    /// decision 2026-12-01), pinned as the workspace pins a physics default
+    /// (`crates/outram-mc-libs/tests/correct_physics_is_default.rs`):
+    /// construct through every ordinary path and assert the R-Z core is
+    /// there. Paths: `HtgrPlant::new`, `HtgrPlant::default`,
+    /// `ReactorModelKind::default`, `PlantRuntime::new` (the GUI's, the
+    /// headless mode's and the web page's runtime), the headless `--tier`
+    /// parse with no flag. The one-node bed is reachable only by the
+    /// explicit ablation (`HtgrPlant::new_one_node`, `--tier one-node`).
+    /// Also checked: the default plant opens at the cited power with its
+    /// rods solved inside the mechanical stops, and the runtime's controls
+    /// carry those rods (else the first step would leave the opening).
+    #[test]
+    fn the_r_z_core_is_the_default_tier() {
+        assert_eq!(ReactorModelKind::default(), ReactorModelKind::RzPorous);
+        let plant = HtgrPlant::new();
+        assert_eq!(plant.reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert_eq!(HtgrPlant::default().reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert!(
+            (plant.kinetics.total_power().get::<watt>() / RZ_OPENING_POWER_W - 1.0).abs() < 1e-12,
+            "the default plant opens at the cited power"
+        );
+        let rods = plant.opening_rod_insertion();
+        assert!((0.0..=1.0).contains(&rods), "rods {rods}");
+        assert_eq!(plant.opening_commands().control_rod_insertion_fraction, rods);
+        let rt = crate::runtime::PlantRuntime::new();
+        assert_eq!(rt.plant().reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert_eq!(rt.plant().opening_rod_insertion(), rods);
+        let mut snap = HtgrSnapshot::default();
+        rt.publish(&mut snap);
+        assert_eq!(snap.control_rod_insertion_fraction, rods, "the runtime holds the opening rods");
+        assert!(snap.core_is_rz_tier);
+        assert_eq!(
+            crate::headless::tier_from_args(&["htgr_sim_v1".to_string(), "--headless".to_string()]),
+            Ok(ReactorModelKind::RzPorous)
+        );
+        let ablation = HtgrPlant::new_one_node();
+        assert_eq!(ablation.reactor_model_kind(), ReactorModelKind::OneNodePorousMedia);
+        assert_eq!(ablation.opening_rod_insertion(), GUI_INITIAL_ROD_INSERTION);
+        println!(
+            "default plant: R-Z tier, {:.4} MW, rods {rods:.6} (one-node ablation: rods {})",
+            plant.kinetics.total_power().get::<megawatt>(),
+            GUI_INITIAL_ROD_INSERTION
+        );
+    }
+
     /// **Stage 2 gate (gh:#2033): the plant opens at a steady state on the
     /// R-Z tier**, and the corrector rollback restores the R-Z core exactly.
     ///
-    /// Methodology: `HtgrPlant::new_rz_porous` (the R-Z core solved steady
-    /// at the power the opening rods hold critical at the opening 1.29 kg/s,
-    /// 250 degC core inlet, 3.0 MPa). Checked at construction: the net
+    /// Methodology: `HtgrPlant::new_rz_porous` (~~the R-Z core solved steady
+    /// at the power the opening rods hold critical~~ **since stage 6**: the
+    /// R-Z core solved steady at the cited [`RZ_OPENING_POWER_W`], the rods
+    /// solved to hold it critical, at the opening 1.29 kg/s, 250 degC core
+    /// inlet, 3.0 MPa). Checked at construction: the net
     /// reactivity is zero to 1e-6 $, the R-Z heat out (gas + RCCS) equals the
     /// power to 1e-6, and the loop's core outlet is seated at the R-Z outlet
     /// (the same enthalpy, bit for bit). Then 10 plant steps (1 s) at the
@@ -4114,6 +4171,7 @@ mod tests {
         let mut plant = open("a");
         let mut twin = open("b");
         assert_eq!(plant.reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert_eq!(plant.opening_rod_insertion(), twin.opening_rod_insertion());
         // The GUI labels the peak fuel as the hottest R-Z fuel zone on this
         // tier (app::panels::peak_fuel_label_and_hover).
         let mut snap = HtgrSnapshot::default();
@@ -4121,7 +4179,7 @@ mod tests {
         assert!(snap.core_is_rz_tier);
         let (label, _) = crate::app::panels::peak_fuel_label_and_hover(snap.core_is_rz_tier);
         assert!(label.contains("hottest R-Z fuel zone"), "{label}");
-        let opening = PlantCommands::default();
+        let opening = plant.opening_commands();
         let rz = match plant.core.rz() {
             Some(t) => t,
             None => panic!("the R-Z tier opened something else"),
@@ -4226,8 +4284,9 @@ mod tests {
         };
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let (mut worst_normal, mut worst_dlofc) = (0.0f64, 0.0f64);
+        let opening = plant.opening_commands();
         for i in 0..1200 {
-            let mut commands = PlantCommands::default();
+            let mut commands = opening.clone();
             if i >= 600 {
                 commands.scenario = Scenario::DlofcScram;
             }
@@ -4325,8 +4384,9 @@ mod tests {
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut max_sink_over_source = 0.0f64;
+        let opening = plant.opening_commands();
         for i in 0..700 {
-            let mut commands = PlantCommands::default();
+            let mut commands = opening.clone();
             if i >= 100 {
                 commands.scenario = Scenario::WaterIngress;
             }
@@ -4380,7 +4440,7 @@ mod tests {
     /// Results (2026-10-01): printed below.
     #[test]
     fn the_snapshot_publishes_each_runs_own_transit_time() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         for _ in 0..50 {
             plant.step(dt, design_commands());
@@ -4481,7 +4541,7 @@ mod tests {
     /// outer correctors, and read the plant at 60 s.
     fn flow_ramp_transient(dt: Time, n_outer: usize) -> TransientEndState {
         let dt_s = dt.get::<second>();
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let steps = (60.0 / dt_s).round() as usize;
         for i in 0..steps {
             let t = i as f64 * dt_s;
@@ -4570,7 +4630,7 @@ mod tests {
     #[test]
     #[ignore = "every htgr_sim_v1 test must finish under 1 minute (maintainer direction, 2026-09-27); measured 2026-09-27 as still running after 20 s in its own process. Steps the WHOLE plant at the 8.0 kg/s top of the circulator envelope, checking the Courant margin each step; the per-step check is the coverage."]
     fn the_exchanger_holds_its_courant_margin_at_maximum_circulator_flow() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
         let steps = (100.0 / PLANT_TIMESTEP_S).round() as usize;
         // The circulator ceiling -- `primary_loop::MAX_HELIUM_FLOW_KG_PER_S`.
@@ -4795,7 +4855,7 @@ mod tests {
              {GUI_INITIAL_ROD_INSERTION}, circulator at the published 4.3 kg/s):"
         );
         for (name, secondary) in corners {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             let mut snapshot = HtgrSnapshot::default();
             let commands = PlantCommands {
                 secondary,
@@ -4994,7 +5054,7 @@ mod tests {
     // STABILITY gate, and a stability check that only runs when asked for is a
     // stability check nobody runs. It stays in the default tier whatever it costs.
     fn the_whole_plant_steps_without_crossing_or_leaving_property_range() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let mut snapshot = HtgrSnapshot::default();
         let dt = plant_timestep();
         let steps = (150.0 / PLANT_TIMESTEP_S).round() as usize;
@@ -5148,7 +5208,7 @@ mod tests {
     /// anywhere between the bed and the steam generator.
     #[test]
     fn the_helium_never_leaves_the_core_hotter_than_the_bed() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
         let mut worst_excess_k = f64::NEG_INFINITY;
         let mut worst_step = 0usize;
@@ -5244,7 +5304,7 @@ mod tests {
     #[test]
     #[ignore]
     fn reproduce_issue_22_scram_cooldown_energy_balance() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
 
         let mut commands = PlantCommands::default();
@@ -5390,7 +5450,7 @@ mod tests {
     #[test]
     #[ignore]
     fn kinetics_fuel_node_tracks_the_bed_node_after_a_scram() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
 
         let mut commands = PlantCommands::default();
@@ -5482,7 +5542,7 @@ mod tests {
     fn settled_power_mw(rod_insertion: f64, flow_kg_s: f64, settle_s: f64, xenon_on: bool) -> f64 {
         use uom::si::mass_rate::kilogram_per_second;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         let mut c = PlantCommands::default();
         // Xenon must be present during the SEARCH, not added afterwards.
@@ -5552,7 +5612,7 @@ mod tests {
         use uom::si::mass_rate::kilogram_per_second;
 
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
 
         let mut steady = PlantCommands::default();
@@ -5798,7 +5858,7 @@ mod tests {
         use uom::si::mass_rate::kilogram_per_second;
 
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         if let Some(share) = fuel_share {
             plant.kinetics.set_fuel_share(share);
@@ -6269,7 +6329,7 @@ mod tests {
         use uom::si::mass_rate::kilogram_per_second;
         use uom::si::thermodynamic_temperature::kelvin as kelvin_unit;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         let mut c = PlantCommands::default();
         c.control_rod_insertion_fraction = rod_insertion;
@@ -6385,7 +6445,7 @@ mod tests {
     /// Printed below; pass.
     #[test]
     fn water_ingress_conserves_energy_and_follows_the_published_sequence() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut p_before = 0.0;
@@ -6517,7 +6577,7 @@ mod tests {
         let steps = (hours * 3600.0 / PLANT_TIMESTEP_S) as usize;
         let lead = 600;
         let run = |ingress: bool| {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             let mut first_open = None;
             for i in 0..(lead + steps) {
                 let mut commands = design_commands();
@@ -6602,7 +6662,7 @@ mod tests {
     /// ingress: pass; printed below.
     #[test]
     fn dlofc_atws_conserves_energy_and_vents_the_published_mass() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut released_at_trip = Vec::new();
@@ -6676,7 +6736,7 @@ mod tests {
     /// Results: printed below.
     #[test]
     fn the_design_basis_dlofc_scrams_and_leaves_the_decay_heat_to_the_passive_path() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut p0 = 0.0;
@@ -6745,7 +6805,7 @@ mod tests {
     #[test]
     #[ignore = "indicative 30 min whole-plant DLOFC with air ingress (#420); minutes of wall time. Run with --ignored."]
     fn dlofc_with_air_ingress_indicative_30_min() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let lead = 600;
         let mut at_trip = Vec::new();
@@ -6849,7 +6909,7 @@ mod tests {
         let steps = (2.0 * 3600.0 / PLANT_TIMESTEP_S) as usize;
         let lead = 600;
         let run = |accident: bool| {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             let (mut p_min, mut t_min, mut p_peak_after, mut t_peak) = (f64::MAX, 0.0, 0.0, 0.0);
             for i in 0..(lead + steps) {
                 let mut commands = design_commands();
@@ -6930,7 +6990,7 @@ mod tests {
     /// restarts it from the current value (gh:#964).
     #[test]
     fn the_plant_tracks_the_peak_fuel_maximum_and_resets_it() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         assert!(plant.peak_fuel_record().peak_k.is_nan(), "nothing before a step");
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut commands = design_commands();
@@ -6961,7 +7021,7 @@ mod tests {
         assert_eq!(rec.peak_k, now);
         assert_eq!(rec.time_s, plant.sim_time.get::<second>());
         // A fresh plant (what Reset plant builds) starts empty.
-        assert!(HtgrPlant::new().peak_fuel_record().peak_k.is_nan());
+        assert!(HtgrPlant::new_one_node().peak_fuel_record().peak_k.is_nan());
     }
 
     /// gh:#970 acceptance (maintainer, 2026-10-19: the opening peak "needs to
@@ -7004,8 +7064,8 @@ mod tests {
         use uom::si::f64::TemperatureCoefficient;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let commands = PlantCommands::default();
-        let mut a = HtgrPlant::new();
-        let mut b = HtgrPlant::new();
+        let mut a = HtgrPlant::new_one_node();
+        let mut b = HtgrPlant::new_one_node();
         let cited = a.kinetics.temperature_coefficients();
         b.kinetics.set_temperature_coefficients(Some(cited)).expect("cited set");
         b.set_bank_worth_dk_k(Some(control_rods::bank_worth_dk_k())).expect("cited worth");
@@ -7065,7 +7125,7 @@ mod tests {
     #[test]
     fn a_fresh_plant_opens_without_a_spike_and_below_the_triso_limit() {
         const TRISO_LIMIT_K: f64 = 1600.0 + 273.15;
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         assert!((plant.kinetics.fuel_temperature().get::<kelvin>() - OPENING_CORE_TEMPERATURE_K).abs() < 1e-9);
         assert!((plant.core.temperature().get::<kelvin>() - OPENING_CORE_TEMPERATURE_K).abs() < 1e-9);
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
@@ -7114,7 +7174,7 @@ mod tests {
             ("opening state (PlantCommands::default)", PlantCommands::default()),
             ("design_commands (rated flow, design rods)", design_commands()),
         ] {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             for _ in 0..6000 {
                 plant.step(dt, commands.clone());
             }
@@ -7174,7 +7234,7 @@ mod tests {
         const HOLD_S: f64 = 2000.0;
         let flow = nominal_helium_flow().get::<kilogram_per_second>();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         let mut c = design_commands();
         c.helium_flow_setpoint = MassRate::new::<kilogram_per_second>(flow);

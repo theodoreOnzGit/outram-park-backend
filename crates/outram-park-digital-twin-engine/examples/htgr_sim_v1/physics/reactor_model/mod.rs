@@ -113,7 +113,9 @@ pub enum ReactorModelKind {
     /// it is the more physically complete of this simulator's real tiers to
     /// date (solid AND fluid thermal inertia, rather than the fluid side
     /// treated as massless), so `htgr_sim_v1` opens on this tier.
-    #[default]
+    /// ~~**Default**~~ **The explicit ablation since 2026-12-01** (gh:#2033
+    /// stage 6, maintainer decision): `HtgrPlant::new_one_node`,
+    /// `--tier one-node`.
     OneNodePorousMedia,
     /// Seven control volumes stacked along the flow direction, so the
     /// inlet-to-outlet gradient becomes a computed result instead of a
@@ -130,8 +132,12 @@ pub enum ReactorModelKind {
     /// The workspace's transient **R-Z** HTR-10 core (gh:#2033):
     /// `outram_foam_appbuilder_lib::htr10_rz` through
     /// `tampines::htr10_primary_loop::RzPorousCore`, with reflectors, RPV,
-    /// RCCS and in-vessel natural circulation. **Real** physics, not the
-    /// default (stage 6 of gh:#2033 needs the maintainer). See [`rz_porous`].
+    /// RCCS and in-vessel natural circulation. **Real** physics, ~~not the
+    /// default (stage 6 of gh:#2033 needs the maintainer)~~ **the default
+    /// since 2026-12-01** (gh:#2033 stage 6, maintainer decision): it
+    /// resolves the core's power shape, reflectors and in-vessel natural
+    /// circulation, which the one-node bed cannot. See [`rz_porous`].
+    #[default]
     RzPorous,
 }
 

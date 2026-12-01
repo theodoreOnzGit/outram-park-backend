@@ -1679,7 +1679,7 @@ mod tests {
         assert!(m1.contains("core-average pebble"));
         let (mr, mh) = max_fuel_label_and_hover(true);
         assert!(mr.contains("hottest R-Z fuel zone") && !mh.contains("CORE-AVERAGE"));
-        let one_node = crate::physics::HtgrPlant::new();
+        let one_node = crate::physics::HtgrPlant::new_one_node();
         let mut s = crate::app::state::HtgrSnapshot::default();
         one_node.write_snapshot(&mut s);
         assert!(!s.core_is_rz_tier);

@@ -173,6 +173,11 @@ outlet; any R-Z solver error.
 
 ### Results (2026-12-01, after the prediction was committed in `000b5cd55`)
 
+> **SUPERSEDED 2026-12-01 by Stage 6** (below): these runs opened at the
+> rods-in critical state (6.07 MW, hottest fuel zone 1616 degC), which
+> stage 6 replaced with the cited 3315 kW opening. Kept as the record of
+> that opening; its numbers do not describe the default plant.
+
 **Run 1, stopped by the model at +65 s.** As the blowdown took the gas below
 1 MPa (0.994 MPa), the R-Z core refused its own helium properties: *"KTA
 helium fits cover 10-100 bar and 293-1773 K; got 9.94 bar, 675 K"*
@@ -332,3 +337,98 @@ own 250 degC / 3.0 MPa, so this is the test's power, not its whole state.
 | RCCS + heads | 120-170 kW | 187 kW at 6 MW from a hotter vessel; `nee_soon` 111 kW at 3.3 MW and 212 degC inlet |
 | Critical rod insertion | 0.58-0.68 | +6.32 $ at 0.45; the feedback near the ~950 K reference is near zero, so the rods must give ~0 $ |
 | Net reactivity, (gas + RCCS) / P | 0 to 1e-6 $; 1 to 1e-6 | as stage 2 |
+
+### Result (2026-12-01, after the prediction above was committed in `9d004717d`)
+
+`HtgrPlant::new_rz_porous_at_power`, measured by
+`physics::tests::the_plant_opens_at_a_steady_state_on_the_rz_tier`:
+
+| Quantity | Predicted | Measured | Verdict |
+|---|---|---|---|
+| Core outlet | 960-1010 K | **995.92 K (722.8 degC)** | hit |
+| Hottest fuel zone | 1230-1350 K | **1268.18 K (995.0 degC)**, 605 K under the TRISO limit | hit |
+| Power-weighted fuel | 900-1000 K | 936.35 K | hit |
+| Bed mean | 880-980 K | 927.42 K (moderator 931.70 K) | hit |
+| RCCS + heads | 120-170 kW | 146.68 kW | hit |
+| Critical rod insertion | 0.58-0.68 | **0.616106** (rods -0.4297 $) | hit |
+| Net reactivity; (gas + RCCS) / P | 0 to 1e-6 $; 1 to 1e-6 | 1.1e-15 $; 1 - 1.1e-7 | hit, after the procedure fix below |
+
+**One procedure fix, the gate not moved.** At the R-Z model's default
+steady tolerance (1e-4 K) the cold steady solve at 3.315 MW closed its heat
+balance to 1 - 1.23e-6, outside the 1e-6 gate (the stage 2-5 opening passed
+at 7.2e-7 only because its last regula-falsi solve was warm-started). A
+warm restart reached 1 - 1.06e-6; 1e-6 K did not converge in 400 outer
+passes; **1e-5 K** (`PLANT_RZ_STEADY_TOLERANCE_K`) closes to 1 - 1.1e-7.
+The design-point check (`the_rz_tier_opens_at_a_steady_state`) is
+unchanged to the printed digits (outlet 964.32 K, hottest zone 1191.01 K).
+
+**After 1 s** (same test): power 0.218 MW. The delayed bank opens empty
+(engine `AGENTS.md`: fine, not raised), so the power falls first and
+refills over the first ~10 min; the Doppler sawtooth is +1.06 K.
+
+### The default switch
+
+`ReactorModelKind::default()` is `RzPorous`; `HtgrPlant::new()` (and
+`Default`), `PlantRuntime::new()`, the GUI's and the web page's plant and
+the headless mode with no `--tier` open the R-Z core at its cited power,
+with the GUI's rod slider and the headless controls at the solved rods
+(`PlantControls::opening_for`). The one-node bed is the explicit ablation:
+`HtgrPlant::new_one_node()`, `--tier one-node`. Pinned by
+`physics::tests::the_r_z_core_is_the_default_tier`. **No existing record
+moved:** every test that called `HtgrPlant::new()` before the switch was
+measured on the one-node plant and now calls `new_one_node()`; the
+committed headless fixtures (`headless::run`, `run_with_peak`, `dump_cvs`)
+stay on the one-node plant (regenerating them on the R-Z tier is
+validation work, held). Not done: the `--twin` plant (`twin.rs`) stays on
+the one-node bed; the xenon channel is still off by default on every tier
+(`HtgrKinetics::enable_xenon_at_equilibrium` is test-only), so an ATWS
+re-criticality here has no xenon to delay it.
+
+## Stage 6 transients on the corrected opening
+
+### Prediction, written and committed before the runs (2026-12-01)
+
+Both runs: `--headless 42000 600` on the default (R-Z) tier, 600 s at the
+opening (the empty delayed bank refills; not plant behaviour), the rupture
+at 600 s, one hour after it, watched live through the trend log. The
+pre-trip state should be close to the opening: 3.3 MW, hottest zone
+~1268 K, outlet ~996 K.
+
+**A. Design-basis DLOFC, scram 7.06 s after the rupture (`--dlofc-scram-at 600`).**
+Scaled from the superseded 6 MW run by the power (decay heat in
+proportion, the hot spot's excess over the bed mean 341 K here against
+620 K there):
+
+| # | Prediction | Magnitude | Probability |
+|---|---|---|---|
+| A1 | fission below decay | within 60 s | 95 % |
+| A2 | decay heat | 0.17-0.22 MW at +10 s, 0.06-0.08 MW at +10 min, 0.035-0.05 MW at +1 h | 85 % |
+| A3 | decay falls below RCCS + heads | at +10 to +90 s | 80 % |
+| A4 | hottest fuel zone | rises 0-5 K to ~+10 s, then falls: -5 to -25 K at +2 min, -15 to -45 K at +10 min, **-50 to -130 K at +1 h** | 65 % |
+| A5 | centre fuel | heats from its post-trip minimum by +5 to +40 K over the hour | 60 % |
+| A6 | bed mean | falls throughout after the first seconds: -40 to -100 K at +1 h | 70 % |
+| A7 | RCCS + heads | 120-160 kW, slowly falling | 80 % |
+| A8 | pressure | 3.0 MPa -> 0.85-0.95 MPa minimum by +2-4 min, then a slow rise (warming readout volumes) to 0.9-1.1 MPa at +1 h | 80 % |
+| A9 | bed natural-circulation upflow | 0.0005-0.01 kg/s | 60 % |
+
+**B. ATWS DLOFC, no scram (`--dlofc-at 600`).** The circulator trips and
+the primary blows down; only the temperature feedback acts on the power
+(-1.4e-4 /K isothermal, ~0.019 $/K).
+
+| # | Prediction | Magnitude | Probability |
+|---|---|---|---|
+| B1 | power-weighted fuel rises after the trip, until the feedback cancels the reactivity | +10 to +40 K by +2 min | 70 % |
+| B2 | fission falls below 10 % of the pre-trip power | by +2 to +5 min | 80 % |
+| B3 | hottest fuel zone (the forced-flow hot spot, low in the core) | +0 to +30 K at +2 min, then falls; -20 to -100 K at +1 h | 60 % |
+| B4 | the power does not stay at zero: with no xenon and RCCS above the decay heat the core cools and returns critical at a low level | fission 0.02-0.15 MW at +1 h; fission + decay within 50 % of the RCCS duty | 60 % |
+| B5 | bed mean | within +-40 K of pre-trip at +1 h (the power follows the heat removal) | 65 % |
+| B6 | centre fuel | heats +10 to +80 K over the hour | 60 % |
+| B7 | RCCS + heads | 120-170 kW | 80 % |
+| B8 | pressure | as A8 | 80 % |
+| B9 | power peak after the trip | none above the pre-trip power by more than 5 % | 85 % |
+
+**Fishy, for both (stop the run):** a step ledger residual above 1e-9; the
+bed mean rising while RCCS exceeds decay + fission with no stored heat
+coming in; an RCCS duty above what the vessel can give up; the hot spot
+rising by hundreds of K in minutes; a non-finite value; an R-Z solver
+error; in B, a power excursion above the pre-trip power.

@@ -792,7 +792,7 @@ mod tests {
     /// purpose (`--dump-cvs`), never to make this pass.
     #[test]
     fn the_control_volume_list_matches_the_pinned_fixture() {
-        let map = control_volume_map(&HtgrPlant::new());
+        let map = control_volume_map(&HtgrPlant::new_one_node());
         let fixture = include_str!("../reference/control_volumes_structure.csv");
         assert_eq!(map.structure_csv(), fixture);
     }
@@ -805,7 +805,7 @@ mod tests {
     /// the riser channels.
     #[test]
     fn the_list_has_what_the_physics_modules_document() {
-        let map = control_volume_map(&HtgrPlant::new());
+        let map = control_volume_map(&HtgrPlant::new_one_node());
         let count = |c: Circuit, m: Medium| map.volumes.iter().filter(|v| v.circuit == c && v.medium == m).count();
         assert_eq!(count(Circuit::SteamGenerator, Medium::Helium), 8);
         assert_eq!(count(Circuit::SteamGenerator, Medium::Steel), 8);
@@ -829,7 +829,7 @@ mod tests {
             .filter(|v| v.medium == Medium::Helium)
             .map(|v| v.volume.unwrap().get::<cubic_meter>())
             .sum();
-        let loop_gas = HtgrPlant::new().primary.gas_volume().get::<cubic_meter>();
+        let loop_gas = HtgrPlant::new_one_node().primary.gas_volume().get::<cubic_meter>();
         assert!((gas - loop_gas).abs() < 1e-9 * loop_gas, "{gas} vs {loop_gas}");
 
         // Ids and names are CSV-safe (no comma), and ids are unique.
@@ -857,7 +857,7 @@ mod tests {
     /// Isolating the secondary moves the flow onto the bypass.
     #[test]
     fn live_state_and_flow_signs_follow_the_plant() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let map = control_volume_map(&plant);
         for v in map.volumes.iter().filter(|v| v.role == CvRole::Balance) {
             let t = v.temperature.unwrap().get::<kelvin>();

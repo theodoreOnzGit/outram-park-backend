@@ -195,12 +195,30 @@ pub struct HtgrHeadless {
 }
 
 impl HtgrHeadless {
-    /// A fresh plant at the default operating point.
+    /// A fresh **default** plant (the R-Z core tier since gh:#2033 stage 6)
+    /// at the controls it opened at.
     pub fn new() -> Self {
         Self {
             runtime: PlantRuntime::new(),
             scratch: std::cell::RefCell::new(HtgrSnapshot::default()),
         }
+    }
+
+    /// **Ablation:** a fresh one-node plant ([`crate::physics::HtgrPlant::new_one_node`]).
+    /// The committed fixtures ([`run`], [`run_with_peak`], [`dump_cvs`])
+    /// were measured on this plant before the default changed (gh:#2033
+    /// stage 6) and stay on it; regenerating them on the R-Z tier is
+    /// validation work, held (engine `AGENTS.md`).
+    pub fn new_one_node() -> Self {
+        Self {
+            runtime: PlantRuntime::with_plant(crate::physics::HtgrPlant::new_one_node()),
+            scratch: std::cell::RefCell::new(HtgrSnapshot::default()),
+        }
+    }
+
+    /// The rod insertion the plant opened at (gh:#2033 stage 6).
+    pub fn opening_rod_insertion(&self) -> f64 {
+        self.runtime.plant().opening_rod_insertion()
     }
 }
 
@@ -214,7 +232,7 @@ impl HtgrHeadless {
     /// The R-Z tier's opening error; a placeholder tier.
     pub fn with_tier(tier: ReactorModelKind) -> Result<Self, String> {
         let plant = match tier {
-            ReactorModelKind::OneNodePorousMedia => crate::physics::HtgrPlant::new(),
+            ReactorModelKind::OneNodePorousMedia => crate::physics::HtgrPlant::new_one_node(),
             ReactorModelKind::RzPorous => match crate::physics::HtgrPlant::new_rz_porous() {
                 Ok(p) => p,
                 Err(e) => return Err(e),
@@ -231,13 +249,15 @@ impl HtgrHeadless {
 }
 
 /// The core tier a headless run asks for (gh:#2033): `--tier rz` (the R-Z
-/// core) or `--tier one-node` (the default when the flag is absent).
+/// core, ~~`--tier one-node` the default when the flag is absent~~ **the
+/// default since stage 6**, 2026-12-01) or `--tier one-node` (the explicit
+/// ablation).
 ///
 /// # Errors
 /// An unknown tier name, or `--tier` with no value.
 pub fn tier_from_args(args: &[String]) -> Result<ReactorModelKind, String> {
     match args.iter().position(|a| a == "--tier") {
-        None => Ok(ReactorModelKind::OneNodePorousMedia),
+        None => Ok(ReactorModelKind::default()),
         Some(i) => match args.get(i + 1).map(String::as_str) {
             Some("rz") => Ok(ReactorModelKind::RzPorous),
             Some("one-node") => Ok(ReactorModelKind::OneNodePorousMedia),
@@ -319,7 +339,8 @@ impl HtgrHeadless {
 /// Single-threaded, no clock, no I/O. See the module docs on determinism.
 #[cfg_attr(not(test), allow(dead_code))] // the regression tests' driver; `--headless` prints live through `run_and_print`
 pub fn run(cfg: &HeadlessConfig) -> Vec<TraceRow> {
-    let mut model = HtgrHeadless::new();
+    // The one-node plant: the committed fixture's plant (`HtgrHeadless::new_one_node`).
+    let mut model = HtgrHeadless::new_one_node();
     outram_park_digital_twin_engine::prelude::run(
         &mut model,
         cfg.controls.clone(),
@@ -334,7 +355,8 @@ pub fn run(cfg: &HeadlessConfig) -> Vec<TraceRow> {
 /// run. The trace is identical to [`run`]'s.
 #[cfg_attr(not(test), allow(dead_code))] // the regression tests' driver; `--headless` prints live through `run_and_print`
 pub fn run_with_peak(cfg: &HeadlessConfig) -> (Vec<TraceRow>, PeakFuelRecord) {
-    let mut model = HtgrHeadless::new();
+    // The one-node plant, as `run`.
+    let mut model = HtgrHeadless::new_one_node();
     let rows = outram_park_digital_twin_engine::prelude::run(
         &mut model,
         cfg.controls.clone(),
@@ -353,7 +375,8 @@ pub fn run_with_peak(cfg: &HeadlessConfig) -> (Vec<TraceRow>, PeakFuelRecord) {
 /// the `0`-step list are pinned by
 /// `physics::control_volumes::tests::the_control_volume_list_matches_the_pinned_fixture`.
 pub fn dump_cvs(steps: usize) -> String {
-    let mut runtime = PlantRuntime::new();
+    // The one-node plant: the pinned fixture's plant (`HtgrHeadless::new_one_node`).
+    let mut runtime = PlantRuntime::with_plant(crate::physics::HtgrPlant::new_one_node());
     runtime.submit(PlantControls::default());
     for _ in 0..steps {
         runtime.tick(Time::new::<second>(PLANT_TIMESTEP_S));
@@ -428,13 +451,21 @@ pub fn run_and_print(
             return;
         }
     };
-    model.submit(cfg.controls.clone());
+    // The rods are the plant's opening rods (gh:#2033 stage 6; the headless
+    // mode has no rod argument): the GUI's 0.45 on the one-node tier, the
+    // solved insertion on the R-Z tier.
+    let controls = PlantControls {
+        control_rod_insertion_fraction: model.opening_rod_insertion(),
+        ..cfg.controls.clone()
+    };
+    eprintln!("htgr_sim_v1 headless: rods at {:.6}", controls.control_rod_insertion_fraction);
+    model.submit(controls.clone());
     println!("{}", TraceRow::csv_header());
     let every = cfg.sample_every.max(1);
     let log_every = (1.0 / PLANT_TIMESTEP_S).round().max(1.0) as usize;
     for step in 0..cfg.steps {
         if let Some(d) = dlofc.filter(|d| d.step() == step) {
-            let mut c = cfg.controls.clone();
+            let mut c = controls.clone();
             c.circulator_tripped = true;
             c.dlofc = true;
             c.dlofc_scram = d.scram;
@@ -571,7 +602,7 @@ mod tests {
     fn a_headless_run_on_the_rz_tier_writes_the_live_trend_log() {
         let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(tier_from_args(&args(&["x", "--tier", "rz"])), Ok(ReactorModelKind::RzPorous));
-        assert_eq!(tier_from_args(&args(&["x"])), Ok(ReactorModelKind::OneNodePorousMedia));
+        assert_eq!(tier_from_args(&args(&["x"])), Ok(ReactorModelKind::RzPorous));
         assert_eq!(tier_from_args(&args(&["x", "--tier", "one-node"])), Ok(ReactorModelKind::OneNodePorousMedia));
         assert!(tier_from_args(&args(&["x", "--tier", "seven"])).is_err());
         assert!(tier_from_args(&args(&["x", "--tier"])).is_err());

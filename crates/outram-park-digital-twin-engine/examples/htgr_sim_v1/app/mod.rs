@@ -451,7 +451,14 @@ struct SimulationRun {
 /// would buy nothing but a stutter.
 #[cfg(not(target_arch = "wasm32"))]
 fn start_simulation() -> SimulationRun {
-    let physics = SharedState::new(HtgrSnapshot::default());
+    // The default plant (the R-Z core tier since gh:#2033 stage 6), built
+    // first so the GUI's rod slider opens at the rods it opened at.
+    let opening_plant = HtgrPlant::new();
+    let physics = SharedState::new(HtgrSnapshot {
+        control_rod_insertion_fraction: opening_plant.opening_rod_insertion(),
+        core_is_rz_tier: opening_plant.reactor_model_kind() == crate::physics::reactor_model::ReactorModelKind::RzPorous,
+        ..HtgrSnapshot::default()
+    });
     let plots = SharedState::new(HtgrPlotData::default());
     let thread_health = ThreadHealth::new();
 
@@ -462,7 +469,7 @@ fn start_simulation() -> SimulationRun {
     // `with_live_map_field`: this is the GUI path, so a Map tab exists and an
     // adapter does too (eframe would not have started otherwise). Headless
     // runs deliberately do not take this -- see `HtgrPlant::map_field_live`.
-    let mut plant = HtgrPlant::new().with_live_map_field();
+    let mut plant = opening_plant.with_live_map_field();
     let dt = Time::new::<second>(PHYSICS_DT_S);
     // Real-time pacing, in the workspace house pattern lifted from
     // `fhr_sim_v2`: each tick gets PHYSICS_TICK of wall clock for its work
@@ -1507,9 +1514,16 @@ impl WebPhysics {
     /// field enabled (as the GUI path does natively).
     #[must_use]
     pub fn new() -> Self {
+        // The default plant (the R-Z core tier since gh:#2033 stage 6), with
+        // the rod slider at the rods it opened at.
+        let plant = HtgrPlant::new().with_live_map_field();
+        let state = HtgrSnapshot {
+            control_rod_insertion_fraction: plant.opening_rod_insertion(),
+            ..HtgrSnapshot::default()
+        };
         Self {
-            plant: HtgrPlant::new().with_live_map_field(),
-            state: HtgrSnapshot::default(),
+            plant,
+            state,
             plots: HtgrPlotData::default(),
             pacer: RealTimePacer::new(plant_time_per_tick(), PHYSICS_TICK),
             last_steps: SUBSTEPS_PER_TICK,

@@ -117,9 +117,28 @@ pub fn plant_rz_time_step() -> RzCoreTimeStep {
 /// plant runs at other powers and flows than that test (the shape is
 /// normalised, so the level scales), and the 10 MW FPIC map (Tab 2.6) is
 /// the alternative a full-power plant would argue for; not compared here.
+/// **Since stage 6** the plant opens at that test's power
+/// (`RZ_OPENING_POWER_W`, 3315 kW), the state the Tab 2.56 map describes.
+///
+/// **One numerical control tightened (stage 6, 2026-12-01):** the steady
+/// outer-iteration tolerance, [`PLANT_RZ_STEADY_TOLERANCE_K`].
 pub fn plant_rz_options() -> TransientCoreOptions {
-    TransientCoreOptions::htr10_lofc()
+    TransientCoreOptions {
+        steady_tolerance_k: PLANT_RZ_STEADY_TOLERANCE_K,
+        ..TransientCoreOptions::htr10_lofc()
+    }
 }
+
+/// Steady outer-iteration tolerance of the R-Z core on this tier \[K\]:
+/// **1e-5**, tighter than `htr10_lofc`'s 1e-4. A numerical control, not
+/// physics. At 1e-4 the cited-power opening (stage 6, one cold steady solve
+/// at 3.315 MW) closed its heat balance `(Q_gas + Q_RCCS) / P` to
+/// 1 - 1.23e-6, outside the opening gate's 1e-6 (the stage 2-5 rods-in
+/// opening passed at 7.2e-7 only because its last regula-falsi solve was
+/// warm-started); a warm restart at 1e-4 reached only 1 - 1.06e-6, and
+/// 1e-6 K did not converge in 400 outer passes. At 1e-5 K: 1 - 1.1e-7
+/// (2026-12-01). The procedure was tightened, the gate was not moved.
+pub const PLANT_RZ_STEADY_TOLERANCE_K: f64 = 1.0e-5;
 
 /// Energy terms of one [`RzPorousTier::advance`] call \[J\].
 ///
@@ -238,6 +257,7 @@ impl RzPorousTier {
     /// # Errors
     /// The R-Z step error as text (negative power or flow, a solver
     /// failure); a non-finite outlet temperature.
+    #[cfg_attr(not(test), allow(dead_code))] // the tier's tests; the plant hands its sink (`advance_with_graphite_sink`)
     pub fn advance(
         &mut self,
         dt: Time,
