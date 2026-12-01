@@ -62,7 +62,8 @@
 //! a sub-ulp leftover in the Storage's stocks that changes the next steps
 //! (~~p21: capacity remainders~~ CORRECTED 2026-12-01, proven by the replay
 //! in `p21_storage_normal`). See `case_remainder_order` and `packaging.md`.
-//! Flagged for the maintainer under the 1e-9 round-off allowance.
+//! ~~Flagged for the maintainer~~ Accepted by the maintainer 2026-12-01
+//! (gh:#1614) under the 1e-9 round-off allowance.
 //!
 //! 400 of 400 compared rows bit-identical in quantity, composition and
 //! package name; worst difference 0. Every prediction held except p11's,

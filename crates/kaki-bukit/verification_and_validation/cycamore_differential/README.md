@@ -43,7 +43,7 @@ counts and every caveat are in the linked file.
 | `storage_random` | 18 | `storage_random.md` | all bit-identical (random buy-policy modes through the ported RNG) |
 | `mixer` | 10 | `mixer.md` | all bit-identical |
 | `conversion` | 9 | `conversion.md` | 8 bit-identical, 1 fails the same way in both |
-| `packaging` | 21 | `packaging.md` | p01–p19 bit-identical or refused by both; p20 (17/20) and p21 (28/30), the `normal` strategy, differ by ≤9.0e-16 relative on 5 rows: **cause proven** (upstream's heap-address arc order; p21 by replaying CYCLUS's 25 rows bit for bit in its recorded order); round-off under the 1e-9 rule, **flagged for the maintainer** (#1614) |
+| `packaging` | 21 | `packaging.md` | p01–p19 bit-identical or refused by both; p20 (17/20) and p21 (28/30), the `normal` strategy, differ by ≤9.0e-16 relative on 5 rows: **cause proven** (upstream's heap-address arc order; p21 by replaying CYCLUS's 25 rows bit for bit in its recorded order); round-off under the 1e-9 rule, **~~flagged for the maintainer~~** accepted by the maintainer 2026-12-01 (gh:#1614: "1614 ok") |
 | `tiny_trades` | 5 | `tiny_trades.md` | all bit-identical; negative control fails 3 |
 | `deployinst` | 17 | `deployinst.md` | every deck that runs bit-identical; the others fail the same way in both |
 | `managerinst` | 9 | `managerinst.md` | same |
@@ -92,5 +92,5 @@ meaningful there (per-step totals and compositions); tracked in #2018.
 - Seed 0 ("seed from the clock") in the RNG: no clock in a `no_std` crate.
 - PETIR's libm differs from glibc in the last bit for a small fraction of
   arguments; where that reaches a compared value (Position distance,
-  exponential symbolic functions) it is listed in the kernel README for the
-  maintainer's review under the 1e-9 round-off rule.
+  exponential symbolic functions) it is listed in the kernel README; ~~for the
+  maintainer's review under the 1e-9 round-off rule~~ accepted by the maintainer 2026-12-01 (gh:#1614: "1614 ok").

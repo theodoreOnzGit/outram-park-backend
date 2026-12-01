@@ -152,8 +152,8 @@ port's 25 rows bit for bit. So the only difference is the arc order, which
 follows heap addresses upstream.
 
 These are accepted as round-off from operation order, below the 1e-9
-code-to-code allowance (root `CLAUDE.md`), and **flagged for the
-maintainer**. Bit-identity would need the port to reproduce CYCLUS's heap
+code-to-code allowance (root `CLAUDE.md`), ~~and **flagged for the
+maintainer**~~ and accepted by the maintainer 2026-12-01 (gh:#1614: "1614 ok"). Bit-identity would need the port to reproduce CYCLUS's heap
 layout, which no build fixes. The test (`case_remainder_order`) asserts the
 compositions and package names exactly, bounds the number of differing rows
 and their size, for p20 asserts the remainder identity above, and for p21

@@ -54,10 +54,10 @@ it (accessed 2026-12-01).
 | P13 | `amount` vs `Amount` | 300 | 300 after fix | 0 | port re-summed with Kahan, upstream with a plain loop: **port defect, fixed** | met (predicted) |
 | P14 | `mass_frac_of`, `atom_frac_of`, `almost_eq` | 600, 300 | all | 0 | | met |
 | P15 | `Position` getters | 1232 | 1232 | 0 | | met |
-| P16 | `Position::distance` | 1228 | 1001 | 4.3e-16 (3 ulp) | after fixing `x * (PI/180)` to upstream's `x * PI / 180` (**port defect, fixed**; was 4.5e-10), the rest is PETIR's `sin/cos/atan2/powf` vs glibc (row L) | met; accepted under the < 1e-9 round-off rule, **flagged for the maintainer** |
+| P16 | `Position::distance` | 1228 | 1001 | 4.3e-16 (3 ulp) | after fixing `x * (PI/180)` to upstream's `x * PI / 180` (**port defect, fixed**; was 4.5e-10), the rest is PETIR's `sin/cos/atan2/powf` vs glibc (row L) | met; accepted under the < 1e-9 round-off rule, ~~**flagged for the maintainer**~~ accepted by the maintainer 2026-12-01 (gh:#1614: "1614 ok") |
 | P17 | `Position::new` out of range | 3 | | | upstream warns and stores a sentinel; port errors | met |
 | P18 | linear, piecewise | 3480, 2320 | all | 0 | piecewise built through upstream's factory, half `continuous` | met |
-| P19 | exponential | 3480 | 3479 | 1 ulp | PETIR `exp` vs glibc (row L) | met; **flagged** |
+| P19 | exponential | 3480 | 3479 | 1 ulp | PETIR `exp` vs glibc (row L) | met; ~~**flagged**~~ accepted by the maintainer 2026-12-01 (gh:#1614: "1614 ok") |
 | P20 | `Commodity` ordering | 3969 pairs | 3969 | | | met |
 | P21 | `TotalInvTracker` | 1404 values, 400 outcomes | all | 0 | | met |
 | P22 | `from_half_life` vs `decay_const` | 89 | 89 | 0 | | met |
