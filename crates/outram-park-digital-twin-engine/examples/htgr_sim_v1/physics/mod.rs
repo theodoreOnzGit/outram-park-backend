@@ -2414,6 +2414,7 @@ impl HtgrPlant {
         s.ingress_hydrolysis_out_of_range = w.is_some_and(|w| w.hydrolysis_out_of_range());
         let d = self.depressurisation.as_ref();
         s.dlofc_discharged_kg = d.map_or(f64::NAN, |d| d.discharged_kg);
+        s.dlofc_elapsed_s = d.map_or(f64::NAN, |d| d.elapsed_s);
         s.dlofc_vented_fraction = d.map_or(f64::NAN, |d| d.vented_fraction);
         s.dlofc_graphite_oxidised_kg = d.map_or(f64::NAN, |d| d.carbon_oxidised_kg);
         s.dlofc_air_exchanged_fraction = d.map_or(f64::NAN, |d| d.exchanged_fraction);

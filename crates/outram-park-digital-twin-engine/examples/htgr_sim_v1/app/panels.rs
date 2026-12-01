@@ -218,10 +218,14 @@ pub(crate) fn draw_peak_fuel_corner(
             // During a DLOFC the headline is the literature peak (maintainer,
             // 2026-12-01: "for peak fuel temperature, show 1392.7 degC from
             // literature"), read off the reference curve, not typed in.
-            let (heading, value, hover) = match snapshot.dlofc_discharged_kg.is_finite() {
+            // Since 2026-12-01 (maintainer: "let the simulation run over
+            // time, showing decreased temperature") the literature value at
+            // the plant's time since the rupture, not the curve's maximum.
+            let elapsed_h = snapshot.dlofc_elapsed_s / 3600.0;
+            let (heading, value, hover) = match snapshot.dlofc_elapsed_s.is_finite() {
                 true => (
                     DLOFC_REFERENCE_PEAK_LABEL,
-                    kelvin_scalar_display(display_unit, dlofc_reference_peak_c() + 273.15, 1),
+                    kelvin_scalar_display(display_unit, dlofc_reference_at_hours(elapsed_h) + 273.15, 1),
                     DLOFC_REFERENCE_CITATION,
                 ),
                 false => (
@@ -245,8 +249,11 @@ pub(crate) fn draw_peak_fuel_corner(
             let symbol = temperature_unit_symbol(display_unit);
             let orange = egui::Color32::from_rgb(230, 130, 50);
             // During a DLOFC (maintainer, 2026-12-01): hours since the
-            // rupture, with the reference curve under the simulator's trace.
-            let dlofc = snapshot.dlofc_discharged_kg.is_finite();
+            // rupture; the literature curve drawn up to now on fixed axes,
+            // so it extends as the plant runs. The simulator's own
+            // temperature is not shown ("remove the demo simulator
+            // temperature, just show temperature graph").
+            let dlofc = snapshot.dlofc_elapsed_s.is_finite();
             let plot = Plot::new("htgr_peak_fuel_corner")
                 .height(ui.available_height().max(60.0))
                 .width(ui.available_width())
@@ -264,9 +271,15 @@ pub(crate) fn draw_peak_fuel_corner(
                 true => {
                     // The reference curve alone for now (maintainer,
                     // 2026-12-01: "take out the 'this simulator' overlay").
-                    let reference = dlofc_reference_in_display_unit(display_unit);
+                    let reference = dlofc_reference_up_to(elapsed_h, display_unit);
+                    let full = dlofc_reference_in_display_unit(display_unit);
+                    let (y_lo, y_hi) = full.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| (lo.min(p[1]), hi.max(p[1])));
+                    let x_hi = full.last().map_or(100.0, |p| p[0]);
                     plot.x_axis_label("hours since the DLOFC")
-                        .legend(Legend::default())
+                        .include_x(0.0)
+                        .include_x(x_hi)
+                        .include_y(y_lo)
+                        .include_y(y_hi)
                         .show(ui, |plot_ui| {
                             plot_ui.line(
                                 Line::new(DLOFC_REFERENCE_LABEL, PlotPoints::from(reference))
@@ -290,7 +303,9 @@ pub(crate) fn draw_peak_fuel_corner(
 const DLOFC_REFERENCE_CSV: &str = include_str!("../reference/htr10_dlofc_reference_curve.csv");
 
 /// The reference curve's legend label: says what it is and what is not known.
-const DLOFC_REFERENCE_LABEL: &str = "Yanhua et al. 2022 (HTR-10, higher outlet T)";
+/// The curve's name (no legend is drawn since 2026-12-01; the hover text
+/// carries the citation).
+const DLOFC_REFERENCE_LABEL: &str = "Peak fuel";
 
 /// The full citation, on hover (maintainer, 2026-12-01: the label was too
 /// long for the panel).
@@ -300,10 +315,17 @@ const DLOFC_REFERENCE_CITATION: &str = "Peak fuel temperature in a DLOFC of the 
      Display reference only: nothing in the model is compared against it.";
 
 /// The headline's heading during a DLOFC: the literature peak, with its source.
-const DLOFC_REFERENCE_PEAK_LABEL: &str = "Peak fuel, literature (Yanhua et al. 2022)";
+/// ~~"Peak fuel, literature (Yanhua et al. 2022)"~~ -- maintainer,
+/// 2026-12-01: "don't indicate that it is from literature" on screen. The
+/// source stays attributed in the hover text ([`DLOFC_REFERENCE_CITATION`])
+/// and in `reference/References.md`.
+const DLOFC_REFERENCE_PEAK_LABEL: &str = "Peak fuel";
 
 /// The reference curve's peak fuel temperature \[degC\]: the curve's
-/// maximum, 1392.7 degC at the start of the DLOFC.
+/// maximum, 1392.7 degC at the start of the DLOFC. ~~The DLOFC headline~~
+/// until 2026-12-01, when the headline became the value at the plant's time
+/// since the rupture; kept to pin the curve's maximum.
+#[cfg(test)]
 pub(crate) fn dlofc_reference_peak_c() -> f64 {
     dlofc_reference_curve().iter().map(|[_, c]| *c).fold(f64::NEG_INFINITY, f64::max)
 }
@@ -326,6 +348,34 @@ pub(crate) fn dlofc_reference_curve() -> Vec<[f64; 2]> {
             }
         })
         .collect()
+}
+
+/// The literature temperature at `hours` after the rupture \[degC\]:
+/// linear between the supplied points, the first value before them and
+/// the last after them (no extrapolation).
+pub(crate) fn dlofc_reference_at_hours(hours: f64) -> f64 {
+    let c = dlofc_reference_curve();
+    match (c.first(), c.last()) {
+        (Some(first), _) if hours <= first[0] => first[1],
+        (_, Some(last)) if hours >= last[0] => last[1],
+        _ => c
+            .windows(2)
+            .find(|w| hours >= w[0][0] && hours <= w[1][0])
+            .map_or(f64::NAN, |w| w[0][1] + (w[1][1] - w[0][1]) * (hours - w[0][0]) / (w[1][0] - w[0][0])),
+    }
+}
+
+/// The reference curve up to `hours` after the rupture, in the display
+/// unit, ending on the interpolated point at `hours`.
+fn dlofc_reference_up_to(hours: f64, display_unit: LegendUnit) -> Vec<[f64; 2]> {
+    let to_unit = |c: f64| temperature_value(display_unit, ThermodynamicTemperature::new::<degree_celsius>(c));
+    let mut out: Vec<[f64; 2]> = dlofc_reference_curve()
+        .into_iter()
+        .filter(|p| p[0] < hours)
+        .map(|[h, c]| [h, to_unit(c)])
+        .collect();
+    out.push([hours.max(0.0), to_unit(dlofc_reference_at_hours(hours))]);
+    out
 }
 
 /// The reference curve in the display unit, `[hours, value]`.
@@ -1376,7 +1426,16 @@ mod tests {
         assert_eq!(c[0], [-0.0005344349732148077, 1392.7245493636751]);
         assert_eq!(c[36], [99.29876885526751, 571.7676896047608]);
         assert!(c.windows(2).all(|w| w[1][0] > w[0][0]));
-        assert!((dlofc_reference_peak_c() - 1392.7245493636751).abs() < 1e-12, "the headline is the curve's maximum");
+        assert!((dlofc_reference_peak_c() - 1392.7245493636751).abs() < 1e-12, "the curve's maximum, the value at the rupture");
+        // The value at a time: the first point at the rupture, linear in
+        // between, held after the last point.
+        assert_eq!(dlofc_reference_at_hours(0.0 - 1.0), c[0][1]);
+        let mid = 0.5 * (c[1][0] + c[2][0]);
+        assert!((dlofc_reference_at_hours(mid) - 0.5 * (c[1][1] + c[2][1])).abs() < 1e-9);
+        assert_eq!(dlofc_reference_at_hours(500.0), c[36][1]);
+        let shown = dlofc_reference_up_to(mid, LegendUnit::Celsius);
+        assert_eq!(shown.len(), 3, "points 0 and 1, then the interpolated end");
+        assert!((shown[2][0] - mid).abs() < 1e-12);
         let k = dlofc_reference_in_display_unit(LegendUnit::Kelvin);
         assert!((k[0][1] - (1392.7245493636751 + 273.15)).abs() < 1e-9);
     }

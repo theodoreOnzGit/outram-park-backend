@@ -431,7 +431,12 @@ headline during a DLOFC (`app::panels::dlofc_reference_peak_c`).
 **Still not recorded:** which figure of the paper it comes from. Not re-checked
 against the paper here (the paper is not in the workspace corpus).
 
-Used by: `app::panels::dlofc_reference_curve`, drawn as the thick solid line
-of the Plant page's bottom-right graph while a DLOFC runs. ~~The simulator's
-own peak fuel dotted over it~~ taken out 2026-12-01 at the maintainer's
-request: the reference is shown alone for now.
+Used by: `app::panels::dlofc_reference_curve`. While a DLOFC runs, the Plant
+page's bottom-right panel shows this curve, not the simulator's own
+temperature (maintainer, 2026-12-01): the headline is the curve's value at
+the plant's time since the rupture (`dlofc_reference_at_hours`, linear
+between points), and the graph draws the curve up to that time on fixed
+axes, so it falls as the plant runs. ~~The simulator's own peak fuel dotted
+over it~~ taken out 2026-12-01. **On-screen labels say only "Peak fuel"**
+(maintainer: "don't indicate that it is from literature"); the citation is
+the hover text of the heading and the value, and this record.
