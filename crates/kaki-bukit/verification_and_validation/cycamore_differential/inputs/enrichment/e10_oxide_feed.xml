@@ -1,0 +1,35 @@
+<simulation>
+  <control><duration>6</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes>
+    <spec><lib>cycamore</lib><name>Source</name></spec>
+    <spec><lib>cycamore</lib><name>Sink</name></spec>
+    <spec><lib>cycamore</lib><name>Enrichment</name></spec>
+    <spec><lib>agents</lib><name>NullRegion</name></spec>
+    <spec><lib>agents</lib><name>NullInst</name></spec>
+  </archetypes>
+  <facility><name>S</name><config><Source><outcommod>natu</outcommod><outrecipe>natox</outrecipe><throughput>1000</throughput></Source></config></facility>
+  <facility><name>E</name><config><Enrichment><feed_commod>natu</feed_commod><feed_recipe>natox</feed_recipe><product_commod>leu</product_commod><tails_commod>tails</tails_commod></Enrichment></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>leu</val></in_commods><recipe_name>leu45</recipe_name><capacity>20</capacity></Sink></config></facility>
+  <facility><name>T</name><config><Sink><in_commods><val>tails</val></in_commods><capacity>200</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist>
+      <entry><prototype>S</prototype><number>1</number></entry>
+      <entry><prototype>E</prototype><number>1</number></entry>
+      <entry><prototype>K</prototype><number>1</number></entry>
+      <entry><prototype>T</prototype><number>1</number></entry>
+    </initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>natu</name><basis>mass</basis><nuclide><id>U235</id><comp>0.00711</comp></nuclide><nuclide><id>U238</id><comp>0.99289</comp></nuclide></recipe>
+  <recipe><name>natu_a</name><basis>atom</basis><nuclide><id>U235</id><comp>0.0072</comp></nuclide><nuclide><id>U238</id><comp>0.9928</comp></nuclide></recipe>
+  <recipe><name>sen</name><basis>mass</basis><nuclide><id>U235</id><comp>0.009</comp></nuclide><nuclide><id>U238</id><comp>0.991</comp></nuclide></recipe>
+  <recipe><name>u238</name><basis>mass</basis><nuclide><id>U238</id><comp>1</comp></nuclide></recipe>
+  <recipe><name>natox</name><basis>mass</basis><nuclide><id>U234</id><comp>0.000047</comp></nuclide><nuclide><id>U235</id><comp>0.00626</comp></nuclide><nuclide><id>U238</id><comp>0.8752</comp></nuclide><nuclide><id>O16</id><comp>0.118493</comp></nuclide></recipe>
+  <recipe><name>dep3</name><basis>mass</basis><nuclide><id>U235</id><comp>0.003</comp></nuclide><nuclide><id>U238</id><comp>0.997</comp></nuclide></recipe>
+  <recipe><name>leu45</name><basis>mass</basis><nuclide><id>U235</id><comp>0.045</comp></nuclide><nuclide><id>U238</id><comp>0.955</comp></nuclide></recipe>
+  <recipe><name>leu50</name><basis>mass</basis><nuclide><id>U235</id><comp>0.05</comp></nuclide><nuclide><id>U238</id><comp>0.95</comp></nuclide></recipe>
+  <recipe><name>leu3a</name><basis>atom</basis><nuclide><id>U235</id><comp>0.03</comp></nuclide><nuclide><id>U238</id><comp>0.97</comp></nuclide></recipe>
+  <recipe><name>leu4a</name><basis>atom</basis><nuclide><id>U235</id><comp>0.04</comp></nuclide><nuclide><id>U238</id><comp>0.96</comp></nuclide></recipe>
+  <recipe><name>heu10</name><basis>mass</basis><nuclide><id>U235</id><comp>0.10</comp></nuclide><nuclide><id>U238</id><comp>0.90</comp></nuclide></recipe>
+  <recipe><name>heu20</name><basis>mass</basis><nuclide><id>U235</id><comp>0.20</comp></nuclide><nuclide><id>U238</id><comp>0.80</comp></nuclide></recipe>
+  <recipe><name>low2</name><basis>mass</basis><nuclide><id>U235</id><comp>0.002</comp></nuclide><nuclide><id>U238</id><comp>0.998</comp></nuclide></recipe>
+</simulation>
