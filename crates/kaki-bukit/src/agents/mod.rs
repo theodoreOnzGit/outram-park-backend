@@ -62,7 +62,7 @@
 //!
 //! | Archetype | Status |
 //! |---|---|
-//! | [`Source`] | implemented |
+//! | [`Source`] | implemented; packaged bids and trades (gh:#2017) in the 19-case differential `verification_and_validation/cycamore_differential/packaging.md` |
 //! | [`Sink`] | implemented |
 //! | [`Reactor`] | implemented; differential vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_reactor.rs` (gh:#2006) |
 //! | [`Separations`] | implemented; differential against the pinned CYCAMORE build in `tests/cycamore_differential_separations.rs` (gh:#2009) |
@@ -77,13 +77,17 @@
 //! silently trades nothing is worse than a missing variant, because a
 //! simulation built on it runs and produces a plausible, wrong answer.
 //!
-//! # Not ported: trade packaging
+//! # ~~Not ported:~~ Trade packaging
 //!
-//! Recent upstream splits a trade into `Package`-sized units and limits how
-//! many `TransportUnit`s may ship per step. That changes the *numbers* a
-//! simulation produces, not merely how they are recorded, so it is a genuine
-//! feature gap rather than an infrastructure boundary. Agents here trade the
-//! matched quantity in one piece. See `docs/port-notes.md`.
+//! ~~Recent upstream splits a trade into `Package`-sized units … Agents here
+//! trade the matched quantity in one piece.~~ **CORRECTED 2026-12-01
+//! (gh:#2017):** packaging is ported ([`package`](crate::package)): `Source`
+//! and the sell policy (`Storage`) bid and ship in packages limited by a
+//! transport unit, and `Sink`/`Reactor` honour `keep_packaging`. A supplier
+//! may therefore answer only a prefix of its orders, and an empty response
+//! is delivered but not recorded, as upstream's trade executor does.
+//! Differential: `verification_and_validation/cycamore_differential/packaging.md`.
+//! The random package strategies wait on the RNG (gh:#2016).
 
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
@@ -1240,21 +1244,30 @@ impl Simulation {
         for (supplier, orders) in &by_supplier {
             let produced =
                 self.agents[*supplier].respond_to_trades(&ctx, orders, &self.masses)?;
-            if produced.len() != orders.len() {
+            // ~~Exactly one resource per order.~~ CORRECTED 2026-12-01
+            // (gh:#2017): upstream `GetMatlTrades` may answer only a prefix of
+            // its trades (a transport unit's `MaxShippablePackages`); the
+            // unanswered trades move nothing and record nothing.
+            if produced.len() > orders.len() {
                 return Err(CyclusError::State(
-                    "a supplier returned a different number of resources than it had orders",
+                    "a supplier returned more resources than it had orders",
                 ));
             }
             for (order, resource) in orders.iter().zip(produced) {
                 let req = xctx.request(order.trade.request)?;
-                records.push(Transaction {
-                    time: t,
-                    sender: AgentId(*supplier),
-                    receiver: req.requester(),
-                    commodity: order.commodity.clone(),
-                    amt: resource.quantity(),
-                    resource: resource.clone(),
-                });
+                // Upstream `RecordTrades` writes a `Transactions` row only
+                // for `quantity() > eps_rsrc()`; an empty response (a trade
+                // that could not be packaged) is delivered but not recorded.
+                if resource.quantity() > crate::limits::EPS_RSRC {
+                    records.push(Transaction {
+                        time: t,
+                        sender: AgentId(*supplier),
+                        receiver: req.requester(),
+                        commodity: order.commodity.clone(),
+                        amt: resource.quantity(),
+                        resource: resource.clone(),
+                    });
+                }
                 deliveries
                     .entry(req.requester().index())
                     .or_default()

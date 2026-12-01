@@ -226,14 +226,27 @@ depend on the initial order of equal-preference bids. Floats are compared with
 
 See the scope table in `README.md`. In brief: the HDF5/SQLite backends, XML
 input loading, the Coin-OR/Cbc mixed-integer LP solver (`ProgSolver`), dynamic
-module loading, the Python bindings, and the `Package`/`TransportUnit`
-discretisation of trades.
+module loading and the Python bindings. ~~And the `Package`/`TransportUnit`
+discretisation of trades.~~
 
-Of these, **packaging is the only genuine feature gap rather than an
+~~Of these, **packaging is the only genuine feature gap rather than an
 infrastructure boundary**: recent upstream splits a trade into shippable
 package-sized units, which changes the *numbers* a simulation produces, not
 just how they are stored. A port aiming to reproduce a modern upstream run will
-need it.
+need it.~~ **CORRECTED 2026-12-01 (gh:#2017):** packaging is ported —
+`src/package.rs` (`Package::GetFillMass` with the `first` and `equal`
+strategies, `TransportUnit::MaxShippablePackages` with `first`, `equal` and
+`hybrid`), the `Context` registries, material and product package names
+(`PackageExtract`, `ChangePackage`, `Resource::Package`), `ResBuf`'s
+`keep_packaging` and `Squash`'s strip, the packaged bids and trades of
+`MatlSellPolicy` and CYCAMORE `Source`, and `keep_packaging` on `Sink` and
+`Reactor`. Verified bit for bit against CYCLUS/CYCAMORE built at the pins on
+17 decks plus two refusal cases
+(`verification_and_validation/cycamore_differential/packaging.md`). **Still
+missing:** the `uniform` and `normal` package strategies, which sample the
+random-number generator (gh:#2016); the port refuses them with an error. The
+XML loader's defaults are documented on `Context::add_package` and
+`Context::add_transport_unit` (this crate does not read XML).
 
 ---
 

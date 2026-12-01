@@ -67,8 +67,11 @@
 //!   translator throws on it.
 //! - **Not ported:** `CommodityProducer` registration (only build decisions
 //!   read it), the `demand*`/`supply*` time series, the inventory-overflow
-//!   warning in `LoadInitial`, packaging (`keep_packaging`; this kernel does
-//!   not package trades) and position. None changes a trade.
+//!   warning in `LoadInitial` and position. None changes a trade.
+//!   ~~Packaging (`keep_packaging`; this kernel does not package trades).~~
+//!   **CORRECTED 2026-12-01 (gh:#2017):** `keep_packaging` is ported
+//!   ([`Reactor::with_keep_packaging`], default `true`); it decides the
+//!   package name of discharged assemblies, not their quantities.
 
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::format;
@@ -272,6 +275,8 @@ pub struct Reactor {
     decom_transmute_all: bool,
     lifetime: Option<i64>,
     // State.
+    /// Upstream `keep_packaging` (default `true`, gh:#2017).
+    keep_packaging: bool,
     fresh: Assemblies,
     core: Assemblies,
     spent: Assemblies,
@@ -340,6 +345,7 @@ impl Reactor {
             side_products: Vec::new(),
             decom_transmute_all: false,
             lifetime: None,
+            keep_packaging: true,
             fresh: match Assemblies::with_capacity(0.0) {
                 Ok(b) => b,
                 Err(e) => return Err(e),
@@ -383,7 +389,27 @@ impl Reactor {
             Ok(b) => self.spent = b,
             Err(e) => return Err(e),
         }
+        self.apply_keep_packaging();
         Ok(())
+    }
+
+    /// Upstream `EnterNotify`: `fresh`, `core` and `spent` take the
+    /// reactor's `keep_packaging`.
+    fn apply_keep_packaging(&mut self) {
+        self.fresh.buf.set_keep_packaging(self.keep_packaging);
+        self.core.buf.set_keep_packaging(self.keep_packaging);
+        self.spent.buf.set_keep_packaging(self.keep_packaging);
+    }
+
+    /// Whether assemblies keep their package through the fresh, core and
+    /// spent buffers (default `true`). Upstream `keep_packaging` (gh:#2017):
+    /// with `false` every push strips the package, so spent fuel ships
+    /// `"unpackaged"`.
+    #[must_use]
+    pub fn with_keep_packaging(mut self, keep: bool) -> Self {
+        self.keep_packaging = keep;
+        self.apply_keep_packaging();
+        self
     }
 
     /// Sets one request preference per fuel, in `fuels` order. Larger is more
