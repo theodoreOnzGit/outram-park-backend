@@ -829,7 +829,7 @@ impl FuelFab {
 impl Facility for FuelFab {
     /// Upstream `GetMatlRequests`: one mutual portfolio per stream with
     /// room above `eps_rsrc`, in upstream's order fiss, fill, top-up.
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let mut ports = Vec::new();
         if self.fiss.space() > EPS_RSRC {
             match self.stream_portfolio(ctx, me, self.fiss.space(), self.fiss_recipe.as_deref(),
@@ -867,7 +867,7 @@ impl Facility for FuelFab {
     ///
     /// [`CyclusError::Value`] for a commodity no stream requests (upstream:
     /// "overmatched on requests") or a buffer overflow.
-    fn accept_trades(&mut self, _ctx: &Context, deliveries: Vec<Delivery>, masses: &AtomicMasses) -> Result<()> {
+    fn accept_trades(&mut self, _ctx: &mut Context, deliveries: Vec<Delivery>, masses: &AtomicMasses) -> Result<()> {
         match self.check_masses(masses) {
             Ok(()) => {}
             Err(e) => return Err(e),
@@ -903,7 +903,7 @@ impl Facility for FuelFab {
     /// the throughput.
     fn material_bids(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -1072,7 +1072,7 @@ impl Facility for FuelFab {
     /// `eps_rsrc`), if a buffer cannot cover a pop, or — faithfully — if a
     /// blend pops zero kilograms from a non-empty buffer (upstream's
     /// "cannot squash zero resources together").
-    fn respond_to_trades(&mut self, _ctx: &Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> {
+    fn respond_to_trades(&mut self, _ctx: &mut Context, orders: &[Order], masses: &AtomicMasses) -> Result<Vec<Resource>> {
         match self.check_masses(masses) {
             Ok(()) => {}
             Err(e) => return Err(e),
@@ -1261,23 +1261,25 @@ mod tests {
 
     #[test]
     fn requests_bids_and_blends_one_order() {
-        let c = ctx();
+        let mut c = ctx();
         let mut f = fab();
-        let ports = ok(f.material_requests(&c, AgentId(0)));
+        let ports = ok(f.material_requests(&mut c, AgentId(0)));
         assert_eq!(ports.len(), 2); // fiss then fill; no top-up stream
         assert_eq!(ports[0].requests()[0].commodity(), "pu");
 
         // Empty buffers: still bids (from the recipes), capacity ~1e-8 kg.
-        let bids = ok(f.material_bids(&c, AgentId(0), &fuel_request(&c, 10.0, "uox")));
+        let reqs = fuel_request(&c, 10.0, "uox");
+        let bids = ok(f.material_bids(&mut c, AgentId(0), &reqs));
         assert_eq!(bids[0].constraints().len(), 4);
 
-        ok(f.accept_trades(&c, alloc::vec![deliver("natu", 60.0, &c, "natu"), deliver("natu", 40.0, &c, "natu"),
-            deliver("pu", 100.0, &c, "pu")], &masses()));
+        let got = alloc::vec![deliver("natu", 60.0, &c, "natu"), deliver("natu", 40.0, &c, "natu"),
+            deliver("pu", 100.0, &c, "pu")];
+        ok(f.accept_trades(&mut c, got, &masses()));
         assert_eq!(f.fill().count(), 1); // squashed
         assert_eq!(f.fill().quantity(), 100.0);
 
         let reqs = fuel_request(&c, 10.0, "uox");
-        let bids = ok(f.material_bids(&c, AgentId(0), &reqs));
+        let bids = ok(f.material_bids(&mut c, AgentId(0), &reqs));
         let b = &bids[0].bids()[0];
         // Converted amounts: fill and fiss shares summing to the offer, no top-up.
         let (fill_kg, fiss_kg, topup_kg) = (ok(b.converted(0)), ok(b.converted(1)), ok(b.converted(2)));
@@ -1289,7 +1291,7 @@ mod tests {
             commodity: "fuel".to_string(),
             target: reqs["fuel"][0].1.target().clone(),
         };
-        let out = ok(f.respond_to_trades(&c, &[order.clone()], &masses()));
+        let out = ok(f.respond_to_trades(&mut c, &[order.clone()], &masses()));
         assert!(abs(out[0].quantity() - 10.0) < 1e-12);
         let got = match out[0].as_material() {
             Some(m) => m.comp().clone(),
@@ -1301,43 +1303,47 @@ mod tests {
 
         // Over the throughput: refused.
         let mut g = ok(f.clone().with_throughput(5.0));
-        assert!(g.respond_to_trades(&c, &[order], &masses()).is_err());
+        assert!(g.respond_to_trades(&mut c, &[order], &masses()).is_err());
         // A foreign mass table is refused.
-        assert!(f.respond_to_trades(&c, &[], &AtomicMasses::from_pairs(&[])).is_err());
+        assert!(f.respond_to_trades(&mut c, &[], &AtomicMasses::from_pairs(&[])).is_err());
         // An unrequested commodity is an overmatch.
-        assert!(f.accept_trades(&c, alloc::vec![deliver("zzz", 1.0, &c, "u")], &masses()).is_err());
+        let zzz = alloc::vec![deliver("zzz", 1.0, &c, "u")];
+        assert!(f.accept_trades(&mut c, zzz, &masses()).is_err());
     }
 
     #[test]
     fn zero_throughput_and_unrelated_commodities_give_no_bids() {
-        let c = ctx();
+        let mut c = ctx();
         let mut f = ok(fab().with_throughput(0.0));
-        assert!(ok(f.material_bids(&c, AgentId(0), &fuel_request(&c, 10.0, "uox"))).is_empty());
+        let reqs = fuel_request(&c, 10.0, "uox");
+        assert!(ok(f.material_bids(&mut c, AgentId(0), &reqs)).is_empty());
         let mut g = fab();
         let mut other = fuel_request(&c, 10.0, "uox");
         match other.remove("fuel") {
             Some(v) => other.insert("other".to_string(), v),
             None => panic!("fuel request missing"),
         };
-        assert!(ok(g.material_bids(&c, AgentId(0), &other)).is_empty());
+        assert!(ok(g.material_bids(&mut c, AgentId(0), &other)).is_empty());
         // A target lighter than the filler (pure U-238 below natu): no bid.
-        assert!(ok(g.material_bids(&c, AgentId(0), &fuel_request(&c, 10.0, "u"))).is_empty());
+        let reqs_u = fuel_request(&c, 10.0, "u");
+        assert!(ok(g.material_bids(&mut c, AgentId(0), &reqs_u)).is_empty());
         assert_eq!(xs().get(U238), Some((0.0, 2.0)));
     }
 
     #[test]
     fn topup_stream_is_requested_and_used_when_fissile_is_too_weak() {
-        let c = ctx();
+        let mut c = ctx();
         // Fissile = natu, filler = pure U-238, top-up = Pu: a uox target is
         // above natu, so top-up + fiss blend.
         let mut f = ok(ok(FuelFab::new(&["u"], "u", 100.0, &["natu"], 100.0, "fuel", Spectrum::Thermal, xs(), masses()))
             .with_topup("pu", "pu", 100.0));
         let f2 = f.clone().with_fiss_recipe("natu");
-        assert_eq!(ok(f.material_requests(&c, AgentId(0))).len(), 3);
-        ok(f.accept_trades(&c, alloc::vec![deliver("u", 100.0, &c, "u"), deliver("natu", 100.0, &c, "natu"),
-            deliver("pu", 100.0, &c, "pu")], &masses()));
+        assert_eq!(ok(f.material_requests(&mut c, AgentId(0))).len(), 3);
+        let got = alloc::vec![deliver("u", 100.0, &c, "u"), deliver("natu", 100.0, &c, "natu"),
+            deliver("pu", 100.0, &c, "pu")];
+        ok(f.accept_trades(&mut c, got, &masses()));
         let reqs = fuel_request(&c, 10.0, "uox");
-        let bids = ok(f.material_bids(&c, AgentId(0), &reqs));
+        let bids = ok(f.material_bids(&mut c, AgentId(0), &reqs));
         let b = &bids[0].bids()[0];
         assert_eq!(ok(b.converted(0)), 0.0); // no filler
         assert!(ok(b.converted(2)) > 0.0);
@@ -1346,7 +1352,7 @@ mod tests {
             commodity: "fuel".to_string(),
             target: reqs["fuel"][0].1.target().clone(),
         };
-        let out = ok(f.respond_to_trades(&c, &[order], &masses()));
+        let out = ok(f.respond_to_trades(&mut c, &[order], &masses()));
         assert!(abs(out[0].quantity() - 10.0) < 1e-9);
         assert_eq!(f.fill().quantity(), 100.0);
         assert!(f.topup().quantity() < 100.0);

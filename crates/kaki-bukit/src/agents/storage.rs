@@ -235,7 +235,7 @@ impl Storage {
     }
 
     /// Upstream `EnterNotify`, run at the first tick.
-    fn enter(&mut self, ctx: &Context) -> Result<()> {
+    fn enter(&mut self, ctx: &mut Context) -> Result<()> {
         let now = ctx.time();
         // Constructor: Init(bufs, CY_LARGE_DOUBLE); EnterNotify:
         // set_capacity(max_inv_size).
@@ -250,20 +250,17 @@ impl Storage {
         }
         let cap = self.inventory.capacity();
         // The buy policy's distributions draw from the simulation's stream.
-        let mut rng = match ctx.rng_mut() {
-            Ok(g) => g,
-            Err(e) => return Err(e),
-        };
+        let rng = ctx.rng_mut();
         let r = if self.reorder_point < 0.0 && self.cumulative_cap <= 0.0 {
             match init_buy_policy_parameters(&self.buy_params) {
-                Ok((a, d, s)) => self.buy.init_with_dists(&mut rng, now, self.throughput, Some(a), Some(d), Some(s)),
+                Ok((a, d, s)) => self.buy.init_with_dists(rng, now, self.throughput, Some(a), Some(d), Some(s)),
                 Err(e) => Err(e),
             }
         } else if self.cumulative_cap > 0.0 {
             match init_buy_policy_parameters(&self.buy_params) {
                 Ok((_, d, _)) => {
                     self.buy
-                        .init_cumulative(&mut rng, now, cap, self.throughput, self.cumulative_cap, Some(d))
+                        .init_cumulative(rng, now, cap, self.throughput, self.cumulative_cap, Some(d))
                 }
                 Err(e) => Err(e),
             }
@@ -274,7 +271,7 @@ impl Storage {
                 ));
             }
             self.buy.init_inv_policy(
-                &mut rng,
+                rng,
                 now,
                 cap,
                 self.throughput,
@@ -284,7 +281,7 @@ impl Storage {
             )
         } else {
             self.buy.init_inv_policy(
-                &mut rng,
+                rng,
                 now,
                 cap,
                 self.throughput,
@@ -293,7 +290,6 @@ impl Storage {
                 self.reorder_point,
             )
         };
-        drop(rng);
         match r {
             Ok(()) => {}
             Err(e) => return Err(e),
@@ -433,7 +429,7 @@ impl Storage {
 impl Facility for Storage {
     /// Upstream `Tick` only logs; the port runs `EnterNotify` here on the
     /// first call.
-    fn tick(&mut self, ctx: &Context) -> Result<()> {
+    fn tick(&mut self, ctx: &mut Context) -> Result<()> {
         if self.entered {
             Ok(())
         } else {
@@ -462,7 +458,7 @@ impl Facility for Storage {
     }
 
     /// The buy policy's requests on `inventory`.
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let tq = match self.tracker.quantity(&self.bufs()) {
             Ok(v) => v,
             Err(e) => return Err(e),
@@ -471,18 +467,15 @@ impl Facility for Storage {
             Ok(v) => v,
             Err(e) => return Err(e),
         };
-        let mut rng = match ctx.rng_mut() {
-            Ok(g) => g,
-            Err(e) => return Err(e),
-        };
+        let now = ctx.time();
         self.buy
-            .material_requests(&mut rng, ctx.time(), me, &self.inventory, tq, ts)
+            .material_requests(ctx.rng_mut(), now, me, &self.inventory, tq, ts)
     }
 
     /// The sell policy's bids from `stocks`.
     fn material_bids(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -495,7 +488,7 @@ impl Facility for Storage {
 
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -504,16 +497,13 @@ impl Facility for Storage {
 
     fn accept_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
         let rs = deliveries.into_iter().map(|d| d.resource).collect();
-        let mut rng = match ctx.rng_mut() {
-            Ok(g) => g,
-            Err(e) => return Err(e),
-        };
-        self.buy.accept(&mut rng, ctx.time(), &mut self.inventory, rs)
+        let now = ctx.time();
+        self.buy.accept(ctx.rng_mut(), now, &mut self.inventory, rs)
     }
 
     fn summary(&self) -> String {
@@ -530,7 +520,7 @@ mod tests {
 
     #[test]
     fn rq_beyond_max_inventory_is_refused_at_entry() {
-        let ctx = match Context::new(SimInfo::new(2)) {
+        let mut ctx = match Context::new(SimInfo::new(2)) {
             Ok(c) => c,
             Err(e) => panic!("{e:?}"),
         };
@@ -538,12 +528,12 @@ mod tests {
             Ok(s) => s.with_max_inv_size(10.0).with_reorder(5.0, 6.0),
             Err(e) => panic!("{e:?}"),
         };
-        assert!(s.tick(&ctx).is_err());
+        assert!(s.tick(&mut ctx).is_err());
     }
 
     #[test]
     fn mismatched_prefs_and_packages_are_refused_at_entry() {
-        let ctx = match Context::new(SimInfo::new(2)) {
+        let mut ctx = match Context::new(SimInfo::new(2)) {
             Ok(c) => c,
             Err(e) => panic!("{e:?}"),
         };
@@ -551,12 +541,12 @@ mod tests {
             Ok(s) => s.with_prefs(&[1.0]),
             Err(e) => panic!("{e:?}"),
         };
-        assert!(a.tick(&ctx).is_err());
+        assert!(a.tick(&mut ctx).is_err());
         let mut b = match Storage::new(&["u"], "s") {
             Ok(s) => s.with_packaging("crate", UNRESTRICTED),
             Err(e) => panic!("{e:?}"),
         };
-        assert!(b.tick(&ctx).is_err());
+        assert!(b.tick(&mut ctx).is_err());
         assert!(Storage::new(&[], "s").is_err());
         assert!(match Storage::new(&["u"], "s") {
             Ok(s) => s.with_residence_time(-1).is_err(),

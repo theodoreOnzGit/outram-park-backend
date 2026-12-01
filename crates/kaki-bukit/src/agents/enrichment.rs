@@ -622,14 +622,14 @@ fn libstdcxx_insertion_sort(v: &mut [(BidId, f64, f64)]) {
 
 impl Facility for Enrichment {
     /// Resets the SWU left this step. Upstream `Tick`.
-    fn tick(&mut self, _ctx: &Context) -> Result<()> {
+    fn tick(&mut self, _ctx: &mut Context) -> Result<()> {
         self.current_swu_capacity = self.swu_capacity;
         Ok(())
     }
 
     /// Requests feed up to the free inventory space, with the feed recipe.
     /// Upstream `GetMatlRequests` / `Request_`.
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let space = self.inventory.capacity() - self.inventory.quantity();
         let qty = if space > 0.0 { space } else { 0.0 };
         if !(qty > EPS_RSRC) {
@@ -657,7 +657,7 @@ impl Facility for Enrichment {
     /// Uses the atomic masses given to [`build`](Enrichment::build).
     fn material_bids(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -726,7 +726,7 @@ impl Facility for Enrichment {
     /// or an enrichment fails.
     fn respond_to_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -779,7 +779,7 @@ impl Facility for Enrichment {
     /// `AddMat_`.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
@@ -867,10 +867,10 @@ mod tests {
 
     #[test]
     fn enriching_conserves_mass_and_records_feed_and_swu() {
-        let c = ctx();
+        let mut c = ctx();
         let e = ok(ok(Enrichment::new("natu", "natu", "leu", "tails")).with_initial_feed(1000.0));
         let mut e = ok(e.build(&c, &masses()));
-        ok(e.tick(&c));
+        ok(e.tick(&mut c));
         let product = ok(offer_for(&mat(0.045, 0.955, 10.0), &masses()));
         let out = ok(e.enrich(&c, &product, 10.0, &masses()));
         assert_eq!(out.quantity(), 10.0);

@@ -944,7 +944,7 @@ fn validate_initial(inv: &[(&str, i64)], recipes: &[String]) -> Result<Vec<(Stri
 
 impl Facility for Reactor {
     /// Upstream `Tick` (and, on the first call, `Build`'s initial inventory).
-    fn tick(&mut self, ctx: &Context) -> Result<()> {
+    fn tick(&mut self, ctx: &mut Context) -> Result<()> {
         let t = ctx.time();
         if self.enter_time.is_none() {
             self.enter_time = Some(t);
@@ -1002,7 +1002,7 @@ impl Facility for Reactor {
 
     /// Upstream `GetMatlRequests`: one portfolio per assembly wanted, each
     /// holding one exclusive request per fuel, declared mutual.
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let t = ctx.time();
         let n_order = self.n_assem_order(t);
         if n_order <= 0 || self.retired(t) {
@@ -1052,7 +1052,7 @@ impl Facility for Reactor {
     /// request is covered, constrained by the commodity's total spent mass.
     fn material_bids(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -1103,7 +1103,7 @@ impl Facility for Reactor {
     /// ordered commodity for each order, then returns the rest.
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         orders: &[Order],
         _masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -1132,7 +1132,7 @@ impl Facility for Reactor {
     /// Upstream `AcceptMatlTrades`: fills the core first, then fresh.
     fn accept_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
@@ -1252,16 +1252,16 @@ mod tests {
     #[test]
     fn orders_core_plus_fresh_and_caps_near_retirement() {
         let mut r = lwr();
-        let c = ctx();
-        ok(r.tick(&c), "tick");
+        let mut c = ctx();
+        ok(r.tick(&mut c), "tick");
         assert_eq!(r.n_assem_order(0), 4);
         let mut short = ok(lwr().with_lifetime(1), "lifetime");
-        ok(short.tick(&c), "tick");
+        ok(short.tick(&mut c), "tick");
         // exit 0: t_left 1, t_left_cycle 3, ceil(-2/3) = 0 cycles, so
         // n_need = 0*1 - n_assem_fresh(1) + 3 - 0 = 2 (upstream subtracts the
         // fresh slots even when no further cycle will use them).
         assert_eq!(short.n_assem_order(0), 2);
-        let ports = ok(r.material_requests(&c, AgentId(0)), "requests");
+        let ports = ok(r.material_requests(&mut c, AgentId(0)), "requests");
         assert_eq!(ports.len(), 4);
         assert!(ports.iter().all(|p| p.requests().len() == 1 && p.requests()[0].exclusive()));
     }
@@ -1283,8 +1283,8 @@ mod tests {
     #[test]
     fn zero_preference_is_an_error() {
         let mut r = ok(lwr().with_preferences(&[0.0]), "prefs");
-        let c = ctx();
-        ok(r.tick(&c), "tick");
-        assert!(r.material_requests(&c, AgentId(0)).is_err());
+        let mut c = ctx();
+        ok(r.tick(&mut c), "tick");
+        assert!(r.material_requests(&mut c, AgentId(0)).is_err());
     }
 }

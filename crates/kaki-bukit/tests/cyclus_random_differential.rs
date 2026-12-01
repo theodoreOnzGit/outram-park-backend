@@ -264,43 +264,40 @@ fn interleaved_stream_is_bit_identical() {
 }
 
 /// The Context owns the one stream: seeded from `SimInfo::seed` (low 32
-/// bits), shared by its clones, and reached through upstream's forwarding
-/// methods.
+/// bits), reached through upstream's forwarding methods, and plain owned
+/// state, so a clone is a fork (the driver never clones it).
 #[test]
-fn context_owns_one_shared_stream() {
+fn context_owns_the_stream() {
     let mut info = SimInfo::new(1);
     info.seed = (-5_i64) as u64;
-    let ctx = ok(Context::new(info), "context");
-    let copy = ctx.clone();
+    let mut ctx = ok(Context::new(info), "context");
     let mut reference = RandomNumberGenerator::with_seed(4_294_967_291);
-    assert_eq!(ok(ctx.random_01(), "r01").to_bits(), reference.random_01().to_bits());
-    // The clone continues the same stream.
-    assert_eq!(ok(copy.random(), "random"), reference.random() as i32);
-    assert_eq!(ok(ctx.random_uniform_int(1, 6), "ui"), reference.random_uniform_int(1, 6));
+    assert_eq!(ctx.random_01().to_bits(), reference.random_01().to_bits());
+    assert_eq!(ctx.random(), reference.random() as i32);
+    // A clone continues from the same state, independently.
+    let mut fork = ctx.clone();
+    let mut fork_ref = reference.clone();
+    assert_eq!(fork.random_uniform_int(1, 6), fork_ref.random_uniform_int(1, 6));
+    assert_eq!(ctx.random_uniform_int(1, 6), reference.random_uniform_int(1, 6));
     assert_eq!(
-        ok(ctx.random_uniform_real(0.0, 2.0), "ur").to_bits(),
+        ctx.random_uniform_real(0.0, 2.0).to_bits(),
         reference.random_uniform_real(0.0, 2.0).to_bits()
     );
     assert_eq!(
-        ok(ctx.random_normal_real(0.0, 1.0, -1.0, 1.0), "nr").to_bits(),
+        ctx.random_normal_real(0.0, 1.0, -1.0, 1.0).to_bits(),
         reference.random_normal_real(0.0, 1.0, -1.0, 1.0).to_bits()
     );
-    assert_eq!(
-        ok(copy.random_normal_int(5.0, 2.0, 0, 10), "ni"),
-        reference.random_normal_int(5.0, 2.0, 0, 10)
-    );
+    assert_eq!(ctx.random_normal_int(5.0, 2.0, 0, 10), reference.random_normal_int(5.0, 2.0, 0, 10));
+    assert_eq!(ctx.rng_mut().random(), reference.random());
+    assert_eq!(ctx.rng(), &reference);
     assert_eq!(ctx.seed(), (-5_i64) as u64);
-    assert_eq!(ctx.stride(), copy.stride());
-    // A nested borrow is an error, not a panic.
-    let held = ok(ctx.rng_mut(), "borrow");
-    assert!(copy.rng_mut().is_err());
-    drop(held);
+    assert_eq!(ctx.stride(), fork.stride());
     // The first u01 of the default seed equals the harness's.
     let first = OUT
         .lines()
         .skip_while(|l| !l.starts_with("B u01 20160212 "))
         .nth(1)
         .map(|l| l.split(' ').nth(1).map(hex));
-    let ctx2 = ok(Context::new(SimInfo::new(1)), "context");
-    assert_eq!(first, Some(Some(ok(ctx2.random_01(), "r01").to_bits())));
+    let mut ctx2 = ok(Context::new(SimInfo::new(1)), "context");
+    assert_eq!(first, Some(Some(ctx2.random_01().to_bits())));
 }

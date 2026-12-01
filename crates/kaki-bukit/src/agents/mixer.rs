@@ -224,7 +224,7 @@ impl Mixer {
 
 impl Facility for Mixer {
     /// Upstream `Tick`: mix (after `EnterNotify` on the first call).
-    fn tick(&mut self, _ctx: &Context) -> Result<()> {
+    fn tick(&mut self, _ctx: &mut Context) -> Result<()> {
         if !self.entered {
             match self.enter() {
                 Ok(()) => {}
@@ -237,7 +237,7 @@ impl Facility for Mixer {
     }
 
     /// Upstream `GetMatlRequests`: one portfolio per stream with space.
-    fn material_requests(&mut self, _ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, _ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         self.posted.clear();
         let mut ports = Vec::new();
         for (i, s) in self.streams.iter().enumerate() {
@@ -277,7 +277,7 @@ impl Facility for Mixer {
 
     fn material_bids(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -290,7 +290,7 @@ impl Facility for Mixer {
 
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -301,7 +301,7 @@ impl Facility for Mixer {
     /// request was made for.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {

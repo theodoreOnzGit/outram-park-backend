@@ -196,9 +196,12 @@ pub struct Delivery {
 /// never writes a `material_bids`, and a pure producer never writes a
 /// `material_requests`.
 ///
-/// Every method takes `&Context` rather than holding one. An agent therefore
-/// cannot mutate the simulation from inside a phase — it returns what it
-/// wants and the driver applies it.
+/// Every method is handed the context rather than holding one. An agent
+/// therefore cannot reshape the simulation from inside a phase — it returns
+/// what it wants and the driver applies it. The phases that may draw random
+/// numbers (`tick`, `material_requests`, `material_bids`,
+/// `respond_to_trades`, `accept_trades`) take `&mut Context`, because the
+/// one random stream is owned state there (gh:#2016; `context` module docs).
 pub trait Facility {
     /// Update internal state at the start of a time step, before any trading.
     /// Upstream `Facility::Tick`.
@@ -206,7 +209,7 @@ pub trait Facility {
     /// # Errors
     ///
     /// Archetype-specific; a misconfigured facility reports it here.
-    fn tick(&mut self, _ctx: &Context) -> Result<()> {
+    fn tick(&mut self, _ctx: &mut Context) -> Result<()> {
         Ok(())
     }
 
@@ -226,7 +229,7 @@ pub trait Facility {
     /// # Errors
     ///
     /// Archetype-specific.
-    fn material_requests(&mut self, _ctx: &Context, _me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, _ctx: &mut Context, _me: AgentId) -> Result<Vec<RequestPortfolio>> {
         Ok(Vec::new())
     }
 
@@ -241,7 +244,7 @@ pub trait Facility {
     /// Archetype-specific.
     fn material_bids(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         _me: AgentId,
         _commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -259,7 +262,7 @@ pub trait Facility {
     /// order, which indicates a constraint the agent failed to declare.
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         _orders: &[Order],
         _masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -295,7 +298,7 @@ pub trait Facility {
     /// which again means an undeclared constraint.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         _deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
@@ -391,7 +394,7 @@ pub enum AgentKind {
 /// expressions a compile error until it is handled, which is precisely the
 /// property `dyn` cannot give.
 impl Facility for AgentKind {
-    fn tick(&mut self, ctx: &Context) -> Result<()> {
+    fn tick(&mut self, ctx: &mut Context) -> Result<()> {
         match self {
             Self::Source(a) => a.tick(ctx),
             Self::Sink(a) => a.tick(ctx),
@@ -421,7 +424,7 @@ impl Facility for AgentKind {
         }
     }
 
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         match self {
             Self::Source(a) => a.material_requests(ctx, me),
             Self::Sink(a) => a.material_requests(ctx, me),
@@ -438,7 +441,7 @@ impl Facility for AgentKind {
 
     fn material_bids(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -458,7 +461,7 @@ impl Facility for AgentKind {
 
     fn respond_to_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -494,7 +497,7 @@ impl Facility for AgentKind {
 
     fn accept_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         deliveries: Vec<Delivery>,
         masses: &AtomicMasses,
     ) -> Result<()> {
@@ -981,8 +984,7 @@ impl Simulation {
     /// Upstream `Timer::DoTick`, including a `GrowthRegion`'s Tick.
     fn do_tick(&mut self) -> Result<()> {
         for id in self.live_agents() {
-            let ctx = self.ctx.clone();
-            self.agents[id.index()].tick(&ctx)?;
+            self.agents[id.index()].tick(&mut self.ctx)?;
             if let Some(Hierarchy::GrowthRegion(_)) = self.hierarchy.get(&id) {
                 match self.growth_tick(id) {
                     Ok(()) => {}
@@ -1071,8 +1073,7 @@ impl Simulation {
     fn do_tock(&mut self) -> Result<()> {
         let now = self.ctx.time();
         for id in self.live_agents() {
-            let ctx = self.ctx.clone();
-            self.agents[id.index()].tock(&ctx)?;
+            self.agents[id.index()].tock(&self.ctx)?;
         }
         for id in self.live_agents() {
             if self.infos[id.index()].role != AgentRole::Institution {
@@ -1145,7 +1146,8 @@ impl Simulation {
     /// requests, gather bids, solve, respond, accept.
     fn do_exchange(&mut self) -> Result<()> {
         let live = self.trading_agents();
-        let ctx = self.ctx.clone();
+        // The agents get the driver's own context, never a copy: a copy
+        // would fork the random stream (`context` module docs).
         let mut xctx = ExchangeContext::new();
 
         // 1. Requests.
@@ -1153,7 +1155,7 @@ impl Simulation {
         for id in &live {
             let first = xctx.request_portfolios().len();
             self.agents[id.index()].requests_posted(first);
-            for portfolio in self.agents[id.index()].material_requests(&ctx, *id)? {
+            for portfolio in self.agents[id.index()].material_requests(&mut self.ctx, *id)? {
                 let pidx = xctx.add_request_portfolio(portfolio);
                 let reqs = xctx.request_portfolios()[pidx].requests().to_vec();
                 for (ridx, r) in reqs.into_iter().enumerate() {
@@ -1174,7 +1176,7 @@ impl Simulation {
 
         // 2. Bids.
         for id in &live {
-            for portfolio in self.agents[id.index()].material_bids(&ctx, *id, &commod_requests)? {
+            for portfolio in self.agents[id.index()].material_bids(&mut self.ctx, *id, &commod_requests)? {
                 xctx.add_bid_portfolio(portfolio);
             }
         }
@@ -1203,7 +1205,7 @@ impl Simulation {
             }
         }
         for (requester, mut prefs) in by_requester {
-            match self.agents[requester].adjust_matl_prefs(&ctx, &xctx, &mut prefs) {
+            match self.agents[requester].adjust_matl_prefs(&self.ctx, &xctx, &mut prefs) {
                 Ok(()) => {}
                 Err(e) => return Err(e),
             }
@@ -1243,7 +1245,7 @@ impl Simulation {
         let mut records: Vec<Transaction> = Vec::with_capacity(trades.len());
         for (supplier, orders) in &by_supplier {
             let produced =
-                self.agents[*supplier].respond_to_trades(&ctx, orders, &self.masses)?;
+                self.agents[*supplier].respond_to_trades(&mut self.ctx, orders, &self.masses)?;
             // ~~Exactly one resource per order.~~ CORRECTED 2026-12-01
             // (gh:#2017): upstream `GetMatlTrades` may answer only a prefix of
             // its trades (a transport unit's `MaxShippablePackages`); the
@@ -1281,7 +1283,7 @@ impl Simulation {
 
         // 5. Accept.
         for (requester, got) in deliveries {
-            self.agents[requester].accept_trades(&ctx, got, &self.masses)?;
+            self.agents[requester].accept_trades(&mut self.ctx, got, &self.masses)?;
         }
 
         self.transactions.extend(records);

@@ -228,7 +228,7 @@ impl Facility for Source {
     /// upstream's arrangement exactly.
     fn material_bids(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -310,7 +310,7 @@ impl Facility for Source {
     /// whatever the packaging reports.
     fn respond_to_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -389,7 +389,7 @@ impl Facility for Source {
     /// cannot happen through the protocol.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
@@ -462,7 +462,7 @@ mod tests {
     fn bids_the_requested_quantity_when_unconstrained() {
         let mut s = Source::new("natu").unwrap().with_recipe("natural_u");
         let ports = s
-            .material_bids(&ctx(), AgentId(0), &requests_for("natu", 100.0))
+            .material_bids(&mut ctx(), AgentId(0), &requests_for("natu", 100.0))
             .unwrap();
         assert_eq!(ports.len(), 1);
         assert_eq!(ports[0].bids().len(), 1);
@@ -477,7 +477,7 @@ mod tests {
             .with_throughput(30.0)
             .unwrap();
         let ports = s
-            .material_bids(&ctx(), AgentId(0), &requests_for("natu", 100.0))
+            .material_bids(&mut ctx(), AgentId(0), &requests_for("natu", 100.0))
             .unwrap();
         assert_eq!(ports[0].bids()[0].quantity(), 30.0);
         // And the portfolio constraint binds at the same value.
@@ -488,7 +488,7 @@ mod tests {
     fn does_not_bid_on_a_commodity_it_does_not_supply() {
         let mut s = Source::new("natu").unwrap().with_recipe("natural_u");
         let ports = s
-            .material_bids(&ctx(), AgentId(0), &requests_for("spent_uox", 100.0))
+            .material_bids(&mut ctx(), AgentId(0), &requests_for("spent_uox", 100.0))
             .unwrap();
         assert!(ports.is_empty());
     }
@@ -496,16 +496,16 @@ mod tests {
     #[test]
     fn with_no_recipe_it_supplies_the_requested_composition() {
         let mut s = Source::new("natu").unwrap();
-        let c = ctx();
+        let mut c = ctx();
         let reqs = requests_for("natu", 10.0);
-        let ports = s.material_bids(&c, AgentId(0), &reqs).unwrap();
+        let ports = s.material_bids(&mut c, AgentId(0), &reqs).unwrap();
         let offered = ports[0].bids()[0].offer().as_material().unwrap();
         assert!((offered.comp().mass_frac(nuc::U235) - 0.00711).abs() < 1e-12);
     }
 
     #[test]
     fn a_finite_inventory_depletes_and_then_retires_the_source() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Source::new("natu")
             .unwrap()
             .with_recipe("natural_u")
@@ -528,7 +528,7 @@ mod tests {
             commodity: "natu".to_string(),
             target: Resource::from(Material::new(50.0, natural_u()).unwrap()),
         };
-        let got = s.respond_to_trades(&c, &[order], &masses()).unwrap();
+        let got = s.respond_to_trades(&mut c, &[order], &masses()).unwrap();
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].quantity(), 50.0);
 
@@ -540,7 +540,7 @@ mod tests {
 
         // And it bids nothing further.
         let ports = s
-            .material_bids(&c, AgentId(0), &requests_for("natu", 10.0))
+            .material_bids(&mut c, AgentId(0), &requests_for("natu", 10.0))
             .unwrap();
         assert!(ports.is_empty());
     }
@@ -555,9 +555,9 @@ mod tests {
 
     #[test]
     fn a_source_refuses_a_delivery() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Source::new("natu").unwrap();
-        assert!(s.accept_trades(&c, vec![], &masses()).is_ok());
+        assert!(s.accept_trades(&mut c, vec![], &masses()).is_ok());
         let d = Delivery {
             trade: crate::exchange::Trade::new(
                 RequestId {
@@ -573,7 +573,7 @@ mod tests {
             commodity: "natu".to_string(),
             resource: Resource::from(Material::new(1.0, natural_u()).unwrap()),
         };
-        assert!(s.accept_trades(&c, vec![d], &masses()).is_err());
+        assert!(s.accept_trades(&mut c, vec![d], &masses()).is_err());
     }
 
     #[test]

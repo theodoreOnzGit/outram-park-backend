@@ -787,7 +787,7 @@ impl Facility for Separations {
     /// (first call, `EnterNotify`), an empty pop (`throughput` 0), a stream
     /// taking more of a nuclide than is left, a leftover push beyond
     /// `leftoverbuf_size`.
-    fn tick(&mut self, ctx: &Context) -> Result<()> {
+    fn tick(&mut self, ctx: &mut Context) -> Result<()> {
         if !self.entered {
             match self.enter_notify() {
                 Ok(()) => {}
@@ -880,7 +880,7 @@ impl Facility for Separations {
 
     /// Upstream `GetMatlRequests`: one portfolio requesting `feed.space()` on
     /// every feed commodity, the requests declared mutual.
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let space = self.feed.space();
         if space < EPS_RSRC {
             return Ok(Vec::new());
@@ -923,7 +923,7 @@ impl Facility for Separations {
     /// commodity's requests, capped by one constraint at its quantity.
     fn material_bids(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -964,7 +964,7 @@ impl Facility for Separations {
     /// and upstream's empty-squash error when the answering buffer is empty.
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -995,7 +995,7 @@ impl Facility for Separations {
     /// Upstream `AcceptMatlTrades`: every delivery goes into the feed buffer.
     fn accept_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         deliveries: Vec<Delivery>,
         masses: &AtomicMasses,
     ) -> Result<()> {
@@ -1130,9 +1130,9 @@ mod tests {
             .with_feed_recipe("f")
             .with_leftover_commod("w");
         assert!(!s.check_decommission(&ctx));
-        ok(s.tick(&ctx), "tick0");
+        ok(s.tick(&mut ctx), "tick0");
         assert!(s.decommission_condition());
-        let ports = ok(s.material_requests(&ctx, AgentId(0)), "req");
+        let ports = ok(s.material_requests(&mut ctx, AgentId(0)), "req");
         assert_eq!(ports[0].requests()[0].quantity(), 20.0);
         let trade = Trade::new(RequestId { portfolio: 0, index: 0 }, BidId { portfolio: 0, index: 0 }, 10.0);
         let d = Delivery {
@@ -1140,8 +1140,8 @@ mod tests {
             commodity: "f".to_string(),
             resource: Resource::from(ok(Material::new(10.0, c), "m")),
         };
-        ok(s.accept_trades(&ctx, alloc::vec![d], &m), "accept");
-        ok(s.tick(&ctx), "tick1");
+        ok(s.accept_trades(&mut ctx, alloc::vec![d], &m), "accept");
+        ok(s.tick(&mut ctx), "tick1");
         assert_eq!(s.feed_quantity(), 0.0);
         assert!((s.stream_quantity("pu") - 1.0).abs() < 1e-12);
         assert!((s.leftover_quantity() - 9.0).abs() < 1e-12);
@@ -1153,18 +1153,18 @@ mod tests {
         let target = Resource::from(ok(Material::new(100.0, ok(Composition::from_mass(CompMap::new(), &m), "b")), "t"));
         let r = ok(crate::exchange::Request::new(target.clone(), AgentId(1), "pu", 1.0, false), "r");
         reqs.insert("pu".to_string(), alloc::vec![(RequestId { portfolio: 0, index: 0 }, r)]);
-        let bids = ok(s.material_bids(&ctx, AgentId(0), &reqs), "bids");
+        let bids = ok(s.material_bids(&mut ctx, AgentId(0), &reqs), "bids");
         assert_eq!(bids.len(), 1);
         let orders = [
             Order { trade: Trade::new(RequestId { portfolio: 0, index: 0 }, BidId { portfolio: 0, index: 0 }, 1.0), commodity: "pu".to_string(), target: target.clone() },
             Order { trade: Trade::new(RequestId { portfolio: 0, index: 0 }, BidId { portfolio: 0, index: 0 }, 9.0), commodity: "w".to_string(), target: target.clone() },
         ];
-        let out = ok(s.respond_to_trades(&ctx, &orders, &m), "respond");
+        let out = ok(s.respond_to_trades(&mut ctx, &orders, &m), "respond");
         let sent: f64 = out.iter().map(Resource::quantity).sum();
         assert!((sent - 10.0).abs() < 1e-12);
         assert!(s.decommission_condition());
         let bad = [Order { trade: Trade::new(RequestId { portfolio: 0, index: 0 }, BidId { portfolio: 0, index: 0 }, 1.0), commodity: "zz".to_string(), target }];
-        assert!(s.respond_to_trades(&ctx, &bad, &m).is_err());
+        assert!(s.respond_to_trades(&mut ctx, &bad, &m).is_err());
         assert!(s.summary().contains('f'));
     }
 
@@ -1180,14 +1180,14 @@ mod tests {
         let m = AtomicMasses::MassNumber;
         let comp: CompMap = [(n(922380000), 9.0), (n(942390000), 1.0)].into_iter().collect();
         let c = ok(Composition::from_mass(comp, &m), "c");
-        let ctx = ok(Context::new(SimInfo::new(5)), "ctx");
+        let mut ctx = ok(Context::new(SimInfo::new(5)), "ctx");
         let s = ok(Separations::new(&["f"], 20.0), "new").with_throughput(10.0);
         let mut s = ok(s.with_stream("pu", -1.0, &[(n(940000000), 1.0)]), "stream").with_leftover_commod("pu");
-        ok(s.tick(&ctx), "enter");
+        ok(s.tick(&mut ctx), "enter");
         let trade = Trade::new(RequestId { portfolio: 0, index: 0 }, BidId { portfolio: 0, index: 0 }, 10.0);
         let d = Delivery { trade, commodity: "f".to_string(), resource: Resource::from(ok(Material::new(10.0, c.clone()), "m")) };
-        ok(s.accept_trades(&ctx, alloc::vec![d], &m), "accept");
-        ok(s.tick(&ctx), "separate");
+        ok(s.accept_trades(&mut ctx, alloc::vec![d], &m), "accept");
+        ok(s.tick(&mut ctx), "separate");
         assert!((s.leftover_quantity() - 9.0).abs() < 1e-12);
         let target = Resource::from(ok(Material::new(30.0, c), "t"));
         let order = |amt: f64| Order {
@@ -1198,11 +1198,11 @@ mod tests {
         let leftover_first = [order(s.leftover_quantity()), order(s.stream_quantity("pu"))];
         let mut upstream_order = s.clone();
         assert_eq!(
-            upstream_order.respond_to_trades(&ctx, &leftover_first, &m),
+            upstream_order.respond_to_trades(&mut ctx, &leftover_first, &m),
             Err(CyclusError::Generic("cannot squash zero resources together"))
         );
         let stream_first = [order(s.stream_quantity("pu")), order(s.leftover_quantity())];
-        let out = ok(s.respond_to_trades(&ctx, &stream_first, &m), "stream first");
+        let out = ok(s.respond_to_trades(&mut ctx, &stream_first, &m), "stream first");
         assert_eq!(out.len(), 2);
         assert!((s.stream_quantity("pu") - 1.0).abs() < 1e-12, "stream buffer untouched");
     }

@@ -131,7 +131,7 @@ impl Conversion {
 
 impl Facility for Conversion {
     /// Upstream `Tick`: convert.
-    fn tick(&mut self, _ctx: &Context) -> Result<()> {
+    fn tick(&mut self, _ctx: &mut Context) -> Result<()> {
         // Absorb needs masses only for the atom basis.
         self.convert(&AtomicMasses::MassNumber)
     }
@@ -139,7 +139,7 @@ impl Facility for Conversion {
     /// Upstream `GetMatlRequests`: one blank-composition request per input
     /// commodity for the free input capacity, under a capacity constraint of
     /// the same size.
-    fn material_requests(&mut self, _ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, _ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let available = self.available_feedstock_capacity();
         if available <= 0.0 {
             return Ok(Vec::new());
@@ -170,7 +170,7 @@ impl Facility for Conversion {
     /// constraint of the output quantity.
     fn material_bids(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
@@ -216,7 +216,7 @@ impl Facility for Conversion {
     /// Upstream `GetMatlTrades`: `output.Pop(amt)` per trade (no tolerance).
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -237,7 +237,7 @@ impl Facility for Conversion {
     /// Upstream `AcceptMatlTrades`: bulk push into the input.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         deliveries: Vec<Delivery>,
         masses: &AtomicMasses,
     ) -> Result<()> {
@@ -264,7 +264,7 @@ mod tests {
 
     #[test]
     fn zero_throughput_fails_like_upstream_squash() {
-        let ctx = match Context::new(SimInfo::new(3)) {
+        let mut ctx = match Context::new(SimInfo::new(3)) {
             Ok(c) => c,
             Err(e) => panic!("{e:?}"),
         };
@@ -273,7 +273,7 @@ mod tests {
             Err(e) => panic!("{e:?}"),
         };
         // An empty input converts nothing and is fine.
-        assert!(c.tick(&ctx).is_ok());
+        assert!(c.tick(&mut ctx).is_ok());
         let blank = match Composition::from_mass(CompMap::new(), &AtomicMasses::MassNumber) {
             Ok(b) => b,
             Err(e) => panic!("{e:?}"),
@@ -287,7 +287,7 @@ mod tests {
             Err(e) => panic!("{e:?}"),
         }
         assert_eq!(
-            c.tick(&ctx),
+            c.tick(&mut ctx),
             Err(CyclusError::Generic("cannot squash zero resources together"))
         );
         assert!(Conversion::new(&[], "v").is_err());

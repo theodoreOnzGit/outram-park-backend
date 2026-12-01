@@ -29,9 +29,10 @@
 //! by `Context::InitSim` from `SimInfo::seed`; every distribution samples
 //! from it, so the order of draws across agents is part of a simulation's
 //! result. Here the generator is [`RandomNumberGenerator`], owned by the
-//! [`Context`](crate::context::Context) (shared by its clones, the way every
-//! upstream `Context*` reaches the same static) and passed `&mut` to every
-//! sampling call.
+//! [`Context`](crate::context::Context) as plain owned state (no interior
+//! mutability; the phases that draw receive `&mut Context`, and the driver
+//! never copies the context, so there is one stream, as upstream's static)
+//! and passed `&mut` to every sampling call.
 //!
 //! Every Boost algorithm is translated from the 1.85.0 header, keeping its
 //! order of floating-point operations, so that a draw is bit-identical to the

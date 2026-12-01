@@ -214,7 +214,7 @@ impl Facility for Sink {
     /// must be met"), so a two-commodity sink took 9 kg against a capacity of
     /// 8 where CYCLUS's took 8. Mutual requests make the portfolio's quantity
     /// the average of the requests, which is what caps it.
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let amt = self.request_amt();
         if amt < EPS {
             return Ok(Vec::new());
@@ -248,7 +248,7 @@ impl Facility for Sink {
     /// protocol since it never bids.
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         orders: &[Order],
         _masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -274,7 +274,7 @@ impl Facility for Sink {
     /// line for this material, which is the one place it is harmless.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
@@ -341,7 +341,7 @@ mod tests {
             .unwrap()
             .with_capacity(50.0)
             .unwrap();
-        let ports = s.material_requests(&ctx(), AgentId(0)).unwrap();
+        let ports = s.material_requests(&mut ctx(), AgentId(0)).unwrap();
         assert_eq!(ports.len(), 1);
         assert_eq!(ports[0].requests().len(), 2);
         for r in ports[0].requests() {
@@ -355,7 +355,7 @@ mod tests {
 
     #[test]
     fn capacity_and_remaining_space_both_cap_the_request() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"])
             .unwrap()
             .with_capacity(50.0)
@@ -364,7 +364,7 @@ mod tests {
             .unwrap();
         assert_eq!(s.request_amt(), 50.0, "per-step capacity binds first");
 
-        s.accept_trades(&c, vec![delivery(40.0)], &masses()).unwrap();
+        s.accept_trades(&mut c, vec![delivery(40.0)], &masses()).unwrap();
         assert_eq!(s.quantity(), 40.0);
         assert_eq!(s.space(), 30.0);
         assert_eq!(s.request_amt(), 30.0, "remaining space now binds");
@@ -372,19 +372,19 @@ mod tests {
 
     #[test]
     fn a_full_sink_stops_requesting() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap().with_max_inventory(10.0).unwrap();
-        s.accept_trades(&c, vec![delivery(10.0)], &masses()).unwrap();
+        s.accept_trades(&mut c, vec![delivery(10.0)], &masses()).unwrap();
         assert_eq!(s.space(), 0.0);
-        assert!(s.material_requests(&c, AgentId(0)).unwrap().is_empty());
+        assert!(s.material_requests(&mut c, AgentId(0)).unwrap().is_empty());
     }
 
     #[test]
     fn accepted_material_accumulates_and_conserves_mass() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap();
         for q in [10.0, 20.5, 3.25] {
-            s.accept_trades(&c, vec![delivery(q)], &masses()).unwrap();
+            s.accept_trades(&mut c, vec![delivery(q)], &masses()).unwrap();
         }
         assert!((s.quantity() - 33.75).abs() < 1e-12);
         assert_eq!(s.inventory().count(), 3);
@@ -392,17 +392,17 @@ mod tests {
 
     #[test]
     fn an_overrun_delivery_is_refused() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap().with_max_inventory(5.0).unwrap();
-        assert!(s.accept_trades(&c, vec![delivery(10.0)], &masses()).is_err());
+        assert!(s.accept_trades(&mut c, vec![delivery(10.0)], &masses()).is_err());
         assert_eq!(s.quantity(), 0.0);
     }
 
     #[test]
     fn a_sink_refuses_to_supply() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap();
-        assert!(s.respond_to_trades(&c, &[], &masses()).unwrap().is_empty());
+        assert!(s.respond_to_trades(&mut c, &[], &masses()).unwrap().is_empty());
         let o = Order {
             trade: Trade::new(
                 RequestId {
@@ -418,7 +418,7 @@ mod tests {
             commodity: "natu".to_string(),
             target: Resource::from(Material::new(1.0, natural_u()).unwrap()),
         };
-        assert!(s.respond_to_trades(&c, &[o], &masses()).is_err());
+        assert!(s.respond_to_trades(&mut c, &[o], &masses()).is_err());
     }
 
     #[test]
@@ -428,7 +428,7 @@ mod tests {
             .with_capacity(10.0)
             .unwrap()
             .with_recipe("natural_u");
-        let ports = s.material_requests(&ctx(), AgentId(0)).unwrap();
+        let ports = s.material_requests(&mut ctx(), AgentId(0)).unwrap();
         let target = ports[0].requests()[0].target().as_material().unwrap();
         assert!((target.comp().mass_frac(nuc::U235) - 0.00711).abs() < 1e-12);
     }
@@ -441,7 +441,7 @@ mod tests {
             .unwrap()
             .with_preferences(&[1.0, 2.5])
             .unwrap();
-        let ports = s.material_requests(&ctx(), AgentId(0)).unwrap();
+        let ports = s.material_requests(&mut ctx(), AgentId(0)).unwrap();
         let prefs: Vec<f64> = ports[0].requests().iter().map(|r| r.preference()).collect();
         assert_eq!(prefs, vec![1.0, 2.5]);
         assert!(Sink::new(&["a"]).unwrap().with_preferences(&[]).is_err());
