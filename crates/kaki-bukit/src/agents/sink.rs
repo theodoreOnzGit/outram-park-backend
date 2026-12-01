@@ -25,7 +25,6 @@ use crate::error::{CyclusError, Result};
 use crate::exchange::{CapacityConstraint, RequestPortfolio};
 use crate::limits::{EPS, UNLIMITED};
 use crate::material::Material;
-use crate::nuclide::nuc;
 use crate::resource::Resource;
 use crate::toolkit::res_buf::ResBuf;
 
@@ -38,8 +37,11 @@ use super::{Delivery, Facility, Order};
 /// If `inrecipe` is set the sink requests that composition; otherwise it
 /// requests a placeholder composition, since the exchange needs a target
 /// resource to size the request even when the requester does not care what it
-/// receives. Upstream does the same, using a single unit of a nuclide as the
-/// placeholder.
+/// receives. ~~Upstream does the same, using a single unit of a nuclide as the
+/// placeholder.~~ **CORRECTED 2026-12-01 (gh:#1432 differential):** upstream
+/// requests `NewBlankMaterial`, an empty composition, and so does this port
+/// now; the old single-nuclide placeholder leaked into every recipe-less
+/// Source's offer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sink {
     in_commods: Vec<String>,
@@ -170,10 +172,14 @@ impl Sink {
     fn request_comp(&self, ctx: &Context, masses: &AtomicMasses) -> Result<Composition> {
         match &self.inrecipe {
             Some(name) => Ok(ctx.recipe(name)?.clone()),
-            // Upstream requests a single unit of one nuclide when it has no
-            // recipe: the exchange needs a target to size the request, but a
-            // sink that takes anything does not care what it is.
-            None => Composition::from_nuclide(nuc::U238, masses),
+            // Upstream requests `cyclus::NewBlankMaterial(requestAmt)`, a
+            // material with an EMPTY composition (`sink.cc`,
+            // `GetMatlRequests`). An earlier version of this port requested
+            // pure U-238 and said upstream did; the gh:#1432 differential
+            // (composition column) showed every Source/Sink transaction
+            // carrying U-238 where CYCLUS's carried no nuclides, because a
+            // recipe-less Source supplies the requested composition.
+            None => Composition::from_mass(crate::comp_math::CompMap::new(), masses),
         }
     }
 }
@@ -264,6 +270,7 @@ impl Facility for Sink {
 mod tests {
     use super::*;
     use crate::comp_math::CompMap;
+    use crate::nuclide::nuc;
     use crate::exchange::{BidId, RequestId, Trade};
     use crate::sim::SimInfo;
     use alloc::vec;

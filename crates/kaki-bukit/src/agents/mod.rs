@@ -360,8 +360,13 @@ impl Facility for AgentKind {
 }
 
 /// One cleared trade with its endpoints resolved: one row of upstream's
-/// `Transactions` table, minus the resource id.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// `Transactions` table joined to its `Resources` row, minus the ids.
+///
+/// `amt` is the quantity of the resource the supplier actually handed over
+/// (upstream records `Resources.Quantity`, not the matched trade amount), and
+/// `resource` is that resource, so a differential can compare composition as
+/// well as mass.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Transaction {
     /// The time step it cleared on.
     pub time: i64,
@@ -369,8 +374,12 @@ pub struct Transaction {
     pub sender: AgentId,
     /// The requester.
     pub receiver: AgentId,
-    /// The mass moved, in kilograms.
+    /// The commodity traded (upstream `Transactions.Commodity`).
+    pub commodity: String,
+    /// The mass moved, in kilograms: the delivered resource's quantity.
     pub amt: f64,
+    /// The resource delivered, as the supplier produced it.
+    pub resource: Resource,
 }
 
 /// A complete simulation: the agent arena, the context, and the phase loop.
@@ -675,6 +684,8 @@ impl Simulation {
         }
 
         let mut deliveries: BTreeMap<usize, Vec<Delivery>> = BTreeMap::new();
+        let t = self.ctx.time();
+        let mut records: Vec<Transaction> = Vec::with_capacity(trades.len());
         for (supplier, orders) in &by_supplier {
             let produced =
                 self.agents[*supplier].respond_to_trades(&ctx, orders, &self.masses)?;
@@ -685,6 +696,14 @@ impl Simulation {
             }
             for (order, resource) in orders.iter().zip(produced) {
                 let req = xctx.request(order.trade.request)?;
+                records.push(Transaction {
+                    time: t,
+                    sender: AgentId(*supplier),
+                    receiver: req.requester(),
+                    commodity: order.commodity.clone(),
+                    amt: resource.quantity(),
+                    resource: resource.clone(),
+                });
                 deliveries
                     .entry(req.requester().index())
                     .or_default()
@@ -701,15 +720,7 @@ impl Simulation {
             self.agents[requester].accept_trades(&ctx, got, &self.masses)?;
         }
 
-        let t = self.ctx.time();
-        for tr in &trades {
-            self.transactions.push(Transaction {
-                time: t,
-                sender: xctx.bid(tr.bid)?.bidder(),
-                receiver: xctx.request(tr.request)?.requester(),
-                amt: tr.amt,
-            });
-        }
+        self.transactions.extend(records);
         self.trade_log.extend(trades.into_iter().map(|tr| (t, tr)));
         Ok(())
     }
