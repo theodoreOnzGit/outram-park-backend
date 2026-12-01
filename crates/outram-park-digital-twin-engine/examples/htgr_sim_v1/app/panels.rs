@@ -211,15 +211,29 @@ pub(crate) fn draw_peak_fuel_corner(
     egui::Frame::popup(child.style())
         .fill(child.visuals().extreme_bg_color.gamma_multiply(0.9))
         .show(&mut child, |ui| {
-            ui.label(egui::RichText::new(PEAK_FUEL_LABEL).small().strong())
-                .on_hover_text(PEAK_FUEL_HOVER);
+            // During a DLOFC the headline is the literature peak (maintainer,
+            // 2026-12-01: "for peak fuel temperature, show 1392.7 degC from
+            // literature"), read off the reference curve, not typed in.
+            let (heading, value, hover) = match snapshot.dlofc_discharged_kg.is_finite() {
+                true => (
+                    DLOFC_REFERENCE_PEAK_LABEL,
+                    kelvin_scalar_display(display_unit, dlofc_reference_peak_c() + 273.15, 1),
+                    DLOFC_REFERENCE_LABEL,
+                ),
+                false => (
+                    PEAK_FUEL_LABEL,
+                    peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k),
+                    PEAK_FUEL_HOVER,
+                ),
+            };
+            ui.label(egui::RichText::new(heading).small().strong()).on_hover_text(hover);
             ui.label(
-                egui::RichText::new(peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k))
+                egui::RichText::new(value)
                     .size(32.0)
                     .strong()
                     .color(egui::Color32::from_rgb(230, 130, 50)),
             )
-            .on_hover_text(PEAK_FUEL_HOVER);
+            .on_hover_text(hover);
             let series: Vec<[f64; 2]> = in_display_unit(&plots.peak_kernel_temperature_k, display_unit)
                 .into_iter()
                 .filter(|[_, v]| v.is_finite())
@@ -244,8 +258,9 @@ pub(crate) fn draw_peak_fuel_corner(
                     });
                 }
                 true => {
+                    // The reference curve alone for now (maintainer,
+                    // 2026-12-01: "take out the 'this simulator' overlay").
                     let reference = dlofc_reference_in_display_unit(display_unit);
-                    let ours = hours_since_first_sample(&series);
                     plot.x_axis_label("hours since the DLOFC")
                         .legend(Legend::default())
                         .show(ui, |plot_ui| {
@@ -255,12 +270,6 @@ pub(crate) fn draw_peak_fuel_corner(
                                     .style(egui_plot::LineStyle::Solid)
                                     .width(3.0),
                             );
-                            plot_ui.line(
-                                Line::new("Peak fuel (this simulator)", PlotPoints::from(ours))
-                                    .color(orange)
-                                    .style(egui_plot::LineStyle::dotted_dense())
-                                    .width(1.5),
-                            );
                         });
                 }
             }
@@ -268,13 +277,27 @@ pub(crate) fn draw_peak_fuel_corner(
 }
 
 /// The DLOFC reference curve (`reference/htr10_dlofc_reference_curve.csv`,
-/// supplied by the maintainer 2026-12-01; source not yet recorded, see
-/// `reference/References.md`). Display only: nothing is compared, fitted or
+/// supplied by the maintainer 2026-12-01): Yanhua, Z., Zhipeng, C., & Han,
+/// Z. (2022), *Preliminary study on HTR-10 operating at higher outlet
+/// temperature*, Nuclear Engineering and Design 397, 111958 -- the HTR-10 at
+/// a **higher outlet temperature**, not the as-built 700 degC plant. See
+/// `reference/References.md`. Display only: nothing is compared, fitted or
 /// gated on it.
 const DLOFC_REFERENCE_CSV: &str = include_str!("../reference/htr10_dlofc_reference_curve.csv");
 
 /// The reference curve's legend label: says what it is and what is not known.
-const DLOFC_REFERENCE_LABEL: &str = "HTR-10 DLOFC reference (source to be recorded)";
+const DLOFC_REFERENCE_LABEL: &str =
+    "HTR-10 at higher outlet temperature, DLOFC: Yanhua, Zhipeng & Han (2022), Nucl. Eng. Des. 397, 111958";
+
+/// The headline's heading during a DLOFC: the literature peak, with its source.
+const DLOFC_REFERENCE_PEAK_LABEL: &str =
+    "Peak fuel, literature (Yanhua, Zhipeng & Han 2022; HTR-10 at higher outlet temperature)";
+
+/// The reference curve's peak fuel temperature \[degC\]: the curve's
+/// maximum, 1392.7 degC at the start of the DLOFC.
+pub(crate) fn dlofc_reference_peak_c() -> f64 {
+    dlofc_reference_curve().iter().map(|[_, c]| *c).fold(f64::NEG_INFINITY, f64::max)
+}
 
 /// The reference curve as `[hours, degC]` pairs, in file order.
 ///
@@ -302,16 +325,6 @@ fn dlofc_reference_in_display_unit(display_unit: LegendUnit) -> Vec<[f64; 2]> {
         .into_iter()
         .map(|[h, c]| [h, temperature_value(display_unit, ThermodynamicTemperature::new::<degree_celsius>(c))])
         .collect()
-}
-
-/// `[seconds, v]` samples re-timed to hours since the first one: the
-/// graphs are cleared when a DLOFC starts, so the first sample is the
-/// rupture (to one sampling interval).
-fn hours_since_first_sample(samples: &[[f64; 2]]) -> Vec<[f64; 2]> {
-    match samples.first() {
-        Some(&[t0, _]) => samples.iter().map(|&[t, v]| [(t - t0) / 3600.0, v]).collect(),
-        None => Vec::new(),
-    }
 }
 
 /// The heading of the maximum-fuel indicator on the Diagnostics tab.
@@ -1345,8 +1358,8 @@ fn draw_reactivity_budget(ui: &mut egui::Ui, snapshot: &HtgrSnapshot) {
 mod tests {
 
     /// The DLOFC reference curve reads as supplied (2026-12-01): 37 points,
-    /// the first and last as pasted, time increasing; the re-timing puts
-    /// the first sample at 0 h and 3600 s later at 1 h.
+    /// the first and last as pasted, time increasing, and the display-unit
+    /// conversion.
     #[test]
     fn the_dlofc_reference_curve_reads_as_supplied() {
         let c = dlofc_reference_curve();
@@ -1354,9 +1367,9 @@ mod tests {
         assert_eq!(c[0], [-0.0005344349732148077, 1392.7245493636751]);
         assert_eq!(c[36], [99.29876885526751, 571.7676896047608]);
         assert!(c.windows(2).all(|w| w[1][0] > w[0][0]));
+        assert!((dlofc_reference_peak_c() - 1392.7245493636751).abs() < 1e-12, "the headline is the curve's maximum");
         let k = dlofc_reference_in_display_unit(LegendUnit::Kelvin);
         assert!((k[0][1] - (1392.7245493636751 + 273.15)).abs() < 1e-9);
-        assert_eq!(hours_since_first_sample(&[[100.0, 1.0], [3700.0, 2.0]]), vec![[0.0, 1.0], [1.0, 2.0]]);
     }
 
     use super::*;

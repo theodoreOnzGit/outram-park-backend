@@ -411,14 +411,27 @@ curve for HTR10 for typical DLOFC, let this be the graph display for now";
 
 37 points, 0 to 99.3 h, 1392.7 degC falling to 571.8 degC.
 
-**Source: supplied by the maintainer on 2026-12-01; publication, author,
-licence and which temperature it is (maximum fuel? core average?) NOT
-STATED -- to be recorded.** The values are reproduced exactly as pasted (the
-digits suggest a digitised figure). Until the source is recorded it is a
+**Source (maintainer, 2026-12-01):** Yanhua, Z., Zhipeng, C., & Han, Z.
+(2022). Preliminary study on HTR-10 operating at higher outlet temperature.
+*Nuclear Engineering and Design*, **397**, 111958. Elsevier; cited, not
+redistributed. The 37 points were supplied by the maintainer exactly as
+stored here; the digits suggest a digitised figure of that paper.
+
+**Not the as-built plant.** The paper studies the HTR-10 at a **higher
+outlet temperature** than its 700 degC design, so this curve describes a
+hotter starting state than the plant `htgr_sim_v1` represents, and is a
 display reference only: nothing in the model is compared against it, fitted
 to it or gated on it.
 
+**Which temperature:** the **peak fuel temperature**, per the maintainer
+(2026-12-01: "for peak fuel temperature, show 1392.7 degC from
+literature"). Its maximum, 1392.7 degC at t = 0, is the Plant page's
+headline during a DLOFC (`app::panels::dlofc_reference_peak_c`).
+
+**Still not recorded:** which figure of the paper it comes from. Not re-checked
+against the paper here (the paper is not in the workspace corpus).
+
 Used by: `app::panels::dlofc_reference_curve`, drawn as the thick solid line
-of the Plant page's bottom-right graph while a DLOFC runs (the simulator's
-own peak fuel dotted over it, per the plotting convention: published curves
-solid, our calculations dotted).
+of the Plant page's bottom-right graph while a DLOFC runs. ~~The simulator's
+own peak fuel dotted over it~~ taken out 2026-12-01 at the maintainer's
+request: the reference is shown alone for now.
