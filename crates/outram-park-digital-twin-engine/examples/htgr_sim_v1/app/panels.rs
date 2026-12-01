@@ -17,6 +17,7 @@ use outram_park_digital_twin_engine::components::htr10_reactor_schematic::{
     pebble_handling_controls, pebble_handling_id,
 };
 use outram_park_digital_twin_engine::components::LegendUnit;
+use outram_park_digital_twin_engine::components::peak_fuel_corner;
 
 use crate::app::state::{HtgrPlotData, HtgrSnapshot};
 use crate::physics::secondary_loop::ranges;
@@ -189,7 +190,9 @@ pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
     }
 }
 
-/// The Plant page's bottom-right corner (maintainer, 2026-12-01): the live
+/// The Plant page's bottom-right corner, or top-right when the steam
+/// generator `steam_generator` is drawn under it (maintainer, 2026-12-01,
+/// gh:#2036; the rule is the engine's `components::peak_fuel_corner`): the live
 /// peak fuel in large type over a graph of it against time, laid over
 /// `rect` (the central view). GUI drawing code, exempt from a reaching test
 /// (egui paint cannot be driven here); its text is the tested
@@ -204,186 +207,24 @@ pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
 pub(crate) fn draw_peak_fuel_corner(
     ui: &mut Ui,
     rect: egui::Rect,
+    steam_generator: Option<egui::Rect>,
     snapshot: &HtgrSnapshot,
     plots: &HtgrPlotData,
     display_unit: LegendUnit,
 ) {
-    let w = (rect.width() * 0.38).clamp(220.0, 400.0).min(rect.width() - 12.0);
-    let h = (rect.height() * 0.36).clamp(180.0, 280.0).min(rect.height() - 12.0);
-    let corner = egui::Rect::from_min_size(rect.right_bottom() - egui::vec2(w + 6.0, h + 6.0), egui::vec2(w, h));
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(corner));
-    egui::Frame::popup(child.style())
-        .fill(child.visuals().extreme_bg_color.gamma_multiply(0.9))
-        .show(&mut child, |ui| {
-            // During a DLOFC the headline is the literature peak (maintainer,
-            // 2026-12-01: "for peak fuel temperature, show 1392.7 degC from
-            // literature"), read off the reference curve, not typed in.
-            // Since 2026-12-01 (maintainer: "let the simulation run over
-            // time, showing decreased temperature") the literature value at
-            // the plant's time since the rupture, not the curve's maximum.
-            let elapsed_h = snapshot.dlofc_elapsed_s / 3600.0;
-            let (heading, value, hover) = match snapshot.dlofc_elapsed_s.is_finite() {
-                true => (
-                    DLOFC_REFERENCE_PEAK_LABEL,
-                    kelvin_scalar_display(display_unit, dlofc_reference_at_hours(elapsed_h) + 273.15, 1),
-                    DLOFC_REFERENCE_CITATION,
-                ),
-                false => (
-                    PEAK_FUEL_LABEL,
-                    peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k),
-                    PEAK_FUEL_HOVER,
-                ),
-            };
-            ui.label(egui::RichText::new(heading).small().strong()).on_hover_text(hover);
-            ui.label(
-                egui::RichText::new(value)
-                    .size(32.0)
-                    .strong()
-                    .color(egui::Color32::from_rgb(230, 130, 50)),
-            )
-            .on_hover_text(hover);
-            let series: Vec<[f64; 2]> = in_display_unit(&plots.peak_kernel_temperature_k, display_unit)
-                .into_iter()
-                .filter(|[_, v]| v.is_finite())
-                .collect();
-            let symbol = temperature_unit_symbol(display_unit);
-            let orange = egui::Color32::from_rgb(230, 130, 50);
-            // During a DLOFC (maintainer, 2026-12-01): hours since the
-            // rupture; the literature curve drawn up to now on fixed axes,
-            // so it extends as the plant runs. The simulator's own
-            // temperature is not shown ("remove the demo simulator
-            // temperature, just show temperature graph").
-            let dlofc = snapshot.dlofc_elapsed_s.is_finite();
-            let plot = Plot::new("htgr_peak_fuel_corner")
-                .height(ui.available_height().max(60.0))
-                .width(ui.available_width())
-                .allow_drag(false)
-                .allow_zoom(false)
-                .allow_scroll(false)
-                .allow_boxed_zoom(false)
-                .y_axis_label(format!("[{symbol}]"));
-            match dlofc {
-                false => {
-                    plot.x_axis_label("time [s]").show(ui, |plot_ui| {
-                        plot_ui.line(Line::new("Peak fuel", PlotPoints::from(series)).color(orange));
-                    });
-                }
-                true => {
-                    // The reference curve alone for now (maintainer,
-                    // 2026-12-01: "take out the 'this simulator' overlay").
-                    let reference = dlofc_reference_up_to(elapsed_h, display_unit);
-                    let full = dlofc_reference_in_display_unit(display_unit);
-                    let (y_lo, y_hi) = full.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| (lo.min(p[1]), hi.max(p[1])));
-                    let x_hi = full.last().map_or(100.0, |p| p[0]);
-                    plot.x_axis_label("hours since the DLOFC")
-                        .include_x(0.0)
-                        .include_x(x_hi)
-                        .include_y(y_lo)
-                        .include_y(y_hi)
-                        .show(ui, |plot_ui| {
-                            plot_ui.line(
-                                Line::new(DLOFC_REFERENCE_LABEL, PlotPoints::from(reference))
-                                    .color(egui::Color32::from_rgb(120, 160, 220))
-                                    .style(egui_plot::LineStyle::Solid)
-                                    .width(3.0),
-                            );
-                        });
-                }
-            }
-        });
-}
-
-/// The DLOFC reference curve (`reference/htr10_dlofc_reference_curve.csv`,
-/// supplied by the maintainer 2026-12-01): Yanhua, Z., Zhipeng, C., & Han,
-/// Z. (2022), *Preliminary study on HTR-10 operating at higher outlet
-/// temperature*, Nuclear Engineering and Design 397, 111958 -- the HTR-10 at
-/// a **higher outlet temperature**, not the as-built 700 degC plant. See
-/// `reference/References.md`. Display only: nothing is compared, fitted or
-/// gated on it.
-const DLOFC_REFERENCE_CSV: &str = include_str!("../reference/htr10_dlofc_reference_curve.csv");
-
-/// The reference curve's legend label: says what it is and what is not known.
-/// The curve's name (no legend is drawn since 2026-12-01; the hover text
-/// carries the citation).
-const DLOFC_REFERENCE_LABEL: &str = "Peak fuel";
-
-/// The full citation, on hover (maintainer, 2026-12-01: the label was too
-/// long for the panel).
-const DLOFC_REFERENCE_CITATION: &str = "Peak fuel temperature in a DLOFC of the HTR-10 operating at a higher outlet \
-     temperature (not the as-built 700 degC plant): Yanhua, Z., Zhipeng, C., & Han, Z. (2022). Preliminary \
-     study on HTR-10 operating at higher outlet temperature. Nuclear Engineering and Design, 397, 111958. \
-     Display reference only: nothing in the model is compared against it.";
-
-/// The headline's heading during a DLOFC: the literature peak, with its source.
-/// ~~"Peak fuel, literature (Yanhua et al. 2022)"~~ -- maintainer,
-/// 2026-12-01: "don't indicate that it is from literature" on screen. The
-/// source stays attributed in the hover text ([`DLOFC_REFERENCE_CITATION`])
-/// and in `reference/References.md`.
-const DLOFC_REFERENCE_PEAK_LABEL: &str = "Peak fuel";
-
-/// The reference curve's peak fuel temperature \[degC\]: the curve's
-/// maximum, 1392.7 degC at the start of the DLOFC. ~~The DLOFC headline~~
-/// until 2026-12-01, when the headline became the value at the plant's time
-/// since the rupture; kept to pin the curve's maximum.
-#[cfg(test)]
-pub(crate) fn dlofc_reference_peak_c() -> f64 {
-    dlofc_reference_curve().iter().map(|[_, c]| *c).fold(f64::NEG_INFINITY, f64::max)
-}
-
-/// The reference curve as `[hours, degC]` pairs, in file order.
-///
-/// # Panics
-///
-/// If the committed CSV is malformed (a build-time file; the test pins it).
-pub(crate) fn dlofc_reference_curve() -> Vec<[f64; 2]> {
-    DLOFC_REFERENCE_CSV
-        .lines()
-        .skip(1)
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| {
-            let mut cols = l.split(',').map(|c| c.trim().parse::<f64>());
-            match (cols.next(), cols.next()) {
-                (Some(Ok(h)), Some(Ok(c))) => [h, c],
-                _ => panic!("reference/htr10_dlofc_reference_curve.csv: bad row {l:?}"),
-            }
-        })
-        .collect()
-}
-
-/// The literature temperature at `hours` after the rupture \[degC\]:
-/// linear between the supplied points, the first value before them and
-/// the last after them (no extrapolation).
-pub(crate) fn dlofc_reference_at_hours(hours: f64) -> f64 {
-    let c = dlofc_reference_curve();
-    match (c.first(), c.last()) {
-        (Some(first), _) if hours <= first[0] => first[1],
-        (_, Some(last)) if hours >= last[0] => last[1],
-        _ => c
-            .windows(2)
-            .find(|w| hours >= w[0][0] && hours <= w[1][0])
-            .map_or(f64::NAN, |w| w[0][1] + (w[1][1] - w[0][1]) * (hours - w[0][0]) / (w[1][0] - w[0][0])),
-    }
-}
-
-/// The reference curve up to `hours` after the rupture, in the display
-/// unit, ending on the interpolated point at `hours`.
-fn dlofc_reference_up_to(hours: f64, display_unit: LegendUnit) -> Vec<[f64; 2]> {
-    let to_unit = |c: f64| temperature_value(display_unit, ThermodynamicTemperature::new::<degree_celsius>(c));
-    let mut out: Vec<[f64; 2]> = dlofc_reference_curve()
-        .into_iter()
-        .filter(|p| p[0] < hours)
-        .map(|[h, c]| [h, to_unit(c)])
-        .collect();
-    out.push([hours.max(0.0), to_unit(dlofc_reference_at_hours(hours))]);
-    out
-}
-
-/// The reference curve in the display unit, `[hours, value]`.
-fn dlofc_reference_in_display_unit(display_unit: LegendUnit) -> Vec<[f64; 2]> {
-    dlofc_reference_curve()
-        .into_iter()
-        .map(|[h, c]| [h, temperature_value(display_unit, ThermodynamicTemperature::new::<degree_celsius>(c))])
-        .collect()
+    // ~~During a DLOFC: the literature reference curve and its value~~
+    // reverted 2026-12-01 (maintainer: "you can revert back to standard
+    // one"): the live peak fuel and its graph in every scenario. The
+    // reference curves stay in `reference/`. Size and corner are the engine's
+    // shared rule for every HTGR simulator (gh:#2036).
+    let content = peak_fuel_corner::PeakFuelCornerContent {
+        label: PEAK_FUEL_LABEL.to_string(),
+        hover: PEAK_FUEL_HOVER.to_string(),
+        value_text: peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k),
+        series: in_display_unit(&plots.peak_kernel_temperature_k, display_unit),
+        unit_symbol: temperature_unit_symbol(display_unit).to_string(),
+    };
+    peak_fuel_corner::draw_peak_fuel_corner(ui, rect, steam_generator, &content, "htgr_peak_fuel_corner");
 }
 
 /// The heading of the maximum-fuel indicator on the Diagnostics tab.
@@ -1416,29 +1257,6 @@ fn draw_reactivity_budget(ui: &mut egui::Ui, snapshot: &HtgrSnapshot) {
 #[cfg(test)]
 mod tests {
 
-    /// The DLOFC reference curve reads as supplied (2026-12-01): 37 points,
-    /// the first and last as pasted, time increasing, and the display-unit
-    /// conversion.
-    #[test]
-    fn the_dlofc_reference_curve_reads_as_supplied() {
-        let c = dlofc_reference_curve();
-        assert_eq!(c.len(), 37);
-        assert_eq!(c[0], [-0.0005344349732148077, 1392.7245493636751]);
-        assert_eq!(c[36], [99.29876885526751, 571.7676896047608]);
-        assert!(c.windows(2).all(|w| w[1][0] > w[0][0]));
-        assert!((dlofc_reference_peak_c() - 1392.7245493636751).abs() < 1e-12, "the curve's maximum, the value at the rupture");
-        // The value at a time: the first point at the rupture, linear in
-        // between, held after the last point.
-        assert_eq!(dlofc_reference_at_hours(0.0 - 1.0), c[0][1]);
-        let mid = 0.5 * (c[1][0] + c[2][0]);
-        assert!((dlofc_reference_at_hours(mid) - 0.5 * (c[1][1] + c[2][1])).abs() < 1e-9);
-        assert_eq!(dlofc_reference_at_hours(500.0), c[36][1]);
-        let shown = dlofc_reference_up_to(mid, LegendUnit::Celsius);
-        assert_eq!(shown.len(), 3, "points 0 and 1, then the interpolated end");
-        assert!((shown[2][0] - mid).abs() < 1e-12);
-        let k = dlofc_reference_in_display_unit(LegendUnit::Kelvin);
-        assert!((k[0][1] - (1392.7245493636751 + 273.15)).abs() < 1e-9);
-    }
 
     use super::*;
 

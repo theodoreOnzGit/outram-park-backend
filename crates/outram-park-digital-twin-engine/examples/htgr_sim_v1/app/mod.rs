@@ -896,10 +896,11 @@ impl HtgrSimApp {
         // One layout on the desktop and in the browser (maintainer,
         // 2026-12-01): the plant fills the view, the shell's + / − / Reset
         // sit over it.
-        plant_v1_1::draw_plant_viewport(ui, snapshot, &self.tracers, self.web_zoom.take());
-        // The live peak fuel, large, over its graph, bottom right
-        // (maintainer, 2026-12-01).
-        panels::draw_peak_fuel_corner(ui, rect, snapshot, plots, display_unit);
+        let steam_generator = plant_v1_1::draw_plant_viewport(ui, snapshot, &self.tracers, self.web_zoom.take());
+        // The live peak fuel, large, over its graph: bottom right, or top
+        // right when the steam generator is drawn there (maintainer,
+        // 2026-12-01, gh:#2036).
+        panels::draw_peak_fuel_corner(ui, rect, steam_generator, snapshot, plots, display_unit);
     }
 }
 

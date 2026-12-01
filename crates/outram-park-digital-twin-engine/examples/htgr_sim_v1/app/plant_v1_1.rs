@@ -48,7 +48,7 @@ use egui::Ui;
 use outram_park_digital_twin_engine::animation::control_rod_drive::ControlRodDrive;
 use outram_park_digital_twin_engine::components::control_rod_drive::slewed_control_rod_insertion;
 use outram_park_digital_twin_engine::components::htr10_plant::{
-    draw_htr10_plant, SecondaryLoopView, SecondaryTracers,
+    draw_htr10_plant_layout, Htr10PlantLayout, SecondaryLoopView, SecondaryTracers,
 };
 use outram_park_digital_twin_engine::components::htr10_reactor_schematic::{
     advanced_pebble_handling, pebble_handling_id, EQUILIBRIUM_BED_HEIGHT_CM,
@@ -236,12 +236,26 @@ impl ZoomAction {
 /// the htr10 keff demo"), on the desktop too since 2026-12-01 (maintainer:
 /// the local simulator looks the same as the web one; the desktop's own
 /// "Plant zoom" button row was removed).
-pub fn draw_plant_viewport(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTracers, action: Option<ZoomAction>) {
-    draw_plant_with(ui, snapshot, tracers, action);
+///
+/// Returns the steam generator's on-screen box, clipped to the viewport
+/// (`None` when it is scrolled out of view), so the peak-fuel corner can keep
+/// clear of it (gh:#2036).
+pub fn draw_plant_viewport(
+    ui: &mut Ui,
+    snapshot: &HtgrSnapshot,
+    tracers: &SchematicTracers,
+    action: Option<ZoomAction>,
+) -> Option<egui::Rect> {
+    draw_plant_with(ui, snapshot, tracers, action)
 }
 
 /// The viewport itself; applies `action`, the zoom button pressed last frame.
-fn draw_plant_with(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTracers, action: Option<ZoomAction>) {
+fn draw_plant_with(
+    ui: &mut Ui,
+    snapshot: &HtgrSnapshot,
+    tracers: &SchematicTracers,
+    action: Option<ZoomAction>,
+) -> Option<egui::Rect> {
     let zoom_id = ui.id().with("htr10_plant_zoom");
     let mut zoom: PlantZoom = ui.ctx().data(|d| d.get_temp(zoom_id)).unwrap_or_default();
 
@@ -298,15 +312,16 @@ fn draw_plant_with(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTrac
         let canvas = ui
             .horizontal(|ui| {
                 ui.add_space(margin.x);
-                let canvas = draw_plant_at(ui, snapshot, tracers, vessel_width);
-                ui.add_space(content.x - margin.x - canvas.width());
-                canvas
+                let layout = draw_plant_at(ui, snapshot, tracers, vessel_width);
+                ui.add_space(content.x - margin.x - layout.canvas.width());
+                layout
             })
             .inner;
-        ui.add_space(content.y - margin.y - canvas.height());
+        ui.add_space(content.y - margin.y - canvas.canvas.height());
         canvas
     });
-    zoom.canvas_per_vessel_width = output.inner.size() / vessel_width;
+    let steam_generator = output.inner.steam_generator.intersect(output.inner_rect);
+    zoom.canvas_per_vessel_width = output.inner.canvas.size() / vessel_width;
     zoom.last_vessel_width = vessel_width;
     zoom.last_offset = output.state.offset;
     zoom.last_viewport = viewport;
@@ -324,16 +339,21 @@ fn draw_plant_with(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTrac
         *width = width.clamp(MIN_VESSEL_WIDTH, MAX_VESSEL_WIDTH);
     }
     ui.ctx().data_mut(|d| d.insert_temp(zoom_id, zoom));
+    if steam_generator.is_positive() {
+        Some(steam_generator)
+    } else {
+        None
+    }
 }
 
 /// Draw the plant at a drawn vessel width of `vessel_width` points, returning
-/// the canvas it allocated.
+/// the canvas it allocated and where the steam generator was drawn.
 fn draw_plant_at(
     ui: &mut Ui,
     snapshot: &HtgrSnapshot,
     tracers: &SchematicTracers,
     vessel_width: f32,
-) -> egui::Rect {
+) -> Htr10PlantLayout {
     let (min_t, max_t) = (k(DISPLAY_MIN_K), k(DISPLAY_MAX_K));
     let t = *tracers;
 
@@ -445,7 +465,7 @@ fn draw_plant_at(
         max_temp: max_t,
     };
 
-    draw_htr10_plant(ui, reactor, make_sg, &secondary)
+    draw_htr10_plant_layout(ui, reactor, make_sg, &secondary)
 }
 
 #[cfg(test)]
