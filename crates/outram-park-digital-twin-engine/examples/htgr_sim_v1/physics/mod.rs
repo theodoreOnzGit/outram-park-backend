@@ -1657,6 +1657,7 @@ impl HtgrPlant {
                 self.primary.trip_circulator(true);
                 self.depressurisation = Some(depressurisation::Depressurisation::start(
                     fission_product_release::htr10_primary_helium_inventory_kg(),
+                    primary_loop::loop_pressure_pa(),
                 ));
                 self.rupture_gas_volume_over_temperature = self.primary_gas_volume_over_temperature();
                 self.release.depressurisation_lift_off();
@@ -2198,34 +2199,52 @@ impl HtgrPlant {
     /// state of the thermal-hydraulic model, which keeps its helium CVs at the
     /// design 3.0 MPa throughout (#1721).
     ///
-    /// Outside a DLOFC it is the design pressure, exactly. During one it is
-    /// the ideal gas at the fixed primary volume, from the rupture state:
+    /// Outside a DLOFC it is the design pressure, exactly. During one, the
+    /// break is open to the cavity, so the primary drains to the cavity
+    /// pressure `p_cav` (Gao & Shi s.5.3.1: "drained within 2 min"; gh:#2019,
+    /// the maintainer's option A, 2026-12-01). The **excess over the cavity**
+    /// is the ideal gas at the fixed primary volume:
     ///
     /// ```text
-    /// p = p_design x (m_held / m_0) x (sum V/T)_rupture / (sum V/T)_now
+    /// p = p_cav + (p_design - p_cav) x exp(-t / tau) x (sum V/T)_rupture / (sum V/T)_now
     /// ```
     ///
-    /// with `m_held = m_0 - discharged` from [`depressurisation`]'s blowdown
+    /// with `exp(-t/tau)` the blowdown's remaining excess
+    /// ([`depressurisation::Depressurisation::remaining_excess_fraction`])
     /// and `sum V/T` over the five primary volumes
-    /// (`primary_gas_volume_over_temperature`). Helium at 3 MPa above 500 K
+    /// (`primary_gas_volume_over_temperature`). Gas that heating pushes over
+    /// the cavity pressure after the drain leaves through the open break, so
+    /// heating scales only the excess.
+    ///
+    /// ~~`p = p_design x (m_held / m_0) x (sum V/T)_rupture / (sum V/T)_now`~~,
+    /// the readout before 2026-12-01: it held the 60 kg left by a 150 kg
+    /// blowdown, so with the break open the pressure **rose** from 0.87 to
+    /// 1.16 MPa over the hour after the trip as the loop gas heated (#2034
+    /// headless runs). Helium at 3 MPa above 500 K
     /// is ideal to better than 1 % (`Z - 1 = B p / (R T)` with the second
     /// virial coefficient `B ~ 11 cm^3/mol`: 0.8 % at 500 K, 0.4 % at
     /// 1000 K), and only a ratio is taken, so the ideal gas is the right
     /// instrument here.
     ///
-    /// **Stated, not resolved:** the published 150 kg out of the 210 kg
+    /// ~~**Stated, not resolved:** the published 150 kg out of the 210 kg
     /// inventory leaves this at ~0.86 MPa, while the air-ingress model
-    /// assumes 1 atm (gh:#2019). This readout follows the blowdown, so it
-    /// shows the first; it is used for display only and feeds nothing back.
+    /// assumes 1 atm (gh:#2019).~~ **RESOLVED 2026-12-01 (gh:#2019, option
+    /// A):** the blowdown drains to the cavity, which agrees with the
+    /// air-ingress model's 1 atm; the 202.9 kg it then discharges disagrees
+    /// with Gao & Shi's "about 150 kg" by +35 %, recorded in
+    /// `depressurisation`. It is used for display only and feeds nothing back
+    /// on the one-node tier.
     pub fn primary_pressure(&self) -> uom::si::f64::Pressure {
         use uom::si::pressure::pascal;
         let design = primary_loop::loop_pressure_pa();
         match self.depressurisation.as_ref() {
             None => uom::si::f64::Pressure::new::<pascal>(design),
             Some(d) => {
-                let held = (d.initial_inventory_kg - d.discharged_kg).max(0.0) / d.initial_inventory_kg;
+                let cavity = depressurisation::POST_BLOWDOWN_PRESSURE_PA;
                 let heating = self.rupture_gas_volume_over_temperature / self.primary_gas_volume_over_temperature();
-                uom::si::f64::Pressure::new::<pascal>(design * held * heating)
+                uom::si::f64::Pressure::new::<pascal>(
+                    cavity + (design - cavity).max(0.0) * d.remaining_excess_fraction() * heating,
+                )
             }
         }
     }
@@ -6112,7 +6131,17 @@ mod tests {
                 .collect::<Vec<_>>()
         );
         assert!(worst < 1e-9, "{worst:e}");
-        assert!((d.discharged_kg - 150.0).abs() < 0.5);
+        // Drained to the cavity (gh:#2019, option A): 150 s is 4.9 tau.
+        assert!((d.discharged_kg - d.drainable_kg).abs() < 0.02 * d.drainable_kg, "{} of {}", d.discharged_kg, d.drainable_kg);
+        // Predicted before the run: 150 s is 4.86 tau, so the excess left
+        // is exp(-4.86) = 0.77 % of 2.9 MPa, about 0.124 MPa with the gas
+        // heating little in 150 s.
+        let p = plant.primary_pressure().get::<uom::si::pressure::pascal>();
+        println!("DLOFC 150 s: primary pressure {:.4} MPa", p / 1e6);
+        assert!(
+            p > depressurisation::POST_BLOWDOWN_PRESSURE_PA && p < 0.15e6,
+            "the primary is drained to the cavity by 150 s, {p} Pa"
+        );
         // Air ingress (#420): 150 s of ventilation at ~4.8e-5 mol O2/s.
         assert!(d.carbon_oxidised_kg > 0.0, "the default DLOFC oxidises graphite (#420)");
         assert!(d.oxygen_supplied_mol > 0.0 && d.exchanged_fraction > 0.0);
@@ -6132,7 +6161,9 @@ mod tests {
     /// Methodology: 30 s at the design commands, then
     /// [`Scenario::DlofcScram`] for 60 s at 0.1 s. Predicted before the run:
     /// the ledger closes to 1e-9 of each step's gross; the discharge at 60 s
-    /// is `150 (1 - exp(-60/22.8))` = 138.9 kg; the circulator is stopped;
+    /// is ~~`150 (1 - exp(-60/22.8))` = 138.9 kg~~ (CHANGED 2026-12-01,
+    /// gh:#2019 option A, drained to the cavity) `202.9 (1 - exp(-60/30.84))`
+    /// = 173.9 kg; the circulator is stopped;
     /// the full bank (TECDOC-1382's ~15 % Δk/k) drops the fission power to a
     /// few % of its pre-trip value within a minute, below the decay heat.
     /// Correctness checks only, not a comparison with anything.
@@ -6171,7 +6202,7 @@ mod tests {
         let d = plant.depressurisation.expect("running");
         let fission = plant.kinetics.total_power().get::<megawatt>();
         let decay = plant.kinetics.decay_heat_power().get::<megawatt>();
-        let want = 150.0 * (1.0 - petir::mathf::RealMath::r_exp(-60.0f64 / (150.0 / 6.58)));
+        let want = d.drainable_kg * (1.0 - petir::mathf::RealMath::r_exp(-60.0f64 / (d.drainable_kg / 6.58)));
         println!(
             "design-basis DLOFC, 60 s after the rupture: fission {fission:.4} MW (pre-trip {p0:.4} MW), \
              decay {decay:.4} MW, discharged {:.2} kg (predicted {want:.2}), flow {:.3} kg/s, \
