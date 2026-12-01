@@ -69,7 +69,7 @@ archetypes have none, and nothing is validated.~~
 ported and, with the kernel, packaging and RNG, has code-to-code evidence
 against CYCLUS/CYCAMORE built at the pinned commits, bit-identical except the
 documented cases in [`verification_and_validation/cycamore_differential/README.md`](verification_and_validation/cycamore_differential/README.md) (heap-address tie-breaks, one Cbc tie, and
-packaging cases p20/p21 under investigation). Not ported: the Coin-OR MILP
+five packaging rows within 9e-16 from heap-address arc order, flagged on #1614). Not ported: the Coin-OR MILP
 exchange solver (#2015). Nothing is validated against measured data.
 
 ## What a fuel-cycle simulation is, and what makes Cyclus different

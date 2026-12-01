@@ -41,7 +41,7 @@ counts and every caveat are in the linked file.
 | `storage_random` | 18 | `storage_random.md` | all bit-identical (random buy-policy modes through the ported RNG) |
 | `mixer` | 10 | `mixer.md` | all bit-identical |
 | `conversion` | 9 | `conversion.md` | 8 bit-identical, 1 fails the same way in both |
-| `packaging` | 21 | `packaging.md` | p01–p19 bit-identical or refused by both; **p20/p21 (normal strategy) differ by up to 9e-16 relative on a few rows: cause under investigation** |
+| `packaging` | 21 | `packaging.md` | p01–p19 bit-identical or refused by both; p20 (17/20) and p21 (28/30), the `normal` strategy, differ by ≤9.0e-16 relative on 5 rows: **cause proven** (upstream's heap-address arc order; p21 by replaying CYCLUS's 25 rows bit for bit in its recorded order); round-off under the 1e-9 rule, **flagged for the maintainer** (#1614) |
 | `tiny_trades` | 5 | `tiny_trades.md` | all bit-identical; negative control fails 3 |
 | `deployinst` | 17 | `deployinst.md` | every deck that runs bit-identical; the others fail the same way in both |
 | `managerinst` | 9 | `managerinst.md` | same |
