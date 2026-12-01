@@ -186,8 +186,8 @@ cargo build --release -p kaki-bukit --target wasm32-unknown-unknown
 | Toolkit: material queries, enrichment, resource buffers, commodities, symbolic functions, geodesic positions, inventory tracking | complete |
 | Decay: ~~Uniform Taylor matrix exponential~~ **PETIR CRAM48 by default, Uniform Taylor as an explicit choice (gh:#999, 2026-10-20)** over a caller-supplied chain | complete — but see the fidelity note below |
 | Simulation: clock, six-phase loop, agent hierarchy, recipes, build/decommission scheduling | complete |
-| CYCAMORE archetypes: `Source`, `Sink`, `Reactor` | complete (`Reactor`: no packaging, position or `CommodityProducer` registration; see `src/agents/reactor.rs`) |
-| CYCAMORE archetypes: `Storage`, `Enrichment`, `Separations`, `FuelFab`, `Mixer`, `DeployInst`, `ManagerInst`, `GrowthRegion` | **not yet ported** |
+| CYCAMORE archetypes: `Source`, `Sink`, `Reactor` | complete (`Reactor`: ~~no packaging,~~ no position or `CommodityProducer` registration; see `src/agents/reactor.rs`. **CORRECTED 2026-12-01 (gh:#2017):** packaging — `Package`/`TransportUnit`, `keep_packaging` — is ported; only the RNG-driven `uniform`/`normal` package strategies wait on gh:#2016) |
+| CYCAMORE archetypes: `Storage`, `Enrichment`, `Separations`, `FuelFab`, `Mixer`, `DeployInst`, `ManagerInst`, `GrowthRegion` | ~~**not yet ported**~~ **CORRECTED 2026-12-01:** ported, with `Conversion`; each has a differential against the pinned build — see the table in `src/agents/mod.rs` |
 
 The unported archetypes are **absent rather than stubbed**. A stub that
 silently trades nothing would let a simulation run and produce a plausible,

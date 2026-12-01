@@ -51,6 +51,9 @@ pub struct Sink {
     /// One preference per entry of `in_commods`; empty means every request
     /// carries the default preference. Upstream `in_commod_prefs`.
     prefs: Vec<f64>,
+    /// Upstream `keep_packaging`, default `true`: received resources keep
+    /// their package in the inventory (gh:#2017).
+    keep_packaging: bool,
 }
 
 impl Sink {
@@ -67,12 +70,15 @@ impl Sink {
         if in_commods.iter().any(|c| c.is_empty()) {
             return Err(CyclusError::Value("an in-commodity name cannot be empty"));
         }
+        let mut inventory = ResBuf::new();
+        inventory.set_keep_packaging(true);
         Ok(Self {
             in_commods: in_commods.iter().map(|s| (*s).to_string()).collect(),
             inrecipe: None,
             capacity: UNLIMITED,
-            inventory: ResBuf::new(),
+            inventory,
             prefs: Vec::new(),
+            keep_packaging: true,
         })
     }
 
@@ -96,7 +102,18 @@ impl Sink {
     /// [`CyclusError::Value`] if negative.
     pub fn with_max_inventory(mut self, kg: f64) -> Result<Self> {
         self.inventory = ResBuf::with_capacity(kg)?;
+        self.inventory.set_keep_packaging(self.keep_packaging);
         Ok(self)
+    }
+
+    /// Whether received resources keep their package (default `true`).
+    /// Upstream `keep_packaging`, applied to the inventory in `EnterNotify`;
+    /// a sink never sells, so it changes no trade.
+    #[must_use]
+    pub fn with_keep_packaging(mut self, keep: bool) -> Self {
+        self.keep_packaging = keep;
+        self.inventory.set_keep_packaging(keep);
+        self
     }
 
     /// Sets one request preference per accepted commodity, in the order given

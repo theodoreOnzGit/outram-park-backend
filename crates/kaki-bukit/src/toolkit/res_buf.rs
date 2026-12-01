@@ -68,7 +68,7 @@
 //! |---|---|
 //! | `rs_present_`, the duplicate-push guard | **Unrepresentable, so removed.** Upstream stores `shared_ptr`s and two buffers can hold the same object; here a [`Resource`] is owned by exactly one place and a duplicate push cannot be written. |
 //! | `is_bulk_` / bulk squashing on push | ~~Squashing needs `Material::Absorb`, which needs an [`AtomicMasses`](crate::composition::AtomicMasses) table — upstream reaches one globally through PyNE, this crate has no nuclear data of its own. Call [`squash`](ResBuf::squash) explicitly instead.~~ **CORRECTED 2026-12-01 (gh:#2011):** the buffer is not flagged bulk, but [`push_bulk`](ResBuf::push_bulk) is upstream's bulk `Push` with the masses table named per call; CYCAMORE `Conversion` uses it. |
-//! | `keep_packaging_` / `ChangePackage` | There is no `Package` type in this kernel. |
+//! | `keep_packaging_` / `ChangePackage` | ~~There is no `Package` type in this kernel.~~ **CORRECTED 2026-12-01 (gh:#2017):** ported. [`set_keep_packaging`](ResBuf::set_keep_packaging); every push strips the package unless it is set, and [`squash_all`] strips it as `res_manip::Squash` does. Upstream's refusal to keep packaging in a bulk buffer has no counterpart, because this buffer is not flagged bulk ([`push_bulk`](ResBuf::push_bulk) strips on its first push regardless). |
 //! | `Pop(qty)` returning one squashed resource | Same reason as bulk mode: upstream's `res_manip::Squash`. [`pop_qty`](ResBuf::pop_qty) returns the pieces; squash them with [`squash_all`] if you want one object. |
 //! | `Decay(curr_time)` | [`decay`](crate::decay) takes a caller-supplied chain rather than a context; a facility decays its buffer by popping, decaying and pushing back. |
 //!
@@ -167,6 +167,8 @@ pub struct ResBuf {
     qty: f64,
     cap: f64,
     rs: VecDeque<Resource>,
+    /// Upstream `keep_packaging_`, default `false`: pushes strip the package.
+    keep_packaging: bool,
 }
 
 impl ResBuf {
@@ -177,6 +179,7 @@ impl ResBuf {
             qty: 0.0,
             cap: f64::INFINITY,
             rs: VecDeque::new(),
+            keep_packaging: false,
         }
     }
 
@@ -224,6 +227,21 @@ impl ResBuf {
         }
         self.cap = cap;
         Ok(())
+    }
+
+    /// Whether pushed resources keep their package. Upstream
+    /// `keep_packaging()`.
+    #[must_use]
+    pub fn keep_packaging(&self) -> bool {
+        self.keep_packaging
+    }
+
+    /// Sets whether pushed resources keep their package; otherwise each push
+    /// calls upstream's `ChangePackage()` (strip to `"unpackaged"`). Upstream
+    /// `keep_packaging(bool)`. CYCAMORE `Sink` and `Reactor` set it from their
+    /// `keep_packaging` parameter (default `true`).
+    pub fn set_keep_packaging(&mut self, keep: bool) {
+        self.keep_packaging = keep;
     }
 
     /// The number of resource objects held, dimensionless. Upstream `count()`.
@@ -306,6 +324,10 @@ impl ResBuf {
                 resources: vec![r],
             });
         }
+        let mut r = r;
+        if !self.keep_packaging {
+            r.unpackage();
+        }
         self.qty += r.quantity();
         self.rs.push_back(r);
         self.update_qty();
@@ -344,6 +366,10 @@ impl ResBuf {
         // (`verification_and_validation/cyclus_kernel_differential/`, up to
         // 32 ulp downstream).
         for r in rs {
+            let mut r = r;
+            if !self.keep_packaging {
+                r.unpackage();
+            }
             self.rs.push_back(r);
         }
         self.qty += tot;
@@ -374,7 +400,13 @@ impl ResBuf {
         }
         let q = r.quantity();
         match self.rs.front_mut() {
-            None => self.rs.push_back(r),
+            None => {
+                let mut r = r;
+                if !self.keep_packaging {
+                    r.unpackage();
+                }
+                self.rs.push_back(r);
+            }
             Some(Resource::Material(front)) => match r {
                 Resource::Material(m) => match front.absorb(m, masses) {
                     Ok(()) => {}
@@ -634,7 +666,8 @@ impl ResBuf {
 /// [`Material::absorb`](crate::material::Material::absorb), which mass-weights
 /// the compositions; products are merged with
 /// [`Product::absorb`](crate::product::Product::absorb), which requires equal
-/// quality strings. The result's mass is the sum of the inputs' masses.
+/// quality strings. The result's mass is the sum of the inputs' masses, and
+/// it is unpackaged: upstream `Squash` ends with `ChangePackage()`.
 ///
 /// # Parameters
 ///
@@ -658,6 +691,8 @@ pub fn squash_all(rs: Vec<Resource>, masses: &AtomicMasses) -> Result<Resource> 
                 let m = r.into_material()?;
                 acc.absorb(m, masses)?;
             }
+            // "squash always removes package id" (upstream `Squash`).
+            acc.unpackage();
             Ok(Resource::Material(acc))
         }
         Resource::Product(mut acc) => {
@@ -665,6 +700,7 @@ pub fn squash_all(rs: Vec<Resource>, masses: &AtomicMasses) -> Result<Resource> 
                 let p = r.into_product()?;
                 acc.absorb(p)?;
             }
+            acc.unpackage();
             Ok(Resource::Product(acc))
         }
     }
@@ -982,6 +1018,43 @@ mod tests {
     #[test]
     fn squash_all_rejects_an_empty_list() {
         assert!(squash_all(Vec::new(), &AtomicMasses::MassNumber).is_err());
+    }
+
+    /// Upstream `keep_packaging` (gh:#2017): pushes strip the package unless
+    /// it is set; `Squash` always strips.
+    #[test]
+    fn pushes_strip_the_package_unless_kept() {
+        let packaged = |q: f64| -> Resource {
+            let mut m = match Material::new(q, comp()) {
+                Ok(m) => m,
+                Err(e) => panic!("{e:?}"),
+            };
+            match m.package_extract(q, "crate") {
+                Ok(p) => Resource::from(p),
+                Err(e) => panic!("{e:?}"),
+            }
+        };
+        let mut b = ResBuf::new();
+        assert!(!b.keep_packaging());
+        match b.push(packaged(1.0)) {
+            Ok(()) => {}
+            Err(e) => panic!("{e:?}"),
+        }
+        b.set_keep_packaging(true);
+        match b.push_all(vec![packaged(2.0)]) {
+            Ok(()) => {}
+            Err(e) => panic!("{e:?}"),
+        }
+        let names: Vec<&str> = b.resources().iter().map(Resource::package_name).collect();
+        assert_eq!(names, vec!["unpackaged", "crate"]);
+        let all = match b.pop_n(2) {
+            Ok(v) => v,
+            Err(e) => panic!("{e:?}"),
+        };
+        match squash_all(all, &AtomicMasses::MassNumber) {
+            Ok(r) => assert_eq!(r.package_name(), "unpackaged"),
+            Err(e) => panic!("{e:?}"),
+        }
     }
 
     // --- products ---------------------------------------------------------

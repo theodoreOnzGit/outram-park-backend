@@ -52,7 +52,10 @@
 //!   where upstream throws `InvalidSimpleXS` at the first weight.
 //! * Upstream's "weights do not span the request" warning is not emitted
 //!   (this kernel has no warning channel); the bid is skipped as upstream.
-//! * Packaging and positions are not ported (`docs/port-notes.md`).
+//! * Positions are not ported. ~~Packaging … not ported.~~ **CORRECTED
+//!   2026-12-01 (gh:#2017):** packaging is ported (`crate::package`);
+//!   CYCAMORE `FuelFab` at `fee8c80` has no package parameter, so its trades
+//!   are unpackaged there as here.
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;

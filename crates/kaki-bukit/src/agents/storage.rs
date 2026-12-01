@@ -195,8 +195,10 @@ impl Storage {
         self
     }
 
-    /// Upstream `package` and `transport_unit`; only the defaults are
-    /// accepted (checked at entry).
+    /// Upstream `package` and `transport_unit`, looked up on the context at
+    /// entry (gh:#2017; ~~only the defaults are accepted~~ CORRECTED
+    /// 2026-12-01: any registered package and transport unit).
+    ///
     #[must_use]
     pub fn with_packaging(mut self, package: &str, transport_unit: &str) -> Self {
         self.package = package.to_string();
@@ -321,7 +323,8 @@ impl Storage {
         for (c, p) in self.in_commods.iter().zip(&self.in_commod_prefs) {
             self.buy.set(c, comp.clone(), *p);
         }
-        match self.sell.init(
+        match self.sell.init_in_context(
+            ctx,
             CY_LARGE_DOUBLE,
             false,
             self.sell_quantity,
