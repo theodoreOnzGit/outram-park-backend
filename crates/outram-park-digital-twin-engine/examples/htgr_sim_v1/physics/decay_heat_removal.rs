@@ -798,10 +798,59 @@ fn annulus_conductance_w_per_k(k_w_per_m_k: f64, height_m: f64, r_i_m: f64, r_o_
 /// entry) exactly where the
 /// `T^3` radiation contribution should make it grow fastest -- above 2000 K
 /// this leg **under-states** passive removal.
-fn ua_bed_to_surface_w_per_k(bed: ThermodynamicTemperature) -> f64 {
-    let k_eff = outram_park_digital_twin_engine::htr10::zbs::zbs_effective_conductivity(bed)
-        .get::<uom::si::thermal_conductivity::watt_per_meter_kelvin>();
-    8.0 * std::f64::consts::PI * k_eff * H_BED_M
+///
+/// **Kirchhoff mean, not `k` at the bed mean (gh:#2034, 2026-12-01).** With
+/// `k(T)` the conduction equation is linear in the Kirchhoff variable
+/// `U = int_{T_w}^{T} k dT`, and for uniform generation in a cylinder the
+/// volume mean of `U` is `Q / (8 pi H)`. The one-node bed has the mean of `T`,
+/// not of `U`, so the conductance is taken as `8 pi H k_bar` with
+/// `k_bar = U(T_mean) / (T_mean - T_w)`, the mean of `k` from the bed edge
+/// (`edge`, the near-wall node) to the bed mean
+/// ([`zbs_kirchhoff_mean_conductivity_w_per_m_k`]). The leg before this
+/// change used `k(T_mean)`, the top of that range: because `k` rises with
+/// `T`, that overstated the leg.
+///
+/// - **Measured on the ZBS table, before the change:** 14.6 % over at a
+///   1303 K bed with a 893 K edge (the #208 state), 6.9 % over with a
+///   1100 K edge, 16.8 % over at 1500 K / 900 K.
+/// - **What is left, and its sign.** Solving the uniform-generation
+///   cylinder exactly at 1303 K / 893 K gives `<U> = 12 722 W/m` against
+///   `U(T_mean) = 12 216 W/m`, so this leg is now **4.0 % under** the exact
+///   profile. That is Jensen's inequality: `U` is convex in `T` because `k`
+///   rises. The old leg was **12.5 % over**. Under-stating removal is the
+///   conservative side (hotter core). A real bed's power shape peaks at the
+///   centre, which moves the exact answer further in that direction. An
+///   R-Z bed (gh:#2033) removes the question.
+fn ua_bed_to_surface_w_per_k(bed: ThermodynamicTemperature, edge: ThermodynamicTemperature) -> f64 {
+    let k_bar = zbs_kirchhoff_mean_conductivity_w_per_m_k(edge.get::<kelvin>(), bed.get::<kelvin>());
+    8.0 * std::f64::consts::PI * k_bar * H_BED_M
+}
+
+/// Mean of the ZBS effective conductivity between `t_a` and `t_b` \[W/(m K)\],
+/// `int_{t_a}^{t_b} k dT / (t_b - t_a)`, integrated exactly over the table's
+/// piecewise-linear segments with its end clamps
+/// ([`outram_park_digital_twin_engine::htr10::zbs::zbs_effective_conductivity`]
+/// is linear between nodes and flat outside 300-2000 K). Symmetric in its
+/// arguments, and equal to `k(t)` when they coincide (to within 1e-9 K).
+///
+/// New work, not a port: the integral of the cited table.
+fn zbs_kirchhoff_mean_conductivity_w_per_m_k(t_a: f64, t_b: f64) -> f64 {
+    use outram_park_digital_twin_engine::htr10::zbs::{zbs_effective_conductivity, ZBS_TEMPERATURE_KELVIN};
+    let k_at = |t: f64| {
+        zbs_effective_conductivity(ThermodynamicTemperature::new::<kelvin>(t))
+            .get::<uom::si::thermal_conductivity::watt_per_meter_kelvin>()
+    };
+    let (lo, hi) = if t_a <= t_b { (t_a, t_b) } else { (t_b, t_a) };
+    if hi - lo < 1.0e-9 {
+        return k_at(0.5 * (lo + hi));
+    }
+    // Break points: the ends and every table node strictly between them. On
+    // each piece `k` is linear (or constant), so the trapezoid is exact.
+    let mut points = vec![lo];
+    points.extend(ZBS_TEMPERATURE_KELVIN.iter().copied().filter(|&t| t > lo && t < hi));
+    points.push(hi);
+    let integral: f64 = points.windows(2).map(|w| 0.5 * (k_at(w[0]) + k_at(w[1])) * (w[1] - w[0])).sum();
+    integral / (hi - lo)
 }
 
 // ~~**Leg 2 -- the graphite reflector annulus** (`ua_graphite_annulus_w_per_k`,
@@ -858,9 +907,10 @@ fn bed_flow_numbers(helium: ThermodynamicTemperature, mass_flow: MassRate) -> (f
 
 /// **Branch (1): bed solid -> near-wall node \[W/K\]**, `8 pi lambda_0 H`
 /// with `lambda_0` the stagnant ZBS conductivity (conduction and sphere
-/// radiation) at the bed temperature -- see [`ua_bed_to_surface_w_per_k`].
-fn ua_solid_to_near_wall_w_per_k(bed: ThermodynamicTemperature) -> f64 {
-    ua_bed_to_surface_w_per_k(bed)
+/// radiation), its Kirchhoff mean from the near-wall node to the bed mean --
+/// see [`ua_bed_to_surface_w_per_k`].
+fn ua_solid_to_near_wall_w_per_k(bed: ThermodynamicTemperature, near_wall: ThermodynamicTemperature) -> f64 {
+    ua_bed_to_surface_w_per_k(bed, near_wall)
 }
 
 /// **Branch (2): bed helium -> near-wall node \[W/K\]**, `8 pi lambda_k H`
@@ -1229,7 +1279,15 @@ impl CoreToRccsPath {
         let mut x = vec![0.5 * (t_s + self.ring_temperatures_k[0])];
         x.extend_from_slice(self.ring_temperatures_k());
         x.push(self.rpv_temperature.get::<kelvin>());
-        let mut c = self.coupling(bed_solid, bed_helium, cold_helium, mass_flow, &x[1..=n], self.rpv_temperature);
+        let mut c = self.coupling(
+            bed_solid,
+            ThermodynamicTemperature::new::<kelvin>(x[0]),
+            bed_helium,
+            cold_helium,
+            mass_flow,
+            &x[1..=n],
+            self.rpv_temperature,
+        );
         for _ in 0..500 {
             let mut m = outram_foam_basic_lib::prelude::SquareMatrix::new(n + 2);
             let mut rhs = vec![0.0; n + 2];
@@ -1247,6 +1305,7 @@ impl CoreToRccsPath {
             }
             c = self.coupling(
                 bed_solid,
+                ThermodynamicTemperature::new::<kelvin>(x[0]),
                 bed_helium,
                 cold_helium,
                 mass_flow,
@@ -1279,6 +1338,7 @@ impl CoreToRccsPath {
     pub fn coupling(
         &self,
         bed_solid: ThermodynamicTemperature,
+        near_wall: ThermodynamicTemperature,
         bed_helium: ThermodynamicTemperature,
         cold_helium: ThermodynamicTemperature,
         mass_flow: MassRate,
@@ -1308,7 +1368,7 @@ impl CoreToRccsPath {
             );
         }
         PassiveCoupling {
-            solid_to_near_wall: ua_solid_to_near_wall_w_per_k(bed_solid),
+            solid_to_near_wall: ua_solid_to_near_wall_w_per_k(bed_solid, near_wall),
             helium_to_near_wall: ua_helium_to_near_wall_w_per_k(bed_helium, mass_flow),
             near_wall_to_reflector: ua_near_wall_to_ring_w_per_k(bed_helium, mass_flow, &rings[0], kt(0)),
             ring_links,
@@ -1685,12 +1745,20 @@ mod tests {
     /// (TECDOC-1694's parallel rule with the helium). **No prediction was
     /// written before this run** -- stated, not hidden. Both readings moved:
     ///
-    /// | Reading | before (2026-09-29) | **2026-12-01** | Published |
-    /// |---|---|---|---|
-    /// | stagnant, 950 K (**gated**) | 254.0 kW (+23.3 %) | **236.0 kW (+14.6 %)** | 206 kW |
-    /// | reflector mean / RPV | 411.6 / 205.6 degC | 385.8 / 198.7 degC | -- |
-    /// | 4.3 kg/s, 950 K: to RCCS (reported) | 134.6 kW (-34.7 %) | 127.5 kW (-38.1 %) | 206 kW |
-    /// | 4.3 kg/s: bed -> reflector / to risers | 589.1 / 454.5 kW | 471.7 / 344.2 kW | -- |
+    /// | Reading | before (2026-09-29) | 2026-12-01 (rings) | **2026-12-01, Kirchhoff leg 1 (gh:#2034)** | Published |
+    /// |---|---|---|---|---|
+    /// | stagnant, 950 K (**gated**) | 254.0 kW (+23.3 %) | 236.0 kW (+14.6 %) | **226.0 kW (+9.7 %)** | 206 kW |
+    /// | reflector mean / RPV | 411.6 / 205.6 degC | 385.8 / 198.7 degC | 377.3 / 194.8 degC | -- |
+    /// | 4.3 kg/s, 950 K: to RCCS (reported) | 134.6 kW (-34.7 %) | 127.5 kW (-38.1 %) | 127.3 kW (-38.2 %) | 206 kW |
+    /// | 4.3 kg/s: bed -> reflector / to risers | 589.1 / 454.5 kW | 471.7 / 344.2 kW | 469.4 / 342.1 kW | -- |
+    ///
+    /// **Why it moved again (gh:#2034):** leg 1 now takes the Kirchhoff mean
+    /// of the ZBS `k` from the near-wall node to the bed mean, not `k` at the
+    /// bed mean ([`ua_bed_to_surface_w_per_k`]). Predicted before the change:
+    /// the sign (less removal), from the leg's own 7-17 % fall; the chain's
+    /// size was not predicted. It moved toward 206 kW, which is not why it was
+    /// made: the leg was overstated by its own physics, and the gate and its
+    /// 25 % band are unchanged.
     ///
     /// **Why it moved:** the reflector's conduction resistance rose. The
     /// channel rings conduct at 0.74 and 0.85 of the solid, and the inner
@@ -1874,6 +1942,7 @@ mod tests {
         let c = path.coupling(
             k(DESIGN_BED_TEMPERATURE_K),
             k(DESIGN_BED_TEMPERATURE_K),
+            k(DESIGN_BED_TEMPERATURE_K),
             cold(),
             flow(0.0),
             &rings,
@@ -1897,7 +1966,7 @@ mod tests {
         // The secant capacity is the enthalpy change, exactly, ring by ring.
         let shifted: Vec<f64> = rings.iter().map(|t| t + 50.0).collect();
         let secant = path
-            .coupling(k(950.0), k(950.0), cold(), flow(0.0), &shifted, t_v)
+            .coupling(k(950.0), k(950.0), k(950.0), cold(), flow(0.0), &shifted, t_v)
             .reflector_capacity()
             * 50.0;
         let dh: f64 = path
@@ -2104,6 +2173,49 @@ mod tests {
     /// the stagnant ZBS `lambda_0 = 20.25`; `G_s = 1002.4 W/K`, `G_f = 2885.6
     /// W/K`, wall film `5728.7 W/K` (`alpha_w = 514.2 W/(m^2 K)`). At zero
     /// flow the leg reduces exactly to the pre-change leg.
+    /// **The bed-to-wall leg uses the Kirchhoff mean of `k` (gh:#2034).**
+    ///
+    /// # Methodology
+    ///
+    /// 1. [`zbs_kirchhoff_mean_conductivity_w_per_m_k`] against a 20 000-
+    ///    panel midpoint quadrature of the table: within 1e-9 relative over
+    ///    edges and means inside and across the 300-2000 K ends.
+    /// 2. It equals `k(T)` when the two temperatures coincide, and is
+    ///    symmetric in its arguments.
+    /// 3. The leg at a 1303 K bed with an 893 K edge (#208's state) against
+    ///    the old `8 pi H k(T_mean)`: predicted before the change, from the
+    ///    table, at 14.6 % lower.
+    ///
+    /// # Results (2026-12-01)
+    ///
+    /// 1475.2 W/K against the old 1728.1 W/K: 14.63 % below it, as predicted.
+    /// The quadrature checks agree to 1e-9.
+    #[test]
+    fn the_bed_to_wall_leg_takes_the_kirchhoff_mean_of_the_zbs_table() {
+        let k_of = |t: f64| {
+            outram_park_digital_twin_engine::htr10::zbs::zbs_effective_conductivity(k(t))
+                .get::<uom::si::thermal_conductivity::watt_per_meter_kelvin>()
+        };
+        let midpoint = |a: f64, b: f64| {
+            let n = 20_000;
+            let h = (b - a) / n as f64;
+            (0..n).map(|j| k_of(a + (j as f64 + 0.5) * h)).sum::<f64>() * h / (b - a)
+        };
+        for &(a, b) in &[(893.0, 1303.0), (250.0, 450.0), (1950.0, 2300.0), (300.0, 2000.0), (1234.5, 1234.6)] {
+            let got = zbs_kirchhoff_mean_conductivity_w_per_m_k(a, b);
+            let want = midpoint(a, b);
+            assert!((got - want).abs() / want < 1e-9, "{a}-{b}: {got} vs {want}");
+            assert_eq!(got, zbs_kirchhoff_mean_conductivity_w_per_m_k(b, a));
+        }
+        assert_eq!(zbs_kirchhoff_mean_conductivity_w_per_m_k(1303.0, 1303.0), k_of(1303.0));
+
+        let new_leg = ua_bed_to_surface_w_per_k(k(1303.0), k(893.0));
+        let old_leg = 8.0 * std::f64::consts::PI * k_of(1303.0) * H_BED_M;
+        let change = new_leg / old_leg - 1.0;
+        println!("leg 1 at 1303 K bed / 893 K edge: {new_leg:.1} W/K (was {old_leg:.1}), {:+.2} %", 100.0 * change);
+        assert!((change + 0.146).abs() < 0.002, "{change}");
+    }
+
     #[test]
     fn the_bed_to_reflector_legs_follow_achenbach() {
         let (d, big_d, h) = (0.06f64, 1.8f64, 1.97f64);
@@ -2121,7 +2233,7 @@ mod tests {
             * std::f64::consts::PI
             * big_d
             * h;
-        let g_s = ua_solid_to_near_wall_w_per_k(he);
+        let g_s = ua_solid_to_near_wall_w_per_k(he, he);
         println!(
             "rated 4.3 kg/s, 750 K helium: Re = {re:.1}, Pr = {pr:.4}, lambda_g = {kg:.4} W/(m K), \
              K_r = {k_r:.4}; lambda_k = {:.3} W/(m K) vs lambda_0 = {:.3}; G_s = {g_s:.1} W/K, \

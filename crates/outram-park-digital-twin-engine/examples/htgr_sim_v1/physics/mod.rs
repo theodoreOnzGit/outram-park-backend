@@ -1376,6 +1376,15 @@ pub struct HtgrPlant {
     /// A bank worth \[dk/k\] sent to the plant (gh:#1740); `None`, the
     /// default, is the cited [`control_rods::BANK_WORTH_PERCENT_DK_K`].
     bank_worth_override: Option<f64>,
+    /// The scenario scram depth of the last step (gh:#2034, 2026-12-01): the
+    /// deeper of the water-ingress scram and the design-basis DLOFC scram,
+    /// which the step applies to the rods beside the protection system's.
+    /// The snapshot reports it with the protection system's scram, so the
+    /// trend log and the drawn rods show those scrams too. Before this field,
+    /// `scram_insertion_fraction` read only the protection system's, and a
+    /// design-basis DLOFC showed no rod motion while the fission power fell
+    /// from 5.4 MW to 0.23 MW in 6 s (headless run, 600 s + 7.06 s).
+    scenario_scram_insertion: f64,
 }
 
 impl HtgrPlant {
@@ -1428,6 +1437,7 @@ impl HtgrPlant {
             energy: PlantEnergyLedger::default(),
             peak_fuel: PeakFuelRecord::empty(),
             bank_worth_override: None,
+            scenario_scram_insertion: 0.0,
         }
     }
 
@@ -1753,19 +1763,21 @@ impl HtgrPlant {
             self.kinetics.total_power(),
             self.primary.core_outlet_temperature(),
         );
-        let control_rod_insertion_fraction = self
-            .protection
-            .effective_rod_insertion(control_rod_insertion_fraction)
-            // The water-ingress scram (published 37.5 s) can only deepen it.
-            .max(ingress_step.map_or(0.0, |st| st.scram_insertion))
-            // So can the design-basis DLOFC's (published 7.06 s).
-            .max(match (scenario, scenario_started_at) {
+        // The water-ingress scram (published 37.5 s) and the design-basis
+        // DLOFC's (published 7.06 s) can only deepen the rods.
+        self.scenario_scram_insertion = ingress_step.map_or(0.0, |st| st.scram_insertion).max(
+            match (scenario, scenario_started_at) {
                 (Scenario::DlofcScram, Some(t0)) => depressurisation::dba_scram_insertion(
                     (self.sim_time - t0).get::<second>(),
                     protection::SCRAM_INSERTION_TIME_S,
                 ),
                 _ => 0.0,
-            });
+            },
+        );
+        let control_rod_insertion_fraction = self
+            .protection
+            .effective_rod_insertion(control_rod_insertion_fraction)
+            .max(self.scenario_scram_insertion);
 
         // Rod position is converted to reactivity here rather than in the GUI
         // so the physics owns the conversion and an OPC-UA write of a rod
@@ -2362,7 +2374,7 @@ impl HtgrPlant {
             slot.clean_up_activity = release.activities.clean_up_activity;
         }
         s.trip_reason = self.protection.trip_reason();
-        s.scram_insertion_fraction = self.protection.scram_insertion();
+        s.scram_insertion_fraction = self.protection.scram_insertion().max(self.scenario_scram_insertion);
         s.reactivity_margin_dollars = self.kinetics.reactivity_margin_dollars();
         s.budget_external_dollars = self.kinetics.external_reactivity_dollars();
         s.budget_fuel_dollars = self.kinetics.fuel_feedback_reactivity_dollars();
@@ -6172,6 +6184,12 @@ mod tests {
         assert!(plant.primary.mass_flow().get::<kilogram_per_second>() < 0.5);
         assert!(fission < 0.05 * p0, "fission {fission} of {p0} MW");
         assert!(decay > fission, "the decay heat dominates after the scram");
+        // The snapshot reports the scenario scram (gh:#2034): by 60 s the bank
+        // is fully in (7.06 s + the bank's travel), and the trend log and the
+        // drawn rods read it.
+        let mut snapshot = crate::app::state::HtgrSnapshot::default();
+        plant.write_snapshot(&mut snapshot);
+        assert_eq!(snapshot.scram_insertion_fraction, 1.0, "the DLOFC scram is reported");
     }
 
     /// The operator's switches pick the scenario: the design-basis DLOFC

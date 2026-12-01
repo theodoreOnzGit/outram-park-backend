@@ -248,8 +248,10 @@ it matched exactly was considered and rejected by the maintainer. ~~The +13.9 %
 is now a real gate that can fail~~ **CORRECTED 2026-11-03:** the gated value
 ~~has been **254.0 kW, +23.3 %** since 2026-09-28~~ was 254.0 kW, +23.3 %
 from 2026-09-28, after later changes to the chain; **CORRECTED 2026-12-01
-(gh:#208):** **236.0 kW, +14.6 %** since the reflector was resolved into
-radial rings, measured by the normal suite. The lesson is unchanged: it is a real gate that can fail; the previous
+(gh:#208):** ~~**236.0 kW, +14.6 %**~~ 236.0 kW, +14.6 % since the reflector was resolved into
+radial rings, measured by the normal suite; **CORRECTED 2026-12-01 (gh:#2034):**
+**226.0 kW, +9.7 %** since the bed-to-wall leg takes the Kirchhoff mean of the
+bed conductivity (its sign predicted before the change, its size not). The lesson is unchanged: it is a real gate that can fail; the previous
 exact agreement could not. Also note that Hu et al.'s 206 kW is an input to
 their pre-test analysis, cited from an unpublished 2003 INET report, not a
 measurement. See `crates/outram-park-digital-twin-engine/CLAUDE.md`.
