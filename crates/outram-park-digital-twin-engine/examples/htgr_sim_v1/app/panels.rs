@@ -195,8 +195,10 @@ pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
 /// (egui paint cannot be driven here); its text is the tested
 /// [`peak_fuel_text`] and its series the tested [`in_display_unit`].
 ///
-/// Sized from the view so it fits at phone width: 45 % of the width
-/// (between 200 and 340 points) and a third of the height (at most 220).
+/// Sized from the view so it fits at phone width: 55 % of the width
+/// (between 240 and 520 points) and 45 % of the height (between 200 and
+/// 360). ~~45 % / a third (at most 340 x 220)~~ enlarged 2026-12-01
+/// (maintainer: give the label and graph more room).
 pub(crate) fn draw_peak_fuel_corner(
     ui: &mut Ui,
     rect: egui::Rect,
@@ -204,8 +206,8 @@ pub(crate) fn draw_peak_fuel_corner(
     plots: &HtgrPlotData,
     display_unit: LegendUnit,
 ) {
-    let w = (rect.width() * 0.45).clamp(200.0, 340.0).min(rect.width() - 12.0);
-    let h = (rect.height() / 3.0).clamp(150.0, 220.0).min(rect.height() - 12.0);
+    let w = (rect.width() * 0.55).clamp(240.0, 520.0).min(rect.width() - 12.0);
+    let h = (rect.height() * 0.45).clamp(200.0, 360.0).min(rect.height() - 12.0);
     let corner = egui::Rect::from_min_size(rect.right_bottom() - egui::vec2(w + 6.0, h + 6.0), egui::vec2(w, h));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(corner));
     egui::Frame::popup(child.style())
@@ -218,7 +220,7 @@ pub(crate) fn draw_peak_fuel_corner(
                 true => (
                     DLOFC_REFERENCE_PEAK_LABEL,
                     kelvin_scalar_display(display_unit, dlofc_reference_peak_c() + 273.15, 1),
-                    DLOFC_REFERENCE_LABEL,
+                    DLOFC_REFERENCE_CITATION,
                 ),
                 false => (
                     PEAK_FUEL_LABEL,
@@ -286,12 +288,17 @@ pub(crate) fn draw_peak_fuel_corner(
 const DLOFC_REFERENCE_CSV: &str = include_str!("../reference/htr10_dlofc_reference_curve.csv");
 
 /// The reference curve's legend label: says what it is and what is not known.
-const DLOFC_REFERENCE_LABEL: &str =
-    "HTR-10 at higher outlet temperature, DLOFC: Yanhua, Zhipeng & Han (2022), Nucl. Eng. Des. 397, 111958";
+const DLOFC_REFERENCE_LABEL: &str = "Yanhua et al. 2022 (HTR-10, higher outlet T)";
+
+/// The full citation, on hover (maintainer, 2026-12-01: the label was too
+/// long for the panel).
+const DLOFC_REFERENCE_CITATION: &str = "Peak fuel temperature in a DLOFC of the HTR-10 operating at a higher outlet \
+     temperature (not the as-built 700 degC plant): Yanhua, Z., Zhipeng, C., & Han, Z. (2022). Preliminary \
+     study on HTR-10 operating at higher outlet temperature. Nuclear Engineering and Design, 397, 111958. \
+     Display reference only: nothing in the model is compared against it.";
 
 /// The headline's heading during a DLOFC: the literature peak, with its source.
-const DLOFC_REFERENCE_PEAK_LABEL: &str =
-    "Peak fuel, literature (Yanhua, Zhipeng & Han 2022; HTR-10 at higher outlet temperature)";
+const DLOFC_REFERENCE_PEAK_LABEL: &str = "Peak fuel, literature (Yanhua et al. 2022)";
 
 /// The reference curve's peak fuel temperature \[degC\]: the curve's
 /// maximum, 1392.7 degC at the start of the DLOFC.
