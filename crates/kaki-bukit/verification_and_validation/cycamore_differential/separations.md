@@ -63,6 +63,102 @@ named so a miss can be traced:
 | s18 | a stream with `buf_size` 0 | `frac = 0`, so `maxfrac = 0`: nothing ever separates; all feed is pushed back; feed fills to 25 and requests stop. Rows: feed trades only (10, 10, 5), no stream or waste rows. |
 | s19 | duplicated stream commodity in the deck | `std::map` assignment: the **second** item (Pu 0.95, Am 0.5) wins. Bit-identical. |
 
-## Results
+## Deck amendment after the first run (2026-12-01)
 
-Filled in after the runs; see below.
+The first run of the committed decks failed in **every** case whose
+Separations kept the default `leftover_commod`, `default-waste-stream`:
+CYCLUS's SQLite backend builds the table name `TimeSeriessupplydefault-waste-
+stream` (and, for a Sink on it, `TimeSeriesdemand...`) and the `-` is an SQL
+syntax error. That is an upstream output-layer defect, not archetype
+behaviour, and nothing here can compare against a run that wrote no tables.
+So every deck now sets `leftover_commod` to `waste` (the case parameters are
+otherwise unchanged), and a new **s20** keeps the default to record the
+failure. The predictions above are left as written; for s01 "default
+`leftover_commod`" now reads `waste`.
+
+## Results (2026-12-01; CYCLUS d4faab7 + CYCAMORE fee8c80, port at this commit)
+
+Reference tables: `cyclus_output/separations/<case>.csv` (`run_cyclus.sh`),
+`<case>.events.csv` and `<case>.failed` (`run_separations_events.sh`).
+
+| Case | Rows (port / CYCLUS) | Qty bit-identical | Comp bit-identical | Events bit-identical | Prediction held? |
+|---|---|---|---|---|---|
+| s01 | 37 / 37 | 37 | 37 | 27/27 | yes (37 rows) |
+| s02 | 37 / 37 | 37 | 37 | 27/27 | yes |
+| s03 | 28 / 28 | 28 | 28 | 27/27 | yes: no waste rows (residue never bid) |
+| s04 | 28 / 28 | 28 | 28 | 18/18 | yes |
+| s05 | 38 / 38 | 38 | 38 | 18/18 | yes |
+| s06 | 28 / 28 | 28 | 28 | 18/18 | yes |
+| s07 | 20 / 20 | 20 | 20 | 21/21 | yes |
+| s08 | 45 / 45 | 45 | 45 | 33/33 | yes |
+| s09 | 31 / 30 | 29 of 29 outside the split group | 29 | 18/18 | no: R2 at t=8 (below) |
+| s10 | upstream throws t=2 | port throws t=2, same error | | | yes |
+| s11 | 75 / 75 | 75 | 75 | 63/63 | yes, after R1 fix (below) |
+| s12 | 56 / 56 | 56 | 56 | 36/36 | yes |
+| s13 | 37 / 36 | 35 of 35 outside the split group | 35 | 14/14 | no: R2 at t=7 (below) |
+| s14 | upstream throws t=1 | port throws t=1, same error | | | yes |
+| s15 | upstream throws t=1 | port throws t=1 ("negative quantity") | | | yes |
+| s16 | upstream throws t=0 | port throws t=0 | | | yes |
+| s17 | upstream throws t=1 | port runs | | | partly: R2 (below) |
+| s18 | 3 / 3 | 3 | 3 | 15/15 | yes |
+| s19 | 13 / 13 | 13 | 13 | 8/8 | yes |
+| s20 | upstream SQLite failure | port runs | | | (deck amendment) |
+
+**Totals:** 472 of 472 comparable rows bit-identical in quantity and every
+mass fraction; 343 of 343 `SeparationEvents` values bit-identical; no
+tolerance anywhere except the two R2 groups, whose totals agree to 3.7e-16
+(s09) and 0 (s13) relative.
+
+### What the misses were, in the order found
+
+1. **Harness: SQLite `printf('%.17g')` is not round-trip.** It stops at 16
+   significant digits (`printf('%.17g', 0.1/95.6)` gives
+   `0.001046025104602511`; `%!.17g` gives `0.0010460251046025106`). Every
+   case showed 1-ulp "differences" in recipe compositions that were the
+   dump's, not CYCLUS's. Fixed in `run_cyclus.sh` and the events script
+   (`%!.17g`); the source_sink tables were regenerated and still pass.
+2. **CYCLUS runs on recipes re-read from its own database.** After the fix,
+   every separated quantity was still 1 ulp off. Reading upstream:
+   `XMLFileLoader::LoadRecipes` records each recipe (normalised, 
+   `Composition::Record`) and `SimInit::LoadRecipes` -> `LoadComposition`
+   rebuilds it from those fractions, so agents see `v / sum(v)`, not the deck
+   values. The test now builds recipes that way (`recipe()` in the test);
+   all quantities became identical. Also from `LoadComposition`: the reloaded
+   recipe is marked `recorded_` under its old `QualId`, so recipe-composition
+   rows carry the stored fractions un-renormalised; the test reports a
+   recipe-composition row the same way.
+3. **R1 (composition identity) on the Separations-to-Separations chain,
+   s11:** 8 rows off by 1 ulp with the first version, which treated any
+   received value-equal composition as one object. Upstream shares a pointer
+   only for `Context::GetRecipe` compositions; X1's squashed outputs are new
+   objects each step. Fixed in the port (`TagSource::received`): only a
+   recipe-equal composition shares a tag. s11 then 75/75.
+4. **R2 (solver arc order), s09 t=8 and s13 t=7:** a buffer holding two
+   materials bids both on one request; CYCLUS matched the whole sale on the
+   second bid's arc (1 row), the port on both (2 rows). Upstream orders a
+   portfolio's bids in `std::set<Bid<T>*>` by heap address, so the split is
+   whatever the allocator did that run (at s09 t=3 and t=6 CYCLUS split the
+   same way the port does). The material sold is the same either way, as
+   `GetMatlTrades` pops FIFO from the buffer; the test asserts the group
+   totals and every other row bit for bit.
+5. **R2, s17:** with `leftover_commod` equal to the stream commodity both
+   buffers bid and every trade is answered from the leftover buffer. In
+   CYCLUS the leftover-sized trade was answered first, emptying the buffer,
+   and the stream-sized trade's 0 kg pop threw on the empty squash. The
+   port answers in the other order and runs. A unit test
+   (`leftover_shared_with_stream_throws_in_upstream_order`) feeds upstream's
+   order and gets upstream's error.
+
+### Upstream quirks reproduced deliberately
+
+- A full **leftover** buffer throws rather than halting (s10), despite the
+  archetype's documentation; it is not part of the `maxfrac` computation.
+- **Zero throughput** throws (s14): `Pop(0)` squashes an empty vector.
+- **Element and nuclide keys are summed separately** in the `> 1` check, so
+  `U` 0.7 + `U235` 0.5 passes it and fails at the first Tick (s15).
+- **A shared `leftover_commod`** draws every trade from the leftover buffer
+  (s17); the stream buffer is never sold.
+- **Duplicate stream commodities**: the last one wins (s19), as does a
+  duplicate component inside one stream.
+- `ExtractComp` drops remainder nuclides at **1e-6 kg** (`eps_rsrc`), not
+  the material default threshold.

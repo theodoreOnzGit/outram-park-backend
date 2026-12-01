@@ -8,9 +8,9 @@
     <spec><lib>agents</lib><name>NullInst</name></spec>
   </archetypes>
   <facility><name>S</name><config><Source><outcommod>spent</outcommod><outrecipe>spent</outrecipe><throughput>50</throughput></Source></config></facility>
-  <facility><name>X</name><config><Separations><feed_commods><val>spent</val></feed_commods><feedbuf_size>100</feedbuf_size><throughput>50</throughput><streams><item><commod>pu</commod><info><buf_size>2.5</buf_size><efficiencies><item><comp>Pu</comp><eff>0.99</eff></item></efficiencies></info></item><item><commod>u</commod><info><buf_size>-1</buf_size><efficiencies><item><comp>U</comp><eff>0.9</eff></item></efficiencies></info></item></streams></Separations></config></facility>
+  <facility><name>X</name><config><Separations><feed_commods><val>spent</val></feed_commods><feedbuf_size>100</feedbuf_size><throughput>50</throughput><leftover_commod>waste</leftover_commod><streams><item><commod>pu</commod><info><buf_size>2.5</buf_size><efficiencies><item><comp>Pu</comp><eff>0.99</eff></item></efficiencies></info></item><item><commod>u</commod><info><buf_size>-1</buf_size><efficiencies><item><comp>U</comp><eff>0.9</eff></item></efficiencies></info></item></streams></Separations></config></facility>
   <facility><name>KU</name><config><Sink><in_commods><val>u</val></in_commods><capacity>1000000.0</capacity></Sink></config></facility>
-  <facility><name>KW</name><config><Sink><in_commods><val>default-waste-stream</val></in_commods><capacity>1000000.0</capacity></Sink></config></facility>
+  <facility><name>KW</name><config><Sink><in_commods><val>waste</val></in_commods><capacity>1000000.0</capacity></Sink></config></facility>
   <region><name>R</name><config><NullRegion/></config>
     <institution><name>I</name><initialfacilitylist>
       <entry><prototype>S</prototype><number>1</number></entry>
