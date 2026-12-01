@@ -189,17 +189,28 @@ impl Context {
     /// Schedules a prototype to be built under `parent` at time step `t`.
     /// Upstream `Context::SchedBuild`.
     ///
-    /// Passing a `t` at or before the current time schedules it for the next
-    /// step, matching upstream's `-1` default meaning "as soon as possible".
+    /// `t == -1` schedules it for the next step, upstream's default meaning
+    /// "as soon as possible". ~~Passing any other `t` at or before the current
+    /// time schedules it for the next step.~~ **CORRECTED 2026-12-01
+    /// (gh:#2012):** any other `t` at or before the current time is an error,
+    /// as upstream's `Timer::SchedBuild` throws `ValueError` for it; the old
+    /// silent move to the next step hid `DeployInst`'s build-time-0 failure
+    /// (`cycamore_differential` case `d08_build_time_zero`).
     ///
     /// # Errors
     ///
-    /// [`CyclusError::Value`] if `prototype` is empty.
+    /// [`CyclusError::Value`] if `prototype` is empty, or if `t` (other than
+    /// `-1`) is not after the current time step.
     pub fn sched_build(&mut self, parent: AgentId, prototype: &str, t: i64) -> Result<()> {
         if prototype.is_empty() {
             return Err(CyclusError::Value("prototype name cannot be empty"));
         }
-        let time = if t <= self.time() { self.time() + 1 } else { t };
+        let time = if t == -1 { self.time() + 1 } else { t };
+        if time <= self.time() {
+            return Err(CyclusError::Value(
+                "Cannot schedule build for t < [current-time]",
+            ));
+        }
         self.build_queue.push(ScheduledBuild {
             parent,
             prototype: prototype.to_string(),
@@ -361,6 +372,22 @@ mod tests {
         c.timer_mut().advance(); // now at step 2
         c.sched_build(AgentId(0), "LWR", -1).unwrap();
         assert_eq!(c.build_queue()[0].time, 3);
+    }
+
+    #[test]
+    fn a_build_at_or_before_the_current_step_is_an_error_as_upstream() {
+        let mut c = ctx();
+        c.timer_mut().advance(); // step 1
+        for t in [0, 1] {
+            match c.sched_build(AgentId(0), "LWR", t) {
+                Ok(()) => panic!("a build at {t} from step 1 must fail"),
+                Err(e) => assert_eq!(
+                    e,
+                    CyclusError::Value("Cannot schedule build for t < [current-time]")
+                ),
+            }
+        }
+        assert!(c.build_queue().is_empty());
     }
 
     #[test]

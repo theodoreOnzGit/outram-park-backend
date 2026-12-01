@@ -66,7 +66,7 @@
 //! | [`Sink`] | implemented |
 //! | [`Reactor`] | implemented; differential vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_reactor.rs` (gh:#2006) |
 //! | `Storage`, `Enrichment`, `Separations`, `FuelFab`, `Mixer` | not yet ported |
-//! | `DeployInst`, `ManagerInst`, `GrowthRegion` | not yet ported |
+//! | [`DeployInst`], [`ManagerInst`], [`GrowthRegion`] | implemented as [`Hierarchy`] behaviour (not `AgentKind` variants), with the build/decommission kernel they need; differentials vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_{deployinst,managerinst,growthregion}.rs` (gh:#2012) |
 //!
 //! The unported archetypes are absent rather than stubbed: a stub that
 //! silently trades nothing is worse than a missing variant, because a
@@ -84,7 +84,7 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use crate::agent::{AgentId, AgentInfo, AgentRole};
+use crate::agent::{AgentId, AgentInfo, AgentRole, Lifetime};
 use crate::composition::AtomicMasses;
 use crate::context::Context;
 use crate::error::{CyclusError, Result};
@@ -93,11 +93,23 @@ use crate::exchange::{
 };
 use crate::resource::Resource;
 use crate::sim::Phase;
+use crate::toolkit::building_manager::{make_build_decision, BuildColumn};
+use crate::toolkit::commodity::{Commodity, CommodityProducer};
 
+pub mod deploy_inst;
+pub mod growth_region;
+pub mod hierarchy;
+pub mod manager_inst;
+pub mod prototype;
 pub mod reactor;
 pub mod sink;
 pub mod source;
 
+pub use deploy_inst::DeployInst;
+pub use growth_region::GrowthRegion;
+pub use hierarchy::Hierarchy;
+pub use manager_inst::ManagerInst;
+pub use prototype::{Prototype, Prototypes};
 pub use reactor::Reactor;
 pub use sink::Sink;
 pub use source::Source;

@@ -26,6 +26,7 @@ use crate::exchange::{BidPortfolio, CapacityConstraint};
 use crate::limits::{EPS, UNLIMITED};
 use crate::material::Material;
 use crate::resource::Resource;
+use crate::toolkit::commodity::{CommodInfo, Commodity, CommodityProducer};
 
 use super::{CommodRequests, Delivery, Facility, Order};
 
@@ -136,6 +137,21 @@ impl Source {
         }
     }
 
+    /// What this source produces, for a `CommodityProducerManager` or a
+    /// `Builder` (`DeployInst`, `ManagerInst`, `GrowthRegion`). Upstream
+    /// `Source::InitFrom` registers `outcommod` with
+    /// `CommodInfo(throughput, throughput)`: the capacity **and the cost**
+    /// are both the throughput, in kilograms per step.
+    #[must_use]
+    pub fn commodity_producer(&self) -> CommodityProducer {
+        let mut p = CommodityProducer::new();
+        p.add_with(
+            &Commodity::new(&self.outcommod),
+            CommodInfo::new(self.throughput, self.throughput),
+        );
+        p
+    }
+
     /// The composition to offer against a request for `target`.
     fn offer_comp(&self, ctx: &Context, target: &Resource) -> Result<Composition> {
         match &self.outrecipe {
@@ -244,11 +260,13 @@ impl Facility for Source {
         }
     }
 
-    /// Retires once the lifetime inventory is exhausted. Upstream's
-    /// `CheckDecommissionCondition` equivalent for an exhausted source.
-    fn check_decommission(&self, _ctx: &Context) -> bool {
-        self.inventory_size != UNLIMITED && self.remaining() < EPS
-    }
+    // ~~`check_decommission`: retires once the lifetime inventory is
+    // exhausted.~~ REMOVED 2026-12-01 (gh:#2012): upstream `Source` overrides
+    // neither `CheckDecommissionCondition` nor `Decision`, so an exhausted
+    // source stays in the simulation, bidding nothing. Checked against CYCLUS
+    // at the pins: `cycamore_differential` case `d15_exhausted_source_stays`
+    // has no `AgentExit` row for the source. The trait defaults (no
+    // self-decommissioning, decommission condition true) are upstream's.
 
     fn summary(&self) -> String {
         let mut s = String::from("Source supplying ");
@@ -376,7 +394,9 @@ mod tests {
 
         assert_eq!(s.supplied(), 50.0);
         assert_eq!(s.remaining(), 0.0);
-        assert!(s.check_decommission(&c));
+        // ~~assert!(s.check_decommission(&c));~~ CORRECTED 2026-12-01
+        // (gh:#2012): upstream never decommissions an exhausted source.
+        assert!(!s.check_decommission(&c));
 
         // And it bids nothing further.
         let ports = s

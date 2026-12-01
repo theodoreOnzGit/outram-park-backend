@@ -43,13 +43,20 @@
 //! `std`-only. See the crate root on why that also buys bit-identical results
 //! across platforms.
 //!
-//! # Not ported: the factories
+//! # ~~Not ported: the factories~~ The factories
 //!
-//! Upstream's `symbolic_function_factories.{h,cc}` build these from XML input
+//! ~~Upstream's `symbolic_function_factories.{h,cc}` build these from XML input
 //! strings. There is no XML layer in this kernel (see the crate root's scope
 //! table), so construct the enums directly — [`PiecewiseFunction::push`] is the
 //! replacement for `PiecewiseFunctionFactory`, which upstream declares a
-//! `friend` purely to reach the private piece list.
+//! `friend` purely to reach the private piece list.~~
+//! **CORRECTED 2026-12-01 (gh:#2012):** `GrowthRegion` takes its demand
+//! curves as upstream's `(start, type, params)` strings, so the factories are
+//! now ported: [`basic_function`] is `BasicFunctionFactory::GetFunctionPtr`
+//! and [`PiecewiseFunction::add_function`] is
+//! `PiecewiseFunctionFactory::AddFunction`, with its order check and its
+//! continuity offset. [`PiecewiseFunction::push`] stays as the direct,
+//! order-repairing constructor.
 //!
 //! # Verification
 //!
@@ -295,11 +302,147 @@ impl SymFunction {
     }
 }
 
+impl PiecewiseFunction {
+    /// Appends `function` starting at `starting_coord`. Upstream
+    /// `PiecewiseFunctionFactory::AddFunction(function, starting_coord,
+    /// continuous)`.
+    ///
+    /// With `continuous`, the piece's `y_offset` is the value of the function
+    /// built so far at `starting_coord` minus `function.value(0)`, so the
+    /// curve has no jump at the join; otherwise it is `0`. `GrowthRegion`
+    /// passes `false` for the first piece only.
+    ///
+    /// Unlike [`push`](Self::push), this keeps upstream's check: a piece may
+    /// not start at or before the last one.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Generic`] with upstream's message if `starting_coord`
+    /// is not after the last piece's start.
+    pub fn add_function(
+        &mut self,
+        function: SymFunction,
+        starting_coord: f64,
+        continuous: bool,
+    ) -> Result<()> {
+        if let Some(last) = self.pieces.last() {
+            if starting_coord <= last.x_offset {
+                return Err(CyclusError::Generic(
+                    "Cannot append a function before the last registered function",
+                ));
+            }
+        }
+        let mut y_offset = 0.0;
+        if continuous {
+            let so_far = SymFunction::Piecewise(self.clone());
+            y_offset = so_far.value(starting_coord) - function.value(0.0);
+        }
+        self.pieces
+            .push(PiecewisePiece::new(function, starting_coord, y_offset));
+        Ok(())
+    }
+}
+
+/// Reads up to `n` whitespace-separated numbers the way upstream's
+/// `std::stringstream >> double` chain does for well-formed input: a missing
+/// trailing value is `0.0` (C++11 stores zero on a failed extraction), and
+/// tokens past the `n`-th are ignored.
+///
+/// A token that is not a number is an error here, where the stream would
+/// read a numeric prefix or store zero; malformed demand parameters should
+/// stop a simulation rather than become a zero demand silently.
+fn read_params(params: &str, n: usize) -> Result<Vec<f64>> {
+    let mut out = Vec::with_capacity(n);
+    for tok in params.split_whitespace().take(n) {
+        match tok.parse::<f64>() {
+            Ok(v) => out.push(v),
+            Err(_) => {
+                return Err(CyclusError::Value(
+                    "function parameters must be whitespace-separated numbers",
+                ))
+            }
+        }
+    }
+    while out.len() < n {
+        out.push(0.0);
+    }
+    Ok(out)
+}
+
+/// Builds a linear or exponential function from its input-file type name and
+/// parameter string. Upstream `BasicFunctionFactory::GetFunctionPtr(type,
+/// params)` with `LinFunctionFactory` and `ExpFunctionFactory`.
+///
+/// | `kind` | `params` | Result |
+/// |---|---|---|
+/// | `"lin"`, `"linear"` | `"m b"` | `m * x + b` |
+/// | `"exp"`, `"exponential"` | `"a b [c]"` | `a * exp(b * x) + c`, `c` defaulting to 0 |
+///
+/// # Errors
+///
+/// [`CyclusError::Generic`] with upstream's message for any other `kind`;
+/// [`CyclusError::Value`] for a parameter that is not a number (see
+/// `read_params`).
+pub fn basic_function(kind: &str, params: &str) -> Result<SymFunction> {
+    match kind {
+        "lin" | "linear" => match read_params(params, 2) {
+            Ok(v) => Ok(SymFunction::linear(v[0], v[1])),
+            Err(e) => Err(e),
+        },
+        "exp" | "exponential" => match read_params(params, 3) {
+            Ok(v) => Ok(SymFunction::exponential(v[0], v[1], v[2])),
+            Err(e) => Err(e),
+        },
+        _ => Err(CyclusError::Generic(
+            "is not a registered function type of the basic function factory.",
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::limits::abs;
     use petir::real::ln;
+
+    #[test]
+    fn the_factories_parse_upstream_strings_and_join_pieces_continuously() {
+        // linear "1 1" at 0, "lin 2 0" at 3, exponential "1 0.5" at 5:
+        // the GrowthRegion deck g04. Offsets: F(3) - 0 = 4, F(5) - 1 = 7.
+        let mut p = PiecewiseFunction::new();
+        let pieces = [(0.0, "linear", "1 1"), (3.0, "lin", "2 0"), (5.0, "exponential", "1 0.5")];
+        for (i, (start, kind, params)) in pieces.into_iter().enumerate() {
+            let f = match basic_function(kind, params) {
+                Ok(f) => f,
+                Err(e) => panic!("{kind}: {e:?}"),
+            };
+            match p.add_function(f, start, i > 0) {
+                Ok(()) => {}
+                Err(e) => panic!("add {kind}: {e:?}"),
+            }
+        }
+        assert_eq!(p.pieces()[1].y_offset, 4.0);
+        assert_eq!(p.pieces()[2].y_offset, 7.0);
+        let f = SymFunction::Piecewise(p.clone());
+        assert_eq!(f.value(4.0), 6.0);
+        close(f.value(7.0), exp(1.0) + 7.0);
+
+        // Upstream's order check.
+        match p.add_function(SymFunction::linear(0.0, 1.0), 5.0, true) {
+            Ok(()) => panic!("a piece at the last start must be refused"),
+            Err(e) => assert_eq!(
+                e,
+                CyclusError::Generic("Cannot append a function before the last registered function")
+            ),
+        }
+        // Missing exponential intercept is 0; unknown types and bad numbers fail.
+        match basic_function("exp", "2 0.3") {
+            Ok(f) => assert_eq!(f, SymFunction::exponential(2.0, 0.3, 0.0)),
+            Err(e) => panic!("{e:?}"),
+        }
+        assert!(basic_function("quadratic", "1 2 3").is_err());
+        assert!(basic_function("linear", "1 x").is_err());
+    }
 
     fn close(a: f64, b: f64) {
         let scale = if abs(b) > 1.0 { abs(b) } else { 1.0 };
