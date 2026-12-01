@@ -265,7 +265,8 @@ impl Position {
     }
 
     /// The position as an ISO 6709 Annex H string, e.g.
-    /// `+51.5074-000.1278/`. Upstream `Position::ToString` (whose default
+    /// `+51.50739-000.127806/` for (51.5074, -0.1278), whose digits show the
+    /// tenth-of-an-arcsecond storage. Upstream `Position::ToString` (whose default
     /// format is [`StringFormat::Degrees`]).
     ///
     /// Reproduces upstream's `std::stringstream` output character for
@@ -280,7 +281,10 @@ impl Position {
     /// use kaki_bukit::toolkit::position::{Position, StringFormat};
     ///
     /// let p = Position::new(51.5074, -0.1278)?;
-    /// assert_eq!(p.to_iso6709(StringFormat::Degrees), "+51.5074-000.1278/");
+    /// // Strings as libcyclus at the pin prints them (kernel differential).
+    /// assert_eq!(p.to_iso6709(StringFormat::Degrees), "+51.50739-000.127806/");
+    /// assert_eq!(p.to_iso6709(StringFormat::DegreesMinutes), "+5130.443-00007.6684/");
+    /// assert_eq!(p.to_iso6709(StringFormat::DegreesMinutesSeconds), "+513026.6-0000740.1/");
     /// # Ok::<(), kaki_bukit::error::CyclusError>(())
     /// ```
     #[must_use]

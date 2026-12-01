@@ -170,7 +170,9 @@ exchange and the enrichment, Kahan, `comp_math` and decay kernels; it is not
 against the pinned commits (README there, "Route"). **Since 2026-12-01** the
 kernel modules (`nuclide`, `composition`, `comp_math`, `material`, `product`,
 `res_buf`, `mat_query`, `position`, `symbolic`, `commodity`,
-`total_inv_tracker`, `decay`) are also compared against libcyclus built at
+`total_inv_tracker`, `decay`; and, from its second pass, `nucname`,
+`material_decay`, `toolkit::commodity_recipe_context`, `Position`'s ISO 6709
+string and `Squash`) are also compared against libcyclus built at
 the pinned commit: `verification_and_validation/cyclus_kernel_differential/`.
 Still missing: every
 facility archetype beyond Source and Sink. ~~Building upstream Cyclus and

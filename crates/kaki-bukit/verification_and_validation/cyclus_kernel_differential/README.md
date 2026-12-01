@@ -106,20 +106,84 @@ plain sum), `toolkit/res_buf.rs` (`push_all` quantity), `toolkit/position.rs`
 
 ## Not compared, and why
 
-- **pyne `nucname` converters other than `id/isnuclide/znum/anum/snum/name`**
+- ~~**pyne `nucname` converters other than `id/isnuclide/znum/anum/snum/name`**
   (`zzaaam`, `zzzaaa`, `mcnp`, `serpent`, `nist`, `cinder`, `alara`, state
   ids, `groundstate`): not ported (`nuclide.rs` module docs); nothing to
-  compare.
-- **`Position::ToString` (ISO 6709)**: not ported (`position.rs`).
+  compare.~~ **Compared since the second pass** (rows G1-G4).
+- ~~**`Position::ToString` (ISO 6709)**: not ported (`position.rs`).~~
+  **Compared** (row G5). `RecordPosition` is still not ported (no output
+  database).
 - **`PiecewiseFunctionFactory`, `BasicFunctionFactory`**: not ported; the
   port's `PiecewiseFunction::push` sorts instead of refusing an out-of-order
   piece (upstream throws; recorded).
-- **Tracked materials and decay modes** (`Material::Create`, `"lazy"`,
+- ~~**Tracked materials and decay modes** (`Material::Create`, `"lazy"`,
   `"manual"`, `"never"`): need a `Context` with `SimInfo`; the port's
   `Material` has no context and no lazy decay. All comparisons are of the
   untracked path, where `comp()` never decays and `Absorb` decays the
-  incoming material only by the decay-time difference (0 in every case run).
+  incoming material only by the decay-time difference (0 in every case run).~~
+  **Compared** (row G8) through `material_decay`, with the context's part
+  passed as a `DecayClock`. Not compared: a composition of more than 100
+  nuclides decayed by a negative step (untracked only), and the
+  `Simulation` driver in lazy mode (it still refuses that mode).
+- **`ensdf_to_id`, `DecayHeat`, `RecordPosition`, `ResCast`,
+  `CommodityRecipeContext`'s database methods**: not ported (no ENSDF
+  reader, no pyne decay-heat data, no output database; `ResCast` is a C++
+  pointer cast the `Resource` enum makes unnecessary).
 - **`ResBuf` bulk mode, `keep_packaging`, packaging, `Push` of a duplicate
   or of a `Product` into `ResBuf<Material>`**: no counterpart in the port.
 - **`CommodityProducer`**: not in this brief's scope (`commodity.cc` holds
   only `Commodity`).
+
+## Second pass: the remaining gaps (G rows)
+
+Recorded 2026-12-01. Harness `harness_gaps.cc` (built by the same
+`build_and_run.sh`), seed 20261202, output `output/gaps.txt` (26 217 lines;
+strings hex-encoded). Predictions: `PREDICTIONS.md`, section "Second pass",
+committed before the harness was built (commit `9c19576ec`). Tests:
+`tests/cyclus_kernel_differential_nucname.rs`,
+`tests/cyclus_kernel_differential_gaps_toolkit.rs`,
+`tests/cyclus_kernel_differential_gaps_decay.rs`. The harness reads
+`Material::comp_` through a header-level access override (no libcyclus
+code changed) so that printing a tracked material does not itself trigger
+lazy decay, and uses a `Context` test double whose `time()` it sets, as
+upstream's own `material_tests.cc` does.
+
+| row | routine (port vs upstream) | n | agree / bit-identical | worst | notes | prediction |
+|---|---|---|---|---|---|---|
+| G1, G2, G4 | `nucname::*` on 3278 ints (25 functions) | 72 617 outcomes | 72 617 | exact | 9333 further (input, function) pairs drive upstream into signed-`int` overflow (UB; e.g. `cinder_to_id` of a large int); the port returns `Overflow` and they are not compared. `id_to_state_id(n)` for `n > INT_MAX - 10000` is not called upstream: it walks the map forever | met |
+| G3 | `nucname::*` on 2126 strings (14 functions) | 28 633 outcomes | 28 633 | exact | includes `std::out_of_range` outcomes (`"-"`, `zzllaaam_to_id("AB")`); 1131 overflow pairs not compared | met |
+| G5 | `Position::to_iso6709` vs `ToString`, 3 formats | 4560 strings (+ default argument) | 4560 | exact | getters on these inputs 3040/3040 bit-identical; `core::fmt` exact decimal conversion matched glibc `printf` on every `%g`/`%.1f` here | met |
+| G6 | `squash_all` vs `Squash` (Material, Resource/Product) | 3051 values, 600 outcomes | all | 0 | | met |
+| G7 | `CommodityRecipeContext` | 8000 operations | 8000 | exact | read-inserts quirk and size-only set comparison reproduced | met |
+| G8 | `material_decay::{decay, comp, absorb}` + `extract_qty`, tracked, 3 modes | 2400 outcomes, 534 "composition replaced" flags, 13 934 quantities/unit values, 6977 `prev_decay_time` | all; all; all bit-identical; all | fractions: 39 981 compared, 19 877 bit-identical, worst 2.9e-14 absolute; 274 trace nuclides present on one side only, largest 2.4e-19 | the fraction differences are CRAM14 (`cram.c`) vs CRAM48 (PETIR) on the same matrix; see below | met, after one finding |
+
+**G8 finding: upstream's decay-line cache is observable.** The first run
+of G8 disagreed on one "composition replaced" flag: a `lazy`-mode `comp()`
+at `dt = 0` on a material whose composition, after an earlier decay, held
+109 nuclides. Upstream's "more than 100 nuclides: decay without testing the
+threshold" branch then calls `Composition::Decay(0)`, which finds the
+composition's own total decay time in its decay line and returns **the same
+object**, so nothing changes; the port, which had no cache, solved again and
+replaced the composition. The cache (`Composition::decay_line_`,
+`prev_decay_`) was then ported as a caller-owned `DecayLines` keyed by
+composition object id (`Composition::object_id`, added), after which every
+flag agrees. The cache also means a two-step decay can return the result of
+an earlier one-step decay; the port now does the same.
+
+**G8 design.** `Material::Decay` reads four things from the context: the
+mode, `time()`, `sim_info().dt`, and whether there is a context. The port
+passes them as `Option<&DecayClock>`; the data are
+`MaterialDecayData { threshold, solve, masses }`, caller-supplied:
+`threshold` holds `pyne::decay_const` (what upstream's `eps_decay` test
+reads), `solve` the matrix compiled into `cram.c` (what
+`Composition::NewDecay` actually uses; finding 2 above), exported by the
+harness. Nothing is vendored into `src`.
+
+**Port changes in this pass:** new `nucname` module (all converters,
+literal), `Position::to_iso6709` + `StringFormat`, new
+`toolkit::commodity_recipe_context`, new `material_decay` (+
+`Composition::object_id`). No port defect found in existing code by these
+rows; doc claims that said these were not ported are struck through where
+they lived (`nuclide.rs`, `position.rs`, `toolkit/mod.rs`, `sim.rs`
+`DecayMode::Lazy`).
+
