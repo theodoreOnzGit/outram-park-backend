@@ -11,7 +11,6 @@ test_ids = [
     "crates/kaki-bukit/tests/dependency_policy.rs::the_std_feature_is_additive_only",
     "crates/kaki-bukit/tests/fuel_cycle.rs::a_malformed_hierarchy_is_rejected",
     "crates/kaki-bukit/tests/fuel_cycle.rs::a_simulation_with_no_requests_is_a_no_op",
-    "crates/kaki-bukit/tests/fuel_cycle.rs::an_exhausted_source_stops_trading_and_retires",
     "crates/kaki-bukit/tests/fuel_cycle.rs::mine_to_repository",
     "crates/kaki-bukit/tests/fuel_cycle.rs::summaries_dispatch_through_the_enum",
     "crates/kaki-bukit/tests/fuel_cycle.rs::the_tighter_constraint_is_the_one_that_binds",
@@ -144,7 +143,7 @@ doc_hash = "sha256:7b319a3a7a7a83efecdb47875003cbe602a948941d048a9e282166ce5b810
 test = true
 
 [test_run]
-commit = "bbda8959eb056506593cbb1d66cc93971b227dd1"
+commit = "1e376111a607e869e54aeb7ff7fe40b7f506dec7"
 cargo_lock = "sha256:8ae278baaecedc64be697949fcdd38d1339d3d39ec33bb5f813dbaf3fcc6a729"
 suite = "full"
 passed = [
@@ -159,7 +158,6 @@ passed = [
     "#8",
     "#9",
     "#10",
-    "#11",
 ]
 failed = []
 
