@@ -1,0 +1,18 @@
+<simulation>
+  <control><duration>6</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes>
+    <spec><lib>cycamore</lib><name>Source</name></spec>
+    <spec><lib>cycamore</lib><name>Sink</name></spec>
+    <spec><lib>agents</lib><name>NullRegion</name></spec>
+    <spec><lib>agents</lib><name>NullInst</name></spec>
+    <spec><lib>cycamore</lib><name>DeployInst</name></spec>
+    <spec><lib>cycamore</lib><name>ManagerInst</name></spec>
+    <spec><lib>cycamore</lib><name>GrowthRegion</name></spec>
+  </archetypes>
+  <facility><name>S</name><config><Source><outcommod>u</outcommod><outrecipe>r</outrecipe><throughput>10</throughput></Source></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>u</val></in_commods><capacity>100</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><config><DeployInst><prototypes><val>S</val><val>K</val></prototypes><build_times><val>1</val><val>1</val></build_times><n_build><val>3</val><val>2</val></n_build></DeployInst></config></institution>
+  </region>
+  <recipe><name>r</name><basis>mass</basis><nuclide><id>U235</id><comp>0.711</comp></nuclide><nuclide><id>U238</id><comp>99.289</comp></nuclide></recipe>
+</simulation>
