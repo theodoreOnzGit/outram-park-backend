@@ -195,10 +195,12 @@ pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
 /// (egui paint cannot be driven here); its text is the tested
 /// [`peak_fuel_text`] and its series the tested [`in_display_unit`].
 ///
-/// Sized from the view so it fits at phone width: 55 % of the width
-/// (between 240 and 520 points) and 45 % of the height (between 200 and
-/// 360). ~~45 % / a third (at most 340 x 220)~~ enlarged 2026-12-01
-/// (maintainer: give the label and graph more room).
+/// Sized from the view so it fits at phone width: 38 % of the width
+/// (between 220 and 400 points) and 36 % of the height (between 180 and
+/// 280). ~~45 % / a third (at most 340 x 220)~~ enlarged 2026-12-01
+/// (maintainer: give the label and graph more room), ~~then 55 % / 45 %
+/// (at most 520 x 360)~~ reduced the same day so it does not cover the
+/// steam generator.
 pub(crate) fn draw_peak_fuel_corner(
     ui: &mut Ui,
     rect: egui::Rect,
@@ -206,8 +208,8 @@ pub(crate) fn draw_peak_fuel_corner(
     plots: &HtgrPlotData,
     display_unit: LegendUnit,
 ) {
-    let w = (rect.width() * 0.55).clamp(240.0, 520.0).min(rect.width() - 12.0);
-    let h = (rect.height() * 0.45).clamp(200.0, 360.0).min(rect.height() - 12.0);
+    let w = (rect.width() * 0.38).clamp(220.0, 400.0).min(rect.width() - 12.0);
+    let h = (rect.height() * 0.36).clamp(180.0, 280.0).min(rect.height() - 12.0);
     let corner = egui::Rect::from_min_size(rect.right_bottom() - egui::vec2(w + 6.0, h + 6.0), egui::vec2(w, h));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(corner));
     egui::Frame::popup(child.style())
