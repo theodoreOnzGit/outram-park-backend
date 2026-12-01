@@ -252,7 +252,7 @@ missing:** ~~the `uniform` and `normal` package strategies, which sample the
 random-number generator (gh:#2016); the port refuses them with an error.~~
 **CORRECTED 2026-12-01 (gh:#2016):** the `uniform` and `normal` strategies
 draw from the ported RNG (p19 bit-identical; p20/p21 identical except
-capacity-remainder rows within 9.0e-16 relative, from upstream's
+rows within 9.0e-16 relative, from upstream's
 heap-address arc order; `packaging.md`). The
 XML loader's defaults are documented on `Context::add_package` and
 `Context::add_transport_unit` (this crate does not read XML).
