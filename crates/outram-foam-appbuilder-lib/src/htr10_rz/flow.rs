@@ -452,8 +452,15 @@ pub(crate) struct Gas {
     pub pr: f64,
 }
 
+///
+/// **Pressure range (gh:#2033):** 1-100 bar through
+/// [`KtaHelium::new_down_to_1_bar`], so a depressurised core (a DLOFC) can
+/// be solved; it was the table's 10-100 bar until 2026-12-01. Results inside
+/// 10-100 bar are unchanged bit for bit (the same fits); only states that
+/// used to be refused are now evaluated, and the extension is checked
+/// against CoolProp in `htgr_closures::helium`.
 pub(crate) fn gas(t_k: f64, p_bar: f64) -> Result<Gas, Htr10RzError> {
-    let he = KtaHelium::new(
+    let he = KtaHelium::new_down_to_1_bar(
         Pressure::new::<bar>(p_bar),
         ThermodynamicTemperature::new::<kelvin>(
             t_k.clamp(KtaHelium::MIN_TEMPERATURE_K, KtaHelium::MAX_TEMPERATURE_K),

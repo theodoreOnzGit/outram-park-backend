@@ -102,6 +102,43 @@ impl KtaHelium {
         })
     }
 
+    /// Lowest pressure [`Self::new_down_to_1_bar`] accepts, bar (0.1 MPa).
+    pub const MIN_EXTENDED_PRESSURE_BAR: f64 = 1.0;
+
+    /// [`Self::new`] with the pressure range extended down to **1 bar**
+    /// (gh:#2033), for a depressurised core: a DLOFC blows the HTR-10
+    /// primary down below the table's 1 MPa.
+    ///
+    /// **Beyond the table's stated range, so checked, not assumed.** Below
+    /// 1 MPa helium at these temperatures is an ideal gas to better than
+    /// 0.3 %, and the density fit tends to the ideal gas, `48.14 p/T` =
+    /// `p / (R_He T)` with `R_He = 2077.2 J/(kg K)` (`1e5 / 2077.2 =
+    /// 48.14`); viscosity has no pressure term; conductivity's pressure
+    /// terms fall away. `tests::the_extension_below_1_mpa_matches_coolprop`
+    /// compares all three with CoolProp at 1-9.9 bar over 300-1700 K, to the
+    /// same 2.5 % bound as the table range. Temperature range unchanged.
+    ///
+    /// # Errors
+    /// [`HtgrClosureError::InvalidInput`] outside 1-100 bar or 293-1773 K.
+    pub fn new_down_to_1_bar(
+        pressure: Pressure,
+        temperature: ThermodynamicTemperature,
+    ) -> Result<Self, HtgrClosureError> {
+        let p = pressure.get::<bar>();
+        let t = temperature.get::<kelvin>();
+        if !(Self::MIN_EXTENDED_PRESSURE_BAR..=Self::MAX_PRESSURE_BAR).contains(&p)
+            || !(Self::MIN_TEMPERATURE_K..=Self::MAX_TEMPERATURE_K).contains(&t)
+        {
+            return Err(HtgrClosureError::InvalidInput(format!(
+                "KTA helium fits (extended) cover 1-100 bar and 293-1773 K; got {p} bar, {t} K"
+            )));
+        }
+        Ok(Self {
+            pressure,
+            temperature,
+        })
+    }
+
     fn p_bar(&self) -> f64 {
         self.pressure.get::<bar>()
     }
@@ -231,6 +268,68 @@ mod tests {
         let rho_pa = 48.14 * p_pa / 523.15 / (1.0 + 0.4446 * p_pa / 523.15_f64.powf(1.2));
         println!("Pa reading: rho = {rho_pa:.4e} kg/m^3");
         assert!(rho_pa > 100.0);
+    }
+
+    /// V&V (gh:#2033) — the fits below the table's 1 MPa, through
+    /// [`KtaHelium::new_down_to_1_bar`], against CoolProp.
+    ///
+    /// **Methodology.** As (b) of `bar_reading_matches_hand_values_and_coolprop`
+    /// at 1, 2, 5 and 9.9 bar over 300-1700 K (60 states): density,
+    /// viscosity and conductivity against `outram-park-fork-coolprop`, the
+    /// same 2.5 % bound as the table range. Also: `new` still refuses 5 bar
+    /// (the table's own range is unchanged) and `new_down_to_1_bar` refuses
+    /// 0.9 bar.
+    ///
+    /// **Results (measured 2026-12-01, release).** Worst |KTA/CoolProp - 1|
+    /// over the 60 states: density **7.6e-5**, viscosity **0.41 %**,
+    /// conductivity **1.45 %**: closer than inside the table range (0.042 %,
+    /// 1.07 %, 2.16 %), as the ideal-gas limit predicts. **Interpretation:**
+    /// the fits hold below 1 MPa to the same accuracy as in their stated
+    /// range, so a depressurised core may use them. Also recorded in
+    /// `crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/reference/rz_tier_dlofc.md`.
+    #[test]
+    fn the_extension_below_1_mpa_matches_coolprop() {
+        let t600 = ThermodynamicTemperature::new::<kelvin>(600.0);
+        assert!(KtaHelium::new(Pressure::new::<bar>(5.0), t600).is_err());
+        assert!(KtaHelium::new_down_to_1_bar(Pressure::new::<bar>(0.9), t600).is_err());
+        let mut worst = [0.0_f64; 3];
+        for p_bar in [1.0, 2.0, 5.0, 9.9] {
+            for t in (300..=1700).step_by(100) {
+                let t = t as f64;
+                let h = match KtaHelium::new_down_to_1_bar(
+                    Pressure::new::<bar>(p_bar),
+                    ThermodynamicTemperature::new::<kelvin>(t),
+                ) {
+                    Ok(h) => h,
+                    Err(e) => panic!("inside the extended range: {e}"),
+                };
+                let rho_cp = match density_pt(Fluid::Helium, t, p_bar * 1e5) {
+                    Ok(v) => v,
+                    Err(e) => panic!("CoolProp density: {e:?}"),
+                };
+                let eta_cp = match viscosity(Fluid::Helium, t, rho_cp) {
+                    Some(v) => v,
+                    None => panic!("CoolProp viscosity at {t} K, {p_bar} bar"),
+                };
+                let lam_cp = match conductivity(Fluid::Helium, t, rho_cp) {
+                    Some(v) => v,
+                    None => panic!("CoolProp conductivity at {t} K, {p_bar} bar"),
+                };
+                let r = [
+                    h.density().get::<kilogram_per_cubic_meter>() / rho_cp - 1.0,
+                    h.viscosity().get::<pascal_second>() / eta_cp - 1.0,
+                    h.thermal_conductivity().get::<watt_per_meter_kelvin>() / lam_cp - 1.0,
+                ];
+                for i in 0..3 {
+                    worst[i] = worst[i].max(r[i].abs());
+                }
+            }
+        }
+        println!(
+            "below 1 MPa, worst |KTA/CoolProp - 1|: rho {:.4e} eta {:.4e} lambda {:.4e}",
+            worst[0], worst[1], worst[2]
+        );
+        assert!(worst.iter().all(|w| *w < 0.025), "KTA (extended) vs CoolProp: {worst:?}");
     }
 
     /// The table's stated range is enforced, in bar.

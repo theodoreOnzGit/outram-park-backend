@@ -464,7 +464,8 @@ pub fn run_and_print(
 pub fn peak_line(p: &PeakFuelRecord) -> String {
     if p.peak_k.is_finite() {
         format!(
-            "peak fuel (kernel of a core-average pebble, NOT the core hot spot): {:.2} K = {:.2} degC at t = {:.1} s",
+            "peak fuel (one-node tier: kernel of a core-average pebble, NOT the core hot spot; \
+             R-Z tier, gh:#2033: the hottest fuel-zone node): {:.2} K = {:.2} degC at t = {:.1} s",
             p.peak_k,
             p.peak_k - 273.15,
             p.time_s

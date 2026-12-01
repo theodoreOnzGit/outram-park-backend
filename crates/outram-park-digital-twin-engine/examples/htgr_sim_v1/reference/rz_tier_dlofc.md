@@ -171,6 +171,106 @@ outlet; any R-Z solver error.
   ~100 K in the first 22 min and ~220 K by 1.4 h); never a target, nothing
   calibrated to it.
 
-### Results
+### Results (2026-12-01, after the prediction was committed in `000b5cd55`)
 
-(Added after the run; see below.)
+**Run 1, stopped by the model at +65 s.** As the blowdown took the gas below
+1 MPa (0.994 MPa), the R-Z core refused its own helium properties: *"KTA
+helium fits cover 10-100 bar and 293-1773 K; got 9.94 bar, 675 K"*
+(`htgr_closures::helium::KtaHelium`, the TECDOC-1694 Table 2.8 range). The
+reused core could not represent a depressurised DLOFC at all. Rows up to
+the stop were the same as run 2's below.
+
+**The correction** (not a clamp): `KtaHelium::new_down_to_1_bar`, the same
+fits accepted down to 1 bar, **checked against CoolProp** at 1-9.9 bar over
+300-1700 K (`tests::the_extension_below_1_mpa_matches_coolprop`): worst
+density 7.6e-5, viscosity 0.41 %, conductivity 1.45 %, closer than inside
+the table range (the ideal-gas limit). The R-Z gas uses it; results inside
+10-100 bar are unchanged bit for bit, so `nee_soon`'s record (25 bar) does
+not move.
+
+**Run 2, complete:** `--headless 42000 600 --tier rz --dlofc-scram-at 600`,
+watched live through the trend log (every 10 s through the trip, then
+every 2-4 min). Nothing fishy stopped it: every trend moved the way its
+heat balance said. The whole-plant ledger over the 4200 s closed to
+**-2.24e-11** of the 4.04 GJ source.
+
+| t after rupture | fission | decay | RCCS + heads | hottest fuel zone | centre fuel | bed mean | core outlet | pressure | bed upflow |
+|---|---|---|---|---|---|---|---|---|---|
+| -10 s | 6.071 MW | 0.399 MW | 0.185 MW | 1889.2 K | 1503.2 K | 1268.7 K | 1389.7 K | 3.000 MPa | 0 |
+| 0 | 6.072 | 0.399 | 0.185 | 1889.3 | 1503.2 | 1268.7 | 1389.7 | 2.991 | 0 |
+| +10 s | 0.280 | 0.352 | 0.185 | 1891.8 | 1507.9 | 1273.1 | 1202.6 | 2.231 | 0.0175 kg/s |
+| +30 s | 0.076 | 0.253 | 0.185 | 1885.5 | 1504.0 | 1272.8 | 1219.4 | 1.428 | 0.0064 |
+| +1 min | 0.032 | 0.215 | 0.185 | 1881.2 | 1502.0 | 1272.0 | 1223.4 | 1.012 | 0.0019 |
+| +2 min | 0.008 | 0.183 | 0.185 | 1876.2 | 1500.9 | 1270.2 | 1217.7 | 0.873 | 0.0010 |
+| +5 min | 0.0005 | 0.150 | 0.184 | 1865.1 | 1502.3 | 1264.9 | 1196.9 | 0.871 | 0.0013 |
+| +10 min | 0 | 0.130 | 0.184 | 1848.3 | 1505.0 | 1257.1 | 1168.1 | 0.888 | 0.0020 |
+| +20 min | 0 | 0.109 | 0.183 | 1819.5 | 1509.7 | 1243.5 | 1123.8 | 0.928 | 0.0037 |
+| +30 min | 0 | 0.098 | 0.182 | 1794.3 | 1514.2 | 1231.6 | 1090.2 | 0.968 | 0.0054 |
+| +40 min | 0 | 0.090 | 0.181 | 1771.1 | 1518.5 | 1220.8 | 1063.3 | 1.007 | 0.0072 |
+| +50 min | 0 | 0.084 | 0.181 | 1749.0 | 1522.7 | 1211.0 | 1041.0 | 1.045 | 0.0090 |
+| +1 h | 0 | 0.079 | 0.180 | 1727.5 | 1526.4 | 1202.0 | 1022.1 | 1.083 | 0.0107 |
+
+Other measured points: the hottest fuel zone peaks at **1893.2 K (1620 degC)
+at +8 s** and falls below 1600 degC at +167 s; the centre fuel reaches its
+minimum, 1500.9 K, at +126 s; the decay heat falls below the RCCS duty at
+**+116 s**; the pressure bottoms at 0.866 MPa at +172 s, then rises as the
+readout's gas volumes warm (the core inlet CV heats from 330 to 412 K at
+the 0.01 kg/s floor).
+
+**Prediction against result.**
+
+| # | Predicted | Result | Verdict |
+|---|---|---|---|
+| P1 | fission below decay within 60 s | below at +10 s | hit |
+| P2 | hottest zone falls 50-250 K in 2 min | **rose 4 K to +8 s, then fell 13 K by +2 min** | **miss**: the fuel-to-pebble offset of the hottest cell is small (its power density is low: the hot spot is the forced-flow one, low in the core) |
+| P3 | hottest zone keeps falling, -100 to -350 K at 1 h | -162 K | hit |
+| P4 | centre heats +20 to +150 K from its minimum | +25.5 K (1500.9 -> 1526.4 K), still rising ~6 K per 10 min | hit, at the low end |
+| P5 | bed mean within +-100 K at 1 h | -66.7 K | hit |
+| P5b | bed mean falls | falls throughout (after +4 K at +10 s) | hit |
+| P6 | decay above RCCS for 5-20 min | **for 116 s** | **miss** |
+| P6b | decay 0.35-0.45 / 0.18-0.25 / 0.10-0.16 MW at +10 s / 10 min / 1 h | 0.352 / **0.130** / **0.079** | hit / **miss** / **miss**: I overestimated the decay heat; the model's 2.1 % at 10 min and 1.3 % at 1 h of 6.07 MW are the ANS fit's values for a long irradiation |
+| P6c | RCCS 170-240 kW throughout | 185 -> 180 kW | hit |
+| P7 | 0.85-1.05 MPa within minutes | 0.866 MPa at +172 s | hit |
+| P8 | upflow 0.003-0.05 kg/s | 0.001-0.002 kg/s for the first 10 min, 0.011 kg/s at 1 h | **partly a miss**: lower than predicted early |
+
+**Reading it.** The tier shows what the one-node bed could not (gh:#208):
+**the centre of the core heats while the bed as a whole cools**, here
++25.5 K at the centre against -66.7 K of the mean over the first hour. The
+magnitude is a third of #208's flat-bed scratch check (+75 K), which started
+from a uniform 1030 degC bed held against a 620 degC edge; here the centre
+starts 230 K above the bed mean, in a resolved forced-flow profile, so it
+has less to gain. The hottest fuel is not at the centre: it is the
+forced-flow hot spot low in the core (1889 K, against 1503 K at the
+centre), and it cools steadily once the gas stops carrying heat down to it.
+Over the hour the vessel loses more than the decay heat (RCCS 0.18 MW
+against 0.08-0.18 MW), so the core gives up stored heat; nothing in the
+rows runs against its heat balance.
+
+**Uncalibrated comparisons.**
+
+- **`nee_soon` `RZ-BASE`** (the same core model in a pressurised LOFC ATWS
+  from 3.3 MW at 2.48 MPa; V&V README Sec 9): RCCS + heads 111 kW at 0 and
+  102 kW at 3 h there, **185 -> 180 kW** here. The vessel here is hotter (a
+  6 MW core at 1120 degC outlet against 3.3 MW at 636 degC). Bed upflow
+  0.04-0.093 kg/s there, **0.001-0.011 kg/s** here: buoyant flow through a
+  porous bed scales roughly with the square of the gas density, and the
+  density here is about 2.5 to 2.9 times lower (0.87-1.08 against 2.48 MPa),
+  which predicts a factor of 6-8; the measured ratio is 4-90 and narrows as
+  the pressure readout recovers. Directions agree; no number here is
+  compared for agreement.
+- **Yanhua, Zhipeng & Han (2022)**, *Nucl. Eng. Des.* 397, 111958, the
+  Plant page's DLOFC curve: **HTR-10 operating at a higher outlet
+  temperature, not the as-built 700 degC plant, and not this simulator's
+  opening point (6 MW at 30 % flow, 1120 degC outlet) either.** Shape only:
+  both peak fuel temperatures fall monotonically from the start of the
+  DLOFC, and both are still falling at 1 h (reference about -175 K at 1 h
+  from 1392.7 degC; here -162 K from 1616 degC). The reference falls faster
+  in its first 20 min (-98 K against -70 K here). Nothing is calibrated to
+  it and it is not a target.
+
+**What this does not show.** One case, one mesh (20 cm), one R-Z step
+(1 s). The opening is not the as-built plant: the GUI's opening commands
+put 6 MW through 30 % flow, and the hottest fuel zone starts at 1616 degC,
+above the TRISO limit, before anything happens. The ATWS DLOFC
+(`--dlofc-at`) was not run. The pressure is still a readout, not a state of
+the helium CVs (#1721); the R-Z gas follows it.
