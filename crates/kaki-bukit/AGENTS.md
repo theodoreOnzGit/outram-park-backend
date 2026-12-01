@@ -171,7 +171,12 @@ against the pinned commits (README there, "Route"). Still missing: every
 facility archetype beyond Source and Sink. ~~Building upstream Cyclus and
 diffing a simple simulation's trade schedule against this port is the
 highest-value next step.~~ The remaining step is the same method on the
-archetypes that do not exist yet (gh:#1431 child issues).
+archetypes that do not exist yet (gh:#1431 child issues). **Added
+2026-12-01:** the exchange kernel itself (`cyc_limits`, graph, greedy solver,
+preconditioner, translation) is compared bit for bit against libcyclus built
+at the pinned d4faab7 in `verification_and_validation/cyclus_exchange_differential/`
+(`tests/cyclus_exchange_differential.rs`); it found and fixed three port
+defects, listed in its README.
 
 Proposing maturity is allowed; **declaring it is the maintainer's call alone.**
 

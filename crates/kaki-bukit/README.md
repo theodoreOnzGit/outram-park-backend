@@ -55,14 +55,15 @@ See the workspace [vision](../../VISION.md).
 |---|---|
 | Scientific literature | Ports CYCLUS (commit `d4faab7ce0566ccb8febfcf50915cdeedee59db0`) and CYCAMORE (commit `fee8c80190e0b91dafccae6b1a3129dc544441e8`), both BSD-3-Clause, and PyNE's `nucname` (BSD-2-Clause); provenance in [`upstream_source/README.md`](upstream_source/README.md) and `NOTICE`. Decay uses PETIR's CRAM48 (OpenMC's order-48 CRAM). |
 | Mathematical equations | The enrichment value function $V(f)$ and separative work, the Bateman decay system in matrix form, and Kahan-compensated summation, below and in the module docs of `src/toolkit/enrichment.rs`, `src/decay.rs` and `src/arithmetic.rs`. The exchange (requests, bids, capacity constraints, greedy solver) is described in `src/exchange/`. |
-| Source code | Kernel: `nuclide`, `composition`, `comp_math`, `material`, `product`, `resource`, `decay`, `limits`, `arithmetic`. Exchange: `src/exchange/` (graph, request, bid, portfolio, constraint, translate, greedy solver, preconditioner, trade). Simulation: `sim`, `context`, `agent`. Archetypes: `src/agents/` (`Source`, `Sink`). Toolkit: `src/toolkit/`. |
+| Source code | Kernel: `nuclide`, `composition`, `comp_math`, `material`, `product`, `resource`, `decay`, `limits`, `arithmetic`. Exchange: `src/exchange/` (graph, request, bid, portfolio, constraint, translate, greedy solver, preconditioner, trade). Simulation: `sim`, `context`, `agent`. Archetypes: `src/agents/` (`Source`, `Sink`, `Reactor`). Toolkit: `src/toolkit/`. |
 | Interactive simulations | None yet. The worked example is the integration test `tests/fuel_cycle.rs` (`mine_to_repository`: a twelve-step Region > Institution > Facility run through the real exchange). |
 | Visualisations | None yet. |
-| Verification and validation evidence | Closed-form verification in the unit tests (analytic exponential and two-species Bateman decay, separative work, hand-worked matching, mass conservation). Differential against a CYCLUS 1.6.0 binary, recorded 2026-11-13 (gh:#1431): [`verification_and_validation/cyclus_differential_gh1431/README.md`](verification_and_validation/cyclus_differential_gh1431/README.md), tests `tests/cyclus_differential.rs` and `tests/cyclus_differential_toolkit.rs`. Five Source/Sink exchange scenarios: 173 of 173 transaction rows bit-identical; enrichment kernels 70 of 70 bit-identical; CRAM48 vs CYCLUS's CRAM14 decay: 19 of 20 values within 2.4e-11 relative, the 20th at 2.84e-8. The binary is 1.6.0, not the pinned commits. No validation against measured fuel-cycle data. |
+| Verification and validation evidence | Closed-form verification in the unit tests (analytic exponential and two-species Bateman decay, separative work, hand-worked matching, mass conservation). Differential against a CYCLUS 1.6.0 binary, recorded 2026-11-13 (gh:#1431): [`verification_and_validation/cyclus_differential_gh1431/README.md`](verification_and_validation/cyclus_differential_gh1431/README.md), tests `tests/cyclus_differential.rs` and `tests/cyclus_differential_toolkit.rs`. Five Source/Sink exchange scenarios: 173 of 173 transaction rows bit-identical; enrichment kernels 70 of 70 bit-identical; CRAM48 vs CYCLUS's CRAM14 decay: 19 of 20 values within 2.4e-11 relative, the 20th at 2.84e-8. The binary is 1.6.0, not the pinned commits. Reactor against CYCLUS `d4faab7` + CYCAMORE `fee8c80` built from source (gh:#2006): 16 decks, 377 of 377 transaction rows and 758 of 758 reactor events bit-identical ([`verification_and_validation/cycamore_differential/reactor.md`](verification_and_validation/cycamore_differential/reactor.md), `tests/cycamore_differential_reactor.rs`). No validation against measured fuel-cycle data. |
 | Human reviews and corrections | 0 functions carry a kovan human-review stamp. No entry in `docs/human-corrections-to-ai-work.md`. Struck-through corrections below: the decay default (Uniform Taylor to CRAM48, gh:#999) and "no comparison against a Cyclus run" (gh:#1431). |
 
 **Status:** the exchange for Source/Sink and the toolkit and decay kernels
-have code-to-code evidence against CYCLUS 1.6.0; the nine unported CYCAMORE
+have code-to-code evidence against CYCLUS 1.6.0, and `Reactor` against
+CYCLUS/CYCAMORE at the pinned commits (gh:#2006); the eight unported CYCAMORE
 archetypes have none, and nothing is validated.
 
 ## What a fuel-cycle simulation is, and what makes Cyclus different
@@ -185,8 +186,8 @@ cargo build --release -p kaki-bukit --target wasm32-unknown-unknown
 | Toolkit: material queries, enrichment, resource buffers, commodities, symbolic functions, geodesic positions, inventory tracking | complete |
 | Decay: ~~Uniform Taylor matrix exponential~~ **PETIR CRAM48 by default, Uniform Taylor as an explicit choice (gh:#999, 2026-10-20)** over a caller-supplied chain | complete — but see the fidelity note below |
 | Simulation: clock, six-phase loop, agent hierarchy, recipes, build/decommission scheduling | complete |
-| CYCAMORE archetypes: `Source`, `Sink` | complete |
-| CYCAMORE archetypes: `Storage`, `Enrichment`, `Reactor`, `Separations`, `FuelFab`, `Mixer`, `DeployInst`, `ManagerInst`, `GrowthRegion` | **not yet ported** |
+| CYCAMORE archetypes: `Source`, `Sink`, `Reactor` | complete (`Reactor`: no packaging, position or `CommodityProducer` registration; see `src/agents/reactor.rs`) |
+| CYCAMORE archetypes: `Storage`, `Enrichment`, `Separations`, `FuelFab`, `Mixer`, `DeployInst`, `ManagerInst`, `GrowthRegion` | **not yet ported** |
 
 The unported archetypes are **absent rather than stubbed**. A stub that
 silently trades nothing would let a simulation run and produce a plausible,
@@ -230,7 +231,7 @@ valuable thing that could be added.~~ **CORRECTED 2026-11-13 (gh:#1431):** the
 first comparison against a CYCLUS 1.6.0 run exists (conda-forge binary):
 five Source/Sink exchange scenarios (all 173 transaction rows bit-identical)
 and the enrichment, Kahan, `comp_math` and decay kernels. It covers only what
-the port implements: no Reactor, Enrichment facility, FuelFab, Separations,
+the port implements: no ~~Reactor~~ (**ported 2026-12-01**, gh:#2006, differential in `verification_and_validation/cycamore_differential/reactor.md`), Enrichment facility, FuelFab, Separations,
 Storage or Mixer exists to compare. Method, tables and caveats (the binary is
 1.6.0, not the pinned commits): `verification_and_validation/cyclus_differential_gh1431/README.md`.
 
