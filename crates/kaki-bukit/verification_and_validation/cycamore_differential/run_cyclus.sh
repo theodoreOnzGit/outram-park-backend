@@ -41,7 +41,8 @@ for a in "${dirs[@]}"; do
        JOIN AgentEntry s ON s.AgentId=t.SenderId
        JOIN AgentEntry r ON r.AgentId=t.ReceiverId
        JOIN Resources res ON res.ResourceId=t.ResourceId
-       ORDER BY t.Time, t.TransactionId" > "cyclus_output/$a/$c.csv"
+       ORDER BY t.Time, t.TransactionId" > "cyclus_output/$a/$c.csv" 2>/dev/null \
+     || : > "cyclus_output/$a/$c.csv"  # no Transactions table: nothing traded
     "$SQL" -csv "$db" \
       "SELECT e.Prototype, e.Spec, e.EnterTime, COALESCE(x.ExitTime, -1)
        FROM AgentEntry e LEFT JOIN AgentExit x ON x.AgentId = e.AgentId
