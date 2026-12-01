@@ -73,7 +73,7 @@ use alloc::vec::Vec;
 use crate::agent::AgentId;
 use crate::error::{CyclusError, Result};
 use crate::exchange::request::DEFAULT_PREF;
-use crate::limits::{abs, float_distance, FLOAT_ULP_EQ, UNLIMITED};
+use crate::limits::{abs, float_distance, float_distance_checked, FLOAT_ULP_EQ, UNLIMITED};
 
 /// An index into an [`ExchangeGraph`]'s node arena.
 ///
@@ -587,7 +587,10 @@ impl ExchangeGraph {
     ///
     /// # Errors
     ///
-    /// [`CyclusError::Key`] if either node is not a node of this graph.
+    /// [`CyclusError::Key`] if either node is not a node of this graph;
+    /// [`CyclusError::Value`] if the arc is exclusive and either node's
+    /// quantity is not finite, where upstream's `Arc` constructor gets
+    /// `std::domain_error` from `boost::math::float_distance`.
     pub fn add_arc(&mut self, unode: NodeId, vnode: NodeId) -> Result<ArcId> {
         let u = self
             .nodes
@@ -598,6 +601,12 @@ impl ExchangeGraph {
             .get(vnode.0)
             .ok_or(CyclusError::Key("no such exchange node"))?;
         let exclusive = u.exclusive || v.exclusive;
+        if exclusive {
+            match float_distance_checked(u.qty, v.qty) {
+                Ok(_) => {}
+                Err(e) => return Err(e),
+            }
+        }
         let excl_val = exclusive_value(u.qty, u.exclusive, v.qty, v.exclusive);
 
         let id = ArcId(self.arcs.len());
@@ -871,6 +880,32 @@ mod tests {
         assert_eq!(n.agent_id, None);
         assert!(!n.exclusive);
         assert_eq!(n.pref(ArcId(0)), 0.0);
+    }
+
+    /// Upstream's `Arc` constructor calls `boost::math::float_distance` only
+    /// for an exclusive arc, and Boost throws on a non-finite quantity.
+    #[test]
+    fn an_exclusive_arc_on_a_non_finite_quantity_is_an_error_as_upstream_throws() {
+        let mut g = ExchangeGraph::new();
+        let rg = g.add_request_group(1.0);
+        let sg = g.add_supply_group();
+        let node = |g: &mut ExchangeGraph, grp, n| match g.add_node(grp, n) {
+            Ok(id) => id,
+            Err(e) => panic!("add_node on a group of this graph cannot fail: {e:?}"),
+        };
+        let u = node(&mut g, rg, ExchangeNode::new(f64::INFINITY).exclusive(true));
+        let v = node(&mut g, sg, ExchangeNode::new(1.0));
+        let w = node(&mut g, sg, ExchangeNode::new(f64::INFINITY));
+        let x = node(&mut g, rg, ExchangeNode::new(1.0));
+        match g.add_arc(u, v) {
+            Err(CyclusError::Value(_)) => {}
+            other => panic!("expected a Value error, got {other:?}"),
+        }
+        // Not exclusive: upstream never calls float_distance, so no error.
+        match g.add_arc(x, w) {
+            Ok(_) => {}
+            Err(e) => panic!("a non-exclusive arc must not error: {e:?}"),
+        }
     }
 
     #[test]
