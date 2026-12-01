@@ -24,8 +24,16 @@ use kaki_bukit::sim::SimInfo;
 
 use crate::common::cycamore_diff::{assert_identical, compare, ok, parse, port_rows};
 
+/// A deck recipe as CYCLUS agents see it: the binary reloads recipes from its
+/// output database, i.e. `CreateFromMass` of mass fractions `v / sum(v)`.
+/// (Every recipe here already sums to exactly 1.0, so this is the identity;
+/// it is kept so a future recipe that does not is built the same way.)
 fn recipe(pairs: &[(i32, f64)]) -> Composition {
-    let m: CompMap = pairs.iter().map(|(n, f)| (Nuc(*n), *f)).collect();
+    let mut sum = 0.0;
+    for (_, f) in pairs {
+        sum += *f;
+    }
+    let m: CompMap = pairs.iter().map(|(n, f)| (Nuc(*n), *f / sum)).collect();
     ok(Composition::from_mass(m, &AtomicMasses::MassNumber), "recipe")
 }
 
