@@ -53,4 +53,48 @@ runs:
 
 ## Results
 
-Pending: filled in after the runs.
+Run 2026-12-01: reference = the default pinned build (`build_pinned.sh`),
+`run_cyclus.sh` (`%!.17g` dumps) and `run_cyclus_errors.sh`; port =
+`tests/cycamore_differential_deployinst.rs`, `cargo test --release`.
+
+**Every prediction above held** (agent tables, exit steps, transaction
+counts and the four failures). One deck change after the first run:
+`GrowthRegion` was dropped from the decks' `<archetypes>` (the default build
+throws on merely loading it) and `d16` gained an initial `S` (see its row).
+
+| Case | Transactions (port = CYCLUS) | Qty bit-identical | Comp bit-identical | Agents | Worst diff |
+|---|---|---|---|---|---|
+| d01 | 6 | 6 | 6 | 4, identical | 0 |
+| d02 | 15 | 15 | 15 | 7, identical | 0 |
+| d03 | 20 | 20 | 20 | 7, identical | 0 |
+| d04 | 8 | 8 | 8 | 6, identical | 0 |
+| d05 | 2 | 2 | 2 | 5, identical | 0 |
+| d06 | 19 | 19 | 19 | 7, identical | 0 |
+| d07 | 5 | 5 | 5 | 4, identical | 0 |
+| d08 | fails at load in both: `Cannot schedule build for t < [current-time]` | | | | |
+| d09 | fails at load in both: `Deploy year is before simulation start. Adjust deployment time.` | | | | |
+| d10 | 1 | 1 | 1 | 4, identical | 0 |
+| d11 | 5 | 5 | 5 | 4, identical | 0 |
+| d12 | 11 | 11 | 11 | 6, identical | 0 |
+| d13 | fails at load in both: `... has already been added and cannot be overwritten.` | | | | |
+| d14 | fails at step 2 in both: `Invalid prototype name` | | | | |
+| d15 | 3 | 3 | 3 | 4, identical | 0 |
+| d16 | 5 | 5 | 5 | 4, identical | 0 |
+| d17 | 10 | 10 | 10 | 7, identical | 0 |
+
+Agent tables also agree in id order in every case.
+
+Port defects found and fixed (kernel, gh:#2012):
+
+1. `AgentInfo::alive` dropped an agent from its exit step onward; upstream
+   it trades through its exit step (exit-step rows in d04, d05, d11, d12).
+2. Lifetime retirement ignored `CheckDecommissionCondition` and
+   `check_decommission` retired a facility at any step its condition held;
+   now `Institution::Tock`'s rule (exit time reached **and** the condition)
+   is in `Simulation::do_tock`, and `Facility::decommission_condition`
+   (default `true`) is upstream's `CheckDecommissionCondition`.
+3. `Source` decommissioned itself when its inventory ran out; upstream never
+   does (d15: no `AgentExit` row).
+4. `Context::sched_build` moved a past build time to the next step instead of
+   failing (d08).
+5. `Simulation::do_build` dropped scheduled builds (no prototype registry).

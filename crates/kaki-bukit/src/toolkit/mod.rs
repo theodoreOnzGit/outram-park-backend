@@ -66,6 +66,7 @@
 //! | `std::vector<ResBuf<Material>*>` | a borrowed slice passed per call |
 //! | thrown `ValueError` | [`Result<T>`](crate::error::Result) |
 
+pub mod building_manager;
 pub mod commodity;
 pub mod enrichment;
 pub mod mat_query;

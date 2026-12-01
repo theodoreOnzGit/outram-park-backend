@@ -1,6 +1,7 @@
 // PROVENANCE
 //   Upstream project: CYCLUS <https://github.com/cyclus/cyclus>
 //   Upstream file:    src/toolkit/symbolic_functions.h,
+//                     src/toolkit/symbolic_function_factories.{h,cc},
 //                     src/toolkit/symbolic_functions.cc
 //   Upstream commit:  d4faab7ce0566ccb8febfcf50915cdeedee59db0
 //   Upstream licence: BSD-3-Clause
@@ -73,6 +74,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use petir::real::exp;
+
+use crate::error::{CyclusError, Result};
 
 /// One piece of a [`PiecewiseFunction`]: a function and where it starts.
 /// Upstream `PiecewiseFunction::PiecewiseFunctionInfo`.

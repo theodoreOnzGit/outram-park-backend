@@ -45,4 +45,40 @@ next step.
 
 ## Results
 
-Pending: filled in after the runs.
+Run 2026-12-01 against the MILP build; port =
+`tests/cycamore_differential_growthregion.rs`. The MILP reference was built
+by hand with the commands `build_pinned_milps.sh` records (that script, a
+cleaned-up transcript, was not itself re-run end to end).
+
+Every prediction held except the two that were not predictions: in `g06`
+CYCLUS builds `B` before `A` at t=1 (heap-address order, as `m03`), and in
+the `g07` tie **Cbc builds one `B`**, where the port keeps `{A, A}`.
+
+| Case | Transactions (port = CYCLUS) | Qty bit-identical | Comp bit-identical | Agents | Worst diff |
+|---|---|---|---|---|---|
+| g01 | 12 | 12 | 12 | 9, identical | 0 |
+| g02 | 53 | 53 | 53 | 24, identical | 0 |
+| g03 | 26 | 26 | 26 | 10, identical | 0 |
+| g04 | 43 | 43 | 43 | 13, identical | 0 |
+| g05 | 6 | 6 | 6 | 5, identical | 0 |
+| g06 | 27 | 27 | 27 | 10, identical as multiset (B/A swapped at t=1) | 0 |
+| g07 | **differs (documented tie)**: CYCLUS 3 rows from one `B`; port two `A` | | | | |
+| g08 | 19 | 19 | 19 | 9, identical | 0 |
+| g09 | 4 | 4 | 4 | 4, identical | 0 |
+| g10 | 15 | 15 | 15 | 6, identical | 0 |
+| g11 | fails at load in both: `... is not a registered function type of the basic function factory.` | | | | |
+| g12 | fails at load in both: `Cannot append a function before the last registered function` | | | | |
+| g13 | 32 | 32 | 32 | 11, identical | 0 |
+
+**The `g07` divergence.** Both answers are optimal (total capacity 2 at cost
+2). The port's rule (first optimum found; columns in list order, larger
+counts first) was fixed before the run and is not changed to match Cbc:
+Cbc's choice among equal optima is a property of its simplex pivoting and
+branching, which the port does not reproduce, and tuning a tie rule to one
+observation would be fitting. A deck whose build problem has several optima
+can therefore differ in which prototypes are built; one with a unique
+optimum at every step (every other deck here) does not. Recorded as a known
+limitation in `src/toolkit/building_manager.rs`.
+
+`g09` confirms that an empty build problem (no `Builder`) orders nothing in
+Cbc (no crash).

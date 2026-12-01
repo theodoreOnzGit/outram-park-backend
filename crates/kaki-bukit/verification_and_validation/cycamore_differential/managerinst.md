@@ -34,4 +34,26 @@ to total capacity >= unmet demand, over integers: with cost = capacity that is
 
 ## Results
 
-Pending: filled in after the runs.
+Run 2026-12-01 against the MILP build (`build_pinned_milps.sh`); port =
+`tests/cycamore_differential_managerinst.rs`.
+
+**Every prediction held**, with one refinement: in `m03` CYCLUS builds `B`
+before `A` at t=1 (predicted `A`, `B`). Same-step build order follows the
+heap addresses in upstream's `std::set<Builder*>`/`std::set<CommodityProducer*>`
+and carries no meaning, so agent tables are compared as multisets (id order
+reported).
+
+| Case | Transactions (port = CYCLUS) | Qty bit-identical | Comp bit-identical | Agents | Worst diff |
+|---|---|---|---|---|---|
+| m01 | 15 | 15 | 15 | 6, identical | 0 |
+| m02 | 17 | 17 | 17 | 6, identical | 0 |
+| m03 | 27 | 27 | 27 | 11, identical as multiset (B/A swapped at t=1) | 0 |
+| m04 | 25 | 25 | 25 | 10, identical | 0 |
+| m05 | 6 | 6 | 6 | 4, identical | 0 |
+| m06 | fails before step 0 in both: `Invalid prototype name` | | | | |
+| m07 | 16 | 16 | 16 | 9, identical | 0 |
+| m08 | 25 | 25 | 25 | 9, identical | 0 |
+| m09 | 17 | 17 | 17 | 8, identical | 0 |
+
+Upstream quirk confirmed and reproduced: `m09`, a `DeployInst`'s initial
+facilities are not supply (the region builds 2, not 1).

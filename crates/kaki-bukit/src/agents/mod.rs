@@ -250,10 +250,29 @@ pub trait Facility {
         Ok(())
     }
 
-    /// Whether this agent should be decommissioned at the end of this step.
-    /// Upstream `Facility::CheckDecommissionCondition`.
+    /// Whether this agent decommissions **itself** at the end of this step,
+    /// whatever its lifetime: an archetype that calls `SchedDecom` on
+    /// itself upstream (a retired `Reactor` once empty). The driver
+    /// consults it every step.
+    ///
+    /// ~~Upstream `Facility::CheckDecommissionCondition`.~~ **CORRECTED
+    /// 2026-12-01 (gh:#2012):** that is
+    /// [`decommission_condition`](Self::decommission_condition), consulted
+    /// only once the lifetime is over. Treating it as this method retired
+    /// any facility whose condition held at any step (an idle `Separations`
+    /// at t=0; an exhausted `Source`, which upstream never retires:
+    /// `cycamore_differential` case `d15`).
     fn check_decommission(&self, _ctx: &Context) -> bool {
         false
+    }
+
+    /// Whether this facility may be decommissioned now that its lifetime is
+    /// over. Upstream `Facility::CheckDecommissionCondition`, default
+    /// `true`, consulted by `Institution::Tock` only for a child whose exit
+    /// time has been reached; while it is `false` the facility keeps
+    /// operating and is asked again next step.
+    fn decommission_condition(&self, _ctx: &Context) -> bool {
+        true
     }
 
     /// A one-line human-readable state summary, for diagnostics. Upstream
@@ -386,6 +405,24 @@ impl Facility for AgentKind {
         }
     }
 
+    /// Upstream `CheckDecommissionCondition` per archetype. The wildcard is
+    /// deliberate (gh:#2012): upstream's default is `true`, so a facility
+    /// archetype that does not override it needs no arm here, and adding a
+    /// facility variant does not touch this `match`. An archetype that does
+    /// override it upstream adds its arm.
+    fn decommission_condition(&self, ctx: &Context) -> bool {
+        match self {
+            // Upstream Separations: idle (empty feed and leftover buffers).
+            Self::Separations(a) => a.decommission_condition(),
+            // Reactor holds its own lifetime (kernel lifetime Forever), so
+            // this is never consulted for it; see the report on gh:#2012.
+            _ => {
+                let _ = ctx;
+                true
+            }
+        }
+    }
+
     fn summary(&self) -> String {
         match self {
             Self::Source(a) => a.summary(),
@@ -393,6 +430,25 @@ impl Facility for AgentKind {
             Self::Inert => String::from("inert hierarchy agent"),
             Self::Reactor(a) => a.summary(),
             Self::Separations(a) => a.summary(),
+        }
+    }
+}
+
+impl AgentKind {
+    /// What this facility produces, if it is an upstream
+    /// `toolkit::CommodityProducer` (upstream's
+    /// `dynamic_cast<CommodityProducer*>`), for `DeployInst`, `ManagerInst`
+    /// and `GrowthRegion` (gh:#2012).
+    ///
+    /// The wildcard is deliberate: most archetypes are not producers, and a
+    /// new facility variant needs no arm unless it is one upstream (CYCAMORE
+    /// `Reactor`, for `power`, would add its arm here when it is built by a
+    /// `GrowthRegion`).
+    #[must_use]
+    pub fn commodity_producer(&self) -> Option<CommodityProducer> {
+        match self {
+            Self::Source(s) => Some(s.commodity_producer()),
+            _ => None,
         }
     }
 }
@@ -434,6 +490,12 @@ pub struct Simulation {
     masses: AtomicMasses,
     trade_log: Vec<(i64, Trade)>,
     transactions: Vec<Transaction>,
+    /// Buildable facility prototypes (upstream `Context::protos_`).
+    protos: Prototypes,
+    /// Behaviour of the hierarchy agents that have any, by id.
+    hierarchy: BTreeMap<AgentId, Hierarchy>,
+    /// Whether the start-of-simulation `EnterNotify` pass has run.
+    entered: bool,
 }
 
 impl Simulation {
@@ -447,7 +509,101 @@ impl Simulation {
             masses: masses.clone(),
             trade_log: Vec::new(),
             transactions: Vec::new(),
+            protos: Prototypes::new(),
+            hierarchy: BTreeMap::new(),
+            entered: false,
         }
+    }
+
+    /// Registers a buildable facility prototype under `name`. Upstream
+    /// `Context::AddPrototype`, for a `<facility>` of the input deck.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if `name` is already registered.
+    pub fn add_prototype(
+        &mut self,
+        name: &str,
+        spec: &str,
+        lifetime: Lifetime,
+        kind: AgentKind,
+    ) -> Result<()> {
+        self.protos.add(name, Prototype::new(name, spec, lifetime, kind))
+    }
+
+    /// The prototype registry.
+    #[must_use]
+    pub fn prototypes(&self) -> &Prototypes {
+        &self.protos
+    }
+
+    /// Builds a facility from the prototype registered under `key`, under
+    /// institution `parent`, at the current step. Upstream
+    /// `CreateAgent` + `Agent::Build(parent)` + `parent->BuildNotify(agent)`
+    /// (`XMLFileLoader::BuildAgent` for an initial facility, `Timer::DoBuild`
+    /// for a scheduled one).
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] for an unknown prototype (upstream `Invalid
+    /// prototype name`); the hierarchy errors of [`add_agent`](Self::add_agent).
+    pub fn build_prototype(&mut self, key: &str, parent: AgentId) -> Result<AgentId> {
+        let proto = match self.protos.get(key) {
+            Ok(p) => p.clone(),
+            Err(e) => return Err(e),
+        };
+        let is_producer = proto.kind.commodity_producer().is_some();
+        let id = match self.add_agent(
+            AgentRole::Facility,
+            &proto.name,
+            &proto.spec,
+            Some(parent),
+            proto.kind,
+        ) {
+            Ok(id) => id,
+            Err(e) => return Err(e),
+        };
+        self.infos[id.index()].lifetime = proto.lifetime;
+        if let Some(h) = self.hierarchy.get_mut(&parent) {
+            h.build_notify(id, is_producer);
+        }
+        Ok(id)
+    }
+
+    /// Adds a region or institution with behaviour, and runs its `Build`
+    /// hook (a [`DeployInst`] schedules its deployments here, as upstream
+    /// does while the deck loads). Its slot in the agent arena is
+    /// [`AgentKind::Inert`]: it never trades.
+    ///
+    /// # Errors
+    ///
+    /// The hierarchy errors of [`add_agent`](Self::add_agent), and whatever
+    /// the `Build` hook reports (see [`DeployInst::build`]).
+    pub fn add_hierarchy_agent(
+        &mut self,
+        prototype: &str,
+        spec: &str,
+        parent: Option<AgentId>,
+        behaviour: Hierarchy,
+    ) -> Result<AgentId> {
+        let id = match self.add_agent(behaviour.role(), prototype, spec, parent, AgentKind::Inert) {
+            Ok(id) => id,
+            Err(e) => return Err(e),
+        };
+        if let Hierarchy::DeployInst(d) = &behaviour {
+            match d.build(id, &mut self.ctx, &mut self.protos) {
+                Ok(()) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        self.hierarchy.insert(id, behaviour);
+        Ok(id)
+    }
+
+    /// The behaviour of hierarchy agent `id`, if it has any.
+    #[must_use]
+    pub fn hierarchy(&self, id: AgentId) -> Option<&Hierarchy> {
+        self.hierarchy.get(&id)
     }
 
     /// Adds an agent and returns its handle.
@@ -589,9 +745,18 @@ impl Simulation {
     ///
     /// Whatever any phase reports.
     pub fn step(&mut self) -> Result<()> {
+        if !self.entered {
+            match self.enter_all() {
+                Ok(()) => {}
+                Err(e) => return Err(e),
+            }
+        }
         for phase in Phase::ORDER {
             match phase {
-                Phase::Build => self.do_build(),
+                Phase::Build => match self.do_build() {
+                    Ok(()) => {}
+                    Err(e) => return Err(e),
+                },
                 Phase::Tick => self.do_tick()?,
                 Phase::Exchange => self.do_exchange()?,
                 Phase::Tock => self.do_tock()?,
@@ -602,44 +767,212 @@ impl Simulation {
         Ok(())
     }
 
-    /// Upstream `Timer::DoBuild`.
+    /// The start-of-simulation `EnterNotify` pass of the hierarchy agents.
     ///
-    /// Scheduled builds are drained so they do not fire twice. Actually
-    /// constructing the agent needs a prototype registry, which this crate
-    /// does not have (archetypes resolve at compile time), so a caller
-    /// schedules a build and adds the agent itself. The queue is drained here
-    /// to keep the phase honest rather than silently unimplemented.
-    fn do_build(&mut self) {
-        let t = self.ctx.time();
-        let _due = self.ctx.take_builds_due(t);
+    /// Upstream loads the deck once and then re-creates every agent from the
+    /// database (`SimInit::Init`), calling `EnterNotify` on each, in id order,
+    /// only after the whole hierarchy is connected. Registries are not
+    /// state, so what was registered while the deck loaded is dropped first
+    /// ([`Hierarchy::reset_registrations`]). Then a `ManagerInst` registers
+    /// its producing children and buildable prototypes, and a `GrowthRegion`
+    /// its manager and builder institutions. A `DeployInst` registers
+    /// nothing: its initial facilities are not counted as supply upstream
+    /// (`cycamore_differential` case `m09`).
+    fn enter_all(&mut self) -> Result<()> {
+        self.entered = true;
+        let ids: Vec<AgentId> = self.hierarchy.keys().copied().collect();
+        for h in self.hierarchy.values_mut() {
+            h.reset_registrations();
+        }
+        for id in ids {
+            let children: Vec<AgentId> = self.infos[id.index()].children.clone();
+            let child_info: Vec<(AgentId, Option<CommodityProducer>)> = children
+                .iter()
+                .map(|c| (*c, self.agents[c.index()].commodity_producer()))
+                .collect();
+            let flags: Vec<(AgentId, bool, bool)> = children
+                .iter()
+                .map(|c| match self.hierarchy.get(c) {
+                    Some(h) => (*c, h.producer_manager().is_some(), h.builder().is_some()),
+                    None => (*c, false, false),
+                })
+                .collect();
+            let protos = &self.protos;
+            match self.hierarchy.get_mut(&id) {
+                Some(Hierarchy::ManagerInst(m)) => match m.enter(&child_info, protos) {
+                    Ok(()) => {}
+                    Err(e) => return Err(e),
+                },
+                Some(Hierarchy::GrowthRegion(g)) => {
+                    for (c, is_manager, is_builder) in flags {
+                        g.register(c, is_manager, is_builder);
+                    }
+                }
+                Some(Hierarchy::DeployInst(d)) => match d.validate() {
+                    Ok(()) => {}
+                    Err(e) => return Err(e),
+                },
+                None => {}
+            }
+        }
+        Ok(())
     }
 
-    /// Upstream `Timer::DoTick`.
+    /// Upstream `Timer::DoBuild`: every build scheduled for this step, in
+    /// the order it was scheduled, built from its prototype under its
+    /// parent, which is then notified.
+    ///
+    /// ~~Scheduled builds are drained so they do not fire twice. Actually
+    /// constructing the agent needs a prototype registry, which this crate
+    /// does not have ...~~ **CORRECTED 2026-12-01 (gh:#2012):** there is a
+    /// prototype registry now ([`add_prototype`](Self::add_prototype)), and
+    /// scheduled builds are built.
+    ///
+    /// # Errors
+    ///
+    /// An unknown prototype (upstream `Invalid prototype name`, thrown at the
+    /// step the build comes due: `cycamore_differential` case `d14`).
+    fn do_build(&mut self) -> Result<()> {
+        let t = self.ctx.time();
+        for b in self.ctx.take_builds_due(t) {
+            match self.build_prototype(&b.prototype, b.parent) {
+                Ok(_) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(())
+    }
+
+    /// Upstream `Timer::DoTick`, including a `GrowthRegion`'s Tick.
     fn do_tick(&mut self) -> Result<()> {
         for id in self.live_agents() {
             let ctx = self.ctx.clone();
             self.agents[id.index()].tick(&ctx)?;
+            if let Some(Hierarchy::GrowthRegion(_)) = self.hierarchy.get(&id) {
+                match self.growth_tick(id) {
+                    Ok(()) => {}
+                    Err(e) => return Err(e),
+                }
+            }
         }
         Ok(())
     }
 
-    /// Upstream `Timer::DoTock`.
+    /// The capacity for `commodity` of the producers `manager` has
+    /// registered. Upstream `CommodityProducerManager::TotalCapacity`
+    /// (summed in registration order; upstream's is heap-address order).
+    fn total_capacity(&self, manager: AgentId, commodity: &Commodity) -> f64 {
+        let mut total = 0.0;
+        if let Some(m) = self.hierarchy.get(&manager).and_then(Hierarchy::producer_manager) {
+            for p in m.producers() {
+                if let Some(cp) = self.agents[p.index()].commodity_producer() {
+                    if cp.produces(commodity) {
+                        total += cp.capacity(commodity);
+                    }
+                }
+            }
+        }
+        total
+    }
+
+    /// Upstream `GrowthRegion::Tick` and `OrderBuilds`: for each commodity
+    /// (name order), demand minus supply; if positive, the cheapest builds
+    /// covering it are scheduled for the next step.
+    fn growth_tick(&mut self, region: AgentId) -> Result<()> {
+        let g = match self.hierarchy.get(&region) {
+            Some(Hierarchy::GrowthRegion(g)) => g.clone(),
+            _ => return Ok(()),
+        };
+        let time = self.ctx.time();
+        for commod in g.demands().keys() {
+            let c = Commodity::new(commod);
+            let demand = match g.demand(commod, time) {
+                Some(d) => d,
+                None => continue,
+            };
+            let mut supply = 0.0;
+            for m in g.managers() {
+                supply += self.total_capacity(*m, &c);
+            }
+            let unmet = demand - supply;
+            if unmet > 0.0 {
+                let mut columns: Vec<BuildColumn> = Vec::new();
+                let mut targets: Vec<(AgentId, String)> = Vec::new();
+                for b in g.builders() {
+                    if let Some(builder) = self.hierarchy.get(b).and_then(Hierarchy::builder) {
+                        for p in builder.producers() {
+                            if p.producer.produces(&c) {
+                                columns.push(BuildColumn {
+                                    cost: p.producer.cost(&c),
+                                    capacity: p.producer.capacity(&c),
+                                });
+                                targets.push((*b, p.prototype.clone()));
+                            }
+                        }
+                    }
+                }
+                let orders = match make_build_decision(&columns, unmet) {
+                    Ok(o) => o,
+                    Err(e) => return Err(e),
+                };
+                for o in orders {
+                    let (builder, proto) = &targets[o.column];
+                    for _ in 0..o.number {
+                        match self.ctx.sched_build(*builder, proto, -1) {
+                            Ok(()) => {}
+                            Err(e) => return Err(e),
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Upstream `Timer::DoTock`, then `Institution::Tock` for every live
+    /// institution: a child whose exit time has been reached is scheduled
+    /// for decommissioning this step if its
+    /// [`decommission_condition`](Facility::decommission_condition) holds.
     fn do_tock(&mut self) -> Result<()> {
+        let now = self.ctx.time();
         for id in self.live_agents() {
             let ctx = self.ctx.clone();
             self.agents[id.index()].tock(&ctx)?;
         }
+        for id in self.live_agents() {
+            if self.infos[id.index()].role != AgentRole::Institution {
+                continue;
+            }
+            let children = self.infos[id.index()].children.clone();
+            for c in children {
+                let info = &self.infos[c.index()];
+                if !info.alive(now) {
+                    continue;
+                }
+                let expired = match info.exit_time() {
+                    Some(x) => now >= x,
+                    None => false,
+                };
+                if expired && self.agents[c.index()].decommission_condition(&self.ctx) {
+                    self.ctx.sched_decom(c, now);
+                }
+            }
+        }
         Ok(())
     }
 
-    /// Upstream `Timer::DoDecision`, plus its retirement sweep.
+    /// Upstream `Timer::DoDecision`: a facility that decommissions itself
+    /// ([`Facility::check_decommission`]) is scheduled for this step.
+    ///
+    /// ~~... plus its retirement sweep~~ **CORRECTED 2026-12-01
+    /// (gh:#2012):** retirement at the end of a lifetime is
+    /// `Institution::Tock`'s, in [`do_tock`](Self::do_tock), gated by the
+    /// facility's decommission condition.
     fn do_decision(&mut self) {
         let now = self.ctx.time();
         let mut to_decom = Vec::new();
         for id in self.live_agents() {
-            if self.agents[id.index()].check_decommission(&self.ctx)
-                || self.infos[id.index()].retired(now)
-            {
+            if self.agents[id.index()].check_decommission(&self.ctx) {
                 to_decom.push(id);
             }
         }
@@ -648,13 +981,25 @@ impl Simulation {
         }
     }
 
-    /// Upstream `Timer::DoDecom`.
+    /// Upstream `Timer::DoDecom`: the parent is notified
+    /// (`DecomNotify`), the agent leaves its parent's children and the
+    /// simulation, and its exit step is recorded.
     fn do_decommission(&mut self) {
         let t = self.ctx.time();
         for d in self.ctx.take_decoms_due(t) {
-            if let Some(info) = self.infos.get_mut(d.agent.index()) {
-                info.decommissioned = true;
+            let parent = match self.infos.get(d.agent.index()) {
+                Some(info) if !info.decommissioned => info.parent,
+                _ => continue,
+            };
+            if let Some(p) = parent {
+                if let Some(h) = self.hierarchy.get_mut(&p) {
+                    h.decom_notify(d.agent);
+                }
+                self.infos[p.index()].children.retain(|c| *c != d.agent);
             }
+            let info = &mut self.infos[d.agent.index()];
+            info.decommissioned = true;
+            info.decommission_time = Some(t);
         }
     }
 
