@@ -440,3 +440,42 @@ axes, so it falls as the plant runs. ~~The simulator's own peak fuel dotted
 over it~~ taken out 2026-12-01. **On-screen labels say only "Peak fuel"**
 (maintainer: "don't indicate that it is from literature"); the citation is
 the hover text of the heading and the value, and this record.
+
+## `tecdoc1382_fig4_53_dlofc.csv` -- HTR-10 DLOFC, rods inserted (IAEA-TECDOC-1382 Fig. 4.53)
+
+> **AI EXTRACTION.** Produced by a Claude Code session on 2026-12-01 from the
+> figure's **vector paths** in the PDF (not a raster, not a human or kovan
+> digitisation). Untrusted draft data until a human has reviewed it.
+
+| field | value |
+|---|---|
+| document | IAEA-TECDOC-1382, *Evaluation of high temperature gas cooled reactor performance: Benchmark analysis related to initial testing of the HTTR and HTR-10* (IAEA, Vienna, 2003), part 2 |
+| figure | Fig. 4.53, "Fuel and RPV temperature distribution following DLOFC", printed p. 319 (part 2 PDF, page 93); section 4, the South African VSOP/THERMIX contribution (equilibrium core) |
+| case | **DLOFC with the control rods inserted** ("if it is assumed that the control rods are inserted"). The stuck-rod / ATWS DLOFC "remains to be analyzed" in the source: **no ATWS DLOFC curve exists here** |
+| context in the text | maximum fuel temperature in normal operation 864 degC at 0.54 kW per pebble at most |
+| licence | openly published by the IAEA; no reuse licence was found in the document (as for the Fig. 4.13 record in `nee_soon`). Only extracted numbers are given here, with this citation; the figure is not redistributed |
+| held at | the maintainer's private corpus, `literature/proprietary/reports/iaea-tecdoc-1382-part2.pdf` |
+
+**Series**, as the figure's legend names them; the figure does not define
+them further: `T-BASE` (solid; the highest, a fuel temperature: 931 degC at
+t = 0, ~860 at 5 h, 779 at 20 h, 688 at 40 h, 554 at 120 h), `T-SURFACE`
+(dotted; 681-698 degC at the start, 439 at 117 h), `T-MAX PV` and `T-AVG PV`
+(the RPV maximum and average, 155-204 degC). 412 rows in all.
+
+**Method** (`tecdoc1382_fig4_53_extract.py`, run as its docstring says):
+- `pdftocairo -svg` of the page; the curves are paths 752-760 (T-BASE, a
+  polyline) and 761-867 / 868-974 / 975-1063 (the dash and dot pieces of the
+  other three, each a small filled outline; its mean point is taken).
+- Axes from the gridlines: 2.76 pt per hour (0 h at x = 144.012, 120 h at
+  475.215) and 16.63 pt per 100 degC (0 degC at y = 291.965, 1000 at
+  458.285).
+- Points are kept in drawn order (a first run sorted by time, which scrambled
+  the near-vertical drop at t = 0; fixed before commit).
+
+**Uncertainty:** the paths are exact; the error is in assigning a point to a
+dash piece (its mean) and in the line width, about +-0.5 pt: +-0.2 h and
++-3 degC. `T-MAX PV` has one backward time step where two dash pieces
+overlap. **Checked by eye** against a 200 dpi render of the page at 0, 5, 20,
+40, 60, 80, 100 and 120 h on every series.
+
+Not yet used by the simulator; nothing compares, fits or gates on it.
