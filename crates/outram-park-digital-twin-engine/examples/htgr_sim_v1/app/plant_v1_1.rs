@@ -419,7 +419,8 @@ fn draw_plant_at(
     // `pebble_handling_id`. `advanced_pebble_handling` steps it at most once
     // per frame regardless of which panel gets there first.
     .with_refuel_pebbles(pebbles.refuel_transits().clone())
-    .with_defuel_pebbles(pebbles.defuel_transits().clone());
+    .with_defuel_pebbles(pebbles.defuel_transits().clone())
+    .with_helium_opacity(helium_opacity(snapshot.primary_pressure_mpa));
 
     let (feedwater_temp, condensate_temp) = feed_and_condensate_temps(snapshot);
     let steam_temp = k(snapshot.sg_steam_outlet_temp_k);
@@ -433,6 +434,7 @@ fn draw_plant_at(
             feedwater_temp,
             steam_temp,
         )
+        .with_helium_opacity(helium_opacity(snapshot.primary_pressure_mpa))
         .with_riser_tracer(t.hot_duct)
         .with_shell_gas_tracer(t.sg_shell)
         .with_coil_water_tracer(t.sg_tube)
@@ -524,5 +526,47 @@ mod tests {
         let (margin, content) = content_layout(plant, viewport);
         assert_eq!(content, viewport, "no scroll range for a tiny plant");
         assert_eq!(margin + 0.5 * plant, 0.5 * viewport, "centred");
+    }
+}
+
+/// Faintest the helium is drawn, `[0, 1]`: **a drawing choice with no
+/// physical counterpart** (gh:#2020), so a fully depressurised channel still
+/// reads as a channel rather than vanishing. It is reached only below
+/// 0.45 MPa, so it does not touch the published blowdown's ~0.86 MPa end
+/// state (gh:#2019).
+pub const HELIUM_OPACITY_FLOOR: f32 = 0.15;
+
+/// How solidly the schematic draws the primary helium (its temperature
+/// fills and tracer marks), from the primary pressure (gh:#2020).
+///
+/// **Proportional to the pressure over the design 3.0 MPa.** At the fixed
+/// primary volume and a given temperature the helium's density, and so the
+/// amount of gas the channel holds, goes as the pressure, so the fade is a
+/// readout of how much gas is left, derived from physics as the crate's
+/// animation rule requires (`physics::HtgrPlant::primary_pressure`). Floored
+/// at [`HELIUM_OPACITY_FLOOR`]; a pressure not yet computed (`NAN`, before
+/// the first step) draws solid.
+pub fn helium_opacity(pressure_mpa: f64) -> f32 {
+    if pressure_mpa.is_nan() {
+        return 1.0;
+    }
+    let design = crate::physics::primary_loop::loop_pressure_pa() / 1.0e6;
+    ((pressure_mpa / design) as f32).clamp(HELIUM_OPACITY_FLOOR, 1.0)
+}
+
+#[cfg(test)]
+mod helium_opacity_tests {
+    use super::*;
+
+    /// The fade follows the pressure (gh:#2020): solid at the design 3.0
+    /// MPa and before the first step, one third at 1.0 MPa, floored when
+    /// fully vented. A harness check on the drawing map, not physics V&V.
+    #[test]
+    fn the_helium_fades_in_proportion_to_the_pressure() {
+        assert_eq!(helium_opacity(3.0), 1.0);
+        assert_eq!(helium_opacity(f64::NAN), 1.0);
+        assert!((helium_opacity(1.0) - 1.0 / 3.0).abs() < 1e-6);
+        assert_eq!(helium_opacity(0.101325), HELIUM_OPACITY_FLOOR);
+        assert_eq!(helium_opacity(5.0), 1.0);
     }
 }

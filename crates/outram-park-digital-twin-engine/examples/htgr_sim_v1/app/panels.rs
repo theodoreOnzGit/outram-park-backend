@@ -209,6 +209,60 @@ fn draw_peak_fuel_indicator(ui: &mut Ui, snapshot: &HtgrSnapshot, display_unit: 
     .on_hover_text(PEAK_FUEL_HOVER);
 }
 
+/// The Plant page's bottom-right corner (maintainer, 2026-12-01): the live
+/// peak fuel in large type over a graph of it against time, laid over
+/// `rect` (the central view). GUI drawing code, exempt from a reaching test
+/// (egui paint cannot be driven here); its text is the tested
+/// [`peak_fuel_text`] and its series the tested [`in_display_unit`].
+///
+/// Sized from the view so it fits at phone width: 45 % of the width
+/// (between 200 and 340 points) and a third of the height (at most 220).
+pub(crate) fn draw_peak_fuel_corner(
+    ui: &mut Ui,
+    rect: egui::Rect,
+    snapshot: &HtgrSnapshot,
+    plots: &HtgrPlotData,
+    display_unit: LegendUnit,
+) {
+    let w = (rect.width() * 0.45).clamp(200.0, 340.0).min(rect.width() - 12.0);
+    let h = (rect.height() / 3.0).clamp(150.0, 220.0).min(rect.height() - 12.0);
+    let corner = egui::Rect::from_min_size(rect.right_bottom() - egui::vec2(w + 6.0, h + 6.0), egui::vec2(w, h));
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(corner));
+    egui::Frame::popup(child.style())
+        .fill(child.visuals().extreme_bg_color.gamma_multiply(0.9))
+        .show(&mut child, |ui| {
+            ui.label(egui::RichText::new("Peak fuel, live").small().strong())
+                .on_hover_text(PEAK_FUEL_HOVER);
+            ui.label(
+                egui::RichText::new(peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k))
+                    .size(32.0)
+                    .strong()
+                    .color(egui::Color32::from_rgb(230, 130, 50)),
+            )
+            .on_hover_text(PEAK_FUEL_HOVER);
+            let series: Vec<[f64; 2]> = in_display_unit(&plots.peak_kernel_temperature_k, display_unit)
+                .into_iter()
+                .filter(|[_, v]| v.is_finite())
+                .collect();
+            let symbol = temperature_unit_symbol(display_unit);
+            Plot::new("htgr_peak_fuel_corner")
+                .height(ui.available_height().max(60.0))
+                .width(ui.available_width())
+                .allow_drag(false)
+                .allow_zoom(false)
+                .allow_scroll(false)
+                .allow_boxed_zoom(false)
+                .x_axis_label("time [s]")
+                .y_axis_label(format!("[{symbol}]"))
+                .show(ui, |plot_ui| {
+                    plot_ui.line(
+                        Line::new("Peak fuel", PlotPoints::from(series))
+                            .color(egui::Color32::from_rgb(230, 130, 50)),
+                    );
+                });
+        });
+}
+
 /// The heading of the maximum-fuel indicator on the Diagnostics tab.
 pub(crate) const MAX_FUEL_LABEL: &str =
     "Maximum fuel temperature experienced (kernel of a core-average pebble)";

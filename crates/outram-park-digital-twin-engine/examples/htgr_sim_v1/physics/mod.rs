@@ -1352,6 +1352,10 @@ pub struct HtgrPlant {
     water_ingress: Option<water_ingress::WaterIngress>,
     /// The DLOFC accident's state while [`Scenario::DlofcAtws`] runs.
     depressurisation: Option<depressurisation::Depressurisation>,
+    /// The primary gas's `sum V_i / T_i` \[m^3/K\] at the DLOFC rupture, the
+    /// reference state of [`Self::primary_pressure`] (gh:#2020). `NAN` when
+    /// no DLOFC runs.
+    rupture_gas_volume_over_temperature: f64,
     /// Heat rate crossing the pebble surface into the helium on the most recent
     /// step -- the core's *thermal* output, which lags the fission power by the
     /// graphite time constant.
@@ -1417,6 +1421,7 @@ impl HtgrPlant {
             scenario_started_at: None,
             water_ingress: None,
             depressurisation: None,
+            rupture_gas_volume_over_temperature: f64::NAN,
             core_heat_to_helium: Power::new::<watt>(0.0),
             passive_heat_loss: Power::new::<watt>(0.0),
             last_step_energy: PlantEnergyLedger::default(),
@@ -1643,6 +1648,7 @@ impl HtgrPlant {
                 self.depressurisation = Some(depressurisation::Depressurisation::start(
                     fission_product_release::htr10_primary_helium_inventory_kg(),
                 ));
+                self.rupture_gas_volume_over_temperature = self.primary_gas_volume_over_temperature();
                 self.release.depressurisation_lift_off();
                 Some(self.sim_time)
             }
@@ -1653,6 +1659,7 @@ impl HtgrPlant {
                 self.primary.isolate_secondary(false);
                 self.water_ingress = None;
                 self.depressurisation = None;
+                self.rupture_gas_volume_over_temperature = f64::NAN;
                 None
             }
         };
@@ -2175,6 +2182,42 @@ impl HtgrPlant {
         );
     }
 
+    /// The primary helium pressure (gh:#2020): a **derived readout**, not a
+    /// state of the thermal-hydraulic model, which keeps its helium CVs at the
+    /// design 3.0 MPa throughout (#1721).
+    ///
+    /// Outside a DLOFC it is the design pressure, exactly. During one it is
+    /// the ideal gas at the fixed primary volume, from the rupture state:
+    ///
+    /// ```text
+    /// p = p_design x (m_held / m_0) x (sum V/T)_rupture / (sum V/T)_now
+    /// ```
+    ///
+    /// with `m_held = m_0 - discharged` from [`depressurisation`]'s blowdown
+    /// and `sum V/T` over the five primary volumes
+    /// (`primary_gas_volume_over_temperature`). Helium at 3 MPa above 500 K
+    /// is ideal to better than 1 % (`Z - 1 = B p / (R T)` with the second
+    /// virial coefficient `B ~ 11 cm^3/mol`: 0.8 % at 500 K, 0.4 % at
+    /// 1000 K), and only a ratio is taken, so the ideal gas is the right
+    /// instrument here.
+    ///
+    /// **Stated, not resolved:** the published 150 kg out of the 210 kg
+    /// inventory leaves this at ~0.86 MPa, while the air-ingress model
+    /// assumes 1 atm (gh:#2019). This readout follows the blowdown, so it
+    /// shows the first; it is used for display only and feeds nothing back.
+    pub fn primary_pressure(&self) -> uom::si::f64::Pressure {
+        use uom::si::pressure::pascal;
+        let design = primary_loop::loop_pressure_pa();
+        match self.depressurisation.as_ref() {
+            None => uom::si::f64::Pressure::new::<pascal>(design),
+            Some(d) => {
+                let held = (d.initial_inventory_kg - d.discharged_kg).max(0.0) / d.initial_inventory_kg;
+                let heating = self.rupture_gas_volume_over_temperature / self.primary_gas_volume_over_temperature();
+                uom::si::f64::Pressure::new::<pascal>(design * held * heating)
+            }
+        }
+    }
+
     /// The primary gas's `sum V_i / T_i` \[m^3/K\] over its five volumes: the
     /// bed void at the bed helium's outlet temperature, the hot-duct CV, the
     /// steam generator's shell side at the mean of its two ends, the cold-duct
@@ -2346,6 +2389,14 @@ impl HtgrPlant {
         s.core_outlet_temp_k = self.primary.core_outlet_temperature().get::<kelvin>();
         s.hot_duct_temp_k = self.primary.hot_duct_temperature().get::<kelvin>();
         s.helium_mass_flow_kg_per_s = self.primary.mass_flow().get::<kilogram_per_second>();
+        // Tracers stop when the circulator trips (gh:#2020): the remaining
+        // `mass_flow` is the numerical floor, not a flow, and natural
+        // circulation is not modelled (`primary_loop`'s module doc).
+        s.helium_tracer_flow_kg_per_s = if self.primary.circulator_tripped() {
+            0.0
+        } else {
+            s.helium_mass_flow_kg_per_s
+        };
         s.ihx_duty_mw = self.primary.ihx_duty().get::<megawatt>();
         s.sg_secondary_duty_mw = self
             .primary
@@ -2366,6 +2417,7 @@ impl HtgrPlant {
         s.dlofc_vented_fraction = d.map_or(f64::NAN, |d| d.vented_fraction);
         s.dlofc_graphite_oxidised_kg = d.map_or(f64::NAN, |d| d.carbon_oxidised_kg);
         s.dlofc_air_exchanged_fraction = d.map_or(f64::NAN, |d| d.exchanged_fraction);
+        s.primary_pressure_mpa = self.primary_pressure().get::<uom::si::pressure::megapascal>();
         s.riser_heat_mw = self.decay_heat_path.heat_to_risers().get::<megawatt>();
         s.reflector_temp_k = self.decay_heat_path.reflector_temperature().get::<kelvin>();
         s.rpv_temp_k = self.decay_heat_path.rpv_temperature().get::<kelvin>();
