@@ -86,6 +86,10 @@ and `physics::tests::the_plant_opens_at_a_steady_state_on_the_rz_tier`
 | ... Doppler sawtooth: node held over the 1 s R-Z step minus the R-Z fuel | +1.77 K (~0.024 $ at the opening coefficients), removed at the next resync |
 | ... two plants stepped alike | bit-identical |
 
+> **The plant-opening rows above are SUPERSEDED by Stage 6** (2026-12-01):
+> the plant now opens at the cited 3315 kW with the rods solved (0.616106),
+> not at the power the GUI's rods 0.45 hold. The design-point rows stand.
+
 **Reading it.** The opening commands put 6 MW through 30 % of rated flow,
 so this is a hot plant: the R-Z core's mixed outlet is 1120 degC, against
 the HTR-10 design 700 degC and the one-node tier's ~940 degC at the same
@@ -109,6 +113,10 @@ coupling plus the held outlet between R-Z steps).
 | solid linear tolerance 1e-12 (the R-Z default) | 3.04e-10 | 3.06e-10 | **3.04e-9 (fails the 1e-9 gate)** | -1.28e-3 |
 | Picard 1e-8 K instead of 1e-6 K | 3.04e-10 | 3.06e-10 | 3.04e-9 (no change) | -1.28e-3 |
 | **linear tolerance 1e-14** | **2.71e-11** | **2.22e-11** | **7.43e-10** | -1.28e-3 |
+
+> Not re-measured since `8b82f1ded` (the stage 6 opening) and `9d47d9955`
+> (the drained blowdown); the gate still passes in the normal suite
+> (2026-12-01, 336 passed). Pending validation work.
 
 Diagnosis of the first row: the whole residual was the R-Z core's own
 closure (~6e-3 J on a 1 s step of ~1 MJ), not a seam. The procedure was
@@ -468,3 +476,105 @@ Only what the drained blowdown moves; every other row of A and B stands.
 | A9 | bed natural-circulation upflow after the blowdown | falls roughly with the density squared, ~(0.1/0.9)^2 of the pre-merge 0.003-0.015 kg/s: **1e-5 to 5e-4 kg/s** | 60 % |
 | A4/A5/A6, B3/B5/B6 | temperatures | within a few K of the pre-merge run over the hour: the in-vessel circulation carried little heat at 0.9 MPa, so losing most of it moves the centre and hot spot by at most ~5-10 K (centre slightly hotter, top slightly cooler) | 60 % |
 | R | the R-Z solve accepts the boundary throughout | no helium-range refusal (0.1013 MPa = 1.013 bar) | 90 % |
+
+### Results on the corrected opening, after the merge (2026-12-01)
+
+Both runs on `9d47d9955` (stage 6 + `origin/develop`), `--headless 42000
+600` on the default R-Z tier, watched live through the trend log (every
+10 s through the trip, then every 1-5 min). **Neither was stopped:** no row
+ran against its heat balance, no solver refused its boundary. The pre-trip
+state at 600 s: fission 3.375 MW, decay 0.221 MW, hottest fuel zone
+1268.45 K, centre 1051.20 K, bed mean 926.74 K, core inlet 328.7 K (the
+steam generator pulled it down from 523 K, see the pre-merge note), outlet
+992.5 K, RCCS + heads 145.0 kW, 2.991 MPa (rupture under way).
+
+**Whole-plant ledger over the 4200 s:** scrammed **-2.65e-3 J of a
+2.237 GJ source (-1.2e-12)**; ATWS **+2.90e-2 J of 2.581 GJ (+1.1e-11)**.
+
+**A. Design-basis DLOFC, scram 7.06 s after the rupture.**
+
+| t after rupture | fission MW | decay MW | RCCS + heads MW | hottest zone K | centre K | bed mean K | outlet K | pressure MPa |
+|---|---|---|---|---|---|---|---|---|
+| -10 s | 3.374 | 0.221 | 0.1450 | 1268.38 | 1051.16 | 926.74 | 992.5 | 3.000 |
+| +10 s | 0.334 | 0.1995 | 0.1450 | 1270.89 | 1055.51 | 929.64 | 892.5 | 2.188 |
+| +30 s | 0.091 | 0.142 | 0.1449 | 1268.68 | 1054.79 | 929.75 | 902.3 | 1.192 |
+| +1 min | 0.039 | 0.120 | 0.1448 | 1267.15 | 1054.25 | 929.52 | 911.0 | 0.514 |
+| +2 min | 0.010 | 0.102 | 0.1447 | 1265.14 | 1053.31 | 928.76 | 909.2 | 0.161 |
+| +5 min | 0.0006 | 0.083 | 0.1444 | 1261.80 | 1053.18 | 926.27 | 898.1 | 0.101 |
+| +10 min | 0 | 0.0715 | 0.1439 | 1257.08 | 1054.13 | 922.48 | 882.1 | 0.101 |
+| +20 min | 0 | 0.0603 | 0.1429 | 1248.35 | 1055.32 | 915.95 | 856.9 | 0.101 |
+| +30 min | 0 | 0.0538 | 0.1420 | 1240.52 | 1055.92 | 910.18 | 837.2 | 0.101 |
+| +40 min | 0 | 0.0494 | 0.1411 | 1233.34 | 1056.17 | 904.86 | 821.2 | 0.101 |
+| +50 min | 0 | 0.0461 | 0.1402 | 1226.58 | 1056.20 | 899.88 | 807.6 | 0.101 |
+| +1 h | 0 | 0.0436 | 0.1394 | 1220.10 | 1056.07 | 895.17 | 796.0 | 0.101 |
+
+Hottest zone peak 1271.21 K (998.1 degC) at +8 s; decay below RCCS at
++28 s; bed natural-circulation upflow 0.026 kg/s at +10 s, 0.007 at +30 s,
+**exactly 0 from ~+60 s** (below ~0.5 MPa the buoyant stream no longer
+reverses any part of the 0.01 kg/s loop floor at mid-height).
+
+| # | Predicted | Result | Verdict |
+|---|---|---|---|
+| A1 | fission below decay within 60 s | by +30 s | hit |
+| A2 | decay 0.17-0.22 / 0.06-0.08 / 0.035-0.05 MW | 0.1995 / 0.0715 / 0.0436 | hit |
+| A3 | decay below RCCS at +10 to +90 s | +28 s | hit |
+| A4 | hottest zone +0-5 K to +10 s; -5 to -25 K at +2 min; -15 to -45 K at +10 min; -50 to -130 K at 1 h | +2.8 K at +8 s; **-3.3 K; -11.4 K; -48.4 K** | hit; **miss** (slower); **miss**; **miss** (just short) |
+| A5 | centre heats +5 to +40 K from its post-trip minimum | **+2.9 K** (1053.18 at +5 min -> 1056.20 at +50 min, flat by 1 h) | **miss** |
+| A6 | bed mean -40 to -100 K at 1 h | **-31.6 K** | **miss** (less cooling) |
+| A7 | RCCS 120-160 kW, slowly falling | 145.0 -> 139.4 kW | hit |
+| A8 (revised) | ~0.16 MPa at +120 s, 0.1013 held | 0.161 MPa at +120 s, 0.101 held from ~+5 min | hit |
+| A9 (revised) | upflow 1e-5 to 5e-4 kg/s after the blowdown | **0** | **miss** |
+| R | no helium-range refusal | none | hit |
+
+**B. ATWS DLOFC (no scram).**
+
+| t after rupture | fission MW | decay MW | RCCS + heads MW | hottest zone K | centre K | bed mean K | Doppler (power-weighted fuel) K | pressure MPa |
+|---|---|---|---|---|---|---|---|---|
+| -10 s | 3.374 | 0.221 | 0.1450 | 1268.38 | 1051.16 | 926.74 | 935.9 | 3.000 |
+| +10 s | 2.988 | 0.217 | 0.1450 | 1272.07 | 1057.00 | 930.08 | - | 2.188 |
+| +30 s | 1.970 | 0.194 | 0.1449 | 1278.45 | 1067.22 | 935.09 | - | 1.192 |
+| +1 min | 1.115 | 0.162 | 0.1448 | 1282.36 | 1074.12 | 939.43 | - | 0.514 |
+| +2 min | 0.451 | 0.126 | 0.1447 | 1283.12 | 1077.39 | 943.07 | - | 0.161 |
+| +5 min | 0.058 | 0.089 | 0.1444 | 1279.95 | 1077.41 | 943.61 | - | 0.101 |
+| +10 min | 0.0041 | 0.073 | 0.1439 | 1274.70 | 1078.16 | 939.83 | - | 0.101 |
+| +20 min | 0.0001 | 0.061 | 0.1429 | 1264.82 | 1079.08 | 932.47 | - | 0.101 |
+| +30 min | 0.0001 | 0.054 | 0.1420 | 1256.14 | 1079.37 | 926.02 | - | 0.101 |
+| +40 min | 0.023 | 0.050 | 0.1411 | 1248.55 | 1079.66 | 920.31 | - | 0.101 |
+| +50 min | 0.108 | 0.053 | 0.1402 | 1257.69 | 1101.05 | 930.35 | - | 0.101 |
+| +1 h | 0.0198 | 0.0456 | 0.1394 | 1251.78 | 1102.99 | 926.84 | - | 0.101 |
+
+The power-weighted fuel (the kinetics' Doppler node) peaks at 953.63 K at
++105 s (+17.7 K); the hottest zone peaks at 1283.28 K (1010.1 degC) at
++97 s; fission falls below 10 % of the pre-trip power at +143 s.
+**Re-criticality:** fission is back above 10 kW at **+39 min**, peaks at
+**0.471 MW (14 % of pre-trip) at +44.5 min**, heats the core (centre
++21 K, bed mean +10 K in ~10 min) and falls back to 20 kW by 1 h, below
+the RCCS duty again. With xenon off on every tier, nothing holds the core
+down once the RCCS has cooled it below the temperatures that cancel the
+rods.
+
+| # | Predicted | Result | Verdict |
+|---|---|---|---|
+| B1 | power-weighted fuel +10 to +40 K by +2 min | +17.7 K at +105 s | hit |
+| B2 | fission below 10 % by +2 to +5 min | +143 s | hit |
+| B3 | hottest zone +0 to +30 K at +2 min, then falls; -20 to -100 K at 1 h | +14.7 K at +2 min (peak +14.8 K at +97 s); **-16.7 K at 1 h** | hit; **miss** (just short; the re-criticality reheated it) |
+| B4 | fission 0.02-0.15 MW at 1 h; fission + decay within 50 % of RCCS | 0.0198 MW; (0.0654 MW) = 47 % of 0.1394 MW | **miss** on both, at the edges: the re-criticality came as one burst at +44.5 min, not a steady balance |
+| B5 | bed mean within +-40 K at 1 h | +0.1 K | hit |
+| B6 | centre heats +10 to +80 K | +51.8 K from its minimum (1051.2 -> 1103.0 K) | hit |
+| B7 | RCCS 120-170 kW | 145.0 -> 139.4 kW | hit |
+| B8 (revised) | as A8 | as A8 | hit |
+| B9 | no power above the pre-trip power by more than 5 % | none; re-criticality peak 14 % of it | hit |
+
+**Reading it.** Against the pre-merge runs (same opening, blowdown to
+0.87 MPa), the drained primary removes the in-vessel natural circulation,
+and that was not the small term I predicted: in the scrammed run the
+centre fuel now **stays flat** (+2.9 K over the hour against +39 K with
+circulation at 0.9 MPa), and the hot spot and bed mean cool slightly
+less. The circulation had been carrying the hot bottom's heat up through
+the core's centre. With it gone the core is conduction- and
+radiation-cooled, which is the textbook depressurised case. The ATWS
+shows the self-shutdown the plant is built to demonstrate (fission below
+10 % in 2.4 min, no excursion) and, without xenon, a single re-criticality
+burst at +44 min. **Nothing here is a validation**: one mesh, one step,
+the plant not steady at the trip (core inlet 329 K, not 523 K), and no
+published DLOFC of this opening to compare with.
