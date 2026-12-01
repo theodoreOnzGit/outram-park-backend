@@ -469,7 +469,7 @@ for the BibTeX entry and the V&V records that reproduce it.
 | [`changi`](crates/changi) | Atmospheric dispersion, plume transport, deposition and ground contamination; pure-Rust port of FLEXPART | AGPLv3 |
 | [`dhoby-ghaut`](crates/dhoby-ghaut) | OUTRAM PARK's GUI home: the guided high-fidelity simulation workbench, meshing and Monte Carlo studios, and the tutorial web demos | AGPLv3 |
 | [`dover`](crates/dover) | Low-fidelity reactor models driven by TOML input decks, headless; first case steam methane reforming in a CSTR | AGPLv3 |
-| [`kaki-bukit`](crates/kaki-bukit) | `no_std` port of CYCLUS and CYCAMORE (agent-based nuclear fuel-cycle simulation); scaffold, no human V&V (not affiliated with the Cyclus project) | AGPLv3 |
+| [`kaki-bukit`](crates/kaki-bukit) | `no_std` port of CYCLUS and CYCAMORE (agent-based nuclear fuel-cycle simulation); all CYCAMORE archetypes ported and compared against upstream built at the pinned commits, no human V&V (not affiliated with the Cyclus project) | AGPLv3 |
 | [`kembangan`](crates/kembangan) | Materials damage under irradiation; first code the RustBCA binary-collision Monte Carlo, moved from boon-lay; dpa and property changes not implemented | AGPLv3 |
 | [`kovan-metrics`](crates/kovan-metrics) | KOVAN repository accounting: per-commit API-token trailers and historian reports | AGPLv3 |
 | [`kovan-web`](crates/kovan-web) | web-kovan: the read-only Code Review UI (code map, module trees, function rings, source panel, review bar), browser and native | AGPLv3 |

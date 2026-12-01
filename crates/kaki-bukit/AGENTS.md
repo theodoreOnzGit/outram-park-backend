@@ -174,11 +174,15 @@ kernel modules (`nuclide`, `composition`, `comp_math`, `material`, `product`,
 `material_decay`, `toolkit::commodity_recipe_context`, `Position`'s ISO 6709
 string and `Squash`) are also compared against libcyclus built at
 the pinned commit: `verification_and_validation/cyclus_kernel_differential/`.
-Still missing: every
-facility archetype beyond Source and Sink. ~~Building upstream Cyclus and
+~~Still missing: every
+facility archetype beyond Source and Sink.~~ **CORRECTED 2026-12-01:** every
+CYCAMORE archetype at `fee8c80` is ported and compared against the pinned
+build; index: `verification_and_validation/cycamore_differential/README.md`.
+~~Building upstream Cyclus and
 diffing a simple simulation's trade schedule against this port is the
-highest-value next step.~~ The remaining step is the same method on the
-archetypes that do not exist yet (gh:#1431 child issues). **Added
+highest-value next step.~~ ~~The remaining step is the same method on the
+archetypes that do not exist yet (gh:#1431 child issues).~~ Not ported, so
+not compared: the Coin-OR MILP exchange solver (#2015). **Added
 2026-12-01:** the exchange kernel itself (`cyc_limits`, graph, greedy solver,
 preconditioner, translation) is compared bit for bit against libcyclus built
 at the pinned d4faab7 in `verification_and_validation/cyclus_exchange_differential/`
