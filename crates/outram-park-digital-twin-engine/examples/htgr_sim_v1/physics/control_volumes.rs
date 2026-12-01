@@ -630,7 +630,7 @@ pub fn control_volume_map(plant: &HtgrPlant) -> ControlVolumeMap {
         Some(decay_heat_removal::reflector_graphite_mass() + decay_heat_removal::boronated_brick_mass()),
         None,
         true,
-        "one solid node: graphite annulus and boronated carbon brick",
+        "28 radial rings (graphite and boronated brick, 2026-12-01); shown at their mass-weighted mean",
     ));
     volumes.push(cv(
         "passive.rpv",

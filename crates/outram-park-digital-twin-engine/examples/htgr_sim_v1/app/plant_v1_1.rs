@@ -194,21 +194,17 @@ fn content_layout(plant: egui::Vec2, viewport: egui::Vec2) -> (egui::Vec2, egui:
     (pad + extra, content + 2.0 * extra)
 }
 
-/// The four zoom controls: the desktop row's buttons, and what the browser's
-/// + / − / Reset overlay maps onto (Reset = Fit).
+/// The three zoom controls the shell's + / − / Reset overlay maps onto
+/// (Reset = Fit), on the desktop and in the browser. ~~`Nominal` (the
+/// desktop row's "100 %")~~ removed 2026-12-01 with that row.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ZoomAction {
     Out,
     In,
     Fit,
-    Nominal,
 }
 
 impl ZoomAction {
-    /// Button text and action, in screen order.
-    const BUTTONS: [(&'static str, ZoomAction); 4] =
-        [(" - ", ZoomAction::Out), (" + ", ZoomAction::In), ("Fit", ZoomAction::Fit), ("100 %", ZoomAction::Nominal)];
-
     /// Apply to `zoom`, the plant being drawn at vessel width `current`.
     fn apply(self, zoom: &mut PlantZoom, current: f32) {
         match self {
@@ -218,13 +214,12 @@ impl ZoomAction {
                 zoom.vessel_width = None;
                 zoom.recentre_frames = RECENTRE_FRAMES;
             }
-            ZoomAction::Nominal => zoom.vessel_width = Some(NOMINAL_VESSEL_WIDTH),
         }
     }
 }
 
-/// Draw the v1.1 plant from this frame's `snapshot`, with the application's
-/// tracer trains, in a pan-and-zoom viewport.
+/// The v1.1 plant from this frame's `snapshot`, with the application's
+/// tracer trains, in a pan-and-zoom viewport over everything `ui` has left.
 ///
 /// Panning follows the CIET educational simulator's main page: a
 /// `ScrollArea::both` with always-visible bars that also pans on drag. The
@@ -232,25 +227,21 @@ impl ZoomAction {
 /// side, so any part of it can be brought towards the middle of the screen.
 /// It opens centred. Zoom redraws the plant at a different vessel width, so it
 /// stays crisp at any scale, and keeps the middle of the view where it was:
-/// the -/+ buttons, Ctrl + scroll over the drawing, Fit (the whole plant in
-/// view, centred) and 100 %. Labels keep a constant size at every zoom.
-pub fn draw_plant_v1_1(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTracers) {
-    draw_plant_with(ui, snapshot, tracers, None);
-}
-
-/// The plant's pan-and-zoom viewport over everything `ui` has left, with no
-/// zoom controls of its own: the browser demo draws dhoby-ghaut's + / − /
-/// Reset over it, as every web demo does (2026-10-27, maintainer: "a similar
-/// UI to the htr10 keff demo"), and passes the button pressed last frame as
-/// `action` (Reset is [`ZoomAction::Fit`]).
-#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+/// Ctrl + scroll over the drawing, and the shell's + / − / Reset, which the
+/// caller passes as `action` (Reset is [`ZoomAction::Fit`]). Labels keep a
+/// constant size at every zoom.
+///
+/// No zoom controls of its own: the shell draws dhoby-ghaut's + / − / Reset
+/// over it, as every web demo does (2026-10-27, maintainer: "a similar UI to
+/// the htr10 keff demo"), on the desktop too since 2026-12-01 (maintainer:
+/// the local simulator looks the same as the web one; the desktop's own
+/// "Plant zoom" button row was removed).
 pub fn draw_plant_viewport(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTracers, action: Option<ZoomAction>) {
-    draw_plant_with(ui, snapshot, tracers, Some(action));
+    draw_plant_with(ui, snapshot, tracers, action);
 }
 
-/// `external`: `None` draws the zoom row above the viewport (the desktop);
-/// `Some(action)` leaves the controls to the caller and applies `action`.
-fn draw_plant_with(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTracers, external: Option<Option<ZoomAction>>) {
+/// The viewport itself; applies `action`, the zoom button pressed last frame.
+fn draw_plant_with(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTracers, action: Option<ZoomAction>) {
     let zoom_id = ui.id().with("htr10_plant_zoom");
     let mut zoom: PlantZoom = ui.ctx().data(|d| d.get_temp(zoom_id)).unwrap_or_default();
 
@@ -259,24 +250,8 @@ fn draw_plant_with(ui: &mut Ui, snapshot: &HtgrSnapshot, tracers: &SchematicTrac
         // Estimated before the controls are drawn, then corrected below.
         fitted_vessel_width(ui.available_size(), zoom.canvas_per_vessel_width)
     });
-    // The desktop's zoom row sits above the viewport; the browser draws its
-    // own buttons over the drawing and hands in what was pressed.
-    match external {
-        None => {
-            ui.horizontal_wrapped(|ui| {
-                ui.label("Plant zoom:");
-                for (text, action) in ZoomAction::BUTTONS {
-                    if ui.button(text).clicked() {
-                        action.apply(&mut zoom, current);
-                    }
-                }
-                ui.label(format!("{:.0} %", 100.0 * current / NOMINAL_VESSEL_WIDTH));
-                ui.separator();
-                ui.small("Drag or use the scroll bars to pan; Ctrl + scroll over the plant to zoom.");
-            });
-        }
-        Some(Some(action)) => action.apply(&mut zoom, current),
-        Some(None) => {}
+    if let Some(action) = action {
+        action.apply(&mut zoom, current);
     }
 
     let viewport = ui.available_size();
@@ -419,7 +394,8 @@ fn draw_plant_at(
     // `pebble_handling_id`. `advanced_pebble_handling` steps it at most once
     // per frame regardless of which panel gets there first.
     .with_refuel_pebbles(pebbles.refuel_transits().clone())
-    .with_defuel_pebbles(pebbles.defuel_transits().clone());
+    .with_defuel_pebbles(pebbles.defuel_transits().clone())
+    .with_helium_opacity(helium_opacity(snapshot.primary_pressure_mpa));
 
     let (feedwater_temp, condensate_temp) = feed_and_condensate_temps(snapshot);
     let steam_temp = k(snapshot.sg_steam_outlet_temp_k);
@@ -433,6 +409,7 @@ fn draw_plant_at(
             feedwater_temp,
             steam_temp,
         )
+        .with_helium_opacity(helium_opacity(snapshot.primary_pressure_mpa))
         .with_riser_tracer(t.hot_duct)
         .with_shell_gas_tracer(t.sg_shell)
         .with_coil_water_tracer(t.sg_tube)
@@ -476,9 +453,8 @@ mod tests {
     use super::*;
     use egui::Vec2;
 
-    /// Each zoom control does what its label says, from either layout: the
-    /// steps are inverse, Fit hands back to the fit and re-centres, 100 %
-    /// is the nominal width.
+    /// Each zoom control does what its label says: the steps are inverse,
+    /// Fit hands back to the fit and re-centres.
     #[test]
     fn the_zoom_controls_step_fit_and_reset() {
         let mut z = PlantZoom::default();
@@ -490,9 +466,6 @@ mod tests {
         z.recentre_frames = 0;
         ZoomAction::Fit.apply(&mut z, 200.0);
         assert_eq!((z.vessel_width, z.recentre_frames), (None, RECENTRE_FRAMES));
-        ZoomAction::Nominal.apply(&mut z, 77.0);
-        assert_eq!(z.vessel_width, Some(NOMINAL_VESSEL_WIDTH));
-        assert_eq!(ZoomAction::BUTTONS.map(|b| b.1), [ZoomAction::Out, ZoomAction::In, ZoomAction::Fit, ZoomAction::Nominal]);
     }
 
     /// The feed pump follows the feedwater flow by the affinity law: rated
@@ -524,5 +497,47 @@ mod tests {
         let (margin, content) = content_layout(plant, viewport);
         assert_eq!(content, viewport, "no scroll range for a tiny plant");
         assert_eq!(margin + 0.5 * plant, 0.5 * viewport, "centred");
+    }
+}
+
+/// Faintest the helium is drawn, `[0, 1]`: **a drawing choice with no
+/// physical counterpart** (gh:#2020), so a fully depressurised channel still
+/// reads as a channel rather than vanishing. It is reached only below
+/// 0.45 MPa, so it does not touch the published blowdown's ~0.86 MPa end
+/// state (gh:#2019).
+pub const HELIUM_OPACITY_FLOOR: f32 = 0.15;
+
+/// How solidly the schematic draws the primary helium (its temperature
+/// fills and tracer marks), from the primary pressure (gh:#2020).
+///
+/// **Proportional to the pressure over the design 3.0 MPa.** At the fixed
+/// primary volume and a given temperature the helium's density, and so the
+/// amount of gas the channel holds, goes as the pressure, so the fade is a
+/// readout of how much gas is left, derived from physics as the crate's
+/// animation rule requires (`physics::HtgrPlant::primary_pressure`). Floored
+/// at [`HELIUM_OPACITY_FLOOR`]; a pressure not yet computed (`NAN`, before
+/// the first step) draws solid.
+pub fn helium_opacity(pressure_mpa: f64) -> f32 {
+    if pressure_mpa.is_nan() {
+        return 1.0;
+    }
+    let design = crate::physics::primary_loop::loop_pressure_pa() / 1.0e6;
+    ((pressure_mpa / design) as f32).clamp(HELIUM_OPACITY_FLOOR, 1.0)
+}
+
+#[cfg(test)]
+mod helium_opacity_tests {
+    use super::*;
+
+    /// The fade follows the pressure (gh:#2020): solid at the design 3.0
+    /// MPa and before the first step, one third at 1.0 MPa, floored when
+    /// fully vented. A harness check on the drawing map, not physics V&V.
+    #[test]
+    fn the_helium_fades_in_proportion_to_the_pressure() {
+        assert_eq!(helium_opacity(3.0), 1.0);
+        assert_eq!(helium_opacity(f64::NAN), 1.0);
+        assert!((helium_opacity(1.0) - 1.0 / 3.0).abs() < 1e-6);
+        assert_eq!(helium_opacity(0.101325), HELIUM_OPACITY_FLOOR);
+        assert_eq!(helium_opacity(5.0), 1.0);
     }
 }

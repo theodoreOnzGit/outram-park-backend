@@ -1,0 +1,9 @@
+G,:cycamore:GrowthRegion,0,-1
+SingleInstitution,:cycamore:ManagerInst,0,-1
+Sink,:cycamore:Sink,0,-1
+Source2,:cycamore:Source,1,-1
+Source1,:cycamore:Source,2,-1
+Source3,:cycamore:Source,2,-1
+Source3,:cycamore:Source,2,-1
+Source3,:cycamore:Source,2,-1
+Source1,:cycamore:Source,3,-1

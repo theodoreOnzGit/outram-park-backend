@@ -24,9 +24,14 @@
 //! silently ignoring it.
 
 use alloc::string::String;
+use alloc::vec::Vec;
+
+use crate::context::Context;
 
 use crate::error::{CyclusError, Result};
 use crate::material::Material;
+use crate::package::Package;
+use crate::random::RandomNumberGenerator;
 use crate::product::Product;
 
 /// A traded resource: either a [`Material`] or a [`Product`].
@@ -123,6 +128,88 @@ impl Resource {
             Self::Material(m) => Ok(Self::Material(m.extract_qty(qty)?)),
             Self::Product(p) => Ok(Self::Product(p.extract_qty(qty)?)),
         }
+    }
+
+    /// The package this resource is in. Upstream `Resource::package_name()`.
+    #[must_use]
+    pub fn package_name(&self) -> &str {
+        match self {
+            Self::Material(m) => m.package_name(),
+            Self::Product(p) => p.package_name(),
+        }
+    }
+
+    /// Upstream `Resource::PackageExtract`: see
+    /// [`Material::package_extract`] and
+    /// [`Product::package_extract`](crate::product::Product::package_extract).
+    ///
+    /// # Errors
+    ///
+    /// As those.
+    pub fn package_extract(&mut self, qty: f64, new_package_name: &str) -> Result<Self> {
+        match self {
+            Self::Material(m) => match m.package_extract(qty, new_package_name) {
+                Ok(x) => Ok(Self::Material(x)),
+                Err(e) => Err(e),
+            },
+            Self::Product(p) => match p.package_extract(qty, new_package_name) {
+                Ok(x) => Ok(Self::Product(x)),
+                Err(e) => Err(e),
+            },
+        }
+    }
+
+    /// Upstream `Resource::ChangePackage`: see
+    /// [`Material::change_package`] and
+    /// [`Product::change_package`](crate::product::Product::change_package),
+    /// which differ in which package's limits they check.
+    ///
+    /// # Errors
+    ///
+    /// As those.
+    pub fn change_package(&mut self, new_package_name: &str, ctx: &Context) -> Result<()> {
+        match self {
+            Self::Material(m) => m.change_package(new_package_name, ctx),
+            Self::Product(p) => p.change_package(new_package_name, ctx),
+        }
+    }
+
+    /// Strips the package: upstream `ChangePackage()` with its default
+    /// argument, as `ResBuf::Push` and `res_manip::Squash` call it.
+    pub fn unpackage(&mut self) {
+        match self {
+            Self::Material(m) => m.unpackage(),
+            Self::Product(p) => p.unpackage(),
+        }
+    }
+
+    /// Splits this resource into packages of `pkg`. Upstream
+    /// `Resource::Package<T>(pkg)`.
+    ///
+    /// Each fill of [`Package::get_fill_mass`] on the current quantity is
+    /// split off with [`package_extract`](Resource::package_extract), in
+    /// order; whatever cannot be packaged stays in `self`. An empty vector
+    /// means nothing could be packaged and `self` is unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Whatever [`Package::get_fill_mass`] or the extraction reports.
+    ///
+    /// A `uniform` or `normal` package draws its fills from `rng`, the
+    /// simulation's stream (gh:#2016).
+    pub fn package(&mut self, pkg: &Package, rng: &mut RandomNumberGenerator) -> Result<Vec<Self>> {
+        let fills = match pkg.get_fill_mass(self.quantity(), rng) {
+            Ok(f) => f,
+            Err(e) => return Err(e),
+        };
+        let mut out = Vec::with_capacity(fills.len());
+        for f in fills {
+            match self.package_extract(f, pkg.name()) {
+                Ok(r) => out.push(r),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
     }
 
     /// Borrows the inner material, or `None` if this is a product.

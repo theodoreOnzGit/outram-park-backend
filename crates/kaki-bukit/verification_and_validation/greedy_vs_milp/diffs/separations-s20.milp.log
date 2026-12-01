@@ -1,0 +1,3 @@
+[============>                                     ] 25%  (1/4)[=========================>                        ] 50%  (2/4)[=====================================>            ] 75%  (3/4)[==================================================] 100%  (4/4)
+terminate called after throwing an instance of 'cyclus::IOError'
+  what():  SQL error: CREATE TABLE TimeSeriessupplydefault-waste-stream (SimId BLOB, AgentId INTEGER, Time INTEGER, Value REAL, Units TEXT); near "-": syntax error

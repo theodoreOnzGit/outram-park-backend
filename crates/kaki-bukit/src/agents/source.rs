@@ -19,13 +19,17 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use crate::agent::AgentId;
+use crate::comp_math::CompMap;
 use crate::composition::{AtomicMasses, Composition};
 use crate::context::Context;
 use crate::error::{CyclusError, Result};
 use crate::exchange::{BidPortfolio, CapacityConstraint};
-use crate::limits::{EPS, UNLIMITED};
+use crate::limits::UNLIMITED;
 use crate::material::Material;
+use crate::package::{count_as_i32, UNPACKAGED, UNRESTRICTED};
 use crate::resource::Resource;
+use crate::toolkit::res_buf::{squash_all, ResBuf};
+use crate::toolkit::commodity::{CommodInfo, Commodity, CommodityProducer};
 
 use super::{CommodRequests, Delivery, Facility, Order};
 
@@ -44,6 +48,32 @@ pub struct Source {
     throughput: f64,
     inventory_size: f64,
     supplied: f64,
+    /// Upstream `inventory`: one material of `inventory_size` pushed at
+    /// `Build`, popped per trade, with unpackageable remainders pushed back
+    /// (gh:#2017). Its composition is irrelevant to every output (responses
+    /// take the recipe or the requested composition), so it is empty.
+    inventory: ResBuf,
+    /// Upstream `package` (default `"unpackaged"`).
+    package: String,
+    /// Upstream `transport_unit` (default `"unrestricted"`).
+    transport_unit: String,
+}
+
+/// A buffer holding one material of `kg`: upstream `Build`'s inventory.
+fn full_inventory(kg: f64) -> Result<ResBuf> {
+    let blank = match Composition::from_mass(CompMap::new(), &AtomicMasses::MassNumber) {
+        Ok(c) => c,
+        Err(e) => return Err(e),
+    };
+    let m = match Material::new(kg, blank) {
+        Ok(m) => m,
+        Err(e) => return Err(e),
+    };
+    let mut buf = ResBuf::new();
+    match buf.push(Resource::from(m)) {
+        Ok(()) => Ok(buf),
+        Err(rejected) => Err(CyclusError::from(rejected)),
+    }
 }
 
 impl Source {
@@ -56,12 +86,19 @@ impl Source {
         if outcommod.is_empty() {
             return Err(CyclusError::Value("a source needs an output commodity"));
         }
+        let inventory = match full_inventory(UNLIMITED) {
+            Ok(b) => b,
+            Err(e) => return Err(e),
+        };
         Ok(Self {
             outcommod: outcommod.to_string(),
             outrecipe: None,
             throughput: UNLIMITED,
             inventory_size: UNLIMITED,
             supplied: 0.0,
+            inventory,
+            package: UNPACKAGED.to_string(),
+            transport_unit: UNRESTRICTED.to_string(),
         })
     }
 
@@ -88,7 +125,22 @@ impl Source {
             return Err(CyclusError::Value("inventory size cannot be negative"));
         }
         self.inventory_size = kg;
+        self.inventory = match full_inventory(kg) {
+            Ok(b) => b,
+            Err(e) => return Err(e),
+        };
         Ok(self)
+    }
+
+    /// Offers and ships in packages of `package`, at most as many as
+    /// `transport_unit` allows per step: upstream's `package` and
+    /// `transport_unit` parameters. Both are looked up on the [`Context`] at
+    /// each bid and trade, as upstream does (gh:#2017).
+    #[must_use]
+    pub fn with_packaging(mut self, package: &str, transport_unit: &str) -> Self {
+        self.package = package.to_string();
+        self.transport_unit = transport_unit.to_string();
+        self
     }
 
     /// Supplies this named recipe instead of the requested composition.
@@ -104,36 +156,51 @@ impl Source {
         &self.outcommod
     }
 
-    /// Total mass supplied so far, in kilograms.
+    /// Total mass shipped so far, in kilograms (not an upstream member).
     #[must_use]
     pub fn supplied(&self) -> f64 {
         self.supplied
     }
 
-    /// Mass still available over the source's lifetime, in kilograms.
+    /// Mass still available over the source's lifetime, in kilograms:
+    /// upstream `inventory.quantity()`.
     ///
-    /// [`UNLIMITED`] stays [`UNLIMITED`]: subtracting from `f64::MAX` must be
-    /// a no-op, exactly as it is in the exchange solver's capacity
-    /// bookkeeping.
+    /// ~~`inventory_size − supplied`, with [`UNLIMITED`] special-cased.~~
+    /// **CORRECTED 2026-12-01 (gh:#2017):** the running total of upstream's
+    /// inventory buffer, which packaging remainders are pushed back onto; the
+    /// subtraction order is upstream's, so it agrees bit for bit. An
+    /// [`UNLIMITED`] inventory stays [`UNLIMITED`] because `f64::MAX - q`
+    /// rounds back to `f64::MAX` for any trade-sized `q`.
     #[must_use]
     pub fn remaining(&self) -> f64 {
-        if self.inventory_size == UNLIMITED {
-            UNLIMITED
-        } else {
-            self.inventory_size - self.supplied
-        }
+        self.inventory.quantity()
     }
 
-    /// The most this source may supply this step: the lesser of its throughput
-    /// and what is left of its inventory. Upstream's `max_qty`.
+    /// The most this source may supply this step: upstream's
+    /// `max_qty = std::min(throughput, inventory.quantity())`.
     #[must_use]
     pub fn max_qty(&self) -> f64 {
         let r = self.remaining();
-        if self.throughput < r {
-            self.throughput
-        } else {
+        if r < self.throughput {
             r
+        } else {
+            self.throughput
         }
+    }
+
+    /// What this source produces, for a `CommodityProducerManager` or a
+    /// `Builder` (`DeployInst`, `ManagerInst`, `GrowthRegion`). Upstream
+    /// `Source::InitFrom` registers `outcommod` with
+    /// `CommodInfo(throughput, throughput)`: the capacity **and the cost**
+    /// are both the throughput, in kilograms per step.
+    #[must_use]
+    pub fn commodity_producer(&self) -> CommodityProducer {
+        let mut p = CommodityProducer::new();
+        p.add_with(
+            &Commodity::new(&self.outcommod),
+            CommodInfo::new(self.throughput, self.throughput),
+        );
+        p
     }
 
     /// The composition to offer against a request for `target`.
@@ -161,31 +228,65 @@ impl Facility for Source {
     /// upstream's arrangement exactly.
     fn material_bids(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
         let max_qty = self.max_qty();
-        if max_qty < EPS {
+        if max_qty < ctx.sim_info().eps {
             return Ok(Vec::new());
         }
         let Some(requests) = commod_requests.get(&self.outcommod) else {
             return Ok(Vec::new());
         };
 
+        // Owned copies: a random package then draws from `ctx`'s stream.
+        let package = match ctx.package(&self.package) {
+            Ok(p) => p.clone(),
+            Err(e) => return Err(e),
+        };
+        let tu = match ctx.transport_unit(&self.transport_unit) {
+            Ok(t) => t.clone(),
+            Err(e) => return Err(e),
+        };
         let mut port = BidPortfolio::new();
         for (rid, req) in requests {
-            let qty = if req.quantity() < max_qty {
-                req.quantity()
-            } else {
+            let qty = if max_qty < req.quantity() {
                 max_qty
+            } else {
+                req.quantity()
             };
-            if qty < EPS {
-                continue;
+            // ~~`if qty < EPS { continue; }`, then one bid of `qty`.~~
+            // CORRECTED 2026-12-01 (gh:#2017): upstream has no such skip; it
+            // bids the package fills of `qty`, cut to what the transport unit
+            // can ship.
+            let mut bids = match package.get_fill_mass(qty, ctx.rng_mut()) {
+                Ok(b) => b,
+                Err(e) => return Err(e),
+            };
+            let shippable = match tu.max_shippable_packages(count_as_i32(bids.len())) {
+                Ok(n) => n,
+                Err(e) => return Err(e),
+            };
+            if let Ok(n) = usize::try_from(shippable) {
+                if n < bids.len() {
+                    bids.truncate(n);
+                }
             }
-            let comp = self.offer_comp(ctx, req.target())?;
-            let offer = Resource::from(Material::new(qty, comp)?);
-            port.bid(*rid, offer, me, false)?;
+            for b in bids {
+                let comp = match self.offer_comp(ctx, req.target()) {
+                    Ok(c) => c,
+                    Err(e) => return Err(e),
+                };
+                let offer = match Material::new(b, comp) {
+                    Ok(m) => Resource::from(m),
+                    Err(e) => return Err(e),
+                };
+                match port.bid(*rid, offer, me, false) {
+                    Ok(_) => {}
+                    Err(e) => return Err(e),
+                }
+            }
         }
         if port.bids().is_empty() {
             return Ok(Vec::new());
@@ -194,32 +295,89 @@ impl Facility for Source {
         Ok(alloc::vec![port])
     }
 
-    /// Produces the matched material and charges it against the inventory.
+    /// Pops each matched quantity from the inventory and ships it packaged.
+    /// Upstream `Source::GetMatlTrades`.
+    ///
+    /// Orders are answered only while `MaxShippablePackages(orders)` lasts
+    /// (the rest get no response, so the result may be a prefix of `orders`).
+    /// Each popped quantity is packaged; the first package ships, a remainder
+    /// above `eps()` goes back onto the inventory, and if nothing could be
+    /// packaged an empty material ships (the exchange does not record it).
     ///
     /// # Errors
     ///
-    /// [`CyclusError::State`] if the orders total more than
-    /// [`max_qty`](Source::max_qty), which would mean the capacity constraint
-    /// above failed to bind — a solver bug rather than a configuration one, so
-    /// it is worth failing loudly instead of quietly over-supplying.
+    /// [`CyclusError::Value`] if an order exceeds the inventory (upstream
+    /// `ResBuf::Pop` throws: the capacity constraint failed to bind), or
+    /// whatever the packaging reports.
     fn respond_to_trades(
         &mut self,
-        ctx: &Context,
+        ctx: &mut Context,
         orders: &[Order],
-        _masses: &AtomicMasses,
+        masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
-        let total: f64 = orders.iter().map(|o| o.trade.amt).sum();
-        if total - self.max_qty() > EPS {
-            return Err(CyclusError::State(
-                "a source was matched above its declared capacity",
-            ));
-        }
-
+        // Owned copies: a random package then draws from `ctx`'s stream.
+        let package = match ctx.package(&self.package) {
+            Ok(p) => p.clone(),
+            Err(e) => return Err(e),
+        };
+        let tu = match ctx.transport_unit(&self.transport_unit) {
+            Ok(t) => t.clone(),
+            Err(e) => return Err(e),
+        };
+        let mut shippable_trades = match tu.max_shippable_packages(count_as_i32(orders.len())) {
+            Ok(n) => n,
+            Err(e) => return Err(e),
+        };
         let mut out = Vec::with_capacity(orders.len());
         for o in orders {
-            let comp = self.offer_comp(ctx, &o.target)?;
-            out.push(Resource::from(Material::new(o.trade.amt, comp)?));
-            self.supplied += o.trade.amt;
+            if shippable_trades <= 0 {
+                continue;
+            }
+            let pieces = match self.inventory.pop_qty(o.trade.amt) {
+                Ok(v) => v,
+                Err(e) => return Err(e),
+            };
+            let mut m = match squash_all(pieces, masses) {
+                Ok(r) => r,
+                Err(e) => return Err(e),
+            };
+            let m_pkgd = match m.package(&package, ctx.rng_mut()) {
+                Ok(v) => v,
+                Err(e) => return Err(e),
+            };
+            if m.quantity() > ctx.sim_info().eps {
+                // return the unpackaged excess to the inventory
+                match self.inventory.push(m) {
+                    Ok(()) => {}
+                    Err(rejected) => return Err(CyclusError::from(rejected)),
+                }
+            }
+            let comp = match self.offer_comp(ctx, &o.target) {
+                Ok(c) => c,
+                Err(e) => return Err(e),
+            };
+            let response = match m_pkgd.into_iter().next() {
+                Some(first) => {
+                    shippable_trades -= 1;
+                    let mut first = match first.into_material() {
+                        Ok(x) => x,
+                        Err(e) => return Err(e),
+                    };
+                    // The recipe (the inventory's composition upstream) or,
+                    // with no recipe, upstream's Transmute to the requested
+                    // composition. Inventory pieces are never decayed, so
+                    // `now` 0 leaves the decay time where Material::new puts
+                    // it.
+                    first.transmute(comp, 0);
+                    first
+                }
+                None => match Material::new(0.0, comp) {
+                    Ok(x) => x,
+                    Err(e) => return Err(e),
+                },
+            };
+            self.supplied += response.quantity();
+            out.push(Resource::from(response));
         }
         Ok(out)
     }
@@ -233,7 +391,7 @@ impl Facility for Source {
     /// cannot happen through the protocol.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
@@ -244,11 +402,13 @@ impl Facility for Source {
         }
     }
 
-    /// Retires once the lifetime inventory is exhausted. Upstream's
-    /// `CheckDecommissionCondition` equivalent for an exhausted source.
-    fn check_decommission(&self, _ctx: &Context) -> bool {
-        self.inventory_size != UNLIMITED && self.remaining() < EPS
-    }
+    // ~~`check_decommission`: retires once the lifetime inventory is
+    // exhausted.~~ REMOVED 2026-12-01 (gh:#2012): upstream `Source` overrides
+    // neither `CheckDecommissionCondition` nor `Decision`, so an exhausted
+    // source stays in the simulation, bidding nothing. Checked against CYCLUS
+    // at the pins: `cycamore_differential` case `d15_exhausted_source_stays`
+    // has no `AgentExit` row for the source. The trait defaults (no
+    // self-decommissioning, decommission condition true) are upstream's.
 
     fn summary(&self) -> String {
         let mut s = String::from("Source supplying ");
@@ -304,7 +464,7 @@ mod tests {
     fn bids_the_requested_quantity_when_unconstrained() {
         let mut s = Source::new("natu").unwrap().with_recipe("natural_u");
         let ports = s
-            .material_bids(&ctx(), AgentId(0), &requests_for("natu", 100.0))
+            .material_bids(&mut ctx(), AgentId(0), &requests_for("natu", 100.0))
             .unwrap();
         assert_eq!(ports.len(), 1);
         assert_eq!(ports[0].bids().len(), 1);
@@ -319,7 +479,7 @@ mod tests {
             .with_throughput(30.0)
             .unwrap();
         let ports = s
-            .material_bids(&ctx(), AgentId(0), &requests_for("natu", 100.0))
+            .material_bids(&mut ctx(), AgentId(0), &requests_for("natu", 100.0))
             .unwrap();
         assert_eq!(ports[0].bids()[0].quantity(), 30.0);
         // And the portfolio constraint binds at the same value.
@@ -330,7 +490,7 @@ mod tests {
     fn does_not_bid_on_a_commodity_it_does_not_supply() {
         let mut s = Source::new("natu").unwrap().with_recipe("natural_u");
         let ports = s
-            .material_bids(&ctx(), AgentId(0), &requests_for("spent_uox", 100.0))
+            .material_bids(&mut ctx(), AgentId(0), &requests_for("spent_uox", 100.0))
             .unwrap();
         assert!(ports.is_empty());
     }
@@ -338,16 +498,16 @@ mod tests {
     #[test]
     fn with_no_recipe_it_supplies_the_requested_composition() {
         let mut s = Source::new("natu").unwrap();
-        let c = ctx();
+        let mut c = ctx();
         let reqs = requests_for("natu", 10.0);
-        let ports = s.material_bids(&c, AgentId(0), &reqs).unwrap();
+        let ports = s.material_bids(&mut c, AgentId(0), &reqs).unwrap();
         let offered = ports[0].bids()[0].offer().as_material().unwrap();
         assert!((offered.comp().mass_frac(nuc::U235) - 0.00711).abs() < 1e-12);
     }
 
     #[test]
     fn a_finite_inventory_depletes_and_then_retires_the_source() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Source::new("natu")
             .unwrap()
             .with_recipe("natural_u")
@@ -370,17 +530,19 @@ mod tests {
             commodity: "natu".to_string(),
             target: Resource::from(Material::new(50.0, natural_u()).unwrap()),
         };
-        let got = s.respond_to_trades(&c, &[order], &masses()).unwrap();
+        let got = s.respond_to_trades(&mut c, &[order], &masses()).unwrap();
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].quantity(), 50.0);
 
         assert_eq!(s.supplied(), 50.0);
         assert_eq!(s.remaining(), 0.0);
-        assert!(s.check_decommission(&c));
+        // ~~assert!(s.check_decommission(&c));~~ CORRECTED 2026-12-01
+        // (gh:#2012): upstream never decommissions an exhausted source.
+        assert!(!s.check_decommission(&c));
 
         // And it bids nothing further.
         let ports = s
-            .material_bids(&c, AgentId(0), &requests_for("natu", 10.0))
+            .material_bids(&mut c, AgentId(0), &requests_for("natu", 10.0))
             .unwrap();
         assert!(ports.is_empty());
     }
@@ -395,9 +557,9 @@ mod tests {
 
     #[test]
     fn a_source_refuses_a_delivery() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Source::new("natu").unwrap();
-        assert!(s.accept_trades(&c, vec![], &masses()).is_ok());
+        assert!(s.accept_trades(&mut c, vec![], &masses()).is_ok());
         let d = Delivery {
             trade: crate::exchange::Trade::new(
                 RequestId {
@@ -413,7 +575,7 @@ mod tests {
             commodity: "natu".to_string(),
             resource: Resource::from(Material::new(1.0, natural_u()).unwrap()),
         };
-        assert!(s.accept_trades(&c, vec![d], &masses()).is_err());
+        assert!(s.accept_trades(&mut c, vec![d], &masses()).is_err());
     }
 
     #[test]

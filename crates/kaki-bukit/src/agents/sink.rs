@@ -22,10 +22,9 @@ use crate::agent::AgentId;
 use crate::composition::{AtomicMasses, Composition};
 use crate::context::Context;
 use crate::error::{CyclusError, Result};
-use crate::exchange::{CapacityConstraint, RequestPortfolio};
-use crate::limits::{EPS, UNLIMITED};
+use crate::exchange::RequestPortfolio;
+use crate::limits::UNLIMITED;
 use crate::material::Material;
-use crate::nuclide::nuc;
 use crate::resource::Resource;
 use crate::toolkit::res_buf::ResBuf;
 
@@ -38,8 +37,11 @@ use super::{Delivery, Facility, Order};
 /// If `inrecipe` is set the sink requests that composition; otherwise it
 /// requests a placeholder composition, since the exchange needs a target
 /// resource to size the request even when the requester does not care what it
-/// receives. Upstream does the same, using a single unit of a nuclide as the
-/// placeholder.
+/// receives. ~~Upstream does the same, using a single unit of a nuclide as the
+/// placeholder.~~ **CORRECTED 2026-12-01 (gh:#1432 differential):** upstream
+/// requests `NewBlankMaterial`, an empty composition, and so does this port
+/// now; the old single-nuclide placeholder leaked into every recipe-less
+/// Source's offer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sink {
     in_commods: Vec<String>,
@@ -49,6 +51,9 @@ pub struct Sink {
     /// One preference per entry of `in_commods`; empty means every request
     /// carries the default preference. Upstream `in_commod_prefs`.
     prefs: Vec<f64>,
+    /// Upstream `keep_packaging`, default `true`: received resources keep
+    /// their package in the inventory (gh:#2017).
+    keep_packaging: bool,
 }
 
 impl Sink {
@@ -65,12 +70,15 @@ impl Sink {
         if in_commods.iter().any(|c| c.is_empty()) {
             return Err(CyclusError::Value("an in-commodity name cannot be empty"));
         }
+        let mut inventory = ResBuf::new();
+        inventory.set_keep_packaging(true);
         Ok(Self {
             in_commods: in_commods.iter().map(|s| (*s).to_string()).collect(),
             inrecipe: None,
             capacity: UNLIMITED,
-            inventory: ResBuf::new(),
+            inventory,
             prefs: Vec::new(),
+            keep_packaging: true,
         })
     }
 
@@ -94,7 +102,18 @@ impl Sink {
     /// [`CyclusError::Value`] if negative.
     pub fn with_max_inventory(mut self, kg: f64) -> Result<Self> {
         self.inventory = ResBuf::with_capacity(kg)?;
+        self.inventory.set_keep_packaging(self.keep_packaging);
         Ok(self)
+    }
+
+    /// Whether received resources keep their package (default `true`).
+    /// Upstream `keep_packaging`, applied to the inventory in `EnterNotify`;
+    /// a sink never sells, so it changes no trade.
+    #[must_use]
+    pub fn with_keep_packaging(mut self, keep: bool) -> Self {
+        self.keep_packaging = keep;
+        self.inventory.set_keep_packaging(keep);
+        self
     }
 
     /// Sets one request preference per accepted commodity, in the order given
@@ -170,10 +189,14 @@ impl Sink {
     fn request_comp(&self, ctx: &Context, masses: &AtomicMasses) -> Result<Composition> {
         match &self.inrecipe {
             Some(name) => Ok(ctx.recipe(name)?.clone()),
-            // Upstream requests a single unit of one nuclide when it has no
-            // recipe: the exchange needs a target to size the request, but a
-            // sink that takes anything does not care what it is.
-            None => Composition::from_nuclide(nuc::U238, masses),
+            // Upstream requests `cyclus::NewBlankMaterial(requestAmt)`, a
+            // material with an EMPTY composition (`sink.cc`,
+            // `GetMatlRequests`). An earlier version of this port requested
+            // pure U-238 and said upstream did; the gh:#1432 differential
+            // (composition column) showed every Source/Sink transaction
+            // carrying U-238 where CYCLUS's carried no nuclides, because a
+            // recipe-less Source supplies the requested composition.
+            None => Composition::from_mass(crate::comp_math::CompMap::new(), masses),
         }
     }
 }
@@ -181,21 +204,26 @@ impl Sink {
 impl Facility for Sink {
     /// Requests [`request_amt`](Sink::request_amt) of each accepted commodity.
     ///
-    /// All the requests share one portfolio carrying a single
-    /// [`CapacityConstraint`] at `request_amt`. That is what makes them
-    /// **alternatives rather than a sum**: a sink accepting three commodities
-    /// asks each for the full amount, but can only receive that amount in
-    /// total. Upstream arranges it the same way, and dropping the constraint
-    /// would let the sink take three times its capacity.
-    fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
+    /// ~~All the requests share one portfolio carrying a single
+    /// `CapacityConstraint` at `request_amt`. … Upstream arranges it the
+    /// same way.~~ **CORRECTED 2026-12-01 (gh:#2005 differential, case
+    /// s15):** upstream (`sink.cc`, `GetMatlRequests`) declares the requests
+    /// **mutual** (`AddMutualReqs`) and adds no capacity constraint. The
+    /// constraint did not bind in the greedy solver, which takes the *largest*
+    /// request-side capacity (`GreedySolver::Capacity`, "the largest value
+    /// must be met"), so a two-commodity sink took 9 kg against a capacity of
+    /// 8 where CYCLUS's took 8. Mutual requests make the portfolio's quantity
+    /// the average of the requests, which is what caps it.
+    fn material_requests(&mut self, ctx: &mut Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let amt = self.request_amt();
-        if amt < EPS {
+        if amt < ctx.sim_info().eps {
             return Ok(Vec::new());
         }
         // Requests are sized in kg, and the placeholder composition only
         // has to be *a* composition; MassNumber is adequate and needs no data.
         let comp = self.request_comp(ctx, &AtomicMasses::MassNumber)?;
         let mut port = RequestPortfolio::new();
+        let mut mutuals = Vec::with_capacity(self.in_commods.len());
         for (i, commod) in self.in_commods.iter().enumerate() {
             let target = Resource::from(Material::new(amt, comp.clone())?);
             let pref = self
@@ -203,9 +231,12 @@ impl Facility for Sink {
                 .get(i)
                 .copied()
                 .unwrap_or(crate::exchange::DEFAULT_PREF);
-            port.request(target, me, commod, pref, false)?;
+            mutuals.push(port.request(target, me, commod, pref, false)?);
         }
-        port.add_constraint(CapacityConstraint::new(amt)?);
+        match port.add_mutual_reqs(&mutuals) {
+            Ok(()) => {}
+            Err(e) => return Err(e),
+        }
         Ok(alloc::vec![port])
     }
 
@@ -217,7 +248,7 @@ impl Facility for Sink {
     /// protocol since it never bids.
     fn respond_to_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         orders: &[Order],
         _masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
@@ -243,7 +274,7 @@ impl Facility for Sink {
     /// line for this material, which is the one place it is harmless.
     fn accept_trades(
         &mut self,
-        _ctx: &Context,
+        _ctx: &mut Context,
         deliveries: Vec<Delivery>,
         _masses: &AtomicMasses,
     ) -> Result<()> {
@@ -264,6 +295,7 @@ impl Facility for Sink {
 mod tests {
     use super::*;
     use crate::comp_math::CompMap;
+    use crate::nuclide::nuc;
     use crate::exchange::{BidId, RequestId, Trade};
     use crate::sim::SimInfo;
     use alloc::vec;
@@ -304,24 +336,26 @@ mod tests {
     }
 
     #[test]
-    fn requests_its_capacity_for_each_commodity_under_one_constraint() {
+    fn requests_its_capacity_for_each_commodity_as_mutual_requests() {
         let mut s = Sink::new(&["natu", "spent_uox"])
             .unwrap()
             .with_capacity(50.0)
             .unwrap();
-        let ports = s.material_requests(&ctx(), AgentId(0)).unwrap();
+        let ports = s.material_requests(&mut ctx(), AgentId(0)).unwrap();
         assert_eq!(ports.len(), 1);
         assert_eq!(ports[0].requests().len(), 2);
         for r in ports[0].requests() {
             assert_eq!(r.quantity(), 50.0);
         }
-        // The single constraint is what stops it taking 2 x 50.
-        assert_eq!(ports[0].constraints().len(), 1);
+        // Mutual requests (upstream AddMutualReqs) are what stop it taking
+        // 2 x 50: the portfolio quantity is their average, not their sum.
+        assert!(ports[0].constraints().is_empty());
+        assert_eq!(ports[0].qty(), 50.0);
     }
 
     #[test]
     fn capacity_and_remaining_space_both_cap_the_request() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"])
             .unwrap()
             .with_capacity(50.0)
@@ -330,7 +364,7 @@ mod tests {
             .unwrap();
         assert_eq!(s.request_amt(), 50.0, "per-step capacity binds first");
 
-        s.accept_trades(&c, vec![delivery(40.0)], &masses()).unwrap();
+        s.accept_trades(&mut c, vec![delivery(40.0)], &masses()).unwrap();
         assert_eq!(s.quantity(), 40.0);
         assert_eq!(s.space(), 30.0);
         assert_eq!(s.request_amt(), 30.0, "remaining space now binds");
@@ -338,19 +372,19 @@ mod tests {
 
     #[test]
     fn a_full_sink_stops_requesting() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap().with_max_inventory(10.0).unwrap();
-        s.accept_trades(&c, vec![delivery(10.0)], &masses()).unwrap();
+        s.accept_trades(&mut c, vec![delivery(10.0)], &masses()).unwrap();
         assert_eq!(s.space(), 0.0);
-        assert!(s.material_requests(&c, AgentId(0)).unwrap().is_empty());
+        assert!(s.material_requests(&mut c, AgentId(0)).unwrap().is_empty());
     }
 
     #[test]
     fn accepted_material_accumulates_and_conserves_mass() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap();
         for q in [10.0, 20.5, 3.25] {
-            s.accept_trades(&c, vec![delivery(q)], &masses()).unwrap();
+            s.accept_trades(&mut c, vec![delivery(q)], &masses()).unwrap();
         }
         assert!((s.quantity() - 33.75).abs() < 1e-12);
         assert_eq!(s.inventory().count(), 3);
@@ -358,17 +392,17 @@ mod tests {
 
     #[test]
     fn an_overrun_delivery_is_refused() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap().with_max_inventory(5.0).unwrap();
-        assert!(s.accept_trades(&c, vec![delivery(10.0)], &masses()).is_err());
+        assert!(s.accept_trades(&mut c, vec![delivery(10.0)], &masses()).is_err());
         assert_eq!(s.quantity(), 0.0);
     }
 
     #[test]
     fn a_sink_refuses_to_supply() {
-        let c = ctx();
+        let mut c = ctx();
         let mut s = Sink::new(&["natu"]).unwrap();
-        assert!(s.respond_to_trades(&c, &[], &masses()).unwrap().is_empty());
+        assert!(s.respond_to_trades(&mut c, &[], &masses()).unwrap().is_empty());
         let o = Order {
             trade: Trade::new(
                 RequestId {
@@ -384,7 +418,7 @@ mod tests {
             commodity: "natu".to_string(),
             target: Resource::from(Material::new(1.0, natural_u()).unwrap()),
         };
-        assert!(s.respond_to_trades(&c, &[o], &masses()).is_err());
+        assert!(s.respond_to_trades(&mut c, &[o], &masses()).is_err());
     }
 
     #[test]
@@ -394,7 +428,7 @@ mod tests {
             .with_capacity(10.0)
             .unwrap()
             .with_recipe("natural_u");
-        let ports = s.material_requests(&ctx(), AgentId(0)).unwrap();
+        let ports = s.material_requests(&mut ctx(), AgentId(0)).unwrap();
         let target = ports[0].requests()[0].target().as_material().unwrap();
         assert!((target.comp().mass_frac(nuc::U235) - 0.00711).abs() < 1e-12);
     }
@@ -407,7 +441,7 @@ mod tests {
             .unwrap()
             .with_preferences(&[1.0, 2.5])
             .unwrap();
-        let ports = s.material_requests(&ctx(), AgentId(0)).unwrap();
+        let ports = s.material_requests(&mut ctx(), AgentId(0)).unwrap();
         let prefs: Vec<f64> = ports[0].requests().iter().map(|r| r.preference()).collect();
         assert_eq!(prefs, vec![1.0, 2.5]);
         assert!(Sink::new(&["a"]).unwrap().with_preferences(&[]).is_err());

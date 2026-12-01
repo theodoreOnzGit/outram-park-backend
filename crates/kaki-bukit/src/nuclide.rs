@@ -31,16 +31,32 @@
 //! # Scope of this translation
 //!
 //! PyNE's `nucname` also parses and prints roughly a dozen other conventions
-//! (`zzaaam`, MCNP, Serpent, NIST, CINDER, ALARA, SZA). **None of those are
+//! (`zzaaam`, MCNP, Serpent, NIST, CINDER, ALARA, SZA). ~~**None of those are
 //! ported**, because Cyclus itself only ever calls `id`, `isnuclide`, `znum`,
 //! `anum`, `snum` and `name`, and the remaining converters exist to talk to
 //! specific external codes that this crate does not talk to. Porting them
 //! speculatively would add several hundred lines of lookup tables with no
-//! caller to exercise them.
+//! caller to exercise them.~~ **CORRECTED 2026-12-01:** all of them, and the
+//! form-guessing `id()`, are ported in [`nucname`](crate::nucname) and
+//! compared against libcyclus (kernel differential rows G1-G4). `Nuc` itself
+//! still reads id form only.
 //!
-//! What *is* ported is exact: [`Nuc::is_nuclide`] reproduces
+//! ~~What *is* ported is exact: [`Nuc::is_nuclide`] reproduces
 //! `pyne::nucname::isnuclide(int)` condition for condition, including the
-//! `aaa <= zzz * 7` physicality bound that upstream applies in `id()`.
+//! `aaa <= zzz * 7` physicality bound that upstream applies in `id()`.~~
+//! **CORRECTED 2026-12-01** (kernel differential against libcyclus at the
+//! pin, `verification_and_validation/cyclus_kernel_differential/`): exact for
+//! every int above `10_000_000` and every negative (1142 ints compared, no
+//! difference there). Upstream's `isnuclide(int)` first runs `id(int)`, which
+//! re-reads a small int as zzaaam (`922350`), MCNP (`92235`; `95242` is
+//! Am-242m), cinder (`2350920`) or a bare Z, so for ints in `1..=10_000_000`
+//! upstream can answer `true` where this port, which takes id form only,
+//! answers `false`. `compmath::ValidNucs` inherits this, so upstream accepts a
+//! `CompMap` keyed `922350` and this port refuses it. Kept: id form is what
+//! every `CompMap` key is meant to be, and porting `id()` alone would make
+//! [`AtomicMasses`](crate::composition::AtomicMasses) inconsistent with it.
+//! The faithful form-guessing answer is
+//! [`nucname::isnuclide`](crate::nucname::isnuclide).
 
 use core::fmt;
 
@@ -236,8 +252,12 @@ impl fmt::Display for Nuc {
                 if self.a() != 0 {
                     write!(f, "{}", self.a())?;
                 }
+                // Upstream `name()` appends a bare "M" for any non-zero
+                // state (`pyne.cc`, `if (0 < ssss) newnuc += "M"`).
+                // CORRECTED 2026-12-01: this printed "M{state}" (`Am242M1`),
+                // which the kernel differential found against pyne's name().
                 if self.m() != 0 {
-                    write!(f, "M{}", self.m())?;
+                    write!(f, "M")?;
                 }
                 Ok(())
             }
@@ -366,7 +386,9 @@ mod tests {
     fn display_uses_pyne_name_form() {
         use alloc::format;
         assert_eq!(format!("{}", nuc::U235), "U235");
-        assert_eq!(format!("{}", Nuc::new(952420001)), "Am242M1");
+        assert_eq!(format!("{}", Nuc::new(952420001)), "Am242M");
+        // pyne drops the state number: every metastable state prints "M".
+        assert_eq!(format!("{}", Nuc::new(922350002)), "U235M");
         assert_eq!(format!("{}", nuc::U_NATURAL), "U");
         // Unknown element falls back to the raw id rather than panicking.
         // Z = 200 is beyond the periodic table, so there is no symbol.

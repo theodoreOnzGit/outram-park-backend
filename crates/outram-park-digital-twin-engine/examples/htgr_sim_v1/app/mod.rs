@@ -157,8 +157,7 @@ use outram_park_digital_twin_engine::components::LegendUnit;
 use crate::physics::secondary_loop::{FeedwaterCommand, SecondaryCommands};
 use crate::physics::{HtgrPlant, PlantCommands};
 use panels::{
-    draw_controls, draw_diagnostics_panel, draw_plots_csv_panel, draw_plots_panel,
-    draw_schematic_panel, Panel,
+    draw_controls, draw_diagnostics_panel, draw_plots_csv_panel, draw_plots_panel, Panel,
 };
 use schematic::SchematicTracers;
 
@@ -374,8 +373,9 @@ pub struct HtgrSimApp {
     /// "Controls »" button on the main view (the mobile-first HARD RULE).
     /// The desktop build keeps its always-open right-hand panel; a phone only
     /// ever runs the browser build.
-    /// The browser's + / − / Reset pressed last frame, for the plant viewport.
-    #[cfg(target_arch = "wasm32")]
+    /// The + / − / Reset pressed last frame, for the plant viewport. The
+    /// desktop and the browser share it (maintainer, 2026-12-01: the local
+    /// simulator looks the same as the web one).
     web_zoom: Option<plant_v1_1::ZoomAction>,
     /// The Map tab's own retained state: the `chi/Q` field texture and the
     /// key it was built for.
@@ -677,7 +677,6 @@ impl HtgrSimApp {
             display_unit: LegendUnit::default(),
             tracers: SchematicTracers::new(),
             plant_clock_rate: PlantClockRate::default(),
-            #[cfg(target_arch = "wasm32")]
             web_zoom: None,
         }
     }
@@ -742,9 +741,25 @@ impl HtgrSimApp {
             map_tab::MapAction::StartWaterIngress => {
                 self.physics.update(|s| s.water_ingress_triggered = true)
             }
-            map_tab::MapAction::StartDlofc => self.physics.update(|s| s.dlofc_triggered = true),
-            map_tab::MapAction::StartDlofcScram => self.physics.update(|s| s.dlofc_scram_triggered = true),
+            map_tab::MapAction::StartDlofc => {
+                self.physics.update(|s| s.dlofc_triggered = true);
+                self.clear_plots();
+            }
+            map_tab::MapAction::StartDlofcScram => {
+                self.physics.update(|s| s.dlofc_scram_triggered = true);
+                self.clear_plots();
+            }
         }
+    }
+
+    /// Empty every plot buffer, so the graphs start at the DLOFC rupture
+    /// (maintainer, 2026-12-01). The buffers the graphs draw are this
+    /// app's on both targets (the native sampler thread and the browser
+    /// page each push into `self.plots`), so clearing them here clears what
+    /// is drawn; sampling carries on from the next snapshot. GUI glue, no
+    /// reaching test: it needs a running app.
+    fn clear_plots(&self) {
+        self.plots.update(|p| *p = HtgrPlotData::default());
     }
 }
 
@@ -876,28 +891,15 @@ impl HtgrSimApp {
     /// The plant drawing, as before the bar: natively the schematic panel;
     /// in the browser the plant edge to edge with the live peak-fuel readout,
     /// "Controls »" and + / − / Reset (GUI drawing code; exempt, as above).
-    fn draw_plant_view(&mut self, ui: &mut egui::Ui, snapshot: &HtgrSnapshot, display_unit: LegendUnit) {
-        #[cfg(not(target_arch = "wasm32"))]
-        draw_schematic_panel(ui, snapshot, &self.tracers, display_unit);
-        #[cfg(target_arch = "wasm32")]
-        {
-            let rect = ui.max_rect();
-            plant_v1_1::draw_plant_viewport(ui, snapshot, &self.tracers, self.web_zoom.take());
-            let top = 6.0;
-            let text = format!(
-                "Peak fuel, live  {}",
-                panels::peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k)
-            );
-            let painter = ui.painter_at(rect);
-            let galley = painter.layout_no_wrap(text, egui::FontId::proportional(16.0), egui::Color32::from_rgb(230, 130, 50));
-            let at = rect.left_top() + egui::vec2(10.0, top);
-            painter.rect_filled(
-                egui::Rect::from_min_size(at, galley.size()).expand(5.0),
-                4.0,
-                ui.visuals().extreme_bg_color.gamma_multiply(0.85),
-            );
-            painter.galley(at, galley, egui::Color32::WHITE);
-        }
+    fn draw_plant_view(&mut self, ui: &mut egui::Ui, snapshot: &HtgrSnapshot, plots: &HtgrPlotData, display_unit: LegendUnit) {
+        let rect = ui.max_rect();
+        // One layout on the desktop and in the browser (maintainer,
+        // 2026-12-01): the plant fills the view, the shell's + / − / Reset
+        // sit over it.
+        plant_v1_1::draw_plant_viewport(ui, snapshot, &self.tracers, self.web_zoom.take());
+        // The live peak fuel, large, over its graph, bottom right
+        // (maintainer, 2026-12-01).
+        panels::draw_peak_fuel_corner(ui, rect, snapshot, plots, display_unit);
     }
 }
 
@@ -1026,19 +1028,16 @@ impl ShellHost for HtgrSimApp {
     }
 
     fn zoomable(&self, at: ShellAt) -> bool {
-        cfg!(target_arch = "wasm32") && at.page == TwinPage::Plant && at.sub == 0
+        at.page == TwinPage::Plant && at.sub == 0
     }
 
-    fn zoom(&mut self, _at: ShellAt, _z: bugis::web_demo::view::Zoom) {
-        #[cfg(target_arch = "wasm32")]
-        {
-            use bugis::web_demo::view::Zoom;
-            self.web_zoom = Some(match _z {
-                Zoom::In => plant_v1_1::ZoomAction::In,
-                Zoom::Out => plant_v1_1::ZoomAction::Out,
-                Zoom::Reset => plant_v1_1::ZoomAction::Fit,
-            });
-        }
+    fn zoom(&mut self, _at: ShellAt, z: bugis::web_demo::view::Zoom) {
+        use bugis::web_demo::view::Zoom;
+        self.web_zoom = Some(match z {
+            Zoom::In => plant_v1_1::ZoomAction::In,
+            Zoom::Out => plant_v1_1::ZoomAction::Out,
+            Zoom::Reset => plant_v1_1::ZoomAction::Fit,
+        });
     }
 
     fn central(&mut self, ui: &mut egui::Ui, rect: egui::Rect, at: ShellAt) {
@@ -1046,7 +1045,7 @@ impl ShellHost for HtgrSimApp {
         let Some((snapshot, plots)) = self.frame.take() else { return };
         let display_unit = self.display_unit;
         match (self.open_panel, self.schematic_view) {
-            (Panel::Schematic, SchematicView::Plant) => self.draw_plant_view(ui, &snapshot, display_unit),
+            (Panel::Schematic, SchematicView::Plant) => self.draw_plant_view(ui, &snapshot, &plots, display_unit),
             (Panel::Schematic, SchematicView::ControlVolumes) => {
                 let lit: Vec<String> = self.ft_tab.selected_link().and_then(|(c, _)| c).into_iter().collect();
                 if cv_tab::draw(ui, rect, &snapshot.control_volumes, &mut self.cv_tab, display_unit, &lit).is_some() {

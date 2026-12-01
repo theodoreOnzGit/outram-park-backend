@@ -999,6 +999,14 @@ impl HeliumPrimaryLoop {
         self.circulator_tripped = tripped;
     }
 
+    /// Whether the circulator is tripped (gh:#2020). While it is, the loop's
+    /// [`Self::mass_flow`] is the [`TRIPPED_HELIUM_FLOW_KG_PER_S`] floor,
+    /// which that constant's doc says is **not** a flow: there is no forced
+    /// flow, and this model has no natural circulation.
+    pub fn circulator_tripped(&self) -> bool {
+        self.circulator_tripped
+    }
+
     /// Isolate (or reconnect) the secondary circuit at the steam generator.
     ///
     /// While isolated the steam generator is not advanced at all: it transfers

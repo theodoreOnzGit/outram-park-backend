@@ -158,9 +158,14 @@
 //! (a trip leaves it negligible; stagnant natural convection in the channels
 //! is not modelled).
 //!
-//! **Assumptions, stated.** (a) The channel walls are at the lumped
+//! **Assumptions, stated.** (a) ~~The channel walls are at the lumped
 //! reflector node's temperature: the graphite conduction between the node and
-//! the channels at r = 1.446 m is neglected, which **over-states** the leg;
+//! the channels at r = 1.446 m is neglected, which **over-states** the leg~~
+//! **CORRECTED 2026-12-01:** the channel walls are at the temperatures of the
+//! rings in the riser sub-annulus (r = 140.6-148.6 cm), each carrying its
+//! area share of the leg; the conduction from the bed to the channels is
+//! resolved by the rings in between. The share-split is the linearised form
+//! of the isothermal-wall effectiveness, exact when those rings agree;
 //! (b) `tuas`'s Gnielinski is the liquids form, used with `Pr_wall = Pr_bulk`
 //! so its liquid viscosity-ratio correction is unity, and the gas
 //! temperature-ratio correction is omitted; its laminar branch is the
@@ -205,8 +210,14 @@
 //!   5 call an effective heat-transport mechanism alongside conduction and
 //!   radiation. This model has no gravity term. Omitting it removes a
 //!   transport path, so core temperatures here are an **upper bound**.
-//! - **One lumped node per region.** The reflector is 1.0 m of graphite with a
-//!   real internal gradient; one node under-states its thermal lag.
+//! - ~~**One lumped node per region.** The reflector is 1.0 m of graphite with a
+//!   real internal gradient; one node under-states its thermal lag.~~
+//!   **CORRECTED 2026-12-01 (gh:#208):** the reflector is a radial stack of
+//!   rings ([`ReflectorMesh`], 28 by default, converged to 0.13 %) on the
+//!   published TECDOC-1694 sub-annuli, with the published channel voids at
+//!   their radii. **The bed is still one node** (and the RPV): it cannot show
+//!   the core centre heating while the edge cools, which is gh:#2033 (the
+//!   R-Z core tier).
 //! - **Radial only.** The top and bottom reflectors, and the axial conduction
 //!   through them, are not in the chain, nor in the reflector node's capacity.
 //! - **No core barrel, cavity or carbon brick as separate bodies.** The core
@@ -310,7 +321,7 @@ const H_BORONATED_M: f64 = 6.10;
 /// `tuas_boussinesq_solver`
 /// ([`nuclear_graphite_ig_110_thermal_conductivity_unirradiated`], the VTB
 /// HTTR deck quadratic) at the live reflector temperature — see
-/// [`ua_graphite_annulus_w_per_k`]. This constant now serves **only the
+/// [`ReflectorRing::conductivity`] (since 2026-12-01, per ring). This constant now serves **only the
 /// boronated annulus**, which is boronated carbon brick, **not** IG-110: no
 /// conductivity for it exists in this workspace, so the 30 W/(m K) stays as an
 /// **assumption needing a source** (it carries under 4 % of the chain's
@@ -496,6 +507,227 @@ pub fn rpv_wall_volume() -> Volume {
     Volume::new::<cubic_meter>(std::f64::consts::PI * ((r + RPV_WALL_THICKNESS_M).r_powi(2) - r * r) * h)
 }
 
+// ---------------------------------------------------------------------------
+// THE REFLECTOR, RESOLVED RADIALLY (2026-12-01, gh:#208)
+// ---------------------------------------------------------------------------
+//
+// ~~One lumped node for the graphite annulus and the boronated brick~~
+// REPLACED 2026-12-01 (maintainer: "fix it for me, correct physics first,
+// don't take shortcut"). The one node put the whole 74 t at a single
+// temperature right against the bed: in operation the risers hold it near
+// 340 degC, and after a circulator trip that cold mass sat at the bed's edge
+// and drew ~0.8 MW out of a ~1000 degC bed, 2-4x the decay heat, so the core
+// COOLED after a DLOFC. In the plant the reflector's inner face is near the
+// bed-edge temperature and the cold sits ~0.5 m away behind graphite. The
+// reflector is now a stack of concentric rings with radial conduction
+// between them (finite volume, backward Euler, the same implicit solve).
+
+/// Radial edges of the side reflector's published sub-annuli \[m\]:
+/// IAEA-TECDOC-1694 Tab 2.4 / Fig 2.5, as `tampines::htr10_primary_loop`
+/// (`lumped_core.rs`, `SIDE_REFLECTOR`) carries them -- solid 90-95.6 cm, the
+/// control-rod / absorber-ball / irradiation channel ring 95.6-108.6 cm,
+/// solid 108.6-140.6 cm, the riser ring 140.6-148.6 cm, then solid to the
+/// graphite outer radius. The benchmark puts that edge at 167.5 cm; this
+/// chain keeps its zone-map 167.793 cm ([`R_GRAPHITE_OUTER_M`]), 3 mm out.
+const SIDE_REFLECTOR_EDGES_M: [f64; 6] = [R_BED_OUTER_M, 0.956, 1.086, 1.406, 1.486, R_GRAPHITE_OUTER_M];
+
+/// Published void volume in each sub-annulus \[m^3\] ([S3] Table VI, the same
+/// three volumes as [`GRAPHITE_ANNULUS_CHANNEL_VOID_M3`]), placed at the
+/// published radii (TECDOC-1694, `docs/reactor-scoping/htr10-th-benchmark.md`
+/// section 2): the 13 control-rod / irradiation channels (rods at r = 102 cm,
+/// irradiation at 98.6 cm) and the 7 KLAK channels (98.6 cm) in the
+/// 95.6-108.6 cm ring, the 20 risers (144.6 cm) in the 140.6-148.6 cm ring.
+const SIDE_REFLECTOR_VOIDS_M3: [f64; 5] = [0.0, 0.776484 + 0.229410, 0.0, 0.507681, 0.0];
+
+/// The sub-annulus the riser channels run through (r = 140.6-148.6 cm).
+const RISER_SUB_ANNULUS: usize = 3;
+
+/// The coarsest mesh's ring width \[m\]: each sub-annulus (and the brick)
+/// gets `ceil(width / 8 cm)` rings at refinement level 0 -- 14 rings.
+const BASE_RING_WIDTH_M: f64 = 0.08;
+
+/// The default refinement level: every level doubles the rings in every
+/// sub-annulus. Level 1 is 28 rings, none wider than 4 cm, within 0.2 % of
+/// level 3 on the DLOFC observable; see `tests::the_reflector_mesh_converges`
+/// for the refinement study it was chosen from.
+pub const DEFAULT_REFINEMENT: u32 = 1;
+
+/// Ring capacity of the fixed-size state (the path is `Copy`, rolled back
+/// by value in the plant's corrector loop). Level 3 needs 112.
+pub const MAX_RINGS: usize = 128;
+
+/// What a reflector ring is made of.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RingMaterial {
+    /// IG-110 graphite with helium-filled channels: the side reflector.
+    Graphite,
+    /// Boronated carbon brick, 5 wt% B4C.
+    BoronatedBrick,
+}
+
+/// One concentric ring of the reflector: a finite volume of the radial
+/// conduction problem.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ReflectorRing {
+    /// Inner radius \[m\].
+    pub r_in_m: f64,
+    /// Outer radius \[m\].
+    pub r_out_m: f64,
+    /// Axial extent it conducts over \[m\] (graphite 4.70, brick 6.10; see
+    /// [`H_GRAPHITE_M`] for the axial assumption).
+    pub height_m: f64,
+    /// Its material.
+    pub material: RingMaterial,
+    /// Solid volume fraction, `1 - void / ring volume` with the published
+    /// channel voids of its sub-annulus spread over the ring's height.
+    pub solid_fraction: f64,
+    /// Share of the riser channels' wall area this ring carries, `[0, 1]`
+    /// (non-zero only in the riser sub-annulus; the shares sum to 1).
+    pub riser_share: f64,
+}
+
+const EMPTY_RING: ReflectorRing = ReflectorRing {
+    r_in_m: 0.0,
+    r_out_m: 0.0,
+    height_m: 0.0,
+    material: RingMaterial::Graphite,
+    solid_fraction: 0.0,
+    riser_share: 0.0,
+};
+
+impl ReflectorRing {
+    /// The node radius \[m\]: the ring's mid-radius.
+    pub fn r_mid_m(&self) -> f64 {
+        0.5 * (self.r_in_m + self.r_out_m)
+    }
+
+    /// Solid volume \[m^3\]: the solid fraction of the ring's volume.
+    pub fn solid_volume_m3(&self) -> f64 {
+        self.solid_fraction * std::f64::consts::PI * (self.r_out_m.r_powi(2) - self.r_in_m.r_powi(2)) * self.height_m
+    }
+
+    /// Solid mass: IG-110's density, or the published 1590 kg/m^3 brick.
+    pub fn mass(&self) -> Mass {
+        let rho = match self.material {
+            RingMaterial::Graphite => solid_density(REFLECTOR_GRAPHITE),
+            RingMaterial::BoronatedBrick => BORONATED_BRICK_DENSITY_KG_PER_M3,
+        };
+        Mass::new::<kilogram>(rho * self.solid_volume_m3())
+    }
+
+    /// Effective radial conductivity at `t` \[W/(m K)\]. Graphite rings are
+    /// IG-110 (unirradiated) homogenised with the helium in their channels
+    /// by TECDOC-1694's parallel rule, `f k_s + (1 - f) k_He`, the rule
+    /// `outram-foam-appbuilder-lib::htr10_rz::RegionMaterial::SideReflector`
+    /// applies; the brick is the assumed [`BORONATED_CONDUCTIVITY_W_PER_M_K`].
+    ///
+    /// # Panics
+    ///
+    /// Outside IG-110's coded 300-2000 K window.
+    pub fn conductivity(&self, t: ThermodynamicTemperature) -> f64 {
+        match self.material {
+            RingMaterial::Graphite => {
+                let k_s = nuclear_graphite_ig_110_thermal_conductivity_unirradiated(t)
+                    .unwrap_or_else(|e| panic!("reflector graphite (IG-110) conductivity at {} K: {e:?}", t.get::<kelvin>()))
+                    .get::<uom::si::thermal_conductivity::watt_per_meter_kelvin>();
+                let k_he = super::pebble_bed::helium_transport(t).0;
+                self.solid_fraction * k_s + (1.0 - self.solid_fraction) * k_he
+            }
+            RingMaterial::BoronatedBrick => BORONATED_CONDUCTIVITY_W_PER_M_K,
+        }
+    }
+
+    /// Conductance from the node (mid-radius) to the face at `r_face`
+    /// \[W/K\], `2 pi k H / |ln(r_face / r_mid)|`.
+    fn half_conductance(&self, t: ThermodynamicTemperature, r_face: f64) -> f64 {
+        annulus_conductance_w_per_k(
+            self.conductivity(t),
+            self.height_m,
+            self.r_mid_m().min(r_face),
+            self.r_mid_m().max(r_face),
+        )
+    }
+}
+
+/// The reflector's radial mesh: the graphite sub-annuli and the boronated
+/// brick, each split into equal rings, `ceil(width / 8 cm) x 2^level` of
+/// them, so each refinement level halves every ring.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ReflectorMesh {
+    rings: [ReflectorRing; MAX_RINGS],
+    n: usize,
+}
+
+impl ReflectorMesh {
+    /// The mesh at refinement `level` (see the type doc).
+    ///
+    /// # Panics
+    ///
+    /// If the mesh would need more than [`MAX_RINGS`] rings (level 4 and up).
+    pub fn with_refinement(level: u32) -> Self {
+        let per_level = 1usize << level;
+        let rings_in = |w: f64| ((w / BASE_RING_WIDTH_M - 1e-9).ceil().max(1.0) as usize) * per_level;
+        let mut mesh = Self { rings: [EMPTY_RING; MAX_RINGS], n: 0 };
+        let push = |mesh: &mut Self, ring: ReflectorRing| {
+            assert!(mesh.n < MAX_RINGS, "the reflector mesh needs more than {MAX_RINGS} rings at level {level}");
+            mesh.rings[mesh.n] = ring;
+            mesh.n += 1;
+        };
+        let pi = std::f64::consts::PI;
+        for j in 0..5 {
+            let (a, b) = (SIDE_REFLECTOR_EDGES_M[j], SIDE_REFLECTOR_EDGES_M[j + 1]);
+            let sub_volume = pi * (b * b - a * a) * H_GRAPHITE_M;
+            let solid_fraction = 1.0 - SIDE_REFLECTOR_VOIDS_M3[j] / sub_volume;
+            let count = rings_in(b - a);
+            for i in 0..count {
+                let r_in = a + (b - a) * i as f64 / count as f64;
+                let r_out = a + (b - a) * (i + 1) as f64 / count as f64;
+                let riser_share = match j == RISER_SUB_ANNULUS {
+                    true => (r_out * r_out - r_in * r_in) / (b * b - a * a),
+                    false => 0.0,
+                };
+                push(&mut mesh, ReflectorRing {
+                    r_in_m: r_in,
+                    r_out_m: r_out,
+                    height_m: H_GRAPHITE_M,
+                    material: RingMaterial::Graphite,
+                    solid_fraction,
+                    riser_share,
+                });
+            }
+        }
+        let (a, b) = (R_GRAPHITE_OUTER_M, R_BORONATED_OUTER_M);
+        let count = rings_in(b - a);
+        for i in 0..count {
+            push(&mut mesh, ReflectorRing {
+                r_in_m: a + (b - a) * i as f64 / count as f64,
+                r_out_m: a + (b - a) * (i + 1) as f64 / count as f64,
+                height_m: H_BORONATED_M,
+                material: RingMaterial::BoronatedBrick,
+                solid_fraction: 1.0,
+                riser_share: 0.0,
+            });
+        }
+        mesh
+    }
+
+    /// The rings, innermost first.
+    pub fn rings(&self) -> &[ReflectorRing] {
+        &self.rings[..self.n]
+    }
+
+    /// The number of rings.
+    pub fn len(&self) -> usize {
+        self.n
+    }
+}
+
+impl Default for ReflectorMesh {
+    fn default() -> Self {
+        Self::with_refinement(DEFAULT_REFINEMENT)
+    }
+}
+
 /// Secant heat capacity `m (h(T') - h(T)) / (T' - T)` \[J/K\] of a body of
 /// `mass` made of `material`, from `t_old` to `t_new` -- what makes a
 /// backward-Euler step on a `c_p(T)` body conserve its enthalpy exactly. The
@@ -572,49 +804,11 @@ fn ua_bed_to_surface_w_per_k(bed: ThermodynamicTemperature) -> f64 {
     8.0 * std::f64::consts::PI * k_eff * H_BED_M
 }
 
-/// **Leg 2 -- the graphite reflector annulus \[W/K\]**, `r = 0.90 -> 1.678 m`
-/// over 4.70 m. Pure solid conduction; no radiation term belongs here.
-///
-/// **CHANGED 2026-09-28:** `k` is IG-110 (the HTTR / HTR-10 reflector grade
-/// in `tuas`), **unirradiated**, evaluated at the lumped reflector node's
-/// temperature, where it was an assumed constant 30 W/(m K). IG-110 gives
-/// 42.5 W/(m K) at 600 K and 33.5 at 1000 K, so this leg is **more**
-/// conductive than before at every temperature the reflector reaches.
-///
-/// Assumptions, stated: (1) unirradiated — HTR-10's safety tests ran early in
-/// life, and no reflector fluence is tracked; irradiated graphite conducts
-/// worse, so this is the conductive bound; (2) one temperature for the whole
-/// annulus — the node's; (3) HTR-10's reflector is IG-110-class graphite per
-/// `tuas`'s variant doc, not re-checked against the HTR-10 benchmark
-/// specification here.
-///
-/// # Panics
-///
-/// Outside IG-110's coded 300-2000 K window — the reflector never approaches
-/// 2000 K in any transient this simulator runs.
-fn ua_graphite_annulus_w_per_k(reflector: ThermodynamicTemperature) -> f64 {
-    let k = nuclear_graphite_ig_110_thermal_conductivity_unirradiated(reflector)
-        .unwrap_or_else(|e| {
-            panic!(
-                "reflector graphite (IG-110) conductivity at {} K: {e:?}",
-                reflector.get::<kelvin>()
-            )
-        })
-        .get::<uom::si::thermal_conductivity::watt_per_meter_kelvin>();
-    annulus_conductance_w_per_k(k, H_GRAPHITE_M, R_BED_OUTER_M, R_GRAPHITE_OUTER_M)
-}
-
-/// **Leg 3 -- the boronated graphite annulus \[W/K\]**, `r = 1.678 -> 1.90 m`
-/// over 6.10 m. Thin and short-pathed, so it carries under 4 % of the chain's
-/// resistance and its assumed conductivity barely matters.
-fn ua_boronated_annulus_w_per_k() -> f64 {
-    annulus_conductance_w_per_k(
-        BORONATED_CONDUCTIVITY_W_PER_M_K,
-        H_BORONATED_M,
-        R_GRAPHITE_OUTER_M,
-        R_BORONATED_OUTER_M,
-    )
-}
+// ~~**Leg 2 -- the graphite reflector annulus** (`ua_graphite_annulus_w_per_k`,
+// IG-110 at the one node's temperature over r = 0.90-1.678 m) and **Leg 3 --
+// the boronated annulus** (`ua_boronated_annulus_w_per_k`)~~ -- REPLACED
+// 2026-12-01 by the ring mesh: each ring conducts with its own k(T) and solid
+// fraction ([`ReflectorRing::conductivity`]), see [`ua_ring_link_w_per_k`].
 
 /// **Leg 4 -- the reflector-to-vessel gap \[W/K\], RADIATION.**
 ///
@@ -696,35 +890,48 @@ fn ua_wall_film_w_per_k(helium: ThermodynamicTemperature, mass_flow: MassRate) -
     Some(alpha_w * std::f64::consts::PI * big_d * H_BED_M)
 }
 
-/// **Near-wall node -> reflector node \[W/K\]**: the wall film (when it has
-/// a resistance) in series with the inner half of the graphite annulus.
-///
-/// **Assumption:** the reflector node carries a single volume-mean
-/// temperature, so the annulus's conduction resistance is split evenly
-/// either side of it -- half on the way in, half on the way out (hence
-/// `2.0 *`). The two halves recombine to the full annulus.
-fn ua_near_wall_to_reflector_w_per_k(
+/// **Near-wall node -> innermost ring \[W/K\]**: the wall film (when it has
+/// a resistance) in series with the inner half of ring 0, at its own
+/// temperature. ~~The inner half of the whole graphite annulus, split
+/// evenly either side of one node~~ before 2026-12-01.
+fn ua_near_wall_to_ring_w_per_k(
     helium: ThermodynamicTemperature,
     mass_flow: MassRate,
-    reflector: ThermodynamicTemperature,
+    ring: &ReflectorRing,
+    ring_temperature: ThermodynamicTemperature,
 ) -> f64 {
-    let annulus_half = 2.0 * ua_graphite_annulus_w_per_k(reflector);
+    let half = ring.half_conductance(ring_temperature, ring.r_in_m);
     match ua_wall_film_w_per_k(helium, mass_flow) {
-        Some(film) => 1.0 / (1.0 / film + 1.0 / annulus_half),
-        None => annulus_half,
+        Some(film) => 1.0 / (1.0 / film + 1.0 / half),
+        None => half,
     }
 }
 
-/// Conductance from the **lumped reflector node to the RPV** \[W/K\]: the
-/// outer half of the graphite annulus, then the boronated annulus, then the
-/// radiative gap.
-fn ua_reflector_to_rpv_w_per_k(
-    reflector: ThermodynamicTemperature,
+/// **Ring -> next ring out \[W/K\]**: the outer half of `inner` in series
+/// with the inner half of `outer`, each at its own temperature, height and
+/// conductivity (so the graphite-to-brick face joins a 4.70 m and a 6.10 m
+/// ring, each conducting over its own height).
+fn ua_ring_link_w_per_k(
+    inner: &ReflectorRing,
+    t_inner: ThermodynamicTemperature,
+    outer: &ReflectorRing,
+    t_outer: ThermodynamicTemperature,
+) -> f64 {
+    1.0 / (1.0 / inner.half_conductance(t_inner, inner.r_out_m)
+        + 1.0 / outer.half_conductance(t_outer, outer.r_in_m))
+}
+
+/// **Outermost ring -> RPV \[W/K\]**: the ring's outer half, then the
+/// radiative gap, whose inner surface is now at the outermost ring's own
+/// temperature. ~~The outer half of the graphite annulus, the boronated
+/// annulus and the gap, behind one node~~ before 2026-12-01.
+fn ua_last_ring_to_rpv_w_per_k(
+    ring: &ReflectorRing,
+    ring_temperature: ThermodynamicTemperature,
     rpv: ThermodynamicTemperature,
 ) -> f64 {
-    1.0 / (1.0 / (2.0 * ua_graphite_annulus_w_per_k(reflector))
-        + 1.0 / ua_boronated_annulus_w_per_k()
-        + 1.0 / ua_gap_to_rpv_w_per_k(reflector, rpv))
+    1.0 / (1.0 / ring.half_conductance(ring_temperature, ring.r_out_m)
+        + 1.0 / ua_gap_to_rpv_w_per_k(ring_temperature, rpv))
 }
 
 /// Riser channel count (published; see the module doc).
@@ -791,54 +998,80 @@ fn ua_reflector_to_risers_w_per_k(
 }
 
 /// The conductances and secant capacities of the passive path at one iterate
-/// of the bed's implicit solve -- what [`super::pebble_bed::PebbleBedPorousMediaNode::step`]
-/// puts in its reflector and RPV rows and on the bed solid row's diagonal.
+/// of the bed's implicit solve -- what
+/// [`super::pebble_bed::PebbleBedPorousMediaNode::step`] puts in its ring and
+/// RPV rows (through [`CoreToRccsPath::stamp_rows`]) and on the bed rows.
 ///
 /// Conductances in W/K, capacities in J/K, all evaluated at the iterate
-/// temperatures handed to [`CoreToRccsPath::coupling`].
+/// temperatures handed to [`CoreToRccsPath::coupling`]. Ring arrays hold
+/// [`Self::n_rings`] used entries, innermost first.
 #[derive(Clone, Copy, Debug)]
 pub struct PassiveCoupling {
     /// Branch (1): bed solid -> near-wall node, stagnant ZBS.
     pub solid_to_near_wall: f64,
     /// Branch (2): bed helium -> near-wall node, flow dispersion.
     pub helium_to_near_wall: f64,
-    /// Near-wall node -> reflector node: wall film in series with the inner
-    /// half of the graphite annulus.
+    /// Near-wall node -> innermost ring: wall film in series with the inner
+    /// half of ring 0.
     pub near_wall_to_reflector: f64,
-    /// Reflector node -> RPV: the outer half of the graphite annulus, the
-    /// boronated annulus and the radiative gap, in series.
+    /// Ring `i` -> ring `i + 1`, for `i < n_rings - 1`.
+    pub ring_links: [f64; MAX_RINGS],
+    /// Outermost ring -> RPV: its outer half and the radiative gap.
     pub reflector_to_rpv: f64,
     /// RPV -> RCCS, radiative.
     pub rpv_to_rccs: f64,
-    /// Reflector -> riser helium (gh:#397), against
-    /// [`Self::riser_helium_temperature_k`].
+    /// Ring `i` -> riser helium (gh:#397): its share of the riser leg.
+    pub ring_to_risers: [f64; MAX_RINGS],
+    /// The whole riser leg, the sum of [`Self::ring_to_risers`].
+    #[cfg_attr(not(test), allow(dead_code))] // read by the component tests; the plant uses the per-ring shares
     pub reflector_to_risers: f64,
     /// Temperature of the helium entering the risers -- the RPV-annuli CV's
     /// state as handed to the bed \[K\].
     pub riser_helium_temperature_k: f64,
-    /// Reflector node secant capacity (graphite + boronated brick) from the
-    /// start-of-step temperature to the iterate.
-    pub reflector_capacity: f64,
+    /// Ring secant capacities from the start-of-step temperatures to the
+    /// iterate.
+    pub ring_capacity: [f64; MAX_RINGS],
     /// RPV secant capacity from the start-of-step temperature to the iterate.
     pub rpv_capacity: f64,
     /// The RCCS boundary temperature \[K\].
     pub rccs_temperature_k: f64,
+    /// How many rings the arrays hold.
+    pub n_rings: usize,
+}
+
+impl PassiveCoupling {
+    /// The ring capacities summed \[J/K\]: the reflector's total secant
+    /// capacity (what the one node carried before 2026-12-01).
+    #[cfg_attr(not(test), allow(dead_code))] // read by the capacity V&V test
+    pub fn reflector_capacity(&self) -> f64 {
+        self.ring_capacity[..self.n_rings].iter().sum()
+    }
+
+    /// Heat into the riser helium \[W\] with the rings at `rings_k`.
+    pub fn heat_to_risers_w(&self, rings_k: &[f64]) -> f64 {
+        (0..self.n_rings)
+            .map(|i| self.ring_to_risers[i] * (rings_k[i] - self.riser_helium_temperature_k))
+            .sum()
+    }
 }
 
 /// The passive heat path from the pebble bed out to the RCCS: the reflector
-/// and RPV nodes' state. Their energy balances are solved inside the bed's
-/// implicit step; this type owns the legs' physics and the two temperatures.
+/// rings' and the RPV's state. Their energy balances are solved inside the
+/// bed's implicit step; this type owns the legs' physics and the
+/// temperatures.
 #[derive(Clone, Copy, Debug)]
 pub struct CoreToRccsPath {
-    /// Bulk graphite reflector temperature (graphite annulus + boronated
-    /// brick, one node).
-    reflector_temperature: ThermodynamicTemperature,
+    /// The reflector's radial mesh.
+    mesh: ReflectorMesh,
+    /// Ring temperatures \[K\], innermost first (`mesh.len()` used).
+    /// ~~One bulk reflector temperature (graphite annulus + boronated brick,
+    /// one node)~~ before 2026-12-01.
+    ring_temperatures_k: [f64; MAX_RINGS],
     /// Bulk reactor-pressure-vessel temperature.
     rpv_temperature: ThermodynamicTemperature,
-    // NOTE: the conductances are deliberately NOT stored. Four of the five
-    // legs depend on temperature, so caching them would freeze the physics
-    // at whatever state the path was constructed in. The masses are
-    // recomputed from geometry too; they are a few multiplications.
+    // NOTE: the conductances are deliberately NOT stored. Most legs depend on
+    // temperature, so caching them would freeze the physics at whatever state
+    // the path was constructed in.
     /// Heat rate leaving the pebble bed on the most recent step.
     heat_from_core: Power,
     /// Heat rate reaching the RCCS on the most recent step.
@@ -854,20 +1087,14 @@ impl CoreToRccsPath {
         ThermodynamicTemperature::new::<degree_celsius>(RCCS_BOUNDARY_TEMPERATURE_C)
     }
 
-    // ~~`placeholder()` -- "Construct the path with **placeholder**
-    // conductances and capacities ... seeded so that the chain passes roughly
-    // 206 kW ... **Replace these before quoting any cooldown result**"~~ --
-    // DELETED 2026-09-29 (gh:#389): false since 2026-09-17 (every conductance
-    // derived) and, since 2026-09-29, for the capacities too. The plant now
-    // builds the path with `new_at_steady_state` at its own bed seed.
-
-    /// Construct the path **already in equilibrium** with a given bed --
-    /// the derived constructor. Every conductance is the geometry- and
+    /// Construct the path **already in equilibrium** with a given bed, on
+    /// the default radial mesh ([`DEFAULT_REFINEMENT`]) -- the derived
+    /// constructor. Every conductance is the geometry- and
     /// literature-derived leg set, every capacity the derived `m c_p(T)`; the
-    /// only thing chosen here is the node temperatures, and they are not a
-    /// choice: they are the steady state for a bed whose solid sits at
-    /// `bed_solid`, whose helium sits at `bed_helium`, with riser helium
-    /// entering at `cold_helium`, at loop flow `mass_flow`.
+    /// node temperatures are not a choice: they are the steady state for a
+    /// bed whose solid sits at `bed_solid`, whose helium sits at
+    /// `bed_helium`, with riser helium entering at `cold_helium`, at loop
+    /// flow `mass_flow`.
     ///
     /// # Why this is not optional
     ///
@@ -882,11 +1109,29 @@ impl CoreToRccsPath {
         cold_helium: ThermodynamicTemperature,
         mass_flow: MassRate,
     ) -> Self {
+        Self::new_at_steady_state_on(ReflectorMesh::default(), bed_solid, bed_helium, cold_helium, mass_flow)
+    }
+
+    /// [`Self::new_at_steady_state`] on a given radial `mesh` (the
+    /// refinement study uses it).
+    pub fn new_at_steady_state_on(
+        mesh: ReflectorMesh,
+        bed_solid: ThermodynamicTemperature,
+        bed_helium: ThermodynamicTemperature,
+        cold_helium: ThermodynamicTemperature,
+        mass_flow: MassRate,
+    ) -> Self {
         let t_sink = Self::rccs_boundary().get::<kelvin>();
+        let t_bed = bed_solid.get::<kelvin>();
+        let mut rings = [0.0; MAX_RINGS];
+        // A first guess only: the steady solve below replaces it.
+        for (i, t) in rings.iter_mut().take(mesh.len()).enumerate() {
+            let f = (i as f64 + 0.5) / mesh.len() as f64;
+            *t = t_bed + (t_sink + 50.0 - t_bed) * f;
+        }
         let mut path = Self {
-            reflector_temperature: ThermodynamicTemperature::new::<kelvin>(
-                0.5 * (bed_solid.get::<kelvin>() + t_sink),
-            ),
+            mesh,
+            ring_temperatures_k: rings,
             rpv_temperature: ThermodynamicTemperature::new::<kelvin>(t_sink + 50.0),
             heat_from_core: Power::new::<watt>(0.0),
             heat_to_rccs: Power::new::<watt>(0.0),
@@ -897,8 +1142,74 @@ impl CoreToRccsPath {
         path
     }
 
+    /// The radial mesh.
+    pub fn mesh(&self) -> &ReflectorMesh {
+        &self.mesh
+    }
+
+    /// The number of unknowns the path adds to an implicit system: the
+    /// rings and the RPV (the near-wall node belongs to the caller).
+    pub fn unknowns(&self) -> usize {
+        self.mesh.len() + 1
+    }
+
+    /// The start-of-step ring temperatures \[K\], innermost first.
+    pub fn ring_temperatures_k(&self) -> &[f64] {
+        &self.ring_temperatures_k[..self.mesh.len()]
+    }
+
+    /// Add the passive path's rows to a backward-Euler system `m x = rhs`.
+    /// The near-wall node is unknown `wall`; the rings are `first ..
+    /// first + n` and the RPV `first + n`. `dt_s = None` drops the storage
+    /// terms (the steady state). The caller owns the rest of the wall row
+    /// (its bed branches and right-hand side); this adds the wall-to-ring
+    /// link there. Every row is diagonally dominant: storage and links on
+    /// the diagonal, links off it, the RCCS and the riser helium as fixed
+    /// temperatures on the right.
+    pub fn stamp_rows(
+        &self,
+        c: &PassiveCoupling,
+        dt_s: Option<f64>,
+        wall: usize,
+        first: usize,
+        m: &mut outram_foam_basic_lib::prelude::SquareMatrix,
+        rhs: &mut [f64],
+    ) {
+        let n = self.mesh.len();
+        let storage = |capacity: f64| match dt_s {
+            Some(dt) => capacity / dt,
+            None => 0.0,
+        };
+        let gw = c.near_wall_to_reflector;
+        m.add(wall, wall, gw);
+        m.add(wall, first, -gw);
+        m.add(first, wall, -gw);
+        m.add(first, first, gw);
+        for i in 0..n {
+            let row = first + i;
+            let a = storage(c.ring_capacity[i]);
+            m.add(row, row, a + c.ring_to_risers[i]);
+            rhs[row] += a * self.ring_temperatures_k[i] + c.ring_to_risers[i] * c.riser_helium_temperature_k;
+            if i + 1 < n {
+                let g = c.ring_links[i];
+                m.add(row, row, g);
+                m.add(row, row + 1, -g);
+                m.add(row + 1, row, -g);
+                m.add(row + 1, row + 1, g);
+            }
+        }
+        let (last, rpv) = (first + n - 1, first + n);
+        let (g2, g3) = (c.reflector_to_rpv, c.rpv_to_rccs);
+        let a_v = storage(c.rpv_capacity);
+        m.add(last, last, g2);
+        m.add(last, rpv, -g2);
+        m.add(rpv, last, -g2);
+        m.add(rpv, rpv, a_v + g2 + g3);
+        rhs[rpv] += a_v * self.rpv_temperature.get::<kelvin>() + g3 * c.rccs_temperature_k;
+    }
+
     /// Solve the network behind a **held** bed (solid at `bed_solid`, helium
-    /// at `bed_helium`): the near-wall node (algebraic), the reflector and the
+    /// at `bed_helium`): the near-wall node (algebraic), the rings and the
     /// RPV. `dt_s = Some(dt)` is one backward-Euler step from the stored
     /// state; `None` is the steady state. The legs and secant capacities are
     /// re-evaluated at each iterate until the node temperatures move less than
@@ -912,52 +1223,25 @@ impl CoreToRccsPath {
         mass_flow: MassRate,
         dt_s: Option<f64>,
     ) {
+        let n = self.mesh.len();
         let (t_s, t_f) = (bed_solid.get::<kelvin>(), bed_helium.get::<kelvin>());
-        let (t_r0, t_v0) = (
-            self.reflector_temperature.get::<kelvin>(),
-            self.rpv_temperature.get::<kelvin>(),
-        );
-        let (mut t_w, mut t_r, mut t_v) = (0.5 * (t_s + t_r0), t_r0, t_v0);
-        let mut c = self.coupling(
-            bed_solid,
-            bed_helium,
-            cold_helium,
-            mass_flow,
-            self.reflector_temperature,
-            self.rpv_temperature,
-        );
+        // x = [near wall, rings.., rpv]
+        let mut x = vec![0.5 * (t_s + self.ring_temperatures_k[0])];
+        x.extend_from_slice(self.ring_temperatures_k());
+        x.push(self.rpv_temperature.get::<kelvin>());
+        let mut c = self.coupling(bed_solid, bed_helium, cold_helium, mass_flow, &x[1..=n], self.rpv_temperature);
         for _ in 0..500 {
-            let (a_r, a_v) = match dt_s {
-                Some(dt) => (c.reflector_capacity / dt, c.rpv_capacity / dt),
-                None => (0.0, 0.0),
-            };
-            let (gs, gf, gw) = (
-                c.solid_to_near_wall,
-                c.helium_to_near_wall,
-                c.near_wall_to_reflector,
-            );
-            let (g2, g3, g_riser) = (c.reflector_to_rpv, c.rpv_to_rccs, c.reflector_to_risers);
-            let mut m = outram_foam_basic_lib::prelude::SquareMatrix::new(3);
-            m.set(0, 0, gs + gf + gw);
-            m.set(0, 1, -gw);
-            m.set(1, 0, -gw);
-            m.set(1, 1, a_r + gw + g2 + g_riser);
-            m.set(1, 2, -g2);
-            m.set(2, 1, -g2);
-            m.set(2, 2, a_v + g2 + g3);
-            let rhs = [
-                gs * t_s + gf * t_f,
-                a_r * t_r0 + g_riser * c.riser_helium_temperature_k,
-                a_v * t_v0 + g3 * c.rccs_temperature_k,
-            ];
-            let x = m
+            let mut m = outram_foam_basic_lib::prelude::SquareMatrix::new(n + 2);
+            let mut rhs = vec![0.0; n + 2];
+            let (gs, gf) = (c.solid_to_near_wall, c.helium_to_near_wall);
+            m.add(0, 0, gs + gf);
+            rhs[0] = gs * t_s + gf * t_f;
+            self.stamp_rows(&c, dt_s, 0, 1, &mut m, &mut rhs);
+            let solved = m
                 .solve(&rhs)
                 .expect("the passive-path matrix is diagonally dominant with a Dirichlet sink");
-            let moved = (x[0] - t_w)
-                .abs()
-                .max((x[1] - t_r).abs())
-                .max((x[2] - t_v).abs());
-            (t_w, t_r, t_v) = (x[0], x[1], x[2]);
+            let moved = solved.iter().zip(&x).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
+            x = solved;
             if moved < 1.0e-10 {
                 break;
             }
@@ -966,103 +1250,120 @@ impl CoreToRccsPath {
                 bed_helium,
                 cold_helium,
                 mass_flow,
-                ThermodynamicTemperature::new::<kelvin>(t_r),
-                ThermodynamicTemperature::new::<kelvin>(t_v),
+                &x[1..=n],
+                ThermodynamicTemperature::new::<kelvin>(x[n + 1]),
             );
         }
+        let rings = &x[1..=n];
         self.commit(
-            ThermodynamicTemperature::new::<kelvin>(t_r),
-            ThermodynamicTemperature::new::<kelvin>(t_v),
-            Power::new::<watt>(c.near_wall_to_reflector * (t_w - t_r)),
-            Power::new::<watt>(c.rpv_to_rccs * (t_v - c.rccs_temperature_k)),
-            Power::new::<watt>(c.reflector_to_risers * (t_r - c.riser_helium_temperature_k)),
+            rings,
+            ThermodynamicTemperature::new::<kelvin>(x[n + 1]),
+            Power::new::<watt>(c.near_wall_to_reflector * (x[0] - rings[0])),
+            Power::new::<watt>(c.rpv_to_rccs * (x[n + 1] - c.rccs_temperature_k)),
+            Power::new::<watt>(c.heat_to_risers_w(rings)),
         );
     }
-
-    // ~~`ua_from_balance_point` -- identify the series conductance from Chen
-    // et al.'s t = 310 s balance point~~ -- DELETED 2026-09-29: it had no
-    // caller, and the chain is derived rather than identified. The
-    // identification idea is recorded on gh:#389 should a comparison against
-    // Chen et al.'s balance point be wanted as V&V.
 
     /// The legs and secant capacities at an iterate of the bed's implicit
     /// solve: bed solid at `bed_solid`, bed helium at `bed_helium`, riser
     /// inlet helium (the RPV-annuli CV) at `cold_helium`, loop flow
-    /// `mass_flow`, reflector at `reflector`, RPV at `rpv`. The
-    /// capacities run from this path's stored (start-of-step) temperatures to
-    /// the iterate, so a converged solve conserves enthalpy exactly.
+    /// `mass_flow`, the rings at `rings_k` (innermost first, one per ring),
+    /// RPV at `rpv`. The capacities run from this path's stored
+    /// (start-of-step) temperatures to the iterate, so a converged solve
+    /// conserves enthalpy exactly.
     ///
     /// # Panics
     ///
     /// Outside the property windows (IG-110 300-2000 K, the Kim steel
-    /// 300-1700 K).
-    #[allow(clippy::too_many_arguments)]
+    /// 300-1700 K), or if `rings_k` is not one temperature per ring.
     pub fn coupling(
         &self,
         bed_solid: ThermodynamicTemperature,
         bed_helium: ThermodynamicTemperature,
         cold_helium: ThermodynamicTemperature,
         mass_flow: MassRate,
-        reflector: ThermodynamicTemperature,
+        rings_k: &[f64],
         rpv: ThermodynamicTemperature,
     ) -> PassiveCoupling {
-        let reflector_mass = reflector_graphite_mass() + boronated_brick_mass();
+        let rings = self.mesh.rings();
+        let n = rings.len();
+        assert_eq!(rings_k.len(), n, "one temperature per reflector ring");
+        let kt = |i: usize| ThermodynamicTemperature::new::<kelvin>(rings_k[i]);
+        let riser_total = ua_reflector_to_risers_w_per_k(cold_helium, mass_flow);
+        let mut ring_links = [0.0; MAX_RINGS];
+        let mut ring_to_risers = [0.0; MAX_RINGS];
+        let mut ring_capacity = [0.0; MAX_RINGS];
+        for i in 0..n {
+            if i + 1 < n {
+                ring_links[i] = ua_ring_link_w_per_k(&rings[i], kt(i), &rings[i + 1], kt(i + 1));
+            }
+            ring_to_risers[i] = rings[i].riser_share * riser_total;
+            // Graphite and brick share the graphite c_p(T) (see
+            // `boronated_brick_mass`).
+            ring_capacity[i] = secant_capacity(
+                rings[i].mass(),
+                REFLECTOR_GRAPHITE,
+                ThermodynamicTemperature::new::<kelvin>(self.ring_temperatures_k[i]),
+                kt(i),
+            );
+        }
         PassiveCoupling {
             solid_to_near_wall: ua_solid_to_near_wall_w_per_k(bed_solid),
             helium_to_near_wall: ua_helium_to_near_wall_w_per_k(bed_helium, mass_flow),
-            near_wall_to_reflector: ua_near_wall_to_reflector_w_per_k(
-                bed_helium, mass_flow, reflector,
-            ),
-            reflector_to_rpv: ua_reflector_to_rpv_w_per_k(reflector, rpv),
+            near_wall_to_reflector: ua_near_wall_to_ring_w_per_k(bed_helium, mass_flow, &rings[0], kt(0)),
+            ring_links,
+            reflector_to_rpv: ua_last_ring_to_rpv_w_per_k(&rings[n - 1], kt(n - 1), rpv),
             rpv_to_rccs: ua_rpv_rccs_w_per_k(rpv),
-            reflector_to_risers: ua_reflector_to_risers_w_per_k(cold_helium, mass_flow),
+            ring_to_risers,
+            reflector_to_risers: riser_total,
             riser_helium_temperature_k: cold_helium.get::<kelvin>(),
-            // Graphite and brick share the graphite c_p(T) (see
-            // `boronated_brick_mass`), so one secant on the summed mass.
-            reflector_capacity: secant_capacity(
-                reflector_mass,
-                REFLECTOR_GRAPHITE,
-                self.reflector_temperature,
-                reflector,
-            ),
+            ring_capacity,
             rpv_capacity: secant_capacity(rpv_mass(), RPV_STEEL, self.rpv_temperature, rpv),
             rccs_temperature_k: Self::rccs_boundary().get::<kelvin>(),
+            n_rings: n,
         }
     }
 
-    /// Store the solved end-of-step state and the two boundary heat rates
+    /// Store the solved end-of-step state and the three boundary heat rates
     /// the solve computed from its own final conductances.
+    ///
+    /// # Panics
+    ///
+    /// If `rings_k` is not one temperature per ring.
     pub fn commit(
         &mut self,
-        reflector: ThermodynamicTemperature,
+        rings_k: &[f64],
         rpv: ThermodynamicTemperature,
         heat_from_core: Power,
         heat_to_rccs: Power,
         heat_to_risers: Power,
     ) {
-        self.reflector_temperature = reflector;
+        assert_eq!(rings_k.len(), self.mesh.len(), "one temperature per reflector ring");
+        self.ring_temperatures_k[..rings_k.len()].copy_from_slice(rings_k);
         self.rpv_temperature = rpv;
         self.heat_from_core = heat_from_core;
         self.heat_to_rccs = heat_to_rccs;
         self.heat_to_risers = heat_to_risers;
     }
 
-    /// Enthalpy held in the two solid nodes \[J\], `m h(T)` on each (graphite
-    /// + brick on the reflector, steel on the RPV) from `tuas`'s datum. Only
-    /// its *change* is meaningful; the plant's global energy ledger reads it
-    /// every step (gh:#394). ~~`C T` with the constant capacities~~ since
-    /// 2026-09-29.
+    /// Enthalpy held in the rings and the RPV \[J\], `m h(T)` on each
+    /// (graphite `h(T)` on every ring, steel on the RPV) from `tuas`'s datum.
+    /// Only its *change* is meaningful; the plant's global energy ledger reads
+    /// it every step (gh:#394).
     pub fn stored_energy(&self) -> Energy {
-        let reflector_mass = (reflector_graphite_mass() + boronated_brick_mass()).get::<kilogram>();
-        Energy::new::<joule>(
-            reflector_mass * solid_enthalpy(REFLECTOR_GRAPHITE, self.reflector_temperature)
-                + rpv_mass().get::<kilogram>() * solid_enthalpy(RPV_STEEL, self.rpv_temperature),
-        )
+        let rings: f64 = self
+            .mesh
+            .rings()
+            .iter()
+            .zip(self.ring_temperatures_k())
+            .map(|(r, &t)| r.mass().get::<kilogram>() * solid_enthalpy(REFLECTOR_GRAPHITE, ThermodynamicTemperature::new::<kelvin>(t)))
+            .sum();
+        Energy::new::<joule>(rings + rpv_mass().get::<kilogram>() * solid_enthalpy(RPV_STEEL, self.rpv_temperature))
     }
 
-    /// Advance the reflector and RPV by `dt` against a **held** bed -- the
+    /// Advance the rings and RPV by `dt` against a **held** bed -- the
     /// chain on its own, for the component tests. The plant never calls this:
-    /// there the two nodes are rows of the bed's own implicit solve. Same
+    /// there the nodes are rows of the bed's own implicit solve. Same
     /// legs, same secant capacities, same fixed point. `mass_flow` zero gives
     /// the stagnant (LOFC) leg.
     #[cfg(test)]
@@ -1084,9 +1385,22 @@ impl CoreToRccsPath {
         self.heat_from_core
     }
 
-    /// Graphite reflector bulk temperature.
+    /// The reflector's **mass-weighted mean** temperature (graphite and
+    /// brick) -- the bulk value the snapshot, the CV map and the trace
+    /// report. ~~The one node's temperature~~ before 2026-12-01.
     pub fn reflector_temperature(&self) -> ThermodynamicTemperature {
-        self.reflector_temperature
+        let (mut mt, mut m) = (0.0, 0.0);
+        for (r, &t) in self.mesh.rings().iter().zip(self.ring_temperatures_k()) {
+            let mass = r.mass().get::<kilogram>();
+            mt += mass * t;
+            m += mass;
+        }
+        ThermodynamicTemperature::new::<kelvin>(mt / m)
+    }
+
+    /// The innermost ring's temperature: the reflector beside the bed.
+    pub fn reflector_inner_temperature(&self) -> ThermodynamicTemperature {
+        ThermodynamicTemperature::new::<kelvin>(self.ring_temperatures_k[0])
     }
 
     /// Reactor-pressure-vessel bulk temperature.
@@ -1363,6 +1677,26 @@ mod tests {
     /// emissivities on the two radiative legs, and whether Hu's 206 kW
     /// describes the same heat path.
     ///
+    /// # Results (2026-12-01, gh:#208) -- the reflector resolved radially
+    ///
+    /// The one-node reflector was replaced by 28 rings on the published
+    /// sub-annuli: each ring conducts with IG-110 `k(T)` at its own
+    /// temperature, and the two channel rings with their solid fraction
+    /// (TECDOC-1694's parallel rule with the helium). **No prediction was
+    /// written before this run** -- stated, not hidden. Both readings moved:
+    ///
+    /// | Reading | before (2026-09-29) | **2026-12-01** | Published |
+    /// |---|---|---|---|
+    /// | stagnant, 950 K (**gated**) | 254.0 kW (+23.3 %) | **236.0 kW (+14.6 %)** | 206 kW |
+    /// | reflector mean / RPV | 411.6 / 205.6 degC | 385.8 / 198.7 degC | -- |
+    /// | 4.3 kg/s, 950 K: to RCCS (reported) | 134.6 kW (-34.7 %) | 127.5 kW (-38.1 %) | 206 kW |
+    /// | 4.3 kg/s: bed -> reflector / to risers | 589.1 / 454.5 kW | 471.7 / 344.2 kW | -- |
+    ///
+    /// **Why it moved:** the reflector's conduction resistance rose. The
+    /// channel rings conduct at 0.74 and 0.85 of the solid, and the inner
+    /// rings now take `k` at their own, hotter temperatures, where IG-110
+    /// conducts less. The gate and its 25 % band are unchanged.
+    ///
     /// ~~Previously asserted equality with 206 kW to 0.1 %.~~ **CORRECTED
     /// 2026-09-17** -- that only held because the conductances had been fitted
     /// to produce it, so the test restated its own input.
@@ -1536,14 +1870,18 @@ mod tests {
 
         let path = design_path();
         let (t_r, t_v) = (path.reflector_temperature(), path.rpv_temperature());
+        let rings = path.ring_temperatures_k().to_vec();
         let c = path.coupling(
             k(DESIGN_BED_TEMPERATURE_K),
             k(DESIGN_BED_TEMPERATURE_K),
             cold(),
             flow(0.0),
-            t_r,
+            &rings,
             t_v,
         );
+        // The rings carry the same mass as the two published bodies.
+        let ring_mass: f64 = path.mesh().rings().iter().map(|r| r.mass().get::<kilogram>()).sum();
+        assert!(rel(ring_mass, graphite + brick) < 1e-12, "{ring_mass} vs {}", graphite + brick);
         println!(
             "masses: graphite {:.1} t, boronated brick {:.1} t, RPV {:.1} t (steel rho {steel_rho:.1}); \
              capacities at T_refl {:.1} K / T_rpv {:.1} K: reflector {:.4e} J/K (was 1.8e8 invented), \
@@ -1553,19 +1891,193 @@ mod tests {
             rpv / 1e3,
             t_r.get::<kelvin>(),
             t_v.get::<kelvin>(),
-            c.reflector_capacity,
+            c.reflector_capacity(),
             c.rpv_capacity,
         );
-        // The secant capacity is the enthalpy change, exactly.
-        let t_new = k(t_r.get::<kelvin>() + 50.0);
+        // The secant capacity is the enthalpy change, exactly, ring by ring.
+        let shifted: Vec<f64> = rings.iter().map(|t| t + 50.0).collect();
         let secant = path
-            .coupling(k(950.0), k(950.0), cold(), flow(0.0), t_new, t_v)
-            .reflector_capacity
+            .coupling(k(950.0), k(950.0), cold(), flow(0.0), &shifted, t_v)
+            .reflector_capacity()
             * 50.0;
-        let m = (reflector_graphite_mass() + boronated_brick_mass()).get::<kilogram>();
-        let dh = m
-            * (solid_enthalpy(REFLECTOR_GRAPHITE, t_new) - solid_enthalpy(REFLECTOR_GRAPHITE, t_r));
+        let dh: f64 = path
+            .mesh()
+            .rings()
+            .iter()
+            .zip(&rings)
+            .map(|(r, &t)| r.mass().get::<kilogram>() * (solid_enthalpy(REFLECTOR_GRAPHITE, k(t + 50.0)) - solid_enthalpy(REFLECTOR_GRAPHITE, k(t))))
+            .sum();
         assert!(rel(secant, dh) < 1e-12);
+    }
+
+    /// **The radial mesh carries the published geometry** (2026-12-01): the
+    /// rings tile 0.90-1.90 m without gaps; the voids per sub-annulus sum to
+    /// the published total; the solid fractions are `1 - void / volume`; the
+    /// riser shares sum to 1 and sit only in r = 140.6-148.6 cm; the default
+    /// level gives 28 rings, none wider than 4 cm. A bookkeeping check on the
+    /// mesh, not V&V.
+    #[test]
+    fn the_reflector_mesh_carries_the_published_geometry() {
+        assert!((SIDE_REFLECTOR_VOIDS_M3.iter().sum::<f64>() - GRAPHITE_ANNULUS_CHANNEL_VOID_M3).abs() < 1e-12);
+        let mesh = ReflectorMesh::default();
+        let rings = mesh.rings();
+        assert_eq!(rings.len(), 28);
+        assert_eq!(rings[0].r_in_m, R_BED_OUTER_M);
+        assert!((rings[rings.len() - 1].r_out_m - R_BORONATED_OUTER_M).abs() < 1e-12);
+        for w in rings.windows(2) {
+            assert!((w[0].r_out_m - w[1].r_in_m).abs() < 1e-12, "rings must tile");
+            assert!(w[0].r_out_m - w[0].r_in_m <= 0.04 + 1e-12);
+        }
+        let shares: f64 = rings.iter().map(|r| r.riser_share).sum();
+        assert!((shares - 1.0).abs() < 1e-12);
+        for r in rings.iter().filter(|r| r.riser_share > 0.0) {
+            assert!(r.r_in_m >= 1.406 - 1e-12 && r.r_out_m <= 1.486 + 1e-12);
+        }
+        let f_rod = 1.0 - (0.776484 + 0.229410) / (std::f64::consts::PI * (1.086f64.r_powi(2) - 0.956f64.r_powi(2)) * 4.70);
+        let rod_ring = rings.iter().find(|r| r.r_mid_m() > 0.956 && r.r_mid_m() < 1.086).expect("a rod ring");
+        assert!((rod_ring.solid_fraction - f_rod).abs() < 1e-12);
+        println!("default mesh: {} rings; solid fraction rod ring {f_rod:.4}, riser ring {:.4}", rings.len(),
+            rings.iter().find(|r| r.riser_share > 0.0).expect("a riser ring").solid_fraction);
+    }
+
+    /// The assembled reflector mesh drawn as an SVG, from the rings the
+    /// solver uses (not from the named constants): a radial cut from the bed
+    /// edge to the RPV, each ring a box whose height is its axial extent and
+    /// whose colour is its material, the porous rings shaded by their solid
+    /// fraction, riser rings outlined, and every published edge labelled.
+    fn reflector_mesh_svg(mesh: &ReflectorMesh) -> String {
+        let (x0, px_per_m, top) = (60.0, 560.0, 64.0);
+        let x = |r: f64| x0 + (r - R_BED_OUTER_M) * px_per_m;
+        let y = |h: f64| top + (H_BORONATED_M - h) * 30.0;
+        let mut out = String::new();
+        let w = x(R_RPV_INNER_M) + 80.0;
+        out.push_str(&format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w:.0}\" height=\"440\" font-family=\"sans-serif\" font-size=\"11\">\n"));
+        out.push_str("<rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n");
+        out.push_str(&format!("<text x=\"{x0}\" y=\"18\" font-size=\"13\">htgr_sim_v1 reflector mesh as solved: {} rings (level {DEFAULT_REFINEMENT}); radial cut r = 0.90-2.10 m, box height = axial extent</text>\n", mesh.len()));
+        for ring in mesh.rings() {
+            let (fill, label) = match ring.material {
+                RingMaterial::Graphite if ring.solid_fraction < 1.0 => ("#7f7f7f", ""),
+                RingMaterial::Graphite => ("#4d4d4d", ""),
+                RingMaterial::BoronatedBrick => ("#8c6d3f", ""),
+            };
+            let _ = label;
+            let (xa, xb) = (x(ring.r_in_m), x(ring.r_out_m));
+            out.push_str(&format!(
+                "<rect x=\"{xa:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{fill}\" fill-opacity=\"{:.3}\" stroke=\"{}\" stroke-width=\"{}\"/>\n",
+                y(ring.height_m),
+                xb - xa,
+                ring.height_m * 30.0,
+                ring.solid_fraction,
+                if ring.riser_share > 0.0 { "#1f77b4" } else { "white" },
+                if ring.riser_share > 0.0 { 1.5 } else { 0.5 },
+            ));
+        }
+        // The gap and the RPV.
+        out.push_str(&format!("<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#c0c0c0\"/>\n", x(R_RPV_INNER_M), y(H_BORONATED_M), 0.10 * px_per_m, H_BORONATED_M * 30.0));
+        for (r, text) in [
+            (R_BED_OUTER_M, "0.900 bed edge"),
+            (0.956, "0.956"),
+            (1.086, "1.086"),
+            (1.406, "1.406"),
+            (1.486, "1.486"),
+            (R_GRAPHITE_OUTER_M, "1.678"),
+            (R_BORONATED_OUTER_M, "1.900"),
+            (R_RPV_INNER_M, "2.100 RPV"),
+        ] {
+            out.push_str(&format!("<line x1=\"{0:.2}\" y1=\"{1:.2}\" x2=\"{0:.2}\" y2=\"{2:.2}\" stroke=\"#d62728\" stroke-width=\"0.8\"/>\n", x(r), y(H_BORONATED_M) - 4.0, y(0.0) + 4.0));
+            out.push_str(&format!("<text x=\"{:.2}\" y=\"{:.2}\" transform=\"rotate(60 {0:.2} {1:.2})\">{text} m</text>\n", x(r), y(0.0) + 10.0));
+        }
+        out.push_str(&format!("<text x=\"{x0}\" y=\"36\">dark grey: IG-110 solid; light grey: IG-110 with channels (opacity = solid fraction); brown: boronated brick</text>\n"));
+        out.push_str(&format!("<text x=\"{x0}\" y=\"52\">blue outline: rings carrying the riser channels; silver: RPV wall; red lines: published radial edges [m]</text>\n"));
+        out.push_str("</svg>\n");
+        out
+    }
+
+    /// **The reflector mesh is drawn for a human to check** (the crate's
+    /// geometry hard rule, 2026-12-01): the committed
+    /// `reference/reflector_mesh.svg` must be what the assembled default mesh
+    /// draws. Regenerate with `HTGR_WRITE_REFLECTOR_SVG=1` after a geometry
+    /// change, and look at it.
+    #[test]
+    fn the_reflector_mesh_drawing_is_current() {
+        let svg = reflector_mesh_svg(&ReflectorMesh::default());
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/htgr_sim_v1/reference/reflector_mesh.svg");
+        if std::env::var("HTGR_WRITE_REFLECTOR_SVG").is_ok() {
+            match std::fs::write(path, &svg) {
+                Ok(()) => {}
+                Err(e) => panic!("{path}: {e}"),
+            }
+        }
+        let committed = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => panic!("{path}: {e} (regenerate with HTGR_WRITE_REFLECTOR_SVG=1)"),
+        };
+        assert_eq!(committed, svg, "reference/reflector_mesh.svg is stale: regenerate with HTGR_WRITE_REFLECTOR_SVG=1 and look at it");
+    }
+
+    /// **The radial mesh converges, and the default is converged** (V&V of
+    /// the discretisation, 2026-12-01).
+    ///
+    /// # Methodology
+    ///
+    /// The DLOFC question in its simplest form: the chain in steady state
+    /// with a bed at 1000 degC at 1.29 kg/s (the simulator's opening flow,
+    /// risers at 250 degC), then the flow stops and the bed is **held** at
+    /// 1000 degC for 30 min in 10 s steps. The heat leaving the bed at 60 s,
+    /// 600 s and 1800 s is the observable. Refinement levels 0-3 (14, 28, 56,
+    /// 112 rings; each level halves every ring); level 3 is the reference.
+    ///
+    /// Pass criteria: each level moves every observable less than the one
+    /// before (monotone convergence), and the default level is within 1 % of
+    /// the reference at every time.
+    ///
+    /// # Results (2026-12-01)
+    ///
+    /// **A first protocol failed, and the protocol was the defect:** ring
+    /// widths 16, 8, 4, 2, 1 cm. Its prediction (monotone from 16 cm) was
+    /// refuted: 16 to 8 cm moved the 60 s observable by 0.1 kW and 8 to 4 cm
+    /// by 2.9 kW, because 16 and 8 cm both give the thin 5.6 and 8 cm
+    /// sub-annuli one ring each -- that step was not a refinement there. The
+    /// gate was not relaxed; the protocol now doubles every sub-annulus per
+    /// level. The same run showed 4 cm (27 rings) within 0.13 % of 1 cm (102
+    /// rings): 661.7 vs 662.5 kW at 60 s, 650.4 vs 650.9 at 600 s, 639.0 vs
+    /// 639.5 at 1800 s. The level study: printed below, recorded on gh:#208.
+    #[test]
+    fn the_reflector_mesh_converges() {
+        let bed = ThermodynamicTemperature::new::<degree_celsius>(1000.0);
+        let run = |level: u32| -> [f64; 3] {
+            let mut path = CoreToRccsPath::new_at_steady_state_on(ReflectorMesh::with_refinement(level), bed, bed, cold(), flow(1.29));
+            let mut out = [0.0; 3];
+            for step in 1..=180 {
+                let q = path.advance(Time::new::<second>(10.0), bed, bed, cold(), flow(0.0)).get::<watt>();
+                match step {
+                    6 => out[0] = q,
+                    60 => out[1] = q,
+                    180 => out[2] = q,
+                    _ => {}
+                }
+            }
+            out
+        };
+        let levels = [0u32, 1, 2, 3];
+        let results: Vec<[f64; 3]> = levels.iter().map(|&l| run(l)).collect();
+        let reference = results[results.len() - 1];
+        for (l, r) in levels.iter().zip(&results) {
+            println!(
+                "level {l} ({:>3} rings): bed -> reflector at 60 s {:.1} kW, 600 s {:.1} kW, 1800 s {:.1} kW; vs level 3 {:+.3} / {:+.3} / {:+.3} %",
+                ReflectorMesh::with_refinement(*l).len(),
+                r[0] / 1e3, r[1] / 1e3, r[2] / 1e3,
+                100.0 * (r[0] / reference[0] - 1.0), 100.0 * (r[1] / reference[1] - 1.0), 100.0 * (r[2] / reference[2] - 1.0),
+            );
+        }
+        for i in 0..3 {
+            let changes: Vec<f64> = results.windows(2).map(|w| (w[1][i] - w[0][i]).abs()).collect();
+            for c in changes.windows(2) {
+                assert!(c[1] < c[0], "not converging monotonically at observable {i}: {changes:?}");
+            }
+            let default = results[DEFAULT_REFINEMENT as usize][i];
+            assert!((default / reference[i] - 1.0).abs() < 0.01, "the default level is not within 1 % of the reference at observable {i}");
+        }
     }
 
     /// V&V (gh:#395): **the bed -> reflector network is Achenbach's**, and
@@ -1624,11 +2136,13 @@ mod tests {
 
         assert!(ua_helium_to_near_wall_w_per_k(he, flow(0.0)) == 0.0);
         assert!(ua_wall_film_w_per_k(he, flow(0.0)).is_none());
+        // At zero flow the leg into the reflector is the inner half of ring 0
+        // alone (no film resistance below Re = 100); since 2026-12-01 the
+        // ring's, where it was the inner half of the one-node annulus.
         let refl = k(700.0);
+        let ring0 = ReflectorMesh::default().rings()[0];
         assert!(
-            (ua_near_wall_to_reflector_w_per_k(he, flow(0.0), refl)
-                - 2.0 * ua_graphite_annulus_w_per_k(refl))
-            .abs()
+            (ua_near_wall_to_ring_w_per_k(he, flow(0.0), &ring0, refl) - ring0.half_conductance(refl, ring0.r_in_m)).abs()
                 < 1e-9
         );
         assert!(

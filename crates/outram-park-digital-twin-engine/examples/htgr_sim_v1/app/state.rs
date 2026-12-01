@@ -189,11 +189,19 @@ pub struct HtgrSnapshot {
     pub dlofc_vented_fraction: f64,
     pub dlofc_graphite_oxidised_kg: f64,
     pub dlofc_air_exchanged_fraction: f64,
+    /// Plant seconds since the DLOFC rupture (the accident's own clock),
+    /// `NAN` unless a DLOFC runs. Times the Plant page's literature
+    /// reference (2026-12-01).
+    pub dlofc_elapsed_s: f64,
     /// Water-ingress readouts (gh:#401), `NAN` unless the accident runs:
     /// primary pressure \[MPa\], steam in the primary \[kg\], graphite
     /// gasified \[kg\], H2 and CO mole fractions \[%\], fraction of the
     /// primary gas vented.
     pub ingress_pressure_mpa: f64,
+    /// Primary helium pressure \[MPa\]: the design 3.0 MPa, or during a
+    /// DLOFC the derived readout `HtgrPlant::primary_pressure` (gh:#2020).
+    /// Display only. Drives the schematic's helium fade.
+    pub primary_pressure_mpa: f64,
     pub ingress_steam_kg: f64,
     pub ingress_graphite_corroded_kg: f64,
     pub ingress_h2_percent: f64,
@@ -607,6 +615,12 @@ pub struct HtgrSnapshot {
     pub hot_duct_temp_k: f64,
     /// Helium mass flow \[kg/s\].
     pub helium_mass_flow_kg_per_s: f64,
+    /// Helium flow the schematic's tracers move with \[kg/s\] (gh:#2020):
+    /// the loop flow while the circulator runs, and **zero while it is
+    /// tripped**, when [`Self::helium_mass_flow_kg_per_s`] is only the
+    /// model's numerical floor (not a flow) and the helium would move by
+    /// natural circulation alone, which this model does not resolve.
+    pub helium_tracer_flow_kg_per_s: f64,
     /// Steam-generator duty **leaving the helium** \[MW\], `m_dot (h_in -
     /// h_out)` on the helium side. ~~"IHX duty transferred to the secondary
     /// loop"~~ **CORRECTED 2026-09-29**: `write_snapshot` fills this from the
@@ -884,6 +898,58 @@ fn default_feedwater_manual_flow_kg_per_s() -> f64 {
     }
 }
 
+impl HtgrSnapshot {
+    /// The live trend log's columns (`outram_park_digital_twin_engine::
+    /// trend_log`, maintainer 2026-12-01), after `sim_time_s`, in
+    /// [`Self::trend_row`]'s order: the power and heat balance, every core
+    /// temperature, the flow and pressure, the rods and the DLOFC discharge.
+    /// Temperatures in K, as the snapshot stores them.
+    pub const TREND_COLUMNS: [&'static str; 18] = [
+        "fission_mw",
+        "decay_heat_mw",
+        "passive_heat_loss_mw",
+        "riser_heat_mw",
+        "sg_secondary_duty_mw",
+        "fuel_node_k",
+        "bed_k",
+        "peak_kernel_k",
+        "core_inlet_k",
+        "core_outlet_k",
+        "reflector_k",
+        "rpv_k",
+        "helium_flow_kg_s",
+        "helium_tracer_flow_kg_s",
+        "primary_pressure_mpa",
+        "rod_insertion",
+        "scram_insertion",
+        "dlofc_discharged_kg",
+    ];
+
+    /// One trend-log row, matching [`Self::TREND_COLUMNS`].
+    pub fn trend_row(&self) -> [f64; 18] {
+        [
+            self.reactor_power_mw,
+            self.decay_heat_mw,
+            self.passive_heat_loss_mw,
+            self.riser_heat_mw,
+            self.sg_secondary_duty_mw,
+            self.fuel_temperature_k,
+            self.bed_temperature_k,
+            self.peak_kernel_temperature_k,
+            self.core_inlet_temp_k,
+            self.core_outlet_temp_k,
+            self.reflector_temp_k,
+            self.rpv_temp_k,
+            self.helium_mass_flow_kg_per_s,
+            self.helium_tracer_flow_kg_per_s,
+            self.primary_pressure_mpa,
+            self.control_rod_insertion_fraction,
+            self.scram_insertion_fraction,
+            self.dlofc_discharged_kg,
+        ]
+    }
+}
+
 impl Default for HtgrSnapshot {
     /// The **first frame only**: the physics thread overwrites every output
     /// field on its first tick, roughly one `PHYSICS_TICK` (100 ms) after the
@@ -916,10 +982,12 @@ impl Default for HtgrSnapshot {
             dlofc_triggered: false,
             dlofc_scram_triggered: false,
             dlofc_discharged_kg: f64::NAN,
+            dlofc_elapsed_s: f64::NAN,
             dlofc_vented_fraction: f64::NAN,
             dlofc_graphite_oxidised_kg: f64::NAN,
             dlofc_air_exchanged_fraction: f64::NAN,
             ingress_pressure_mpa: f64::NAN,
+            primary_pressure_mpa: f64::NAN,
             ingress_steam_kg: f64::NAN,
             ingress_graphite_corroded_kg: f64::NAN,
             ingress_h2_percent: f64::NAN,
@@ -1019,6 +1087,7 @@ impl Default for HtgrSnapshot {
             core_outlet_temp_k: 600.15,
             hot_duct_temp_k: 600.15,
             helium_mass_flow_kg_per_s: 4.3,
+            helium_tracer_flow_kg_per_s: 4.3,
             ihx_duty_mw: 0.0,
             sg_secondary_duty_mw: 0.0,
             ihx_outlet_temp_k: 439.15,
@@ -1116,6 +1185,10 @@ pub struct HtgrPlotData {
     pub core_outlet_temp_k: Vec<[f64; 2]>,
     /// Turbine power \[MW\] vs time \[s\].
     pub turbine_power_mw: Vec<[f64; 2]>,
+    /// Live peak fuel-kernel temperature \[K\] vs time \[s\]
+    /// ([`HtgrSnapshot::peak_kernel_temperature_k`]; `NAN` while not
+    /// resolved). The Plant page's bottom-right graph.
+    pub peak_kernel_temperature_k: Vec<[f64; 2]>,
 }
 
 impl HtgrPlotData {
@@ -1136,6 +1209,10 @@ impl HtgrPlotData {
             [t, snapshot.core_outlet_temp_k],
         );
         push_capped(&mut self.turbine_power_mw, [t, snapshot.turbine_power_mw]);
+        push_capped(
+            &mut self.peak_kernel_temperature_k,
+            [t, snapshot.peak_kernel_temperature_k],
+        );
     }
 
     /// Row-shaped view of every buffer, one row per sample index -- feeds
@@ -1145,7 +1222,7 @@ impl HtgrPlotData {
     /// click, not every frame -- see that type's doc comment). Column order
     /// matches [`Self::CSV_HEADER`].
     ///
-    /// All seven buffers are pushed together, in lockstep, by
+    /// All eight buffers are pushed together, in lockstep, by
     /// [`Self::push_sample`], so they share one length and one time value per
     /// index -- this reads `time_s` from `reactor_power_mw`'s own `[t, _]`
     /// pairs rather than assuming a separate time vector exists. Indexing
@@ -1164,13 +1241,14 @@ impl HtgrPlotData {
                     self.bed_temperature_k[i][1].to_string(),
                     self.core_outlet_temp_k[i][1].to_string(),
                     self.turbine_power_mw[i][1].to_string(),
+                    self.peak_kernel_temperature_k[i][1].to_string(),
                 ]
             })
             .collect()
     }
 
     /// Column names for [`Self::to_rows`], in order.
-    pub const CSV_HEADER: [&'static str; 8] = [
+    pub const CSV_HEADER: [&'static str; 9] = [
         "time_s",
         "reactor_power_mw",
         "prompt_power_mw",
@@ -1179,6 +1257,7 @@ impl HtgrPlotData {
         "bed_temperature_k",
         "core_outlet_temp_k",
         "turbine_power_mw",
+        "peak_kernel_temperature_k",
     ];
 }
 
@@ -1192,6 +1271,25 @@ fn push_capped(buf: &mut Vec<[f64; 2]>, sample: [f64; 2]) {
 
 #[cfg(test)]
 mod tests {
+    /// The trend row lines up with its header: each named column carries
+    /// that field (2026-12-01). A harness check on the logging glue.
+    #[test]
+    fn the_trend_row_matches_its_columns() {
+        let mut s = HtgrSnapshot::default();
+        s.reactor_power_mw = 1.5;
+        s.bed_temperature_k = 1234.0;
+        s.peak_kernel_temperature_k = 1300.0;
+        s.primary_pressure_mpa = 2.25;
+        s.dlofc_discharged_kg = 42.0;
+        let row = s.trend_row();
+        let at = |name: &str| row[HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == name).expect("column")];
+        assert_eq!(at("fission_mw"), 1.5);
+        assert_eq!(at("bed_k"), 1234.0);
+        assert_eq!(at("peak_kernel_k"), 1300.0);
+        assert_eq!(at("primary_pressure_mpa"), 2.25);
+        assert_eq!(at("dlofc_discharged_kg"), 42.0);
+    }
+
     use super::*;
     use petir::mathf::RealMath;
 

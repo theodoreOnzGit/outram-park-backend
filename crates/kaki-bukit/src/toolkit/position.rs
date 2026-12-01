@@ -53,19 +53,22 @@
 //! warning channel in a `no_std` kernel to write to, and a rejected coordinate
 //! is strictly better than a contagious NaN.
 //!
-//! # Not ported: ISO 6709 string formatting
+//! # ~~Not ported~~: ISO 6709 string formatting
 //!
-//! Upstream's `ToString` / `ToStringHelper*` produce ISO 6709 Annex H strings
+//! ~~Upstream's `ToString` / `ToStringHelper*` produce ISO 6709 Annex H strings
 //! (`+51.5074-000.1278/`) through `std::stringstream` with `setprecision`,
 //! `modf` and a stack of digit-padding special cases. Reproducing
 //! `std::setprecision`'s exact output in `core::fmt` is a formatting exercise
 //! with no physics in it, and the only consumer upstream is the output
-//! database — which is out of scope for this kernel (see the crate root).
-//! [`Position::latitude`] and [`Position::longitude`] give a caller everything
-//! needed to format the pair however its own output layer wants.
+//! database — which is out of scope for this kernel (see the crate root).~~
+//! **CORRECTED 2026-12-01:** ported as [`Position::to_iso6709`], with
+//! `std::setprecision(n)` reproduced as C's `%.{n}g` and `std::fixed` as
+//! `%.{n}f` on top of `core::fmt`'s exact decimal conversion. Compared
+//! against libcyclus at the pin on 1520 positions in all three formats
+//! (`verification_and_validation/cyclus_kernel_differential/`, row G5).
 //!
-//! `RecordPosition` is likewise absent: it writes an `AgentPosition` datum
-//! through an agent's context.
+//! `RecordPosition` is still absent: it writes an `AgentPosition` datum
+//! through an agent's context, and this kernel has no output database.
 //!
 //! # Verification
 //!
@@ -92,7 +95,11 @@
 
 use petir::real::{atan2, cos, powf, sin, Real};
 
+use alloc::format;
+use alloc::string::String;
+
 use crate::error::{CyclusError, Result};
+use crate::limits::abs;
 
 /// Seconds of arc per degree. Upstream `CYCLUS_DECIMAL_SECOND_MULTIPLIER`.
 const DECIMAL_SECOND_MULTIPLIER: f64 = 3600.0;
@@ -235,11 +242,14 @@ impl Position {
     /// separate implementation.
     #[must_use]
     pub fn distance(&self, target: &Self) -> f64 {
-        let deg2rad = core::f64::consts::PI / 180.0;
-        let curr_longitude = self.longitude() * deg2rad;
-        let curr_latitude = self.latitude() * deg2rad;
-        let tar_longitude = target.longitude() * deg2rad;
-        let tar_latitude = target.latitude() * deg2rad;
+        // Upstream writes `x * M_PI / 180`, i.e. `(x * PI) / 180`.
+        // CORRECTED 2026-12-01: this premultiplied `PI / 180`, which rounds
+        // differently; found by the kernel differential.
+        let pi = core::f64::consts::PI;
+        let curr_longitude = self.longitude() * pi / 180.0;
+        let curr_latitude = self.latitude() * pi / 180.0;
+        let tar_longitude = target.longitude() * pi / 180.0;
+        let tar_latitude = target.latitude() * pi / 180.0;
         let dlong = tar_longitude - curr_longitude;
         let dlat = tar_latitude - curr_latitude;
 
@@ -253,6 +263,192 @@ impl Position {
             );
         EARTH_RADIUS_KM * angular_distance
     }
+
+    /// The position as an ISO 6709 Annex H string, e.g.
+    /// `+51.50739-000.127806/` for (51.5074, -0.1278), whose digits show the
+    /// tenth-of-an-arcsecond storage. Upstream `Position::ToString` (whose default
+    /// format is [`StringFormat::Degrees`]).
+    ///
+    /// Reproduces upstream's `std::stringstream` output character for
+    /// character, quirks included: a coordinate of exactly 0 is written with
+    /// a `-` sign (upstream tests `value > 0`), the zero padding looks only
+    /// at the integral degrees, and very small values print in `%g`'s
+    /// exponent form (`+001e-05`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use kaki_bukit::toolkit::position::{Position, StringFormat};
+    ///
+    /// let p = Position::new(51.5074, -0.1278)?;
+    /// // Strings as libcyclus at the pin prints them (kernel differential).
+    /// assert_eq!(p.to_iso6709(StringFormat::Degrees), "+51.50739-000.127806/");
+    /// assert_eq!(p.to_iso6709(StringFormat::DegreesMinutes), "+5130.443-00007.6684/");
+    /// assert_eq!(p.to_iso6709(StringFormat::DegreesMinutesSeconds), "+513026.6-0000740.1/");
+    /// # Ok::<(), kaki_bukit::error::CyclusError>(())
+    /// ```
+    #[must_use]
+    pub fn to_iso6709(&self, format: StringFormat) -> String {
+        let mut s = to_string_helper_lat(format, self.latitude());
+        s.push_str(&to_string_helper_lon(format, self.longitude()));
+        s.push('/');
+        s
+    }
+}
+
+/// The three ISO 6709 layouts. Upstream `Position::StringFormat`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum StringFormat {
+    /// `+DD.DDDDDD`, upstream `DEGREES` (the default).
+    #[default]
+    Degrees,
+    /// `+DDMM.MMM`, upstream `DEGREES_MINUTES`.
+    DegreesMinutes,
+    /// `+DDMMSS.S`, upstream `DEGREES_MINUTES_SECONDS`.
+    DegreesMinutesSeconds,
+}
+
+/// C `modf`: `(fractional part, integral part)`, both carrying the sign.
+fn modf(x: f64) -> (f64, f64) {
+    let i = <f64 as Real>::trunc(x);
+    (x - i, i)
+}
+
+/// C's `(int)x` for the small finite values used here.
+fn to_int(x: f64) -> i32 {
+    x as i32
+}
+
+/// C's `printf("%.{prec}f", x)`.
+fn fmt_f(x: f64, prec: usize) -> String {
+    format!("{x:.prec$}")
+}
+
+/// C's `printf("%.{prec}g", x)` (no `#` flag), which is what a
+/// `std::ostream` with `setprecision(prec)` and the default float field
+/// writes: `%e` style when the decimal exponent `X` of the value rounded to
+/// `prec` significant digits is `< -4` or `>= prec`, `%f` style with
+/// `prec - 1 - X` decimals otherwise, trailing zeros removed either way.
+fn fmt_g(x: f64, prec: usize) -> String {
+    let p = if prec == 0 { 1 } else { prec };
+    if x == 0.0 {
+        return if x.is_sign_negative() { "-0".into() } else { "0".into() };
+    }
+    let e = format!("{x:.*e}", p - 1);
+    let (mant, exp) = match e.split_once('e') {
+        Some(v) => v,
+        None => return e,
+    };
+    let xexp: i32 = match exp.parse() {
+        Ok(v) => v,
+        Err(_) => return e,
+    };
+    if xexp < -4 || xexp >= p as i32 {
+        let mut m = String::from(mant);
+        strip_zeros(&mut m);
+        let sign = if xexp < 0 { '-' } else { '+' };
+        let a = xexp.unsigned_abs();
+        if a < 10 {
+            format!("{m}e{sign}0{a}")
+        } else {
+            format!("{m}e{sign}{a}")
+        }
+    } else {
+        let decimals = (p as i32 - 1 - xexp) as usize;
+        let mut f = format!("{x:.decimals$}");
+        strip_zeros(&mut f);
+        f
+    }
+}
+
+/// Removes trailing zeros after a decimal point, then the point itself.
+fn strip_zeros(s: &mut String) {
+    if s.contains('.') {
+        while s.ends_with('0') {
+            s.pop();
+        }
+        if s.ends_with('.') {
+            s.pop();
+        }
+    }
+}
+
+/// Upstream `ToStringHelper`: `+` for a positive value, `-` otherwise
+/// (including zero).
+fn to_string_helper(value: f64) -> &'static str {
+    if value > 0.0 {
+        "+"
+    } else {
+        "-"
+    }
+}
+
+/// Upstream `ToStringHelperLat`.
+fn to_string_helper_lat(mode: StringFormat, lat: f64) -> String {
+    let mut s = String::from(to_string_helper(lat));
+    let (lat, lat_int) = modf(lat);
+    if to_int(lat_int) / 10 == 0 {
+        s.push('0');
+    }
+    push_degrees(&mut s, mode, lat, lat_int);
+    s
+}
+
+/// Upstream `ToStringHelperLon`.
+fn to_string_helper_lon(mode: StringFormat, lon: f64) -> String {
+    let mut s = String::from(to_string_helper(lon));
+    let (lon, lon_int) = modf(lon);
+    if to_int(lon_int) / 100 == 0 {
+        if to_int(lon_int) / 10 == 0 {
+            s.push('0');
+        }
+        s.push('0');
+    }
+    push_degrees(&mut s, mode, lon, lon_int);
+    s
+}
+
+/// The `switch (mode)` both helpers share.
+fn push_degrees(s: &mut String, mode: StringFormat, frac: f64, int: f64) {
+    match mode {
+        StringFormat::Degrees => s.push_str(&fmt_g(abs(int + frac), 7)),
+        StringFormat::DegreesMinutes => {
+            s.push_str(&format!("{}", to_int(int).unsigned_abs()));
+            s.push_str(&to_string_helper_dm(frac));
+        }
+        StringFormat::DegreesMinutesSeconds => {
+            s.push_str(&format!("{}", to_int(int).unsigned_abs()));
+            s.push_str(&to_string_helper_dms(frac));
+        }
+    }
+}
+
+/// Upstream `ToStringHelperDM`.
+fn to_string_helper_dm(value: f64) -> String {
+    let value = abs(value) * 60.0;
+    let mut s = String::new();
+    if to_int(abs(value)) / 10 == 0 {
+        s.push('0');
+    }
+    s.push_str(&fmt_g(value, 5));
+    s
+}
+
+/// Upstream `ToStringHelperDMS`.
+fn to_string_helper_dms(value: f64) -> String {
+    let value = abs(value) * 60.0;
+    let (value, value_int) = modf(value);
+    let mut s = String::new();
+    if to_int(value_int) / 10 == 0 {
+        s.push('0');
+    }
+    s.push_str(&fmt_g(abs(value_int), 6));
+    let value = value * 60.0;
+    if to_int(abs(value)) / 10 == 0 {
+        s.push('0');
+    }
+    s.push_str(&fmt_f(value, 1));
+    s
 }
 
 /// Upstream `Position::SetPrecision`: round `value` to `precision` decimal
@@ -274,7 +470,7 @@ fn set_precision(value: f64, precision: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::limits::abs;
+
 
     fn london() -> Position {
         Position::new(51.5074, -0.1278).unwrap()

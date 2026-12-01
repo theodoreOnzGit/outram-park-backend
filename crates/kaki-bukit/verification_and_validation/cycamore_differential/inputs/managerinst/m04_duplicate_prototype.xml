@@ -1,0 +1,19 @@
+<simulation>
+  <control><duration>6</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes>
+    <spec><lib>cycamore</lib><name>Source</name></spec>
+    <spec><lib>cycamore</lib><name>Sink</name></spec>
+    <spec><lib>agents</lib><name>NullRegion</name></spec>
+    <spec><lib>agents</lib><name>NullInst</name></spec>
+    <spec><lib>cycamore</lib><name>DeployInst</name></spec>
+    <spec><lib>cycamore</lib><name>ManagerInst</name></spec>
+    <spec><lib>cycamore</lib><name>GrowthRegion</name></spec>
+  </archetypes>
+  <facility><name>A</name><config><Source><outcommod>c</outcommod><outrecipe>r</outrecipe><throughput>1</throughput></Source></config></facility>
+  <facility><name>B</name><config><Source><outcommod>c</outcommod><outrecipe>r</outrecipe><throughput>2</throughput></Source></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>c</val></in_commods></Sink></config></facility>
+  <region><name>G</name><config><GrowthRegion><growth><item><commod>c</commod><piecewise_function><piece><start>0</start><function><type>linear</type><params>1 3</params></function></piece></piecewise_function></item></growth></GrowthRegion></config>
+    <institution><name>I</name><initialfacilitylist><entry><prototype>K</prototype><number>1</number></entry></initialfacilitylist><config><ManagerInst><prototypes><val>A</val><val>A</val></prototypes></ManagerInst></config></institution>
+  </region>
+  <recipe><name>r</name><basis>mass</basis><nuclide><id>U235</id><comp>0.711</comp></nuclide><nuclide><id>U238</id><comp>99.289</comp></nuclide></recipe>
+</simulation>

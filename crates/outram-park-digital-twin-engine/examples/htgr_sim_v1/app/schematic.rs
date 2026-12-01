@@ -13,8 +13,9 @@
 //! free `pub fn` in a `pub mod` of a *binary* crate escapes the `dead_code`
 //! lint, so the file looks live and is not.
 //!
-//! **The panel a reader sees is [`crate::app::plant_v1_1::draw_plant_v1_1`]**,
-//! reached through [`crate::app::panels::draw_schematic_panel`], and it builds
+//! **The panel a reader sees is [`crate::app::plant_v1_1::draw_plant_viewport`]**
+//! (~~`draw_plant_v1_1`, through `panels::draw_schematic_panel`~~ removed
+//! 2026-12-01, when the desktop took the web layout), and it builds
 //! [`Htr10ReactorSchematic`](outram_park_digital_twin_engine::components::Htr10ReactorSchematic)
 //! -- the *simplified* HTR-10 widget with the refuelling and defuelling chutes
 //! -- not the [`Htr10ReactorVesselVisual`] cut-away this module uses. A change
@@ -516,7 +517,7 @@ impl SchematicTracers {
     /// spacing per frame and can strobe; that is the display rate, not the
     /// transit time.
     pub fn advance(&mut self, dt: Time, snapshot: &HtgrSnapshot) {
-        let helium = MassRate::new::<kilogram_per_second>(snapshot.helium_mass_flow_kg_per_s);
+        let helium = MassRate::new::<kilogram_per_second>(snapshot.helium_tracer_flow_kg_per_s);
         let water = MassRate::new::<kilogram_per_second>(snapshot.secondary_mass_flow_kg_per_s);
         let s = Time::new::<second>;
         for (train, tau, flow) in [
@@ -972,7 +973,7 @@ pub fn draw_schematic(
     // see `SchematicTracers`), never the whole-loop residence time.
     let hot_helium = PipeStream {
         temperature: k(snapshot.core_outlet_temp_k),
-        mass_flow: MassRate::new::<kilogram_per_second>(snapshot.helium_mass_flow_kg_per_s),
+        mass_flow: MassRate::new::<kilogram_per_second>(snapshot.helium_tracer_flow_kg_per_s),
         residence_time: Time::new::<second>(snapshot.hot_duct_residence_time_s),
         thickness: HELIUM_PIPE_THICKNESS,
         tracer: tracers.hot_duct,
@@ -1750,7 +1751,7 @@ mod tests {
     #[test]
     fn each_tracer_train_advances_with_its_own_runs_transit_time() {
         let mut snap = HtgrSnapshot::default();
-        snap.helium_mass_flow_kg_per_s = 4.3;
+        snap.helium_tracer_flow_kg_per_s = 4.3;
         snap.secondary_mass_flow_kg_per_s = 3.2;
         snap.helium_residence_time_s = 1000.0;
         snap.secondary_residence_time_s = 1000.0;
@@ -1799,19 +1800,26 @@ mod tests {
         }
 
         // Reversed helium: helium trains step back by the same amount.
-        snap.helium_mass_flow_kg_per_s = -4.3;
+        snap.helium_tracer_flow_kg_per_s = -4.3;
         let mut r = SchematicTracers::new();
         r.advance(dt, &snap);
         assert!((r.hot_duct.phase() - (-0.1f64 / 0.4).rem_euclid(1.0)).abs() < 1e-12);
         assert!((r.main_steam.phase() - expect(0.6)).abs() < 1e-12);
 
         // Stagnant helium: helium trains freeze where they are.
-        snap.helium_mass_flow_kg_per_s = 0.0;
+        snap.helium_tracer_flow_kg_per_s = 0.0;
         let before = t;
         t.advance(dt, &snap);
         assert_eq!(t.hot_duct.phase(), before.hot_duct.phase());
         assert_eq!(t.cold_duct.phase(), before.cold_duct.phase());
         assert_ne!(t.sg_tube.phase(), before.sg_tube.phase());
+
+        // A tripped circulator (gh:#2020): the loop's numerical floor flow
+        // is not what the tracers read, so they stay frozen.
+        snap.helium_mass_flow_kg_per_s = 0.01;
+        let before = t;
+        t.advance(dt, &snap);
+        assert_eq!(t.hot_duct.phase(), before.hot_duct.phase());
     }
 
     /// **Helium and water/steam must traverse the SG coil region in OPPOSITE

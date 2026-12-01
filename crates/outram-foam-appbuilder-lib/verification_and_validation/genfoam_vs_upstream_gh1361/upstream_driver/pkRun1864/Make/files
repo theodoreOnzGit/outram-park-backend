@@ -1,3 +1,0 @@
-pkRun.C
-
-EXE = $(FOAM_USER_APPBIN)/pkRun1864

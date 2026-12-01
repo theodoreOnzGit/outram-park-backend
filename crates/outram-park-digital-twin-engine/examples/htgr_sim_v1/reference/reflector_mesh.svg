@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="812" height="440" font-family="sans-serif" font-size="11">
+<rect width="100%" height="100%" fill="white"/>
+<text x="60" y="18" font-size="13">htgr_sim_v1 reflector mesh as solved: 28 rings (level 1); radial cut r = 0.90-2.10 m, box height = axial extent</text>
+<rect x="60.00" y="106.00" width="15.68" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="75.68" y="106.00" width="15.68" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="91.36" y="106.00" width="18.20" height="141.00" fill="#7f7f7f" fill-opacity="0.743" stroke="white" stroke-width="0.5"/>
+<rect x="109.56" y="106.00" width="18.20" height="141.00" fill="#7f7f7f" fill-opacity="0.743" stroke="white" stroke-width="0.5"/>
+<rect x="127.76" y="106.00" width="18.20" height="141.00" fill="#7f7f7f" fill-opacity="0.743" stroke="white" stroke-width="0.5"/>
+<rect x="145.96" y="106.00" width="18.20" height="141.00" fill="#7f7f7f" fill-opacity="0.743" stroke="white" stroke-width="0.5"/>
+<rect x="164.16" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="186.56" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="208.96" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="231.36" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="253.76" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="276.16" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="298.56" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="320.96" y="106.00" width="22.40" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="343.36" y="106.00" width="22.40" height="141.00" fill="#7f7f7f" fill-opacity="0.851" stroke="#1f77b4" stroke-width="1.5"/>
+<rect x="365.76" y="106.00" width="22.40" height="141.00" fill="#7f7f7f" fill-opacity="0.851" stroke="#1f77b4" stroke-width="1.5"/>
+<rect x="388.16" y="106.00" width="17.91" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="406.07" y="106.00" width="17.91" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="423.99" y="106.00" width="17.91" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="441.90" y="106.00" width="17.91" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="459.81" y="106.00" width="17.91" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="477.73" y="106.00" width="17.91" height="141.00" fill="#4d4d4d" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="495.64" y="64.00" width="20.73" height="183.00" fill="#8c6d3f" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="516.37" y="64.00" width="20.73" height="183.00" fill="#8c6d3f" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="537.09" y="64.00" width="20.73" height="183.00" fill="#8c6d3f" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="557.82" y="64.00" width="20.73" height="183.00" fill="#8c6d3f" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="578.55" y="64.00" width="20.73" height="183.00" fill="#8c6d3f" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="599.27" y="64.00" width="20.73" height="183.00" fill="#8c6d3f" fill-opacity="1.000" stroke="white" stroke-width="0.5"/>
+<rect x="732.00" y="64.00" width="56.00" height="183.00" fill="#c0c0c0"/>
+<line x1="60.00" y1="60.00" x2="60.00" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="60.00" y="257.00" transform="rotate(60 60.00 257.00)">0.900 bed edge m</text>
+<line x1="91.36" y1="60.00" x2="91.36" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="91.36" y="257.00" transform="rotate(60 91.36 257.00)">0.956 m</text>
+<line x1="164.16" y1="60.00" x2="164.16" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="164.16" y="257.00" transform="rotate(60 164.16 257.00)">1.086 m</text>
+<line x1="343.36" y1="60.00" x2="343.36" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="343.36" y="257.00" transform="rotate(60 343.36 257.00)">1.406 m</text>
+<line x1="388.16" y1="60.00" x2="388.16" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="388.16" y="257.00" transform="rotate(60 388.16 257.00)">1.486 m</text>
+<line x1="495.64" y1="60.00" x2="495.64" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="495.64" y="257.00" transform="rotate(60 495.64 257.00)">1.678 m</text>
+<line x1="620.00" y1="60.00" x2="620.00" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="620.00" y="257.00" transform="rotate(60 620.00 257.00)">1.900 m</text>
+<line x1="732.00" y1="60.00" x2="732.00" y2="251.00" stroke="#d62728" stroke-width="0.8"/>
+<text x="732.00" y="257.00" transform="rotate(60 732.00 257.00)">2.100 RPV m</text>
+<text x="60" y="36">dark grey: IG-110 solid; light grey: IG-110 with channels (opacity = solid fraction); brown: boronated brick</text>
+<text x="60" y="52">blue outline: rings carrying the riser channels; silver: RPV wall; red lines: published radial edges [m]</text>
+</svg>
