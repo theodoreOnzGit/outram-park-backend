@@ -64,7 +64,8 @@
 //! |---|---|
 //! | [`Source`] | implemented |
 //! | [`Sink`] | implemented |
-//! | `Storage`, `Enrichment`, `Reactor`, `Separations`, `FuelFab`, `Mixer` | not yet ported |
+//! | `Storage`, `Enrichment`, `Reactor`, `Separations`, `Mixer` | not yet ported |
+//! | [`FuelFab`] | implemented; differential vs CYCAMORE `fee8c80`: `verification_and_validation/cycamore_differential/fuelfab.md` |
 //! | `DeployInst`, `ManagerInst`, `GrowthRegion` | not yet ported |
 //!
 //! The unported archetypes are absent rather than stubbed: a stub that
@@ -95,9 +96,11 @@ use crate::sim::Phase;
 
 pub mod sink;
 pub mod source;
+pub mod fuel_fab;
 
 pub use sink::Sink;
 pub use source::Source;
+pub use fuel_fab::FuelFab;
 
 /// Every request in a time step, grouped by the commodity it asks for.
 ///
@@ -270,6 +273,8 @@ pub enum AgentKind {
     /// and `Institution` genuinely do almost nothing beyond the hierarchy, so
     /// this variant is a faithful translation rather than a placeholder.
     Inert,
+    /// A fuel fabrication facility. See [`FuelFab`].
+    FuelFab(FuelFab),
 }
 
 /// Forwards every [`Facility`] method to the active variant.
@@ -284,6 +289,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.tick(ctx),
             Self::Sink(a) => a.tick(ctx),
             Self::Inert => Ok(()),
+            Self::FuelFab(a) => a.tick(ctx),
         }
     }
 
@@ -292,6 +298,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.tock(ctx),
             Self::Sink(a) => a.tock(ctx),
             Self::Inert => Ok(()),
+            Self::FuelFab(a) => a.tock(ctx),
         }
     }
 
@@ -300,6 +307,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.material_requests(ctx, me),
             Self::Sink(a) => a.material_requests(ctx, me),
             Self::Inert => Ok(Vec::new()),
+            Self::FuelFab(a) => a.material_requests(ctx, me),
         }
     }
 
@@ -313,6 +321,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.material_bids(ctx, me, commod_requests),
             Self::Sink(a) => a.material_bids(ctx, me, commod_requests),
             Self::Inert => Ok(Vec::new()),
+            Self::FuelFab(a) => a.material_bids(ctx, me, commod_requests),
         }
     }
 
@@ -326,6 +335,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Sink(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Inert => Ok(Vec::new()),
+            Self::FuelFab(a) => a.respond_to_trades(ctx, orders, masses),
         }
     }
 
@@ -339,6 +349,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Sink(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Inert => Ok(()),
+            Self::FuelFab(a) => a.accept_trades(ctx, deliveries, masses),
         }
     }
 
@@ -347,6 +358,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.check_decommission(ctx),
             Self::Sink(a) => a.check_decommission(ctx),
             Self::Inert => false,
+            Self::FuelFab(a) => a.check_decommission(ctx),
         }
     }
 
@@ -355,6 +367,7 @@ impl Facility for AgentKind {
             Self::Source(a) => a.summary(),
             Self::Sink(a) => a.summary(),
             Self::Inert => String::from("inert hierarchy agent"),
+            Self::FuelFab(a) => a.summary(),
         }
     }
 }

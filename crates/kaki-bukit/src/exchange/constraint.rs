@@ -75,9 +75,13 @@ pub enum Converter {
     ///   get coefficients `9.5/10` and `9.5/9`). The coefficient is per
     ///   request, so translation resolves it — see
     ///   [`Converter::RequestMassCoeff`].
-    /// * CYCAMORE's fuel-fab `FissConverter` / `FillConverter` /
+    /// * ~~CYCAMORE's fuel-fab `FissConverter` / `FillConverter` /
     ///   `TopupConverter`, each of which is a blending fraction times the
-    ///   offered quantity.
+    ///   offered quantity.~~ **CORRECTED 2026-12-01 (gh:#2008):** the
+    ///   fuel-fab converters choose their fraction from the *offer's own
+    ///   weight*, so one constraint cannot carry a single coefficient for
+    ///   every bid; [`FuelFab`](crate::agents::FuelFab) uses
+    ///   [`Converter::BidSupplied`].
     ///
     /// The coefficient is dimensionless and normally in `[0, 1]`, though
     /// nothing requires that.
@@ -85,11 +89,13 @@ pub enum Converter {
 
     /// A fixed amount, independent of the resource.
     ///
-    /// Covers the two constant branches of CYCAMORE's fuel-fab converters:
+    /// ~~Covers the two constant branches of CYCAMORE's fuel-fab converters:
     /// `0.0` ("this stream is not needed for this blend") and
     /// [`CY_LARGE_DOUBLE`](crate::limits::CY_LARGE_DOUBLE) ("this blend is
     /// impossible — do not bid at all", which drives the computed capacity to
-    /// effectively zero).
+    /// effectively zero).~~ **CORRECTED 2026-12-01 (gh:#2008):** those
+    /// branches are per offer too, and reach the exchange through
+    /// [`Converter::BidSupplied`], not through this variant.
     Constant(f64),
 
     /// `quantity * (the requesting node's mass coefficient)`.
@@ -104,6 +110,26 @@ pub enum Converter {
     /// Everywhere else the second argument is `1.0`, making this identical to
     /// [`Converter::Quantity`].
     RequestMassCoeff,
+
+    /// The amount the **bidder** computed for this bid, stored on the bid
+    /// itself in slot `k` of [`Bid::converted`](crate::exchange::Bid::converted).
+    ///
+    /// Covers CYCAMORE's fuel-fab `FissConverter`, `FillConverter` and
+    /// `TopupConverter` (`fuel_fab.cc`). Each evaluates the *offer's own
+    /// composition* — its COSI weight against the fab's stream weights, then
+    /// an atom-to-mass fraction through the fab's stream compositions and
+    /// atomic masses — which needs the fab's cross sections, compositions and
+    /// mass table. None of that belongs in a `Copy` enum in the exchange, and
+    /// all of it is fixed once the offer is: upstream calls `convert` on the
+    /// same `bid->offer()` the bidder built. So the bidder evaluates its
+    /// converter on its own offer when it makes the bid (same inputs, same
+    /// operations, the same bits) and translation reads the value back.
+    ///
+    /// Only meaningful on a **bid-side** constraint; translation rejects it
+    /// on a request portfolio. [`convert`](Self::convert) cannot see the bid,
+    /// so it returns `NaN` for this variant — translation never calls it
+    /// for one.
+    BidSupplied(usize),
 }
 
 impl Converter {
@@ -122,6 +148,7 @@ impl Converter {
             Self::Scaled(c) => c * offer.quantity(),
             Self::Constant(c) => *c,
             Self::RequestMassCoeff => offer.quantity() * request_mass_coeff,
+            Self::BidSupplied(_) => f64::NAN,
         }
     }
 }
@@ -244,6 +271,11 @@ mod tests {
         assert_eq!(c.convert(&product(9.0), 9.5 / 9.0), 9.5);
         // With no request context it degenerates to the trivial converter.
         assert_eq!(c.convert(&product(10.0), 1.0), 10.0);
+    }
+
+    #[test]
+    fn a_bid_supplied_converter_cannot_be_evaluated_without_its_bid() {
+        assert!(Converter::BidSupplied(0).convert(&product(8.0), 1.0).is_nan());
     }
 
     #[test]

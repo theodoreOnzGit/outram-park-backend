@@ -240,7 +240,14 @@ impl ExchangeContext {
                 // Bid-side constraints, converted against the offer.
                 let mut v_caps = Vec::with_capacity(bp.constraints().len());
                 for c in bp.constraints() {
-                    v_caps.push(c.convert(b.offer(), 1.0) / offer_qty);
+                    let amount = match c.converter() {
+                        Converter::BidSupplied(k) => match b.converted(k) {
+                            Ok(v) => v,
+                            Err(e) => return Err(e),
+                        },
+                        _ => c.convert(b.offer(), 1.0),
+                    };
+                    v_caps.push(amount / offer_qty);
                 }
                 if !v_caps.is_empty() {
                     graph.node_mut(vnode)?.unit_capacities.insert(a, v_caps);
@@ -251,6 +258,11 @@ impl ExchangeContext {
                 let cs = &req_constraints[req_id.portfolio];
                 let mut u_caps = Vec::with_capacity(cs.len());
                 for c in cs {
+                    if let Converter::BidSupplied(_) = c.converter() {
+                        return Err(CyclusError::Value(
+                            "a bid-supplied converter cannot constrain a request portfolio",
+                        ));
+                    }
                     let m = if c.converter() == Converter::RequestMassCoeff {
                         coeff
                     } else {

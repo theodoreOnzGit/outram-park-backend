@@ -1,0 +1,28 @@
+<simulation>
+  <control><duration>5</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes>
+    <spec><lib>cycamore</lib><name>Source</name></spec>
+    <spec><lib>cycamore</lib><name>Sink</name></spec>
+    <spec><lib>cycamore</lib><name>FuelFab</name></spec>
+    <spec><lib>agents</lib><name>NullRegion</name></spec>
+    <spec><lib>agents</lib><name>NullInst</name></spec>
+  </archetypes>
+  <facility><name>FF</name><config><FuelFab><fill_commods><val>natu</val></fill_commods><fill_recipe>natu</fill_recipe><fill_size>1000</fill_size><fiss_commods><val>puA</val><val>puB</val></fiss_commods><fiss_commod_prefs><val>1</val><val>2</val></fiss_commod_prefs><fiss_recipe>pustream</fiss_recipe><fiss_size>1000</fiss_size><outcommod>fuel</outcommod><spectrum>thermal</spectrum></FuelFab></config></facility>
+  <facility><name>Snat</name><config><Source><outcommod>natu</outcommod><outrecipe>natu</outrecipe></Source></config></facility>
+  <facility><name>SA</name><config><Source><outcommod>puA</outcommod><outrecipe>pustream</outrecipe></Source></config></facility>
+  <facility><name>SB</name><config><Source><outcommod>puB</outcommod><outrecipe>pustreamlow</outrecipe></Source></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>fuel</val></in_commods><recipe_name>uox</recipe_name><capacity>10</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist>
+      <entry><prototype>FF</prototype><number>1</number></entry>
+      <entry><prototype>Snat</prototype><number>1</number></entry>
+      <entry><prototype>SA</prototype><number>1</number></entry>
+      <entry><prototype>SB</prototype><number>1</number></entry>
+      <entry><prototype>K</prototype><number>1</number></entry>
+    </initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>natu</name><basis>mass</basis><nuclide><id>U235</id><comp>0.007</comp></nuclide><nuclide><id>U238</id><comp>0.993</comp></nuclide></recipe>
+  <recipe><name>pustream</name><basis>mass</basis><nuclide><id>Pu239</id><comp>100</comp></nuclide><nuclide><id>Pu240</id><comp>10</comp></nuclide><nuclide><id>Pu241</id><comp>1</comp></nuclide><nuclide><id>Pu242</id><comp>1</comp></nuclide></recipe>
+  <recipe><name>pustreamlow</name><basis>mass</basis><nuclide><id>Pu239</id><comp>80</comp></nuclide><nuclide><id>Pu240</id><comp>10</comp></nuclide><nuclide><id>Pu241</id><comp>1</comp></nuclide><nuclide><id>Pu242</id><comp>1</comp></nuclide></recipe>
+  <recipe><name>uox</name><basis>mass</basis><nuclide><id>U235</id><comp>0.04</comp></nuclide><nuclide><id>U238</id><comp>0.96</comp></nuclide></recipe>
+</simulation>
