@@ -278,7 +278,11 @@ impl ExchangeContext {
                 // Bid-side constraints, converted against the offer.
                 let mut v_caps = Vec::with_capacity(bp.constraints().len());
                 for c in bp.constraints() {
-                    match c.converter().try_convert(b.offer(), 1.0) {
+                    let amount = match c.converter() {
+                        Converter::BidSupplied(k) => b.converted(k),
+                        other => other.try_convert(b.offer(), 1.0),
+                    };
+                    match amount {
                         Ok(v) => v_caps.push(v / offer_qty),
                         Err(e) => return Err(e),
                     }
@@ -292,6 +296,11 @@ impl ExchangeContext {
                 let cs = &req_constraints[req_id.portfolio];
                 let mut u_caps = Vec::with_capacity(cs.len());
                 for c in cs {
+                    if let Converter::BidSupplied(_) = c.converter() {
+                        return Err(CyclusError::Value(
+                            "a bid-supplied converter cannot constrain a request portfolio",
+                        ));
+                    }
                     let m = if c.converter() == Converter::RequestMassCoeff {
                         coeff
                     } else {

@@ -70,7 +70,7 @@
 //! | [`Storage`] | implemented (gh:#2005); 18-case differential, `verification_and_validation/cycamore_differential/storage.md`; random buy-policy distributions refused, see `toolkit::matl_buy_policy` |
 //! | [`Mixer`] | implemented (gh:#2010); 10-case differential, `mixer.md` beside it |
 //! | [`Conversion`] | implemented (gh:#2011); 9-case differential, `conversion.md` beside it |
-//! | `FuelFab` | not yet ported |
+//! | [`FuelFab`] | implemented; differential vs CYCAMORE `fee8c80`: `verification_and_validation/cycamore_differential/fuelfab.md` (gh:#2008) |
 //! | `DeployInst`, `ManagerInst`, `GrowthRegion` | not yet ported |
 //!
 //! The unported archetypes are absent rather than stubbed: a stub that
@@ -108,6 +108,7 @@ pub mod separations;
 pub mod sink;
 pub mod source;
 pub mod storage;
+pub mod fuel_fab;
 
 pub use conversion::Conversion;
 pub use enrichment::Enrichment;
@@ -115,6 +116,7 @@ pub use mixer::{Mixer, MixerStream};
 pub use reactor::Reactor;
 pub use sink::Sink;
 pub use source::Source;
+pub use fuel_fab::FuelFab;
 pub use separations::Separations;
 pub use storage::Storage;
 
@@ -343,6 +345,8 @@ pub enum AgentKind {
     Separations(Separations),
     /// A uranium enrichment plant. See [`Enrichment`].
     Enrichment(Enrichment),
+    /// A fuel fabrication facility. See [`FuelFab`].
+    FuelFab(FuelFab),
 }
 
 /// Forwards every [`Facility`] method to the active variant.
@@ -363,6 +367,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.tick(ctx),
             Self::Separations(a) => a.tick(ctx),
             Self::Enrichment(a) => a.tick(ctx),
+            Self::FuelFab(a) => a.tick(ctx),
         }
     }
 
@@ -377,6 +382,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.tock(ctx),
             Self::Separations(a) => a.tock(ctx),
             Self::Enrichment(a) => a.tock(ctx),
+            Self::FuelFab(a) => a.tock(ctx),
         }
     }
 
@@ -391,6 +397,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.material_requests(ctx, me),
             Self::Separations(a) => a.material_requests(ctx, me),
             Self::Enrichment(a) => a.material_requests(ctx, me),
+            Self::FuelFab(a) => a.material_requests(ctx, me),
         }
     }
 
@@ -410,6 +417,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.material_bids(ctx, me, commod_requests),
             Self::Separations(a) => a.material_bids(ctx, me, commod_requests),
             Self::Enrichment(a) => a.material_bids(ctx, me, commod_requests),
+            Self::FuelFab(a) => a.material_bids(ctx, me, commod_requests),
         }
     }
 
@@ -429,6 +437,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Separations(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Enrichment(a) => a.respond_to_trades(ctx, orders, masses),
+            Self::FuelFab(a) => a.respond_to_trades(ctx, orders, masses),
         }
     }
 
@@ -464,6 +473,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Separations(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Enrichment(a) => a.accept_trades(ctx, deliveries, masses),
+            Self::FuelFab(a) => a.accept_trades(ctx, deliveries, masses),
         }
     }
 
@@ -486,6 +496,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.check_decommission(ctx),
             Self::Separations(a) => a.check_decommission(ctx),
             Self::Enrichment(a) => a.check_decommission(ctx),
+            Self::FuelFab(a) => a.check_decommission(ctx),
         }
     }
 
@@ -500,6 +511,7 @@ impl Facility for AgentKind {
             Self::Reactor(a) => a.summary(),
             Self::Separations(a) => a.summary(),
             Self::Enrichment(a) => a.summary(),
+            Self::FuelFab(a) => a.summary(),
         }
     }
 }
