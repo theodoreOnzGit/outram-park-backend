@@ -26,6 +26,7 @@
 //! `determinism_same_config_same_trace` in this module asserts it.
 
 use crate::app::state::HtgrSnapshot;
+use crate::physics::reactor_model::ReactorModelKind;
 use crate::physics::{PeakFuelRecord, PLANT_TIMESTEP_S};
 use crate::runtime::{PlantControls, PlantRuntime};
 use outram_park_digital_twin_engine::prelude::{HeadlessModel, HeadlessRun};
@@ -203,6 +204,49 @@ impl HtgrHeadless {
     }
 }
 
+impl HtgrHeadless {
+    /// A fresh plant on core tier `tier` (gh:#2033): the default plant for
+    /// the one-node tier, [`crate::physics::HtgrPlant::new_rz_porous`] for
+    /// the R-Z tier. The placeholder tiers are refused (they fall back to the
+    /// one-node math and would only mislabel the run).
+    ///
+    /// # Errors
+    /// The R-Z tier's opening error; a placeholder tier.
+    pub fn with_tier(tier: ReactorModelKind) -> Result<Self, String> {
+        let plant = match tier {
+            ReactorModelKind::OneNodePorousMedia => crate::physics::HtgrPlant::new(),
+            ReactorModelKind::RzPorous => match crate::physics::HtgrPlant::new_rz_porous() {
+                Ok(p) => p,
+                Err(e) => return Err(e),
+            },
+            ReactorModelKind::AxialSevenNode | ReactorModelKind::CoarseMeshGenFoam => {
+                return Err(format!("tier {tier} is a placeholder; use one-node or rz"))
+            }
+        };
+        Ok(Self {
+            runtime: PlantRuntime::with_plant(plant),
+            scratch: std::cell::RefCell::new(HtgrSnapshot::default()),
+        })
+    }
+}
+
+/// The core tier a headless run asks for (gh:#2033): `--tier rz` (the R-Z
+/// core) or `--tier one-node` (the default when the flag is absent).
+///
+/// # Errors
+/// An unknown tier name, or `--tier` with no value.
+pub fn tier_from_args(args: &[String]) -> Result<ReactorModelKind, String> {
+    match args.iter().position(|a| a == "--tier") {
+        None => Ok(ReactorModelKind::OneNodePorousMedia),
+        Some(i) => match args.get(i + 1).map(String::as_str) {
+            Some("rz") => Ok(ReactorModelKind::RzPorous),
+            Some("one-node") => Ok(ReactorModelKind::OneNodePorousMedia),
+            Some(other) => Err(format!("unknown --tier {other}; use rz or one-node")),
+            None => Err("--tier needs a value: rz or one-node".into()),
+        },
+    }
+}
+
 impl Default for HtgrHeadless {
     fn default() -> Self {
         Self::new()
@@ -374,8 +418,16 @@ pub fn run_and_print(
     cfg: &HeadlessConfig,
     dlofc: Option<DlofcAt>,
     mut trend: Option<outram_park_digital_twin_engine::trend_log::TrendLog>,
+    tier: ReactorModelKind,
 ) {
-    let mut model = HtgrHeadless::new();
+    let mut model = match HtgrHeadless::with_tier(tier) {
+        Ok(m) => m,
+        // CLI glue: nothing to run without a plant, and the message says why.
+        Err(e) => {
+            eprintln!("htgr_sim_v1 headless: cannot open tier {tier}: {e}");
+            return;
+        }
+    };
     model.submit(cfg.controls.clone());
     println!("{}", TraceRow::csv_header());
     let every = cfg.sample_every.max(1);
@@ -490,7 +542,12 @@ mod tests {
             Err(e) => panic!("the temp dir must be writable in a test: {e}"),
         };
         let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
-        run_and_print(&cfg, Some(DlofcAt { at_s: 1.0, scram: false }), Some(log));
+        run_and_print(
+            &cfg,
+            Some(DlofcAt { at_s: 1.0, scram: false }),
+            Some(log),
+            ReactorModelKind::OneNodePorousMedia,
+        );
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
             Err(e) => panic!("{e}"),
@@ -501,6 +558,41 @@ mod tests {
         let discharged = HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == "dlofc_discharged_kg").expect("column") + 1;
         let last: f64 = lines[3].split(',').nth(discharged).and_then(|v| v.parse().ok()).expect("a number");
         assert!(last > 0.0, "the blowdown has started by 2.1 s: {}", lines[3]);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    /// The headless `--tier` switch (gh:#2033): `--tier rz` opens the R-Z
+    /// core tier, a short design-basis DLOFC run on it writes the trend log
+    /// with the RCCS column finite and positive, and the placeholder tiers
+    /// and unknown names are refused. A harness check on the headless glue,
+    /// not physics V&V.
+    #[test]
+    fn a_headless_run_on_the_rz_tier_writes_the_live_trend_log() {
+        let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(tier_from_args(&args(&["x", "--tier", "rz"])), Ok(ReactorModelKind::RzPorous));
+        assert_eq!(tier_from_args(&args(&["x"])), Ok(ReactorModelKind::OneNodePorousMedia));
+        assert_eq!(tier_from_args(&args(&["x", "--tier", "one-node"])), Ok(ReactorModelKind::OneNodePorousMedia));
+        assert!(tier_from_args(&args(&["x", "--tier", "seven"])).is_err());
+        assert!(tier_from_args(&args(&["x", "--tier"])).is_err());
+        assert!(HtgrHeadless::with_tier(ReactorModelKind::AxialSevenNode).is_err());
+        let path = std::env::temp_dir()
+            .join("outram-park-trend-log-test")
+            .join(format!("htgr_headless_rz_{}.csv", std::process::id()));
+        let log = match outram_park_digital_twin_engine::trend_log::TrendLog::create(&path, &HtgrSnapshot::TREND_COLUMNS, 1.0) {
+            Ok(l) => l,
+            Err(e) => panic!("the temp dir must be writable in a test: {e}"),
+        };
+        let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
+        run_and_print(&cfg, Some(DlofcAt { at_s: 1.0, scram: true }), Some(log), ReactorModelKind::RzPorous);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => panic!("{e}"),
+        };
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 1 + 3, "rows at 0.1, 1.1 and 2.1 s: {text}");
+        let rccs = HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == "rccs_mw").expect("column") + 1;
+        let q: f64 = lines[3].split(',').nth(rccs).and_then(|v| v.parse().ok()).expect("a number");
+        assert!(q.is_finite() && q > 0.0, "R-Z RCCS duty: {}", lines[3]);
         let _ = std::fs::remove_file(&path);
     }
 

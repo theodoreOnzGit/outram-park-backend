@@ -222,6 +222,20 @@ impl RzPorousCore {
         self.last.ok_or_else(|| TampinesError::InvalidInput("R-Z core advanced before its steady state".into()))
     }
 
+    /// Set the R-Z solid solve's linear-solver tolerance
+    /// (`Htr10RzTransientCore::set_solid_linear_tolerance`; gh:#2033).
+    pub fn set_solid_linear_tolerance(&mut self, tolerance: f64) {
+        self.core.set_solid_linear_tolerance(tolerance);
+    }
+
+    /// Energy handed to [`Self::advance`] since the last R-Z step and not
+    /// yet deposited in the core, J (gh:#2033): the sub-cycling buffer,
+    /// `sum P dt` over the calls since the core last stepped. A caller
+    /// closing an energy ledger per call counts it as storage.
+    pub fn pending_energy(&self) -> uom::si::f64::Energy {
+        uom::si::f64::Energy::new::<uom::si::energy::joule>(self.pending_j)
+    }
+
     /// Feedback temperatures of the last R-Z step.
     pub fn feedback_temperatures(&self) -> FeedbackTemperatures {
         let f = self.core.feedback();

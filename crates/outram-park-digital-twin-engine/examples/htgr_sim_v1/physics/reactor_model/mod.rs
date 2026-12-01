@@ -17,13 +17,14 @@
 //! `HeaterType`-shaped marker; [`ReactorModel`] is the data-carrying enum the
 //! marker selects between.
 //!
-//! ## The three tiers
+//! ## The tiers (~~three~~ four since 2026-12-01, gh:#2033)
 //!
 //! | Variant | Nodes | Status | Lives in |
 //! |---|---|---|---|
 //! | [`ReactorModelKind::OneNodePorousMedia`] | 1 (whole bed), two temperatures | **Real** -- implicit 2x2 backward-Euler LTNE solid/fluid balance, and the tier `htgr_sim_v1` opens on | [`one_node`] |
 //! | [`ReactorModelKind::AxialSevenNode`] | 7, stacked along flow | Placeholder, falls back to [`one_node`]'s `OneNodePorousMedia` math | [`axial_seven_node`] |
 //! | [`ReactorModelKind::CoarseMeshGenFoam`] | GeN-Foam coarse mesh | Placeholder, falls back to [`one_node`]'s `OneNodePorousMedia` math | [`coarse_mesh_genfoam`] |
+//! | [`ReactorModelKind::RzPorous`] | HTR-10 R-Z mesh (bed, reflectors, RPV) | **Real** (gh:#2033): the workspace's transient R-Z core, natural circulation, the R-Z fuel zones as the one fuel model; **not the default** | [`rz_porous`] |
 //!
 //! **History: there used to be a fourth, simpler tier, `OneNode`.** It was an
 //! effectiveness-NTU closed form that treated the helium as external (zero
@@ -87,10 +88,12 @@ pub mod axial_seven_node;
 pub mod coarse_mesh_genfoam;
 pub mod htr10_rz_geometry;
 pub mod one_node;
+pub mod rz_porous;
 
 use axial_seven_node::AxialSevenNodeCore;
 use coarse_mesh_genfoam::CoarseMeshGenFoamCore;
 use one_node::PebbleBedPorousMediaNode;
+use rz_porous::RzPorousTier;
 use std::fmt;
 use uom::si::f64::{AvailableEnergy, MassRate, Power, ThermodynamicTemperature, Time};
 
@@ -124,6 +127,12 @@ pub enum ReactorModelKind {
     /// back to `OneNodePorousMedia`'s math. See [`coarse_mesh_genfoam`] for
     /// the scaffolded design and why it is not wired in yet.
     CoarseMeshGenFoam,
+    /// The workspace's transient **R-Z** HTR-10 core (gh:#2033):
+    /// `outram_foam_appbuilder_lib::htr10_rz` through
+    /// `tampines::htr10_primary_loop::RzPorousCore`, with reflectors, RPV,
+    /// RCCS and in-vessel natural circulation. **Real** physics, not the
+    /// default (stage 6 of gh:#2033 needs the maintainer). See [`rz_porous`].
+    RzPorous,
 }
 
 impl fmt::Display for ReactorModelKind {
@@ -142,6 +151,7 @@ impl ReactorModelKind {
             Self::OneNodePorousMedia => "One Node (implicit porous-media, 2 temperatures)",
             Self::AxialSevenNode => "Axial, 7 Nodes (placeholder -> one node)",
             Self::CoarseMeshGenFoam => "Coarse Mesh, GeN-Foam (placeholder -> one node)",
+            Self::RzPorous => "R-Z porous core (HTR-10 mesh, reflectors, RCCS)",
         }
     }
 
@@ -153,7 +163,7 @@ impl ReactorModelKind {
     /// directly.
     #[allow(dead_code)] // read by a future control-panel dropdown; see the module doc comment
     pub fn is_implemented(&self) -> bool {
-        matches!(self, Self::OneNodePorousMedia)
+        matches!(self, Self::OneNodePorousMedia | Self::RzPorous)
     }
 }
 
@@ -164,13 +174,14 @@ impl ReactorModelKind {
 /// fourth fidelity tier is a compile error at every call site until it is
 /// handled, not a silent runtime gap.
 ///
-/// `Clone + Copy`, like the [`one_node::PebbleBedPorousMediaNode`] it
-/// currently always wraps or falls back to -- `HtgrPlant::step_with_correctors`'s
-/// outer corrector loop snapshots and restores the whole plant by value each
-/// corrector (`let core_at_step_start = self.core;` / `self.core =
-/// core_at_step_start;`), so every variant's state must stay cheap,
-/// `Copy` data.
-#[derive(Clone, Copy, Debug)]
+/// ~~`Clone + Copy` ... so every variant's state must stay cheap, `Copy`
+/// data.~~ **CHANGED 2026-12-01 (gh:#2033): `Clone`, not `Copy`.** The R-Z
+/// tier owns a mesh (`Vec`s), so `HtgrPlant::step_with_correctors` now
+/// CLONES the core at the start of the step and restores the clone on each
+/// later corrector. The restore is exact: every variant's state is owned
+/// data, the R-Z sub-cycling buffer included.
+#[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)] // one long-lived core per plant; boxing is barred (workspace rule)
 pub enum ReactorModel {
     /// The real, two-temperature implicit porous-media bed. See
     /// [`one_node::PebbleBedPorousMediaNode`].
@@ -179,6 +190,8 @@ pub enum ReactorModel {
     AxialSevenNode(AxialSevenNodeCore),
     /// Placeholder -- see [`coarse_mesh_genfoam`].
     CoarseMeshGenFoam(CoarseMeshGenFoamCore),
+    /// The R-Z porous core -- see [`rz_porous`].
+    RzPorous(RzPorousTier),
 }
 
 impl ReactorModel {
@@ -194,6 +207,55 @@ impl ReactorModel {
             ReactorModelKind::CoarseMeshGenFoam => {
                 Self::CoarseMeshGenFoam(CoarseMeshGenFoamCore::new())
             }
+            ReactorModelKind::RzPorous => {
+                let d = one_node::design();
+                match Self::new_rz_at(
+                    d.thermal_power,
+                    one_node::nominal_helium_flow(),
+                    d.helium_inlet_phase1,
+                    d.primary_pressure,
+                ) {
+                    Ok(m) => m,
+                    // The published design point is a fixed input, not an
+                    // operator's: if its steady state does not solve, the
+                    // model is broken and there is nothing to open on.
+                    Err(e) => panic!("the R-Z tier must open at the HTR-10 design point: {e}"),
+                }
+            }
+        }
+    }
+
+    /// The R-Z tier opened at the steady state of `power`, `flow`, the core
+    /// inlet `inlet` and `pressure` (gh:#2033 stage 2: the plant opens at a
+    /// steady state on this tier).
+    ///
+    /// # Errors
+    /// The R-Z build or steady-solve error, as text.
+    pub fn new_rz_at(
+        power: Power,
+        flow: MassRate,
+        inlet: ThermodynamicTemperature,
+        pressure: uom::si::f64::Pressure,
+    ) -> Result<Self, String> {
+        match RzPorousTier::open_at_steady_state(power, flow, inlet, pressure) {
+            Ok(t) => Ok(Self::RzPorous(t)),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// The R-Z tier, when selected.
+    pub fn rz(&self) -> Option<&RzPorousTier> {
+        match self {
+            Self::RzPorous(t) => Some(t),
+            Self::OneNodePorousMedia(_) | Self::AxialSevenNode(_) | Self::CoarseMeshGenFoam(_) => None,
+        }
+    }
+
+    /// The R-Z tier, mutably, when selected.
+    pub fn rz_mut(&mut self) -> Option<&mut RzPorousTier> {
+        match self {
+            Self::RzPorous(t) => Some(t),
+            Self::OneNodePorousMedia(_) | Self::AxialSevenNode(_) | Self::CoarseMeshGenFoam(_) => None,
         }
     }
 
@@ -203,11 +265,14 @@ impl ReactorModel {
     /// (`crate::physics::control_volumes`, gh:#1718), which therefore lists
     /// what the model steps, not what a tier's name promises. When the
     /// seven-node tier is implemented this becomes its node stack.
-    pub fn porous_media_node(&self) -> PebbleBedPorousMediaNode {
+    /// `None` on the R-Z tier (gh:#2033), which has no such node: its
+    /// control volumes are its mesh cells.
+    pub fn porous_media_node(&self) -> Option<PebbleBedPorousMediaNode> {
         match self {
-            Self::OneNodePorousMedia(core) => *core,
-            Self::AxialSevenNode(core) => core.porous_media_node(),
-            Self::CoarseMeshGenFoam(core) => core.porous_media_node(),
+            Self::OneNodePorousMedia(core) => Some(*core),
+            Self::AxialSevenNode(core) => Some(core.porous_media_node()),
+            Self::CoarseMeshGenFoam(core) => Some(core.porous_media_node()),
+            Self::RzPorous(_) => None,
         }
     }
 
@@ -217,6 +282,7 @@ impl ReactorModel {
             Self::OneNodePorousMedia(_) => ReactorModelKind::OneNodePorousMedia,
             Self::AxialSevenNode(_) => ReactorModelKind::AxialSevenNode,
             Self::CoarseMeshGenFoam(_) => ReactorModelKind::CoarseMeshGenFoam,
+            Self::RzPorous(_) => ReactorModelKind::RzPorous,
         }
     }
 
@@ -234,6 +300,12 @@ impl ReactorModel {
     /// `pebble_conduction_power` (the gross fuel-to-bed heat) is what the
     /// resolved pebble is solved at. See
     /// [`one_node::PebbleBedPorousMediaNode::step`].
+    ///
+    /// # Panics
+    /// On the R-Z tier, which takes a different boundary (the pressure) and
+    /// a fallible step: the plant steps it through
+    /// [`rz_porous::RzPorousTier::advance`] instead, and never calls this
+    /// for it.
     pub fn step(
         &mut self,
         dt: Time,
@@ -268,6 +340,10 @@ impl ReactorModel {
                 helium_mass_flow,
                 passive_path,
             ),
+            // Reaching this is a plant defect (see `# Panics`), not an input.
+            Self::RzPorous(_) => panic!(
+                "ReactorModel::step called on the R-Z tier; the plant steps it with RzPorousTier::advance"
+            ),
         }
     }
 
@@ -278,6 +354,8 @@ impl ReactorModel {
             Self::OneNodePorousMedia(core) => core.pebble_temperature(),
             Self::AxialSevenNode(core) => core.temperature(),
             Self::CoarseMeshGenFoam(core) => core.temperature(),
+            // The volume mean of the heated bed's pebbles (gh:#2033).
+            Self::RzPorous(t) => t.pebble_mean_temperature(),
         }
     }
 
@@ -295,6 +373,7 @@ impl ReactorModel {
             Self::OneNodePorousMedia(core) => core.helium_outlet_enthalpy(),
             Self::AxialSevenNode(core) => core.helium_outlet_enthalpy(),
             Self::CoarseMeshGenFoam(core) => core.helium_outlet_enthalpy(),
+            Self::RzPorous(t) => t.helium_outlet_enthalpy(),
         }
     }
 
@@ -315,7 +394,7 @@ impl ReactorModel {
     ) -> Option<tampines::pebble_bed::pebble::PebbleTemperatureProfile> {
         match self {
             Self::OneNodePorousMedia(core) => core.pebble_profile(),
-            Self::AxialSevenNode(_) | Self::CoarseMeshGenFoam(_) => None,
+            Self::AxialSevenNode(_) | Self::CoarseMeshGenFoam(_) | Self::RzPorous(_) => None,
         }
     }
 
@@ -327,6 +406,8 @@ impl ReactorModel {
             Self::OneNodePorousMedia(core) => core.fuel_bed_coupling(),
             Self::AxialSevenNode(core) => core.fuel_bed_coupling(),
             Self::CoarseMeshGenFoam(core) => core.fuel_bed_coupling(),
+            // The R-Z fuel zones are the fuel model on that tier (gh:#2033).
+            Self::RzPorous(_) => None,
         }
     }
 
@@ -341,17 +422,34 @@ impl ReactorModel {
                 *core = one_node::PebbleBedPorousMediaNode::new_at(temperature);
                 true
             }
-            Self::AxialSevenNode(_) | Self::CoarseMeshGenFoam(_) => false,
+            Self::AxialSevenNode(_) | Self::CoarseMeshGenFoam(_) | Self::RzPorous(_) => false,
         }
     }
 
     /// Energy terms of the most recent bed step, every tier. See
-    /// [`one_node::BedStepEnergy`].
+    /// [`one_node::BedStepEnergy`]. On the R-Z tier (gh:#2033): `source` the
+    /// power handed in, `solid_storage` the core's stored-energy change
+    /// (sub-cycling buffer included), `fluid_storage` 0 (quasi-steady gas),
+    /// `throughflow_out` the heat the solid gave the gas and
+    /// `to_passive_path` the heat to the RCCS and heads, the last two only on
+    /// a call that completed an R-Z step. `throughflow_out` is therefore NOT
+    /// what the hot duct received on that tier; the difference is the plant
+    /// ledger's `core_gas_split`.
     pub fn last_step_energy(&self) -> one_node::BedStepEnergy {
         match self {
             Self::OneNodePorousMedia(core) => core.last_step_energy(),
             Self::AxialSevenNode(core) => core.last_step_energy(),
             Self::CoarseMeshGenFoam(core) => core.last_step_energy(),
+            Self::RzPorous(t) => {
+                let e = t.last_step_energy();
+                one_node::BedStepEnergy {
+                    source: e.source,
+                    solid_storage: e.storage,
+                    fluid_storage: 0.0,
+                    throughflow_out: e.to_gas,
+                    to_passive_path: e.to_rccs,
+                }
+            }
         }
     }
 }
@@ -437,6 +535,7 @@ mod tests {
             ReactorModelKind::OneNodePorousMedia,
             ReactorModelKind::AxialSevenNode,
             ReactorModelKind::CoarseMeshGenFoam,
+            ReactorModelKind::RzPorous,
         ] {
             assert_eq!(ReactorModel::new(kind).kind(), kind);
         }

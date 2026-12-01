@@ -1426,6 +1426,16 @@ impl HeliumPrimaryLoop {
         self.lumped
     }
 
+    /// Seat the core outlet and the hot-duct CV at `enthalpy`, the helium a
+    /// core opened at its own steady state delivers (gh:#2033: the R-Z tier
+    /// opens at the R-Z steady state, whose outlet is not the published
+    /// 700 degC the loop is seeded at). Opening only: nothing else moves.
+    pub fn seat_core_outlet(&mut self, enthalpy: AvailableEnergy) {
+        let h = enthalpy.get::<joule_per_kilogram>();
+        self.lumped.bed_outlet = self.lumped.bed_outlet.moved_to(h);
+        self.lumped.hot_duct = self.lumped.hot_duct.moved_to(h);
+    }
+
     /// Restore the lumped scalars saved by [`Self::lumped_state`], rewinding
     /// this loop to the start of the current plant timestep. Does **not** touch
     /// the steam generator.

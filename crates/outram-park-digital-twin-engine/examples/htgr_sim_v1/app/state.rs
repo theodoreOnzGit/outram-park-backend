@@ -670,7 +670,19 @@ pub struct HtgrSnapshot {
     /// ~~cold-return~~ cold-duct (2026-10-01) CV since 2026-09-29 (gh:#392).
     pub circulator_power_mw: f64,
     /// Passive decay-heat loss from the bed to the reflector \[MW\].
+    /// `NAN` on the R-Z tier (gh:#2033), whose bed-to-reflector conduction is
+    /// internal to its mesh.
     pub passive_heat_loss_mw: f64,
+    /// Heat leaving the plant to the RCCS \[MW\] (gh:#2033): the passive
+    /// path's RPV-to-RCCS duty on the one-node tier; the R-Z core's RPV side
+    /// wall plus both heads on the R-Z tier.
+    pub heat_to_rccs_mw: f64,
+    /// R-Z tier only (gh:#2033; `NAN` otherwise): the fuel-zone node of the
+    /// heated cell nearest the axis at the bed's mid-height \[K\].
+    pub centre_fuel_k: f64,
+    /// R-Z tier only (gh:#2033; `NAN` otherwise): in-vessel natural
+    /// circulation, the upward gas flow across the bed's mid-height \[kg/s\].
+    pub bed_upflow_kg_per_s: f64,
     /// Heat the side reflector gives the helium rising through its channels
     /// \[MW\] (gh:#397) -- enters the ~~cold-return~~ RPV-annuli (2026-10-01) CV.
     pub riser_heat_mw: f64,
@@ -900,7 +912,7 @@ impl HtgrSnapshot {
     /// [`Self::trend_row`]'s order: the power and heat balance, every core
     /// temperature, the flow and pressure, the rods and the DLOFC discharge.
     /// Temperatures in K, as the snapshot stores them.
-    pub const TREND_COLUMNS: [&'static str; 18] = [
+    pub const TREND_COLUMNS: [&'static str; 21] = [
         "fission_mw",
         "decay_heat_mw",
         "passive_heat_loss_mw",
@@ -919,10 +931,13 @@ impl HtgrSnapshot {
         "rod_insertion",
         "scram_insertion",
         "dlofc_discharged_kg",
+        "rccs_mw",
+        "centre_fuel_k",
+        "bed_upflow_kg_s",
     ];
 
     /// One trend-log row, matching [`Self::TREND_COLUMNS`].
-    pub fn trend_row(&self) -> [f64; 18] {
+    pub fn trend_row(&self) -> [f64; 21] {
         [
             self.reactor_power_mw,
             self.decay_heat_mw,
@@ -942,6 +957,9 @@ impl HtgrSnapshot {
             self.control_rod_insertion_fraction,
             self.scram_insertion_fraction,
             self.dlofc_discharged_kg,
+            self.heat_to_rccs_mw,
+            self.centre_fuel_k,
+            self.bed_upflow_kg_per_s,
         ]
     }
 }
@@ -1097,6 +1115,9 @@ impl Default for HtgrSnapshot {
             bed_pressure_drop_kpa: 0.0,
             circulator_power_mw: 0.0,
             passive_heat_loss_mw: 0.0,
+            heat_to_rccs_mw: 0.0,
+            centre_fuel_k: f64::NAN,
+            bed_upflow_kg_per_s: f64::NAN,
             riser_heat_mw: 0.0,
             reflector_temp_k: f64::NAN,
             rpv_temp_k: f64::NAN,

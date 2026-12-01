@@ -172,7 +172,17 @@ fn main() -> eframe::Result<()> {
             &app::state::HtgrSnapshot::TREND_COLUMNS,
             1.0,
         );
-        headless::run_and_print(&cfg, headless::DlofcAt::from_args(&args), trend);
+        // `--tier rz` runs the R-Z core tier (gh:#2033); the default is the
+        // one-node bed.
+        let tier = match headless::tier_from_args(&args) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("htgr_sim_v1 headless: {e}");
+                return Ok(());
+            }
+        };
+        eprintln!("htgr_sim_v1 headless: core tier {tier}");
+        headless::run_and_print(&cfg, headless::DlofcAt::from_args(&args), trend, tier);
         return Ok(());
     }
 

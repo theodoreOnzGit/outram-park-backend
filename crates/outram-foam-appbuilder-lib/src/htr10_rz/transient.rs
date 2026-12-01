@@ -1066,6 +1066,58 @@ impl Htr10RzTransientCore {
         Energy::new::<joule>(e)
     }
 
+    /// The solid solve's linear-solver tolerance (normalised CG residual;
+    /// the model builds with 1e-12). A step's energy balance closes to the
+    /// linear residual: measured 2026-12-01 (gh:#2033) in `htgr_sim_v1`'s R-Z
+    /// tier, a 1 s step closed to ~6e-9 of its deposited energy at 1e-12,
+    /// unchanged by a 100x tighter Picard tolerance. `htgr_sim_v1` tightens
+    /// it so its plant energy ledger closes per step.
+    pub fn set_solid_linear_tolerance(&mut self, tolerance: f64) {
+        let f = self.solid.field_mut();
+        let mut s = f.settings();
+        s.linear.tolerance = tolerance;
+        f.set_settings(s);
+    }
+
+    /// Heat capacity of all fuel-zone nodes together, J/K: `sum phi rho c(T_f)
+    /// V` over the heated cells, `rho c` the bed's at each node's own
+    /// temperature (gh:#2033). Zero with [`FuelZoneModel::QuasiSteady`],
+    /// which keeps no fuel-zone storage. Read by `htgr_sim_v1`'s R-Z tier as
+    /// the capacity of its Doppler predictor between two core steps.
+    #[must_use]
+    pub fn fuel_zone_heat_capacity(&self) -> f64 {
+        if !(self.phi > 0.0) {
+            return 0.0;
+        }
+        let fv = self.solid.field().mesh().mesh();
+        self.heated
+            .iter()
+            .map(|&c| self.phi * fv.cell_volumes[c] * self.bed_capacity.0.value(self.fuel[c]))
+            .sum()
+    }
+
+    /// Volume mean temperature of the pebbles of the heated bed, K
+    /// (gh:#2033): per heated cell, the fuel-zone node, the dummy node and
+    /// the cell (the fuel pebbles' shells) weighted by the shares of the
+    /// pebble volume they carry (`phi`, `phi_d`, `1 - phi - phi_d`), then
+    /// by cell volume. A volume mean, not a power-weighted one (that is
+    /// [`Self::feedback`]'s moderator temperature) and not a peak.
+    #[must_use]
+    pub fn pebble_mean_temperature(&self) -> ThermodynamicTemperature {
+        let f = self.solid.field();
+        let vol = &f.mesh().mesh().cell_volumes;
+        let (mut num, mut den) = (0.0, 0.0);
+        for &c in &self.heated {
+            let tc = f.temperature(c).get::<kelvin>();
+            let tf = if self.phi > 0.0 { self.fuel[c] } else { tc };
+            let td = if self.phi_d > 0.0 { self.dummy[c] } else { tc };
+            let t = self.phi * tf + self.phi_d * td + (1.0 - self.phi - self.phi_d) * tc;
+            num += vol[c] * t;
+            den += vol[c];
+        }
+        ThermodynamicTemperature::new::<kelvin>(num / den)
+    }
+
     /// The feedback temperatures now.
     #[must_use]
     pub fn feedback(&self) -> CoreFeedbackTemperatures {

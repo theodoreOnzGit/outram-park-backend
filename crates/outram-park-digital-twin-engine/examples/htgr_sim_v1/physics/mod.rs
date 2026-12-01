@@ -1103,6 +1103,22 @@ pub fn nominal_helium_flow() -> MassRate {
 /// RPV annuli, RPV annuli to bed -- carries one flux used identically on both
 /// sides, so the residual is a statement about the seams and is expected at
 /// rounding level.
+///
+/// **On the R-Z tier (gh:#2033)** the core is the R-Z model
+/// (`reactor_model::rz_porous`): `source` is still what the kinetics
+/// deposited, `fuel_storage` is 0 (the kinetics fuel node is bypassed; the
+/// R-Z fuel zones hold the fuel's energy), `bed_solid_storage` is the R-Z
+/// core's whole stored-energy change (pebbles, fuel and dummy nodes,
+/// reflectors, barrel, RPV) plus its sub-cycling buffer, `bed_helium_storage`
+/// is 0 (quasi-steady gas), `passive_storage` is 0 (the `CoreToRccsPath` is
+/// not stepped) and `to_rccs` is the R-Z heat through the RPV side wall and
+/// both heads. One term is new, [`Self::core_gas_split`]: what the R-Z solid
+/// gave its gas minus what the plant's helium carried out of the core. It is
+/// not a residual. It is the R-Z core's own explicit-gas coupling (the gas
+/// solved with the start-of-step solid, the solid exchanging with it at the
+/// end of the step) plus the held outlet between R-Z steps, measured, named
+/// and reported. The residual still checks the R-Z core's own energy balance
+/// and every seam.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlantEnergyLedger {
     /// Fission (prompt) and decay heat deposited in the fuel node.
@@ -1133,8 +1149,13 @@ pub struct PlantEnergyLedger {
     /// exothermic graphite-air oxidation (DLOFC, gh:#402) negative; zero
     /// otherwise.
     pub chemistry_absorbed: f64,
+    /// R-Z tier only (gh:#2033; 0 otherwise): heat the R-Z solid gave its gas
+    /// (on a plant step that completed an R-Z step) minus the enthalpy the
+    /// plant's helium carried out of the core, `m_dot (h_out - h_in) dt`. See
+    /// the struct docs.
+    pub core_gas_split: f64,
     /// `source + circulator_work - storage - to_steam_generator - to_rccs
-    /// - chemistry_absorbed`.
+    /// - chemistry_absorbed - core_gas_split`.
     pub residual: f64,
 }
 
@@ -1163,6 +1184,7 @@ impl PlantEnergyLedger {
         self.to_rccs += step.to_rccs;
         self.circulator_work += step.circulator_work;
         self.chemistry_absorbed += step.chemistry_absorbed;
+        self.core_gas_split += step.core_gas_split;
         self.residual += step.residual;
     }
 }
@@ -1431,6 +1453,143 @@ impl HtgrPlant {
         }
     }
 
+    /// The plant on the **R-Z core tier** (gh:#2033), opened at a **critical
+    /// steady state** for the opening commands ([`PlantCommands::default`]:
+    /// the GUI's rod position and helium flow). See
+    /// [`Self::new_rz_porous_critical_at`].
+    ///
+    /// # Errors
+    /// As [`Self::new_rz_porous_critical_at`].
+    pub fn new_rz_porous() -> Result<Self, String> {
+        let c = PlantCommands::default();
+        Self::new_rz_porous_critical_at(c.control_rod_insertion_fraction, c.helium_flow_setpoint)
+    }
+
+    /// The plant on the R-Z tier, opened at the steady state the rods at
+    /// `rod_insertion` hold critical at helium flow `flow`.
+    ///
+    /// **Why critical, and not the design point.** Opened at the R-Z steady
+    /// state of the nominal 10 MW, the core's fuel sits ~50 K BELOW the
+    /// feedback reference while the opening rods are worth several dollars
+    /// positive, and the first run (2026-12-01, in
+    /// `the_plant_opens_at_a_steady_state_on_the_rz_tier` before this) went
+    /// prompt critical: **96 MW and an R-Z fuel of 1676 K after 1 s**. The
+    /// one-node tier meets the same problem by opening its bed hot at
+    /// `OPENING_CORE_TEMPERATURE_K`, a temperature chosen by measurement
+    /// (gh:#970). Here the opening is computed instead: the power `P` whose
+    /// R-Z steady state makes the net reactivity zero,
+    ///
+    /// ```text
+    /// rho_rods + alpha_f (T_f(P) - T_f,ref) + alpha_m (T_m(P) - T_m,ref) = 0
+    /// ```
+    ///
+    /// with the plant's own coefficients and design-point references
+    /// (unchanged), `T_f`, `T_m` the R-Z power-weighted fuel zones and pebble
+    /// graphite, solved by regula falsi (Illinois) on `P` to 1e-6 $. The
+    /// rods are the operator's input and the power is what the physics
+    /// returns: nothing is fitted. The R-Z core is solved steady at `P`, the
+    /// kinetics opened at `P` (decay heat at equilibrium, the delayed bank
+    /// empty as on every tier), the loop's core outlet and hot duct seated at
+    /// the R-Z outlet. The steam generator and secondary open as
+    /// [`Self::new`] builds them, so the plant as a whole is not steady:
+    /// the CORE is.
+    ///
+    /// # Errors
+    /// The R-Z build or steady-solve error, as text; no power in
+    /// 0.05-40 MW holds the rods critical.
+    pub fn new_rz_porous_critical_at(rod_insertion: f64, flow: MassRate) -> Result<Self, String> {
+        let mut plant = Self::new();
+        let rods = plant.external_reactivity_dollars(rod_insertion);
+        let inlet = plant.primary.core_inlet_temperature();
+        let pressure = plant.primary_pressure();
+        let mw = |p: f64| Power::new::<megawatt>(p);
+        let mut core = match ReactorModel::new_rz_at(mw(3.0), flow, inlet, pressure) {
+            Ok(c) => c,
+            Err(e) => return Err(e),
+        };
+        let kinetics = plant.kinetics.clone();
+        let net = |core: &mut ReactorModel, p: f64| -> Result<f64, String> {
+            let Some(rz) = core.rz_mut() else {
+                return Err("not the R-Z tier".into());
+            };
+            match rz.resolve_steady(mw(p), flow, inlet, pressure) {
+                Ok(()) => {}
+                Err(e) => return Err(e),
+            }
+            let fb = rz.feedback();
+            Ok(rods + kinetics.temperature_feedback_dollars_at(fb.fuel, fb.moderator))
+        };
+        // Bracket: the net reactivity falls with power (negative feedback).
+        let (mut lo, mut hi) = (1.0, 10.0);
+        let mut g_lo = match net(&mut core, lo) {
+            Ok(g) => g,
+            Err(e) => return Err(e),
+        };
+        let mut g_hi = match net(&mut core, hi) {
+            Ok(g) => g,
+            Err(e) => return Err(e),
+        };
+        while g_lo < 0.0 && lo > 0.05 {
+            hi = lo;
+            g_hi = g_lo;
+            lo *= 0.5;
+            g_lo = match net(&mut core, lo) {
+                Ok(g) => g,
+                Err(e) => return Err(e),
+            };
+        }
+        while g_hi > 0.0 && hi < 40.0 {
+            lo = hi;
+            g_lo = g_hi;
+            hi *= 2.0;
+            g_hi = match net(&mut core, hi) {
+                Ok(g) => g,
+                Err(e) => return Err(e),
+            };
+        }
+        if !(g_lo >= 0.0 && g_hi <= 0.0) {
+            return Err(format!(
+                "no power in 0.05-40 MW holds rods {rod_insertion} critical (net {g_lo} $ at {lo} MW, {g_hi} $ at {hi} MW)"
+            ));
+        }
+        // Illinois regula falsi.
+        let mut p = hi;
+        let mut side = 0i8;
+        for _ in 0..60 {
+            p = (lo * g_hi - hi * g_lo) / (g_hi - g_lo);
+            let g = match net(&mut core, p) {
+                Ok(g) => g,
+                Err(e) => return Err(e),
+            };
+            if g.abs() < 1e-6 {
+                break;
+            }
+            if g > 0.0 {
+                lo = p;
+                g_lo = g;
+                if side == 1 {
+                    g_hi *= 0.5;
+                }
+                side = 1;
+            } else {
+                hi = p;
+                g_hi = g;
+                if side == -1 {
+                    g_lo *= 0.5;
+                }
+                side = -1;
+            }
+        }
+        // The last evaluation solved the core at `p`.
+        plant.kinetics.open_at_power(mw(p));
+        if let Some(rz) = core.rz() {
+            plant.kinetics.open_at_temperature(rz.feedback().fuel);
+        }
+        plant.primary.seat_core_outlet(core.helium_outlet_enthalpy());
+        plant.core = core;
+        Ok(plant)
+    }
+
     /// The current peak-kernel temperature \[K\], `NAN` when the plant
     /// resolves none. The single source for the snapshot field, the running
     /// maximum and the reset.
@@ -1468,10 +1627,18 @@ impl HtgrPlant {
     /// the bed and the fuel node by the bed's most recent resolved-pebble
     /// coupling (gh:#360, 2026-09-28). `None` only if the bed has never had a
     /// coupling, which the design-point seed rules out.
+    ///
+    /// On the R-Z tier (gh:#2033) the stack is the R-Z fuel zones'
+    /// (`RzPorousTier::fuel_stack`): the peak is the hottest fuel-zone node,
+    /// the rest the power-weighted fuel zones.
     pub fn fuel_stack_temperatures(&self) -> Option<pebble_bed::FuelStackTemperatures> {
-        self.core
-            .fuel_bed_coupling()
-            .map(|c| c.stack(self.core.temperature(), self.kinetics.fuel_temperature()))
+        match self.core.rz() {
+            Some(t) => Some(t.fuel_stack()),
+            None => self
+                .core
+                .fuel_bed_coupling()
+                .map(|c| c.stack(self.core.temperature(), self.kinetics.fuel_temperature())),
+        }
     }
 
     /// Heat rate crossing the pebble surface into the helium on the most recent
@@ -1802,7 +1969,14 @@ impl HtgrPlant {
         // else. `HtgrKinetics` is `Clone` precisely so this is possible; the
         // module docs anticipated this exact change.
         let kinetics_at_step_start = self.kinetics.clone();
-        let core_at_step_start = self.core;
+        // A clone since gh:#2033: the R-Z tier owns its mesh. Restored by
+        // clone on every later corrector, so the R-Z core and its
+        // sub-cycling buffer rewind exactly.
+        let core_at_step_start = self.core.clone();
+        // The R-Z tier's pressure boundary (gh:#2033): the primary pressure
+        // at the start of the step, held over the correctors -- the design
+        // pressure outside a DLOFC, the blowdown's after a rupture.
+        let core_pressure = self.primary_pressure();
         let primary_at_step_start = self.primary.lumped_state();
         let secondary_at_step_start = self.secondary.integrated_state();
         // The passive path's reflector and vessel nodes are integrated state
@@ -1858,7 +2032,7 @@ impl HtgrPlant {
                 // like `helium_bulk` and `feedwater_enthalpy` below. Rewinding
                 // it would pin the kinetics to the start-of-step removal on
                 // every corrector and defeat the loop.
-                self.core = core_at_step_start;
+                self.core = core_at_step_start.clone();
                 self.primary.restore_lumped_state(primary_at_step_start);
                 self.secondary
                     .restore_integrated_state(secondary_at_step_start);
@@ -1895,12 +2069,29 @@ impl HtgrPlant {
             // current estimate (start-of-step on the first pass, the previous
             // corrector's end-of-step after) -- the same predictor-corrector
             // treatment every coupling here gets.
-            self.kinetics.step(
-                dt,
-                external_reactivity_dollars,
-                bed_temperature_estimate,
-                self.core.fuel_bed_coupling().map(|c| c.resistance),
-            );
+            match self.core.rz_mut() {
+                // The R-Z tier (gh:#2033, stage 4 decided 2026-12-01): the
+                // R-Z fuel zones are the one fuel model, so Doppler reads
+                // them and the kinetics node only predicts between R-Z steps.
+                Some(rz) => {
+                    let resync = rz.take_fuel_resync();
+                    let capacity = rz.fuel_zone_heat_capacity();
+                    let moderator = rz.feedback().moderator;
+                    self.kinetics.step_on_rz_fuel_zones(
+                        dt,
+                        external_reactivity_dollars,
+                        resync,
+                        capacity,
+                        moderator,
+                    );
+                }
+                None => self.kinetics.step(
+                    dt,
+                    external_reactivity_dollars,
+                    bed_temperature_estimate,
+                    self.core.fuel_bed_coupling().map(|c| c.resistance),
+                ),
+            }
 
             // 2. Pebble bed absorbs the core's THERMAL power -- the promptly
             //    released fission power plus fission-product decay heat, not
@@ -1935,15 +2126,54 @@ impl HtgrPlant {
             // The endothermic graphite-steam reaction (water ingress) is a
             // heat sink IN the bed graphite, so it enters the bed's own energy
             // balance as a source term, not as a transfer to a neighbour.
-            self.core_heat_to_helium = self.core.step(
-                dt,
-                heat_from_fuel - chemistry_heat,
-                heat_from_fuel,
-                core_inlet_enthalpy,
-                self.primary.mass_flow(),
-                &mut self.decay_heat_path,
-            );
-            self.passive_heat_loss = self.decay_heat_path.heat_from_core();
+            let flow = self.primary.mass_flow();
+            match self.core.rz_mut() {
+                // The R-Z tier (gh:#2033): power in, loop flow + core inlet +
+                // primary pressure as the boundary, the helium outlet back.
+                // The `CoreToRccsPath` is not stepped: the R-Z mesh owns the
+                // reflectors, RPV and RCCS. Chemistry heat rides the fission
+                // power's shape (a stated approximation).
+                Some(rz) => {
+                    let inlet = ThermodynamicTemperature::new::<kelvin>(
+                        pebble_bed::helium_state_at(core_inlet_enthalpy).temperature,
+                    );
+                    match rz.advance(
+                        dt,
+                        heat_from_fuel - chemistry_heat,
+                        flow,
+                        core_inlet_enthalpy,
+                        inlet,
+                        core_pressure,
+                    ) {
+                        Ok(()) => {}
+                        // A failed R-Z step leaves no core state to carry
+                        // on from (the wrapper refuses negative power, e.g.
+                        // an endothermic water-ingress sink above the decay
+                        // heat, and reversed flow); stopping says so rather
+                        // than stepping on a stale core.
+                        Err(e) => panic!("R-Z core tier: {e}"),
+                    }
+                    let h_out = rz.helium_outlet_enthalpy();
+                    self.core_heat_to_helium = Power::new::<watt>(
+                        flow.get::<kilogram_per_second>()
+                            * (h_out - core_inlet_enthalpy)
+                                .get::<uom::si::available_energy::joule_per_kilogram>(),
+                    );
+                    // The bed-to-reflector conduction is inside the R-Z mesh.
+                    self.passive_heat_loss = Power::new::<watt>(f64::NAN);
+                }
+                None => {
+                    self.core_heat_to_helium = self.core.step(
+                        dt,
+                        heat_from_fuel - chemistry_heat,
+                        heat_from_fuel,
+                        core_inlet_enthalpy,
+                        flow,
+                        &mut self.decay_heat_path,
+                    );
+                    self.passive_heat_loss = self.decay_heat_path.heat_from_core();
+                }
+            }
             bed_temperature_estimate = self.core.temperature();
 
             // 3a. Primary hot-duct CV: the hot-gas plenum and the hot gas
@@ -1979,11 +2209,14 @@ impl HtgrPlant {
             //     2026-09-29 (gh:#392).
             //     Its source includes the heat the side reflector gave the
             //     riser helium (gh:#397), computed in the bed's solve above.
-            self.primary.close_return_leg(
-                dt,
-                core_inlet_enthalpy,
-                self.decay_heat_path.heat_to_risers(),
-            );
+            // On the R-Z tier the riser preheating is inside the R-Z gas's
+            // `T_out - T_in`, so nothing is handed here (gh:#2033).
+            let riser_heat = match self.core.rz() {
+                Some(_) => Power::new::<watt>(0.0),
+                None => self.decay_heat_path.heat_to_risers(),
+            };
+            self.primary
+                .close_return_leg(dt, core_inlet_enthalpy, riser_heat);
 
             // 4. Secondary steam loop, driven by the duty the steam generator's
             //    TUBE SIDE actually absorbed -- not by the heat the helium gave
@@ -2020,6 +2253,12 @@ impl HtgrPlant {
             let fuel = self.kinetics.ledger();
             let bed = self.core.last_step_energy();
             let primary = self.primary.last_step_energy();
+            // The R-Z tier's RCCS duty and gas split (gh:#2033); see
+            // `PlantEnergyLedger`.
+            let (to_rccs, core_gas_split) = match self.core.rz() {
+                Some(_) => (bed.to_passive_path, bed.throughflow_out - primary.from_bed),
+                None => (self.decay_heat_path.heat_to_rccs().get::<watt>() * dt_s, 0.0),
+            };
             let mut step = PlantEnergyLedger {
                 source: (fuel.deposited_prompt - fuel_ledger_at_step_start.deposited_prompt)
                     + (fuel.deposited_decay - fuel_ledger_at_step_start.deposited_decay),
@@ -2033,16 +2272,18 @@ impl HtgrPlant {
                     - passive_stored_at_step_start)
                     .get::<joule>(),
                 to_steam_generator: primary.to_steam_generator,
-                to_rccs: self.decay_heat_path.heat_to_rccs().get::<watt>() * dt_s,
+                to_rccs,
                 circulator_work: primary.circulator_work,
                 chemistry_absorbed: chemistry_heat.get::<watt>() * dt_s,
+                core_gas_split,
                 residual: 0.0,
             };
             step.residual = step.source + step.circulator_work
                 - step.stored()
                 - step.to_steam_generator
                 - step.to_rccs
-                - step.chemistry_absorbed;
+                - step.chemistry_absorbed
+                - step.core_gas_split;
             self.last_step_energy = step;
             self.energy.accumulate(&step);
         }
@@ -2403,6 +2644,10 @@ impl HtgrPlant {
             .steam_generator_duty_to_secondary()
             .get::<megawatt>();
         s.passive_heat_loss_mw = self.passive_heat_loss.get::<megawatt>();
+        s.heat_to_rccs_mw = match self.core.rz() {
+            Some(t) => t.heat_to_rccs().get::<megawatt>(),
+            None => self.decay_heat_path.heat_to_rccs().get::<megawatt>(),
+        };
         // Water ingress (gh:#401); NAN when not running.
         let w = self.water_ingress.as_ref();
         s.ingress_pressure_mpa = w.map_or(f64::NAN, |w| w.pressure_pa / 1e6);
@@ -2418,9 +2663,25 @@ impl HtgrPlant {
         s.dlofc_graphite_oxidised_kg = d.map_or(f64::NAN, |d| d.carbon_oxidised_kg);
         s.dlofc_air_exchanged_fraction = d.map_or(f64::NAN, |d| d.exchanged_fraction);
         s.primary_pressure_mpa = self.primary_pressure().get::<uom::si::pressure::megapascal>();
-        s.riser_heat_mw = self.decay_heat_path.heat_to_risers().get::<megawatt>();
-        s.reflector_temp_k = self.decay_heat_path.reflector_temperature().get::<kelvin>();
-        s.rpv_temp_k = self.decay_heat_path.rpv_temperature().get::<kelvin>();
+        match self.core.rz() {
+            // The R-Z tier (gh:#2033): the passive path is not stepped, so its
+            // nodes are not shown; the riser heat is inside the R-Z gas and
+            // the RPV is mesh cells (no single temperature published yet).
+            Some(t) => {
+                s.riser_heat_mw = f64::NAN;
+                s.reflector_temp_k = t.feedback().reflector.get::<kelvin>();
+                s.rpv_temp_k = f64::NAN;
+                s.centre_fuel_k = t.centre_fuel_temperature().get::<kelvin>();
+                s.bed_upflow_kg_per_s = t.bed_upflow_kg_per_s();
+            }
+            None => {
+                s.centre_fuel_k = f64::NAN;
+                s.bed_upflow_kg_per_s = f64::NAN;
+                s.riser_heat_mw = self.decay_heat_path.heat_to_risers().get::<megawatt>();
+                s.reflector_temp_k = self.decay_heat_path.reflector_temperature().get::<kelvin>();
+                s.rpv_temp_k = self.decay_heat_path.rpv_temperature().get::<kelvin>();
+            }
+        }
         let e = self.energy_ledger();
         s.energy_source_j = e.source;
         s.energy_stored_j = e.stored();
@@ -3814,6 +4075,211 @@ mod tests {
             max_residence_after_trip > 100.0,
             "the RPV-annuli residence time must grow as the flow falls: {max_residence_after_trip} s"
         );
+    }
+
+    /// **Stage 2 gate (gh:#2033): the plant opens at a steady state on the
+    /// R-Z tier**, and the corrector rollback restores the R-Z core exactly.
+    ///
+    /// Methodology: `HtgrPlant::new_rz_porous` (the R-Z core solved steady
+    /// at the power the opening rods hold critical at the opening 1.29 kg/s,
+    /// 250 degC core inlet, 3.0 MPa). Checked at construction: the net
+    /// reactivity is zero to 1e-6 $, the R-Z heat out (gas + RCCS) equals the
+    /// power to 1e-6, and the loop's core outlet is seated at the R-Z outlet
+    /// (the same enthalpy, bit for bit). Then 10 plant steps (1 s) at the
+    /// opening commands and the plant's own two correctors: the R-Z core's
+    /// clock must read 1.0 s (to 1e-12: one R-Z step per plant second, so the
+    /// rollback did not let the first corrector's step survive), the
+    /// kinetics' Doppler node must have been re-synced to the R-Z fuel zones
+    /// (within 1 K of them after the hold), the power must stay within a
+    /// factor 2 of the opening (no excursion: the empty delayed bank lets it
+    /// fall first, as on every tier), and two plants stepped alike must agree
+    /// bit for bit (the clone-and-restore is deterministic).
+    ///
+    /// Results: printed (`--nocapture`); recorded in
+    /// `reference/rz_tier_dlofc.md`, "Stage 2".
+    #[test]
+    fn the_plant_opens_at_a_steady_state_on_the_rz_tier() {
+        let open = |label: &str| match HtgrPlant::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("{label}: the R-Z tier must open: {e}"),
+        };
+        let mut plant = open("a");
+        let mut twin = open("b");
+        assert_eq!(plant.reactor_model_kind(), ReactorModelKind::RzPorous);
+        let opening = PlantCommands::default();
+        let rz = match plant.core.rz() {
+            Some(t) => t,
+            None => panic!("the R-Z tier opened something else"),
+        };
+        let e = rz.last_step_energy();
+        assert_eq!(e, reactor_model::rz_porous::RzStepEnergy::default());
+        let fb = rz.feedback();
+        let rods = plant.external_reactivity_dollars(opening.control_rod_insertion_fraction);
+        let net = rods + plant.kinetics.temperature_feedback_dollars_at(fb.fuel, fb.moderator);
+        let bal = (rz.heat_to_rccs().get::<watt>(), rz.outlet_temperature().get::<kelvin>());
+        let p = plant.kinetics.total_power().get::<watt>();
+        let flow = opening.helium_flow_setpoint.get::<kilogram_per_second>();
+        let t_in = plant.primary.core_inlet_temperature().get::<kelvin>();
+        let gas = flow * outram_foam_appbuilder_lib::htr10_rz::flow::HELIUM_CP * (bal.1 - t_in);
+        println!(
+            "R-Z plant opening (critical): rods {rods:.4} $, net {net:.3e} $, power {:.4} MW, \
+             thermal {:.4} MW, gas rise {:.4} MW, RCCS+heads {:.2} kW, outlet {:.2} K, inlet \
+             {:.2} K, fuel {:.2} K, moderator {:.2} K, bed mean {:.2} K, peak fuel {:.2} K, \
+             (gas + RCCS)/P = {:.8}",
+            p / 1e6,
+            plant.kinetics.core_thermal_power().get::<watt>() / 1e6,
+            gas / 1e6,
+            bal.0 / 1e3,
+            bal.1,
+            t_in,
+            fb.fuel.get::<kelvin>(),
+            fb.moderator.get::<kelvin>(),
+            rz.pebble_mean_temperature().get::<kelvin>(),
+            rz.peak_fuel_temperature().get::<kelvin>(),
+            (gas + bal.0) / p
+        );
+        assert!(net.abs() < 1e-6, "not critical: {net} $");
+        assert!(((gas + bal.0) / p - 1.0).abs() < 1e-6);
+        assert_eq!(
+            plant.primary.hot_duct_enthalpy(),
+            plant.core.helium_outlet_enthalpy(),
+            "the loop's hot duct is seated at the R-Z outlet"
+        );
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        for _ in 0..10 {
+            plant.step(dt, opening.clone());
+            twin.step(dt, opening.clone());
+        }
+        let rz = match plant.core.rz() {
+            Some(t) => t,
+            None => panic!("the R-Z tier changed tier"),
+        };
+        let fuel = rz.feedback().fuel.get::<kelvin>();
+        let held = plant.kinetics.fuel_temperature().get::<kelvin>();
+        assert!((rz.core_time_for_tests() - 1.0).abs() < 1e-12);
+        // One more plant step: the node is re-synced to the R-Z fuel at its
+        // start, so it then differs only by 0.1 s of adiabatic heating.
+        plant.step(dt, opening.clone());
+        twin.step(dt, opening.clone());
+        let node = plant.kinetics.fuel_temperature().get::<kelvin>();
+        println!(
+            "after 1 s: R-Z clock 1 s, R-Z fuel {fuel:.4} K, Doppler node held since the last \
+             resync {held:.4} K (the sawtooth {:+.4} K); after the resync step {node:.4} K; \
+             power {:.4} MW",
+            held - fuel,
+            plant.kinetics.total_power().get::<watt>() / 1e6
+        );
+        assert!((fuel - node).abs() < 0.5, "Doppler node {node} K against R-Z fuel {fuel} K");
+        // The delayed bank opens empty (engine AGENTS.md), so the power first
+        // falls, as on every tier; what must not happen is an excursion.
+        let ratio = plant.kinetics.total_power().get::<watt>() / p;
+        assert!(ratio < 1.5, "power rose by {ratio} in 1.1 s from a critical opening");
+        assert_eq!(
+            plant.core.temperature().get::<kelvin>().to_bits(),
+            twin.core.temperature().get::<kelvin>().to_bits()
+        );
+        assert_eq!(
+            plant.kinetics.total_power().get::<watt>().to_bits(),
+            twin.kinetics.total_power().get::<watt>().to_bits()
+        );
+    }
+
+    /// **Stage 3 gate (gh:#2033): the whole-plant energy ledger closes on the
+    /// R-Z tier**, through normal operation and a design-basis DLOFC.
+    ///
+    /// Methodology: as
+    /// [`the_whole_plant_conserves_energy_from_fission_to_the_steam_generator`],
+    /// on `HtgrPlant::new_rz_porous`: 60 s at the opening commands (the
+    /// rods the R-Z core opened critical at, 1.29 kg/s), then 60 s
+    /// of `Scenario::DlofcScram` (circulator trip, blowdown, scram at 7.06 s;
+    /// the R-Z core sees the falling `primary_pressure`). Per step, the
+    /// ledger of [`PlantEnergyLedger`] with the R-Z terms: the core's stored
+    /// energy (sub-cycling buffer included), its RCCS + heads duty, and the
+    /// named `core_gas_split`. Pass: every step's residual below 1e-9 of that
+    /// step's gross energy, the accumulated residual below 1e-9 of the
+    /// accumulated source, and the fuel node storing nothing (bypassed).
+    /// The split is reported, not gated: it is the R-Z core's explicit-gas
+    /// coupling, a property of the reused model.
+    ///
+    /// Results: printed (`--nocapture`); recorded in
+    /// `reference/rz_tier_dlofc.md`, "Stage 3".
+    #[test]
+    fn the_whole_plant_conserves_energy_on_the_rz_tier() {
+        let mut plant = match HtgrPlant::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("the R-Z tier must open: {e}"),
+        };
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        let (mut worst_normal, mut worst_dlofc) = (0.0f64, 0.0f64);
+        for i in 0..1200 {
+            let mut commands = PlantCommands::default();
+            if i >= 600 {
+                commands.scenario = Scenario::DlofcScram;
+            }
+            plant.step(dt, commands);
+            let e = plant.last_step_energy();
+            let gross = e.source.abs()
+                + e.circulator_work.abs()
+                + e.fuel_storage.abs()
+                + e.bed_solid_storage.abs()
+                + e.bed_helium_storage.abs()
+                + e.hot_duct_storage.abs()
+                + e.cold_duct_storage.abs()
+                + e.rpv_annuli_storage.abs()
+                + e.passive_storage.abs()
+                + e.to_steam_generator.abs()
+                + e.to_rccs.abs()
+                + e.chemistry_absorbed.abs()
+                + e.core_gas_split.abs();
+            let r = e.residual.abs() / gross;
+            if i < 600 {
+                worst_normal = worst_normal.max(r);
+            } else {
+                worst_dlofc = worst_dlofc.max(r);
+            }
+            if r > 1e-9 {
+                // Where the residual sits: the R-Z core's own balance, or
+                // the plant's seams.
+                let rz = match plant.core.rz() {
+                    Some(t) => t.last_step_energy(),
+                    None => panic!("the R-Z tier changed tier"),
+                };
+                let core = rz.source - rz.storage - rz.to_gas - rz.to_rccs;
+                println!(
+                    "step {i}: residual {:.3e} of gross {gross:.6e} J ({:.3e} J); R-Z core's own \
+                     closure {core:.3e} J; {e:?}",
+                    r, e.residual
+                );
+            }
+            assert_eq!(e.fuel_storage, 0.0, "the kinetics fuel node is bypassed on the R-Z tier");
+        }
+        let t = plant.energy_ledger();
+        println!(
+            "R-Z TIER WHOLE-PLANT ENERGY LEDGER, 60 s normal + 60 s DLOFC (scram):\n  source {:.6e} J, \
+             circulator work {:.6e} J\n  storage: R-Z core {:.6e}, hot duct {:.6e}, cold duct {:.6e}, \
+             RPV annuli {:.6e}\n  out: steam generator {:.6e}, RCCS {:.6e}, chemistry {:.6e}; core gas \
+             split {:.6e} J ({:.3e} of the source)\n  accumulated residual {:.3e} J = {:.3e} of the \
+             source; worst step {:.3e} (normal), {:.3e} (DLOFC); pressure at the end {:.4} MPa",
+            t.source,
+            t.circulator_work,
+            t.bed_solid_storage,
+            t.hot_duct_storage,
+            t.cold_duct_storage,
+            t.rpv_annuli_storage,
+            t.to_steam_generator,
+            t.to_rccs,
+            t.chemistry_absorbed,
+            t.core_gas_split,
+            t.core_gas_split / t.source,
+            t.residual,
+            t.residual.abs() / t.source.abs(),
+            worst_normal,
+            worst_dlofc,
+            plant.primary_pressure().get::<uom::si::pressure::megapascal>(),
+        );
+        assert!(worst_normal < 1e-9, "normal-operation step residual {worst_normal:e}");
+        assert!(worst_dlofc < 1e-9, "DLOFC step residual {worst_dlofc:e}");
+        assert!(t.residual.abs() / t.source.abs() < 1e-9);
     }
 
     /// **The snapshot publishes each drawn run's own transit time** (2026-10-01,

@@ -537,6 +537,19 @@ impl SolidConductionField {
         self
     }
 
+    /// The iteration controls in use.
+    #[must_use]
+    pub fn settings(&self) -> SolidConductionSettings {
+        self.settings
+    }
+
+    /// Replace the iteration controls of a field already in use (the
+    /// in-place form of [`Self::with_settings`]; gh:#2033 tightens the
+    /// Picard tolerance of a built HTR-10 R-Z core through it).
+    pub fn set_settings(&mut self, settings: SolidConductionSettings) {
+        self.settings = settings;
+    }
+
     /// Replace the per-region sources by a per-cell source (e.g. a power
     /// density mapped from neutronics, or a manufactured source).
     ///

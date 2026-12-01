@@ -408,14 +408,19 @@ pub fn control_volume_map(plant: &HtgrPlant) -> ControlVolumeMap {
 
     // --- Core: the bed's two-temperature CV (whichever tier is selected
     // steps this node; the placeholders delegate to it) and the fuel node.
+    // On the R-Z tier (gh:#2033) there is no one-node bed: the two core CVs
+    // are listed at the R-Z bed's volume-mean pebble temperature and the
+    // core-outlet helium, with no mass (the R-Z mesh's cells are its CVs and
+    // are not listed here yet).
     let bed = plant.core.porous_media_node();
     let primary = &plant.primary;
     let m_loop = primary.mass_flow();
     let pebbles = pebble_bed::pebble_count();
     let solid_volume = pebble_bed::pebble_volume() * pebbles;
     let fuel_volume = (pebble_bed::pebble_volume() - pebble_bed::pebble_graphite_volume()) * pebbles;
-    let he = bed.helium_state();
-    let void = bed.helium_void_volume();
+    let void = bed.map_or(pebble_bed::bed_void_volume(), |b| b.helium_void_volume());
+    let bed_helium_mass =
+        bed.map(|b| Mass::new::<kilogram>(b.helium_state().density * void.get::<cubic_meter>()));
     volumes.push(cv(
         "core.fuel",
         "Fuel (TRISO particles)",
@@ -436,7 +441,7 @@ pub fn control_volume_map(plant: &HtgrPlant) -> ControlVolumeMap {
         Medium::Graphite,
         CvRole::Balance,
         Some(solid_volume),
-        Some(bed.pebble_temperature()),
+        Some(bed.map_or(plant.core.temperature(), |b| b.pebble_temperature())),
         Some(pebble_bed::graphite_mass()),
         None,
         true,
@@ -449,8 +454,8 @@ pub fn control_volume_map(plant: &HtgrPlant) -> ControlVolumeMap {
         Medium::Helium,
         CvRole::Balance,
         Some(void),
-        Some(bed.helium_temperature()),
-        Some(Mass::new::<kilogram>(he.density * void.get::<cubic_meter>())),
+        Some(bed.map_or(primary.core_outlet_temperature(), |b| b.helium_temperature())),
+        bed_helium_mass,
         Some(m_loop),
         true,
         "the bed's void helium; its state is the core outlet",
@@ -674,7 +679,11 @@ pub fn control_volume_map(plant: &HtgrPlant) -> ControlVolumeMap {
     links.push(flow("primary.cold_duct", "primary.rpv_annuli", m_loop));
     // Bed heat paths.
     links.push(heat("core.fuel", "core.solid", None));
-    links.push(heat("core.solid", "core.helium", Some(bed.heat_to_helium())));
+    links.push(heat(
+        "core.solid",
+        "core.helium",
+        Some(bed.map_or(plant.core_heat_to_helium(), |b| b.heat_to_helium())),
+    ));
     // Steam generator: helium -> metal -> water at each station, and the
     // tube-side flow, which runs from the hot-side end n back to 1.
     for i in 1..=n {

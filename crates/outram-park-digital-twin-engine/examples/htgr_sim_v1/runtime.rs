@@ -217,6 +217,19 @@ impl PlantRuntime {
         }
     }
 
+    /// A runtime holding `plant` at the default controls (gh:#2033: how the
+    /// headless `--tier rz` run gets the R-Z tier's plant).
+    pub fn with_plant(plant: HtgrPlant) -> Self {
+        let controls = PlantControls::default();
+        let commands = controls.to_commands();
+        Self {
+            plant,
+            controls,
+            commands,
+            completed_steps: 0,
+        }
+    }
+
     /// Accept new operator intent. **One way in.**
     ///
     /// Applies the protection-system controls immediately, because arming and
