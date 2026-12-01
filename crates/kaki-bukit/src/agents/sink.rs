@@ -22,7 +22,7 @@ use crate::agent::AgentId;
 use crate::composition::{AtomicMasses, Composition};
 use crate::context::Context;
 use crate::error::{CyclusError, Result};
-use crate::exchange::{CapacityConstraint, RequestPortfolio};
+use crate::exchange::RequestPortfolio;
 use crate::limits::{EPS, UNLIMITED};
 use crate::material::Material;
 use crate::resource::Resource;
@@ -187,12 +187,16 @@ impl Sink {
 impl Facility for Sink {
     /// Requests [`request_amt`](Sink::request_amt) of each accepted commodity.
     ///
-    /// All the requests share one portfolio carrying a single
-    /// [`CapacityConstraint`] at `request_amt`. That is what makes them
-    /// **alternatives rather than a sum**: a sink accepting three commodities
-    /// asks each for the full amount, but can only receive that amount in
-    /// total. Upstream arranges it the same way, and dropping the constraint
-    /// would let the sink take three times its capacity.
+    /// ~~All the requests share one portfolio carrying a single
+    /// `CapacityConstraint` at `request_amt`. … Upstream arranges it the
+    /// same way.~~ **CORRECTED 2026-12-01 (gh:#2005 differential, case
+    /// s15):** upstream (`sink.cc`, `GetMatlRequests`) declares the requests
+    /// **mutual** (`AddMutualReqs`) and adds no capacity constraint. The
+    /// constraint did not bind in the greedy solver, which takes the *largest*
+    /// request-side capacity (`GreedySolver::Capacity`, "the largest value
+    /// must be met"), so a two-commodity sink took 9 kg against a capacity of
+    /// 8 where CYCLUS's took 8. Mutual requests make the portfolio's quantity
+    /// the average of the requests, which is what caps it.
     fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let amt = self.request_amt();
         if amt < EPS {
@@ -202,6 +206,7 @@ impl Facility for Sink {
         // has to be *a* composition; MassNumber is adequate and needs no data.
         let comp = self.request_comp(ctx, &AtomicMasses::MassNumber)?;
         let mut port = RequestPortfolio::new();
+        let mut mutuals = Vec::with_capacity(self.in_commods.len());
         for (i, commod) in self.in_commods.iter().enumerate() {
             let target = Resource::from(Material::new(amt, comp.clone())?);
             let pref = self
@@ -209,9 +214,12 @@ impl Facility for Sink {
                 .get(i)
                 .copied()
                 .unwrap_or(crate::exchange::DEFAULT_PREF);
-            port.request(target, me, commod, pref, false)?;
+            mutuals.push(port.request(target, me, commod, pref, false)?);
         }
-        port.add_constraint(CapacityConstraint::new(amt)?);
+        match port.add_mutual_reqs(&mutuals) {
+            Ok(()) => {}
+            Err(e) => return Err(e),
+        }
         Ok(alloc::vec![port])
     }
 
@@ -311,7 +319,7 @@ mod tests {
     }
 
     #[test]
-    fn requests_its_capacity_for_each_commodity_under_one_constraint() {
+    fn requests_its_capacity_for_each_commodity_as_mutual_requests() {
         let mut s = Sink::new(&["natu", "spent_uox"])
             .unwrap()
             .with_capacity(50.0)
@@ -322,8 +330,10 @@ mod tests {
         for r in ports[0].requests() {
             assert_eq!(r.quantity(), 50.0);
         }
-        // The single constraint is what stops it taking 2 x 50.
-        assert_eq!(ports[0].constraints().len(), 1);
+        // Mutual requests (upstream AddMutualReqs) are what stop it taking
+        // 2 x 50: the portfolio quantity is their average, not their sum.
+        assert!(ports[0].constraints().is_empty());
+        assert_eq!(ports[0].qty(), 50.0);
     }
 
     #[test]

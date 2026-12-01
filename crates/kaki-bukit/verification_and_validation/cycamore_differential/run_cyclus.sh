@@ -3,8 +3,8 @@
 # Runs inputs/<archetype>/<case>.xml through a CYCLUS binary and dumps, per
 # case, cyclus_output/<archetype>/<case>.csv with one row per transaction:
 #   time,sender_proto,receiver_proto,commodity,quantity,composition
-# quantity is %.17g (binary64 round-trips); composition is the transacted
-# resource's mass fractions as "nucid=frac;..." sorted by nucid, each %.17g,
+# quantity is %!.17g (binary64 round-trips); composition is the transacted
+# resource's mass fractions as "nucid=frac;..." sorted by nucid, each %!.17g,
 # read from the Compositions table (empty for a Product).
 # Also dumps cyclus_output/<archetype>/<case>.agents.csv:
 #   prototype,spec,enter_time,exit_time   (exit -1 = never decommissioned)
@@ -32,8 +32,8 @@ for a in "${dirs[@]}"; do
     fi
     "$SQL" -csv "$db" \
       "SELECT t.Time, s.Prototype, r.Prototype, t.Commodity,
-              printf('%.17g', res.Quantity),
-              COALESCE((SELECT group_concat(NucId || '=' || printf('%.17g', MassFrac), ';')
+              printf('%!.17g', res.Quantity),
+              COALESCE((SELECT group_concat(NucId || '=' || printf('%!.17g', MassFrac), ';')
                         FROM (SELECT NucId, MassFrac FROM Compositions c
                               WHERE c.QualId = res.QualId AND res.Type = 'Material'
                               ORDER BY NucId)), '')

@@ -29,10 +29,12 @@
 //! | [`commodity`] | `commodity.{h,cc}`, `commodity_producer.{h,cc}` | Named commodities, and who produces them at what capacity and cost |
 //! | [`symbolic`] | `symbolic_functions.{h,cc}` | Linear / exponential / piecewise demand curves |
 //! | [`position`] | `position.{h,cc}` | Latitude, longitude and great-circle distance |
+//! | [`matl_buy_policy`] | `matl_buy_policy.{h,cc}`, `.cycpp.h` | Requests that keep a buffer filled ((s,S), (R,Q), cumulative cap, active/dormant) |
+//! | [`matl_sell_policy`] | `matl_sell_policy.{h,cc}`, `.cycpp.h` | Bids that drain a buffer, optionally in quantized lots |
 //!
 //! # What is NOT here, and what comes next
 //!
-//! **`matl_buy_policy` and `matl_sell_policy` are the intended next step.**
+//! ~~**`matl_buy_policy` and `matl_sell_policy` are the intended next step.**
 //! They are the two pieces that turn a [`ResBuf`](res_buf::ResBuf) into a
 //! participant in the dynamic resource exchange — a buy policy posts requests
 //! to fill a buffer, a sell policy posts bids to drain one — and they are
@@ -40,7 +42,9 @@
 //! (`Agent::context()`, `Context::NewDatum`, trade callbacks) that is being
 //! built separately. Once an agent can be handed a context, those two files
 //! are the obvious next port and they slot straight onto [`res_buf`] and
-//! [`commodity`].
+//! [`commodity`].~~ **CORRECTED 2026-12-01 (gh:#2004):** both are ported, as
+//! components the owning archetype calls rather than registered traders; the
+//! random buying distributions are refused (see [`matl_buy_policy`]).
 //!
 //! Also not ported, with reasons:
 //!
@@ -69,6 +73,8 @@
 pub mod commodity;
 pub mod enrichment;
 pub mod mat_query;
+pub mod matl_buy_policy;
+pub mod matl_sell_policy;
 pub mod position;
 pub mod res_buf;
 pub mod symbolic;

@@ -38,3 +38,78 @@ Note on order: CYCLUS iterates traders in heap-address order
 order. Where two offers or requests tie on preference the port's list order is
 the stand-in. A case that differs only through that ordering is reported as
 such, not as a port defect.
+
+## Results (2026-12-01; tables regenerated with `%!.17g`, see below)
+
+Test: `tests/cycamore_differential_storage.rs`, criterion
+`assert_identical(case, &o, 0.0)` (same rows; quantity and every mass
+fraction bit for bit).
+
+| Case | Rows | Qty bit-identical | Comp bit-identical | Prediction |
+|---|---|---|---|---|
+| s01_default | 23 | 23 | 23 | held |
+| s02_residence | 26 | 26 | 26 | held |
+| s03_throughput | 23 | 23 | 23 | held |
+| s04_max_inv | 28 | 28 | 28 | held |
+| s05_discrete | 43 | 43 | 43 | quantities held; supplier order was B first in the recorded run (see "Findings" 3) |
+| s06_continuous_mix | 43 | 43 | 43 | as s05 |
+| s07_prefs | 35 | 35 | 35 | held |
+| s08_in_recipe | 21 | 21 | 21 | held |
+| s09_sell_quantity | 38 | 38 | 38 | held (3 or 6 kg per step as stock allows) |
+| s10_sS | 28 | 28 | 28 | held (requests every second or third step) |
+| s11_RQ | 33 | 33 | 33 | held (two exclusive 4 kg lots every third step) |
+| s12_cumulative_cap | 24 | 24 | 24 | held exactly (4, 4, 2, dormant 2) |
+| s13_active_dormant | 24 | 24 | 24 | held exactly |
+| s14_buying_size | 29 | 29 | 29 | held (15, 7.5, 5.75, …) |
+| s15_competing | 46 | 46 | 46 | held after finding 1 (K takes 4 + 4) |
+| s16_chain | 38 | 38 | 38 | held |
+| s17_zero_throughput | 12 | 12 | 12 | held |
+| s18_cumulative_nodormant | 29 | 29 | 29 | held (3, 3, 1.5 repeating) |
+| **total** | **543** | **543** | **543** | worst difference 0 |
+
+### Findings
+
+1. **Port defect, fixed: Sink requested multiple commodities under a capacity
+   constraint instead of as mutual requests** (s15). Upstream `sink.cc`
+   `GetMatlRequests` uses `AddMutualReqs` and no constraint; the greedy solver
+   takes the *largest* request-side capacity ("the largest value must be
+   met"), so the port's constraint never bound and a two-commodity sink took
+   9 kg against a capacity of 8 (CYCLUS: 8). `src/agents/sink.rs` corrected,
+   its doc claim struck through.
+2. **Port defect, fixed: compositions compared by value where upstream
+   compares pointers** (s06). `Material::Absorb`/`ExtractComp` blend only
+   `if (c0 != c1)` on `Composition::Ptr`. Two equal-valued but distinct
+   compositions (a squashed batch and the next step's squashed batch) are
+   blended upstream and the blend differs by 1 ulp; the port skipped it.
+   `Composition` now carries an object tag kept by `clone`, and
+   `Composition::same_object` is the pointer test (`src/composition.rs`,
+   `src/material.rs`).
+3. **Upstream behaviour, reproduced: delivery order is heap-address order and
+   changed between two runs of the same deck.** `trade_executor.h` groups a
+   step's trades by `Trader*`; a buffer that blends what it receives (s05,
+   s06, conversion c03) therefore depends on which supplier object sits at the
+   lower address. s05's first run had S1 first, its second S2 first. The
+   tests read the order back from the table (`delivery_order`, TransactionId
+   order) and list the suppliers in that order; list order is the port's
+   stand-in for address order. Without this s05 differs by up to 0.064 in
+   mass fraction (a different batch sold), which is order, not physics.
+4. **Port defect, fixed: `ResBuf::push_all` summed differently from
+   upstream.** Upstream's vector `Push` adds the summed `tot_qty` once and
+   does not call `UpdateQty`; the port added per item and re-derived. Fixed in
+   `src/toolkit/res_buf.rs` before any deck exposed it (read from upstream while
+   porting `ReadyMatl_`).
+5. **Harness defect (coordinator, develop `3d85f962`):** SQLite's
+   `printf('%.17g')` printed 16 digits, which produced spurious 1-ulp
+   composition differences in the first run (e.g. 0.104 vs
+   0.10400000000000001). `run_cyclus.sh` now uses `%!.17g`; all tables here
+   were regenerated with it and no tolerance was loosened.
+
+Deck correction after the predictions commit: s05 and s16 first said
+`<discrete_handling>true</discrete_handling>`, which CYCLUS rejects
+(`boost::bad_lexical_cast`; a cyclus `bool` is read as `0`/`1`). Both now say
+`1`; nothing else in any deck changed after the predictions were committed.
+
+Not ported: the random buy-policy distributions (Uniform, Normal, Binomial,
+FixedWithDisruption; boost `mt19937` with boost's distribution algorithms on
+the global stream) are refused with an error; non-default `package` /
+`transport_unit` are refused.

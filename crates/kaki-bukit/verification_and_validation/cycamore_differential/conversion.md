@@ -23,3 +23,24 @@ the output quantity. The composition is passed through unchanged (no recipe).
 | c07_zero_throughput | throughput 0 | upstream `Convert` calls `input.Pop(0)`, whose `Squash` of an empty vector throws "cannot squash zero resources together": CYCLUS is predicted to abort at t 1, and the port must fail the same way rather than run on |
 | c08_full_chain | Source → Mixer → Conversion → Storage → Sink | 4 kg/step reaches the sink; composition 0.8 A + 0.2 C blended through the bulk buffers |
 | c09_competing_sources | two sources on one commodity (A 3, C 3), input capacity 9, sink 2 | input fills to 9 then buys back what converts; supply split by source order |
+
+## Results (2026-12-01; tables written with `%!.17g`)
+
+Test: `tests/cycamore_differential_conversion.rs`, criterion
+`assert_identical(case, &o, 0.0)`.
+
+| Case | Rows | Qty bit-identical | Comp bit-identical | Prediction |
+|---|---|---|---|---|
+| c01_basic | 23 | 23 | 23 | held |
+| c02_input_capacity | 23 | 23 | 23 | held (10, 9, then 4) |
+| c03_two_incommods | 35 | 35 | 35 | held; blend order is CYCLUS's supplier address order (S2 first in the recorded run), read back from the table as in `storage.md` finding 3 |
+| c04_competing_sinks | 34 | 34 | 34 | held (K2 5, K1 2) |
+| c05_defaults | 23 | 23 | 23 | held (K 6/step) |
+| c06_chain | 42 | 42 | 42 | held (5/step from t 2) |
+| c07_zero_throughput | — | — | — | held: CYCLUS aborts at t 1 ("cannot squash zero resources together", no table); the port returns the same error (`CyclusError::Generic`) — an upstream quirk reproduced |
+| c08_full_chain | 68 | 68 | 68 | held (4 kg/step reaches K) |
+| c09_competing_sources | 44 | 44 | 44 | held |
+| **total** | **292** | **292** | **292** | worst difference 0 |
+
+Port additions: `ResBuf::push_bulk` (upstream bulk `Push`: the front object
+absorbs every push). No Conversion-specific defect was found.

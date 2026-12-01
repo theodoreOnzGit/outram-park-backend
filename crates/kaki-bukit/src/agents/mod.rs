@@ -64,7 +64,10 @@
 //! |---|---|
 //! | [`Source`] | implemented |
 //! | [`Sink`] | implemented |
-//! | `Storage`, `Enrichment`, `Reactor`, `Separations`, `FuelFab`, `Mixer` | not yet ported |
+//! | [`Storage`] | implemented (gh:#2005; random buy-policy distributions refused, see `toolkit::matl_buy_policy`) |
+//! | [`Mixer`] | implemented (gh:#2010) |
+//! | [`Conversion`] | implemented (gh:#2011) |
+//! | `Enrichment`, `Reactor`, `Separations`, `FuelFab` | not yet ported |
 //! | `DeployInst`, `ManagerInst`, `GrowthRegion` | not yet ported |
 //!
 //! The unported archetypes are absent rather than stubbed: a stub that
@@ -93,11 +96,17 @@ use crate::exchange::{
 use crate::resource::Resource;
 use crate::sim::Phase;
 
+pub mod conversion;
+pub mod mixer;
 pub mod sink;
 pub mod source;
+pub mod storage;
 
+pub use conversion::Conversion;
+pub use mixer::{Mixer, MixerStream};
 pub use sink::Sink;
 pub use source::Source;
+pub use storage::Storage;
 
 /// Every request in a time step, grouped by the commodity it asks for.
 ///
@@ -232,6 +241,15 @@ pub trait Facility {
         Ok(())
     }
 
+    /// Told, right after this agent's request portfolios were added to the
+    /// exchange, the index the first of them received; the rest follow
+    /// consecutively. Not an upstream method: upstream identifies a request by
+    /// its `Request*`, which an agent keeps from `GetMatlRequests` to
+    /// `AcceptMatlTrades` (CYCAMORE `Mixer`'s `req_inventories_`); here a
+    /// delivery names its request by [`RequestId`], whose portfolio index the
+    /// driver assigns. Default: ignore it.
+    fn requests_posted(&mut self, _first_portfolio: usize) {}
+
     /// Whether this agent should be decommissioned at the end of this step.
     /// Upstream `Facility::CheckDecommissionCondition`.
     fn check_decommission(&self, _ctx: &Context) -> bool {
@@ -255,6 +273,12 @@ pub enum AgentKind {
     Source(Source),
     /// A fixed-throughput material sink. See [`Sink`].
     Sink(Sink),
+    /// A storage facility. See [`Storage`].
+    Storage(Storage),
+    /// A stream mixer. See [`Mixer`].
+    Mixer(Mixer),
+    /// A conversion facility. See [`Conversion`].
+    Conversion(Conversion),
     /// An agent with no behaviour of its own.
     ///
     /// This is what a [`Region`](crate::agent::AgentRole::Region) or
@@ -283,6 +307,9 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.tick(ctx),
             Self::Sink(a) => a.tick(ctx),
+            Self::Storage(a) => a.tick(ctx),
+            Self::Mixer(a) => a.tick(ctx),
+            Self::Conversion(a) => a.tick(ctx),
             Self::Inert => Ok(()),
         }
     }
@@ -291,6 +318,9 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.tock(ctx),
             Self::Sink(a) => a.tock(ctx),
+            Self::Storage(a) => a.tock(ctx),
+            Self::Mixer(a) => a.tock(ctx),
+            Self::Conversion(a) => a.tock(ctx),
             Self::Inert => Ok(()),
         }
     }
@@ -299,6 +329,9 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.material_requests(ctx, me),
             Self::Sink(a) => a.material_requests(ctx, me),
+            Self::Storage(a) => a.material_requests(ctx, me),
+            Self::Mixer(a) => a.material_requests(ctx, me),
+            Self::Conversion(a) => a.material_requests(ctx, me),
             Self::Inert => Ok(Vec::new()),
         }
     }
@@ -312,6 +345,9 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.material_bids(ctx, me, commod_requests),
             Self::Sink(a) => a.material_bids(ctx, me, commod_requests),
+            Self::Storage(a) => a.material_bids(ctx, me, commod_requests),
+            Self::Mixer(a) => a.material_bids(ctx, me, commod_requests),
+            Self::Conversion(a) => a.material_bids(ctx, me, commod_requests),
             Self::Inert => Ok(Vec::new()),
         }
     }
@@ -325,6 +361,9 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Sink(a) => a.respond_to_trades(ctx, orders, masses),
+            Self::Storage(a) => a.respond_to_trades(ctx, orders, masses),
+            Self::Mixer(a) => a.respond_to_trades(ctx, orders, masses),
+            Self::Conversion(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Inert => Ok(Vec::new()),
         }
     }
@@ -338,7 +377,18 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Sink(a) => a.accept_trades(ctx, deliveries, masses),
+            Self::Storage(a) => a.accept_trades(ctx, deliveries, masses),
+            Self::Mixer(a) => a.accept_trades(ctx, deliveries, masses),
+            Self::Conversion(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Inert => Ok(()),
+        }
+    }
+
+    fn requests_posted(&mut self, first_portfolio: usize) {
+        match self {
+            Self::Mixer(a) => a.requests_posted(first_portfolio),
+            // Every other archetype ignores it (the trait default).
+            _ => {}
         }
     }
 
@@ -346,6 +396,9 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.check_decommission(ctx),
             Self::Sink(a) => a.check_decommission(ctx),
+            Self::Storage(a) => a.check_decommission(ctx),
+            Self::Mixer(a) => a.check_decommission(ctx),
+            Self::Conversion(a) => a.check_decommission(ctx),
             Self::Inert => false,
         }
     }
@@ -354,6 +407,9 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.summary(),
             Self::Sink(a) => a.summary(),
+            Self::Storage(a) => a.summary(),
+            Self::Mixer(a) => a.summary(),
+            Self::Conversion(a) => a.summary(),
             Self::Inert => String::from("inert hierarchy agent"),
         }
     }
@@ -633,6 +689,8 @@ impl Simulation {
         // 1. Requests.
         let mut commod_requests: CommodRequests = BTreeMap::new();
         for id in &live {
+            let first = xctx.request_portfolios().len();
+            self.agents[id.index()].requests_posted(first);
             for portfolio in self.agents[id.index()].material_requests(&ctx, *id)? {
                 let pidx = xctx.add_request_portfolio(portfolio);
                 let reqs = xctx.request_portfolios()[pidx].requests().to_vec();

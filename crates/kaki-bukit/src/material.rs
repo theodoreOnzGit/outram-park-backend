@@ -237,7 +237,8 @@ impl Material {
             return Err(CyclusError::Value("mass extraction causes negative quantity"));
         }
 
-        if &self.comp != c {
+        // Upstream `if (comp_ != c)`: a pointer test, not a value test.
+        if !self.comp.same_object(c) {
             let mut v = self.comp.mass().clone();
             comp_math::normalize(&mut v, self.qty);
             let mut other = c.mass().clone();
@@ -295,7 +296,8 @@ impl Material {
             ));
         }
 
-        if self.comp != other.comp {
+        // Upstream `if (c0 != c1)`: a pointer test, not a value test.
+        if !self.comp.same_object(&other.comp) {
             let mut v = self.comp.mass().clone();
             comp_math::normalize(&mut v, self.qty);
             let mut otherv = other.comp.mass().clone();

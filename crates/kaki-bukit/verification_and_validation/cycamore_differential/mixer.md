@@ -26,3 +26,29 @@ t + 1 and sold at t + 1.
 | m08_shared_commodity | the same commodity `a` on two streams | requests are told apart by request, not commodity: S1's 3 kg/step lands in whichever stream's request won it; this is the case that checks the port's request→stream bookkeeping |
 | m09_competing_sinks | two sinks (prefs 1 and 2), throughput 9 | K2 (pref 2) takes 4 first, K1 4; 1 kg per step accumulates in the output |
 | m10_chain_storage | Mixer → Storage (rt 2, throughput 3) → Sink | sources 4/step each, mixing 8/step until storage backs up; storage passes 3/step |
+
+## Results (2026-12-01; tables written with `%!.17g`)
+
+Test: `tests/cycamore_differential_mixer.rs`, criterion
+`assert_identical(case, &o, 0.0)` (same rows; quantity and every mass
+fraction bit for bit).
+
+| Case | Rows | Qty bit-identical | Comp bit-identical | Prediction |
+|---|---|---|---|---|
+| m01_two_streams | 35 | 35 | 35 | held (20 kg/step from t 1) |
+| m02_renormalise | 35 | 35 | 35 | held (13.333… kg/step, stream 0 refills 3.333…) |
+| m03_three_streams_prefs | 74 | 74 | 74 | held (5 kg/step, a1 preferred over a2) |
+| m04_throughput | 35 | 35 | 35 | held (5 kg/step) |
+| m05_out_buf | 44 | 44 | 44 | held (output capped at 12, 1.5 kg/step) |
+| m06_source_limited | 44 | 44 | 44 | held (13 kg/step) |
+| m07_zero_ratios | 35 | 35 | 35 | held (ratios 1/2, 8 kg/step) |
+| m08_shared_commodity | 35 | 35 | 35 | held: S1 fills stream 0, S2 stream 1 (6 kg/step); the request→stream bookkeeping (`Facility::requests_posted`) matches |
+| m09_competing_sinks | 46 | 46 | 46 | held (4 + 4, 1 kg/step left in output) |
+| m10_chain_storage | 55 | 55 | 55 | held (3 kg/step reaches K) |
+| **total** | **438** | **438** | **438** | worst difference 0 |
+
+No Mixer-specific defect was found. The kernel addition it needed is
+`Facility::requests_posted` (the driver tells an agent the index of its first
+request portfolio), the port's replacement for upstream's `Request*` →
+stream map. The shared fixes listed in `storage.md` (Sink mutual requests,
+composition object identity, `push_all` summation) apply here too.
