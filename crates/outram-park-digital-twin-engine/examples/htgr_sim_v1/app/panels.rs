@@ -224,11 +224,14 @@ pub(crate) fn draw_peak_fuel_corner(
                     kelvin_scalar_display(display_unit, dlofc_reference_peak_c() + 273.15, 1),
                     DLOFC_REFERENCE_CITATION,
                 ),
-                false => (
-                    PEAK_FUEL_LABEL,
-                    peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k),
-                    PEAK_FUEL_HOVER,
-                ),
+                false => {
+                    let (label, hover) = peak_fuel_label_and_hover(snapshot.core_is_rz_tier);
+                    (
+                        label,
+                        peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k),
+                        hover,
+                    )
+                }
             };
             ui.label(egui::RichText::new(heading).small().strong()).on_hover_text(hover);
             ui.label(
@@ -328,6 +331,47 @@ pub(crate) fn dlofc_reference_curve() -> Vec<[f64; 2]> {
         .collect()
 }
 
+/// The heading of the peak-fuel indicator on the **R-Z tier** (gh:#2033):
+/// the hottest R-Z fuel-zone node, which carries the core's power shape.
+pub(crate) const PEAK_FUEL_LABEL_RZ: &str = "Peak fuel, live (hottest R-Z fuel zone)";
+
+/// The hover text of the peak-fuel indicator on the R-Z tier (gh:#2033).
+pub(crate) const PEAK_FUEL_HOVER_RZ: &str = "The current temperature, updated live with \
+     the simulation, of the hottest fuel-zone node of the R-Z core (gh:#2033). This tier \
+     resolves the axial and radial power shape, so this is the core hot spot at the \
+     20 cm mesh, but it is a ZONE MEAN: the hottest kernel inside that zone runs hotter \
+     by the in-zone profile, which the R-Z model does not resolve.";
+
+/// The heading of the maximum-fuel indicator on the R-Z tier (gh:#2033).
+pub(crate) const MAX_FUEL_LABEL_RZ: &str =
+    "Maximum fuel temperature experienced (hottest R-Z fuel zone)";
+
+/// The hover text of the maximum-fuel indicator on the R-Z tier (gh:#2033).
+pub(crate) const MAX_FUEL_HOVER_RZ: &str = "The running maximum, since the plant was built \
+     or Reset max was pressed, of the live peak-fuel value on the main page: the hottest \
+     fuel-zone node of the R-Z core (a zone mean, below that zone's hottest kernel). \
+     Press Reset max to restart it from the current value.";
+
+/// The peak-fuel indicator's heading and hover for the active core tier
+/// (gh:#2033): the one-node tier keeps its "kernel of a core-average
+/// pebble" wording ([`PEAK_FUEL_LABEL`]); the R-Z tier shows the hottest
+/// R-Z fuel zone ([`PEAK_FUEL_LABEL_RZ`]).
+pub(crate) fn peak_fuel_label_and_hover(core_is_rz_tier: bool) -> (&'static str, &'static str) {
+    match core_is_rz_tier {
+        true => (PEAK_FUEL_LABEL_RZ, PEAK_FUEL_HOVER_RZ),
+        false => (PEAK_FUEL_LABEL, PEAK_FUEL_HOVER),
+    }
+}
+
+/// The maximum-fuel indicator's heading and hover for the active core tier
+/// (gh:#2033), as [`peak_fuel_label_and_hover`].
+pub(crate) fn max_fuel_label_and_hover(core_is_rz_tier: bool) -> (&'static str, &'static str) {
+    match core_is_rz_tier {
+        true => (MAX_FUEL_LABEL_RZ, MAX_FUEL_HOVER_RZ),
+        false => (MAX_FUEL_LABEL, MAX_FUEL_HOVER),
+    }
+}
+
 /// The reference curve in the display unit, `[hours, value]`.
 fn dlofc_reference_in_display_unit(display_unit: LegendUnit) -> Vec<[f64; 2]> {
     dlofc_reference_curve()
@@ -373,8 +417,9 @@ fn draw_max_fuel_indicator(
     snapshot: &HtgrSnapshot,
     display_unit: LegendUnit,
 ) {
-    ui.label(egui::RichText::new(MAX_FUEL_LABEL).strong())
-        .on_hover_text(MAX_FUEL_HOVER);
+    let (max_label, max_hover) = max_fuel_label_and_hover(snapshot.core_is_rz_tier);
+    ui.label(egui::RichText::new(max_label).strong())
+        .on_hover_text(max_hover);
     ui.label(
         egui::RichText::new(max_fuel_text(
             display_unit,
@@ -384,7 +429,7 @@ fn draw_max_fuel_indicator(
         .size(20.0)
         .strong(),
     )
-    .on_hover_text(MAX_FUEL_HOVER);
+    .on_hover_text(max_hover);
     if ui
         .button("Reset max")
         .on_hover_text("Restart the recorded maximum from the current value.")
@@ -1613,5 +1658,30 @@ mod tests {
         );
         assert!(super::MAX_FUEL_LABEL.contains("core-average pebble"));
         assert!(super::MAX_FUEL_HOVER.contains("#965"));
+    }
+
+    /// The peak-fuel and maximum-fuel labels follow the active core tier
+    /// (gh:#2033): the one-node tier keeps "kernel of a core-average
+    /// pebble"; the R-Z tier says "hottest R-Z fuel zone" and never claims a
+    /// core-average pebble. Also reached through a real plant: a one-node
+    /// plant's snapshot selects the one-node wording, and an R-Z plant's
+    /// the R-Z wording.
+    #[test]
+    fn the_peak_fuel_label_follows_the_core_tier() {
+        use super::{max_fuel_label_and_hover, peak_fuel_label_and_hover};
+        let (l1, h1) = peak_fuel_label_and_hover(false);
+        assert!(l1.contains("core-average pebble") && h1.contains("NOT the core hot spot"));
+        let (lr, hr) = peak_fuel_label_and_hover(true);
+        assert!(lr.contains("hottest R-Z fuel zone"), "{lr}");
+        assert!(!lr.contains("core-average") && !hr.contains("CORE-AVERAGE"), "{lr} / {hr}");
+        assert!(hr.contains("ZONE MEAN") && lr.contains("live"));
+        let (m1, _) = max_fuel_label_and_hover(false);
+        assert!(m1.contains("core-average pebble"));
+        let (mr, mh) = max_fuel_label_and_hover(true);
+        assert!(mr.contains("hottest R-Z fuel zone") && !mh.contains("CORE-AVERAGE"));
+        let one_node = crate::physics::HtgrPlant::new();
+        let mut s = crate::app::state::HtgrSnapshot::default();
+        one_node.write_snapshot(&mut s);
+        assert!(!s.core_is_rz_tier);
     }
 }

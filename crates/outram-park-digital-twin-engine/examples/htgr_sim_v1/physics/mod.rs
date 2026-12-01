@@ -2131,15 +2131,23 @@ impl HtgrPlant {
                 // The R-Z tier (gh:#2033): power in, loop flow + core inlet +
                 // primary pressure as the boundary, the helium outlet back.
                 // The `CoreToRccsPath` is not stepped: the R-Z mesh owns the
-                // reflectors, RPV and RCCS. Chemistry heat rides the fission
-                // power's shape (a stated approximation).
+                // reflectors, RPV and RCCS. The graphite chemistry (water
+                // ingress, air oxidation) is a sink in the R-Z **pebble
+                // graphite**, as on the one-node tier it is in the bed
+                // graphite, not in the fuel; it rides the fission power's
+                // shape (a stated approximation). ~~Handed in as
+                // `heat_from_fuel - chemistry_heat`, which the R-Z step
+                // refused, panicking, once the sink exceeded the decay
+                // heat~~ CHANGED 2026-12-01 (gh:#2033): the sink is its own
+                // argument and may exceed the decay heat.
                 Some(rz) => {
                     let inlet = ThermodynamicTemperature::new::<kelvin>(
                         pebble_bed::helium_state_at(core_inlet_enthalpy).temperature,
                     );
-                    match rz.advance(
+                    match rz.advance_with_graphite_sink(
                         dt,
-                        heat_from_fuel - chemistry_heat,
+                        heat_from_fuel,
+                        chemistry_heat,
                         flow,
                         core_inlet_enthalpy,
                         inlet,
@@ -2147,10 +2155,9 @@ impl HtgrPlant {
                     ) {
                         Ok(()) => {}
                         // A failed R-Z step leaves no core state to carry
-                        // on from (the wrapper refuses negative power, e.g.
-                        // an endothermic water-ingress sink above the decay
-                        // heat, and reversed flow); stopping says so rather
-                        // than stepping on a stale core.
+                        // on from (a solver failure, a reversed loop flow);
+                        // stopping says so rather than stepping on a stale
+                        // core.
                         Err(e) => panic!("R-Z core tier: {e}"),
                     }
                     let h_out = rz.helium_outlet_enthalpy();
@@ -2521,6 +2528,7 @@ impl HtgrPlant {
         // and in a burst, where the steady profile does not.
         let kernel = self.fuel_stack_temperatures().map(|st| st.peak_kernel);
         s.peak_kernel_temperature_k = kernel.map_or(f64::NAN, |t| t.get::<kelvin>());
+        s.core_is_rz_tier = self.core.rz().is_some();
         s.kernel_offset_k = kernel.map_or(f64::NAN, |t| {
             t.get::<kelvin>() - self.core.temperature().get::<kelvin>()
         });
@@ -4106,6 +4114,13 @@ mod tests {
         let mut plant = open("a");
         let mut twin = open("b");
         assert_eq!(plant.reactor_model_kind(), ReactorModelKind::RzPorous);
+        // The GUI labels the peak fuel as the hottest R-Z fuel zone on this
+        // tier (app::panels::peak_fuel_label_and_hover).
+        let mut snap = HtgrSnapshot::default();
+        plant.write_snapshot(&mut snap);
+        assert!(snap.core_is_rz_tier);
+        let (label, _) = crate::app::panels::peak_fuel_label_and_hover(snap.core_is_rz_tier);
+        assert!(label.contains("hottest R-Z fuel zone"), "{label}");
         let opening = PlantCommands::default();
         let rz = match plant.core.rz() {
             Some(t) => t,
@@ -4280,6 +4295,74 @@ mod tests {
         assert!(worst_normal < 1e-9, "normal-operation step residual {worst_normal:e}");
         assert!(worst_dlofc < 1e-9, "DLOFC step residual {worst_dlofc:e}");
         assert!(t.residual.abs() / t.source.abs() < 1e-9);
+    }
+
+    /// **Water ingress runs on the R-Z tier and the ledger closes**
+    /// (gh:#2033). Before 2026-12-01 the plant handed the R-Z core its fuel
+    /// power less the graphite-steam heat as one number, which the R-Z step
+    /// refuses when negative, so the plant panicked once the endothermic
+    /// sink exceeded the decay heat. The sink is now carried in the R-Z
+    /// pebble graphite (`RzPorousTier::advance_with_graphite_sink`), where
+    /// the one-node tier carries it in the bed graphite.
+    ///
+    /// Methodology: `HtgrPlant::new_rz_porous`, 10 s at the opening
+    /// commands, then 60 s of `Scenario::WaterIngress` (0.1 s steps; the
+    /// scram at 37.5 s, the circulator trip at 38.5 s). Pass: no panic;
+    /// every step's ledger residual below 1e-9 of its gross energy; the
+    /// ledger's `chemistry_absorbed` equals the water-ingress model's own
+    /// reaction heat to 1e-9. Correctness only; no published number is
+    /// compared (the no-validation rule). The sink exceeding the power is
+    /// gated at tier level (`a_graphite_sink_above_the_power_is_carried`),
+    /// since whether it happens in this window depends on the reaction rate.
+    ///
+    /// Results: printed (`--nocapture`).
+    #[test]
+    fn water_ingress_runs_on_the_rz_tier_and_conserves_energy() {
+        let mut plant = match HtgrPlant::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("the R-Z tier must open: {e}"),
+        };
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        let mut worst = 0.0f64;
+        let mut max_sink_over_source = 0.0f64;
+        for i in 0..700 {
+            let mut commands = PlantCommands::default();
+            if i >= 100 {
+                commands.scenario = Scenario::WaterIngress;
+            }
+            plant.step(dt, commands);
+            let e = plant.last_step_energy();
+            let gross = e.source.abs()
+                + e.circulator_work.abs()
+                + e.bed_solid_storage.abs()
+                + e.hot_duct_storage.abs()
+                + e.cold_duct_storage.abs()
+                + e.rpv_annuli_storage.abs()
+                + e.to_steam_generator.abs()
+                + e.to_rccs.abs()
+                + e.chemistry_absorbed.abs()
+                + e.core_gas_split.abs();
+            worst = worst.max(e.residual.abs() / gross);
+            if e.source > 0.0 {
+                max_sink_over_source = max_sink_over_source.max(e.chemistry_absorbed / e.source);
+            }
+        }
+        let w = match plant.water_ingress() {
+            Some(w) => *w,
+            None => panic!("the water ingress must be running"),
+        };
+        let total = plant.energy_ledger();
+        println!(
+            "R-Z tier water ingress, 60 s: reaction heat {:.4e} J (ledger {:.4e} J), largest \
+             sink / source in a step {max_sink_over_source:.3e}, worst step residual {worst:.3e}, \
+             fission {:.4} MW",
+            w.chemistry_heat_absorbed_j,
+            total.chemistry_absorbed,
+            plant.kinetics.total_power().get::<megawatt>()
+        );
+        assert!(worst < 1e-9, "{worst:e}");
+        assert!((total.chemistry_absorbed - w.chemistry_heat_absorbed_j).abs()
+            <= 1e-9 * w.chemistry_heat_absorbed_j.abs().max(1.0));
     }
 
     /// **The snapshot publishes each drawn run's own transit time** (2026-10-01,

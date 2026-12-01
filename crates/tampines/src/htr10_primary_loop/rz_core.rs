@@ -87,6 +87,9 @@ pub struct RzPorousCore {
     step: RzCoreTimeStep,
     pending_s: f64,
     pending_j: f64,
+    /// Graphite sink handed in since the last R-Z step, J (gh:#2033; see
+    /// [`RzPorousCore::advance_with_graphite_sink`]).
+    pending_sink_j: f64,
     elapsed_s: f64,
     last: Option<CoreResponse>,
     last_report: Option<CoreStepReport>,
@@ -118,6 +121,7 @@ impl RzPorousCore {
             step,
             pending_s: 0.0,
             pending_j: 0.0,
+            pending_sink_j: 0.0,
             elapsed_s: 0.0,
             last: None,
             last_report: None,
@@ -189,6 +193,7 @@ impl RzPorousCore {
         self.last_report = Some(r);
         self.pending_s = 0.0;
         self.pending_j = 0.0;
+        self.pending_sink_j = 0.0;
         self.elapsed_s = 0.0;
         Ok(resp)
     }
@@ -199,9 +204,34 @@ impl RzPorousCore {
     /// # Errors
     /// Solver errors; a reversed flow; no steady state yet.
     pub fn advance(&mut self, dt: Time, power: Power, boundary: &CoreBoundary) -> Result<CoreResponse, TampinesError> {
+        self.advance_with_graphite_sink(dt, power, Power::new::<watt>(0.0), boundary)
+    }
+
+    /// [`Self::advance`] with `graphite_sink` drawn from the bed's pebble
+    /// graphite (gh:#2033): accumulated like the power and handed, as its
+    /// time mean, to
+    /// `Htr10RzTransientCore::step_with_graphite_sink`. For a heat sink of
+    /// the graphite's own chemistry (a water ingress's endothermic
+    /// graphite-steam reaction, positive; air oxidation, negative), which
+    /// may exceed the fission power without the step refusing it.
+    ///
+    /// # Errors
+    /// As [`Self::advance`]; a non-finite sink.
+    pub fn advance_with_graphite_sink(
+        &mut self,
+        dt: Time,
+        power: Power,
+        graphite_sink: Power,
+        boundary: &CoreBoundary,
+    ) -> Result<CoreResponse, TampinesError> {
         let h = dt.get::<second>();
+        let sink = graphite_sink.get::<watt>();
+        if !sink.is_finite() {
+            return Err(TampinesError::InvalidInput(format!("graphite sink {sink} W")));
+        }
         self.pending_s += h;
         self.pending_j += power.get::<watt>() * h;
+        self.pending_sink_j += sink * h;
         self.elapsed_s += h;
         let target = if self.elapsed_s <= self.step.switch_at.get::<second>() + 1e-9 {
             self.step.early
@@ -211,10 +241,15 @@ impl RzPorousCore {
         .get::<second>();
         if self.pending_s + 1e-9 >= target {
             let p_mean = self.pending_j / self.pending_s;
+            let sink_mean = Power::new::<watt>(self.pending_sink_j / self.pending_s);
             let op = Self::operating_point(p_mean, boundary)?;
-            let r = self.core.step(Time::new::<second>(self.pending_s), &op).map_err(rz_err)?;
+            let r = match self.core.step_with_graphite_sink(Time::new::<second>(self.pending_s), &op, sink_mean) {
+                Ok(r) => r,
+                Err(e) => return Err(rz_err(e)),
+            };
             self.pending_s = 0.0;
             self.pending_j = 0.0;
+            self.pending_sink_j = 0.0;
             let resp = self.response(&r);
             self.last = Some(resp);
             self.last_report = Some(r);
@@ -231,9 +266,12 @@ impl RzPorousCore {
     /// Energy handed to [`Self::advance`] since the last R-Z step and not
     /// yet deposited in the core, J (gh:#2033): the sub-cycling buffer,
     /// `sum P dt` over the calls since the core last stepped. A caller
-    /// closing an energy ledger per call counts it as storage.
+    /// closing an energy ledger per call counts it as storage. Net of the
+    /// graphite sink handed in over the same calls
+    /// ([`Self::advance_with_graphite_sink`]), so it is what the core will
+    /// receive.
     pub fn pending_energy(&self) -> uom::si::f64::Energy {
-        uom::si::f64::Energy::new::<uom::si::energy::joule>(self.pending_j)
+        uom::si::f64::Energy::new::<uom::si::energy::joule>(self.pending_j - self.pending_sink_j)
     }
 
     /// Feedback temperatures of the last R-Z step.

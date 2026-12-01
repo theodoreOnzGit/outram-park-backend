@@ -330,7 +330,18 @@ pub struct HtgrSnapshot {
     /// Still the peak kernel of a **core-average** pebble: no power peaking,
     /// no axial or radial shape, no burnup. A real HTR-10 peak-power pebble
     /// runs hotter.
+    ///
+    /// **CORRECTED 2026-12-01 (gh:#2033):** the paragraph above holds on the
+    /// one-node tier only. On the R-Z tier this field is the **hottest R-Z
+    /// fuel-zone node** (`RzPorousTier::peak_fuel_temperature`): it carries
+    /// the R-Z power shape, and is a zone mean, below that zone's hottest
+    /// kernel by the unresolved in-zone profile. [`Self::core_is_rz_tier`]
+    /// says which applies, and the panel labels it accordingly.
     pub peak_kernel_temperature_k: f64,
+    /// `true` when the plant runs the R-Z core tier (gh:#2033), so the GUI
+    /// labels [`Self::peak_kernel_temperature_k`] as the hottest R-Z fuel
+    /// zone instead of the kernel of a core-average pebble.
+    pub core_is_rz_tier: bool,
     /// Running MAXIMUM of [`Self::peak_kernel_temperature_k`] since the plant
     /// was built or **Reset max** (Diagnostics tab) was last pressed \[K\] (gh:#964); `NAN`
     /// until a kernel has been resolved. ~~Shown on the main page as "Peak fuel
@@ -1049,6 +1060,7 @@ impl Default for HtgrSnapshot {
             // NAN until the first physics tick resolves a pebble -- the
             // opening frame must not show a fabricated fuel temperature.
             peak_kernel_temperature_k: f64::NAN,
+            core_is_rz_tier: false,
             peak_kernel_max_k: f64::NAN,
             peak_kernel_max_time_s: f64::NAN,
             peak_fuel_reset_requested: false,

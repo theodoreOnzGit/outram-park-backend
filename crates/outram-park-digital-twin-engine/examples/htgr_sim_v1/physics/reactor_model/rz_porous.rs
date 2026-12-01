@@ -247,15 +247,53 @@ impl RzPorousTier {
         inlet: ThermodynamicTemperature,
         pressure: Pressure,
     ) -> Result<(), String> {
+        self.advance_with_graphite_sink(
+            dt,
+            power,
+            Power::new::<watt>(0.0),
+            flow,
+            inlet_enthalpy,
+            inlet,
+            pressure,
+        )
+    }
+
+    /// [`Self::advance`] with `graphite_sink` drawn from the bed's pebble
+    /// graphite, not from the fuel zones (gh:#2033): the plant's net
+    /// graphite chemistry, the water ingress's endothermic graphite-steam
+    /// reaction less any air-oxidation heat, applied where the one-node
+    /// tier applies it (the bed graphite's own energy balance;
+    /// `HtgrPlant::step`). The fission + decay `power` stays in the fuel
+    /// zones and must be non-negative; the sink may exceed it, as it may on
+    /// the one-node tier. It rides the power shape (a stated
+    /// approximation; `Htr10RzTransientCore::step_with_graphite_sink`).
+    /// The ledger's `source` is the net `(power - graphite_sink) dt`.
+    ///
+    /// # Errors
+    /// As [`Self::advance`]; a non-finite sink.
+    #[allow(clippy::too_many_arguments)]
+    pub fn advance_with_graphite_sink(
+        &mut self,
+        dt: Time,
+        power: Power,
+        graphite_sink: Power,
+        flow: MassRate,
+        inlet_enthalpy: AvailableEnergy,
+        inlet: ThermodynamicTemperature,
+        pressure: Pressure,
+    ) -> Result<(), String> {
         let e0 = self.stored_energy_j();
         let t0 = self.core_time_s();
-        match self.core.advance(dt, power, &boundary(flow, inlet, pressure)) {
+        match self
+            .core
+            .advance_with_graphite_sink(dt, power, graphite_sink, &boundary(flow, inlet, pressure))
+        {
             Ok(_) => {}
             Err(e) => return Err(format!("R-Z core step: {e}")),
         }
         let t1 = self.core_time_s();
         let mut energy = RzStepEnergy {
-            source: power.get::<watt>() * dt.get::<second>(),
+            source: (power - graphite_sink).get::<watt>() * dt.get::<second>(),
             storage: self.stored_energy_j() - e0,
             to_gas: 0.0,
             to_rccs: 0.0,
@@ -523,5 +561,69 @@ mod tests {
                 - h_in.get::<joule_per_kilogram>())
                 > 0.0
         );
+    }
+
+    /// **A graphite sink above the fission + decay power is carried, not
+    /// refused (gh:#2033, water ingress on the R-Z tier).**
+    ///
+    /// Methodology: open at the design point, then 10 s (one hundred 0.1 s
+    /// calls, ten R-Z steps) at 50 kW of fuel power with a 200 kW pebble
+    /// graphite sink, the loop at 1 % of nominal flow. Before the change the
+    /// plant handed the R-Z core `P - S` < 0, which it refused, and the
+    /// plant panicked. Pass: every call succeeds; each call closes
+    /// `(P - S) dt = storage + to_gas + to_rccs` to 1e-9 of the gross
+    /// energy; the ledger source is the net `(P - S) dt`; a 200 kW net loss
+    /// lowers the bed's stored energy. The sink sits in the pebble graphite,
+    /// so the fuel zones, still fed 50 kW, stay above the pebbles.
+    #[test]
+    fn a_graphite_sink_above_the_power_is_carried() {
+        let mut tier = design_tier();
+        let d = super::super::one_node::design();
+        let inlet = d.helium_inlet_phase1;
+        let h_in = super::super::one_node::helium_enthalpy_at(inlet);
+        let flow = 0.01 * super::super::one_node::nominal_helium_flow();
+        let pressure = Pressure::new::<megapascal>(3.0);
+        let (p, sink) = (Power::new::<watt>(5.0e4), Power::new::<watt>(2.0e5));
+        let e_start = tier.stored_energy_j();
+        let mut worst = 0.0f64;
+        for _ in 0..100 {
+            match tier.advance_with_graphite_sink(
+                Time::new::<second>(0.1),
+                p,
+                sink,
+                flow,
+                h_in,
+                inlet,
+                pressure,
+            ) {
+                Ok(()) => {}
+                Err(e) => panic!("a sink above the power must be carried: {e}"),
+            }
+            let e = tier.last_step_energy();
+            assert!((e.source - (5.0e4 - 2.0e5) * 0.1).abs() < 1e-9 * 2.0e4);
+            let gross = e.source.abs() + e.storage.abs() + e.to_gas.abs() + e.to_rccs.abs();
+            worst = worst.max((e.source - e.storage - e.to_gas - e.to_rccs).abs() / gross);
+        }
+        let lost = e_start - tier.stored_energy_j();
+        println!(
+            "graphite sink 200 kW over 50 kW: stored energy fell {lost:.4e} J in 10 s, worst \
+             per-call closure {worst:.3e}, fuel {:.2} K, bed mean {:.2} K",
+            tier.feedback().fuel.get::<kelvin>(),
+            tier.pebble_mean_temperature().get::<kelvin>()
+        );
+        assert!(worst < 1e-9, "closure {worst:e}");
+        assert!(lost > 0.0, "a net sink must lower the stored energy: {lost}");
+        assert!(tier.feedback().fuel > tier.feedback().moderator);
+        // A non-finite sink is refused through the normal error path.
+        let bad = tier.advance_with_graphite_sink(
+            Time::new::<second>(1.0),
+            p,
+            Power::new::<watt>(f64::NAN),
+            flow,
+            h_in,
+            inlet,
+            pressure,
+        );
+        assert!(bad.is_err());
     }
 }

@@ -784,12 +784,22 @@ impl Htr10RzTransientCore {
         Ok(self.fuel_pebbles_per_m3 * fuel_pebble_conductance(tab29_k(t)?))
     }
 
-    fn set_source(&mut self, steady_or_quasi: bool) -> Result<(), Htr10RzError> {
+    /// The solid's cell heat source: the fission power when it is not
+    /// lagged in the fuel nodes (`steady_or_quasi`), less `graphite_sink_w`
+    /// drawn from the pebble graphite (gh:#2033; see
+    /// [`Self::step_with_graphite_sink`]), both with the power shape.
+    fn set_source(&mut self, steady_or_quasi: bool, graphite_sink_w: f64) -> Result<(), Htr10RzError> {
         let p = self.power_w;
         let src: Vec<VolumetricPowerDensity> = self
             .unit_source
             .iter()
-            .map(|q| VolumetricPowerDensity::new::<watt_per_cubic_meter>(if steady_or_quasi { q * p } else { 0.0 }))
+            .map(|q| {
+                let fission = match steady_or_quasi {
+                    true => q * p,
+                    false => 0.0,
+                };
+                VolumetricPowerDensity::new::<watt_per_cubic_meter>(fission - q * graphite_sink_w)
+            })
             .collect();
         self.solid
             .field_mut()
@@ -862,7 +872,7 @@ impl Htr10RzTransientCore {
             return Err(Htr10RzError::Input("steady power must be positive".into()));
         }
         self.power_w = p;
-        self.set_source(true)?;
+        self.set_source(true, 0.0)?;
         let mut t_s = self.t_solid();
         let mut last = None;
         self.steady_history.clear();
@@ -948,10 +958,39 @@ impl Htr10RzTransientCore {
     /// [`Htr10RzError::Input`] for a non-positive `dt` or a negative
     /// power or flow; sub-solve errors.
     pub fn step(&mut self, dt: Time, op: &OperatingPoint) -> Result<CoreStepReport, Htr10RzError> {
+        self.step_with_graphite_sink(dt, op, Power::new::<watt>(0.0))
+    }
+
+    /// [`Self::step`] with `graphite_sink` drawn from the **pebble graphite**
+    /// (the solid cells of the heated bed), not from the fuel-zone nodes,
+    /// with the power shape (gh:#2033). It carries a heat sink or source of
+    /// the bed graphite's own chemistry, e.g. the endothermic
+    /// graphite-steam reaction of a water ingress (positive) or graphite
+    /// oxidation by air (negative), where `htgr_sim_v1`'s one-node tier
+    /// puts it: in the bed graphite's energy balance. The fission power
+    /// `op.power` stays non-negative; the sink may exceed it (the core then
+    /// loses stored heat). **Stated approximation:** the sink rides the
+    /// fission power shape; the reaction's own distribution (steam access,
+    /// Arrhenius in the local graphite temperature) is not resolved.
+    /// Energy: the solid receives `op.power - graphite_sink` in total, so
+    /// `(P - S) dt = dE_stored + (Q_gas + Q_RCCS) dt` to the solver's
+    /// closure.
+    ///
+    /// # Errors
+    /// As [`Self::step`]; a non-finite `graphite_sink`.
+    pub fn step_with_graphite_sink(
+        &mut self,
+        dt: Time,
+        op: &OperatingPoint,
+        graphite_sink: Power,
+    ) -> Result<CoreStepReport, Htr10RzError> {
         let h = dt.get::<second>();
         let p = op.power.get::<watt>();
-        if !(h > 0.0) || !h.is_finite() || !(p >= 0.0) || !p.is_finite() {
-            return Err(Htr10RzError::Input(format!("step dt {h} s, power {p} W")));
+        let sink = graphite_sink.get::<watt>();
+        if !(h > 0.0) || !h.is_finite() || !(p >= 0.0) || !p.is_finite() || !sink.is_finite() {
+            return Err(Htr10RzError::Input(format!(
+                "step dt {h} s, power {p} W, graphite sink {sink} W"
+            )));
         }
         self.power_w = p;
         let t_s = self.t_solid();
@@ -982,7 +1021,7 @@ impl Htr10RzTransientCore {
                 dummy_coef.push((a, gd));
             }
         }
-        self.set_source(!lagged)?;
+        self.set_source(!lagged, sink)?;
         let ex = self.exchange(&g, &fuel_ex);
         self.solid.field_mut().set_cell_exchange(&ex).map_err(|e| Htr10RzError::Solve(e.to_string()))?;
         let rep = self.solid.field_mut().step(dt).map_err(|e| Htr10RzError::Solve(e.to_string()))?;
