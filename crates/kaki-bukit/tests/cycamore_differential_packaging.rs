@@ -56,10 +56,13 @@
 //! compared: 16 of 16 rows bit-identical. Two `normal` decks were added
 //! (predictions in `packaging.md` first): p20 (Source, seed 17) 17 of 20
 //! bit-identical and p21 (Storage sell policy, seed 23) 28 of 30, the others
-//! capacity remainders within 9.0e-16 relative, because upstream orders a
-//! supplier's arcs by `std::set<Bid*>` heap address and the port by
-//! insertion; see `case_remainder_order` and `packaging.md`. Flagged for
-//! the maintainer under the 1e-9 round-off allowance.
+//! within 9.0e-16 relative. Cause, for both: upstream orders a supplier's
+//! arcs by `std::set<Bid*>` heap address and the port by insertion. In p20
+//! that changes the capacity remainder's subtraction order; in p21 it leaves
+//! a sub-ulp leftover in the Storage's stocks that changes the next steps
+//! (~~p21: capacity remainders~~ CORRECTED 2026-12-01, proven by the replay
+//! in `p21_storage_normal`). See `case_remainder_order` and `packaging.md`.
+//! Flagged for the maintainer under the 1e-9 round-off allowance.
 //!
 //! 400 of 400 compared rows bit-identical in quantity, composition and
 //! package name; worst difference 0. Every prediction held except p11's,
@@ -102,12 +105,8 @@ fn recipe(pairs: &[(i32, f64)]) -> Composition {
 }
 
 /// The decks' context: recipes A, uox_fresh, uox_spent (mass basis, as in the
-/// XML), then the declared packages and transport units.
-fn context(duration: i64, decls: &[Decl]) -> Result<Context> {
-    context_seeded(duration, DEFAULT_SEED, decls)
-}
-
-/// As [`context`], with `<control><seed>`.
+/// XML), then the declared packages and transport units, with
+/// `<control><seed>` (`DEFAULT_SEED` when the deck has none).
 fn context_seeded(duration: i64, seed: u64, decls: &[Decl]) -> Result<Context> {
     let mut info = SimInfo::new(duration);
     info.seed = seed;
@@ -424,8 +423,8 @@ fn p19_uniform_refused() {
     ]);
 }
 
-/// Runs a case whose only differences may be the **capacity-remainder**
-/// rows: compositions and package names must be identical, every row's
+/// Runs a case whose only differences may come from upstream's
+/// heap-address arc order (below): compositions and package names must be identical, every row's
 /// quantity identical or within `1e-9` relative, and at most `max_diff` rows
 /// may differ. Returns the run and the CYCLUS rows (table order).
 ///
@@ -435,7 +434,9 @@ fn p19_uniform_refused() {
 /// arc order. Upstream builds the arcs by iterating `BidPortfolio::bids_`, a
 /// `std::set<Bid*>`, i.e. in **heap-address** order; the port uses insertion
 /// (draw) order. Equal fills (`first`, `equal`) make the order irrelevant;
-/// random fills do not, and the remainder moves by a few ulp.
+/// random fills do not, and the remainder moves by a few ulp. Through a
+/// buffer the same order can also leave a sub-ulp leftover that moves later
+/// steps (p21).
 fn case_remainder_order(
     name: &str,
     duration: i64,
@@ -491,18 +492,117 @@ fn p20_source_normal() {
     }
 }
 
+/// Replays a Storage's sales of `steps` steps with the port's own pieces
+/// (the RNG, [`Package::get_fill_mass`](kaki_bukit::package::Package::get_fill_mass),
+/// `ResBuf::pop_qty_eps`, `squash_all`, `Resource::package`) and upstream's
+/// order of operations, matching the bids in a **given** order: each step the
+/// 10 kg received the step before is pushed behind whatever is left, the
+/// sell policy bids `GetFillMass(stocks)`, the greedy solver matches each bid
+/// in arc order as `min(bid, capacity left)` against a capacity of the stock
+/// quantity, and each match is popped (`Pop(amt, eps_rsrc)`), squashed and
+/// packaged. `order(t, bids)` returns the bids in the arc order to use.
+/// Returns the shipped quantities per step, in that order.
+fn replay_sales<F: Fn(i64, Vec<f64>) -> Vec<f64>>(
+    seed: u64,
+    pkg: &kaki_bukit::package::Package,
+    steps: i64,
+    order: F,
+) -> Vec<(i64, f64)> {
+    use kaki_bukit::material::Material;
+    use kaki_bukit::random::RandomNumberGenerator;
+    use kaki_bukit::resource::Resource;
+    use kaki_bukit::toolkit::res_buf::{squash_all, ResBuf};
+    let mut rng = RandomNumberGenerator::with_seed(seed);
+    let comp = recipe(&[(922350000, 0.04), (922380000, 0.96)]);
+    let mut stocks = ResBuf::new();
+    let mut out = Vec::new();
+    for t in 1..steps {
+        match stocks.push(Resource::from(ok(Material::new(10.0, comp.clone()), "material"))) {
+            Ok(()) => {}
+            Err(_) => panic!("push"),
+        }
+        let limit = stocks.quantity();
+        let bids = ok(pkg.get_fill_mass(limit, &mut rng), "fills");
+        let mut cap = limit;
+        for b in order(t, bids) {
+            let m = if b < cap { b } else { cap };
+            cap -= m;
+            let pieces = ok(stocks.pop_qty_eps(m, kaki_bukit::limits::EPS_RSRC), "pop");
+            let mut popped = ok(squash_all(pieces, &AtomicMasses::MassNumber), "squash");
+            let pkgd = ok(popped.package(pkg, &mut rng), "package");
+            match pkgd.first() {
+                Some(r) => out.push((t, r.quantity())),
+                None => panic!("step {t}: nothing packaged"),
+            }
+        }
+    }
+    out
+}
+
+/// The bids reordered to follow `recorded` (the quantities CYCLUS recorded
+/// for one step, in TransactionId order): each recorded quantity takes the
+/// nearest remaining bid.
+fn in_recorded_order(recorded: &[f64], bids: Vec<f64>) -> Vec<f64> {
+    let mut left = bids;
+    let mut out = Vec::new();
+    for c in recorded {
+        let mut best = 0;
+        for (j, b) in left.iter().enumerate() {
+            if (b - c).abs() < (left[best] - c).abs() {
+                best = j;
+            }
+        }
+        out.push(left.remove(best));
+    }
+    out
+}
+
 /// A `normal` sell-policy package on a Storage, `NormalDoubleDist(1.5, 1/3,
 /// 0.5, 2.5)`, seed 23.
 ///
-/// Result (2026-12-01): 28 of 30 rows bit-identical; the 2 others are
+/// ~~Result (2026-12-01): 28 of 30 rows bit-identical; the 2 others are
 /// Storage→Sink rows, worst 9.0e-16 relative, attributed to the same
-/// heap-address arc order as p20 (the S→T rows and every drawn fill agree,
-/// so the stream itself is in step).
+/// heap-address arc order as p20~~ **CORRECTED 2026-12-01:** that
+/// attribution was wrong (the coordinator showed no subtraction order of the
+/// step-2 rows gives CYCLUS's 1.9729869879911175, and CYCLUS ships
+/// 10.000000000000002 kg that step). Investigated: 28 of 30 rows
+/// bit-identical; the two others (steps 2 and 4) come from a **sub-ulp
+/// leftover carried in the Storage's stocks**. CYCLUS matches a supplier's
+/// bids in `std::set<Bid*>` heap-address order, so the sale of step 1 pops
+/// the 10 kg in an order different from the draw order; the last pop then
+/// leaves 1.55e-15 kg behind (the remainder bid was computed in draw order).
+/// At step 2 the stock is 10 + 1.55e-15 = 10.000000000000002, so
+/// `GetFillMass` yields a remainder of 1.9729869879911175 instead of the
+/// port's ...157. At step 3 a 6.7e-16 kg leftover is popped together with
+/// the next piece at step 4, and their squash, 1.7389931501199492, is not
+/// the drawn 1.7389931501199498. Proven by replay: the port's own RNG,
+/// `ResBuf` and packaging, with the bids matched in the order CYCLUS
+/// recorded them, reproduce **all 25** Storage→Sink rows bit for bit, and in
+/// draw order reproduce the port's rows. The difference is therefore the
+/// heap-address arc order alone; accepted below 1e-9 and flagged.
 #[test]
 fn p21_storage_normal() {
-    let _ = case_remainder_order("p21_storage_normal", 5, 23, &[Decl::Pkg("crate", 0.5, 2.5, "normal")], vec![
+    let (sim, cy) = case_remainder_order("p21_storage_normal", 5, 23, &[Decl::Pkg("crate", 0.5, 2.5, "normal")], vec![
         ("S", src("u", "A", Some(10.0), None, U, R)),
         ("T", sto("crate", R, 0.0)),
         ("K", snk("s", Some(100.0), true)),
     ], 2);
+    let pkg = ok(kaki_bukit::package::Package::create("crate", 0.5, 2.5, "normal"), "package");
+    let recorded = |t: i64| -> Vec<f64> { cy.iter().filter(|r| r.time == t && r.sender == "T").map(|r| r.qty).collect() };
+    // Upstream's arc order (as recorded) through the port's own pieces:
+    // every CYCLUS row, bit for bit.
+    let replay_cy = replay_sales(23, &pkg, 5, |t, bids| in_recorded_order(&recorded(t), bids));
+    let want_cy: Vec<(i64, f64)> = cy.iter().filter(|r| r.sender == "T").map(|r| (r.time, r.qty)).collect();
+    assert_eq!(replay_cy.len(), want_cy.len());
+    for (g, w) in replay_cy.iter().zip(&want_cy) {
+        assert_eq!((g.0, g.1.to_bits()), (w.0, w.1.to_bits()), "replay in CYCLUS's order: {g:?} vs {w:?}");
+    }
+    // The port's arc order (draw order): the port's own rows.
+    let replay_port = replay_sales(23, &pkg, 5, |_, bids| bids);
+    let tid = sim.transactions().iter().find(|t| t.time == 1 && prototype(&sim, t.sender) == "T").map(|t| t.sender);
+    let port: Vec<(i64, f64)> = sim.transactions().iter().filter(|t| Some(t.sender) == tid).map(|t| (t.time, t.amt)).collect();
+    assert_eq!(replay_port.len(), port.len());
+    for (g, w) in replay_port.iter().zip(&port) {
+        assert_eq!((g.0, g.1.to_bits()), (w.0, w.1.to_bits()), "replay in draw order: {g:?} vs {w:?}");
+    }
 }

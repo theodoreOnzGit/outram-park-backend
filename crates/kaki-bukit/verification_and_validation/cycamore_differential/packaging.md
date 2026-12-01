@@ -121,15 +121,43 @@ fills it moves the remainder by a few ulp. Checked for p20, not assumed: in
 each of the 4 steps CYCLUS's remainder equals `10 - m1 - m2 - m3 - m4` in
 the order CYCLUS recorded the trades (12 of the 24 orders give that value),
 and the port's equals the same subtraction in its draw order, a different
-order (4 of 24 give the port's value). p21 is attributed to the same cause
-by analogy, not dissected row by row.
+order (4 of 24 give the port's value). CYCLUS's four p20 steps each sum to
+exactly 10.0 kg, as the port's do. ~~p21 is attributed to the same cause
+by analogy, not dissected row by row.~~
+
+**CORRECTED 2026-12-01: the p21 attribution above was wrong as stated**
+(coordinator review). At step 2 no subtraction order of the other five rows
+from 10 gives CYCLUS's 1.9729869879911175 (all 120 orders give ...157, the
+port's value, or ...153/...148/...144), and CYCLUS ships 10.000000000000002
+kg that step, more than one step's receipt. Investigated, with the same arc
+order as the root cause but a different mechanism:
+
+- Step 1: CYCLUS matches and pops the six bids in heap-address order; the
+  last pop takes the remainder bid, computed in draw order, and leaves
+  **1.55e-15 kg** in the Storage's stocks (the port's draw-order pops empty
+  the stocks exactly; it ships the same six quantities).
+- Step 2: CYCLUS's stock is 10 + 1.55e-15 = 10.000000000000002, so
+  `GetFillMass` gives the remainder **1.9729869879911175**; the port's,
+  from exactly 10, is ...157. Same five draws.
+- Step 3 leaves 6.7e-16 kg in CYCLUS's stocks; at step 4 it is popped
+  together with the next drawn fill, and the squash is
+  **1.7389931501199492** where the draw (and the port's row) is ...498.
+
+Proven, not inferred: `p21_storage_normal` replays the sales with the port's
+own RNG, `Package::get_fill_mass`, `ResBuf::pop_qty_eps`, `squash_all` and
+`Resource::package`, matching `min(bid, capacity left)` in a given order.
+In the order CYCLUS recorded the trades it reproduces **all 25**
+Storage→Sink rows of CYCLUS bit for bit; in draw order it reproduces the
+port's 25 rows bit for bit. So the only difference is the arc order, which
+follows heap addresses upstream.
 
 These are accepted as round-off from operation order, below the 1e-9
 code-to-code allowance (root `CLAUDE.md`), and **flagged for the
 maintainer**. Bit-identity would need the port to reproduce CYCLUS's heap
 layout, which no build fixes. The test (`case_remainder_order`) asserts the
 compositions and package names exactly, bounds the number of differing rows
-and their size, and for p20 asserts the remainder identity above.
+and their size, for p20 asserts the remainder identity above, and for p21
+the two replays.
 
 **400 of 400 compared rows bit-identical** in quantity, composition and
 package name; worst difference 0. Every existing differential in the crate
