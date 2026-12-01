@@ -117,6 +117,7 @@ pub mod exchange;
 pub mod limits;
 pub mod material;
 pub mod nuclide;
+pub mod nucname;
 pub mod product;
 pub mod resource;
 pub mod sim;

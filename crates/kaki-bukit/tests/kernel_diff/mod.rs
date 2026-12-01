@@ -18,6 +18,39 @@ pub const FIXTURE: &str = include_str!(
     "../../verification_and_validation/cyclus_kernel_differential/output/kernel.txt"
 );
 
+/// The second-pass harness output (`harness_gaps.cc`): nucname converters,
+/// `Position::ToString`, `Squash`, `CommodityRecipeContext`, tracked decay.
+pub const GAPS: &str = include_str!(
+    "../../verification_and_validation/cyclus_kernel_differential/output/gaps.txt"
+);
+
+/// Every record of [`GAPS`] with first word `tag`, split on spaces, tag
+/// removed.
+pub fn gaps(tag: &str) -> Vec<Vec<&'static str>> {
+    GAPS.lines()
+        .filter(|l| l.split(' ').next() == Some(tag))
+        .map(|l| l.split(' ').skip(1).collect())
+        .collect()
+}
+
+/// A string written by `harness_gaps.cc` as `X` + hex of its bytes.
+pub fn hexstr(s: &str) -> String {
+    let Some(h) = s.strip_prefix('X') else {
+        panic!("fixture field {s:?} is not an X-hex string");
+    };
+    let mut out = Vec::with_capacity(h.len() / 2);
+    for k in (0..h.len()).step_by(2) {
+        match u8::from_str_radix(&h[k..k + 2], 16) {
+            Ok(b) => out.push(b),
+            Err(e) => panic!("bad hex in {s:?}: {e}"),
+        }
+    }
+    match String::from_utf8(out) {
+        Ok(v) => v,
+        Err(e) => panic!("fixture string {s:?} is not UTF-8: {e}"),
+    }
+}
+
 /// Every record with first word `tag`, split on spaces, tag removed.
 pub fn recs(tag: &str) -> Vec<Vec<&'static str>> {
     FIXTURE
