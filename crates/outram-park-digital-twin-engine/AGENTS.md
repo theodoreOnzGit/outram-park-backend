@@ -443,7 +443,7 @@ top right) of the plant diagnostics page shld be the peak fuel temp graph
   simulator, any future one) lays the live peak fuel temperature, large, over
   its graph against time, in a corner of the main view.
 - **Use the shared component**, `components::peak_fuel_corner`
-  (`draw_peak_fuel_corner`, `corner_size`, `choose_corner`); do not copy its
+  (`draw_peak_fuel_corner`, `corner_size`, `choose_corner`, `fit_corner`); do not copy its
   layout into a simulator.
 - **The corner is bottom right, or top right when the steam generator as
   drawn lies under the bottom right** (the corner it overlaps less; bottom
@@ -453,6 +453,12 @@ top right) of the plant diagnostics page shld be the peak fuel temp graph
 - **The size is the maintainer's** (2026-12-01): 38 % of the view's width
   (220 to 400 points) and 36 % of its height (180 to 280). Changing it needs
   the maintainer.
+- **Shrink to fit when neither corner is clear** (maintainer, 2026-12-01,
+  after the landscape phone screenshot, where the steam generator runs the
+  height of the view): `fit_corner` takes the largest panel, down to
+  `COMPACT` (the value only, no graph), that is clear of it in either
+  corner; the graph shows only while the panel is at least `GRAPH_MIN`.
+  Screenshots: `docs/htgr_screenshots/peak_fuel_corner_*.png`.
 
 ## Module layout
 
