@@ -741,9 +741,25 @@ impl HtgrSimApp {
             map_tab::MapAction::StartWaterIngress => {
                 self.physics.update(|s| s.water_ingress_triggered = true)
             }
-            map_tab::MapAction::StartDlofc => self.physics.update(|s| s.dlofc_triggered = true),
-            map_tab::MapAction::StartDlofcScram => self.physics.update(|s| s.dlofc_scram_triggered = true),
+            map_tab::MapAction::StartDlofc => {
+                self.physics.update(|s| s.dlofc_triggered = true);
+                self.clear_plots();
+            }
+            map_tab::MapAction::StartDlofcScram => {
+                self.physics.update(|s| s.dlofc_scram_triggered = true);
+                self.clear_plots();
+            }
         }
+    }
+
+    /// Empty every plot buffer, so the graphs start at the DLOFC rupture
+    /// (maintainer, 2026-12-01). The buffers the graphs draw are this
+    /// app's on both targets (the native sampler thread and the browser
+    /// page each push into `self.plots`), so clearing them here clears what
+    /// is drawn; sampling carries on from the next snapshot. GUI glue, no
+    /// reaching test: it needs a running app.
+    fn clear_plots(&self) {
+        self.plots.update(|p| *p = HtgrPlotData::default());
     }
 }
 
