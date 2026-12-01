@@ -996,7 +996,11 @@ mod tests {
             let a = crate::headless::assemble_for_test(&mut engine, &r).expect("assembly");
             let d = crate::meshing::domain_from(&a);
             let mut plan = dhoby_ghaut::workbench::meshes::MeshPlan::default_for(&d);
-            plan.roles[0].cell_size_cm = 40.0;
+            // `DHOBY_TEST_NEUTRONICS_CM` (test-only knob, 2026-11-27) refines
+            // the neutronics mesh for a convergence study of the bare cylinder.
+            // ~~40 cm~~ 20 cm, the Step 7 default since 2026-11-27: on the
+            // per-region AMI mesh the bare cylinder is +3590 pcm at 40 cm.
+            plan.roles[0].cell_size_cm = std::env::var("DHOBY_TEST_NEUTRONICS_CM").ok().and_then(|v| v.parse().ok()).unwrap_or(20.0);
             plan.roles[1].cell_size_cm = 25.0;
             plan.roles[2].cell_size_cm = 60.0;
             let dir = std::env::temp_dir()
@@ -1119,13 +1123,23 @@ mod tests {
     /// medium fills the whole neutronics mesh (every region the same), zero
     /// flux on the boundary; the eigenvalue must match the bare cylinder
     /// `k = [νΣf1 (Σa2 + D2 B²) + νΣf2 Σ12] / [(Σr1 + D1 B²)(Σa2 + D2 B²)]`,
-    /// `B² = (2.405/R)² + (π/H)²`, `R` the radius of the circle with the
-    /// inscribed 32-gon's area. It goes through the whole hand-off: polyMesh,
-    /// cellZones, and a `nuclearData` written by Step 8's writer.
+    /// `B² = (2.405/R)² + (π/H)²`, `R` ~~the radius of the circle with the
+    /// inscribed 32-gon's area~~ the true outer radius: the mesh has been
+    /// snapped onto the true cylinder since 2026-11-26 (the 32-gon radius
+    /// put the reference 196 pcm low). It goes through the whole hand-off:
+    /// polyMesh, cellZones, and a `nuclearData` written by Step 8's writer.
     ///
     /// Graphite-like constants with long diffusion lengths (`L1 ≈ 18 cm`,
-    /// `L2 ≈ 47 cm`) so the 40 cm cells resolve the flux. Tolerance 1 %;
-    /// the measured deviation is printed (recorded in the Step 10 V&V record).
+    /// `L2 ≈ 47 cm`). Tolerance 1 %; the measured deviation is printed.
+    ///
+    /// **Results (2026-11-27, per-region AMI neutronics mesh).** Against the
+    /// true-radius reference: +3590 / +2132 / −765 pcm at 40 / 30 / 20 cm
+    /// (conforming route +1330 / +673 / −618). ~~40 cm cells~~ The test runs
+    /// at 20 cm, the Step 7 default since then (maintainer). The error
+    /// crosses zero rather than vanishing: Step 10 uses `uncorrected` Gauss,
+    /// which keeps an error on skewed polyhedra. The old single-cylinder
+    /// mesh gave −219 pcm against the 32-gon reference. Study: the Step 10
+    /// V&V record.
     #[test]
     fn bare_cylinder_k_on_the_neutronics_mesh_matches_the_analytic_value() {
         let m = Two {
@@ -1141,8 +1155,7 @@ mod tests {
         let sol = n.solve(&vec![300.0; n.mesh().n_cells], 1.0).expect("solve");
         let t = m.total();
         let (d1, d2) = (1.0 / (3.0 * t[0]), 1.0 / (3.0 * t[1]));
-        let poly = 32.0 / 2.0 * (2.0 * std::f64::consts::PI / 32.0).r_sin() / std::f64::consts::PI;
-        let r = d.r_outer * poly.sqrt();
+        let r = d.r_outer;
         let h = d.z_top - d.z_bottom;
         let b2 = (2.404_825_557_7 / r).r_powi(2) + (std::f64::consts::PI / h).r_powi(2);
         let sr1 = m.sa[0] + m.s01;
@@ -1174,7 +1187,10 @@ mod tests {
     ///   mesh equals `Σ_s q_s ov_s`, with `ov_s` each neutronics cell's
     ///   overlap with the TH mesh recovered from the weights (an independent
     ///   path through the same data), and no cell deposits more than its
-    ///   volume; a uniform power density arrives on every ring-grid node
+    ///   volume, ~~on the overlaps rebuilt from the weights (+1e-3)~~ on the
+    ///   exact overlaps (to 1e-9; 2026-11-27: the weights are normalised over
+    ///   the covered part of each TH cell, so the rebuilt overlaps are not
+    ///   the cells' real overlaps where the coverage is below 1); a uniform power density arrives on every ring-grid node
     ///   unchanged (1e-6: the grid transfer is a proper volume average), and
     ///   no node exceeds the largest TH cell value
     ///   (a node can only average cells, never concentrate them); the march
@@ -1235,11 +1251,20 @@ mod tests {
                 ov[s] += w * tr.th_vol_m3[t];
             }
         }
-        for (s, (&o, &v)) in ov.iter().zip(&vn).enumerate() {
-            assert!(
-                o <= v * (1.0 + 1e-3),
-                "neutronics cell {s} deposits {o} m3 > its {v} m3"
-            );
+        // No neutronics cell deposits more than its volume: checked on the
+        // EXACT overlaps (`MeshOverlap`, tetrahedral intersection), which is
+        // what the property is about. ~~On `ov`, rebuilt from the normalised
+        // weights, with a 1e-3 allowance~~ (2026-11-27, maintainer: "fix that
+        // test"): the weights are normalised over the covered part of each TH
+        // cell, so where both meshes are snapped onto r = 90 cm with
+        // different tilings and slivers of TH cells are uncovered, `ov` is
+        // inflated by 1/coverage (one cell came out 1.48e-3 over). `ov` stays
+        // the independent path for the power equality below.
+        let nmesh = &meshes().0.meshes[MeshRole::Neutronics.index()];
+        let exact = outram_blender::unstructured::overlap::MeshOverlap::new(nmesh, &th_mesh);
+        for (s, (row, &v)) in exact.src_to_tgt.iter().zip(&vn).enumerate() {
+            let o: f64 = row.iter().map(|x| x.1).sum::<f64>() * 1e-6;
+            assert!(o <= v * (1.0 + 1e-9), "neutronics cell {s} overlaps the TH mesh by {o} m3 > its {v} m3");
         }
         let deposited: f64 = sol.q_w_m3.iter().zip(&ov).map(|(q, o)| q * o).sum();
         let on_th = (split.bed + split.cavity) * p_w;

@@ -1979,6 +1979,7 @@ impl PebbleBedPorousMediaNode {
         );
         let mut coupling = passive_path.coupling(
             t_n,
+            ThermodynamicTemperature::new::<kelvin>(near_wall_k),
             helium_temperature_now,
             riser_inlet,
             mass_flow,
@@ -2058,6 +2059,7 @@ impl PebbleBedPorousMediaNode {
             linearisation_enthalpy = solved_helium_enthalpy;
             coupling = passive_path.coupling(
                 ThermodynamicTemperature::new::<kelvin>(solved_solid_k),
+                ThermodynamicTemperature::new::<kelvin>(near_wall_k),
                 ThermodynamicTemperature::new::<kelvin>(helium_at_solution.temperature),
                 riser_inlet,
                 mass_flow,

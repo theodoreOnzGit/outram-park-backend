@@ -189,6 +189,10 @@ pub struct HtgrSnapshot {
     pub dlofc_vented_fraction: f64,
     pub dlofc_graphite_oxidised_kg: f64,
     pub dlofc_air_exchanged_fraction: f64,
+    /// Plant seconds since the DLOFC rupture (the accident's own clock),
+    /// `NAN` unless a DLOFC runs. Times the Plant page's literature
+    /// reference (2026-12-01).
+    pub dlofc_elapsed_s: f64,
     /// Water-ingress readouts (gh:#401), `NAN` unless the accident runs:
     /// primary pressure \[MPa\], steam in the primary \[kg\], graphite
     /// gasified \[kg\], H2 and CO mole fractions \[%\], fraction of the
@@ -1007,6 +1011,7 @@ impl Default for HtgrSnapshot {
             dlofc_triggered: false,
             dlofc_scram_triggered: false,
             dlofc_discharged_kg: f64::NAN,
+            dlofc_elapsed_s: f64::NAN,
             dlofc_vented_fraction: f64::NAN,
             dlofc_graphite_oxidised_kg: f64::NAN,
             dlofc_air_exchanged_fraction: f64::NAN,
