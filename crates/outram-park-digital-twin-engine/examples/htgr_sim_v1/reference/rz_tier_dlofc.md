@@ -175,8 +175,14 @@ outlet; any R-Z solver error.
 
 > **SUPERSEDED 2026-12-01 by Stage 6** (below): these runs opened at the
 > rods-in critical state (6.07 MW, hottest fuel zone 1616 degC), which
-> stage 6 replaced with the cited 3315 kW opening. Kept as the record of
-> that opening; its numbers do not describe the default plant.
+> stage 6 replaced with the cited 3315 kW opening. **Superseded also** by
+> `55c86e975` (gh:#2019/#2034 item 6, merged into this branch the same
+> day): the DLOFC blowdown now drains the primary to the cavity
+> (0.161 MPa at +120 s, 0.1013 MPa held), where these runs bottomed at
+> 0.866 MPa and recovered to 1.08 MPa. The R-Z gas takes
+> `primary_pressure()` as its boundary, so every row moves. Kept as the
+> record of that opening and that blowdown; its numbers do not describe
+> the default plant.
 
 **Run 1, stopped by the model at +65 s.** As the blowdown took the gas below
 1 MPa (0.994 MPa), the R-Z core refused its own helium properties: *"KTA
@@ -432,3 +438,33 @@ bed mean rising while RCCS exceeds decay + fission with no stored heat
 coming in; an RCCS duty above what the vessel can give up; the hot spot
 rising by hundreds of K in minutes; a non-finite value; an R-Z solver
 error; in B, a power excursion above the pre-trip power.
+
+### Pre-merge runs, stopped and superseded (2026-12-01)
+
+Both runs above were started on `8b82f1ded`, before `origin/develop` was
+merged. The scrammed run completed (ledger -2.39e-3 J on a 2.24 GJ source,
+-1.1e-12; nothing fishy; hottest zone 1268.45 -> 1217.72 K at +1 h, centre
+1051.2 -> 1093.2 K, bed mean 926.74 -> 899.65 K, pressure minimum
+0.863 MPa at +180 s). The ATWS run was **stopped at t = 3244 s** (+44 min),
+not for its physics (fission had fallen to 1.2 kW; nothing ran against its
+heat balance) but because the merge changed the blowdown. Both are
+superseded by the reruns below; the scratch trend logs are not kept.
+
+What the pre-merge pre-trip state showed, and which carries over: the
+plant is not steady at 600 s. The core opened steady at a 523 K inlet,
+but the steam generator draws 4.5 MW against 3.6 MW of core power and
+pulls the core inlet down to **329 K by 600 s**; the R-Z outlet stays at
+~993 K because the side reflector (~635 K, falling ~0.6 K/min) gives the
+riser gas ~1 MW. The fission power overshoots to 4.13 MW at 120 s (the
+empty delayed bank refilling) and holds 3.37 MW at 600 s.
+
+### Prediction revised after the merge, before the reruns (2026-12-01)
+
+Only what the drained blowdown moves; every other row of A and B stands.
+
+| # | Revised prediction | Magnitude | Probability |
+|---|---|---|---|
+| A8/B8 | pressure | 3.0 MPa -> ~0.16 MPa at +120 s, 0.1013 MPa held after (`55c86e975`); the R-Z helium is then on the 1-bar extension (accepted) for the whole post-blowdown period, 1.3 % above its 1-bar floor | 95 % |
+| A9 | bed natural-circulation upflow after the blowdown | falls roughly with the density squared, ~(0.1/0.9)^2 of the pre-merge 0.003-0.015 kg/s: **1e-5 to 5e-4 kg/s** | 60 % |
+| A4/A5/A6, B3/B5/B6 | temperatures | within a few K of the pre-merge run over the hour: the in-vessel circulation carried little heat at 0.9 MPa, so losing most of it moves the centre and hot spot by at most ~5-10 K (centre slightly hotter, top slightly cooler) | 60 % |
+| R | the R-Z solve accepts the boundary throughout | no helium-range refusal (0.1013 MPa = 1.013 bar) | 90 % |
