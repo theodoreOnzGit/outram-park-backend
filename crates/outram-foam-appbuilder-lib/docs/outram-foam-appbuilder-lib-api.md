@@ -1,6 +1,6 @@
 # Crate Documentation
 
-**Version:** 0.1.7
+**Version:** 0.1.9
 
 **Format Version:** 61
 
@@ -70,11 +70,50 @@ operation, control, licensing, or any safety-critical or operational use.
 
 ## Modules
 
+## Module `path`
+
+Paths (gh:#1633). With `std` these are `std::path::{Path, PathBuf}`, so
+every signature and error is exactly as before. Without it there is no
+filesystem: `PathBuf` is a `String`, which is all the solvers use it for
+(the case label in [`AppBuilderError::Case`]), and the readers that take a
+`&Path` are `std` only.
+
+```rust
+pub mod path { /* ... */ }
+```
+
+### Re-exports
+
+#### Re-export `Path`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/lib.rs:118:11: 118:26 (#0) }])]")`
+
+```rust
+pub use std::path::Path;
+```
+
+#### Re-export `PathBuf`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/lib.rs:118:11: 118:26 (#0) }])]")`
+
+```rust
+pub use std::path::PathBuf;
+```
+
 ## Module `case_runner`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/lib.rs:138:7: 138:22 (#0) }])]")`
 
 The crate's single error type, [`error::AppBuilderError`].
 Driving a solver from an OpenFOAM case directory: read the case, build the
 solver's initial state, march the time loop, write the fields back.
+`std` only (gh:#1633): it reads OpenFOAM case directories.
 # `case_runner` — driving a solver from an OpenFOAM case directory
 
 [`solvers`](crate::solvers) own their time loops but know nothing about
@@ -210,6 +249,7 @@ pub enum SolverKind {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -228,6 +268,7 @@ pub enum SolverKind {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -335,6 +376,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -348,6 +390,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -427,6 +470,7 @@ pub struct CaseSummary {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -440,6 +484,7 @@ pub struct CaseSummary {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -564,6 +609,7 @@ pub struct CaseRun {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -577,6 +623,7 @@ pub struct CaseRun {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -842,6 +889,7 @@ pub struct DoublePipeExchanger {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -855,6 +903,7 @@ pub struct DoublePipeExchanger {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -958,6 +1007,7 @@ pub struct ExchangerReport {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -971,6 +1021,7 @@ pub struct ExchangerReport {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1108,6 +1159,7 @@ pub struct ExchangerProfiles {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1121,6 +1173,7 @@ pub struct ExchangerProfiles {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1380,6 +1433,7 @@ pub struct CoilFlow {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1393,6 +1447,7 @@ pub struct CoilFlow {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1486,6 +1541,7 @@ pub struct CoilCells {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1499,6 +1555,7 @@ pub struct CoilCells {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1594,6 +1651,7 @@ pub struct DeanSection {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1607,6 +1665,7 @@ pub struct DeanSection {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1811,6 +1870,7 @@ pub struct PipeFlow {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -1824,6 +1884,7 @@ pub struct PipeFlow {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2012,7 +2073,7 @@ dictionary parsing and the time-advancement loops.
 ```rust
 pub enum AppBuilderError {
     Io {
-        path: std::path::PathBuf,
+        path: crate::path::PathBuf,
         source: std::io::Error,
     },
     Parse {
@@ -2037,7 +2098,7 @@ pub enum AppBuilderError {
         reason: &'static str,
     },
     Case {
-        case: std::path::PathBuf,
+        case: crate::path::PathBuf,
         msg: String,
     },
     SolverNotCaseWired {
@@ -2054,11 +2115,13 @@ pub enum AppBuilderError {
 An OS-level I/O failure while reading a case file; `path` is the file
 that could not be read and `source` is the underlying [`std::io::Error`].
 
+`std` only (gh:#1633): without it there are no files to read.
+
 Fields:
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `path` | `std::path::PathBuf` |  |
+| `path` | `crate::path::PathBuf` |  |
 | `source` | `std::io::Error` |  |
 
 ###### `Parse`
@@ -2139,7 +2202,7 @@ Fields:
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `case` | `std::path::PathBuf` |  |
+| `case` | `crate::path::PathBuf` |  |
 | `msg` | `String` |  |
 
 ###### `SolverNotCaseWired`
@@ -2193,6 +2256,7 @@ Fields:
     fn source(self: &Self) -> ::core::option::Option<&dyn ::thiserror::__private21::Error + ''static> { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2206,6 +2270,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -2280,7 +2345,7 @@ Each submodule's own `//!` header states its precise status; in summary:
   porous solver driver, all six closure families, the TH boundary
   conditions, the diagnostic function objects and the bespoke hydrogen
   thermophysical package are implemented with unit tests. The two-phase
-  (MULES) solver, `onePhaseLegacy` and the `nusselt_baffle` boundary
+  (~~MULES~~ **CORRECTED 2026-11-26** (gh:#1361 round 7): MULES is ported) solver, `onePhaseLegacy` and the `nusselt_baffle` boundary
   condition remain unported. See that module's header for the per-sub-module
   breakdown and the full gap list.
 
@@ -2474,6 +2539,7 @@ Linear interpolation between adjacent knots (upstream `LINEAR`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2487,6 +2553,7 @@ Linear interpolation between adjacent knots (upstream `LINEAR`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2587,6 +2654,7 @@ as [`interpolate_xy`](fn@outram_foam_basic_lib::interpolation::interpolate_xy)).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2600,6 +2668,7 @@ as [`interpolate_xy`](fn@outram_foam_basic_lib::interpolation::interpolate_xy)).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2745,6 +2814,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2756,12 +2826,17 @@ Fields:
     fn from(source: InterpolateTableError) -> Self { /* ... */ }
     ```
 
+  - ```rust
+    fn from(source: InterpolateTableError) -> Self { /* ... */ }
+    ```
+
 - **Into**
   - ```rust
     fn into(self: Self) -> U { /* ... */ }
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2896,6 +2971,7 @@ pub struct ScalarInterpolateTable {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -2909,6 +2985,7 @@ pub struct ScalarInterpolateTable {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2941,6 +3018,91 @@ pub struct ScalarInterpolateTable {
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+## Module `interpolate_table_nd`
+
+# `InterpolateTableGF` over fields and field-fields (gh:#1223)
+
+[`super::interpolate_table::ScalarInterpolateTable`] ports the 1-D instantiation
+(`InterpolateTableGF<scalarField, scalar, scalar>`) of upstream's header-only template. The
+2-D and 3-D instantiations upstream builds in `InterpolateTablesGF.{H,C}` return a WHOLE
+field / field-field per query: `scalarFieldInterpolateTableGF` (a table of `Field`s, result a
+`Field`) and `scalarFieldFieldInterpolateTableGF` (a table of `FieldField`s, result a
+`FieldField`). `lookUpTableCHF` is the only consumer: it interpolates the 3-D table in
+pressure to a 2-D table, that one in mass flux to a 1-D table, and that one in quality.
+
+[`interpolate_table`] is one generic function over [`TableValue`] (`f64`, `Vec<f64>`,
+`Vec<Vec<f64>>`), translating `operator()(scalar x)` line by line, including the order of the
+search (`x >= xValues_[0]`, then the first `i` with `x <= xValues_[i]`: at a knot the upper
+interval is used with `alpha = 1`) and the arithmetic (`(1-alpha)*data[i-1] + alpha*data[i]`,
+evaluated per element exactly as OpenFOAM's field expressions do: two products, one sum).
+
+The 1-D [`ScalarInterpolateTable`](super::interpolate_table::ScalarInterpolateTable) finds the
+interval by `partition_point` and returns the same numbers; this one keeps upstream's linear
+walk, so the two are a cross-check of each other.
+
+Upstream's default out-of-bounds policy is `ERROR` (a `FatalError`); here it is
+[`InterpolateTableError::OutOfBounds`].
+
+```rust
+pub mod interpolate_table_nd { /* ... */ }
+```
+
+### Traits
+
+#### Trait `TableValue`
+
+A value a table can hold: a scalar, a `Field` or a `FieldField`.
+
+```rust
+pub trait TableValue: Clone {
+    /* Associated items */
+}
+```
+
+> This trait is not object-safe and cannot be used in dynamic trait objects.
+
+##### Required Items
+
+###### Required Methods
+
+- `blend`: `(1-alpha)*a + alpha*b`, element by element.
+- `extrapolate`: `(d1-d0)/(x1-x0)*(x-x0)+d0`, element by element (the `EXTRAPOLATION` policy).
+
+##### Implementations
+
+This trait is implemented for the following types:
+
+- `f64`
+- `Vec<T>` with <T: TableValue>
+
+### Functions
+
+#### Function `check_table`
+
+`InterpolateTableGF::check`: at least two ordinates, as many data as ordinates, ascending.
+
+# Errors
+[`InterpolateTableError::LengthMismatch`], [`InterpolateTableError::TooFewPoints`] or
+[`InterpolateTableError::NonAscendingAbscissae`].
+
+```rust
+pub fn check_table(xs: &[f64], n_data: usize) -> Result<(), super::interpolate_table::InterpolateTableError> { /* ... */ }
+```
+
+#### Function `interpolate_table`
+
+`InterpolateTableGF::operator()(x)` for any [`TableValue`].
+
+`xs` and `data` must satisfy [`check_table`] (the caller checks once, as upstream's constructor
+does).
+
+# Errors
+[`InterpolateTableError::OutOfBounds`] outside `[xs[0], xs[n-1]]` under [`OutOfBounds::Error`].
+
+```rust
+pub fn interpolate_table<T: TableValue>(xs: &[f64], data: &[T], method: super::interpolate_table::InterpolationMethod, out_of_bounds: super::interpolate_table::OutOfBounds, x: f64) -> Result<T, super::interpolate_table::InterpolateTableError> { /* ... */ }
+```
+
 ## Module `rbf`
 
 # Polyharmonic-spline radial-basis-function interpolation (N-dimensional)
@@ -3281,6 +3443,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3294,6 +3457,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3426,6 +3590,7 @@ pub struct TimeProfile {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3439,6 +3604,7 @@ pub struct TimeProfile {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3528,11 +3694,13 @@ models being coupled live in [`super::neutronics`],
 
 | Submodule | Ports (upstream) | Role |
 |---|---|---|
-| [`mesh_to_mesh`] | `meshHandler` `meshToMesh` addressing + `map`/`mapTgtToSrc` | Volumetric cell-to-cell field transfer ([`MeshToMesh`]): nearest-cell, inverse-distance, and (approximate) conservative cell-volume-weighted mapping between overlapping region meshes. |
+| [`mesh_to_mesh`] | `meshHandler` `meshToMesh` addressing + `map`/`mapTgtToSrc` | Volumetric cell-to-cell field transfer ([`MeshToMesh`]): nearest-cell, inverse-distance, and upstream's exact cell-volume-weighted mapping (`CellVolumeWeight`, gh:#651) between overlapping region meshes. |
+| [`cell_overlap`] | OpenFOAM-ESI `cellVolumeWeightMethod`, `tetOverlapVolume`, `meshToMesh::{normaliseWeights, mapTgtToSrc, mapSrcToTgt}` | [`OverlapMesh`] (polyhedral geometry) and [`CellVolumeWeightAddressing`]: exact tet-overlap volumes, advancing-front addressing, per-cell normalisation, upstream's field operator; bit-identical to the real code. |
 | [`rbf_mapping`] | `meshHandler::interpolateAndMapFields` (polyharmonic-spline path) | Radial-basis-function mapping ([`RbfFieldMap`]) for **non-conformal** meshes that do not volume-overlap — fits a polyharmonic spline to scattered samples and evaluates it on the target mesh. |
 | [`coupling_fields`] | `meshHandler` region registry + `mappings` / `mapAllFields` | The [`MeshHandler`]: region meshes, their named coupling fields, and the pairwise mappings; [`MeshHandler::interpolate_coupling_fields`] is `interpolateCouplingFields`. |
 | [`outer_iteration`] | `multiPhysicsSolver::correctPhysics` | The tightly-coupled Picard loop ([`MultiPhysicsSolver`]) advancing the regions and exchanging feedback to convergence, enum-dispatched over [`RegionModel`] (no `dyn`). |
 | [`mesh_region`] | region-solver dispatch → `diffusionNeutronics` / `thermalHydraulics` | The **mesh-based** [`RegionModel`] variants: [`MeshNeutronics`] drives the real multigroup-diffusion solver with cross-section temperature feedback; [`MeshThermalHydraulics`] is the per-cell energy-balance seam for the full TH solver. |
+| [`mesh_deformation`] | `neutronics.C`/`thermalHydraulicsModel.C`/`thermoMechanics.C` `deformMesh()` + ESI `volPointInterpolation`, `fvMesh::movePoints` | [`DeformableMesh`]: moves a region's mesh by an interpolated displacement field (gh:#1784). |
 | [`reactivity_feedback`] | `pointKineticNeutronics` feedback assembly | The [`ReactivityFeedback`] layer: turns the mesh temperature / density feedback fields into a scalar reactivity `Δρ` (Doppler + expansion + coolant density), generalising the lumped `α(T−T_ref)` to spatial fields. |
 
 **Start with an example**, not the API: the loop wired end-to-end (0-D
@@ -3559,16 +3727,32 @@ Two pieces are intentionally scaffolded (documented interface + a degraded or
 deferred implementation) because [`outram_foam_basic_lib`] does not yet expose
 the geometry they need — tracked as sub-beads of `op-p6p.8`:
 
-- **Exact conservative `meshToMesh` (`imCellVolumeWeight`).** Upstream
+- ~~**Exact conservative `meshToMesh` (`imCellVolumeWeight`).** Upstream
   integrates true polyhedral cell-overlap volumes (a supermesh intersection);
   basic-lib has cell centres/volumes but no mesh-intersection/clipping. The
   port uses nearest-cell addressing plus a global integral rescale — globally
   conservative, but not the exact local overlap distribution. Exact overlap
-  awaits a basic-lib supermesh operator.
-- **`deformMesh` / `movePoints`.** Applying `meshDisp` to actually move mesh
+  awaits a basic-lib supermesh operator.~~ **CORRECTED 2026-11-26 (gh:#651, round 28):**
+  no basic-lib operator was needed and "globally conservative" was not true on partial
+  overlap (a uniform 900 K field became 450 K). [`cell_overlap`] ports OpenFOAM-ESI v2506's
+  `cellVolumeWeightMethod` / `tetOverlapVolume` / `meshToMesh::{normaliseWeights, mapTgtToSrc}`
+  line by line; [`MappingMethod::CellVolumeWeight`] is now that operator (needs an
+  [`OverlapMesh`] per region), bit-identical to the real `meshToMesh` on the 3D_SmallESFR
+  meshes and on a deformed copy of one with genuine partial overlap (README `Round 28`).
+  The old form is only the deprecated [`MappingMethod::NearestCellGlobalRescale`].
+- ~~**`deformMesh` / `movePoints`.** Applying `meshDisp` to actually move mesh
   points (upstream `deformMesh`) needs mutable mesh-point geometry on
   `FvMesh`, which basic-lib does not expose. The loop plumbs the displacement
-  field through the coupling but does not yet move points.
+  field through the coupling but does not yet move points.~~ **CORRECTED 2026-11-26
+  (gh:#1784, round 26):** no basic-lib change was needed. [`mesh_deformation`] ports
+  upstream's `deformMesh()` (`volPointInterpolation` + `fvMesh::movePoints`; upstream's
+  `meshHandler` itself has no `movePoints`), bit-identical to OpenFOAM-ESI v2506 on the
+  3D_SmallESFR meshes. ~~It is NOT yet called from [`outer_iteration`]'s loop: the loop's
+  regions own no `DeformableMesh`, and the `meshToMesh` supermesh that maps `meshDisp`
+  onto the neutronics mesh is gh:#651; `meshPhi`/`V0` are gh:#1846.~~ **CORRECTED 2026-11-26 (gh:#1852, #1854, round 30):**
+  `meshPhi`/`V0`/`V00` are ported, [`coupled_loop::deform_region_mesh`] and
+  [`coupled_loop::correct_physics_loop_with_deformation`] are the upstream sequence (map, `deformMesh()`, solve) and the whole
+  coupled path is bit-identical to ESI; the region SOLVERS of [`outer_iteration`] still own no mesh (issue filed).
 
 Neither hack was applied to work around these — the mapping is honest about
 its fidelity and the loop is honest about not moving points.
@@ -3592,6 +3776,1263 @@ pub mod multi_region { /* ... */ }
 ```
 
 ### Modules
+
+## Module `cell_overlap`
+
+# `meshToMesh` with `imCellVolumeWeight`: exact cell-overlap addressing and weights (gh:#651)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+GeN-Foam builds `meshToMesh(src, tgt, imCellVolumeWeight, pmAABB, false)` between its region meshes
+(`meshHandler.C:192-201`) and moves fields with `mapTgtToSrc(field, plusEqOp, result)`
+(`meshHandlerTemplates.C:85,133`). This module is that operator, translated line by line from OpenFOAM-ESI v2506,
+in the same order of floating-point operations, so that the addressing and the weights agree with the real code
+bit for bit (V&V: README `Round 28`, `tests/genfoam_mesh_to_mesh_vs_upstream.rs`).
+
+## What it computes
+
+Per pair of cells `(src s, tgt t)` the exact volume of the intersection of the two polyhedra, summed over the pairs of
+tetrahedra of their decompositions (`tetOverlapVolume`): each cell is cut into tets `(cell centre, face base point
+f[0], f[i], f[i+1])`, a tet of one cell is sliced in turn by the four face planes of a tet of the other
+(`tetrahedron::sliceWithPlane`), and the inside pieces' volumes are summed. A pair is kept when its volume exceeds
+`1e-6` of the SOURCE cell's volume (`meshToMeshMethod::tolerance_`). The pairs are found by an advancing front over
+the target cells (`cellVolumeWeightMethod::calculateAddressing`), which fixes the ORDER of the entries and therefore
+the order of every sum below. [`CellVolumeWeightAddressing::normalise`] divides each cell's weights by their sum
+(`meshToMesh::normaliseWeights`, which `meshToMesh.C:calculate(.., normalise = true)` applies on the path GeN-Foam
+takes); a target cell is then the overlap-volume-weighted MEAN of the source cells it intersects.
+
+[`CellVolumeWeightAddressing::map_tgt_to_src_scalar`] is `meshToMesh::mapTgtToSrc` with `plusEqOp`: for every cell that
+has addresses, `result *= (1 - sum w)` and then `result += w * value` per address in order; a cell with no address keeps
+its value. There is NO global rescale.
+
+## Which object maps which way (the part that is easy to get backwards)
+
+`mappings { A { B { sourceFields f; targetFields g; } } }` makes `mappingList_[A][B] = meshToMesh(src = A, tgt = B)` and
+moves `f` (living on B) onto `g` (living on A) with `mapTgtToSrc`. The upstream object is the one whose SOURCE mesh is
+the region that RECEIVES the field, and it uses `srcToTgtCellAddr_/Wght_`. [`CellVolumeWeightAddressing::calculate`]
+takes `(src, tgt)` in upstream's sense.
+
+## Deviations from upstream (stated, with their consequence)
+
+* `findInitialSeeds` asks upstream's octree (`cellTree().findInside(pt)`, `CELL_TETS` decomposition with minimum-twist
+  base points). Here the first target cell, in ascending index, whose bounding box holds the point and whose fan
+  decomposition `(centre, f[0], f[i], f[i+1])` holds it (`tetrahedron::inside`, tolerance `SMALL`) is taken. It only
+  chooses WHERE the front starts; on the 3D_SmallESFR meshes it gives the same addressing order (README Round 28).
+* Serial only (`singleMeshProc_`), as in the other ports; no `distributed()` branch.
+* The `mapSrcToTgt`/`mapTgtToSrc` second-order (`tgtToSrcCellVec_`) and AMI patch branches are not ported (GeN-Foam
+  passes `interpAllPatches = false` and `secondOrder = false`).
+* Tets produced by slicing are held in growable vectors, not upstream's fixed `FixedList<tetPoints, 200>`; a case that
+  would overflow upstream's list (it does not abort there either, it writes past the end) simply works.
+
+## Units
+
+Points are plain `f64` metres, volumes m^3, as in the rest of `multi_region`.
+
+```rust
+pub mod cell_overlap { /* ... */ }
+```
+
+### Types
+
+#### Struct `BBox`
+
+An axis-aligned box (`boundBox`).
+
+```rust
+pub struct BBox {
+    pub min: [f64; 3],
+    pub max: [f64; 3],
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `min` | `[f64; 3]` | Minimum corner. |
+| `max` | `[f64; 3]` | Maximum corner. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn overlaps(self: &Self, o: &BBox) -> bool { /* ... */ }
+  ```
+  `boundBox::overlaps(bb)` = `box_box_overlaps` (closed boxes: touching counts).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `OverlapMesh`
+
+A polyhedral mesh with exactly the data `meshToMesh` reads from a `polyMesh`: points, faces, owner, neighbour, and the
+derived cell-face lists, cell-cell lists, cell centres, cell volumes and bounding boxes.
+
+```rust
+pub struct OverlapMesh {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(points: &[Vector3], faces: Vec<Vec<usize>>, owner: Vec<usize>, neighbour: Vec<usize>) -> Result<Self, OverlapMeshError> { /* ... */ }
+  ```
+  Build from raw `polyMesh` lists. The cell centres and volumes come from the same routines as
+
+- ```rust
+  pub fn from_deformable(mesh: &super::mesh_deformation::DeformableMesh) -> Result<Self, OverlapMeshError> { /* ... */ }
+  ```
+  The polyhedral mesh of a [`DeformableMesh`](super::mesh_deformation::DeformableMesh) at its CURRENT points (so a
+
+- ```rust
+  pub fn box_grid(nx: usize, ny: usize, nz: usize, lo: [f64; 3], hi: [f64; 3]) -> Self { /* ... */ }
+  ```
+  An `nx x ny x nz` block of hexahedra between the corners `lo` and `hi` (a `blockMesh`-like mesh for tests and
+
+- ```rust
+  pub fn n_cells(self: &Self) -> usize { /* ... */ }
+  ```
+  Number of cells.
+
+- ```rust
+  pub fn cell_volumes(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  Cell volumes `V` (m^3).
+
+- ```rust
+  pub fn cell_centres(self: &Self) -> Vec<Vector3> { /* ... */ }
+  ```
+  Cell centres.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `OverlapMeshError`
+
+Errors building an [`OverlapMesh`].
+
+```rust
+pub enum OverlapMeshError {
+    Invalid(String),
+}
+```
+
+##### Variants
+
+###### `Invalid`
+
+Inconsistent lists (named).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `String` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Display**
+  - ```rust
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Error**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **ToString**
+  - ```rust
+    fn to_string(self: &Self) -> String { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `CellVolumeWeightAddressing`
+
+The addressing and weights of a `meshToMesh` (`srcToTgtCellAddr_`, `srcToTgtCellWght_`, `tgtToSrcCellAddr_`,
+`tgtToSrcCellWght_`, `V_`), in upstream's order. Right after [`calculate`](Self::calculate) the weights are the raw overlap
+volumes; after [`normalise`](Self::normalise) they are divided by their per-cell sum.
+
+```rust
+pub struct CellVolumeWeightAddressing {
+    pub src_to_tgt_addr: Vec<Vec<usize>>,
+    pub src_to_tgt_wght: Vec<Vec<f64>>,
+    pub tgt_to_src_addr: Vec<Vec<usize>>,
+    pub tgt_to_src_wght: Vec<Vec<f64>>,
+    pub v: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `src_to_tgt_addr` | `Vec<Vec<usize>>` | `srcToTgtCellAddr_[src]`: target cells overlapping source cell `src`, in the order the front found them. |
+| `src_to_tgt_wght` | `Vec<Vec<f64>>` | `srcToTgtCellWght_[src]`. |
+| `tgt_to_src_addr` | `Vec<Vec<usize>>` | `tgtToSrcCellAddr_[tgt]`. |
+| `tgt_to_src_wght` | `Vec<Vec<f64>>` | `tgtToSrcCellWght_[tgt]`. |
+| `v` | `f64` | `V_`: the total overlap volume, accumulated in the front's order. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn calculate(src: &OverlapMesh, tgt: &OverlapMesh) -> Self { /* ... */ }
+  ```
+  `cellVolumeWeightMethod::calculate(src, tgt)` (raw overlap volumes, not yet normalised).
+
+- ```rust
+  pub fn normalise(self: &mut Self) { /* ... */ }
+  ```
+  `meshToMesh::normaliseWeights` on both directions: every cell's weights divided by their sum.
+
+- ```rust
+  pub fn new_normalised(src: &OverlapMesh, tgt: &OverlapMesh) -> Self { /* ... */ }
+  ```
+  `meshToMesh(src, tgt, imCellVolumeWeight, pmAABB, false)`: [`calculate`](Self::calculate) then
+
+- ```rust
+  pub fn map_tgt_to_src_scalar(self: &Self, tgt_field: &[f64], result: &mut [f64]) { /* ... */ }
+  ```
+  `meshToMesh::mapTgtToSrc(tgtField, plusEqOp, result)` for a scalar cell list (`meshToMeshTemplates.C:261`).
+
+- ```rust
+  pub fn map_src_to_tgt_scalar(self: &Self, src_field: &[f64], result: &mut [f64]) { /* ... */ }
+  ```
+  `meshToMesh::mapSrcToTgt(srcField, plusEqOp, result)` for a scalar cell list (`meshToMeshTemplates.C:40`).
+
+- ```rust
+  pub fn map_tgt_to_src_vector(self: &Self, tgt_field: &[Vector3], result: &mut [Vector3]) { /* ... */ }
+  ```
+  `mapTgtToSrc` for a vector cell list: the same operations per component (`weight * y` is a per-component product).
+
+- ```rust
+  pub fn map_src_to_tgt_vector(self: &Self, src_field: &[Vector3], result: &mut [Vector3]) { /* ... */ }
+  ```
+  `mapSrcToTgt` for a vector cell list (`meshToMeshTemplates.C:40`): the operations of
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Constants and Statics
+
+#### Constant `OVERLAP_TOLERANCE`
+
+`meshToMeshMethod::tolerance_`: an overlap below this fraction of the source cell volume is not an overlap.
+
+```rust
+pub const OVERLAP_TOLERANCE: f64 = 1.0e-6;
+```
+
+## Module `coupled_loop`
+
+# Case-driven `multiPhysicsSolver` pieces (gh:#1774, gh:#1361 round 9)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+* [`CouplingDict`]: `constant/multiRegionCouplingDict` (`multiPhysicsSolvers.<name>.{solvers, minResidual,
+  maxIterations, includeFluidMechanicsInLoop}` and the `mappings`).
+* [`correct_physics_loop`]: `multiPhysicsSolver::correctPhysics`, literally: `residual` is declared once
+  outside the loop and only ever `max`-ed (it is never reset between iterations), `mapTheseFields` runs at
+  the top of every iteration, a solver whose `correctOnlyEnergy_` is set runs `correctTightlyCoupledPhysics`
+  from the second iteration on.
+* [`IdenticalMeshMap`]: `meshToMesh(src, tgt, imCellVolumeWeight, pmAABB, false)` between two meshes that
+  are the same mesh. **Measured on upstream** (`upstream_driver/dump_mesh_to_mesh`, 2D_MSFR fluid/neutro
+  meshes, 8595 cells, both directions): the addressing is the identity (one overlap per cell, itself) and
+  every weight is EXACTLY `1.0`; `mapTgtToSrc` then computes `result = result (1 - 1) + 1.0 src`, i.e. a copy.
+  The weight is `overlap/V` from `tetOverlapVolume`; for a cell with itself it is exactly 1 on this mesh, so it
+  is neither rescaled nor approximated here, and [`IdenticalMeshMap::new`] REFUSES a pair of meshes that are not
+  bitwise the same geometry (~~a different mesh needs the general supermesh, which is not ported: gh:#651~~
+  **CORRECTED 2026-11-26 (gh:#651, round 28):** the general operator exists, [`super::cell_overlap`], bit-identical to
+  ESI; ~~it is not yet wired into this type, which keeps refusing, so a loop on different meshes uses
+  `MeshToMesh::cell_volume_weight` directly~~ **CORRECTED 2026-11-26 (gh:#1854, round 30):** [`RegionMeshMap`] is the wiring:
+  with the regions' polyhedral meshes it is the general operator, without them it is this type). Also here:
+  [`correct_physics_loop_with_deformation`] (`deformMesh()` before each solver's `correctPhysics()`) and
+  [`deform_region_mesh`] (`deformMesh()` of one region, from the mapped `disp`).
+* [`adjust_delta_t`] / [`initial_delta_t`]: `setDeltaT.C`.
+
+```rust
+pub mod coupled_loop { /* ... */ }
+```
+
+### Types
+
+#### Struct `MappingEntry`
+
+One `mappings.<target>.<source>` entry: `targetFields` are filled from `sourceFields` of the source region.
+
+```rust
+pub struct MappingEntry {
+    pub target_region: String,
+    pub source_region: String,
+    pub source_fields: Vec<String>,
+    pub target_fields: Vec<String>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `target_region` | `String` | The region whose fields are written (the outer keyword). |
+| `source_region` | `String` | The region whose fields are read (the inner keyword). |
+| `source_fields` | `Vec<String>` | `sourceFields`. |
+| `target_fields` | `Vec<String>` | `targetFields`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `CouplingDict`
+
+`multiPhysicsSolvers.<name>` and the `mappings` of a `multiRegionCouplingDict`.
+
+```rust
+pub struct CouplingDict {
+    pub solvers: Vec<(String, String)>,
+    pub min_residual: f64,
+    pub max_iterations: usize,
+    pub include_fluid_mechanics_in_loop: Vec<String>,
+    pub mappings: Vec<MappingEntry>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `solvers` | `Vec<(String, String)>` | Region name and solver type, in dictionary order. |
+| `min_residual` | `f64` | `minResidual`. |
+| `max_iterations` | `usize` | `maxIterations`. |
+| `include_fluid_mechanics_in_loop` | `Vec<String>` | `includeFluidMechanicsInLoop` (regions that keep the full `correctPhysics` after the first iteration). |
+| `mappings` | `Vec<MappingEntry>` | `mappings`, in dictionary order. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_dict(d: &FoamDict, name: &str, case: &Path) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Parse the dictionary and pick `multiPhysicsSolvers.<name>`.
+
+- ```rust
+  pub fn read(case: &Path, name: &str) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Read `<case>/constant/multiRegionCouplingDict` and pick `multiPhysicsSolvers.<name>`.
+
+- ```rust
+  pub fn correct_only_energy(self: &Self) -> Vec<bool> { /* ... */ }
+  ```
+  `correctOnlyEnergy_` per solver: true unless the region is in `includeFluidMechanicsInLoop`.
+
+- ```rust
+  pub fn mapping_order(self: &Self, regions: &[String]) -> Vec<&MappingEntry> { /* ... */ }
+  ```
+  The mapping entries in the order `mapTheseFields` visits them: target region `i`, then source `j`,
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LoopOutcome`
+
+What [`correct_physics_loop`] did.
+
+```rust
+pub struct LoopOutcome {
+    pub iterations: usize,
+    pub residual: f64,
+    pub converged: bool,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `iterations` | `usize` | `iterN` after the loop. |
+| `residual` | `f64` | The final (never reset) `residual`. |
+| `converged` | `bool` | `residual < minResidual` after the last iteration (upstream prints "converged after N iterations"). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `RegionMeshMap`
+
+The `meshToMesh` `cellVolumeWeight` map between two region meshes (gh:#1854), whatever their cells.
+
+With the regions' polyhedral meshes ([`OverlapMesh`]) it is upstream's general operator, built once as `meshHandler.C:192-201`
+does (see [`MeshToMesh::cell_volume_weight`]). Without them it is [`IdenticalMeshMap`], which refuses a pair that is not
+bitwise the same cells. The two agree bit for bit on identical meshes (unit test).
+
+```rust
+pub enum RegionMeshMap {
+    Identical(IdenticalMeshMap),
+    General(super::cell_overlap::CellVolumeWeightAddressing),
+}
+```
+
+##### Variants
+
+###### `Identical`
+
+Two identical meshes: weights exactly 1.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `IdenticalMeshMap` |  |
+
+###### `General`
+
+The exact overlap addressing; upstream's source is the RECEIVING region.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `super::cell_overlap::CellVolumeWeightAddressing` |  |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(provider: &FvMesh, receiver: &FvMesh, geometry: Option<(&OverlapMesh, &OverlapMesh)>) -> Result<Self, String> { /* ... */ }
+  ```
+  Build the map that moves a field of `provider` onto `receiver`.
+
+- ```rust
+  pub fn map_scalar(self: &Self, provider_field: &[f64], receiver_field: &mut [f64]) { /* ... */ }
+  ```
+  `mapTgtToSrc(provider_field, plusEqOp, receiver_field)` for a scalar cell list.
+
+- ```rust
+  pub fn map_vector(self: &Self, provider_field: &[Vector3], receiver_field: &mut [Vector3]) { /* ... */ }
+  ```
+  `mapTgtToSrc` for a vector cell list.
+
+- ```rust
+  pub fn map_reverse_scalar(self: &Self, receiver_field: &[f64], provider_field: &mut [f64]) { /* ... */ }
+  ```
+  `mapSrcToTgt(receiver_field, plusEqOp, provider_field)`: the other direction (`heatExchanger.C:265-267`). Scalars.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `IdenticalMeshMap`
+
+The `meshToMesh` `cellVolumeWeight` map between two identical meshes (see the module documentation).
+
+```rust
+pub struct IdenticalMeshMap {
+    pub weights: Vec<f64>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `weights` | `Vec<f64>` | The weight of each cell's single overlap (exactly 1.0, measured on upstream). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(src: &FvMesh, tgt: &FvMesh) -> Result<Self, String> { /* ... */ }
+  ```
+  Build the map; refuses meshes that are not bitwise the same cells, centres and volumes.
+
+- ```rust
+  pub fn map(self: &Self, src: &[f64], result: &mut [f64]) { /* ... */ }
+  ```
+  `mapTgtToSrc` with `plusEqOp`: `result[c] = result[c] (1 - w) + w src[c]`, ESI's operation order
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `correct_physics_loop`
+
+`multiPhysicsSolver::correctPhysics`.
+
+`map` is `mapTheseFields`; `correct(i, tight)` runs solver `i` (`tight` is `correctTightlyCoupledPhysics`,
+chosen when `iterN > 0 && correct_only_energy[i]`); `residual_of(i)` is `getResidual()`. Region meshes
+are the caller's closures' business, so there is no `dyn`.
+
+```rust
+pub fn correct_physics_loop<M, C, R>(min_residual: f64, max_iterations: usize, correct_only_energy: &[bool], map: M, correct: C, residual_of: R) -> LoopOutcome
+where
+    M: FnMut(),
+    C: FnMut(usize, bool),
+    R: FnMut(usize) -> f64 { /* ... */ }
+```
+
+#### Function `correct_physics_loop_with_deformation`
+
+`multiPhysicsSolver::correctPhysics` WITH the `deformMesh()` call upstream makes in every iteration
+(`multiPhysicsSolver.C:174-186`): `mapTheseFields()`; per solver `deformMesh()` THEN `correctPhysics()` (or the tight
+variant) THEN `correctBaffleLessFields()`. `deform(i)` is solver `i`'s `deformMesh()` (a no-op for a region not listed in
+`meshDeformation`, see [`deform_region_mesh`]). [`correct_physics_loop`] is this with no deformation.
+
+```rust
+pub fn correct_physics_loop_with_deformation<M, D, C, R>(min_residual: f64, max_iterations: usize, correct_only_energy: &[bool], map: M, deform: D, correct: C, residual_of: R) -> LoopOutcome
+where
+    M: FnMut(),
+    D: FnMut(usize),
+    C: FnMut(usize, bool),
+    R: FnMut(usize) -> f64 { /* ... */ }
+```
+
+#### Function `deform_region_mesh`
+
+`deformMesh()` of one region (`neutronics.C:363-408`): when `meshDeformation` lists `region`, take the displacement field it
+names (`displacementField`) from the region's coupling fields (`mesh_.lookupObject<volVectorField>`) and move the region's mesh
+to `originalPoints_ + volPointInterpolation::interpolate(disp)` with the time state of `fvMesh::movePoints`
+([`DeformableMesh::deform_mesh_at`]). Returns whether the mesh moved (a region not listed is left alone, as upstream).
+
+# Errors
+[`MeshDeformationError::Invalid`] if the named field is missing or not sized to the mesh, or as
+[`DeformableMesh::deform_mesh_at`].
+
+```rust
+pub fn deform_region_mesh(dict: &super::mesh_deformation::MeshDeformationDict, region: &str, mesh: &mut super::mesh_deformation::DeformableMesh, handler: &super::coupling_fields::MeshHandler, clock: super::mesh_deformation::StepClock) -> Result<bool, super::mesh_deformation::MeshDeformationError> { /* ... */ }
+```
+
+#### Function `initial_delta_t`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`setDeltaT(runTime, solvers)`: the initial step `min(deltaT_now, controlDict deltaT)`.
+
+```rust
+pub fn initial_delta_t(current: f64, control_delta_t: f64) -> f64 { /* ... */ }
+```
+
+#### Function `adjust_delta_t`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`adjustDeltaT(runTime, solvers)`: `Some(new deltaT)` when `adjustTimeStep` is on and the limit is finite,
+else `None` (the step is unchanged). `max_delta_ts` are the solvers' `maxDeltaT()`; `min_delta_t` is
+`controlDict minDeltaT` (default `VSMALL`); the result is `min(deltaTFactor deltaT, limit)`. (`Time::setDeltaT`
+then calls `adjustDeltaT`, which only acts for `writeControl adjustableRunTime`: not the case here.)
+
+```rust
+pub fn adjust_delta_t(adjust_time_step: bool, max_delta_ts: &[f64], min_delta_t: f64, current: f64) -> Option<f64> { /* ... */ }
+```
+
+### Constants and Statics
+
+#### Constant `DELTA_T_FACTOR`
+
+`solver::deltaTFactor` (`solver.C:52`).
+
+```rust
+pub const DELTA_T_FACTOR: f64 = 1.2;
+```
 
 ## Module `coupling_fields`
 
@@ -3640,6 +5081,12 @@ pub enum CouplingError {
         region: String,
         field: String,
     },
+    MissingOverlapGeometry(String),
+    Mapping(super::mesh_to_mesh::MeshToMeshError),
+    UnsupportedBoundary {
+        field: String,
+        patch: usize,
+    },
 }
 ```
 
@@ -3675,6 +5122,38 @@ Fields:
 |------|------|---------------|
 | `region` | `String` | The region the field was expected on. |
 | `field` | `String` | The missing field's name. |
+
+###### `MissingOverlapGeometry`
+
+[`MappingMethod::CellVolumeWeight`] needs the polyhedral geometry of both regions: see
+[`CouplingRegion::with_overlap_mesh`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `String` |  |
+
+###### `Mapping`
+
+Building the mapping failed.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `super::mesh_to_mesh::MeshToMeshError` |  |
+
+###### `UnsupportedBoundary`
+
+`correctBoundaryConditions()` after a map is ported for `zeroGradient` and `fixedValue` patches only.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `field` | `String` | The target field. |
+| `patch` | `usize` | The patch index. |
 
 ##### Implementations
 
@@ -3712,11 +5191,12 @@ Fields:
 
 - **Display**
   - ```rust
-    fn fmt(self: &Self, f: &mut std::fmt::Formatter<''_>) -> std::fmt::Result { /* ... */ }
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
     ```
 
 - **Eq**
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3730,6 +5210,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3824,6 +5305,7 @@ A [`VolVectorField`] (mesh displacement, velocity).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3837,6 +5319,7 @@ A [`VolVectorField`] (mesh displacement, velocity).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3948,6 +5431,7 @@ pub struct CouplingField {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -3961,6 +5445,7 @@ pub struct CouplingField {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -4017,6 +5502,16 @@ pub struct CouplingRegion {
   Create an empty region named `name` on `mesh`.
 
 - ```rust
+  pub fn with_overlap_mesh(self: Self, overlap: Arc<OverlapMesh>) -> Self { /* ... */ }
+  ```
+  Attach the region's polyhedral geometry, which [`MappingMethod::CellVolumeWeight`] (upstream's exact
+
+- ```rust
+  pub fn overlap_mesh(self: &Self) -> Option<&Arc<OverlapMesh>> { /* ... */ }
+  ```
+  The polyhedral geometry, if attached.
+
+- ```rust
   pub fn name(self: &Self) -> &str { /* ... */ }
   ```
   The region name.
@@ -4056,6 +5551,11 @@ pub struct CouplingRegion {
   ```
   Mutably borrow a vector field by name.
 
+- ```rust
+  pub fn from_deformable(name: &str, mesh: &super::mesh_deformation::DeformableMesh) -> Result<Self, CouplingError> { /* ... */ }
+  ```
+  A region on the CURRENT geometry of a [`DeformableMesh`](super::mesh_deformation::DeformableMesh), with its polyhedral
+
 ###### Trait Implementations
 
 - **Any**
@@ -4088,6 +5588,7 @@ pub struct CouplingRegion {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4101,6 +5602,7 @@ pub struct CouplingRegion {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -4230,6 +5732,7 @@ pub struct MeshHandler {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4243,6 +5746,7 @@ pub struct MeshHandler {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -4269,6 +5773,1181 @@ pub struct MeshHandler {
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+### Functions
+
+#### Function `correct_boundary_conditions`
+
+`GeometricField::correctBoundaryConditions()` as `meshHandler::map` calls it after `mapTgtToSrc`
+(`meshHandlerTemplates.C:93`). `meshToMesh` is built with `interpAllPatches = false`, so the map itself touches no
+patch (`meshToMesh.C:732`); the whole boundary treatment is this call. Ported for `zeroGradient` (the owner cell value)
+and the fixed-value patches (unchanged); anything else is refused by name rather than guessed.
+
+# Errors
+[`CouplingError::UnsupportedBoundary`] for another patch condition.
+
+```rust
+pub fn correct_boundary_conditions<T: Clone>(mesh: &outram_foam_basic_lib::mesh::fv_mesh::FvMesh, boundary: &mut [outram_foam_basic_lib::fields::boundary::bc::PatchField<T>], internal: &outram_foam_basic_lib::fields::field::Field<T>, field_name: &str) -> Result<(), CouplingError> { /* ... */ }
+```
+
+## Module `mesh_deformation`
+
+# `deformMesh`: thermo-mechanical displacement moves a region's mesh (gh:#1784)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+## What upstream does (and where `movePoints` is NOT)
+
+`multiRegion/meshHandler` contains no `movePoints`. The deformation is `deformMesh()` of each region
+solver, the same five lines in `neutronics.C`, `thermalHydraulicsModel.C` and `thermoMechanics.C`:
+
+```text
+if (couplingDict.found("meshDeformation") && region listed in it)
+    pointDisp = volPointInterpolation::New(mesh_).interpolate(<displacementField>);
+    mesh_.movePoints(originalPoints_ + pointDisp.internalField());
+```
+
+| upstream | here |
+|---|---|
+| `multiRegionCouplingDict/meshDeformation { <region> { displacementField <f>; } }` | [`MeshDeformationDict`] |
+| `originalPoints_(mesh_.points())` | [`DeformableMesh::original_points`] (the points as read) |
+| `volPointInterpolation::makeWeights` (`makeInternalWeights`, `makeBoundaryWeights`) | [`VolPointInterpolation::build`] |
+| `volPointInterpolation::interpolate` (`interpolateInternalField`, `interpolateBoundaryField`) | [`VolPointInterpolation::interpolate`] |
+| `fvMesh::movePoints` (`primitiveMesh::updateGeom`) | [`DeformableMesh::move_points`] |
+| `deformMesh()` | [`DeformableMesh::deform_mesh`] |
+| the `disp` volVectorField and its `correctBoundaryConditions()` | [`VolDisplacement`] |
+
+The weights are rebuilt from the CURRENT geometry before every interpolation, as upstream does: `volPointInterpolation` is a
+`MoveableMeshObject`, so `fvMesh::movePoints` calls its `movePoints()`, which calls `makeWeights()` again. The points always
+restart from `originalPoints_`, so the displacement is not cumulative.
+
+## `pointCells` order (the summation order of the weights)
+
+ESI builds `primitiveMesh::pointCells` three ways depending on what is cached: inverted `cellPoints`, a walk over `pointFaces`, or
+a sweep over the cells. A freshly read `fvMesh` takes the cell sweep (ascending cell index per point), measured on the
+real binary in gh:#1784 round 26; that is [`PointCellsOrder::CellAscending`], the default. The point-face walk is kept as
+[`PointCellsOrder::PointFaceWalk`] because a different cache state upstream would give it, and it changes the last bit.
+
+## Refused, by name (nothing here is guessed)
+
+`symmetry`/`symmetryPlane`/`wedge`/`empty`/`cyclic`/`cyclicAMI`/`processor` patches (point constraints and coupled boundaries are not
+ported), a displacement patch condition other than `zeroGradient` or `fixedValue`, any key but `displacementField` in a
+`meshDeformation` entry, and `removeBaffles` on a deformed region (upstream moves the original mesh only, the baffle-less copy
+keeps its points). ~~`fvMesh::movePoints` also sets `meshPhi` and the old-time volumes `V0`/`V00`, which `ddt` of a moving mesh
+consumes in the thermal-hydraulics solver: NOT ported (gh:#1846).~~ **CORRECTED 2026-11-26 (gh:#1852, round 30):** ported,
+bit-identical to ESI v2506: [`DeformableMesh::move_points_at`] / [`DeformableMesh::deform_mesh_at`] keep `moving()`,
+`oldPoints`, `V0`, `V00` (lazy, as `fvMesh::V00()`) and `meshPhi` (reusing `outram_foam_mesh::dynamic_mesh::mesh_phi`), and
+[`DeformableMesh::euler_fvm_ddt`] is the moving-mesh `EulerDdtScheme::fvmDdt` that consumes `V` and `V0`. GeN-Foam itself
+references none of them (no `meshPhi`, `makeRelative`, `V0` or `V00` in `src/`); `ddt` is their only consumer. The older
+[`DeformableMesh::move_points`] / [`DeformableMesh::deform_mesh`] are the time-less, geometry-only form of round 26.
+
+## Units
+
+Points, displacements and volumes are plain `f64` metres, as in `outram-foam-basic-lib`'s mesh.
+
+```rust
+pub mod mesh_deformation { /* ... */ }
+```
+
+### Types
+
+#### Enum `MeshDeformationError`
+
+Errors of the mesh-deformation port.
+
+```rust
+pub enum MeshDeformationError {
+    Refused {
+        what: String,
+        why: String,
+    },
+    Invalid(String),
+}
+```
+
+##### Variants
+
+###### `Refused`
+
+An upstream option or mesh feature this port does not implement (named).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `what` | `String` | What was asked for. |
+| `why` | `String` | Why it is not available. |
+
+###### `Invalid`
+
+Inconsistent input (sizes, missing entries).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `String` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Display**
+  - ```rust
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **ToString**
+  - ```rust
+    fn to_string(self: &Self) -> String { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `PointCellsOrder`
+
+How `primitiveMesh::pointCells` is ordered, which fixes the order of the inverse-distance sums.
+
+```rust
+pub enum PointCellsOrder {
+    CellAscending,
+    PointFaceWalk,
+}
+```
+
+##### Variants
+
+###### `CellAscending`
+
+`calcPointCells`, cell-sweep branch: the cells of a point in ascending cell index. What a freshly read `fvMesh` gets
+(measured, gh:#1784 round 26). The default.
+
+###### `PointFaceWalk`
+
+`calcPointCells`, `hasPointFaces()` branch: walk `pointFaces` (ascending face index), owner then neighbour per face, each
+cell once. What upstream would give if `pointFaces` were cached first.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `MeshDeformationDict`
+
+`multiRegionCouplingDict/meshDeformation`: the regions that deform and the name of their displacement field.
+
+```rust
+pub struct MeshDeformationDict {
+    pub regions: Vec<(String, String)>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `regions` | `Vec<(String, String)>` | `(region, displacementField)` in dictionary order. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_coupling_dict(d: &FoamDict) -> Result<Self, MeshDeformationError> { /* ... */ }
+  ```
+  Read `meshDeformation` from a parsed `multiRegionCouplingDict`. No `meshDeformation` entry means no region deforms (upstream's
+
+- ```rust
+  pub fn displacement_field(self: &Self, region: &str) -> Option<&str> { /* ... */ }
+  ```
+  The displacement field of `region`, or `None` when it does not deform.
+
+- ```rust
+  pub fn without_deformation(self: Self) -> Self { /* ... */ }
+  ```
+  Ablation: no region deforms (the named, visible switch; deformation is on whenever the dictionary lists the region).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `DispPatchCondition`
+
+A patch condition of the displacement `volVectorField` (`correctBoundaryConditions()`).
+
+```rust
+pub enum DispPatchCondition {
+    ZeroGradient,
+    FixedValue(outram_foam_basic_lib::prelude::Vector3),
+}
+```
+
+##### Variants
+
+###### `ZeroGradient`
+
+`zeroGradient`: the boundary value is the adjacent cell value.
+
+###### `FixedValue`
+
+`fixedValue` with a uniform value.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `outram_foam_basic_lib::prelude::Vector3` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `VolDisplacement`
+
+The displacement `volVectorField`: cell values and the per-boundary-face values `correctBoundaryConditions()` leaves.
+
+```rust
+pub struct VolDisplacement {
+    pub cells: Vec<outram_foam_basic_lib::prelude::Vector3>,
+    pub boundary: Vec<outram_foam_basic_lib::prelude::Vector3>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `cells` | `Vec<outram_foam_basic_lib::prelude::Vector3>` | One value per cell, metres. |
+| `boundary` | `Vec<outram_foam_basic_lib::prelude::Vector3>` | One value per boundary face (patch order, as the mesh's boundary faces), metres. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_vol_field(field: &outram_foam_basic_lib::fields::vol_field::VolVectorField) -> Result<Self, MeshDeformationError> { /* ... */ }
+  ```
+  The displacement of a `volVectorField` as `deformMesh()` reads it: the cell values and, patch after patch, the boundary
+
+- ```rust
+  pub fn from_cells(mesh: &DeformableMesh, cells: Vec<Vector3>, conditions: &[DispPatchCondition]) -> Result<Self, MeshDeformationError> { /* ... */ }
+  ```
+  Cell values plus `correctBoundaryConditions()` of the given patch conditions.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `MeshTopology`
+
+Mesh connectivity (never changes under point motion).
+
+```rust
+pub struct MeshTopology {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn faces(self: &Self) -> &[Vec<usize>] { /* ... */ }
+  ```
+  `polyMesh::faces()`: the point labels of every face.
+
+- ```rust
+  pub fn owner(self: &Self) -> &[usize] { /* ... */ }
+  ```
+  `polyMesh::faceOwner()`.
+
+- ```rust
+  pub fn neighbour(self: &Self) -> &[usize] { /* ... */ }
+  ```
+  `polyMesh::faceNeighbour()`.
+
+- ```rust
+  pub fn point_cells(self: &Self) -> &[Vec<usize>] { /* ... */ }
+  ```
+  `primitiveMesh::pointCells`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `VolPointInterpolation`
+
+`volPointInterpolation`: the inverse-distance weights for the current geometry.
+
+```rust
+pub struct VolPointInterpolation {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn build(topology: &MeshTopology, points: &[Vector3], face_centres: &[Vector3], cell_centres: &[Vector3]) -> Self { /* ... */ }
+  ```
+  `makeWeights()` for `points` with the face and cell centres of the geometry they belong to.
+
+- ```rust
+  pub fn interpolate(self: &Self, topology: &MeshTopology, disp: &VolDisplacement) -> Vec<Vector3> { /* ... */ }
+  ```
+  `interpolate(vf)`: `interpolateInternalField` for the non-patch points, `interpolateBoundaryField` for the patch points.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `DeformableMesh`
+
+A region's mesh that `deformMesh()` can move: the points as read (`originalPoints_`), the current points and the geometry
+`fvMesh::movePoints` leaves behind.
+
+```rust
+pub struct DeformableMesh {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(points: Vec<Vector3>, faces: Vec<Vec<usize>>, owner: Vec<usize>, neighbour: Vec<usize>, patches: Vec<BoundaryPatch>, order: PointCellsOrder) -> Result<Self, MeshDeformationError> { /* ... */ }
+  ```
+  Build from raw `polyMesh` lists (`points`, `faces`, `owner`, `neighbour`, `boundary`).
+
+- ```rust
+  pub fn read(poly_mesh_dir: &std::path::Path, order: PointCellsOrder) -> Result<Self, MeshDeformationError> { /* ... */ }
+  ```
+  Read `constant/<region>/polyMesh` (std). Refuses what [`DeformableMesh::new`] refuses, and by raw patch `type` name
+
+- ```rust
+  pub fn original_points(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  `originalPoints_`.
+
+- ```rust
+  pub fn points(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  The current points.
+
+- ```rust
+  pub fn topology(self: &Self) -> &MeshTopology { /* ... */ }
+  ```
+  The connectivity.
+
+- ```rust
+  pub fn mesh(self: &Self) -> &Arc<FvMesh> { /* ... */ }
+  ```
+  The geometry of the current points (face centres, face area vectors, cell centres, cell volumes).
+
+- ```rust
+  pub fn weights(self: &Self) -> VolPointInterpolation { /* ... */ }
+  ```
+  `volPointInterpolation::makeWeights()` for the CURRENT geometry.
+
+- ```rust
+  pub fn interpolate_displacement(self: &Self, disp: &VolDisplacement) -> Vec<Vector3> { /* ... */ }
+  ```
+  `volPointInterpolation::interpolate(disp)` with the weights of the current geometry.
+
+- ```rust
+  pub fn move_points(self: &mut Self, new_points: Vec<Vector3>) -> Result<(), MeshDeformationError> { /* ... */ }
+  ```
+  `fvMesh::movePoints(p)`: replace the points and recompute the geometry (`primitiveMesh::updateGeom`).
+
+- ```rust
+  pub fn deform_mesh(self: &mut Self, disp: &VolDisplacement) -> Result<Vec<Vector3>, MeshDeformationError> { /* ... */ }
+  ```
+  `deformMesh()`: `movePoints(originalPoints_ + volPointInterpolation::interpolate(disp).internalField())`.
+
+- ```rust
+  pub fn at_time_index(self: Self, time_index: i64) -> Self { /* ... */ }
+  ```
+  The mesh was read at time index `time_index` instead of 0 (`curTimeIndex_(time().timeIndex())`,
+
+- ```rust
+  pub fn moving(self: &Self) -> bool { /* ... */ }
+  ```
+  `fvMesh::moving()`: false until the first [`move_points_at`](Self::move_points_at), true afterwards.
+
+- ```rust
+  pub fn v0(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `fvMesh::V0()`: the cell volumes at the start of the time step in which the mesh last moved; `None` before the first move
+
+- ```rust
+  pub fn v00(self: &mut Self) -> Result<&[f64], MeshDeformationError> { /* ... */ }
+  ```
+  `fvMesh::V00()`: built from `V0()` the first time it is asked for (`fvMeshGeometry.C:233`), updated by every later
+
+- ```rust
+  pub fn old_points(self: &Self) -> Option<&[Vector3]> { /* ... */ }
+  ```
+  `polyMesh::oldPoints()`: the points at the start of the time step in which the mesh last moved (`None` before any move).
+
+- ```rust
+  pub fn mesh_phi(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `fvMesh::phi()` (`meshPhi`): the swept volume of every face over `deltaT`, internal faces then boundary faces; `None`
+
+- ```rust
+  pub fn vsc(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `fvMesh::Vsc()` without sub-cycling: `V()`.
+
+- ```rust
+  pub fn vsc0(self: &Self) -> Result<&[f64], MeshDeformationError> { /* ... */ }
+  ```
+  `fvMesh::Vsc0()` without sub-cycling: `V0()`.
+
+- ```rust
+  pub fn move_points_at(self: &mut Self, new_points: Vec<Vector3>, clock: StepClock) -> Result<(), MeshDeformationError> { /* ... */ }
+  ```
+  `fvMesh::movePoints(p)` with its time bookkeeping (`fvMesh.C:891-955`, `polyMesh.C:1160-1238`,
+
+- ```rust
+  pub fn deform_mesh_at(self: &mut Self, disp: &VolDisplacement, clock: StepClock) -> Result<Vec<Vector3>, MeshDeformationError> { /* ... */ }
+  ```
+  `deformMesh()` with the time state: `movePoints(originalPoints_ + volPointInterpolation::interpolate(disp))` through
+
+- ```rust
+  pub fn euler_fvm_ddt(self: &Self, delta_t: f64, rho: &[f64], rho_old: &[f64], vf_old: &[f64]) -> Result<(Vec<f64>, Vec<f64>), MeshDeformationError> { /* ... */ }
+  ```
+  `EulerDdtScheme::fvmDdt(rho, vf)` for a `volScalarField` coefficient (`EulerDdtScheme.C:437-471`): the matrix `diag` and
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `StepClock`
+
+The time `fvMesh::movePoints` reads from `Time`: `time().timeIndex()` (incremented by `runTime++`) and `time().deltaTValue()`
+(gh:#1852). The mesh is read at time index 0, as upstream's `fvMesh` constructor takes `curTimeIndex_(time().timeIndex())`.
+
+```rust
+pub struct StepClock {
+    pub time_index: i64,
+    pub delta_t: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time_index` | `i64` | `time().timeIndex()`: 1 after the first `runTime++`. |
+| `delta_t` | `f64` | `time().deltaTValue()`, seconds. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `parse_disp_patch_conditions`
+
+Read the patch conditions of a displacement field file (`boundaryField`, one entry per mesh patch, in patch order).
+
+# Errors
+[`MeshDeformationError::Refused`] for a condition other than `zeroGradient` / `fixedValue` (named);
+[`MeshDeformationError::Invalid`] for a missing patch or a non-uniform or malformed value.
+
+```rust
+pub fn parse_disp_patch_conditions(field: &outram_foam_basic_lib::io::dict::FoamDict, patches: &[outram_foam_basic_lib::prelude::BoundaryPatch]) -> Result<Vec<DispPatchCondition>, MeshDeformationError> { /* ... */ }
+```
+
 ## Module `mesh_region`
 
 # Mesh-based region models (spatial neutronics ↔ thermal-hydraulics)
@@ -4418,6 +7097,7 @@ pub struct MeshNeutronics {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4431,6 +7111,7 @@ pub struct MeshNeutronics {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **RegionKernel**
   - ```rust
@@ -4553,6 +7234,7 @@ pub struct MeshThermalHydraulics {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4566,6 +7248,7 @@ pub struct MeshThermalHydraulics {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **RegionKernel**
   - ```rust
@@ -4629,15 +7312,20 @@ as upstream builds a `meshToMesh` once and reuses it every step):
   where the nearest source cell *is* the coincident cell.
 - [`MappingMethod::InverseDistance`] — inverse-distance-squared blend of the
   `n` nearest source cells. Smooths across a refinement change.
-- [`MappingMethod::CellVolumeWeight`] — upstream's default
-  (`imCellVolumeWeight`). The *exact* upstream operator integrates the true
-  polyhedral cell-overlap volumes (a supermesh intersection); basic-lib does
-  not yet expose that geometry, so this port uses nearest-cell addressing
-  plus a **global integral-conservation rescale** — a documented degraded
-  mode that preserves the volume integral `∑ V φ` exactly (the property most
-  coupling terms rely on) but not the local overlap distribution. Exact
-  polyhedral overlap is tracked as a scaffolding bead (see the crate
-  `multi_region` module docs).
+- [`MappingMethod::CellVolumeWeight`] — upstream's default (`imCellVolumeWeight`), **exact** since gh:#651
+  (2026-11-26): the true polyhedral overlap volumes of every source/target cell pair, per-cell normalisation by the
+  sum of the overlaps, `result *= (1 - sum w); result += w * value`, and an uncovered cell keeps its value.
+  This is [`super::cell_overlap::CellVolumeWeightAddressing`], a line-by-line translation of OpenFOAM-ESI v2506's
+  `cellVolumeWeightMethod` / `tetOverlapVolume` / `meshToMesh::mapTgtToSrc`, bit-identical to the real code on the
+  3D_SmallESFR meshes (README `Round 28`). It needs polyhedral geometry, which an [`FvMesh`] does not carry, so it is
+  built with [`MeshToMesh::cell_volume_weight`] from two [`OverlapMesh`]es.
+  ~~Before: nearest-cell addressing plus a global integral rescale ("a documented degraded mode ... exact polyhedral
+  overlap awaits a basic-lib supermesh operator").~~ **CORRECTED 2026-11-26 (gh:#651):** that form turned a uniform
+  900 K source into 450 K on a target twice as long (the rescale multiplies EVERY target cell by
+  `I_src / I_tgt`, which is wrong whenever the two meshes do not cover the same volume, and wrong for any intensive
+  field), and the supermesh operator was never missing from the workspace (`outram-blender` has one; this port
+  follows ESI's own order of operations instead, which `outram-blender` does not). It remains, by name, as the
+  deprecated [`MappingMethod::NearestCellGlobalRescale`], for reproducing earlier results only.
 
 ## Units
 
@@ -4668,6 +7356,7 @@ pub enum MappingMethod {
         n_neighbours: usize,
     },
     CellVolumeWeight,
+    NearestCellGlobalRescale,
 }
 ```
 
@@ -4689,9 +7378,17 @@ Fields:
 
 ###### `CellVolumeWeight`
 
-Cell-volume-weighted conservative transfer (upstream default). This port
-approximates it as nearest-cell addressing plus a global integral rescale;
-see the module docs.
+Upstream's `imCellVolumeWeight` (GeN-Foam's only choice): exact overlap volumes, per-cell normalisation by the sum,
+uncovered cells keep their value. **The default.** Needs [`OverlapMesh`] geometry: build with
+[`MeshToMesh::cell_volume_weight`]; [`MeshToMesh::new`] refuses it with
+[`MeshToMeshError::MissingOverlapGeometry`].
+
+###### `NearestCellGlobalRescale`
+
+The pre-gh:#651 form: nearest-cell addressing followed by a global rescale that makes `sum V phi` equal on both
+meshes. **Wrong whenever the two meshes do not cover the same volume** (a uniform 900 K field mapped onto a mesh twice
+as long becomes 450 K), and not what upstream does. Kept ONLY to reproduce earlier numbers and as the control of
+the V&V comparison; never the default.
 
 ##### Implementations
 
@@ -4729,6 +7426,7 @@ see the module docs.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4742,6 +7440,7 @@ see the module docs.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4759,6 +7458,138 @@ see the module docs.
 
   - ```rust
     fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `MeshToMeshError`
+
+Errors from building a [`MeshToMesh`].
+
+```rust
+pub enum MeshToMeshError {
+    MissingOverlapGeometry,
+    ReverseNeedsCellVolumeWeight,
+    CellCountMismatch {
+        which: &'static str,
+        fv_cells: usize,
+        overlap_cells: usize,
+    },
+}
+```
+
+##### Variants
+
+###### `MissingOverlapGeometry`
+
+[`MappingMethod::CellVolumeWeight`] was requested from [`MeshToMesh::new`], which only has [`FvMesh`]es.
+
+###### `ReverseNeedsCellVolumeWeight`
+
+[`MeshToMesh::map_reverse_scalar`] / [`MeshToMesh::map_reverse_vector`] exist for [`MappingMethod::CellVolumeWeight`] only
+(upstream's `mapSrcToTgt` of the one `meshToMesh` GeN-Foam builds).
+
+###### `CellCountMismatch`
+
+An [`OverlapMesh`] does not have the cell count of the [`FvMesh`] it is meant to describe.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `which` | `&'static str` | Which mesh (`"source"` or `"target"`). |
+| `fv_cells` | `usize` | Cells of the [`FvMesh`]. |
+| `overlap_cells` | `usize` | Cells of the [`OverlapMesh`]. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Display**
+  - ```rust
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Error**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **ToString**
+  - ```rust
+    fn to_string(self: &Self) -> String { /* ... */ }
     ```
 
 - **TryFrom**
@@ -4835,6 +7666,7 @@ Add the mapped value onto the target cell (upstream `plusEqOp`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4848,6 +7680,7 @@ Add the mapped value onto the target cell (upstream `plusEqOp`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4906,9 +7739,19 @@ pub struct MeshToMesh {
 ###### Methods
 
 - ```rust
-  pub fn new(source: Arc<FvMesh>, target: Arc<FvMesh>, method: MappingMethod) -> Self { /* ... */ }
+  pub fn new(source: Arc<FvMesh>, target: Arc<FvMesh>, method: MappingMethod) -> Result<Self, MeshToMeshError> { /* ... */ }
   ```
   Build the mapping addressing from `source` onto `target` with `method`.
+
+- ```rust
+  pub fn cell_volume_weight(source: Arc<FvMesh>, target: Arc<FvMesh>, source_geometry: &OverlapMesh, target_geometry: &OverlapMesh) -> Result<Self, MeshToMeshError> { /* ... */ }
+  ```
+  GeN-Foam's mapping: `meshToMesh(.., imCellVolumeWeight, pmAABB, false)` between two region meshes, used as
+
+- ```rust
+  pub fn upstream_addressing(self: &Self) -> Option<&CellVolumeWeightAddressing> { /* ... */ }
+  ```
+  The exact upstream addressing and weights of a [`MappingMethod::CellVolumeWeight`] mapping (upstream's
 
 - ```rust
   pub fn source(self: &Self) -> &Arc<FvMesh> { /* ... */ }
@@ -4934,6 +7777,16 @@ pub struct MeshToMesh {
   pub fn map_vector(self: &Self, source_field: &VolVectorField, combine: MapCombine, target_field: &mut VolVectorField) { /* ... */ }
   ```
   Map a vector cell field (e.g. `meshDisp`, velocity) onto `target_field`.
+
+- ```rust
+  pub fn map_reverse_scalar(self: &Self, receiver_field: &VolScalarField, provider_field: &mut VolScalarField) -> Result<(), MeshToMeshError> { /* ... */ }
+  ```
+  `meshToMesh::mapSrcToTgt(srcField, plusEqOp, result)` of upstream's object: a field on this mapping's TARGET (the
+
+- ```rust
+  pub fn map_reverse_vector(self: &Self, receiver_field: &VolVectorField, provider_field: &mut VolVectorField) -> Result<(), MeshToMeshError> { /* ... */ }
+  ```
+  Vector form of [`MeshToMesh::map_reverse_scalar`] (`mapSrcToTgt` per component).
 
 - ```rust
   pub fn interpolate_scalar(self: &Self, source_field: &VolScalarField, name: &str) -> VolScalarField { /* ... */ }
@@ -4977,6 +7830,7 @@ pub struct MeshToMesh {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -4990,6 +7844,7 @@ pub struct MeshToMesh {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -5193,10 +8048,11 @@ Fields:
 
 - **Display**
   - ```rust
-    fn fmt(self: &Self, f: &mut std::fmt::Formatter<''_>) -> std::fmt::Result { /* ... */ }
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5214,6 +8070,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -5323,6 +8180,7 @@ pub struct LumpedNeutronics {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5336,6 +8194,7 @@ pub struct LumpedNeutronics {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **RegionKernel**
   - ```rust
@@ -5444,6 +8303,7 @@ pub struct LumpedThermal {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5457,6 +8317,7 @@ pub struct LumpedThermal {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **RegionKernel**
   - ```rust
@@ -5551,6 +8412,7 @@ pub struct PrescribedRegion {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5564,6 +8426,7 @@ pub struct PrescribedRegion {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **RegionKernel**
   - ```rust
@@ -5603,7 +8466,7 @@ pub struct PrescribedRegion {
 
 **Attributes:**
 
-- `Other("#[attr = LintCheck([LintCheck {tool: clippy#0,\nlint_name: \"large_enum_variant\", kind: Allow}])]")`
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"large_enum_variant\" },\nkind: Allow}])]")`
 
 The closed set of coupled region models (enum dispatch, no `dyn`).
 
@@ -5734,6 +8597,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5747,6 +8611,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -5854,6 +8719,7 @@ pub struct MultiPhysicsSolver {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -5867,6 +8733,7 @@ pub struct MultiPhysicsSolver {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -5942,7 +8809,7 @@ it plugs into the mesh-based [`MeshHandler`] like any spatial region.
 temperature, power density) live on the one cell.
 
 ```rust
-pub fn lumped_cell_mesh(volume: f64) -> std::sync::Arc<outram_foam_basic_lib::mesh::fv_mesh::FvMesh> { /* ... */ }
+pub fn lumped_cell_mesh(volume: f64) -> alloc::sync::Arc<outram_foam_basic_lib::mesh::fv_mesh::FvMesh> { /* ... */ }
 ```
 
 ## Module `rbf_mapping`
@@ -6063,6 +8930,7 @@ pub enum PolyharmonicMode {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6076,6 +8944,7 @@ pub enum PolyharmonicMode {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -6175,11 +9044,12 @@ The RBF saddle-point system was singular (e.g. duplicate sample points).
 
 - **Display**
   - ```rust
-    fn fmt(self: &Self, f: &mut std::fmt::Formatter<''_>) -> std::fmt::Result { /* ... */ }
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
     ```
 
 - **Eq**
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6197,6 +9067,7 @@ The RBF saddle-point system was singular (e.g. duplicate sample points).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -6306,6 +9177,7 @@ pub struct RbfFieldMap {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6319,6 +9191,7 @@ pub struct RbfFieldMap {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -6469,6 +9342,7 @@ resonance-integral `A + B ln T` form), scaled by `T_ref` so `α` keeps its
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6482,6 +9356,7 @@ resonance-integral `A + B ln T` form), scaled by `T_ref` so `α` keeps its
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -6581,6 +9456,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6594,6 +9470,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -6731,6 +9608,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6744,6 +9622,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -6873,6 +9752,7 @@ pub struct ReactivityFeedback {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -6886,6 +9766,7 @@ pub struct ReactivityFeedback {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -6944,6 +9825,54 @@ pub use coupling_fields::FieldKind;
 pub use coupling_fields::MeshHandler;
 ```
 
+#### Re-export `DeformableMesh`
+
+```rust
+pub use mesh_deformation::DeformableMesh;
+```
+
+#### Re-export `MeshDeformationDict`
+
+```rust
+pub use mesh_deformation::MeshDeformationDict;
+```
+
+#### Re-export `MeshDeformationError`
+
+```rust
+pub use mesh_deformation::MeshDeformationError;
+```
+
+#### Re-export `StepClock`
+
+```rust
+pub use mesh_deformation::StepClock;
+```
+
+#### Re-export `VolDisplacement`
+
+```rust
+pub use mesh_deformation::VolDisplacement;
+```
+
+#### Re-export `correct_physics_loop_with_deformation`
+
+```rust
+pub use coupled_loop::correct_physics_loop_with_deformation;
+```
+
+#### Re-export `deform_region_mesh`
+
+```rust
+pub use coupled_loop::deform_region_mesh;
+```
+
+#### Re-export `RegionMeshMap`
+
+```rust
+pub use coupled_loop::RegionMeshMap;
+```
+
 #### Re-export `MeshNeutronics`
 
 ```rust
@@ -6954,6 +9883,18 @@ pub use mesh_region::MeshNeutronics;
 
 ```rust
 pub use mesh_region::MeshThermalHydraulics;
+```
+
+#### Re-export `CellVolumeWeightAddressing`
+
+```rust
+pub use cell_overlap::CellVolumeWeightAddressing;
+```
+
+#### Re-export `OverlapMesh`
+
+```rust
+pub use cell_overlap::OverlapMesh;
 ```
 
 #### Re-export `MapCombine`
@@ -6972,6 +9913,12 @@ pub use mesh_to_mesh::MappingMethod;
 
 ```rust
 pub use mesh_to_mesh::MeshToMesh;
+```
+
+#### Re-export `MeshToMeshError`
+
+```rust
+pub use mesh_to_mesh::MeshToMeshError;
 ```
 
 #### Re-export `lumped_cell_mesh`
@@ -7294,6 +10241,7 @@ It is strictly **less** leaky than [`CellValue`](Self::CellValue), since
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7307,6 +10255,7 @@ It is strictly **less** leaky than [`CellValue`](Self::CellValue), since
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -7497,7 +10446,10 @@ section is evaluated there, so the fields are *spatially* heterogeneous
 uniform and static. Per-cell feedback driven by live thermal-hydraulics
 fields — GeN-Foam's `xs_.correct(TFuel_, ...)` each time step — needs the
 TH / multi-region coupling layer and is deferred (see the `neutronics` epic
-and the `xs` module docs). For a benchmark whose `nuclearData` declares no
+and the `xs` module docs). ~~deferred~~ **CORRECTED 2026-11-25** (gh:#1361
+round 6): the re-evaluation per step exists as
+[`super::DiffusionNeutronics::refresh_cross_sections`]; what is still deferred
+is the coupled TH region that would produce the feedback fields (gh:#1475). For a benchmark whose `nuclearData` declares no
 feedback variables, pass `raw_parameters = &[]` and every value equals the
 `reference` state.
 
@@ -7601,6 +10553,7 @@ pub struct DiffusionXsFields {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7614,6 +10567,7 @@ pub struct DiffusionXsFields {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -7731,9 +10685,11 @@ it — is a maintainer decision, tracked as a bead.
 
 # Scope
 
-Steady eigenvalue only. The transient form keeps the `ddt` term and is not
-implemented here; `DiffusionNeutronics::step` still uses the `chi_eff`
-collapse.
+Steady eigenvalue only. ~~The transient form keeps the `ddt` term and is not
+implemented here~~ **CORRECTED 2026-11-25** (gh:#1361 round 6): the transient
+form, with the `ddt` term, is
+[`super::DiffusionNeutronics::upstream_transient_step`]. `DiffusionNeutronics::step`
+still uses the `chi_eff` collapse.
 
 ```rust
 pub mod precursor_drift { /* ... */ }
@@ -7819,6 +10775,7 @@ pub struct PrecursorTransport {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7832,6 +10789,7 @@ pub struct PrecursorTransport {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -7858,6 +10816,549 @@ pub struct PrecursorTransport {
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+## Module `upstream_eigenvalue`
+
+GeN-Foam's `eigenvalueNeutronics true` time step for the diffusion model with circulating fuel
+(gh:#1814; the `steadyStateEN` stage of `2D_MSFR`).
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+Translation of `solveNeutronics.H` with `eigenvalueNeutronics true`, `liquidFuel true`, no external
+source, discontinuity factors 1. The stationary-fuel form of the same step is
+[`crate::genfoam::neutronics::pseudo_time`] (`eigenvalue_time_step`); the precursors of a circulating
+fuel are transported (`precEq.H`'s `liquidFuel` branch), so they are a linear system.
+
+Order, as upstream:
+
+1. `xs_.correct()` at the mapped `TFuel`, `rhoCool`; `diffCoeffPrec = (alphat + mu/ScNo)/rhoCool`;
+2. on the first step of the run (`timeIndex - startTimeIndex == 1`): `normFluxes.H`,
+   `fluxStar_ *= pTarget_/power()`;
+3. `initializeNeutroSource.H`, `precEq.H` (its `ddt` coefficient is `alpha (1 - 1) = 0`, so the
+   equation is the steady transport one), `initializeDelayedNeutroSource.H`;
+4. ONE pass of `fluxEq.H` (`do {...} while (... && !eigenvalueNeutronics_)`): every group solved
+   twice, `neutroSource_` left as step 3 made it (its `-=`/`+=` are multiplied by `1 - 1`), then
+   `precEq.H` again (same source, new guess);
+5. `powerDensity_ = sum_g flux_g sigmaPow_g` and `pTot = power()` of the UN-normalised flux;
+6. `calcKeff.H`: `keff_ *= pTot/pTarget_` clamped to `[0.1, 5]`; `normFluxes.H`:
+   `fluxStar_ *= pTarget_/pTot`. The precursors are not rescaled.
+
+Step 5 matters for coupling: the `powerDensity` the fluid receives next step is the one BEFORE the
+renormalisation, so away from the eigenvalue the heat source is `pTot`, not `pTarget_`.
+
+Deliberate differences, as in [`super::upstream_transient`]: discontinuity factors 1, and basic-lib's
+linear solvers where upstream uses `PCG`/`DIC` and `PBiCG`/`DILU`.
+
+```rust
+pub mod upstream_eigenvalue { /* ... */ }
+```
+
+### Types
+
+#### Struct `UpstreamEigenvalueStep`
+
+What one eigenvalue time step reports (the lines the upstream log prints).
+
+```rust
+pub struct UpstreamEigenvalueStep {
+    pub k_eff_previous: f64,
+    pub k_eff: f64,
+    pub power: f64,
+    pub power_density: Vec<f64>,
+    pub neutro_residual: f64,
+    pub group_residuals: Vec<f64>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `k_eff_previous` | `f64` | `keff_ previous`. |
+| `k_eff` | `f64` | `keff_` after `calcKeff.H`. |
+| `power` | `f64` | `power:`, the integral of the flux BEFORE `normFluxes.H`. |
+| `power_density` | `Vec<f64>` | `powerDensity_` of the step (before `normFluxes.H`): what the next step maps to the fluid. |
+| `neutro_residual` | `f64` | `neutroResidual`: the largest initial residual of the (first) flux solves. |
+| `group_residuals` | `Vec<f64>` | The first-solve initial residual of each group. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `upstream_transient`
+
+GeN-Foam's transient time step for the diffusion model with circulating
+fuel (gh:#1361, round 6).
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+Translation of `solveNeutronics.H` with `eigenvalueNeutronics false`,
+`liquidFuel true`, no external source, no `integralPredictor` /
+`implicitPredictor`, as the `2D_MSFR` `transient` stage runs it:
+
+1. `xs_.correct()` at the mapped `TFuel`, `rhoCool`;
+2. `phi = fvc::flux(U alpha)` (held fixed by the caller: the stage solves no
+   fluid mechanics) and `diffCoeffPrec = (alphat + mu/ScNo)/rhoCool`;
+3. `initializeNeutroSource.H`, `precEq.H`, `initializeDelayedNeutroSource.H`;
+4. the neutron iteration `do { fluxEq.H; precEq.H; delayed source }
+   while (neutroResidual > neutronIterationResidual && iter < max)`, every
+   flux equation `ddt(IV, fluxStar) - laplacian(D, fluxStar) - Sp(...)`
+   with the own-group prompt fission implicit and the other groups, the
+   delayed neutrons and the in-scatter explicit (Gauss-Seidel over groups,
+   `neutroSource_` updated by `-=` / `+=` exactly as upstream does), every
+   equation solved twice;
+5. `powerDensity_`, `power()`.
+
+`keff_` is not updated (`calcKeff.H` is inside `if (eigenvalueNeutronics_)`).
+
+# Deliberate differences from the text of upstream
+
+* **Aitken acceleration is not performed.** `fluxEq.H` declares three
+  `List<scalar>` of integral fluxes *inside* the iteration, uninitialised,
+  and tests them at the third iteration. In the run recorded in
+  `verification_and_validation/genfoam_vs_upstream_gh1361/README.md`
+  ("Round 6") the test failed ("Aitken not performed because of diverging
+  series") at all 157 attempts and never passed, so the observable
+  behaviour of the binary is "no acceleration"; translating the text
+  literally would need the contents of uninitialised memory. ~~Whether to
+  port the evident intent (lists that persist across iterations) is
+  deferred to the maintainer.~~ **DECIDED 2026-11-26** (maintainer: "follow
+  upstream"): the port keeps upstream's observable behaviour, no Aitken
+  acceleration; the evident intent is not ported.
+* Discontinuity factors are 1 (`adjustDiscFactors false` in the MSFR case):
+  `fluxStar_ = flux_`.
+* The linear solvers are basic-lib's (PCG for the flux, BiCGStab for the
+  precursors) where upstream uses `PCG`/`DIC` and `PBiCG`/`DILU`; at the
+  `1e-14` protocol they agree to round-off, not bit for bit.
+
+```rust
+pub mod upstream_transient { /* ... */ }
+```
+
+### Types
+
+#### Struct `UpstreamTransientControls`
+
+The `neutronTransport` entries of `system/<neutro>/fvSolution` and the
+Schmidt number of `nuclearData` that the step reads.
+
+[`Default`] is upstream's own default for each (`neutronIterationResidual
+1e-5`, `maxNeutronIterations 10`, `ScNo 1`); the `2D_MSFR` case sets `1e-6`
+and `50`.
+
+```rust
+pub struct UpstreamTransientControls {
+    pub neutron_iteration_residual: f64,
+    pub max_neutron_iterations: usize,
+    pub sc_no: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `neutron_iteration_residual` | `f64` | `neutronIterationResidual`. |
+| `max_neutron_iterations` | `usize` | `maxNeutronIterations`. |
+| `sc_no` | `f64` | `ScNo` of `nuclearData` (Schmidt number of the precursor diffusion). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `UpstreamTransientFeedback`
+
+What the thermal-hydraulic region hands the neutronics at the start of a
+step (the neutronics-side fields of `multiRegionCouplingDict`'s mapping),
+one value per cell.
+
+```rust
+pub struct UpstreamTransientFeedback<''a> {
+    pub cell_parameters: &'a [f64],
+    pub rho_cool: &'a [f64],
+    pub alphat: &'a [f64],
+    pub mu: &'a [f64],
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `cell_parameters` | `&'a [f64]` | The cross-section parameters of each cell, `n_cells x n_variables`<br>row-major, in `xsVariables` order (`TFuel`, `rhoCool` for the MSFR). |
+| `rho_cool` | `&'a [f64]` | `rhoCool`, for `diffCoeffPrec`. |
+| `alphat` | `&'a [f64]` | `alphat` of the neutronics mesh (the mapped `thermo:alpha`). |
+| `mu` | `&'a [f64]` | `mu` of the neutronics mesh. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `UpstreamTransientStep`
+
+What one transient step reports (the lines the upstream log prints).
+
+```rust
+pub struct UpstreamTransientStep {
+    pub power_old: f64,
+    pub power: f64,
+    pub k_eff: f64,
+    pub neutron_iterations: usize,
+    pub neutro_residual: f64,
+    pub residual_history: Vec<f64>,
+    pub first_iteration_group_residuals: Vec<f64>,
+    pub residual: f64,
+    pub second_solve_residual: f64,
+    pub residual_lower_bound_form: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `power_old` | `f64` | `power()` before the step (`pTotOld_`). |
+| `power` | `f64` | `power()` after the step (`power:`). |
+| `k_eff` | `f64` | `keff_`, unchanged by a transient step. |
+| `neutron_iterations` | `usize` | The neutron iterations performed (`Final neutroResidual at neutroIter no`). |
+| `neutro_residual` | `f64` | The final `neutroResidual`. |
+| `residual_history` | `Vec<f64>` | `neutroResidual` after each neutron iteration (the log's `neutroResidual<br>(neutroIter: k)` lines). |
+| `first_iteration_group_residuals` | `Vec<f64>` | The first-solve initial residual of each group in the first neutron<br>iteration (the `Solving for fluxStarG, Initial residual` lines). |
+| `residual` | `f64` | `residual_` of upstream's `diffusionNeutronics` after this call (gh:#1813): `max` over every group of every neutron<br>iteration of the SECOND solve's initial residual (`fluxEq.H:29`) and the final iteration's `neutroResidual`<br>(`solveNeutronics.H:138`; `neutroResidual` is reset at the top of every iteration). |
+| `second_solve_residual` | `f64` | The second-solve term of [`Self::residual`] alone (the already-solved system's initial residual; at the tight<br>protocol it is at the solver tolerance, far below the other term). |
+| `residual_lower_bound_form` | `f64` | DEPRECATED form of `residual`, what the round 9 harness used: `max(first-iteration group residuals, whole<br>neutroResidual history)`. Equal to `residual` when the neutron loop takes one iteration, larger otherwise. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `diffusion_max_delta_t`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`diffusionNeutronics::maxDeltaT()` (`diffusionNeutronics.C:220`): the step the power variation of the step
+allows, only once `time > controlDict deltaT`; else `controlDict maxDeltaT`.
+
+`time` is `runTime.value()`, `delta_t_now` the step just taken, `p_tot` and `p_tot_old` the power after
+and before it. (The same formula as `pseudo_time::neutronics_max_delta_t`, which needs a clock that starts
+at time 0; a restart at t = 165 s needs the plain form.)
+
+```rust
+pub fn diffusion_max_delta_t(time: f64, control_delta_t: f64, max_delta_t: f64, max_power_variation: f64, delta_t_now: f64, p_tot: f64, p_tot_old: f64) -> f64 { /* ... */ }
+```
+
 ### Types
 
 #### Struct `DiffusionSettings`
@@ -7928,6 +11429,7 @@ pub struct DiffusionSettings {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -7941,6 +11443,7 @@ pub struct DiffusionSettings {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -8026,6 +11529,7 @@ pub struct EigenvalueReport {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8039,6 +11543,7 @@ pub struct EigenvalueReport {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -8099,6 +11604,51 @@ pub struct DiffusionNeutronics {
   pub fn step(self: &mut Self, dt: Time) -> Result<(), NeutronicsError> { /* ... */ }
   ```
   Advance the coupled flux + precursor system by one implicit
+
+- ```rust
+  pub fn upstream_eigenvalue_step(self: &mut Self, xs: &CrossSectionData, zone_of_cell: &[usize], feedback: UpstreamTransientFeedback<''_>, p_target: f64, first_step: bool, controls: &UpstreamTransientControls) -> Result<UpstreamEigenvalueStep, NeutronicsError> { /* ... */ }
+  ```
+  One `solveNeutronics.H` time step with `eigenvalueNeutronics true` and circulating fuel. See the
+
+- ```rust
+  pub fn set_prec_star(self: &mut Self, prec_star: &[Vec<f64>]) -> Result<(), NeutronicsError> { /* ... */ }
+  ```
+  Set `precStar` (precursors per unit fluid volume), one list per group,
+
+- ```rust
+  pub fn store_old_times(self: &mut Self) { /* ... */ }
+  ```
+  `runTime++`: store the old-time flux and `precStar` that every [`Self::upstream_transient_step`] call of
+
+- ```rust
+  pub fn clear_old_times(self: &mut Self) { /* ... */ }
+  ```
+  Back to the per-call snapshot form (each [`Self::upstream_transient_step`] call takes its old-time
+
+- ```rust
+  pub fn prec_star_values(self: &Self) -> Vec<Vec<f64>> { /* ... */ }
+  ```
+  `precStar` per group, per cell (empty before [`Self::set_prec_star`]).
+
+- ```rust
+  pub fn refresh_cross_sections(self: &mut Self, xs: &CrossSectionData, zone_of_cell: &[usize], cell_parameters: &[f64]) -> Result<(), NeutronicsError> { /* ... */ }
+  ```
+  Replace the cross sections by those at new per-cell feedback parameters
+
+- ```rust
+  pub fn upstream_transient_step(self: &mut Self, xs: &CrossSectionData, zone_of_cell: &[usize], feedback: UpstreamTransientFeedback<''_>, dt: f64, controls: &UpstreamTransientControls) -> Result<UpstreamTransientStep, NeutronicsError> { /* ... */ }
+  ```
+  One `solveNeutronics.H` time step of the `liquidFuel true`, transient
+
+- ```rust
+  pub fn upstream_power_density(self: &Self) -> Vec<f64> { /* ... */ }
+  ```
+  `powerDensity_` after `solveNeutronics.H`: `sum_g flux_g sigmaPow_g`, divided by
+
+- ```rust
+  pub fn upstream_power_at_reference_state(self: &Self, xs: &CrossSectionData, zone_of_cell: &[usize]) -> Result<f64, NeutronicsError> { /* ... */ }
+  ```
+  `power()` as upstream evaluates it BEFORE the first `xs_.correct()`: the flux of the start state times the
 
 - ```rust
   pub fn new(mesh: Arc<FvMesh>, xs: &CrossSectionData, zone_of_cell: &[usize], raw_parameters: &[f64], flux_boundary: &[BoundaryCondition<f64>], settings: DiffusionSettings) -> Result<Self, NeutronicsError> { /* ... */ }
@@ -8187,6 +11737,7 @@ pub struct DiffusionNeutronics {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8200,6 +11751,7 @@ pub struct DiffusionNeutronics {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PseudoTimeEigenvalue**
   - ```rust
     fn pseudo_time_power(self: &Self) -> f64 { /* ... */ }
@@ -8301,8 +11853,8 @@ LU with partial pivoting), the direct analogue of GeN-Foam's
 `Foam::scalarSquareMatrix` + `solve()`.~~ **CORRECTED 2026-11-13 (gh:#1439):** not
 the same algorithm. GeN-Foam's `solvePointKinetics.H` calls `solve(x, A, B)`, which in
 ESI v2506 is Gaussian elimination with partial pivoting (no row scaling), not
-`LUsolve`. Measured against the real class over 300 steps: this assembly with an identical
-copy of this LU is bit-identical to upstream in `P` on 5 of 300 steps (worst relative 1.2e-12), while the
+`LUsolve`. Measured against the real class over 300 steps: this assembly with an identical copy of this LU
+is bit-identical to upstream in `P` on 5 of 300 steps (worst relative 1.2e-12), while the
 same assembly with the elimination (`teh-o-prke`'s `SquareMatrix::solve_gaussian_openfoam`)
 is bit-identical on all 300. See `crates/teh-o-prke/verification_and_validation/genfoam_differential/`.
 
@@ -8517,6 +12069,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8542,6 +12095,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8682,6 +12236,7 @@ pub struct PointKineticsParameters {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8695,6 +12250,7 @@ pub struct PointKineticsParameters {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8814,6 +12370,7 @@ pub struct PointKineticsState {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8827,6 +12384,7 @@ pub struct PointKineticsState {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8958,6 +12516,7 @@ not part of this driver.
 
 - **Eq**
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -8965,12 +12524,17 @@ not part of this driver.
     ```
     Returns the argument unchanged.
 
+  - ```rust
+    fn from(source: PseudoTimeError) -> Self { /* ... */ }
+    ```
+
 - **Into**
   - ```rust
     fn into(self: Self) -> U { /* ... */ }
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9082,6 +12646,7 @@ pub struct PseudoTimeControls {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9095,6 +12660,7 @@ pub struct PseudoTimeControls {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9220,6 +12786,7 @@ pub struct PseudoTimeClock {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9233,6 +12800,7 @@ pub struct PseudoTimeClock {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9320,6 +12888,7 @@ pub struct PseudoTimeStep {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9333,6 +12902,7 @@ pub struct PseudoTimeStep {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9420,6 +12990,7 @@ pub struct PseudoTimeRecord {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9433,6 +13004,7 @@ pub struct PseudoTimeRecord {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9821,6 +13393,7 @@ S6 — 48 directions (6 per octant).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9834,6 +13407,7 @@ S6 — 48 directions (6 per octant).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9957,6 +13531,7 @@ pub struct AngularQuadrature {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -9970,6 +13545,7 @@ pub struct AngularQuadrature {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -10110,6 +13686,7 @@ pub struct QuadratureSet {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10123,6 +13700,7 @@ pub struct QuadratureSet {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -10274,6 +13852,7 @@ pub struct SnPseudoTimeSettings {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10287,6 +13866,7 @@ pub struct SnPseudoTimeSettings {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -10385,6 +13965,7 @@ pub struct SnPseudoTimeSolver {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10398,6 +13979,7 @@ pub struct SnPseudoTimeSolver {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PseudoTimeEigenvalue**
   - ```rust
     fn pseudo_time_power(self: &Self) -> f64 { /* ... */ }
@@ -10510,6 +14092,7 @@ pub struct SnSettings {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10523,6 +14106,7 @@ pub struct SnSettings {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -10641,6 +14225,7 @@ pub struct SnNeutronics {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10654,6 +14239,7 @@ pub struct SnNeutronics {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -10875,6 +14461,7 @@ pub struct Sp3XsFields {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10888,6 +14475,7 @@ pub struct Sp3XsFields {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -10985,6 +14573,7 @@ pub struct Sp3Settings {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -10998,6 +14587,7 @@ pub struct Sp3Settings {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -11150,6 +14740,7 @@ pub struct Sp3Neutronics {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11163,6 +14754,7 @@ pub struct Sp3Neutronics {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PseudoTimeEigenvalue**
   - ```rust
     fn pseudo_time_power(self: &Self) -> f64 { /* ... */ }
@@ -11412,6 +15004,7 @@ pub struct NeutronicsState {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11425,6 +15018,7 @@ pub struct NeutronicsState {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -11689,6 +15283,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11706,6 +15301,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -11821,6 +15417,7 @@ pub struct GroupConstants {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11834,6 +15431,7 @@ pub struct GroupConstants {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -11918,6 +15516,7 @@ pub struct PrecursorConstants {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -11931,6 +15530,7 @@ pub struct PrecursorConstants {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -12052,6 +15652,7 @@ pub struct NuclearDataInput {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12065,6 +15666,7 @@ pub struct NuclearDataInput {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -12098,7 +15700,7 @@ One reactor state (`reference` or a perturbed state).
 ```rust
 pub struct StateInput {
     pub name: String,
-    pub parameters: std::collections::BTreeMap<String, f64>,
+    pub parameters: alloc::collections::BTreeMap<String, f64>,
     pub zones: Vec<ZoneStateInput>,
 }
 ```
@@ -12108,7 +15710,7 @@ pub struct StateInput {
 | Name | Type | Documentation |
 |------|------|---------------|
 | `name` | `String` | State name; the first state must be `"reference"`. |
-| `parameters` | `std::collections::BTreeMap<String, f64>` | Perturbed feedback-parameter values, keyed by variable name (raw physical<br>value, *before* any transform law). Missing variables default to the<br>reference-state value. |
+| `parameters` | `alloc::collections::BTreeMap<String, f64>` | Perturbed feedback-parameter values, keyed by variable name (raw physical<br>value, *before* any transform law). Missing variables default to the<br>reference-state value. |
 | `zones` | `Vec<ZoneStateInput>` | Per-zone data for this state. |
 
 ##### Implementations
@@ -12145,6 +15747,7 @@ pub struct StateInput {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12158,6 +15761,7 @@ pub struct StateInput {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -12250,6 +15854,7 @@ pub struct ZoneStateInput {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12263,6 +15868,7 @@ pub struct ZoneStateInput {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -12362,6 +15968,7 @@ pub struct ZoneConstantsInput {
     ```
     The GeN-Foam defaults for the scalar factors, with empty group/precursor
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12375,6 +15982,7 @@ pub struct ZoneConstantsInput {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -12518,6 +16126,7 @@ pub struct NuclearDataOneEnergy {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12531,6 +16140,7 @@ pub struct NuclearDataOneEnergy {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -12850,6 +16460,7 @@ pub enum VariableLaw {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12863,6 +16474,7 @@ pub enum VariableLaw {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -12959,6 +16571,7 @@ pub struct XsVariable {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -12972,6 +16585,7 @@ pub struct XsVariable {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13203,6 +16817,7 @@ pub struct ZoneNuclearData {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -13216,6 +16831,7 @@ pub struct ZoneNuclearData {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -13283,6 +16899,21 @@ pub struct CrossSectionData {
   pub fn transform_parameters(self: &Self, raw_parameters: &[f64]) -> Vec<f64> { /* ... */ }
   ```
   Transform a caller-supplied vector of **raw physical** parameter values
+
+- ```rust
+  pub fn with_upstream_unparametrised_chi(self: Self) -> Self { /* ... */ }
+  ```
+  Evaluate `chiPrompt` and `chiDelayed` at the **reference** state whatever the
+
+- ```rust
+  pub fn with_data_driven_chi(self: Self) -> Self { /* ... */ }
+  ```
+  **Deprecated:** the port's earlier default, interpolating
+
+- ```rust
+  pub fn chi_is_parametrised(self: &Self) -> bool { /* ... */ }
+  ```
+  Whether `chiPrompt`/`chiDelayed` follow the feedback state
 
 - ```rust
   pub fn energy_groups(self: &Self) -> usize { /* ... */ }
@@ -13381,6 +17012,7 @@ pub struct CrossSectionData {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -13394,6 +17026,7 @@ pub struct CrossSectionData {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -13559,6 +17192,7 @@ Discrete-ordinates (SN) transport (eigenvalue only).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -13572,6 +17206,7 @@ Discrete-ordinates (SN) transport (eigenvalue only).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13627,6 +17262,7 @@ pub enum NeutronicsError {
     },
     NonPositiveTimeStep(f64),
     ModelNotImplemented(NeutronicsModelKind),
+    UpstreamTransient(&'static str),
 }
 ```
 
@@ -13703,6 +17339,20 @@ Fields:
 |-------|------|---------------|
 | 0 | `NeutronicsModelKind` |  |
 
+###### `UpstreamTransient`
+
+The upstream transient step (`solveNeutronics.H`, `eigenvalueNeutronics
+false`, `liquidFuel true`) was called without what it needs: the
+circulating-fuel transport ([`diffusion::DiffusionNeutronics::set_precursor_drift`])
+or `precStar` ([`diffusion::DiffusionNeutronics::set_prec_star`]), or with
+a feedback array not sized to the mesh.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `&'static str` |  |
+
 ##### Implementations
 
 ###### Trait Implementations
@@ -13737,6 +17387,7 @@ Fields:
     fn source(self: &Self) -> ::core::option::Option<&dyn ::thiserror::__private21::Error + ''static> { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -13752,12 +17403,17 @@ Fields:
     fn from(source: PointKineticsError) -> Self { /* ... */ }
     ```
 
+  - ```rust
+    fn from(source: NeutronicsError) -> Self { /* ... */ }
+    ```
+
 - **Into**
   - ```rust
     fn into(self: Self) -> U { /* ... */ }
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -13858,6 +17514,7 @@ pub struct PointKineticsModel {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -13871,6 +17528,7 @@ pub struct PointKineticsModel {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13907,7 +17565,7 @@ pub struct PointKineticsModel {
 
 **Attributes:**
 
-- `Other("#[attr = LintCheck([LintCheck {tool: clippy#0,\nlint_name: \"large_enum_variant\", kind: Allow}])]")`
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"large_enum_variant\" },\nkind: Allow}])]")`
 
 The closed set of deterministic neutronics models (enum dispatch, no
 `dyn`).
@@ -14028,6 +17686,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -14041,6 +17700,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -14167,7 +17827,8 @@ under "Known gaps".
   `onePhaseLegacy`. Only [`solver::one_phase`] exists.~~ **CORRECTED
   2026-11-04 (gh:#1218):** [`solver::two_phase`] ports `twoPhase` with the
   `implicitUpwind` alpha solver; **MULES** and `onePhaseLegacy` are still not
-  ported. Full gap list: `docs/genfoam-port-gap-audit.md`.
+  ported. Full gap list: `docs/genfoam-port-gap-audit.md`. **CORRECTED 2026-11-26** (gh:#1361 round 7): **MULES is ported** (a case
+  that selects it runs it; `solvePhase` set with MULES is still refused); only `onePhaseLegacy` is not.
 - [`solver::one_phase`] runs on **constant fluid properties** (`he = Cp·T`,
   fixed-surface-temperature structure coupling): [`thermophysical`] is
   ported but not yet wired in as the driver's fluid package. The one
@@ -14375,6 +18036,7 @@ pub struct BlackBodyRadiationBc {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -14388,6 +18050,7 @@ pub struct BlackBodyRadiationBc {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14542,6 +18205,7 @@ master).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -14555,6 +18219,7 @@ master).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14649,6 +18314,7 @@ pub struct NusseltCorrelationCoefficients {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -14662,6 +18328,7 @@ pub struct NusseltCorrelationCoefficients {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14774,6 +18441,7 @@ pub struct NusseltThermalBaffle1DBc {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -14787,6 +18455,7 @@ pub struct NusseltThermalBaffle1DBc {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14989,6 +18658,7 @@ Fields:
     fn source(self: &Self) -> ::core::option::Option<&dyn ::thiserror::__private21::Error + ''static> { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -15006,6 +18676,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15116,6 +18787,7 @@ pub struct TimeFieldTable {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -15129,6 +18801,7 @@ pub struct TimeFieldTable {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15290,6 +18963,7 @@ pub struct VelocityRundownBc {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -15303,6 +18977,7 @@ pub struct VelocityRundownBc {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15674,6 +19349,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -15687,6 +19363,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15841,34 +19518,30 @@ already used elsewhere in this crate (e.g. `genfoam::thermo_mechanics::mesh_solv
 
 ## What is deferred (not ported; omitted rather than half-stubbed)
 
-- **`multiRegimeBoilingTRACE`, `multiRegimeBoilingTRACECHF`,
+- ~~**`multiRegimeBoilingTRACE`, `multiRegimeBoilingTRACECHF`,
   `multiRegimeBoilingVapourTRACE`** — TRACE-specific variants layered on
   top of the base `multiRegimeBoiling` dispatcher with additional CHF/
-  post-CHF wiring this port does not include (see next point).
+  post-CHF wiring this port does not include (see next point).~~
+  **CORRECTED 2026-11-26** (gh:#1222): ported as [`boiling_trace`] (also wired into the `twoPhase` solver and
+  compared with the real binary) and [`boiling_trace_chf`] (`multiRegimeBoilingTRACECHF` and
+  `multiRegimeBoilingVapourTRACE` as pure functions; their annular-flow sub-models `CachardLiquid`/`CachardVapour`
+  were missing and `lookUpTableCHF` deferred: both ported 2026-11-26, gh:#1223, gh:#1224, round 10).
 - **`NusseltWallAndHfromFMU`** — couples to an external FMU (Functional
   Mock-up Unit) co-simulation; out of scope for a pure-algebra port.
-- **CHF `lookUpTableCHF`** — a 3-D (pressure, mass-flux, quality) table
-  interpolation over externally-supplied tabulated data
-  (`InterpolateTablesGF`/`interpolation2DTable` infrastructure); porting it
-  faithfully needs that table-interpolation machinery (out of scope here)
-  and real published table data to verify against. [`chf::CriticalHeatFlux`]
-  only ports `constantCHF`.
-- **Post-CHF `CachardLiquid`/`CachardVapour`** (inverted-annular-flow film
-  models) — both compute a vapour-film thickness from a term
+- ~~**CHF `lookUpTableCHF`** — a 3-D (pressure, mass-flux, quality) table
+  interpolation over externally-supplied tabulated data; porting it faithfully needs that table-interpolation
+  machinery (out of scope here) and real published table data to verify against.~~ **CORRECTED 2026-11-26** (gh:#1223):
+  ported as [`chf_table`] on [`crate::genfoam::common::interpolate_table_nd`]; the table is case data (shipped in
+  `tests/data/genfoam_chf_gh1223/`, provenance there).
+- ~~**Post-CHF `CachardLiquid`/`CachardVapour`** (inverted-annular-flow film models)~~ **CORRECTED 2026-11-26**
+  (gh:#1224): ported as [`cachard`]. The reading below of `pi` stays true: upstream binds it to the cell
+  **pressure** (`CachardLiquid...C:124`, `CachardVapour...C:101`; re-read 2026-11-26) and the port's DEFAULT reproduces that
+  (`CachardPitch::UpstreamPressure`), the intended pitch being the named option `CachardPitch::Pitch`. The earlier remark that `uom` refuses
+  the expression is moot here: the models take raw scalars at the closure boundary like the rest of the TRACE family.
+  Original note: both compute a vapour-film thickness from a term
   `pow(pi/max(DRi,1e-6),2)` where, reading the constructor,
   `pi` is bound to `p_[celli]`, the cell **pressure** field (`"p"` in the
-  OpenFOAM registry) — not the rod pitch, despite the physically sensible
-  reading (a pitch-to-diameter ratio) being what the surrounding
-  dimensionless bracket `1 + alpha*(...)` requires, and despite a sibling
-  model in the same family (`lookUpTableCHF`) taking an explicit
-  `PitchToDiameter` dictionary parameter for exactly this purpose. Divided
-  by a diameter, `pressure / DR` is not dimensionless — `uom` correctly
-  refuses to compile the literal expression (`1.0 + Ratio::something`
-  requires the something to be dimensionless), which is exactly the class
-  of bug this port's type system exists to catch. Resolving which field
-  was actually intended needs the upstream `structure`/`FSPair` classes,
-  which are out of this bead's scope, so both models are omitted rather
-  than guessed at.
+  OpenFOAM registry), not the rod pitch.
 - **`multiRegimeBoiling`'s post-CHF branch** — upstream's own `value()`
   hardcodes `TCHFi = 1e69` with the comment "needs dedicated model for its
   setting", i.e. the branch is unreachable and undocumented even upstream.
@@ -16018,6 +19691,7 @@ pub struct MultiRegimeBoilingInputs {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16031,6 +19705,7 @@ pub struct MultiRegimeBoilingInputs {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -16112,6 +19787,7 @@ pub struct MultiRegimeBoilingResult {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16125,6 +19801,7 @@ pub struct MultiRegimeBoilingResult {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -16195,6 +19872,1491 @@ Regime map, matching upstream exactly:
 pub fn multi_regime_boiling_htc(inputs: MultiRegimeBoilingInputs) -> MultiRegimeBoilingResult { /* ... */ }
 ```
 
+## Module `boiling_trace`
+
+# `boiling_trace` — `multiRegimeBoilingTRACE::value` (gh:#1222)
+
+One cell of upstream's `multiRegimeBoilingTRACE`, the TRACE-style wall-boiling heat-transfer
+regime map that every `PSBT` tutorial family member selects. It differs from
+[`super::boiling`]'s `multiRegimeBoiling` in three ways, all kept:
+
+* the nucleate/sub-cooled boiling heat flux is ALWAYS flux superposition with the exponent 3
+  hard-wired (`superpositionExponent` and `heatFluxSuperposition` are read by nobody),
+  `q_NB = (q_FC^3 + (q_PB - q_BI)^3)^(1/3)`, with `q_BI = h_PB(T_ONB) (T_ONB - T_sat)` the
+  "boiling inception" flux and `h_PB(T_ONB)` the pool-boiling coefficient at a wall at the ONB
+  temperature (upstream evaluates it by temporarily overwriting the wall-temperature field);
+* the suppression factor is NOT used (its model is constructed and never evaluated);
+* the sub-cooled boiling contribution `q_SC = f (q_NB - q_FC)` is turned into a wall
+  mass-transfer source `dmdtW = iA_act q_SC / |L|` which the model writes into the phase-change
+  model's `dmdtW` field. This function RETURNS `q_SC`; the caller forms `iA_act q_SC / |L|`.
+
+The post-CHF branch is upstream's `TCHFi = 1e69` stub and returns `1.0`.
+
+Upstream literals reproduced: the film-condensation blend `f = 0.9 - alpha/0.1` (division
+binds tighter, as in [`super::boiling`]) and the temperature-difference floor
+`dT = (dT >= 0) ? max(dT, 1e-3) : min(-dT, -1e-3)` (always `-1e-3` when `dT < 0`).
+
+Side-model evaluations are passed as closures so that, exactly as upstream, the ONB, pool-boiling
+and sub-cooled-boiling-fraction models are evaluated ONLY on the branches that call them.
+
+```rust
+pub mod boiling_trace { /* ... */ }
+```
+
+### Types
+
+#### Struct `TraceBoilingInputs`
+
+Per-cell inputs of [`multi_regime_boiling_trace`] (SI, plain scalars).
+
+```rust
+pub struct TraceBoilingInputs {
+    pub alpha_other: f64,
+    pub t_wall: f64,
+    pub t_fluid: f64,
+    pub t_sat: f64,
+    pub htc_2p_fc: f64,
+    pub htc_film_condensation: Option<f64>,
+    pub has_onb_model: bool,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `alpha_other` | `f64` | `alphai = 1 - fluid.normalized` (the other phase's fraction). |
+| `t_wall` | `f64` | Wall temperature `Twall`. |
+| `t_fluid` | `f64` | Fluid temperature. |
+| `t_sat` | `f64` | Saturation (interface) temperature `T.interface`. |
+| `htc_2p_fc` | `f64` | `htcFC(celli) * F(celli)`: the enhanced forced-convection coefficient. |
+| `htc_film_condensation` | `Option<f64>` | Film-condensation coefficient when a `filmCondensationModel` exists. |
+| `has_onb_model` | `bool` | Whether a `nucleateBoilingOnsetModel` exists (otherwise `T_ONB = T_sat`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TraceBoilingResult`
+
+Result of one cell.
+
+```rust
+pub struct TraceBoilingResult {
+    pub htc: f64,
+    pub q_subcooled_dmdt: Option<f64>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `htc` | `f64` | The heat-transfer coefficient the model returns. |
+| `q_subcooled_dmdt` | `Option<f64>` | `q_SC = f (q_NB - q_FC)` when the cell is in the boiling branch (else `None`: `dmdtW` of<br>the cell is not written). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `multi_regime_boiling_trace`
+
+`multiRegimeBoilingTRACE::value` for one cell.
+
+* `t_onb(htc_2p_fc)` is `TONBModel::value(celli, htc2pFCi)`;
+* `htc_pool_boiling(t_wall)` is `htcPBPtr_->value(celli)` with the wall temperature field of the
+  cell set to `t_wall`;
+* `sub_cooled_fraction(q_nb)` is `SCBFPtr_->value(celli, qNBi)`, present when the dictionary has
+  a `subCooledBoilingFractionModel` (`None` is `f = 1`).
+
+```rust
+pub fn multi_regime_boiling_trace</* synthetic */ impl FnOnce(f64) -> f64: FnOnce(f64) -> f64, /* synthetic */ impl Fn(f64) -> f64: Fn(f64) -> f64, /* synthetic */ impl Fn(f64) -> f64: Fn(f64) -> f64>(inputs: &TraceBoilingInputs, t_onb: impl FnOnce(f64) -> f64, htc_pool_boiling: impl Fn(f64) -> f64, sub_cooled_fraction: Option<impl Fn(f64) -> f64>) -> TraceBoilingResult { /* ... */ }
+```
+
+## Module `boiling_trace_chf`
+
+# `boiling_trace_chf` — `multiRegimeBoilingTRACECHF` and `multiRegimeBoilingVapourTRACE` (gh:#1222)
+
+One cell of upstream's liquid-side TRACE regime map with a critical-heat-flux branch, and of its
+vapour-side companion. Pure functions on plain scalars; the side models (ONB, pool boiling,
+sub-cooled fraction, Leidenfrost, annular film boiling) are closures evaluated only on the branches
+that call them, as upstream does.
+
+## What upstream does that this keeps
+
+* `TCHF = T_sat + q_CHF^(1-n) q0^n / h0 / F / A`, the wall temperature at which the Gorenflo pool
+  boiling coefficient delivers `q_CHF` (`pR = min(p/p_crit, 0.99999)`); the pool-boiling model is
+  assumed to be Gorenflo whatever the dictionary says (upstream's own comment: "will not be always
+  valid if the model for PB is changed"). Without a `criticalHeatFluxModel` `q_CHF = 1e15`.
+* the model writes three FIELDS as a side effect (`CHFBoolMultiRegimeBoilingTRACECHF`,
+  `wfTransitionBoiling`, `LeidenfrostTemperature`: 0 pre-CHF, 1 post-CHF film boiling, 2
+  transition), reset to 0 at the start of every call, and `dmdtW`; the vapour-side model READS them
+  ([`multi_regime_boiling_vapour_trace`]). [`TraceChfResult`] returns them.
+* the film-condensation blend `0.9 - alpha/0.1` (division binds tighter) as in [`super::boiling`].
+* in the transition branch the annular-flow model is evaluated with the wall temperature set to
+  `T_LF` and its `hGammaCachard` field is read AFTER that evaluation (the model writes it): the
+  annular closure therefore returns `(h_FB, h_gamma)` as one evaluation. When there is no annular
+  model upstream uses `h_FB = 0` and a STALE `hGammaCachard` field (zero until a model writes it);
+  pass `(0, 0)` for that.
+
+## What is NOT here
+
+~~The annular-flow models themselves (`CachardLiquid`, `CachardVapour`: gap-audit item 6, whose upstream
+binds a pitch to the PRESSURE field) and `lookUpTableCHF` (the Groeneveld table, deferred to the
+maintainer: gh:#1223). With only `constantCHF` a case reaches the post-CHF branches only through
+its `q_CHF`.~~ **CORRECTED 2026-11-26** (gh:#1223, gh:#1224, gh:#1361 round 10): `CachardLiquid`/`CachardVapour`
+are [`super::cachard`] (upstream's pressure-as-pitch binding is the default, the pitch a named option), `lookUpTableCHF`
+is [`super::chf_table`] (the table is case data, maintainer decision of 2026-11-26), and both pure functions here are wired
+into the `twoPhase` solver (`FsHtcModel::MultiRegimeBoilingTraceChf` / `MultiRegimeBoilingVapourTrace`) and compared with the
+real binary on closed `1D_CHF` variants.
+
+The Leidenfrost model is [`super::chf::LeidenfrostTemperature`] and the wall temperature seen by
+the side models is the argument of each closure.
+
+```rust
+pub mod boiling_trace_chf { /* ... */ }
+```
+
+### Types
+
+#### Struct `TraceChfInputs`
+
+Per-cell inputs of [`multi_regime_boiling_trace_chf`] (SI, plain scalars).
+
+```rust
+pub struct TraceChfInputs {
+    pub alpha_other: f64,
+    pub t_wall: f64,
+    pub t_fluid: f64,
+    pub t_sat: f64,
+    pub p: f64,
+    pub area: f64,
+    pub latent_heat: f64,
+    pub htc_2p_fc: f64,
+    pub htc_film_condensation: Option<f64>,
+    pub has_onb_model: bool,
+    pub q_chf: Option<f64>,
+    pub roughness: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `alpha_other` | `f64` | `alphai = 1 - fluid.normalized`. |
+| `t_wall` | `f64` | `Twall`. |
+| `t_fluid` | `f64` | Fluid temperature. |
+| `t_sat` | `f64` | `T.interface`. |
+| `p` | `f64` | Pressure. |
+| `area` | `f64` | Active heated area per volume `iAact`. |
+| `latent_heat` | `f64` | `mag(L)`. |
+| `htc_2p_fc` | `f64` | `htcFC * F`. |
+| `htc_film_condensation` | `Option<f64>` | Film-condensation coefficient when a `filmCondensationModel` exists. |
+| `has_onb_model` | `bool` | Whether a `nucleateBoilingOnsetModel` exists. |
+| `q_chf` | `Option<f64>` | `criticalHeatFluxModel` value; `None` is upstream's `1e15`. |
+| `roughness` | `f64` | `absoluteSurfaceRoughness` (default `4e-7`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TraceChfResult`
+
+Result of one cell: the coefficient and the fields the model writes.
+
+```rust
+pub struct TraceChfResult {
+    pub htc: f64,
+    pub dmdt_w: Option<f64>,
+    pub chf_bool: f64,
+    pub wf_tb: f64,
+    pub t_leidenfrost: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `htc` | `f64` | The heat-transfer coefficient. |
+| `dmdt_w` | `Option<f64>` | `dmdtW[celli]` when the branch writes it (otherwise the field is left as it was). |
+| `chf_bool` | `f64` | `CHFBoolMultiRegimeBoilingTRACECHF`: 0 pre-CHF, 1 post-CHF, 2 transition. |
+| `wf_tb` | `f64` | `wfTransitionBoiling`. |
+| `t_leidenfrost` | `f64` | `LeidenfrostTemperature` (0 unless post-CHF). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `gorenflo_t_chf`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`TCHF` of the model: the wall temperature at which Gorenflo's `h_PB (T - T_sat)` equals `q_chf`.
+
+```rust
+pub fn gorenflo_t_chf(t_sat: f64, p: f64, q_chf: f64, roughness: f64) -> f64 { /* ... */ }
+```
+
+#### Function `multi_regime_boiling_trace_chf`
+
+**Attributes:**
+
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"too_many_arguments\" },\nkind: Allow}])]")`
+
+`multiRegimeBoilingTRACECHF::value` for one cell.
+
+* `t_onb(htc2pFC)`: `TONBModel::value`;
+* `htc_pool_boiling(t_wall)`: `htcPBPtr_->value(celli)` with the cell's wall temperature set to `t_wall`;
+* `sub_cooled_fraction(q_nb)`: `SCBFPtr_->value`, `None` is `f = 1`;
+* `t_leidenfrost()`: `TLFPtr_->value(celli)`, `None` is `T_LF = T_wall` (no hysteresis zone);
+* `annular(t_wall) -> (h_FB, h_gamma)`: the annular-flow model at the given wall temperature.
+
+```rust
+pub fn multi_regime_boiling_trace_chf</* synthetic */ impl FnOnce(f64) -> f64: FnOnce(f64) -> f64, /* synthetic */ impl Fn(f64) -> f64: Fn(f64) -> f64, /* synthetic */ impl Fn(f64) -> f64: Fn(f64) -> f64, /* synthetic */ impl FnOnce() -> f64: FnOnce() -> f64, /* synthetic */ impl Fn(f64) -> (f64, f64): Fn(f64) -> (f64, f64)>(inputs: &TraceChfInputs, t_onb: impl FnOnce(f64) -> f64, htc_pool_boiling: impl Fn(f64) -> f64, sub_cooled_fraction: Option<impl Fn(f64) -> f64>, t_leidenfrost: Option<impl FnOnce() -> f64>, annular: impl Fn(f64) -> (f64, f64)) -> TraceChfResult { /* ... */ }
+```
+
+#### Function `multi_regime_boiling_vapour_trace`
+
+`multiRegimeBoilingVapourTRACE::value` for one cell: the vapour-side coefficient from the fields
+the liquid-side model wrote. `annular(t_wall)` is `htcAFPtr_->value(celli)` at the given wall
+temperature; upstream dereferences it without a null check, so it is required whenever
+`chf_bool >= 1`.
+
+```rust
+pub fn multi_regime_boiling_vapour_trace</* synthetic */ impl Fn(f64) -> f64: Fn(f64) -> f64>(t_wall: f64, chf_bool: f64, wf_tb: f64, t_leidenfrost: f64, annular: impl Fn(f64) -> f64) -> f64 { /* ... */ }
+```
+
+## Module `cachard`
+
+# `CachardLiquid` / `CachardVapour` — inverted-annular film boiling (gh:#1224)
+
+The annular-flow models `multiRegimeBoilingTRACECHF` and `multiRegimeBoilingVapourTRACE` call
+for their film-boiling branches.
+
+## The upstream defect, and the choice made (default = upstream)
+
+Both models compute the vapour-film thickness
+`delta = Dh/2 (sqrt(1 + alpha (4/pi (pi_/DR)^2 - 1)) - 1)` with `DR = 0.01` m (a rod diameter)
+and `pi_` meant to be a rod pitch. Upstream binds `pi_` to the cell PRESSURE
+(`const scalar& pi(p_[celli])`, `CachardLiquid...C:124`, `CachardVapour...C:101`), so
+`(p/DR)^2` is about `2e18` at 15 MPa and `delta` is enormous: the film thickness is wrong by
+many orders of magnitude and `h = 2 k_g / delta` is tiny.
+
+Per the maintainer's direction "upstream is the specification" the DEFAULT is
+[`CachardPitch::UpstreamPressure`], bit for bit, and the defect is flagged here and in the
+V&V record. The physically intended form is the named option
+[`CachardPitch::Pitch`] (`pi_` = a pitch in metres, supplied by the caller;
+upstream has no keyword for it). Whether to make the corrected form the default, and to report
+it upstream, is the maintainer's decision (gh:#1224).
+
+`pow(x, 2)` is evaluated as `x*x` (GCC folds `pow(x, 2.0)` to a multiplication), the other
+powers as `pow`.
+
+```rust
+pub mod cachard { /* ... */ }
+```
+
+### Types
+
+#### Enum `CachardPitch`
+
+What the model's `pi` is.
+
+```rust
+pub enum CachardPitch {
+    UpstreamPressure,
+    Pitch(f64),
+}
+```
+
+##### Variants
+
+###### `UpstreamPressure`
+
+Upstream: `pi` is the cell pressure [Pa] (the default; a defect, see the module doc).
+
+###### `Pitch`
+
+The intended reading: a rod pitch [m].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `f64` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `CachardLiquidInputs`
+
+Per-cell inputs of [`CachardLiquid::value`].
+
+```rust
+pub struct CachardLiquidInputs {
+    pub t_wall: f64,
+    pub t_sat: f64,
+    pub t_liquid: f64,
+    pub alpha_vapour: f64,
+    pub p: f64,
+    pub rho_liquid: f64,
+    pub rho_vapour: f64,
+    pub kappa_vapour: f64,
+    pub mu_vapour: f64,
+    pub dh_vapour: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `t_wall` | `f64` | `Twall` (the argument the TRACE model swaps in for the transition branch). |
+| `t_sat` | `f64` | `T.interface`. |
+| `t_liquid` | `f64` | Liquid temperature. |
+| `alpha_vapour` | `f64` | `normalized.alpha.vapour`. |
+| `p` | `f64` | Pressure. |
+| `rho_liquid` | `f64` | Liquid density. |
+| `rho_vapour` | `f64` | `thermo:rho.vapour`. |
+| `kappa_vapour` | `f64` | `kappa.vapour`. |
+| `mu_vapour` | `f64` | `mu.vapour`. |
+| `dh_vapour` | `f64` | `Dh.vapour`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `CachardLiquid`
+
+`CachardLiquid`: wall-to-liquid coefficient of inverted annular flow, and the
+`hGammaCachard` field it writes.
+
+```rust
+pub struct CachardLiquid {
+    pub wall_emissivity: f64,
+    pub liquid_emissivity: f64,
+    pub pitch: CachardPitch,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `wall_emissivity` | `f64` | `wallEmissivity`. |
+| `liquid_emissivity` | `f64` | `liquidEmissivity`. |
+| `pitch` | `CachardPitch` | What `pi` is. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(wall_emissivity: f64, liquid_emissivity: f64) -> Self { /* ... */ }
+  ```
+  Upstream's model (`pi` = pressure).
+
+- ```rust
+  pub fn with_pitch(self: Self, pitch: f64) -> Self { /* ... */ }
+  ```
+  The same model with the intended pitch instead of the pressure.
+
+- ```rust
+  pub fn value(self: &Self, i: &CachardLiquidInputs) -> (f64, f64) { /* ... */ }
+  ```
+  `(value, hGammaCachard)` of `CachardLiquid::value(celli)`: the model's coefficient and the
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `CachardVapour`
+
+`CachardVapour`: wall-to-vapour coefficient `2 k_g / delta`.
+
+```rust
+pub struct CachardVapour {
+    pub pitch: CachardPitch,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `pitch` | `CachardPitch` | What `pi` is. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new() -> Self { /* ... */ }
+  ```
+  Upstream's model (`pi` = pressure).
+
+- ```rust
+  pub fn with_pitch(self: Self, pitch: f64) -> Self { /* ... */ }
+  ```
+  The same model with the intended pitch instead of the pressure.
+
+- ```rust
+  pub fn value(self: &Self, alpha: f64, p: f64, kappa: f64, dh: f64) -> f64 { /* ... */ }
+  ```
+  `CachardVapour::value(celli)`: `alpha` is the vapour fluid's `normalized()`, `kappa` its
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `film_thickness`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+The film thickness `delta` shared by both models.
+
+```rust
+pub fn film_thickness(dh: f64, alpha_vapour_normalized: f64, pi_: f64) -> f64 { /* ... */ }
+```
+
+## Module `chf_table`
+
+# `lookUpTableCHF` — the 2006 Groeneveld CHF look-up table (gh:#1223)
+
+A 3-D table `q_CHF(p, G, x_e)` interpolated linearly (or by steps) in pressure, then mass flux,
+then equilibrium quality, and corrected for geometry. The interpolation is
+[`crate::genfoam::common::interpolate_table_nd`]; this file is `lookUpTableCHF::value`.
+
+## Data
+
+The table is NOT in the source: upstream reads it from the case (`#include "chfTables"` inside
+the `criticalHeatFluxModel` dictionary), and so does this port
+([`LookUpTableChf::from_dict`] on the dictionary the reader hands it). The shipped file is
+`tests/data/genfoam_chf_gh1223/chfTables`, bit-identical to GeN-Foam `652b3da`
+`Tutorials/featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770/constant/fluidRegion/chfTables`
+(provenance, licence and the original publication: `tests/data/genfoam_chf_gh1223/PROVENANCE.md`).
+The maintainer's decision of 2026-11-26 (gh:#1223) allows it with that citation.
+
+## What `value` does (read from upstream, in order)
+
+1. `massFlow = rhoL uL aL + rhoV uV (1 - aL)` (`aL` the liquid's normalised fraction).
+2. `hLsat = he_liquid(p, T_sat)`, `L = |L|`, `hVsat = hLsat + L`.
+3. `hMix = xi hL + (1 - xi) hVsat`, with `xi` the LIQUID's flow quality (a mass fraction of the
+   liquid: upstream's own comment says the vapour is assumed saturated).
+4. `x_e = (hMix - hLsat) / L`, `pk = p / 1000` (the table is in kPa, kg/(m^2 s), -).
+5. `q = 1e3 xe-table(gTable(pTable(pk))(massFlow))(x_e)` [W/m^2].
+6. If `PitchToDiameter != 1`: `q *= (2 P/D - 1.5) exp(-|x_e|^3 / 2)` (rod-bundle correction,
+   `K2`); else `q *= max(0.6, sqrt(0.008 / Dh))` (large-diameter correction, `K1`).
+
+Out-of-range queries are upstream's default `ERROR` policy: [`ChfTableError::Table`].
+
+```rust
+pub mod chf_table { /* ... */ }
+```
+
+### Types
+
+#### Enum `ChfTableError`
+
+Errors of building or querying a [`LookUpTableChf`].
+
+```rust
+pub enum ChfTableError {
+    Dict(String),
+    Table(crate::genfoam::common::interpolate_table::InterpolateTableError),
+}
+```
+
+##### Variants
+
+###### `Dict`
+
+The dictionary lacks a key or holds something that is not the expected list.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `String` |  |
+
+###### `Table`
+
+The abscissae and the data do not match, or a query is out of range (upstream `FatalError`).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `crate::genfoam::common::interpolate_table::InterpolateTableError` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Display**
+  - ```rust
+    fn fmt(self: &Self, __formatter: &mut ::core::fmt::Formatter<''_>) -> ::core::fmt::Result { /* ... */ }
+    ```
+
+- **Error**
+  - ```rust
+    fn source(self: &Self) -> ::core::option::Option<&dyn ::thiserror::__private21::Error + ''static> { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+  - ```rust
+    fn from(source: InterpolateTableError) -> Self { /* ... */ }
+    ```
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **ToString**
+  - ```rust
+    fn to_string(self: &Self) -> String { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LookUpTableChfInputs`
+
+Per-cell inputs of [`LookUpTableChf::value`] (SI; `he` in J/kg).
+
+```rust
+pub struct LookUpTableChfInputs {
+    pub flow_quality: f64,
+    pub p: f64,
+    pub rho_liquid: f64,
+    pub rho_vapour: f64,
+    pub mag_u_liquid: f64,
+    pub mag_u_vapour: f64,
+    pub alpha_liquid: f64,
+    pub dh: f64,
+    pub h_liquid_saturated: f64,
+    pub latent_heat: f64,
+    pub h_liquid: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `flow_quality` | `f64` | `fluid.flowQuality()` of the pair's fluid (the liquid). |
+| `p` | `f64` | Pressure [Pa]. |
+| `rho_liquid` | `f64` | `thermo:rho.liquid`. |
+| `rho_vapour` | `f64` | `thermo:rho.vapour`. |
+| `mag_u_liquid` | `f64` | `|U|` of the liquid. |
+| `mag_u_vapour` | `f64` | `|U|` of the vapour. |
+| `alpha_liquid` | `f64` | The liquid's normalised fraction. |
+| `dh` | `f64` | Structure hydraulic diameter [m]. |
+| `h_liquid_saturated` | `f64` | `fluid1.thermo().he(p, T_sat)`. |
+| `latent_heat` | `f64` | `mag(L)`. |
+| `h_liquid` | `f64` | `fluid1.thermo().he()` in the cell. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LookUpTableChf`
+
+`lookUpTableCHF`: the table and its three interpolation methods.
+
+```rust
+pub struct LookUpTableChf {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(pitch_to_diameter: f64, pressure_values: Vec<f64>, mass_flow_rate_values: Vec<f64>, quality_values: Vec<f64>, data: Vec<Vec<Vec<f64>>>, pressure_method: InterpolationMethod, mass_flow_method: InterpolationMethod, quality_method: InterpolationMethod) -> Result<Self, ChfTableError> { /* ... */ }
+  ```
+  The constructor from its parts (`pTable_`'s construction-time `check`, and the shape checks
+
+- ```rust
+  pub fn from_dict(d: &FoamDict) -> Result<Self, ChfTableError> { /* ... */ }
+  ```
+  Read the `criticalHeatFluxModel` dictionary: `PitchToDiameter`, `pressureValues`,
+
+- ```rust
+  pub fn pitch_to_diameter(self: &Self) -> f64 { /* ... */ }
+  ```
+  `PitchToDiameter`.
+
+- ```rust
+  pub fn equilibrium_quality(i: &LookUpTableChfInputs) -> f64 { /* ... */ }
+  ```
+  The equilibrium quality `x_e` of one cell (steps 2-4 of the module doc).
+
+- ```rust
+  pub fn value(self: &Self, i: &LookUpTableChfInputs) -> Result<f64, ChfTableError> { /* ... */ }
+  ```
+  `lookUpTableCHF::value` for one cell [W/m^2].
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
 ## Module `chf`
 
 # `chf` — critical-heat-flux and boiling sub-models
@@ -16260,9 +21422,10 @@ formula, `uom` correctly refuses to compile it) are **not** ported here.
   Transfer* 124, 2002, pp. 717-728.
 - P. Saha and N. Zuber, "Point of net vapor generation and vapor void
   fraction in subcooled boiling," *Proc. 5th Int. Heat Transfer Conf.*,
-  Tokyo, 1974, paper B4.7 (the published `Δ T_sub` correlation this port
-  reproduces — see [`SubcooledBoilingFraction::SahaZuber`]'s doc for why
-  it deviates from upstream's literal C++).
+  Tokyo, 1974, paper B4.7 (the published `Δ T_sub` correlation, kept as
+  [`SubcooledBoilingFraction::SahaZuberPublished`]; ~~the port's default~~
+  **CORRECTED 2026-11-26** — the default [`SubcooledBoilingFraction::SahaZuber`]
+  is upstream's literal C++, which lacks the `k` division).
 
 ```rust
 pub mod chf { /* ... */ }
@@ -16339,6 +21502,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16352,6 +21516,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -16454,6 +21619,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16467,6 +21633,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -16571,6 +21738,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16584,6 +21752,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -16725,6 +21894,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16738,6 +21908,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -16828,6 +21999,7 @@ pub struct FlowEnhancementInputs {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16841,6 +22013,7 @@ pub struct FlowEnhancementInputs {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -16940,6 +22113,7 @@ COBRA-TF, a linear temperature-ratio clamp
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -16953,6 +22127,7 @@ COBRA-TF, a linear temperature-ratio clamp
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17042,6 +22217,7 @@ pub struct SuppressionInputs {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -17055,6 +22231,7 @@ pub struct SuppressionInputs {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -17094,6 +22271,7 @@ pub enum SubcooledBoilingFraction {
         value: uom::si::f64::Ratio,
     },
     SahaZuber,
+    SahaZuberPublished,
 }
 ```
 
@@ -17111,7 +22289,19 @@ Fields:
 
 ###### `SahaZuber`
 
-Saha & Zuber (1974) point-of-net-vapour-generation correlation.
+GeN-Foam's `SahaZuber::value()` AS WRITTEN (the default, gh:#1222, maintainer 2026-11-26
+"follow upstream"): `T_ld = max(T_sat - q Dh / (0.0065 max(Re Pr, 7e4)), 0)` with NO division by
+the thermal conductivity. Dimensionally that is not a temperature (the `k` of the published
+correlation is missing), which is why `uom` cannot type it and it is evaluated on plain scalars;
+`thermal_conductivity` is ignored. ~~The earlier port form~~ **CORRECTED 2026-11-26**: the
+published-correlation form, which the port used before this date, stays callable as
+[`SubcooledBoilingFraction::SahaZuberPublished`].
+
+###### `SahaZuberPublished`
+
+The Saha & Zuber (1974) published correlation `T_ld = T_sat - q Dh / (0.0065 k max(Re Pr, 7e4))`
+(with the `k` division upstream's code lacks): the port's form until 2026-11-26, now an explicit
+option.
 
 ##### Implementations
 
@@ -17155,6 +22345,7 @@ Saha & Zuber (1974) point-of-net-vapour-generation correlation.
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -17168,6 +22359,7 @@ Saha & Zuber (1974) point-of-net-vapour-generation correlation.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17207,7 +22399,7 @@ Saha & Zuber (1974) point-of-net-vapour-generation correlation.
 **Attributes:**
 
 - `MustUse { reason: None }`
-- `Other("#[attr = LintCheck([LintCheck {tool: clippy#0,\nlint_name: \"too_many_arguments\", kind: Allow}])]")`
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"too_many_arguments\" },\nkind: Allow}])]")`
 
 Two-phase "mixture" Reynolds number shared by
 [`FlowEnhancementFactor::CobraTf`] and [`SuppressionFactor::Chen`]:
@@ -17349,6 +22541,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -17362,6 +22555,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17514,6 +22708,11 @@ Fields:
   ```
   Evaluate the forced-convection heat-transfer coefficient.
 
+- ```rust
+  pub fn heat_transfer_coefficient_earlier_association(self: &Self, re: ReynoldsNumber, pr: PrandtlNumber, k: ThermalConductivity, d_h: Length, wall_fluid_temperatures: Option<(ThermodynamicTemperature, ThermodynamicTemperature)>) -> HeatTransferCoefficient { /* ... */ }
+  ```
+  The operation order this port used for [`FsForcedConvectionHtc::heat_transfer_coefficient`] before
+
 ###### Trait Implementations
 
 - **Any**
@@ -17547,6 +22746,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -17560,6 +22760,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17694,6 +22895,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -17707,6 +22909,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18033,6 +23236,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -18046,6 +23250,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18188,6 +23393,7 @@ than a mesh-registry lookup).
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -18201,6 +23407,7 @@ than a mesh-registry lookup).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18367,6 +23574,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -18380,6 +23588,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18495,6 +23704,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -18508,6 +23718,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18658,6 +23869,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -18671,6 +23883,156 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `by_regime`
+
+# `interfacial::by_regime` — the `byRegime` dispatch (gh:#1225)
+
+Upstream's `byRegimeModel<valueType, baseModel>` holds one sub-model per regime of a named
+regime map and returns `sum_j c_j model_j.value(celli)` over the cell's `regimeLabelCoeffs_`
+(`regimeMapModel::interpolateValue`). Here the run-time-selected sub-model is a closed enum
+chosen by the caller: [`ByRegimeModel<M>`] is either one model (`type <model>`) or one model per
+regime name (`type byRegime`), generic over the model enum `M` (a dispersion, a fluid diameter,
+an interfacial-area, a contact-partition model, ...), and the caller supplies the evaluation of
+`M` for the cell.
+
+The arithmetic is `interpolateValue`'s, term for term: ONE regime returns `models[r].value()`
+unmultiplied; several return `c_0 v_0 + c_1 v_1 + ...` accumulated left to right. A regime of the
+cell that has no sub-model is an error upstream (`subDict(regimeName)` is read for every regime
+of the map at construction) and is reported by [`ByRegimeModel::per_regime`].
+
+```rust
+pub mod by_regime { /* ... */ }
+```
+
+### Types
+
+#### Enum `ByRegimeModel`
+
+A model that is either a single selection or one selection per regime of a regime map.
+
+```rust
+pub enum ByRegimeModel<M> {
+    Single(M),
+    PerRegime(Vec<(String, M)>),
+}
+```
+
+##### Variants
+
+###### `Single`
+
+Not `byRegime`: the same model in every cell.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `M` |  |
+
+###### `PerRegime`
+
+`type byRegime; regimeMap ...;` with one model per regime name, in the map's label order.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Vec<(String, M)>` |  |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn per_regime</* synthetic */ impl FnMut(&str) -> Option<M>: FnMut(&str) -> Option<M>>(regime_names: &[String], lookup: impl FnMut(&str) -> Option<M>) -> Result<Self, String> { /* ... */ }
+  ```
+  Build the `byRegime` form for the regimes `regime_names` of a map (label order), taking each
+
+- ```rust
+  pub fn value</* synthetic */ impl Fn(&M) -> f64: Fn(&M) -> f64>(self: &Self, weights: &[(String, f64)], eval: impl Fn(&M) -> f64) -> f64 { /* ... */ }
+  ```
+  `byRegimeModel::value(celli)` for the cell's regime coefficients `weights` (empty when the case
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18876,6 +24238,7 @@ reproduced bit-for-bit rather than replaced with a "cleaner" curve).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -18889,6 +24252,7 @@ reproduced bit-for-bit rather than replaced with a "cleaner" curve).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18978,6 +24342,7 @@ pub struct RegimeBound {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -18991,6 +24356,7 @@ pub struct RegimeBound {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19091,6 +24457,7 @@ pub struct RegimeMap1D {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -19104,6 +24471,7 @@ pub struct RegimeMap1D {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19136,6 +24504,294 @@ pub struct RegimeMap1D {
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+## Module `regime_map_2d`
+
+# `interfacial::regime_map_2d` — the `twoParameters` flow-regime map (gh:#1225)
+
+A translation of GeN-Foam's `regimeMapModels::twoParameters` and its two
+helper classes `regimeDomain2D` / `regimeBoundary2D`. A point
+`(parameter1, parameter2)` is classified against named polygons in a 2-D
+parameter space; within `interpolationWidth` (in the space normalised by the
+overall extent) of a boundary shared with another polygon the cell is a
+blend of the two regimes, weighted `c` and `1 - c` with `c = 0.5 (d + 1)`
+(linear) or `1 - 0.5 (d - 1)^2` (quadratic), `d = distance / width`.
+
+## What is reproduced exactly, and why it matters
+
+* **Walk order of `regimeDomains_`.** Upstream stores the polygons in a
+  `HashTable<regimeDomain2D, word>` and finds a point's regime by walking
+  that table and taking the FIRST polygon that contains the point
+  (`containsPoint` is boundary-inclusive for convex polygons, so a point on
+  a shared edge is claimed by whichever polygon the walk meets first). The
+  walk order is the bucket order of Jenkins' `hashlittle` of the regime
+  name in a 128-bucket table, newest-first within a bucket
+  ([`hash_table_walk_order`]). Insertion order is NOT the walk order.
+* **Polygon sign and ray taken from the UNNORMALISED points.** `sign_` and
+  `rayNorm_` are computed in the constructor, before `p[0] /= DX_` and
+  `p[1] /= DY_`, and `correct()` afterwards recomputes only `v_`, `vNorm_`,
+  `vNormPerp_` and `len_`.
+* **The ray of a concave polygon** is drawn from `Foam::Random(69 (id+1917))`
+  (a `drand48` generator through libstdc++'s `generate_canonical`), a fresh
+  ray per boundary, and the LAST ray drawn is the one kept
+  ([`Rand48`]).
+
+`Info <<` debug output of upstream is not reproduced.
+
+Evaluated per cell with [`RegimeMap2D::regime_weights`]; a point outside
+every polygon is upstream's `FatalError` and is returned as `Err`.
+
+```rust
+pub mod regime_map_2d { /* ... */ }
+```
+
+### Types
+
+#### Struct `Rand48`
+
+`Foam::Rand48` (a `drand48`-compatible `std::linear_congruential_engine`) with `Foam::Random`'s
+`std::uniform_real_distribution<double>` on top (libstdc++ `generate_canonical<double, 53>`).
+
+```rust
+pub struct Rand48 {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(seed: u32) -> Self { /* ... */ }
+  ```
+  `Random(seed)`: `Rand48(uint32 seed)` seeds the engine with `(seed << 16) | 0x330e`.
+
+- ```rust
+  pub fn sample01(self: &mut Self) -> f64 { /* ... */ }
+  ```
+  `Random::sample01<scalar>()`: two 31-bit draws, `(u1 + u2 2^31) / 2^62` rounded once
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `RegimeMap2D`
+
+The `twoParameters` regime map.
+
+```rust
+pub struct RegimeMap2D {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(points: &[(String, [f64; 2])], regimes: &[(String, Vec<String>)], interpolation_width: f64, mode: RegimeInterpolationMode) -> Result<Self, String> { /* ... */ }
+  ```
+  Build the map (`twoParameters::twoParameters`). `points` are the `regimePoints` entries and
+
+- ```rust
+  pub fn regime_names(self: &Self) -> &[String] { /* ... */ }
+  ```
+  Regime names in label order.
+
+- ```rust
+  pub fn walk_order_names(self: &Self) -> Vec<&str> { /* ... */ }
+  ```
+  The names in the order upstream walks its regime table (see the module doc).
+
+- ```rust
+  pub fn regime_weights(self: &Self, x: f64, y: f64) -> Result<Vec<(String, f64)>, String> { /* ... */ }
+  ```
+  `twoParameters::correct` for one cell: the `(regime name, coefficient)` list of
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `hash_little`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+Bob Jenkins' `lookup3` `hashlittle` over bytes, as `Foam::Hasher(data, len, seed)`
+(`Hasher.C`, little-endian byte-wise branch).
+
+```rust
+pub fn hash_little(key: &[u8], seed: u32) -> u32 { /* ... */ }
+```
+
+#### Function `hash_table_walk_order`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+The order in which upstream's `HashTable<_, word>` (default capacity 128, doubling when
+`0.8 capacity < size`, insertion at the head of a bucket) yields `keys` inserted in the given
+order: a permutation of `0..keys.len()` (`HashTable.C` `setEntry`, `setCapacity`).
+
+```rust
+pub fn hash_table_walk_order(keys: &[String]) -> Vec<usize> { /* ... */ }
+```
+
 ## Module `units`
 
 # Named `uom` aliases local to `closures::interfacial`
@@ -19339,6 +24995,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -19352,6 +25009,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19564,6 +25222,7 @@ module has no dependency on a thermo package.
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -19577,6 +25236,7 @@ module has no dependency on a thermo package.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19770,6 +25430,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -19783,6 +25444,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19977,6 +25639,7 @@ approximation of the inverse (round-trips to within ~0.04% — see
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -19990,6 +25653,7 @@ approximation of the inverse (round-trips to within ~0.04% — see
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20367,6 +26031,7 @@ pub struct LaheyBubbleClosure {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -20380,6 +26045,7 @@ pub struct LaheyBubbleClosure {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20575,6 +26241,7 @@ pub struct MixtureKEpsilonClosure {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -20588,6 +26255,7 @@ pub struct MixtureKEpsilonClosure {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20760,6 +26428,7 @@ pub struct PorousKEpsilonClosure {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -20773,6 +26442,7 @@ pub struct PorousKEpsilonClosure {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20871,6 +26541,7 @@ pub struct PorousKEpsilon2PhaseClosure {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -20884,6 +26555,7 @@ pub struct PorousKEpsilon2PhaseClosure {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -21338,6 +27010,7 @@ pub struct Extents {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -21351,6 +27024,7 @@ pub struct Extents {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -21608,6 +27282,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -21621,6 +27296,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -21779,6 +27455,7 @@ Area integral: `sum(v * |Sf|)`.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -21792,6 +27469,7 @@ Area integral: `sum(v * |Sf|)`.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -22012,6 +27690,7 @@ pub struct StopDecision {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -22025,6 +27704,7 @@ pub struct StopDecision {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -22341,6 +28021,7 @@ Gas / vapour phase.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -22354,6 +28035,7 @@ Gas / vapour phase.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -22803,6 +28485,7 @@ pub struct Fluid {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -22816,6 +28499,7 @@ pub struct Fluid {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -22985,6 +28669,7 @@ pub struct PhaseBase {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -22998,6 +28683,7 @@ pub struct PhaseBase {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -23425,6 +29111,7 @@ pub struct GapConductance {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -23438,6 +29125,7 @@ pub struct GapConductance {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -23519,6 +29207,7 @@ pub struct RegionGap {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -23532,6 +29221,7 @@ pub struct RegionGap {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -23656,6 +29346,7 @@ pub struct PropertyTable {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -23669,6 +29360,7 @@ pub struct PropertyTable {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -23819,6 +29511,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -23832,6 +29525,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -23928,6 +29622,7 @@ pub struct ConductivityModel(pub PropertyModel);
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -23941,6 +29636,7 @@ pub struct ConductivityModel(pub PropertyModel);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -24037,6 +29733,7 @@ pub struct HeatCapacityModel(pub PropertyModel);
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -24050,6 +29747,7 @@ pub struct HeatCapacityModel(pub PropertyModel);
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -24207,6 +29905,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -24220,6 +29919,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -24324,6 +30024,7 @@ pub struct AxisEdges {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -24337,6 +30038,7 @@ pub struct AxisEdges {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -24449,6 +30151,7 @@ pub enum RzPatch {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -24467,6 +30170,7 @@ pub enum RzPatch {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -24554,6 +30258,7 @@ pub struct RzRect {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -24567,6 +30272,7 @@ pub struct RzRect {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -24659,6 +30365,7 @@ pub struct RegionMap {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -24672,6 +30379,7 @@ pub struct RegionMap {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -24823,6 +30531,7 @@ where
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -24836,6 +30545,7 @@ where
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -24996,6 +30706,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -25009,6 +30720,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -25198,7 +30910,7 @@ Ports upstream `src/classes/thermalHydraulics/solvers/**` (the `onePhase`,
 |---|---|---|---|
 | [`porous_drag`] | [`PorousDrag`] — the isotropic `Kd` drag-coefficient assembly from the wall-friction closure | `physicsModels/dragModels/FSDragFactor` | **Ported + V&V** |
 | [`one_phase`] | [`OnePhaseSolver`] — porous `UEqn`/`pEqn`/`EEqn` driver | `solvers/onePhase/**` | **Ported + V&V** (constant-property slice; see its docs) |
-| [`two_phase`] | [`TwoPhaseSolver`] — two-fluid alpha/U/p_rgh/EEqns driver with boiling | `solvers/twoPhase/**` | **Ported, implicitUpwind alpha only** (MULES not ported); V&V `verification_and_validation/genfoam_two_phase/` |
+| [`two_phase`] | [`TwoPhaseSolver`] — two-fluid alpha/U/p_rgh/EEqns driver with boiling | `solvers/twoPhase/**` | **Ported** (implicitUpwind and MULES alpha; ~~MULES not ported~~ **CORRECTED 2026-11-26** (gh:#1361 round 7)); V&V `verification_and_validation/genfoam_two_phase/` |
 
 ## Dispatch: no trait objects
 
@@ -25399,6 +31111,7 @@ pub struct OnePhaseSolver {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -25412,6 +31125,7 @@ pub struct OnePhaseSolver {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -25496,6 +31210,7 @@ pub struct PorousConductivity {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -25509,6 +31224,7 @@ pub struct PorousConductivity {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -25656,6 +31372,7 @@ pub struct PorousDrag {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -25669,6 +31386,7 @@ pub struct PorousDrag {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -25727,17 +31445,31 @@ thermophysical packages are basic-lib's OpenFOAM `heRhoThermo` ports
 
 ## What this slice does NOT port (each is a recorded gap)
 
-- **MULES** (`solveAlphaMULES.H`, `myMULES`, 1,765 lines). A case that
+- ~~**MULES** (`solveAlphaMULES.H`, `myMULES`, 1,765 lines). A case that
   selects `MULES` is run with `implicitUpwind` and the caller is told
-  ([`TwoPhaseCase::deviations`]).
+  ([`TwoPhaseCase::deviations`]).~~ **CORRECTED 2026-11-26** (gh:#1361 round 7): MULES is ported
+  ([`mules`], `alpha_mules.rs`; `solvePhase both`, `vanLeer`/`upwind`/`linear` convection, sub-cycling)
+  and is what a case that selects it runs; `1D_boiling` as shipped agrees with the real binary to the
+  single-phase round-off (1e-11) up to the boiling onset (README "Round 7"). Still not ported: MULES with
+  `solvePhase` set (a hard error in [`TwoPhaseCase::read`]), `limitSum`/`nAlphaSubCycles`-style
+  `alphaSubCycle` variants GeN-Foam does not call. The earlier substitution is
+  [`TwoPhaseCase::with_alpha_solver_implicit_upwind`].
 - `momentumMode cellCentered` (`pEqn_2p.H`) and partial-elimination modes
   other than `implicit`; `porousInterfaceSharpness != 0`.
-- Turbulence other than `laminar`; structure tortuosity/anisotropy, local
+- Turbulence other than `laminar` and `RAS` `porousKEpsilon2PhaseCorrected` (gh:#1802, [`turbulence`]; every other
+  `RASModel`, `DhStruct`, wall-function patches refused by name); structure tortuosity/anisotropy, local
   frames, pumps, heat exchangers, passive structures; `fvOptions`.
-- Closure selections other than those listed on [`TwoPhaseModels`]; the
+- Closure selections other than those listed on [`TwoPhaseModels`]; ~~the
   wall-boiling mass split `dmdtW` (no ported model writes it); the
   `twoParameters` regime map; `byRegime` for anything but dispersion and
-  contact partition.
+  contact partition.~~ **CORRECTED 2026-11-26** (gh:#1361 round 8): `multiRegimeBoilingTRACE` writes `dmdtW`
+  ([`TwoPhaseSolver::dmdt_w`]) and `phaseChangeModel::correct` consumes it; the `twoParameters` map is ported
+  ([`RegimeMapSelection`]); `byRegime` also covers the dispersed diameter and the interfacial-area density
+  ([`ByRegimeModel`]). ~~Still refused by name: `multiRegimeBoilingTRACECHF`/`VapourTRACE` (their closures exist,
+  `closures::heat_transfer::boiling_trace_chf`, but their annular-flow sub-models and `lookUpTableCHF` do not),
+  through-flow boundary conditions (`fixedValue` velocity inlets, `pressureInletOutletVelocity`, `slip`,
+  `inletOutlet`, `fixedFluxPressure`) and `porousKEpsilon2PhaseCorrected` turbulence: so NONE of the shipped
+  `1D_PSBT_SC` cases runs end to end yet (README "Round 8").~~ **CORRECTED 2026-11-26** (gh:#1802, README "Round 16"): all four `1D_PSBT_SC` cases read and run; turbulence is [`turbulence`], plain `multiRegimeBoiling` is [`FsHtcModel::MultiRegimeBoiling`].
 
 ## Wiring of the consumed models
 
@@ -25768,9 +31500,10 @@ thermophysicalProperties.<fluid>, turbulenceProperties.<fluid>}`,
 `system/controlDict`, `system/<region>/fvSolution` and the `0/<region>`
 fields, with basic-lib's `FoamFile` dictionary parser and this crate's
 `polyMesh` reader. **Every selection the port does not implement is a hard
-error naming it**, except the alpha solver (`MULES` → `implicitUpwind`),
-which is recorded in [`TwoPhaseCase::deviations`] because GeN-Foam ships
-the alternative and the substitution is the whole point of this slice.
+error naming it**. ~~Except the alpha solver (`MULES` → `implicitUpwind`), recorded
+in [`TwoPhaseCase::deviations`].~~ **CORRECTED 2026-11-26** (gh:#1361 round 7): `MULES` is ported and is what
+a case that selects it runs; the old substitution is the explicit
+[`TwoPhaseCase::with_alpha_solver_implicit_upwind`].
 
 ```rust
 pub mod case { /* ... */ }
@@ -25784,7 +31517,7 @@ Everything [`super::TwoPhaseSolver::new`] needs, read from a case.
 
 ```rust
 pub struct TwoPhaseCase {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub gravity: Vector3,
     pub p: super::fv::Scalar,
     pub p_rgh: super::fv::Scalar,
@@ -25804,7 +31537,7 @@ pub struct TwoPhaseCase {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` | The fluid region mesh. |
+| `mesh` | `alloc::sync::Arc<FvMesh>` | The fluid region mesh. |
 | `gravity` | `Vector3` | Gravity [m/s^2]. |
 | `p` | `super::fv::Scalar` | `p` [Pa]. |
 | `p_rgh` | `super::fv::Scalar` | `p_rgh` [Pa]. |
@@ -25821,6 +31554,26 @@ pub struct TwoPhaseCase {
 ##### Implementations
 
 ###### Methods
+
+- ```rust
+  pub fn with_codata2019_gas_constant(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 13): give every `perfectGas` phase the CODATA 2019 universal gas constant the port
+
+- ```rust
+  pub fn with_closed_form_power_profile(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1815): apply every `fixedPower` `powerTimeProfile` as the closed form `initial * prof(t)` the
+
+- ```rust
+  pub fn with_alpha_solver_implicit_upwind(self: Self) -> Result<Self, crate::error::AppBuilderError> { /* ... */ }
+  ```
+  The port's behaviour BEFORE gh:#1361 round 7: run GeN-Foam's `implicitUpwind` alpha solver
+
+- ```rust
+  pub fn without_p_patch_from_file(self: Self) -> Self { /* ... */ }
+  ```
+  The ablation of [`TwoPhaseControls::p_patch_from_file`]: the patch values of `p` start as `p_rgh`'s
 
 - ```rust
   pub fn read(root: &Path) -> Result<Self, AppBuilderError> { /* ... */ }
@@ -25859,6 +31612,7 @@ pub struct TwoPhaseCase {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -25872,6 +31626,7 @@ pub struct TwoPhaseCase {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -25933,6 +31688,11 @@ pub enum Bc {
     Fixed(Vec<f64>),
     Calculated,
     Empty,
+    FixedGradient(Vec<f64>),
+    InletOutlet {
+        inlet_value: Vec<f64>,
+        phi_index: usize,
+    },
 }
 ```
 
@@ -25959,6 +31719,32 @@ Fields:
 ###### `Empty`
 
 `empty`: the patch carries no values (reduced-dimension case).
+
+###### `FixedGradient`
+
+`fixedGradient` (here: `fixedFluxPressure`, whose gradient the solver resets every corrector
+from `setSnGradP_rgh_2p.H`): one `snGrad` per face. Face value `c + g/deltaCoeffs`
+(`fixedGradientFvPatchField::evaluate`).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Vec<f64>` |  |
+
+###### `InletOutlet`
+
+`inletOutlet` (ESI `inletOutletFvPatchField`, a `mixed` patch): `valueFraction = neg(phi)`,
+`refValue = inletValue`, `refGrad = 0`, so the face value is `inletValue` where the NAMED flux
+(`phi_index`: `0` = fluid 1's `phi`, `1` = fluid 2's) is negative and the owner value
+otherwise. Evaluated only by [`Scalar::correct_bc_with_flux`] (it needs the flux).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `inlet_value` | `Vec<f64>` | `inletValue`, one per face. |
+| `phi_index` | `usize` | Which fluid's `phi` the patch names (`phi phi.<fluid>`). |
 
 ##### Implementations
 
@@ -25994,6 +31780,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -26007,6 +31794,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26045,7 +31833,7 @@ Mesh geometry the operators need, precomputed once.
 
 ```rust
 pub struct Geometry {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub weights: Vec<f64>,
     pub delta: Vec<f64>,
     pub active: Vec<bool>,
@@ -26057,7 +31845,7 @@ pub struct Geometry {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` | The mesh. |
+| `mesh` | `alloc::sync::Arc<FvMesh>` | The mesh. |
 | `weights` | `Vec<f64>` | Linear interpolation weight of the **owner** on each internal face:<br>`w = (Sf . (Cn - Cf)) / (Sf . (Cn - Co))` (OpenFOAM<br>`surfaceInterpolation::makeWeights`). |
 | `delta` | `Vec<f64>` | `nonOrthDeltaCoeffs` on every face: `1/max(n . d, 0.05 |d|)`, with `d`<br>cell-to-cell (internal) or cell-to-face (boundary). OpenFOAM<br>`surfaceInterpolation::makeNonOrthDeltaCoeffs`; this is what<br>`laplacianSchemes Gauss linear uncorrected` and `snGradSchemes<br>uncorrected` use. |
 | `active` | `Vec<bool>` | `false` for faces of `empty` patches. |
@@ -26129,6 +31917,7 @@ pub struct Geometry {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -26142,6 +31931,7 @@ pub struct Geometry {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -26203,9 +31993,24 @@ pub struct Scalar {
   Apply the BCs: `zeroGradient` copies the owner value, `fixedValue`
 
 - ```rust
+  pub fn correct_bc_with_flux(self: &mut Self, g: &Geometry, phi: [&[f64]; 2]) { /* ... */ }
+  ```
+  As [`Self::correct_bc`], with the two fluids' `phi` available to a flux-dependent patch
+
+- ```rust
+  pub fn convection_coeffs(self: &Self, g: &Geometry, f: usize, phi: [&[f64]; 2]) -> (f64, f64) { /* ... */ }
+  ```
+  `(valueInternalCoeffs, valueBoundaryCoeffs)` of boundary face `f` for a convection term
+
+- ```rust
   pub fn face(self: &Self, g: &Geometry, f: usize) -> f64 { /* ... */ }
   ```
   Value on face `f` (internal faces are not defined for a vol field;
+
+- ```rust
+  pub fn is_fixed_gradient(self: &Self, g: &Geometry, f: usize) -> bool { /* ... */ }
+  ```
+  `true` when the patch of boundary face `f` is `fixedGradient`.
 
 - ```rust
   pub fn is_fixed(self: &Self, g: &Geometry, f: usize) -> bool { /* ... */ }
@@ -26249,6 +32054,7 @@ pub struct Scalar {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -26262,6 +32068,261 @@ pub struct Scalar {
     ```
     Calls `U::from(self)`.
 
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `VectorBc`
+
+Boundary condition of one patch of a [`Vector`] (velocity) field.
+
+Ported from OpenFOAM-ESI v2506 `finiteVolume/fields/fvPatchFields/`: `basic/zeroGradient`,
+`basic/fixedValue`, `basic/basicSymmetry` (`derived/slip`) and `derived/pressureInletOutletVelocity`
+(a `directionMixed` patch). Nothing else is accepted by the case reader.
+
+```rust
+pub enum VectorBc {
+    ZeroGradient,
+    Fixed(Vec<Vector3>),
+    Slip,
+    PressureInletOutletVelocity {
+        phi_index: usize,
+    },
+    Wedge {
+        face_t: [[f64; 3]; 3],
+        cell_t: [[f64; 3]; 3],
+    },
+}
+```
+
+##### Variants
+
+###### `ZeroGradient`
+
+`zeroGradient`.
+
+###### `Fixed`
+
+`fixedValue`: one vector per face. The matching flux patch is a `fixedValue` `fvsPatchField`
+(`fluid.C`: the `phi` of a fixedValue/slip velocity patch is fixed, not solved).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `Vec<Vector3>` |  |
+
+###### `Slip`
+
+`slip` (`basicSymmetry`): the normal component is removed, `(U_c + (I - 2nn).U_c)/2`.
+
+###### `PressureInletOutletVelocity`
+
+`pressureInletOutletVelocity` (`directionMixed`): `valueFraction = neg(phi)*(I - nn)`,
+`refValue = 0`, `refGrad = 0` (no `tangentialVelocity`); `phi_index` names which fluid's flux.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `phi_index` | `usize` | `0`: fluid 1's `phi`, `1`: fluid 2's. |
+
+###### `Wedge`
+
+`wedge` (ESI `wedgeFvPatchField`, a `transformFvPatchField`): the face value is `faceT & U_c` and the
+matrix coefficients follow `snGradTransformDiag = 0.5 diag(I - cellT)` (gh:#1812). Build it with
+[`wedge_velocity_bc`].
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `face_t` | `[[f64; 3]; 3]` | `wedgePolyPatch::faceT()`, row-major. |
+| `cell_t` | `[[f64; 3]; 3]` | `wedgePolyPatch::cellT() = faceT & faceT`, row-major. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `VectorPatchCoeffs`
+
+The four boundary coefficients of one velocity patch face (OpenFOAM `valueInternalCoeffs`,
+`valueBoundaryCoeffs`, `gradientInternalCoeffs`, `gradientBoundaryCoeffs`), per component.
+
+```rust
+pub struct VectorPatchCoeffs {
+    pub value_internal: [f64; 3],
+    pub value_boundary: [f64; 3],
+    pub gradient_internal_diag: [f64; 3],
+    pub gradient_boundary: [f64; 3],
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `value_internal` | `[f64; 3]` | `valueInternalCoeffs` (the convection term's diagonal weight). |
+| `value_boundary` | `[f64; 3]` | `valueBoundaryCoeffs`. |
+| `gradient_internal_diag` | `[f64; 3]` | The diagonal `d` of `gradientInternalCoeffs = -deltaCoeffs * d` (`1` for `fixedValue`, `0`<br>for `zeroGradient`, `snGradTransformDiag` for a transform patch). |
+| `gradient_boundary` | `[f64; 3]` | `gradientBoundaryCoeffs`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26296,13 +32357,14 @@ pub struct Scalar {
 - **UnwindSafe**
 #### Struct `Vector`
 
-A volume vector field (velocity): cells and boundary faces, all patches
-`zeroGradient` (the only vector BC the two-phase tutorials use for `U`).
+A volume vector field (velocity): cells and boundary faces and one [`VectorBc`] per patch
+(`zeroGradient` unless the case says otherwise; gh:#1801).
 
 ```rust
 pub struct Vector {
     pub c: Vec<Vector3>,
     pub b: Vec<Vector3>,
+    pub bc: Vec<VectorBc>,
 }
 ```
 
@@ -26312,6 +32374,7 @@ pub struct Vector {
 |------|------|---------------|
 | `c` | `Vec<Vector3>` | Cell values. |
 | `b` | `Vec<Vector3>` | Boundary-face values. |
+| `bc` | `Vec<VectorBc>` | One boundary condition per patch. |
 
 ##### Implementations
 
@@ -26320,12 +32383,37 @@ pub struct Vector {
 - ```rust
   pub fn uniform(g: &Geometry, v: Vector3) -> Self { /* ... */ }
   ```
-  A uniform vector field.
+  A uniform vector field, `zeroGradient` on every patch.
+
+- ```rust
+  pub fn uniform_with_constraint_patches(g: &Geometry, v: Vector3) -> Self { /* ... */ }
+  ```
+  A uniform vector field as OpenFOAM constructs a temporary one (`UEqn.H()`: `extrapolatedCalculated`): ordinary
+
+- ```rust
+  pub fn flux_is_fixed(self: &Self, g: &Geometry, f: usize) -> bool { /* ... */ }
+  ```
+  `true` when the flux patch that belongs to boundary face `f` is a `fixedValue` `fvsPatchField`
+
+- ```rust
+  pub fn has_non_zero_gradient_patch(self: &Self) -> bool { /* ... */ }
+  ```
+  `true` when any patch is not `zeroGradient`.
 
 - ```rust
   pub fn correct_bc(self: &mut Self, g: &Geometry) { /* ... */ }
   ```
-  `zeroGradient` on every non-empty patch.
+  Evaluate the BCs that need no flux (`zeroGradient`, `fixedValue`, `slip`).
+
+- ```rust
+  pub fn correct_bc_with_flux(self: &mut Self, g: &Geometry, phi: [&[f64]; 2]) { /* ... */ }
+  ```
+  `correctBoundaryConditions()` with the two fluids' `phi` available to a
+
+- ```rust
+  pub fn patch_coeffs(self: &Self, g: &Geometry, f: usize, phi: [&[f64]; 2]) -> VectorPatchCoeffs { /* ... */ }
+  ```
+  The boundary coefficients of boundary face `f` for the matrix assembly (`fvMatrix`'s
 
 ###### Trait Implementations
 
@@ -26359,6 +32447,7 @@ pub struct Vector {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -26372,6 +32461,7 @@ pub struct Vector {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26441,6 +32531,11 @@ pub struct Eqn {
   pub fn div_upwind(self: &mut Self, g: &Geometry, phi: &[f64], psi: &Scalar) { /* ... */ }
   ```
   Gauss upwind `fvm::div(phi, psi)` (`gaussConvectionScheme::fvmDiv`
+
+- ```rust
+  pub fn div_upwind_internal(self: &mut Self, g: &Geometry, phi: &[f64]) { /* ... */ }
+  ```
+  The internal-face part of [`Self::div_upwind`] (the boundary part depends on the patch types).
 
 - ```rust
   pub fn neg_laplacian(self: &mut Self, g: &Geometry, gamma: &[f64], psi: &Scalar) { /* ... */ }
@@ -26519,6 +32614,7 @@ pub struct Eqn {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -26532,6 +32628,7 @@ pub struct Eqn {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -26559,6 +32656,34 @@ pub struct Eqn {
 - **UnsafeUnpin**
 - **UnwindSafe**
 ### Functions
+
+#### Function `rotation_tensor`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`rotationTensor(n1, n2)` of ESI `transform.H` (the rotation of `n1` onto `n2`), row-major.
+
+```rust
+pub fn rotation_tensor(n1: [f64; 3], n2: [f64; 3]) -> [[f64; 3]; 3] { /* ... */ }
+```
+
+#### Function `wedge_velocity_bc`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`wedgePolyPatch::calcGeometry` for patch `pi`: `n = gAverage(faceNormals)`, `centreNormal` the coordinate-plane
+direction implied by `n`, `faceT = rotationTensor(centreNormal, n)`, `cellT = faceT & faceT`.
+
+# Panics
+A patch that is not a wedge plane (zero `centreNormal`).
+
+```rust
+pub fn wedge_velocity_bc(g: &Geometry, pi: usize) -> VectorBc { /* ... */ }
+```
 
 #### Function `interp_linear`
 
@@ -26663,6 +32788,2395 @@ does.
 pub fn reconstruct(g: &Geometry, phi: &[f64]) -> Vec<Vector3> { /* ... */ }
 ```
 
+## Module `mules`
+
+`myMULES`: GeN-Foam's copy of OpenFOAM's MULES explicit solver and limiter
+(gh:#1361 round 7), with the convection schemes its alpha fluxes need
+(`Gauss vanLeer`, `Gauss upwind`, `Gauss linear`).
+
+Translated operation by operation, in upstream's order, so the result is
+bit-identical on a mesh without coupled patches (no `cyclic`, no `wedge`;
+`syncTools::syncFaceList` is the identity there). A surface field is a
+`Vec<f64>` over all faces, zero on `empty` faces, as in [`super::fv`].
+Only `rho = geometricOneField` is supported (the one GeN-Foam passes).
+
+```rust
+pub mod mules { /* ... */ }
+```
+
+### Types
+
+#### Enum `AlphaConvection`
+
+The convection scheme of a `div(phi,alpha)`-type entry (`Gauss <scheme>`).
+
+```rust
+pub enum AlphaConvection {
+    Upwind,
+    Linear,
+    VanLeer,
+}
+```
+
+##### Variants
+
+###### `Upwind`
+
+`Gauss upwind`.
+
+###### `Linear`
+
+`Gauss linear`.
+
+###### `VanLeer`
+
+`Gauss vanLeer` (`LimitedScheme<scalar, vanLeerLimiter<NVDTVD>, magSqr>`).
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn from_words(words: &[&str]) -> Option<Self> { /* ... */ }
+  ```
+  Parse the scheme words of a `divSchemes` entry (`["Gauss", "vanLeer"]`).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LimiterControls`
+
+Limiter controls read from the `alpha` dictionary of `fvSolution`.
+
+```rust
+pub struct LimiterControls {
+    pub n_limiter_iter: usize,
+    pub smooth_limiter: f64,
+    pub extrema_coeff: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `n_limiter_iter` | `usize` | `nLimiterIter` (default 3). |
+| `smooth_limiter` | `f64` | `smoothLimiter` (default 0). |
+| `extrema_coeff` | `f64` | `extremaCoeff` (default 0). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `gauss_linear_grad`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`fvc::grad(vsf)` with `Gauss linear`: per-cell gradient, three components
+(`gaussGrad::calcGrad`: `Sf*ssf` summed over the faces, divided by `V`).
+
+```rust
+pub fn gauss_linear_grad(g: &super::fv::Geometry, s: &super::fv::Scalar) -> Vec<[f64; 3]> { /* ... */ }
+```
+
+#### Function `interpolate`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`scheme.interpolate(vf)` with the face flux `face_flux` selecting the
+upwind direction: internal faces `w vf[P] + (1 - w) vf[N]` with the weights
+of `limitedSurfaceInterpolationScheme::weights`; boundary faces take the
+boundary value (no coupled patches).
+
+```rust
+pub fn interpolate(g: &super::fv::Geometry, scheme: AlphaConvection, face_flux: &[f64], vf: &super::fv::Scalar) -> Vec<f64> { /* ... */ }
+```
+
+#### Function `flux`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`fvc::flux(face_flux, vf, scheme)` = `face_flux * interpolate(vf)` on every face.
+
+```rust
+pub fn flux(g: &super::fv::Geometry, scheme: AlphaConvection, face_flux: &[f64], vf: &super::fv::Scalar) -> Vec<f64> { /* ... */ }
+```
+
+#### Function `limiter`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"too_many_arguments\" },\nkind: Allow}])]")`
+
+`myMULES::limiter` for `rho = one`, no moving mesh, `Sp = Su = 0`: the
+per-face limiter `lambda` (1 on boundary faces of non-coupled patches).
+
+```rust
+pub fn limiter(g: &super::fv::Geometry, ctl: &LimiterControls, r_delta_t: f64, psi: &super::fv::Scalar, psi0: &[f64], phi_bd: &[f64], phi_corr: &[f64], psi_max: &[f64], psi_min: &[f64]) -> Vec<f64> { /* ... */ }
+```
+
+#### Function `limit_return_corr`
+
+**Attributes:**
+
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"too_many_arguments\" },\nkind: Allow}])]")`
+
+`myMULES::limit(rDeltaT, one, psi, phi, phiPsi, zero, zero, psiMax, zero,
+returnCorr = true)`: on return `phi_psi` holds the LIMITED CORRECTION
+`lambda (phiPsi - phiBD)`, not the full flux (upstream's call in
+`solveAlphaMULES.H`).
+
+```rust
+pub fn limit_return_corr(g: &super::fv::Geometry, ctl: &LimiterControls, r_delta_t: f64, psi: &super::fv::Scalar, psi0: &[f64], phi: &[f64], phi_psi: &mut [f64], psi_max: &[f64]) { /* ... */ }
+```
+
+#### Function `explicit_update`
+
+`myMULES::explicitSolve(rDeltaT, one, psi, phiPsi, Sp, Su)` WITHOUT the
+limiter: `psi = (psi0 rDeltaT + Su - div(phiPsi)) / (rDeltaT - Sp)` on the
+cells (relaxation and `correctBoundaryConditions` are the caller's).
+
+```rust
+pub fn explicit_update(g: &super::fv::Geometry, r_delta_t: f64, psi: &mut [f64], psi0: &[f64], phi_psi: &[f64], sp: &[f64], su: &[f64]) { /* ... */ }
+```
+
+## Module `one_phase_cc`
+
+# `two_phase::one_phase_cc` — GeN-Foam's `onePhase` solver, `solveFluidMechanics false`
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+The thermal-hydraulic half of the `2D_MSFR` `transient` stage (gh:#1773, gh:#1361 round 9): a
+cell-centred, **energy-only** `onePhase` region. The flux is frozen at its restart value
+(`alphaPhi`, `alphaRhoPhi`, `U` read from the start directory, never updated); `onePhase::correctPhysics`
+then runs, per PIMPLE outer iteration, `correctModels(true, true)` (`FSPair::correct`) and
+`correctEnergy` (`EEqn_1p.H`). **`turbulence->correct()` is NOT called** (it sits in `UEqn_1p.H`, which
+only runs when `solveFluidMechanics` is true), so the energy equation's `alphaEff` is
+`thermo.alpha + alphat` with `alphat` read once from the restart (gh:#1775: read, never solved).
+
+## What upstream does that is easy to get wrong (all read from the source, none tuned)
+
+* **`fluid::rho()` is `rho0` for a `Boussinesq` equation of state** (`fluid.C:795`): `ddt(alpha, rho, he)`,
+  `alpha rho (U.g)` and `ddt(alpha, rho, K)` use the CONSTANT `rho0`; only the thermo's own `rho(T)`
+  (mapped to the neutronics as `rhoCool`) varies.
+* `hConst` + `Boussinesq`: `hs = Cp (T - Tref) + Hsref` (`Boussinesq::H = 0` in v2506), `Tref = Tstd = 298.15`.
+  `T` comes back from `he` by `species::thermo::T`'s Newton loop (`Ttol = T0 1e-4`), written out here with
+  upstream's operation order.
+* `alphaEff = CpByCpv (alpha_thermo + alphat)`, `CpByCpv = 1` for an enthalpy form, `alpha_thermo = mu/Pr`
+  (`constTransport::alphah = mu rPr`).
+* The `h` equation is solved by `PBiCGStab`/`diagonal` (the catch-all `".*"` solver wins over `"h.*"`: OpenFOAM
+  takes the LAST matching pattern), with `fvMatrix::relax(0.9)` from `relaxationFactors.equations`.
+* `fvc::ddt(p)` is exactly 0 (`p` is never modified) and `K.oldTime()` of a fresh local field is `K`.
+* The wedge patches carry a ~1e-11 residual flux (read from the restart); like upstream it enters `div`
+  (diagonal), `contErr` and the Courant number.
+
+## Not ported (refused by name in [`OnePhaseCcCase::read`])
+
+~~`solveFluidMechanics true` (UEqn/pEqn, `porousKEpsilon` solving: gh:#1775)~~ **CORRECTED 2026-11-26 (gh:#1837, round 19):** `solveFluidMechanics true` with `turbulence false` is ported ([`flow`]); ~~`turbulence true` (wall functions, `porousKEpsilon::correct`: gh:#1838, gh:#1839) is still refused~~ **CORRECTED 2026-11-26 (round 20): `turbulence true` is ported ([`turbulence`])**; heat exchangers, pumps (a `momentumSource` pump IS read when the flow is solved),
+passive structures, tortuosity, local frames; power models other than `fixedTemperature`
+(without a time profile); heat-transfer models other than `constant`; thermo other than `heRhoThermo`
+`hConst` `Boussinesq` `const`; ~~`residualControl` in `PIMPLE`~~ **CORRECTED 2026-11-27 (gh:#1855, round 31): `residualControl` (customPimpleControl), the `Final` selection it causes and the `relaxationFactors` `default` entries are ported ([`pimple`])**; `stopIfFirstResRelChangeAboveRelTol` (upstream aborts with SIGFPE). `dragModels` (`ReynoldsPower`) are read but
+not evaluated: `Kd` is a momentum coefficient and does not enter the energy equation.
+
+```rust
+pub mod one_phase_cc { /* ... */ }
+```
+
+### Types
+
+#### Struct `OnePhaseCcControls`
+
+`fvSolution`/`controlDict` entries the stage reads.
+
+```rust
+pub struct OnePhaseCcControls {
+    pub pimple: PimpleControls,
+    pub h_tolerance: f64,
+    pub h_rel_tol: f64,
+    pub h_min_iter: usize,
+    pub h_tolerance_final: f64,
+    pub h_rel_tol_final: f64,
+    pub h_min_iter_final: usize,
+    pub relax: RelaxationFactors,
+    pub include_kinetic_energy: bool,
+    pub max_co: f64,
+    pub max_delta_t: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `pimple` | `PimpleControls` | `PIMPLE.nOuterCorrectors`, `minNOuterCorrectors`, `residualControl`, `finalOnLastPimpleIterOnly`, `nCorrectors`<br>(`customPimpleControl`, gh:#1855). |
+| `h_tolerance` | `f64` | `solvers.h.tolerance` (the entry that wins for `h`). |
+| `h_rel_tol` | `f64` | `solvers.h.relTol`. |
+| `h_min_iter` | `usize` | `solvers.h.minIter`. |
+| `h_tolerance_final` | `f64` | `solvers.hFinal` (the entry that wins for `hFinal`: used in the flagged iteration only). |
+| `h_rel_tol_final` | `f64` | `solvers.hFinal.relTol`. |
+| `h_min_iter_final` | `usize` | `solvers.hFinal.minIter`. |
+| `relax` | `RelaxationFactors` | `relaxationFactors` (`fields` and `equations`, with their `default` entries and the `Final` names). |
+| `include_kinetic_energy` | `bool` | `controlDict.includeKineticEnergy` (default true). |
+| `max_co` | `f64` | `controlDict.maxCo` (default 1). |
+| `max_delta_t` | `f64` | `controlDict.maxDeltaT` (default `GREAT`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `FsHtcModel`
+
+`heatTransferModels."<zone>"` (closed set).
+
+```rust
+pub enum FsHtcModel {
+    Constant(f64),
+}
+```
+
+##### Variants
+
+###### `Constant`
+
+`type constant; value v;` (`constantModel`): `htc[celli] = value`.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `f64` |  |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn value(self: &Self) -> f64 { /* ... */ }
+  ```
+  `FSHeatTransferCoefficientModel::value(celli)` [W/m^2/K].
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `BoussinesqHConst`
+
+`heRhoThermo<pureMixture<const<hConst<Boussinesq<specie>>>>>`, sensible enthalpy.
+
+```rust
+pub struct BoussinesqHConst {
+    pub cp: f64,
+    pub tref: f64,
+    pub hsref: f64,
+    pub rho0: f64,
+    pub t0: f64,
+    pub beta: f64,
+    pub mu: f64,
+    pub r_pr: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `cp` | `f64` | `thermodynamics.Cp` [J/kg/K]. |
+| `tref` | `f64` | `Tref` (default `Tstd`). |
+| `hsref` | `f64` | `Href` (default 0). |
+| `rho0` | `f64` | `equationOfState.rho0`. |
+| `t0` | `f64` | `equationOfState.T0`. |
+| `beta` | `f64` | `equationOfState.beta`. |
+| `mu` | `f64` | `transport.mu`. |
+| `r_pr` | `f64` | `1/Pr` (`constTransport::rPr_`). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn hs(self: &Self, t: f64) -> f64 { /* ... */ }
+  ```
+  `hConstThermo::Hs`: `Cp (T - Tref) + Hsref + Boussinesq::H` (`H = 0`).
+
+- ```rust
+  pub fn rho(self: &Self, t: f64) -> f64 { /* ... */ }
+  ```
+  `Boussinesq::rho(p, T) = rho0 (1 - beta (T - T0))`.
+
+- ```rust
+  pub fn alpha_h(self: &Self) -> f64 { /* ... */ }
+  ```
+  `constTransport::alphah(p, T) = mu rPr`.
+
+- ```rust
+  pub fn t_from_hs(self: &Self, f: f64, t0: f64) -> f64 { /* ... */ }
+  ```
+  `species::thermo::THs`: Newton from `t0` (`Ttol = T0 1e-4`, at most 100 iterations; upstream aborts
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `GamgPolicy`
+
+What to do when `solvers.p_rgh` selects `GAMG` (the shipped 2D_MSFR case does).
+
+`outram_foam_basic_lib`'s GAMG is not a translation of OpenFOAM's `GAMGSolver` (algebraic `|upper|` pairing, a symmetric
+2+2 V-cycle, a dense coarsest solve, an unshifted residual norm; README round 21), so the port has no faithful `GAMG`.
+The substitution is a named deviation, chosen by this value and reported by [`OnePhaseFlowCase::p_rgh_gamg_substituted`].
+
+```rust
+pub enum GamgPolicy {
+    Refuse,
+    SubstitutePcgDic,
+}
+```
+
+##### Variants
+
+###### `Refuse`
+
+Refuse `GAMG` by name (`only PCG with the DIC preconditioner is ported`).
+
+###### `SubstitutePcgDic`
+
+Solve `p_rgh` with `PCG`/`DIC` at the entry's own `tolerance`/`relTol` (the deviation of README round 21).
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `ControlOverrides`
+
+The `controlDict` entries a stage of the Allrun chain sets (`startTime`, `endTime`, `deltaT`), typed instead of edited.
+
+```rust
+pub struct ControlOverrides {
+    pub start_time: f64,
+    pub end_time: f64,
+    pub delta_t: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `start_time` | `f64` | `startTime`. |
+| `end_time` | `f64` | `endTime`. |
+| `delta_t` | `f64` | `deltaT`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `FluidFields`
+
+The fluid fields at the end of a stage, in the form the next stage reads them from its start directory
+(`T`, `p`, `U`, `alphat`, `alphaRhoPhi`, `alphaPhi`, `T.fixedTemperature`, `htc`, `powerDensityNeutronicsToLiquid`).
+
+```rust
+pub struct FluidFields {
+    pub t: Vec<f64>,
+    pub p: Vec<f64>,
+    pub u: Vec<outram_foam_basic_lib::primitives::Vector3>,
+    pub alphat: Vec<f64>,
+    pub alpha_rho_phi: Vec<f64>,
+    pub alpha_phi: Vec<f64>,
+    pub t_fixed: Vec<f64>,
+    pub htc: Vec<f64>,
+    pub power_density: Vec<f64>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `t` | `Vec<f64>` | `T` per cell. |
+| `p` | `Vec<f64>` | `p` per cell. |
+| `u` | `Vec<outram_foam_basic_lib::primitives::Vector3>` | `U` per cell. |
+| `alphat` | `Vec<f64>` | `alphat` per cell. |
+| `alpha_rho_phi` | `Vec<f64>` | `alphaRhoPhi`, every face. |
+| `alpha_phi` | `Vec<f64>` | `alphaPhi`, every face. |
+| `t_fixed` | `Vec<f64>` | `T.fixedTemperature` per cell. |
+| `htc` | `Vec<f64>` | `htc` per cell. |
+| `power_density` | `Vec<f64>` | `powerDensityNeutronicsToLiquid` per cell. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `CaseReadOptions`
+
+How a case is read: the stage edits of `Allrun` as values, and where the start fields come from.
+
+```rust
+pub struct CaseReadOptions {
+    pub gamg: GamgPolicy,
+    pub solve_fluid_mechanics: Option<bool>,
+    pub controls: Option<ControlOverrides>,
+    pub check_region_solvers: bool,
+    pub fields: Option<FluidFields>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `gamg` | `GamgPolicy` | `GAMG` for `p_rgh`. |
+| `solve_fluid_mechanics` | `Option<bool>` | `solveFluidMechanics` of the stage (`None`: as `fvSolution` says). `Allrun` sets `false` for EN and transient. |
+| `controls` | `Option<ControlOverrides>` | The stage's `startTime`/`endTime`/`deltaT` (`None`: as `controlDict` says). |
+| `check_region_solvers` | `bool` | Check `controlDict.regionSolvers` (a rootCase has it empty: the stage sets it, so the driver does not check). |
+| `fields` | `Option<FluidFields>` | The start fields (`None`: read `<startTime>/fluidRegion`), the in-memory form of `cp -r steadyStateTH/15`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `OnePhaseCcCase`
+
+A read case (all fields at the start time).
+
+```rust
+pub struct OnePhaseCcCase {
+    pub mesh: alloc::sync::Arc<outram_foam_basic_lib::mesh::FvMesh>,
+    pub gravity: outram_foam_basic_lib::primitives::Vector3,
+    pub thermo: BoussinesqHConst,
+    pub controls: OnePhaseCcControls,
+    pub start_time: f64,
+    pub end_time: f64,
+    pub delta_t: f64,
+    pub alpha_structure: Vec<f64>,
+    pub dh: Vec<f64>,
+    pub ia_act: Vec<f64>,
+    pub t_fixed: Vec<f64>,
+    pub t_profiles: Vec<(Vec<usize>, crate::genfoam::common::TimeProfile)>,
+    pub htc_model: Vec<Option<FsHtcModel>>,
+    pub htc0: Vec<f64>,
+    pub t: Vec<f64>,
+    pub p: Vec<f64>,
+    pub u: Vec<outram_foam_basic_lib::primitives::Vector3>,
+    pub alphat: Vec<f64>,
+    pub alpha_rho_phi: Vec<f64>,
+    pub alpha_phi: Vec<f64>,
+    pub power_density: Vec<f64>,
+    pub min_re: f64,
+    pub flow: Option<OnePhaseFlowCase>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mesh` | `alloc::sync::Arc<outram_foam_basic_lib::mesh::FvMesh>` | Mesh. |
+| `gravity` | `outram_foam_basic_lib::primitives::Vector3` | Gravity [m/s^2]. |
+| `thermo` | `BoussinesqHConst` | Thermophysical package. |
+| `controls` | `OnePhaseCcControls` | Controls. |
+| `start_time` | `f64` | `startTime`. |
+| `end_time` | `f64` | `endTime`. |
+| `delta_t` | `f64` | `deltaT`. |
+| `alpha_structure` | `Vec<f64>` | Structure volume fraction per cell (`volumeFraction` of the zone). |
+| `dh` | `Vec<f64>` | Structure hydraulic diameter per cell (`Dh`). |
+| `ia_act` | `Vec<f64>` | `volumetricArea.activeStructure`: the `fixedTemperature` power model's area per cell. |
+| `t_fixed` | `Vec<f64>` | `T.fixedTemperature` (read from the start directory) per cell. |
+| `t_profiles` | `Vec<(Vec<usize>, crate::genfoam::common::TimeProfile)>` | `temperatureTimeProfile` of each `fixedTemperature` zone (gh:#1813): the cells of the zone and the table of scaling factors. |
+| `htc_model` | `Vec<Option<FsHtcModel>>` | `heatTransferModels` per cell. |
+| `htc0` | `Vec<f64>` | `htc` read from the start directory (cells outside the model zones keep it). |
+| `t` | `Vec<f64>` | `T`. |
+| `p` | `Vec<f64>` | `p`. |
+| `u` | `Vec<outram_foam_basic_lib::primitives::Vector3>` | `U`. |
+| `alphat` | `Vec<f64>` | `alphat` (turbulent thermal diffusivity, read, never solved). |
+| `alpha_rho_phi` | `Vec<f64>` | `alphaRhoPhi`, every face (boundary faces included, wedge residuals and all). |
+| `alpha_phi` | `Vec<f64>` | `alphaPhi`, every face. |
+| `power_density` | `Vec<f64>` | `powerDensityNeutronicsToLiquid`. |
+| `min_re` | `f64` | `residualFluidStructureRe` (default 10). |
+| `flow` | `Option<OnePhaseFlowCase>` | `solveFluidMechanics true`: the momentum/pressure part of the case (`None` for the frozen-flux region). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn read(root: &Path, poly_mesh_dir: &Path) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Read a GeN-Foam `onePhase` region case with `solveFluidMechanics false`: dictionaries under
+
+- ```rust
+  pub fn read_with_options(root: &Path, poly_mesh_dir: &Path, options: &CaseReadOptions) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  [`Self::read`] with the stage edits of `Allrun` as values (see [`CaseReadOptions`]).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `OnePhaseCcSolver`
+
+The `onePhase` region, energy only, frozen flux.
+
+```rust
+pub struct OnePhaseCcSolver {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn without_wall_functions(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED ablation (gh:#1838): no wall functions. `epsilon` has `zeroGradient` wall patches, `G` is not overwritten,
+
+- ```rust
+  pub fn with_stock_final_iteration_selection(self: Self) -> Self { /* ... */ }
+  ```
+  CONTROL ONLY, NOT upstream's behaviour (gh:#1842): select the `kFinal`/`epsilonFinal` solver and relaxation entries in the last
+
+- ```rust
+  pub fn turbulent_kinetic_energy(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `k` per cell (`None` with `turbulence false`).
+
+- ```rust
+  pub fn turbulent_dissipation(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `epsilon` per cell.
+
+- ```rust
+  pub fn turbulent_viscosity(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `nut` per cell.
+
+- ```rust
+  pub fn turbulent_thermal_diffusivity(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `alphat` per cell.
+
+- ```rust
+  pub fn turbulent_viscosity_boundary(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `nut` on the wall boundary faces (by `face - n_internal`).
+
+- ```rust
+  pub fn turbulence_solves(self: &Self) -> Option<&[[(f64, usize); 2]]> { /* ... */ }
+  ```
+  Initial residual and iterations of the `epsilon` and `k` solves, one entry per outer iteration of the current step.
+
+- ```rust
+  pub fn new(case: OnePhaseCcCase) -> Self { /* ... */ }
+  ```
+  Build the region at the case's start state (`onePhase::onePhase` constructor: phase fractions,
+
+- ```rust
+  pub fn from_case_dir(root: &Path, poly_mesh_dir: &Path) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Read a case directory and build the solver.
+
+- ```rust
+  pub fn fluid_fields(self: &Self) -> FluidFields { /* ... */ }
+  ```
+  The fields as the stage writes them at its end (`alphaPhi`/`alphaRhoPhi` as last set at the start of the last `pEqn`,
+
+- ```rust
+  pub fn case(self: &Self) -> &OnePhaseCcCase { /* ... */ }
+  ```
+  The case as read.
+
+- ```rust
+  pub fn temperature(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  Temperature per cell [K].
+
+- ```rust
+  pub fn enthalpy(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  Sensible enthalpy per cell [J/kg].
+
+- ```rust
+  pub fn thermo_density(self: &Self) -> Vec<f64> { /* ... */ }
+  ```
+  The thermo's own density `rho(T)` per cell (what the coupling maps as `thermo:rho`).
+
+- ```rust
+  pub fn reynolds(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `Re` per cell (`FSPair::correct`).
+
+- ```rust
+  pub fn htc(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `htc` per cell.
+
+- ```rust
+  pub fn set_power_density(self: &mut Self, pd: &[f64]) { /* ... */ }
+  ```
+  Replace `powerDensityNeutronicsToLiquid` (what `meshHandler::mapTheseFields` writes).
+
+- ```rust
+  pub fn time(self: &Self) -> f64 { /* ... */ }
+  ```
+  Time of the last completed step start (`runTime.value()`).
+
+- ```rust
+  pub fn begin_time_step(self: &mut Self, dt: f64) { /* ... */ }
+  ```
+  `runTime++` with step `dt`: stores the old-time enthalpy (OpenFOAM stores it at the first
+
+- ```rust
+  pub fn without_first_step_lazy_old_pressure(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1837): the old-time pressure of step 1 is the initial pressure, not the pressure after the first
+
+- ```rust
+  pub fn velocity(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  `U` per cell.
+
+- ```rust
+  pub fn pressure(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `p` per cell [Pa].
+
+- ```rust
+  pub fn p_rgh(self: &Self) -> Option<&[f64]> { /* ... */ }
+  ```
+  `p_rgh` per cell [Pa] (`None` for the frozen-flux region).
+
+- ```rust
+  pub fn alpha_phi(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `alphaPhi` on every face, as last set (at the start of the last `pEqn`).
+
+- ```rust
+  pub fn pressure_solves(self: &Self) -> &[PressureSolve] { /* ... */ }
+  ```
+  The pressure solves of the last time step (empty without flow).
+
+- ```rust
+  pub fn correct_physics(self: &mut Self) -> (f64, OnePhaseCcReport) { /* ... */ }
+  ```
+  `onePhase::correctPhysics` with `solveEnergy true`, `solveFluidMechanics false`: `nOuterCorrectors`
+
+- ```rust
+  pub fn h_solves(self: &Self) -> &[(f64, usize)] { /* ... */ }
+  ```
+  The `(initial residual, iterations)` of the `h` solve of each outer iteration of the last step.
+
+- ```rust
+  pub fn without_residual_control(self: Self) -> Self { /* ... */ }
+  ```
+  CONTROL, NOT upstream (gh:#1855): ignore `PIMPLE.residualControl`, as the port did before round 31 (it refused the entry).
+
+- ```rust
+  pub fn without_relaxation_default(self: Self) -> Self { /* ... */ }
+  ```
+  CONTROL, NOT upstream (gh:#1855): ignore the `default` entries of `relaxationFactors` (the port before round 31).
+
+- ```rust
+  pub fn with_legacy_p_final_on_last_outer_only(self: Self) -> Self { /* ... */ }
+  ```
+  CONTROL, NOT upstream (gh:#1855): `p_rghFinal` only at the last corrector of the last outer iteration (the port before round 31).
+
+- ```rust
+  pub fn pimple_state(self: &Self) -> &PimpleState { /* ... */ }
+  ```
+  The state of `customPimpleControl` (the stale flag, `isFinalIteration()`).
+
+- ```rust
+  pub fn correct_tightly_coupled_physics(self: &mut Self) -> f64 { /* ... */ }
+  ```
+  `onePhase::correctTightlyCoupledPhysics`: one `correctModels` and one `correctEnergy` (no PIMPLE loop).
+
+- ```rust
+  pub fn courant(self: &Self) -> (f64, f64) { /* ... */ }
+  ```
+  `onePhase::correctCourant`: `(CoNum_, meanCoNum_)` = (max, mean) with the current `dt`.
+
+- ```rust
+  pub fn max_delta_t(self: &Self) -> f64 { /* ... */ }
+  ```
+  `onePhase::maxDeltaT`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `OnePhaseCcReport`
+
+What one PIMPLE outer iteration of the energy equation reported.
+
+```rust
+pub struct OnePhaseCcReport {
+    pub h_residuals: Vec<f64>,
+    pub t_stats: Vec<(f64, f64, f64)>,
+    pub outer_iterations: usize,
+    pub final_iteration_at: Option<usize>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `h_residuals` | `Vec<f64>` | Initial residual of the `h` solve of each outer iteration. |
+| `t_stats` | `Vec<(f64, f64, f64)>` | `T (avg min max)` after each outer iteration: (volume-weighted mean, min, max). |
+| `outer_iterations` | `usize` | Outer iterations run in this call (0 for a step the stale `converged_` flag skips). |
+| `final_iteration_at` | `Option<usize>` | The outer iteration that ran with `isFinalIteration()` true (the flagged one), if any. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `parse_scalar_field_text`
+
+Parse `internalField` and the `value` of the named patches of a surface (or any scalar) field file.
+
+`patches` is `(name, size)`; a patch without a `value` entry gets zeros. Pure text work, so it is
+available without `std`.
+
+# Errors
+[`AppBuilderError::Case`]-free `String` messages are mapped by the caller; here a `String` error.
+
+```rust
+pub fn parse_scalar_field_text(text: &str, n_internal: usize, patches: &[(String, usize)]) -> Result<(Vec<f64>, Vec<Vec<f64>>), String> { /* ... */ }
+```
+
+### Re-exports
+
+#### Re-export `OnePhaseFlowCase`
+
+```rust
+pub use flow::OnePhaseFlowCase;
+```
+
+#### Re-export `PressureSolve`
+
+```rust
+pub use flow::PressureSolve;
+```
+
+#### Re-export `ReynoldsPowerDrag`
+
+```rust
+pub use flow::ReynoldsPowerDrag;
+```
+
+#### Re-export `LoopStep`
+
+```rust
+pub use pimple::LoopStep;
+```
+
+#### Re-export `PimpleControls`
+
+```rust
+pub use pimple::PimpleControls;
+```
+
+#### Re-export `PimpleState`
+
+```rust
+pub use pimple::PimpleState;
+```
+
+#### Re-export `RelaxationDict`
+
+```rust
+pub use pimple::RelaxationDict;
+```
+
+#### Re-export `RelaxationFactors`
+
+```rust
+pub use pimple::RelaxationFactors;
+```
+
+#### Re-export `ResidualSpec`
+
+```rust
+pub use pimple::ResidualSpec;
+```
+
+#### Re-export `near_wall_dist`
+
+```rust
+pub use turbulence::near_wall_dist;
+```
+
+#### Re-export `set_values`
+
+```rust
+pub use turbulence::set_values;
+```
+
+#### Re-export `DiagonalBicgstab`
+
+```rust
+pub use turbulence::DiagonalBicgstab;
+```
+
+#### Re-export `EpsilonWallSpec`
+
+```rust
+pub use turbulence::EpsilonWallSpec;
+```
+
+#### Re-export `NutWallSpec`
+
+```rust
+pub use turbulence::NutWallSpec;
+```
+
+#### Re-export `OnePhaseTurbulenceCase`
+
+```rust
+pub use turbulence::OnePhaseTurbulenceCase;
+```
+
+#### Re-export `WallBlender`
+
+```rust
+pub use turbulence::WallBlender;
+```
+
+#### Re-export `WallFunctionBlending`
+
+```rust
+pub use turbulence::WallFunctionBlending;
+```
+
+#### Re-export `WallFunctionCoeffs`
+
+```rust
+pub use turbulence::WallFunctionCoeffs;
+```
+
+## Module `one_phase_fc`
+
+# `two_phase::one_phase_fc` — GeN-Foam's `onePhase` solver, `faceCentered` momentum
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+A translation of GeN-Foam's `solvers/onePhase` (one fluid in a porous structure) in
+`momentumMode faceCentered`, built on the finite-volume machinery and the `heRhoThermo`
+packages of the [`super`] two-phase port (gh:#1361 round 4). It is **not** the older
+[`crate::genfoam::thermal_hydraulics::solver::one_phase::OnePhaseSolver`] (constant properties,
+no thermo package), which is left exactly as it was.
+
+The equations, in upstream's order within one PIMPLE outer iteration:
+
+1. `FSPair::correct`: `Re`, the fluid-structure drag `Kd` and heat-transfer coefficient `Hs`.
+2. `UEqn_1p.H`: `div(alphaRhoPhi, U) + SuSp(-contErr, U) - laplacian(alpha rho nuEff, U)
+   - div(alpha rho nuEff dev2(T(grad U))) + Sp(tr(Kd)/3, U)` (no `ddt` in the face-centred mode),
+   then `UEqn.relax()`.
+3. `pEqnf_1p.H`: `rAUf = 1/(interpolate(A) + interpolate(alpha rho)/dt)`, `phiHbyA` with the old
+   flux, the compressible `p_rgh` equation (`pEqnComp`), flux, `U` by reconstruction, and
+   `updatePP_rghRho_1p.H`.
+4. `EEqn_1p.H`: `ddt(alpha rho he) + div(alphaRhoPhi he) + SuSp(-contErr, he) - laplacian(...)`
+   `== alpha rho (U.g) + alpha ddt(p) - [ddt(alpha rho K) + div(alphaRhoPhi K) - contErr K]`
+   `+ structure heat source`, `EEqn.relax()`, solve, `thermo.correct()`, `structure.correct`.
+
+## Named options (the older forms stay callable)
+
+* [`OnePhaseFcSolver::without_first_step_lazy_old_time`]: the first step takes `p.oldTime()` as the
+  initial field and the structure's old temperature as its start-of-step value (what the port
+  did before round 3; upstream creates both lazily, see [`OnePhaseFcControls::lazy_old_time_first_step`]).
+* [`OnePhaseFcSolver::without_equation_relaxation`]: skip `fvMatrix::relax(1)`'s
+  diagonal-dominance step on `UEqn` and `EEqn`.
+* [`OnePhaseFcSolver::without_kinetic_energy`]: `includeKineticEnergy false`.
+* [`OnePhaseFcSolver::with_structure_after_solve_temperature`]: `structure.correct` with the
+  temperature after the energy solve (what the twoPhase port does), not `T.prevIter()`.
+
+## What this does not port (each refused by name in [`OnePhaseFcCase::read`])
+
+`momentumMode` other than `faceCentered`; `porousInterfaceSharpness != 0`; turbulence other than
+`laminar`; heat exchangers, pumps, passive structures, tortuosity, local frames, power-off
+criteria; velocity patches other than `zeroGradient`; closed volumes (no fixed-value `p_rgh`
+patch: the reference-cell branch); `Boussinesq`.
+
+```rust
+pub mod one_phase_fc { /* ... */ }
+```
+
+### Types
+
+#### Struct `OnePhaseFcControls`
+
+PIMPLE and solver controls of the `onePhase` region (`fvSolution`, `controlDict`).
+
+```rust
+pub struct OnePhaseFcControls {
+    pub n_outer: usize,
+    pub n_corr: usize,
+    pub correct_until_convergence: bool,
+    pub p_rgh_tolerance: f64,
+    pub h_tolerance: f64,
+    pub h_min_iter: usize,
+    pub residual_control_p_rgh: Option<f64>,
+    pub residual_control_h: Option<f64>,
+    pub p_min: f64,
+    pub include_kinetic_energy: bool,
+    pub dpdt: bool,
+    pub min_mag_u: f64,
+    pub relax_u_equation: Option<f64>,
+    pub relax_h_equation: Option<f64>,
+    pub lazy_old_time_first_step: bool,
+    pub structure_uses_prev_iter_t: bool,
+    pub stale_pimple_converged_flag: bool,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `n_outer` | `usize` | `nOuterCorrectors`. |
+| `n_corr` | `usize` | `nCorrectors` (PISO correctors per outer iteration). |
+| `correct_until_convergence` | `bool` | `correctUntilConvergence` (`customPimpleControl`). |
+| `p_rgh_tolerance` | `f64` | `solvers.p_rgh.tolerance`. |
+| `h_tolerance` | `f64` | `solvers."h.*".tolerance`. |
+| `h_min_iter` | `usize` | `solvers."h.*".minIter`. |
+| `residual_control_p_rgh` | `Option<f64>` | `residualControl.p_rgh.tolerance` (with `useFirstPISOInitialResidual`). |
+| `residual_control_h` | `Option<f64>` | `residualControl.h.tolerance`. |
+| `p_min` | `f64` | `pMin` [Pa]. |
+| `include_kinetic_energy` | `bool` | `includeKineticEnergy` (`controlDict`, default true). |
+| `dpdt` | `bool` | Whether the thermo package carries `dpdt` (OpenFOAM default true). |
+| `min_mag_u` | `f64` | `minMagU` of `FSDragFactor` (`PIMPLE`, default 0). |
+| `relax_u_equation` | `Option<f64>` | Equation relaxation factor of `U` (`relaxationFactors.equations`), `None` if absent. |
+| `relax_h_equation` | `Option<f64>` | Equation relaxation factor of `h`, `None` if absent. |
+| `lazy_old_time_first_step` | `bool` | Reproduce what GeN-Foam 652b3da does in the FIRST time step because OpenFOAM creates a<br>field's old-time copy lazily (gh:#1361 round 3, found for twoPhase; the same two requests<br>occur in `EEqn_1p.H` and `fixedPower::correct`): `fvc::ddt(p_)` is the first request for<br>`p.oldTime()`, and `fixedPower::correct` writes `T_[celli]` through `operator[]` (no<br>`storeOldTimes`). Default `true`. |
+| `structure_uses_prev_iter_t` | `bool` | `true` (default): `structure_.correct(Hs*T.prevIter(), Hs)`, the temperature before the<br>energy solve. `false`: the temperature after it. |
+| `stale_pimple_converged_flag` | `bool` | Reproduce UPSTREAM's `customPimpleControl::loop` defect (GeN-Foam 652b3da; gh:#1361 round 4).<br>**Default `false`: the corrected, clean ending** (maintainer decision 2026-11-12, gh:#1361:<br>the port defaults to the correct behaviour and upstream's defect is the explicit act, the<br>workspace's "correct physics is the default" rule). When the residual criteria are first<br>met in the LAST outer iteration (`corr == nOuterCorrectors`), upstream's `loop()` flags<br>`converged_`, runs that iteration, and on the next call returns through the<br>`corr == nCorr + 1` branch, which does not clear `converged_`. The next time step's first<br>`loop()` call therefore sees `converged_` still true, prints "converged in 0 iterations",<br>clears it and returns false: **that whole time step solves nothing** (the fields stay as they<br>were, time advances). Measured in `onePhase` on the channel: every second step from step 71.<br>`true` reproduces that, via [`OnePhaseFcSolver::with_upstream_stale_pimple_converged_flag`];<br>the upstream comparison test must set it so it compares like with like. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `OnePhaseFcCase`
+
+A read single-phase case.
+
+```rust
+pub struct OnePhaseFcCase {
+    pub mesh: alloc::sync::Arc<FvMesh>,
+    pub gravity: Vector3,
+    pub p: super::fv::Scalar,
+    pub p_rgh: super::fv::Scalar,
+    pub fluid: super::Phase,
+    pub structure: super::Structure,
+    pub fs_drag: Vec<Option<crate::genfoam::thermal_hydraulics::closures::fs_drag::FsWallFriction>>,
+    pub fs_htc: Vec<Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::fs_htc::FsForcedConvectionHtc>>,
+    pub controls: OnePhaseFcControls,
+    pub time_controls: super::TimeControls,
+    pub start_time: f64,
+    pub end_time: f64,
+    pub delta_t: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mesh` | `alloc::sync::Arc<FvMesh>` | Mesh. |
+| `gravity` | `Vector3` | Gravity [m/s^2]. |
+| `p` | `super::fv::Scalar` | `p`. |
+| `p_rgh` | `super::fv::Scalar` | `p_rgh`. |
+| `fluid` | `super::Phase` | The fluid. |
+| `structure` | `super::Structure` | The structure. |
+| `fs_drag` | `Vec<Option<crate::genfoam::thermal_hydraulics::closures::fs_drag::FsWallFriction>>` | Fluid-structure friction model per cell. |
+| `fs_htc` | `Vec<Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::fs_htc::FsForcedConvectionHtc>>` | Fluid-structure forced-convection htc model per cell. |
+| `controls` | `OnePhaseFcControls` | Controls. |
+| `time_controls` | `super::TimeControls` | Time controls. |
+| `start_time` | `f64` | `startTime`. |
+| `end_time` | `f64` | `endTime`. |
+| `delta_t` | `f64` | `deltaT`. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn read(root: &Path) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Read a GeN-Foam single-phase case directory (`fluidRegion`, `onePhase`).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `OnePhaseStepReport`
+
+Run-time diagnostics of one time step.
+
+```rust
+pub struct OnePhaseStepReport {
+    pub time: f64,
+    pub dt: f64,
+    pub outer_iterations: usize,
+    pub p_rgh_initial_residual: f64,
+    pub h_initial_residual: f64,
+    pub courant: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `f64` | Time at the end of the step [s]. |
+| `dt` | `f64` | Step size [s]. |
+| `outer_iterations` | `usize` | PIMPLE outer iterations performed. |
+| `p_rgh_initial_residual` | `f64` | Initial residual of the last outer iteration's first `p_rgh` solve. |
+| `h_initial_residual` | `f64` | Initial residual of the last `h` solve. |
+| `courant` | `f64` | Courant number (`correctCourant`, "avg max" is the second figure upstream prints). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `OnePhaseFcSolver`
+
+The `onePhase` solver, `faceCentered` momentum. Build with [`OnePhaseFcCase::read`] and
+[`OnePhaseFcSolver::new`], advance with [`OnePhaseFcSolver::step`].
+
+```rust
+pub struct OnePhaseFcSolver {
+    pub geom: super::fv::Geometry,
+    pub g: Vector3,
+    pub p: super::fv::Scalar,
+    pub p_rgh: super::fv::Scalar,
+    pub fluid: super::Phase,
+    pub structure: super::Structure,
+    pub controls: OnePhaseFcControls,
+    pub time_controls: super::TimeControls,
+    pub kd: Vec<f64>,
+    pub htc: Vec<f64>,
+    pub re: Vec<f64>,
+    pub phi_real: Vec<f64>,
+    pub time: f64,
+    pub dt: f64,
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `geom` | `super::fv::Geometry` | Mesh geometry. |
+| `g` | `Vector3` | Gravity [m/s^2]. |
+| `p` | `super::fv::Scalar` | Static pressure [Pa]. |
+| `p_rgh` | `super::fv::Scalar` | `p_rgh` [Pa]. |
+| `fluid` | `super::Phase` | The fluid (`alpha` is `1 - alpha_structure`). |
+| `structure` | `super::Structure` | The structure. |
+| `controls` | `OnePhaseFcControls` | Controls. |
+| `time_controls` | `super::TimeControls` | Time controls. |
+| `kd` | `Vec<f64>` | Fluid-structure drag coefficient `Kd` (isotropic) [kg/(m3 s)]. |
+| `htc` | `Vec<f64>` | Fluid-structure heat-transfer coefficient `Hs` [W/(m2 K)]. |
+| `re` | `Vec<f64>` | Fluid-structure Reynolds number. |
+| `phi_real` | `Vec<f64>` | `phi_` of `thermalHydraulicsModel`: the REAL (alpha-weighted) volumetric flux [m3/s]. |
+| `time` | `f64` | Current time [s]. |
+| `dt` | `f64` | Current step size [s]. |
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(case: OnePhaseFcCase) -> Self { /* ... */ }
+  ```
+  Build the solver: `onePhase::onePhase` (fluid fractions from the structure, `initAlphaPhis`,
+
+- ```rust
+  pub fn from_case_dir(root: &Path) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Read a case directory and build the solver.
+
+- ```rust
+  pub fn step(self: &mut Self) -> Result<OnePhaseStepReport, AppBuilderError> { /* ... */ }
+  ```
+  Advance one time step (`onePhase::correctPhysics` in upstream's time loop), then set the
+
+- ```rust
+  pub fn running(self: &Self) -> bool { /* ... */ }
+  ```
+  Whether `Time::run()` would take another step (`value < endTime - 0.5 deltaT`).
+
+- ```rust
+  pub fn courant(self: &Self) -> f64 { /* ... */ }
+  ```
+  `onePhase::correctCourant`: `0.5 max(sum|phi_| / alpha / V) dt`.
+
+- ```rust
+  pub fn without_first_step_lazy_old_time(self: Self) -> Self { /* ... */ }
+  ```
+  Ablation of [`OnePhaseFcControls::lazy_old_time_first_step`].
+
+- ```rust
+  pub fn with_upstream_stale_pimple_converged_flag(self: Self) -> Self { /* ... */ }
+  ```
+  Reproduce upstream GeN-Foam 652b3da's `customPimpleControl::loop` DEFECT
+
+- ```rust
+  pub fn without_equation_relaxation(self: Self) -> Self { /* ... */ }
+  ```
+  Skip `fvMatrix::relax(1)` on `UEqn` and `EEqn`.
+
+- ```rust
+  pub fn without_kinetic_energy(self: Self) -> Self { /* ... */ }
+  ```
+  `includeKineticEnergy false`.
+
+- ```rust
+  pub fn with_structure_after_solve_temperature(self: Self) -> Self { /* ... */ }
+  ```
+  `structure.correct` with the temperature after the energy solve.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
 ## Module `thermo`
 
 Per-phase thermophysical packages the two-phase tutorials select.
@@ -26753,6 +35267,16 @@ Fields:
   The vapour stack: molar weight [g/mol], `Cp` [J/(kg K)], `Hf` [J/kg],
 
 - ```rust
+  pub fn perfect_gas_const_codata2019(mol_weight_g_per_mol: f64, cp: f64, hf: f64, mu: f64, pr: f64) -> Self { /* ... */ }
+  ```
+  [`Self::perfect_gas_const`] with the CODATA 2019 universal gas constant (the port's form before gh:#1361
+
+- ```rust
+  pub fn with_gas_constant(self: Self, gas_constant: GasConstant) -> Self { /* ... */ }
+  ```
+  The same package with the universal gas constant of a `perfectGas` vapour set to `gas_constant`
+
+- ```rust
   pub fn he(self: &Self, p: f64, t: f64) -> f64 { /* ... */ }
   ```
   Sensible enthalpy `hs(p, T)` [J/kg] (`he` for `sensibleEnthalpy`).
@@ -26760,7 +35284,12 @@ Fields:
 - ```rust
   pub fn t_from_he(self: &Self, he: f64, p: f64, t0: f64) -> Option<f64> { /* ... */ }
   ```
-  Temperature from sensible enthalpy by Newton from `t0` (OpenFOAM
+  Temperature from sensible enthalpy as `species::thermo::T` does it (gh:#1361 round 13): Newton from `t0` on
+
+- ```rust
+  pub fn t_from_he_converged(self: &Self, he: f64, p: f64, t0: f64) -> Option<f64> { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 13): temperature from sensible enthalpy by Newton to `|dT/T| < 1e-6` (the basic-lib
 
 - ```rust
   pub fn props(self: &Self, p: f64, t: f64) -> PointProps { /* ... */ }
@@ -26799,6 +35328,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -26812,6 +35342,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -26897,6 +35428,7 @@ pub struct PointProps {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -26910,6 +35442,7 @@ pub struct PointProps {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26942,6 +35475,377 @@ pub struct PointProps {
 - **Unpin**
 - **UnsafeUnpin**
 - **UnwindSafe**
+## Module `turbulence`
+
+# `porousKEpsilon2PhaseCorrected`: the two-phase turbulence of `solver::two_phase` (gh:#1802)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+GeN-Foam's `twoPhase` solver calls `fluid.turbulence().correct()` for both fluids at the top of
+`UEqns_2p.H`, with BOTH phase fractions temporarily `max(alpha, residualAlpha)`. The model solves, for each
+fluid, a phase-weighted `epsilon` equation and then a `k` equation (the standard high-Reynolds kEpsilon
+equations, with their production and dissipation terms switched OFF where the cell holds a structure, and a
+relaxation toward an equilibrium state set by the structure instead), then `nut = Cmu k^2/epsilon` and
+`alphat = rho nut/Prt`. What it feeds back is only `nuEff = nut + mu/rho` (momentum, `alpha rho nuEff`) and
+`alphaEff = alpha_ + alphat` (energy).
+
+It is NOT a derivation of the one-phase `porousKEpsilon` (gh:#1775/#1812): it derives from
+`eddyViscosity<RASModel<..>>` itself, so that class is not needed and not ported here.
+
+## Ported
+
+`correct()`, `correctNut()`, `bound` (ESI `bound.C`), `fvMatrix::relax(alpha)`, the reading of
+`turbulenceProperties.<fluid>` (`RASModel porousKEpsilon2PhaseCorrected`) and of `0/<region>/{k,epsilon,nut,alphat}.<fluid>`.
+
+## Refused by name ([`read_porous_k_epsilon_2phase`])
+
+`simulationType` other than `laminar`/`RAS`; `RASModel` other than `porousKEpsilon2PhaseCorrected` (`kEpsilon`,
+`porousKEpsilon`, `LaheyKEpsilon`, `mixtureKEpsilon`, ...); a `DhStruct` key (`nutStabilization`); wall-function
+patches of `nut`, `k`, `epsilon`; a linear solver for `k`/`epsilon` other than `smoothSolver` + `symGaussSeidel`
+with `relTol 0`; non-uniform initial fields.
+
+```rust
+pub mod turbulence { /* ... */ }
+```
+
+### Types
+
+#### Struct `SmoothSolve`
+
+The linear solver of `k` / `epsilon`: `smoothSolver` with `symGaussSeidel` (one sweep per iteration).
+
+```rust
+pub struct SmoothSolve {
+    pub tolerance: f64,
+    pub min_iter: usize,
+    pub max_iter: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `tolerance` | `f64` | Absolute tolerance of the normalised residual. |
+| `min_iter` | `usize` | `minIter`: sweeps done even when the system is already converged. |
+| `max_iter` | `usize` | `maxIter` (OpenFOAM default 1000). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `PorousKEpsilon2PhaseCorrected`
+
+`porousKEpsilon2PhaseCorrected` of one fluid, as GeN-Foam's `turbulenceProperties.<fluid>` and the
+`0/<region>/{k,epsilon,nut,alphat}.<fluid>` files define it. Built by [`read_porous_k_epsilon_2phase`].
+
+```rust
+pub struct PorousKEpsilon2PhaseCorrected {
+    pub turbulence: bool,
+    pub cmu: f64,
+    pub c1: f64,
+    pub c2: f64,
+    pub c3: f64,
+    pub sigmak: f64,
+    pub sigma_eps: f64,
+    pub prt: f64,
+    pub k_min: f64,
+    pub epsilon_min: f64,
+    pub k: super::fv::Scalar,
+    pub epsilon: super::fv::Scalar,
+    pub nut: super::fv::Scalar,
+    pub alphat: super::fv::Scalar,
+    pub convergence_length: Vec<f64>,
+    pub turbulence_intensity_coeff: Vec<f64>,
+    pub turbulence_intensity_alpha_coeff: Vec<f64>,
+    pub turbulence_intensity_exp: Vec<f64>,
+    pub turbulence_length_scale_coeff: Vec<f64>,
+    pub equilibrium_k: Vec<f64>,
+    pub equilibrium_epsilon: Vec<f64>,
+    pub k_solver: SmoothSolve,
+    pub epsilon_solver: SmoothSolve,
+    pub k_equation_relaxation: Option<f64>,
+    pub epsilon_equation_relaxation: Option<f64>,
+    pub production: Vec<f64>,
+    pub bound_count: usize,
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `turbulence` | `bool` | `RAS { turbulence on|off; }`: with `off`, `correct()` returns at once (`nut` and `alphat` stay as read). |
+| `cmu` | `f64` | `Cmu` (default 0.09). |
+| `c1` | `f64` | `C1` (default 1.44). |
+| `c2` | `f64` | `C2` (default 1.92). |
+| `c3` | `f64` | `C3` (default 0). |
+| `sigmak` | `f64` | `sigmak` (default 1). |
+| `sigma_eps` | `f64` | `sigmaEps` (default 1.3). |
+| `prt` | `f64` | `Prt` (default 1). |
+| `k_min` | `f64` | `kMin` (default `SMALL`). |
+| `epsilon_min` | `f64` | `epsilonMin` (default `SMALL`). |
+| `k` | `super::fv::Scalar` | Turbulent kinetic energy `k` [m^2/s^2]. |
+| `epsilon` | `super::fv::Scalar` | Dissipation rate `epsilon` [m^2/s^3]. |
+| `nut` | `super::fv::Scalar` | Turbulent viscosity `nut` [m^2/s]. |
+| `alphat` | `super::fv::Scalar` | Turbulent thermal diffusivity `alphat` [kg/(m s)]. |
+| `convergence_length` | `Vec<f64>` | `convergenceLength` per cell [m] (`1e69` where no region sets it). |
+| `turbulence_intensity_coeff` | `Vec<f64>` | `turbulenceIntensityCoeff` (A of `I_t = A Re^B + D (1 - alpha)`) per cell. |
+| `turbulence_intensity_alpha_coeff` | `Vec<f64>` | `turbulenceIntensityAlphaCoeff` (D) per cell. |
+| `turbulence_intensity_exp` | `Vec<f64>` | `turbulenceIntensityExp` (B) per cell. |
+| `turbulence_length_scale_coeff` | `Vec<f64>` | `turbulenceLengthScaleCoeff` (C of `L_t = C Dh`) per cell. |
+| `equilibrium_k` | `Vec<f64>` | `equilibriumK` of the last `correct()`. |
+| `equilibrium_epsilon` | `Vec<f64>` | `equilibriumEpsilon` of the last `correct()`. |
+| `k_solver` | `SmoothSolve` | Linear solver of `k`. |
+| `epsilon_solver` | `SmoothSolve` | Linear solver of `epsilon`. |
+| `k_equation_relaxation` | `Option<f64>` | `relaxationFactors.equations` entry matching `k.<fluid>` (upstream calls `relax()` on every equation). |
+| `epsilon_equation_relaxation` | `Option<f64>` | `relaxationFactors.equations` entry matching `epsilon.<fluid>`. |
+| `production` | `Vec<f64>` | The production term `G` of the last `correct()` (diagnostic). |
+| `bound_count` | `usize` | How many times `bound` had to act on `k` and `epsilon` (diagnostic; X5 of README round 16). |
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn cmu_three_quarters(self: &Self) -> f64 { /* ... */ }
+  ```
+  `Cmu3by4_ = pow(Cmu_, 0.75)`.
+
+- ```rust
+  pub fn without_equation_relaxation(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED ablation (gh:#1802, README round 16 X7): skip `fvMatrix::relax()` of both equations.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `bound`
+
+ESI `bound(vsf, lowerBound)` (`finiteVolume/cfdTools/general/bound/bound.C`): if the minimum over the cells
+AND the boundary faces is below `lower`, replace every cell value by `max(max(v, average(max(vsf, lower)) pos0(-v)), lower)`
+(`average` = `fvc::average`: `surfaceSum(magSf linearInterpolate(.))/surfaceSum(magSf)`) and every boundary value by `max(b, lower)`.
+Returns whether it acted.
+
+```rust
+pub fn bound(g: &super::fv::Geometry, s: &mut super::fv::Scalar, lower: f64) -> bool { /* ... */ }
+```
+
+#### Function `relax_equation`
+
+`fvMatrix::relax(alpha)` (ESI v2506 `fvMatrix.C:1101`) on a scalar equation whose boundary coefficients are folded into
+`e.ldu.diag`: `diag' = max(|diag + inflow2|, sumOff)/alpha` with `inflow2 = 2 sum max(-iCoeffs, 0)` of the cell's
+non-coupled boundary faces (a convective INFLOW through a non-fixed patch is not neutral), and
+`source += (diag' - diag) psi`. `alpha <= 0` leaves the matrix alone.
+
+```rust
+pub fn relax_equation(g: &super::fv::Geometry, e: &mut super::fv::Eqn, alpha: f64, inflow2: &[f64], psi: &[f64]) { /* ... */ }
+```
+
+#### Function `convective_inflow2`
+
+`2 sum max(-phi_b, 0)` per owner cell over the boundary faces of `phi` whose patch of `psi` is not `fixedValue`
+(a `zeroGradient` or `symmetry` patch has `valueInternalCoeffs = 1`, so its `iCoeffs` is `phi_b`; a fixed one has 0).
+
+```rust
+pub fn convective_inflow2(g: &super::fv::Geometry, phi: &[f64], psi: &super::fv::Scalar) -> Vec<f64> { /* ... */ }
+```
+
+#### Function `velocity_gradient`
+
+The cell-centre Gauss-linear gradient of a velocity field, `T_ij = d_i U_j` (OpenFOAM's `fvc::grad(U)`, internal values).
+
+```rust
+pub fn velocity_gradient(g: &super::fv::Geometry, u: &super::fv::Vector) -> Vec<[[f64; 3]; 3]> { /* ... */ }
+```
+
+#### Function `production_invariant`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`dev(twoSymm(T)) && T` of the production term `G = nut (dev(twoSymm(grad U)) && grad U)` for one cell.
+
+```rust
+pub fn production_invariant(t: &[[f64; 3]; 3]) -> f64 { /* ... */ }
+```
+
+#### Function `regex_full_match`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+OpenFOAM keyword regex, the subset `solvers` and `relaxationFactors` use: literals, `\x` escapes, `.`, `*` (after an atom
+or a group), `(a|b|c)` groups and top-level `|`. The whole name must match.
+
+```rust
+pub fn regex_full_match(pattern: &str, name: &str) -> bool { /* ... */ }
+```
+
+### Constants and Statics
+
+#### Constant `SMALL`
+
+`SMALL` of OpenFOAM's double precision (`doubleScalarSMALL`), the default of `kMin` and `epsilonMin`.
+
+```rust
+pub const SMALL: f64 = 1.0e-15;
+```
+
 ### Types
 
 #### Enum `ByRegime`
@@ -27014,6 +35918,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27027,6 +35932,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27073,6 +35979,10 @@ pub enum FsHtcModel {
         flow_enhancement: crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::FlowEnhancementFactor,
         suppression: crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::SuppressionFactor,
     },
+    MultiRegimeBoiling(MultiRegimeBoilingModel),
+    MultiRegimeBoilingTrace(TraceBoilingModel),
+    MultiRegimeBoilingTraceChf(TraceChfModel),
+    MultiRegimeBoilingVapourTrace(crate::genfoam::thermal_hydraulics::closures::heat_transfer::cachard::CachardVapour),
 }
 ```
 
@@ -27100,6 +36010,51 @@ Fields:
 | `pool_boiling` | `crate::genfoam::thermal_hydraulics::closures::heat_transfer::fs_htc::PoolBoilingHtc` | `poolBoiling` (`useExplicitHeatFlux false`). |
 | `flow_enhancement` | `crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::FlowEnhancementFactor` | `flowEnhancementFactor`. |
 | `suppression` | `crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::SuppressionFactor` | `suppressionFactor`. |
+
+###### `MultiRegimeBoiling`
+
+plain `multiRegimeBoiling` (gh:#1802): the TRACE map with the heat fluxes superposed with exponent `n`,
+`qNB = (qFC^n + (S qPB)^n)^(1/n)` when a suppression factor exists (else the TRACE `qBI` form).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `MultiRegimeBoilingModel` |  |
+
+###### `MultiRegimeBoilingTrace`
+
+`multiRegimeBoilingTRACE` (gh:#1222): see
+[`crate::genfoam::thermal_hydraulics::closures::heat_transfer::boiling_trace`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `TraceBoilingModel` |  |
+
+###### `MultiRegimeBoilingTraceChf`
+
+`multiRegimeBoilingTRACECHF` (gh:#1223, gh:#1224): TRACE with the critical-heat-flux and
+post-CHF branches, see
+[`crate::genfoam::thermal_hydraulics::closures::heat_transfer::boiling_trace_chf`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `TraceChfModel` |  |
+
+###### `MultiRegimeBoilingVapourTrace`
+
+`multiRegimeBoilingVapourTRACE` (gh:#1224): the vapour side, reading the fields the
+liquid-side `TRACECHF` model wrote in the same correction.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `crate::genfoam::thermal_hydraulics::closures::heat_transfer::cachard::CachardVapour` |  |
 
 ##### Implementations
 
@@ -27136,6 +36091,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27149,6 +36105,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27158,6 +36115,979 @@ Fields:
 - **Same**
 - **Send**
 - **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `ChfSelection`
+
+The critical-heat-flux model of `multiRegimeBoilingTRACECHF`.
+
+```rust
+pub enum ChfSelection {
+    Constant(f64),
+    Table(usize),
+}
+```
+
+##### Variants
+
+###### `Constant`
+
+`constantCHF`: `q_CHF` [W/m^2].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `f64` |  |
+
+###### `Table`
+
+`lookUpTableCHF`: index into [`TwoPhaseModels::chf_tables`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `usize` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TraceChfModel`
+
+The sub-models of `multiRegimeBoilingTRACECHF`.
+
+```rust
+pub struct TraceChfModel {
+    pub base: TraceBoilingModel,
+    pub chf: Option<ChfSelection>,
+    pub leidenfrost: Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::LeidenfrostTemperature>,
+    pub annular: Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::cachard::CachardLiquid>,
+    pub roughness: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `base` | `TraceBoilingModel` | The sub-models shared with `multiRegimeBoilingTRACE`. |
+| `chf` | `Option<ChfSelection>` | `criticalHeatFluxModel` (absent: `q_CHF = 1e15`). |
+| `leidenfrost` | `Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::LeidenfrostTemperature>` | `leidenfrostModel` (absent: `T_LF = T_wall`). |
+| `annular` | `Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::cachard::CachardLiquid>` | `annularFlowModel` (absent: `h_FB = 0`). |
+| `roughness` | `f64` | `absoluteSurfaceRoughness` (default 4e-7 m). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `MultiRegimeBoilingModel`
+
+The sub-models of plain `multiRegimeBoiling` (`heatFluxSuperposition true`).
+
+```rust
+pub struct MultiRegimeBoilingModel {
+    pub base: TraceBoilingModel,
+    pub suppression: Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::SuppressionFactor>,
+    pub exponent: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `base` | `TraceBoilingModel` | The sub-models shared with the TRACE variants. |
+| `suppression` | `Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::SuppressionFactor>` | `suppressionFactorModel` (absent: the TRACE `qBI` form, or plain superposition without an onset model). |
+| `exponent` | `f64` | `superpositionExponent`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TraceBoilingModel`
+
+The sub-models of `multiRegimeBoilingTRACE` (`FSHeatTransferCoefficientModels`).
+
+```rust
+pub struct TraceBoilingModel {
+    pub forced_convection: crate::genfoam::thermal_hydraulics::closures::heat_transfer::fs_htc::FsForcedConvectionHtc,
+    pub pool_boiling: crate::genfoam::thermal_hydraulics::closures::heat_transfer::fs_htc::PoolBoilingHtc,
+    pub flow_enhancement: crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::FlowEnhancementFactor,
+    pub onset: Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::OnsetOfNucleateBoilingTemperature>,
+    pub sub_cooled_fraction: Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::SubcooledBoilingFraction>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `forced_convection` | `crate::genfoam::thermal_hydraulics::closures::heat_transfer::fs_htc::FsForcedConvectionHtc` | `forcedConvectionModel`. |
+| `pool_boiling` | `crate::genfoam::thermal_hydraulics::closures::heat_transfer::fs_htc::PoolBoilingHtc` | `poolBoilingModel` (read with the `Twall`/`T.interface` form, `useExplicitHeatFlux false`). |
+| `flow_enhancement` | `crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::FlowEnhancementFactor` | `flowEnhancementFactorModel`. |
+| `onset` | `Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::OnsetOfNucleateBoilingTemperature>` | `nucleateBoilingOnsetModel` (absent: `T_ONB = T_sat`). |
+| `sub_cooled_fraction` | `Option<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf::SubcooledBoilingFraction>` | `subCooledBoilingFractionModel` (absent: `f = 1`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `HPbicgstab`
+
+The `PBiCGStab`/`diagonal` entry of the `solvers` dictionary that the enthalpy equations resolve to
+([`TwoPhaseControls::h_pbicgstab`]).
+
+```rust
+pub struct HPbicgstab {
+    pub tolerance: f64,
+    pub rel_tol: f64,
+    pub min_iter: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `tolerance` | `f64` | `tolerance`. |
+| `rel_tol` | `f64` | `relTol` (default 0). |
+| `min_iter` | `usize` | `minIter` (default 0). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `PRghPcg`
+
+The `PCG`/`DIC` entry of the `solvers` dictionary that `p_rgh` resolves to ([`TwoPhaseControls::p_rgh_pcg`]).
+
+```rust
+pub struct PRghPcg {
+    pub tolerance: f64,
+    pub rel_tol: f64,
+    pub min_iter: usize,
+    pub max_iter: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `tolerance` | `f64` | `tolerance`. |
+| `rel_tol` | `f64` | `relTol` (default 0). |
+| `min_iter` | `usize` | `minIter` (default 0). |
+| `max_iter` | `usize` | `maxIter` (default 1000). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TraceProbeRecord`
+
+One recorded evaluation of `multiRegimeBoilingTRACE` for one cell (gh:#1361 round 13 diagnostic, see
+[`TwoPhaseSolver::trace_probe`]): the named intermediates, in the order the model computes them.
+
+```rust
+pub struct TraceProbeRecord {
+    pub kind: &'static str,
+    pub time: f64,
+    pub outer_iteration: usize,
+    pub cell: usize,
+    pub values: Vec<(&'static str, f64)>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `kind` | `&'static str` | `"trace"` (one `multiRegimeBoilingTRACE` cell evaluation) or `"structure"` (one `structure::correct` cell). |
+| `time` | `f64` | Time of the step being taken [s]. |
+| `outer_iteration` | `usize` | PIMPLE outer iteration (1-based) of that step. |
+| `cell` | `usize` | Cell index. |
+| `values` | `Vec<(&'static str, f64)>` | `(name, value)` pairs (`alphai`, `Tw`, `Tf`, `Tsat`, `htcFC`, `F`, `htc2pFC`, `qFC`, `Re`, `Pr`, `kappa`, `Dh`,<br>`p`, `L`, `iAact`; in the boiling branch also `TONB`, `rhoOther`, `absL`, `hPBONB`, `hPB`, `f`, `qSCDmdt`,<br>`dmdtW`; and `ret`, the heat-transfer coefficient returned). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `RegimeParameter`
+
+The field a `twoParameters` regime map reads on one axis (`parameter1`, `parameter2`).
+
+```rust
+pub enum RegimeParameter {
+    NormalizedAlpha(usize),
+    AlphaRhoMagU(usize),
+}
+```
+
+##### Variants
+
+###### `NormalizedAlpha`
+
+`normalized.alpha.<fluid>`: the index of the fluid.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `usize` |  |
+
+###### `AlphaRhoMagU`
+
+`alphaRhoMagU.<fluid>`: the index of the fluid.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `usize` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `RegimeMapSelection`
+
+The `regimeMapModels` entry of a case.
+
+```rust
+pub enum RegimeMapSelection {
+    OneParameter(crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map::RegimeMap1D, usize),
+    TwoParameters {
+        map: crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map_2d::RegimeMap2D,
+        parameter1: RegimeParameter,
+        parameter2: RegimeParameter,
+    },
+}
+```
+
+##### Variants
+
+###### `OneParameter`
+
+`oneParameter`, with the index of the fluid whose `normalized` fraction is its parameter.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map::RegimeMap1D` |  |
+| 1 | `usize` |  |
+
+###### `TwoParameters`
+
+`twoParameters` (gh:#1225).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `map` | `crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map_2d::RegimeMap2D` | The map. |
+| `parameter1` | `RegimeParameter` | `parameter1` (the x axis). |
+| `parameter2` | `RegimeParameter` | `parameter2` (the y axis). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
 - **Sync**
 - **ToOwned**
   - ```rust
@@ -27260,6 +37190,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27273,6 +37204,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27363,6 +37295,7 @@ pub struct PhaseChangeConfig {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27376,6 +37309,7 @@ pub struct PhaseChangeConfig {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -27413,12 +37347,14 @@ pub struct TwoPhaseModels {
     pub fs_drag: [Vec<Option<crate::genfoam::thermal_hydraulics::closures::fs_drag::FsWallFriction>>; 2],
     pub two_phase_multiplier: Option<(crate::genfoam::thermal_hydraulics::closures::ff_drag::TwoPhaseDragMultiplier, usize, f64)>,
     pub fs_htc: [Vec<Option<FsHtcModel>>; 2],
+    pub chf_tables: Vec<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf_table::LookUpTableChf>,
     pub ff_htc: [Option<FfHtcModel>; 2],
     pub virtual_mass: Option<f64>,
-    pub regime_map: Option<(crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map::RegimeMap1D, usize)>,
+    pub regime_map: Option<RegimeMapSelection>,
     pub dispersion_fluid1: ByRegime,
     pub contact_partition: (usize, ByRegime),
     pub spherical_cutoff_alpha: f64,
+    pub interfacial_area_by_regime: Option<crate::genfoam::thermal_hydraulics::closures::interfacial::by_regime::ByRegimeModel<f64>>,
     pub phase_change: Option<PhaseChangeConfig>,
 }
 ```
@@ -27431,12 +37367,14 @@ pub struct TwoPhaseModels {
 | `fs_drag` | `[Vec<Option<crate::genfoam::thermal_hydraulics::closures::fs_drag::FsWallFriction>>; 2]` | Fluid-structure friction per fluid per cell (`dragModels."fk.structure"`). |
 | `two_phase_multiplier` | `Option<(crate::genfoam::thermal_hydraulics::closures::ff_drag::TwoPhaseDragMultiplier, usize, f64)>` | `twoPhaseDragMultiplierModel`: the model, the multiplier fluid index and<br>`maxPhi2` (default 1000). |
 | `fs_htc` | `[Vec<Option<FsHtcModel>>; 2]` | Fluid-structure htc per fluid per cell. |
+| `chf_tables` | `Vec<crate::genfoam::thermal_hydraulics::closures::heat_transfer::chf_table::LookUpTableChf>` | The `lookUpTableCHF` tables the htc models refer to ([`ChfSelection::Table`]). |
 | `ff_htc` | `[Option<FfHtcModel>; 2]` | Interfacial htc per fluid. |
 | `virtual_mass` | `Option<f64>` | `virtualMassCoefficientModel constant` value, if present. |
-| `regime_map` | `Option<(crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map::RegimeMap1D, usize)>` | `regimeMapModels` (one `oneParameter` map) and the index of the fluid<br>whose `normalized` phase fraction is its parameter. |
+| `regime_map` | `Option<RegimeMapSelection>` | `regimeMapModels` (one `oneParameter` map) and the index of the fluid<br>whose `normalized` phase fraction is its parameter. |
 | `dispersion_fluid1` | `ByRegime` | Dispersion of fluid 1 (`dispersionModel`: `1` = fluid 1 dispersed). |
 | `contact_partition` | `(usize, ByRegime)` | Contact partition: the fluid index the model is given for and the<br>model; the other fluid takes `1 - f` (`complementary`). |
 | `spherical_cutoff_alpha` | `f64` | `interfacialAreaDensityModel spherical` `cutoffAlpha` (default 0.9). |
+| `interfacial_area_by_regime` | `Option<crate::genfoam::thermal_hydraulics::closures::interfacial::by_regime::ByRegimeModel<f64>>` | `interfacialAreaDensityModel byRegime` with a `spherical` model per regime: its `cutoffAlpha`<br>(gh:#1225). When `Some`, it replaces [`TwoPhaseModels::spherical_cutoff_alpha`]. |
 | `phase_change` | `Option<PhaseChangeConfig>` | `phaseChangeModel`, if present. |
 
 ##### Implementations
@@ -27473,6 +37411,7 @@ pub struct TwoPhaseModels {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27486,6 +37425,7 @@ pub struct TwoPhaseModels {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -27570,6 +37510,7 @@ its interface value after the solve.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27583,6 +37524,230 @@ its interface value after the solve.
     ```
     Calls `U::from(self)`.
 
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `AlphaSolver`
+
+The `alpha` solver the case selects (`fvSolution`, `alpha { solver ...; }`;
+upstream's `twoPhase::alphaEqnsSolver`).
+
+```rust
+pub enum AlphaSolver {
+    ImplicitUpwind,
+    Mules(MulesControls),
+}
+```
+
+##### Variants
+
+###### `ImplicitUpwind`
+
+`implicitUpwind` (`solveAlphaImplicitUpwind.H`, one implicit solve of `solvePhase`).
+
+###### `Mules`
+
+`MULES` (`solveAlphaMULES.H` + `myMULES`, gh:#1361 round 7): the shipped
+tutorials' choice and the DEFAULT whenever a case selects it.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `MulesControls` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `MulesControls`
+
+`fvSolution` `alpha` dictionary entries read by `solveAlphaMULES.H` / `myMULES`.
+
+```rust
+pub struct MulesControls {
+    pub min_alpha_sp: f64,
+    pub adjust_sub_cycles: bool,
+    pub alpha_max_co: f64,
+    pub max_sub_cycles: usize,
+    pub n_sub_cycles: usize,
+    pub limiter: mules::LimiterControls,
+    pub phi_scheme: mules::AlphaConvection,
+    pub phir_scheme: mules::AlphaConvection,
+    pub relax: [Option<f64>; 2],
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `min_alpha_sp` | `f64` | `minAlphaSp` (default `1e-6`; implicitUpwind's default is `1e-4`). |
+| `adjust_sub_cycles` | `bool` | `adjustSubCycles` (default false). |
+| `alpha_max_co` | `f64` | `alphaMaxCo` when `adjustSubCycles`, else upstream's `0.49`. |
+| `max_sub_cycles` | `usize` | `maxSubCycles` (default 50). |
+| `n_sub_cycles` | `usize` | `nSubCycles` (default 1), used when sub-cycles are not adjusted or only one phase is present. |
+| `limiter` | `mules::LimiterControls` | `nLimiterIter`, `smoothLimiter`, `extremaCoeff`. |
+| `phi_scheme` | `mules::AlphaConvection` | `divSchemes` `div(phi,alpha)`. |
+| `phir_scheme` | `mules::AlphaConvection` | `divSchemes` `div(phir,alpha)`. |
+| `relax` | `[Option<f64>; 2]` | `relaxationFactors.fields` of `alpha.<fluid k>`; `None` when the field is not relaxed. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27621,12 +37786,16 @@ PIMPLE and solver controls (`fvSolution`).
 
 ```rust
 pub struct TwoPhaseControls {
+    pub alpha: AlphaSolver,
     pub n_outer: usize,
     pub n_corr: usize,
     pub correct_until_convergence: bool,
     pub p_rgh_tolerance: f64,
     pub h_tolerance: f64,
     pub h_min_iter: usize,
+    pub h_pbicgstab: Option<HPbicgstab>,
+    pub p_rgh_pcg: Option<PRghPcg>,
+    pub h_symmetry_constraint: bool,
     pub residual_control_p_rgh: Option<f64>,
     pub residual_control_h1: Option<f64>,
     pub mass_transfer_safety_factor: Option<f64>,
@@ -27636,6 +37805,7 @@ pub struct TwoPhaseControls {
     pub relax_dmdt: f64,
     pub relax_t_interface: f64,
     pub relax_he: [f64; 2],
+    pub relax_phi: [f64; 2],
     pub min_kd_ff: f64,
     pub min_alpha_sp: f64,
     pub solve_phase: usize,
@@ -27643,10 +37813,16 @@ pub struct TwoPhaseControls {
     pub max_dpdt: f64,
     pub dpdt: bool,
     pub lazy_old_time_first_step: bool,
+    pub stale_pimple_converged_flag: bool,
+    pub p_patch_from_file: bool,
     pub t_interface_limiter_sees_new_value: bool,
     pub alpha_solver_tolerance: f64,
     pub alpha_solver_rel_tol: f64,
     pub alpha_solver_openfoam: bool,
+    pub earlier_nusselt_association: bool,
+    pub converged_temperature_newton: bool,
+    pub live_thermo_residual_markers: bool,
+    pub earlier_interfacial_flux_ratio: bool,
 }
 ```
 
@@ -27654,12 +37830,16 @@ pub struct TwoPhaseControls {
 
 | Name | Type | Documentation |
 |------|------|---------------|
+| `alpha` | `AlphaSolver` | The alpha solver the case selects. See [`TwoPhaseCase::with_alpha_solver_implicit_upwind`]<br>for the port's earlier behaviour of running `implicitUpwind` in place of `MULES`. |
 | `n_outer` | `usize` | `nOuterCorrectors`. |
 | `n_corr` | `usize` | `nCorrectors`. |
 | `correct_until_convergence` | `bool` | `correctUntilConvergence` (`customPimpleControl`). |
 | `p_rgh_tolerance` | `f64` | `solvers.p_rgh.tolerance`. |
 | `h_tolerance` | `f64` | `solvers."h.*".tolerance`. |
 | `h_min_iter` | `usize` | `solvers."h.*".minIter`. |
+| `h_pbicgstab` | `Option<HPbicgstab>` | The linear solver the enthalpy equations really get (gh:#1361 round 13): OpenFOAM resolves `h.<fluid>` in the `solvers`<br>dictionary to the LAST matching pattern, so a catch-all `".*"` declared after `"h.*"` wins. `Some`: that entry is<br>`PBiCGStab` with the `diagonal` preconditioner (what the case files of every ported tutorial select, and what<br>upstream's log prints: `diagonalPBiCGStab: Solving for h.liquid`), run by [`pbicgstab::pbicgstab_diagonal`]. `None`:<br>the port's earlier `symGaussSeidel` sweeps with [`Self::h_tolerance`] ([`TwoPhaseSolver::with_smooth_solver_for_enthalpy`]). |
+| `p_rgh_pcg` | `Option<PRghPcg>` | The linear solver `p_rgh` really gets (gh:#1361 round 17, gh:#1833). `Some`: the case selects `PCG` with the `DIC`<br>preconditioner, run by [`pcg::pcg_dic`] with OpenFOAM's normalised-residual stopping rule. `None`: the port's<br>ILU(0)-BiCGStab stopped at `||r||/||b|| < 1e-13` (every other `p_rgh` solver, `GAMG` included, which has no port;<br>[`TwoPhaseSolver::with_krylov_for_p_rgh`]). On an ill-conditioned `p_rgh` equation that stopping rule leaves<br>the solution wrong in the 10th digit of `p` (README round 17). |
+| `h_symmetry_constraint` | `bool` | `true` (default, gh:#1361 round 17, gh:#1833): the temporary `UEqn.H()` field of `pEqnf_2p.H` carries the constraint<br>patch field of a `symmetry` mesh patch, so `fvc::flux(H)` through it is zero. `false`<br>([`TwoPhaseSolver::with_zero_gradient_h_on_symmetry_patches`]): the port's earlier `zeroGradient`, which leaves<br>`Sf . H_c` there once the velocity has a component normal to the patch. |
 | `residual_control_p_rgh` | `Option<f64>` | `residualControl.p_rgh.tolerance` (with `useFirstPISOInitialResidual`). |
 | `residual_control_h1` | `Option<f64>` | `residualControl.h.<fluid1>.tolerance`. |
 | `mass_transfer_safety_factor` | `Option<f64>` | `massTransferSafetyFactor`. |
@@ -27669,6 +37849,7 @@ pub struct TwoPhaseControls {
 | `relax_dmdt` | `f64` | Field relaxation factor of `dmdt.*`. |
 | `relax_t_interface` | `f64` | Field relaxation factor of `T.interface`. |
 | `relax_he` | `[f64; 2]` | Field relaxation factor of `h.<fluid k>`. |
+| `relax_phi` | `[f64; 2]` | Field relaxation factor of `phi.<fluid k>` (`reconstructU_2p.H`: `phik.relax()` against the `phik.storePrevIter()`<br>of `refsAndControls_2p.H`, i.e. the flux at the start of the outer iteration). Not applied by the port before<br>gh:#1361 round 8 (no earlier ported case sets one; the PSBT cases set `"phi.*" 0.8`). |
 | `min_kd_ff` | `f64` | `minKdFF` (default 1). |
 | `min_alpha_sp` | `f64` | `alpha.minAlphaSp` (default 1e-4). |
 | `solve_phase` | `usize` | `alpha.solvePhase` as a fluid index. |
@@ -27676,10 +37857,16 @@ pub struct TwoPhaseControls {
 | `max_dpdt` | `f64` | `maxDpdt` [Pa/s] (default 1e6). |
 | `dpdt` | `bool` | Whether the thermo packages carry `dpdt` (OpenFOAM default `true`). |
 | `lazy_old_time_first_step` | `bool` | Reproduce what GeN-Foam 652b3da does in the FIRST time step because<br>OpenFOAM creates a field's old-time copy lazily (gh:#1361 round 3).<br>Default `true` (upstream is the specification); see<br>[`TwoPhaseSolver::without_first_step_lazy_old_time`] for the ablation.<br><br>1. `fvc::ddt(p_)` in the energy equation is the first request for<br>   `p.oldTime()`, so in step 1 the old-time pressure is the pressure<br>   after the first `p_rgh` solve, not the initial field (`dpdt` = 0 in<br>   the first outer iteration).<br>2. `fixedPower::correct` writes `T_[celli]` through `operator[]`, which<br>   does not call `storeOldTimes`, so the old-time copy created in outer<br>   iteration 1 carries a stale time index and is overwritten with the<br>   iteration-1 result at the start of outer iteration 2 (and only then):<br>   in step 1 the structure is advanced from its iteration-1 temperature<br>   in every iteration after the first, i.e. it receives one extra step of<br>   power, `alpha q dt / (alpha rho Cp)`. |
+| `stale_pimple_converged_flag` | `bool` | Reproduce UPSTREAM's `customPimpleControl::loop` defect (GeN-Foam 652b3da, gh:#1361 round 4).<br>**Default `false`: the corrected, clean ending** (maintainer decision 2026-11-12: ports<br>default to correct behaviour, the upstream defect is the explicit act). When the residual<br>criteria are first met in the LAST outer iteration, upstream leaves `converged_` set and the<br>NEXT time step solves nothing. `true` reproduces that<br>([`TwoPhaseSolver::with_upstream_stale_pimple_converged_flag`]); the upstream comparison tests<br>set it. The skipped step still advances time and runs the courant/`maxDeltaT` update; it adds<br>nothing to the cumulative continuity errors (~~"and the port's unconditional `calcCumulContErrs`"~~<br>**CORRECTED 2026-11-13:** `calcCumulContErrs` now runs only in the iteration flagged converged,<br>as upstream's does; checked against the real binary in the `nOuterCorrectors 6` control). |
+| `p_patch_from_file` | `bool` | The patch values of `p` are the case file's (`READ_IF_PRESENT`, `calculated`, `value`) until the first<br>`p_ = max(p_rgh_ + rho_*gh_, pMin_)`, as in GeN-Foam 652b3da (gh:#1361 round 5). **Default `true`.**<br>The thermo packages are constructed from `p`, so for an inlet whose `p_rgh` is fixed at 1.4e5 and whose<br>`p` file says 1e5, the construction-time patch densities (and their lazily stored old-time copies) belong<br>to 1e5, not 1.4e5; for an absent phase (`alpha = 0`, `alphaRhof = residualAlpha rho`) that sets the<br>inlet-face flux in steps 1 and 2. `false` ([`TwoPhaseCase::without_p_patch_from_file`]) is the earlier form. |
 | `t_interface_limiter_sees_new_value` | `bool` | Reproduce what `phaseChangeModel::correctInterfacialTemperature` really does<br>with `maxTInterfaceDdt` (gh:#1361 round 3). Default `true`.<br><br>The code reads `iT_.oldTime()[i]` AFTER `saturationPtr_->correctField(iT_)`<br>has overwritten `iT_`, and `correctField` ends with<br>`correctBoundaryConditions()`, which calls `storeOldTimes()`: the old-time<br>copy is therefore refreshed from the NEW saturation temperature (in step 1<br>the copy is first created from it), so `(iT - iT0)/dt` is 0 and the<br>`maxTInterfaceDdt` limiter never limits. Measured: after step 2 of<br>`1D_boiling` upstream's `T.interface` moved by +4.747 K from a saturation<br>jump of +37.98 K, where the limiter as documented would allow +1.375 K.<br>`false` applies the limiter against the temperature at the start of the step<br>(the documented intent; the port's behaviour before round 3). |
 | `alpha_solver_tolerance` | `f64` | `tolerance` of the linear solver selected for `alpha.<solved phase>`<br>(the catch-all `".*"` entry in `1D_boiling`). |
 | `alpha_solver_rel_tol` | `f64` | `relTol` of that solver (0 if absent). |
 | `alpha_solver_openfoam` | `bool` | `true` (default): solve the `alpha` equation with OpenFOAM's<br>`PBiCGStab`/`diagonal` and the case's tolerances, stopping where upstream<br>stops (gh:#1361 round 3: the tail of a decaying vapour front is solver<br>noise in upstream). `false`: solve it to round-off with ILU(0)-BiCGStab (the<br>port's earlier behaviour,<br>[`TwoPhaseSolver::with_exact_alpha_solve`]). |
+| `earlier_nusselt_association` | `bool` | `false` (default): the forced-convection Nusselt htc uses upstream's operation order<br>`(kappa/Dh)*(A + B*pow(Re,C)*pow(Pr,D)*Tratio)`. `true`: the order the port used before gh:#1361<br>round 8 ([`FsForcedConvectionHtc::heat_transfer_coefficient_earlier_association`],<br>[`TwoPhaseSolver::with_earlier_nusselt_association`]). |
+| `converged_temperature_newton` | `bool` | `false` (default): `T` comes back from `he` as `species::thermo::T` does it (one Newton iterate, stopping at<br>`|dT| <= 1e-4 T0`, [`PhaseThermo::t_from_he`]). `true`: the converged root the port computed before gh:#1361<br>round 13 ([`PhaseThermo::t_from_he_converged`], [`TwoPhaseSolver::with_converged_temperature_newton`]). |
+| `live_thermo_residual_markers` | `bool` | `false` (default): the `enthalpyStabilizationMode cutoff` clamp uses upstream's marker fields<br>(`aboveThermoResidualAlpha`/`belowThermoResidualAlpha`), set at the START of the outer iteration. `true`: the<br>port's earlier form, which tested the fractions as the alpha equation had just left them<br>([`TwoPhaseSolver::with_live_thermo_residual_markers`]). |
+| `earlier_interfacial_flux_ratio` | `bool` | `false` (default): the interfacial heat-flux ratio of `phaseChangeModel::correct` is `dmdtIi/dmdtIi0` with<br>`dmdtIi = (1 - fw) dmdt`, as upstream. `true`: the port's earlier `dmdt/dmdtIi0` (the same wherever `fw = 0`, i.e.<br>without wall boiling; [`TwoPhaseSolver::with_earlier_interfacial_flux_ratio`]). |
 
 ##### Implementations
 
@@ -27715,6 +37902,7 @@ pub struct TwoPhaseControls {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27728,6 +37916,7 @@ pub struct TwoPhaseControls {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27824,6 +38013,7 @@ pub struct TimeControls {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27837,6 +38027,7 @@ pub struct TimeControls {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27880,7 +38071,11 @@ pub struct Phase {
     pub thermo: PhaseThermo,
     pub residual_alpha: f64,
     pub thermo_residual_alpha: f64,
+    pub above_thermo_residual_alpha: Vec<f64>,
+    pub below_thermo_residual_alpha: Vec<f64>,
     pub dispersed_diameter: f64,
+    pub dispersed_diameter_by_regime: Option<crate::genfoam::thermal_hydraulics::closures::interfacial::by_regime::ByRegimeModel<f64>>,
+    pub alpha_rho_mag_u: Vec<f64>,
     pub alpha: fv::Scalar,
     pub normalized: Vec<f64>,
     pub u: fv::Vector,
@@ -27900,6 +38095,7 @@ pub struct Phase {
     pub mag_u: Vec<f64>,
     pub dispersion: Vec<f64>,
     pub dh: Vec<f64>,
+    pub turbulence: Option<PorousKEpsilon2PhaseCorrected>,
     pub quality: Vec<f64>,
     pub xlm: Vec<f64>,
     // Some fields omitted
@@ -27915,7 +38111,11 @@ pub struct Phase {
 | `thermo` | `PhaseThermo` | Thermophysical package. |
 | `residual_alpha` | `f64` | `residualAlpha` (default 1e-6). |
 | `thermo_residual_alpha` | `f64` | `thermoResidualAlpha` (default 0). |
+| `above_thermo_residual_alpha` | `Vec<f64>` | `fluid::aboveThermoResidualAlpha`: `pos(normalized - thermoResidualAlpha)` (1 where `>= 0`) as set by the last<br>`FFPair::correct`, i.e. from the fractions of the START of the outer iteration; `EEqns_2p.H`'s `cutoff`<br>reads it after the alpha equation has changed `normalized` (gh:#1361 round 13). |
+| `below_thermo_residual_alpha` | `Vec<f64>` | `fluid::belowThermoResidualAlpha`: `neg0(normalized - thermoResidualAlpha)` (1 where `<= 0`), same timing. |
 | `dispersed_diameter` | `f64` | `dispersedDiameterModel constant` value [m]. |
+| `dispersed_diameter_by_regime` | `Option<crate::genfoam::thermal_hydraulics::closures::interfacial::by_regime::ByRegimeModel<f64>>` | `dispersedDiameterModel byRegime` (constant sub-models; gh:#1225); when `Some` it replaces<br>[`Phase::dispersed_diameter`]. |
+| `alpha_rho_mag_u` | `Vec<f64>` | `alphaRhoMagU.<fluid>` = `alpha rho |U|` (`fluid::correctAlphaRhoMagU`; the mass flux a regime map reads). |
 | `alpha` | `fv::Scalar` | Phase fraction (of the whole cell volume). |
 | `normalized` | `Vec<f64>` | Phase fraction normalised by the fluid (moving) fraction. |
 | `u` | `fv::Vector` | Velocity [m/s]. |
@@ -27935,6 +38135,7 @@ pub struct Phase {
 | `mag_u` | `Vec<f64>` | `|U|`. |
 | `dispersion` | `Vec<f64>` | `dispersion` (1 = dispersed). |
 | `dh` | `Vec<f64>` | Fluid hydraulic diameter [m] (`fluidDiameterModel::correctField`). |
+| `turbulence` | `Option<PorousKEpsilon2PhaseCorrected>` | `RASModel porousKEpsilon2PhaseCorrected` of this fluid (gh:#1802); `None` for `simulationType laminar`. |
 | `quality` | `Vec<f64>` | Flow quality. |
 | `xlm` | `Vec<f64>` | Lockhart-Martinelli parameter. |
 | *private fields* | ... | *Some fields have been omitted* |
@@ -27980,6 +38181,7 @@ pub struct Phase {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -27993,6 +38195,7 @@ pub struct Phase {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -28031,6 +38234,7 @@ pub struct Structure {
     pub power: Vec<Option<crate::genfoam::thermal_hydraulics::structure::power_model::FixedPower>>,
     pub ia_act: Vec<f64>,
     pub t_act: Vec<f64>,
+    pub t_wall: Vec<f64>,
     pub power_off: Option<crate::genfoam::thermal_hydraulics::structure::power_off::PowerOffCriterion>,
     pub powered_off: bool,
     // Some fields omitted
@@ -28045,7 +38249,8 @@ pub struct Structure {
 | `dh` | `Vec<f64>` | Structure hydraulic diameter [m] per cell. |
 | `power` | `Vec<Option<crate::genfoam::thermal_hydraulics::structure::power_model::FixedPower>>` | `fixedPower` model per cell (cells of power-model zones). |
 | `ia_act` | `Vec<f64>` | Active-structure interfacial area density [1/m] (`iAact`). |
-| `t_act` | `Vec<f64>` | Active-structure surface temperature [K] (`Tact`, `Twall`). |
+| `t_act` | `Vec<f64>` | Active-structure surface temperature [K] (`Tact`). |
+| `t_wall` | `Vec<f64>` | `Twall` (`structure::Twall_`, `T.wall`): zero until the first `structure::correct`, which copies `Tact`. |
 | `power_off` | `Option<crate::genfoam::thermal_hydraulics::structure::power_off::PowerOffCriterion>` | `powerOffCriterionModel`. |
 | `powered_off` | `bool` | Whether power has been switched off. |
 | *private fields* | ... | *Some fields have been omitted* |
@@ -28091,6 +38296,7 @@ pub struct Structure {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -28104,6 +38310,7 @@ pub struct Structure {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -28142,6 +38349,8 @@ pub struct StepReport {
     pub p_rgh_initial_residual: f64,
     pub h1_initial_residual: f64,
     pub courant: f64,
+    pub upstream_would_skip_next_step: bool,
+    pub converged_at: usize,
 }
 ```
 
@@ -28155,6 +38364,8 @@ pub struct StepReport {
 | `p_rgh_initial_residual` | `f64` | Initial residual of the last outer iteration's first `p_rgh` solve. |
 | `h1_initial_residual` | `f64` | Initial residual of the last `h.<fluid1>` solve. |
 | `courant` | `f64` | Courant number used to set the next step. |
+| `upstream_would_skip_next_step` | `bool` | The residual criteria were first met in the LAST outer iteration (`corr == nOuterCorrectors`).<br>Upstream's `customPimpleControl::loop` then leaves `converged_` set and the NEXT step solves<br>nothing (gh:#1361 round 4). By default this port ends the loop cleanly and never skips the<br>next step (the corrected behaviour, the default since the maintainer decision of 2026-11-12);<br>this flag records where upstream would have, and is the same in both modes. |
+| `converged_at` | `usize` | Outer iteration (1-based) at whose START the residual criteria were met, so that iteration<br>ran as the "final" one (`converged_` set); 0 when they were never met in this step. |
 
 ##### Implementations
 
@@ -28196,6 +38407,7 @@ pub struct StepReport {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -28209,6 +38421,7 @@ pub struct StepReport {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -28262,9 +38475,16 @@ pub struct TwoPhaseSolver {
     pub controls: TwoPhaseControls,
     pub time_controls: TimeControls,
     pub t_interface: Vec<f64>,
+    pub alpha_sub_cycles: usize,
+    pub pimple_trace: Vec<(f64, f64)>,
     pub interfacial_area: Vec<f64>,
     pub dmdt: Vec<f64>,
     pub latent_heat: Vec<f64>,
+    pub trace_probe: Option<Vec<TraceProbeRecord>>,
+    pub dmdt_w: Vec<f64>,
+    pub chf_bool: Vec<f64>,
+    pub wf_transition_boiling: Vec<f64>,
+    pub t_leidenfrost: Vec<f64>,
     pub kd_ff: Vec<f64>,
     pub htc_ff: [Vec<f64>; 2],
     pub kd_fs: [Vec<f64>; 2],
@@ -28294,9 +38514,16 @@ pub struct TwoPhaseSolver {
 | `controls` | `TwoPhaseControls` | Solution controls. |
 | `time_controls` | `TimeControls` | Time controls. |
 | `t_interface` | `Vec<f64>` | Interfacial temperature [K] (`T.interface`). |
+| `alpha_sub_cycles` | `usize` | Sub-cycles of the last MULES alpha solve (diagnostic; 0 before the first). |
+| `pimple_trace` | `Vec<(f64, f64)>` | Per outer iteration of the LAST step: (first-PISO `p_rgh` initial residual, last `h.<fluid1>`<br>initial residual) at the end of that iteration, i.e. the two numbers<br>`customPimpleControl::criteriaSatisfied` prints as "abs tol" at the start of the next one<br>(diagnostic; gh:#1361 round 5). |
 | `interfacial_area` | `Vec<f64>` | Interfacial area density [1/m]. |
 | `dmdt` | `Vec<f64>` | Phase-change rate fluid 1 → fluid 2 [kg/(m^3 s)]. |
 | `latent_heat` | `Vec<f64>` | Latent heat [J/kg]. |
+| `trace_probe` | `Option<Vec<TraceProbeRecord>>` | Diagnostic (gh:#1361 round 13): when `Some`, every evaluation of `multiRegimeBoilingTRACE` appends the<br>intermediates it computed (see [`TraceProbeRecord`]). `None` (the default) records nothing. |
+| `dmdt_w` | `Vec<f64>` | Wall (sub-cooled boiling) mass-transfer source `dmdtW` [kg/(m^3 s)], written by the<br>`multiRegimeBoilingTRACE` model in `FSPair::correct` and consumed, then zeroed, by the next<br>`phaseChangeModel::correct` (gh:#1222). |
+| `chf_bool` | `Vec<f64>` | `CHFBoolMultiRegimeBoilingTRACECHF`: 0 pre-CHF, 1 post-CHF film boiling, 2 transition. |
+| `wf_transition_boiling` | `Vec<f64>` | `wfTransitionBoiling`. |
+| `t_leidenfrost` | `Vec<f64>` | `LeidenfrostTemperature`. |
 | `kd_ff` | `Vec<f64>` | Fluid-fluid drag coefficient [kg/(m^3 s)]. |
 | `htc_ff` | `[Vec<f64>; 2]` | Interfacial htc of each fluid [W/(m^2 K)]. |
 | `kd_fs` | `[Vec<f64>; 2]` | Fluid-structure drag coefficient of each fluid [kg/(m^3 s)]. |
@@ -28330,6 +38557,46 @@ pub struct TwoPhaseSolver {
   pub fn without_first_step_lazy_old_time(self: Self) -> Self { /* ... */ }
   ```
   The ablation of [`TwoPhaseControls::lazy_old_time_first_step`]: the first
+
+- ```rust
+  pub fn with_upstream_stale_pimple_converged_flag(self: Self) -> Self { /* ... */ }
+  ```
+  Reproduce upstream GeN-Foam 652b3da's `customPimpleControl::loop` DEFECT
+
+- ```rust
+  pub fn with_earlier_nusselt_association(self: Self) -> Self { /* ... */ }
+  ```
+  Evaluate the Nusselt forced-convection htc in the operation order of the port before gh:#1361 round 8
+
+- ```rust
+  pub fn with_converged_temperature_newton(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 13): return `T` from `he` as the converged Newton root
+
+- ```rust
+  pub fn with_smooth_solver_for_enthalpy(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 13): solve the enthalpy equations with `smoothSolver`/`symGaussSeidel` and the first
+
+- ```rust
+  pub fn with_zero_gradient_h_on_symmetry_patches(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 17, gh:#1833): evaluate the `UEqn.H()` field of `pEqnf_2p.H` as `zeroGradient` on a `symmetry`
+
+- ```rust
+  pub fn with_krylov_for_p_rgh(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 17, gh:#1833): solve `p_rgh` with the port's ILU(0)-BiCGStab stopped at
+
+- ```rust
+  pub fn with_live_thermo_residual_markers(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 13): test `normalized - thermoResidualAlpha > 0` at the time of the `cutoff` clamp
+
+- ```rust
+  pub fn with_earlier_interfacial_flux_ratio(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1361 round 13): use `dmdt/dmdtIi0` for the interfacial flux ratio of `phaseChangeModel::correct`
 
 - ```rust
   pub fn with_exact_alpha_solve(self: Self) -> Self { /* ... */ }
@@ -28378,6 +38645,7 @@ pub struct TwoPhaseSolver {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -28391,6 +38659,7 @@ pub struct TwoPhaseSolver {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -28429,6 +38698,12 @@ pub use case::TwoPhaseCase;
 
 ```rust
 pub use thermo::PhaseThermo;
+```
+
+#### Re-export `PorousKEpsilon2PhaseCorrected`
+
+```rust
+pub use turbulence::PorousKEpsilon2PhaseCorrected;
 ```
 
 ### Types
@@ -28500,6 +38775,7 @@ Fields:
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -28513,6 +38789,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -28737,6 +39014,7 @@ pub struct HeatExchanger {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -28750,6 +39028,7 @@ pub struct HeatExchanger {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -28922,6 +39201,7 @@ pub struct PassiveStructure {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -28935,6 +39215,7 @@ pub struct PassiveStructure {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29212,6 +39493,7 @@ pub struct PebbleGeometry {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -29225,6 +39507,7 @@ pub struct PebbleGeometry {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29321,6 +39604,7 @@ pub struct PebbleConductivities {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -29334,6 +39618,7 @@ pub struct PebbleConductivities {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29441,6 +39726,7 @@ pub struct PebbleTemperatures {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -29454,6 +39740,7 @@ pub struct PebbleTemperatures {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29552,11 +39839,17 @@ right. In the steady limit (`dt -> inf`) it reduces to the algebraic balance
 Both models accept an optional [`TimeProfile`] read as a **scaling factor**
 relative to the initial value (GeN-Foam's `powerTimeProfile` /
 `temperatureTimeProfile`): the instantaneous value is
-`value_initial * profile(t)`. Upstream expresses this as the algebraically
+`value_initial * profile(t)`. ~~Upstream expresses this as the algebraically
 equivalent ratio recurrence `v(t) = v(t-dt)*profile(t)/profile(t-dt)`
 (`powerUpdate`); here we evaluate the closed form directly against the stored
 initial value, which avoids the recurrence's division-by-zero edge when a
-profile passes through zero.
+profile passes through zero.~~ **CORRECTED 2026-11-26** (gh:#1815): the two are NOT equivalent. Upstream's
+`fixedPower::powerUpdate` is `pd(t) = prof(t) * (pdOld / prof(t - dt))` over the stored old-time value
+(`FixedPower::correct` now translates it, [`PowerProfileMode::UpstreamRecursion`], the default); the
+shipped `1D_CHF` tables hold ABSOLUTE values (5e8 W/m^3 = the initial `powerDensity`), for which
+`initial * prof(t)` is 5e8 times too large, and a step in which `structure::correct` does not run loses its
+increment for good (measured against the real binary: gh:#1361 round 12). The closed form stays callable as
+[`FixedPower::with_closed_form_power_profile`] (deprecated) and in [`FixedPower::power_density`].
 
 ```rust
 pub mod power_model { /* ... */ }
@@ -29564,6 +39857,114 @@ pub mod power_model { /* ... */ }
 
 ### Types
 
+#### Enum `PowerProfileMode`
+
+How a `powerTimeProfile` turns into a power density (gh:#1815).
+
+```rust
+pub enum PowerProfileMode {
+    UpstreamRecursion,
+    ClosedForm,
+}
+```
+
+##### Variants
+
+###### `UpstreamRecursion`
+
+Upstream's `fixedPower::powerUpdate` (the default, "follow upstream"): per step
+`pd(t) = prof(t) * (pdOld / prof(t - dt))`, recursively over the stored old-time value. For a table whose
+first value is not 1 (the shipped `1D_CHF` tables hold absolute values equal to the initial `powerDensity`)
+this is NOT `initial * prof(t)`.
+
+###### `ClosedForm`
+
+DEPRECATED: the closed form `initial * prof(t)` this port used before gh:#1815 (selected with
+[`FixedPower::with_closed_form_power_profile`]); it avoids the recursion's division by `prof(t - dt) = 0`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
 #### Struct `FixedPower`
 
 A `fixedPower` structure: prescribed internal power, transient lumped
@@ -29596,6 +39997,11 @@ pub struct FixedPower {
   Build a fixed-power model at an initial surface temperature.
 
 - ```rust
+  pub fn with_closed_form_power_profile(self: Self) -> Self { /* ... */ }
+  ```
+  Apply the power profile as the closed form `initial * prof(t)` (the port's form before gh:#1815,
+
+- ```rust
   pub fn with_power_profile(self: Self, profile: TimeProfile) -> Self { /* ... */ }
   ```
   Attach a power-vs-time scaling profile (a factor relative to the initial
@@ -29604,6 +40010,11 @@ pub struct FixedPower {
   pub fn power_density(self: &Self, t: Time) -> PowerDensity { /* ... */ }
   ```
   The instantaneous volumetric power density at time `t`.
+
+- ```rust
+  pub fn current_power_density(self: &Self) -> PowerDensity { /* ... */ }
+  ```
+  The power density of the last [`Self::correct`] (`powerDensity_` upstream): the recursion's state.
 
 - ```rust
   pub fn surface_temperature(self: &Self) -> ThermodynamicTemperature { /* ... */ }
@@ -29657,6 +40068,7 @@ pub struct FixedPower {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -29670,6 +40082,7 @@ pub struct FixedPower {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29779,6 +40192,7 @@ pub struct FixedTemperature {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -29792,6 +40206,7 @@ pub struct FixedTemperature {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29918,6 +40333,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -29931,6 +40347,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -30048,6 +40465,7 @@ Use the field minimum over the domain.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -30061,6 +40479,7 @@ Use the field minimum over the domain.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -30153,6 +40572,7 @@ Fire when the reduced value is at or below the threshold.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -30166,6 +40586,7 @@ Fire when the reduced value is at or below the threshold.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -30301,6 +40722,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -30314,6 +40736,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -30454,6 +40877,7 @@ pub struct Pump {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -30467,6 +40891,7 @@ pub struct Pump {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -30661,6 +41086,7 @@ pub struct StructureThermalState {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -30674,6 +41100,7 @@ pub struct StructureThermalState {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -30807,6 +41234,7 @@ pub struct StructureCell {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -30820,6 +41248,7 @@ pub struct StructureCell {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31265,6 +41694,7 @@ class. See [`hydrogen`] for the correlations and their provenance.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -31278,6 +41708,7 @@ class. See [`hydrogen`] for the correlations and their provenance.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31477,12 +41908,37 @@ are exactly the physics the FV assembly evaluates pointwise, and also stand
 alone against analytical benchmarks (see the `#[test]` V&V cases in each
 submodule, and the coupled field-solve V&V in [`mesh_solve`]).
 
+## Parity with upstream: [`legacy_fvm`] (gh:#1781, round 23)
+
+[`legacy_fvm::LegacyFvmThermoMechanics`] is the line-by-line translation of upstream's
+`solvers::legacyThermoMechanics::correctPhysics()` on a finite-volume mesh: per-zone properties from
+`cellZones`, the `isPorous`-scaled asymmetric `TEqn`, the `compactNormalStress` displacement loop with
+`leastSquares`/`Gauss linear` gradients and the explicit non-orthogonal correction of
+`Gauss linear corrected`, the axial `fuelDisp`/`CRDisp` expansion equations and `meshDisp`. It agrees with the
+real class, and with the real `GeN-Foam` executable, bit for bit on the 3D_SmallESFR mechanics region
+(`verification_and_validation/genfoam_vs_upstream_gh1361/README.md`, "Round 23"). It is the type a later
+finite-element mechanics ([`fem`], gh:#1782) is selected beside by [`StructuralDiscretisation`]
+([`ThermoMechanicsRegion`], finite volume the default). [`MechanicsMeshSolver`] below is the older,
+simpler solver and is NOT upstream's algorithm.
+
+## Finite elements beside finite volumes: [`fem`], [`structural_region`] (gh:#1782, round 25)
+
+[`fem::FemThermoElastic`] solves steady small-strain thermo-elasticity by finite elements on the same `polyMesh`
+and the same per-zone cards and `TStruct`, reusing `farrer-park` (`Hex8`, or `Tet4` by a conforming cone
+decomposition of prisms and polyhedra). [`StructuralDiscretisation`] selects it; [`ThermoMechanicsRegion`] runs the
+chosen one and feeds ITS displacement to the finite-volume solver's own `fuelDisp` / `CRDisp` / `meshDisp` code, so
+the feedback path is identical. Verified by closed forms, against the finite-volume solver and against scikit-fem:
+`verification_and_validation/genfoam_vs_upstream_gh1361/README.md`, "Round 25". `zeroGradient` becomes the natural
+(traction-free) condition, which is NOT the same condition; read the module documentation of [`fem`].
+
 ## Still deferred
 
-An anisotropic stiffness (needs a tensor-coefficient Laplacian), a traction
-(`σ·n = 0`) boundary condition on `D`, non-orthogonal gradient correction,
-and the multi-region mapping of the 1-D axial fuel/CR expansion onto a shared
-mesh — see the limitations note in [`mesh_solve`].
+~~An anisotropic stiffness (needs a tensor-coefficient Laplacian)~~ **CORRECTED 2026-11-26:** upstream's
+`legacyThermoMechanics` has no anisotropic stiffness (isotropic `mu_`, `lambda_`), so there is nothing to port;
+~~non-orthogonal gradient correction~~ **ADDED** in [`legacy_fvm`]. ~~the traction
+(`GFTractionDisplacement`) boundary condition~~ **ADDED 2026-11-26 (gh:#1235, round 24)** in [`legacy_fvm::traction`], bit-identical to the real class. Still deferred: the `gapContact` boundary condition on `D` (its arithmetic is ported, the two-region coupling is gh:#1846), `compactNormalStress no`
+and transient `d2dt2` (gh:#1845), and `movePoints` of the other regions' meshes (gh:#1784); the multi-region
+mapping of the expansion onto a shared mesh — see the limitations note in [`mesh_solve`].
 
 ## Interface expected from `genfoam::common` (ported in parallel)
 
@@ -31631,6 +42087,3284 @@ The mesh-displacement vector in **metres** (a [`Vector3`]).
 pub fn assemble_mesh_displacement(disp: outram_foam_basic_lib::primitives::Vector3, axial: super::material::Displacement, pin_direction: outram_foam_basic_lib::primitives::Vector3) -> outram_foam_basic_lib::primitives::Vector3 { /* ... */ }
 ```
 
+## Module `fem`
+
+# `FemThermoElastic`: small-strain thermo-elasticity by finite elements on GeN-Foam's `polyMesh` (gh:#1782)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+The parallel, finite-element discretisation of the structural mechanics that [`super::legacy_fvm`] solves by
+finite volumes: the same `polyMesh`, the same per-zone cards ([`ZoneCard`]: `E`, `nu`, `alpha`, `Tref`, `rho`),
+the same per-cell `TStruct`, and the same patch conditions (`fixedValue`; `zeroGradient` becomes the natural,
+traction-free condition, see below). It is selected beside the finite-volume solver by
+[`super::structural_region::StructuralDiscretisation`], finite volume being the default.
+
+## What is solved
+
+Steady small-strain thermo-elasticity, `div(sigma) = 0`, `sigma = lambda tr(eps) I + 2 mu eps - 3 K alpha (T - Tref) I`,
+`eps = sym grad u`: weak form `K u = f_thermal + f_traction`,
+`f_thermal = integral(B^T 3 K alpha (T - Tref) I dV)`. `T` is the cell value `TStruct` (piecewise constant on
+each cell, as the finite-volume solver sees it). The finite-volume solver's `d2dt2` is `steadyState` in GeN-Foam's
+shipped cases and the inertial term vanishes; transient `d2dt2` is not ported on either side (gh:#1845).
+
+## Reused from `farrer-park` (searched first; the crate is a finite-element code, MMS/Lame verified)
+
+`mesh::Mesh`, `element::{ElementType, map_gradients}`, `quadrature::default_rule`, `assembly::BMatrix`
+(strain-displacement operator, stiffness and internal-force accumulation), `tensor::{Tensor4, Voigt6}`,
+`dof::{DofMap, SparsityPattern}`, `sparse::CsrMatrix` (scatter), `bc::{DirichletSet, Traction}`,
+`solver::solve_linear` (CG + ILU(0) through `outram-foam-basic-lib`'s shared Krylov layer).
+Checked and NOT reused: `assembly::System` (one material for the whole mesh, no thermal strain: GeN-Foam has
+eight zones and an eigenstrain), `solver::solve_nonlinear` (load stepping and plasticity, not needed for a linear
+problem), `outram-park-fork-offbeat` (a finite-volume `smallStrain`, the wrong discretisation), the
+`MechanicsMeshSolver` of this module (finite volume). No `code_aster` port exists in the workspace.
+
+## Element
+
+Trilinear `Hex8` (2x2x2 Gauss, full integration) on an all-hexahedral mesh, otherwise linear `Tet4` on the
+conforming cone decomposition of every cell ([`topology`]). Both are displacement elements: `u` is continuous,
+stress is discontinuous between elements and constant (`Tet4`) or bilinear-in-`xi` (`Hex8`) inside one.
+Hex8 shear-locks in bending and is volumetrically stiff for nearly incompressible solids (`nu -> 0.5`); that is
+`farrer-park`'s known, measured gap (its `op-uqqg`), not corrected here.
+
+## Stiffness normalisation (`StiffnessNormalisation`)
+
+GeN-Foam's displacement equation divides the stress by `rho` (`E_ = rhoE/rho`, so `d2dt2(D) = div(sigma/rho)`).
+With one `rho` that is the elasticity equation; with eight zones of different `rho` the interface condition is
+continuity of `sigma/rho`, not of `sigma`. [`StiffnessNormalisation::UpstreamRhoNormalised`] (the DEFAULT, "follow
+upstream") solves that same equation so a finite-element / finite-volume difference measures the discretisation
+alone; [`StiffnessNormalisation::Physical`] solves `div(sigma) = 0` with `E = rhoE`. Reported stresses are
+multiplied by `rho` in the first case, as `calculateStress.H` does.
+
+## `zeroGradient` is not traction-free
+
+`zeroGradient` on `D` imposes `dD/dn = 0`; the natural boundary condition of the weak form is `sigma . n = 0`.
+They coincide only where the solution has no normal-gradient/shear coupling (a 1-D state). A case with
+`zeroGradient` patches therefore differs between the two discretisations by a model difference as well as a
+discretisation one; the V&V record separates them (cases whose patches coincide, and the ESFR case where they do
+not).
+
+## Not here (named, filed)
+
+Nodal (continuous) temperature, anisotropic or temperature-dependent properties, the `GFTractionDisplacement`
+and `gapContact` conditions (gh:#1235), transient inertia (gh:#1845), `movePoints` (gh:#1784).
+
+```rust
+pub mod fem { /* ... */ }
+```
+
+### Modules
+
+## Module `topology`
+
+# From an OpenFOAM `polyMesh` to a `farrer-park` finite-element mesh (gh:#1782)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+The finite-volume side holds cells as face addressing ([`FvMesh`]: `owner`, `neighbour`, geometry) and has
+no vertex lists. A finite element needs the vertices of each cell, so [`FemTopology`] carries the `points`
+and `faces` files of the same `polyMesh` and [`FemMesh::build`] turns the pair into a [`farrer_park::mesh::Mesh`]
+of one element type:
+
+* **`Hex8`**, when every cell is a hexahedron (8 vertices, 6 quadrilateral faces). The eight nodes are ordered
+  as `farrer-park`'s reference hexahedron wants them (bottom face counter-clockwise seen from inside, the top
+  node of each bottom node found along the cell's own edges).
+* **`Tet4`**, for any other cell (prism, tetrahedron, pyramid, polyhedron): the cell is cut into tetrahedra by
+  the *cone from its lowest-numbered vertex* to the faces not containing that vertex, each face fanned from
+  its own lowest-numbered vertex. Both rules depend only on the global vertex numbers of the cell and of the
+  face, so two cells sharing a face cut it the same way: the tetrahedra join conformally (no hanging nodes) on
+  any polyhedral mesh whose cells are star-shaped about their lowest vertex. A cell that is not is refused by
+  name. Reference for the conforming-by-global-index rule: Dompierre, Labbe, Vallet and Camarero, "How to
+  subdivide pyramids, prisms and hexahedra into tetrahedra", 8th International Meshing Roundtable (1999).
+
+One element type per mesh, as `farrer-park` requires: a mesh mixing hexahedra and other cells is cut entirely
+into tetrahedra under [`FemElementChoice::Auto`].
+
+```rust
+pub mod topology { /* ... */ }
+```
+
+### Types
+
+#### Struct `FemTopology`
+
+The vertices of a `polyMesh`: the `points` and `faces` files, which [`FvMesh`] does not keep.
+
+```rust
+pub struct FemTopology {
+    pub points: alloc::vec::Vec<[f64; 3]>,
+    pub faces: alloc::vec::Vec<alloc::vec::Vec<usize>>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `points` | `alloc::vec::Vec<[f64; 3]>` | Point coordinates (m). |
+| `faces` | `alloc::vec::Vec<alloc::vec::Vec<usize>>` | Face vertex lists, each ordered so its normal points from the owner out of the owner cell (OpenFOAM). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn read(poly_mesh_dir: &crate::path::Path) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Read the `points` and `faces` of a `polyMesh` directory (plain, not gzipped), with the same parsers
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `FemElementChoice`
+
+Which element the cells are meshed with.
+
+```rust
+pub enum FemElementChoice {
+    Auto,
+    Hex8,
+    Tet4Decomposed,
+}
+```
+
+##### Variants
+
+###### `Auto`
+
+`Hex8` when every cell is a hexahedron, otherwise `Tet4` by the cone decomposition.
+
+###### `Hex8`
+
+`Hex8`; refuses a mesh with any non-hexahedral cell.
+
+###### `Tet4Decomposed`
+
+`Tet4` by the cone decomposition of every cell (also of hexahedra: six tetrahedra each).
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `PatchFacet`
+
+A boundary facet and the patch face it came from.
+
+```rust
+pub struct PatchFacet {
+    pub facet: farrer_park::mesh::Facet,
+    pub face: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `facet` | `farrer_park::mesh::Facet` | The `farrer-park` facet (`Quad4` or `Tri3`). |
+| `face` | `usize` | Global face index in the polyMesh (for the outward normal in `FvMesh::face_area_vectors`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `FemMesh`
+
+The finite-element mesh of a polyMesh, with the maps back to the cells and patches.
+
+```rust
+pub struct FemMesh {
+    pub mesh: farrer_park::mesh::Mesh,
+    pub element_cell: alloc::vec::Vec<usize>,
+    pub patch_nodes: alloc::vec::Vec<alloc::vec::Vec<farrer_park::mesh::NodeId>>,
+    pub patch_facets: alloc::vec::Vec<alloc::vec::Vec<PatchFacet>>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mesh` | `farrer_park::mesh::Mesh` | The element mesh (`Hex8` or `Tet4`). |
+| `element_cell` | `alloc::vec::Vec<usize>` | The polyMesh cell each element belongs to. |
+| `patch_nodes` | `alloc::vec::Vec<alloc::vec::Vec<farrer_park::mesh::NodeId>>` | Per patch: the nodes of its faces (sorted, unique). |
+| `patch_facets` | `alloc::vec::Vec<alloc::vec::Vec<PatchFacet>>` | Per patch: its boundary facets. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn build(mesh: &FvMesh, topo: &FemTopology, choice: FemElementChoice) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Build the element mesh of `mesh` with the vertices `topo`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Types
+
+#### Enum `FemPatch`
+
+**Attributes:**
+
+- `NonExhaustive`
+
+Boundary condition of the displacement on one patch.
+
+```rust
+pub enum FemPatch {
+    FixedValue(outram_foam_basic_lib::primitives::Vector3),
+    FixedComponents([Option<f64>; 3]),
+    TractionFree,
+    Pressure(f64),
+}
+```
+
+##### Variants
+
+###### `FixedValue`
+
+Prescribed displacement of all three components (m): GeN-Foam's `fixedValue`.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `outram_foam_basic_lib::primitives::Vector3` |  |
+
+###### `FixedComponents`
+
+Prescribed displacement of the components that are `Some` (m); the others are free. A symmetry plane normal
+to an axis is `[Some(0.0), None, None]`. FEM only: the finite-volume solver has no such condition.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `[Option<f64>; 3]` |  |
+
+###### `TractionFree`
+
+Natural boundary: `sigma . n = 0`. What GeN-Foam's `zeroGradient` maps to (module documentation).
+
+###### `Pressure`
+
+Uniform normal pressure `p` (Pa) pushing into the solid, `t = -p n`. FEM only.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `f64` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `StiffnessNormalisation`
+
+Which stiffness the equation is built with (module documentation).
+
+```rust
+pub enum StiffnessNormalisation {
+    UpstreamRhoNormalised,
+    Physical,
+}
+```
+
+##### Variants
+
+###### `UpstreamRhoNormalised`
+
+`E = rhoE / rho`, `sigma/rho` continuous across zones: GeN-Foam's equation (default).
+
+###### `Physical`
+
+`E = rhoE`, `sigma` continuous across zones: `div(sigma) = 0`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `FemSettings`
+
+Settings of the finite-element solve.
+
+```rust
+pub struct FemSettings {
+    pub plane_stress: bool,
+    pub normalisation: StiffnessNormalisation,
+    pub element: FemElementChoice,
+    pub linear: FemLinearSolverSettings,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `plane_stress` | `bool` | `rheologyOption.planeStress` (GeN-Foam's modified `lambda` and `3K`, applied as the finite-volume solver does). |
+| `normalisation` | `StiffnessNormalisation` | Stiffness normalisation. |
+| `element` | `FemElementChoice` | Element choice. |
+| `linear` | `FemLinearSolverSettings` | The linear solve (default: CG + ILU(0), relative tolerance `1e-11`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `FemSolveLog`
+
+What one finite-element solve did.
+
+```rust
+pub struct FemSolveLog {
+    pub n_dofs: usize,
+    pub n_elements: usize,
+    pub element: farrer_park::element::ElementType,
+    pub n_iterations: usize,
+    pub final_residual: f64,
+    pub max_sigma_eq: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `n_dofs` | `usize` | Degrees of freedom. |
+| `n_elements` | `usize` | Elements. |
+| `element` | `farrer_park::element::ElementType` | The element used. |
+| `n_iterations` | `usize` | Krylov iterations. |
+| `final_residual` | `f64` | True relative residual of the returned iterate. |
+| `max_sigma_eq` | `f64` | Maximum cell `sigmaEq` (Pa), the von Mises stress of the cell-averaged stress (`rho`-scaled as `calculateStress.H`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `FemThermoElastic`
+
+Small-strain thermo-elasticity by finite elements; see the module documentation.
+
+```rust
+pub struct FemThermoElastic {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(mesh: Arc<FvMesh>, topology: &FemTopology, settings: FemSettings, zones: &[(String, Vec<usize>)], cards: &[ZoneCard], patches: Vec<FemPatch>) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Build the element mesh and assemble the stiffness matrix (independent of temperature).
+
+- ```rust
+  pub fn fem_mesh(self: &Self) -> &FemMesh { /* ... */ }
+  ```
+  The finite-element mesh (element type, node coordinates, element-to-cell map).
+
+- ```rust
+  pub fn nodal_displacement(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  Nodal displacement (m), node-major, three components per node.
+
+- ```rust
+  pub fn displacement(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  Cell-averaged displacement (m): `integral(u dV) / V` over the elements of each cell.
+
+- ```rust
+  pub fn stress(self: &Self) -> &[Voigt6] { /* ... */ }
+  ```
+  Cell-averaged stress (Pa, Voigt `xx yy zz yz xz xy`), scaled as `calculateStress.H` reports it.
+
+- ```rust
+  pub fn sigma_eq(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `sigmaEq` per cell (Pa): von Mises of [`Self::stress`].
+
+- ```rust
+  pub fn solve(self: &mut Self, t_struct: &[f64]) -> Result<FemSolveLog, AppBuilderError> { /* ... */ }
+  ```
+  Solve for the displacement at the cell temperatures `t_struct` (K, one per cell).
+
+- ```rust
+  pub fn mesh(self: &Self) -> &Mesh { /* ... */ }
+  ```
+  The finite-element mesh as `farrer-park` sees it, for callers that evaluate a field at nodes.
+
+- ```rust
+  pub fn node_displacement(self: &Self, n: NodeId) -> [f64; 3] { /* ... */ }
+  ```
+  Node `n`'s displacement (m).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Re-exports
+
+#### Re-export `LinearSolverSettings`
+
+```rust
+pub use farrer_park::solver::LinearSolverSettings as FemLinearSolverSettings;
+```
+
+#### Re-export `FemElementChoice`
+
+```rust
+pub use topology::FemElementChoice;
+```
+
+#### Re-export `FemMesh`
+
+```rust
+pub use topology::FemMesh;
+```
+
+#### Re-export `FemTopology`
+
+```rust
+pub use topology::FemTopology;
+```
+
+## Module `legacy_fvm`
+
+# `LegacyFvmThermoMechanics`: GeN-Foam's `legacyThermoMechanics`, finite-volume form (gh:#1781, round 23)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+A line-by-line translation of `solvers::legacyThermoMechanics::correctPhysics()`
+(`legacyThermoMechanics/include/solveThermalMechanics.H` and `calculateStress.H`) with the base class
+`thermoMechanics`'s axial fuel / control-rod expansion fields, in upstream's operation order, so that it can
+be compared bit for bit with the real class (`verification_and_validation/genfoam_vs_upstream_gh1361/README.md`,
+"Round 23").
+
+## What one call of [`LegacyFvmThermoMechanics::correct_physics`] does (upstream order)
+
+1. `TEqn` (if `thermalSolver`): `isPorous = TStructFromTH/max(TStructFromTH, SMALL)`;
+   `(1 - isPorous)*(fvm::ddt(rho C, T) - fvm::laplacian(rhoK, T) - powerDensityNeutronics) ==
+   fvm::Sp(isPorous, T) - TStructFromTH*isPorous`, solved asymmetrically (the row scaling breaks the
+   symmetry; see [`pbicg`]).
+2. The displacement loop (if `mechanicsSolver`):
+   `DEqn: fvm::d2dt2(D) == fvm::laplacian(2 mu + lambda, D, "laplacian(DD,D)") + divSigmaExp`,
+   `DEqn += fvc::grad(threeKalpha (T - TRef))`, solved component by component, then
+   `gradD`, `sigmaD = mu twoSymm(gradD) + lambda I tr(gradD)`, and the explicit term for the next corrector:
+   `compactNormalStress yes`: `divSigmaExp = fvc::div(sigmaD - (2 mu + lambda) gradD, "div(sigmaD)")`;
+   `compactNormalStress no` (gh:#1845, round 27): `divSigmaExp = fvc::div(DEqn.flux())` straight after the solve and
+   `divSigmaExp += fvc::div(sigmaD)` after `gradD` (see [`LegacyFvmThermoMechanics::flux_divergence`]);
+   repeated while `initialResidual > D && ++iCorr < nCorrectors`. `d2dt2` is `steadyState` (an empty matrix) or,
+   since round 27, `Euler` ([`D2dt2Scheme`], [`LegacyFvmThermoMechanics::with_d2dt2`]).
+3. `calculateStress.H` (`sigma`, `sigmaEq`, the logged maximum), then the axial expansions
+   `fvm::div(fuelOrientation & Sf, fuelDisp, "div(fuelDisp)") == alphaFuel (TFuel - TFuelRef)` and
+   `fvm::div(-fuelOrientation & Sf, CRDisp, "div(CRDisp)") == -alphaCR (TStruct - TCRRef)`, and
+   `meshDisp = (disp - (disp & n) n) + (fuelDisp + CRDisp) n`: the expansion feedback the other regions read.
+
+## Schemes (selectable, refused by name otherwise)
+
+`gradSchemes`: `Gauss linear` or `leastSquares` (the shipped ESFR case: `leastSquares`).
+`laplacianSchemes`: `Gauss linear corrected` (the shipped case; non-orthogonal correction, explicit, from the
+selected gradient of each component), `uncorrected` or `orthogonal`. `Gauss upwind` for `div(fuelDisp)` and
+`div(CRDisp)`, `Gauss linear` for `div(sigmaD)`, `Euler` `ddt`, `steadyState` `d2dt2`.
+
+## Deliberate omissions, each refused by name (children of gh:#1781)
+
+~~`compactNormalStress no` (needs `fvMatrix::flux()`), transient `d2dt2`~~ **CORRECTED 2026-11-26 (gh:#1845, round 27)**:
+both ported (`d2dt2` `Euler`; ESI v2506 has no other transient `d2dt2` scheme, so `backward` is refused by name in
+[`case::LegacyFvmCase`]), ~~the `GFTractionDisplacement` and
+`gapContact` patch types~~ **CORRECTED 2026-11-26 (gh:#1235)**: `GFTractionDisplacement` is ported ([`traction`], default form of
+`disp` patches, bit-identical to the real class); `gapContact` (needs the `regionCoupled` coupling, gh:#1846) is refused by
+name in [`case::LegacyFvmCase`] and only its arithmetic is ported; `Gauss linear` gradients with a traction patch,
+`meshDisp` -> `movePoints` (gh:#1784), ESI's `tractionDisplacement`, non-zeroGradient
+`TStruct` patches, `GAMG` (named substitute below), `planeStress` needs nothing (a flag).
+
+## `GAMG` is substituted, by name
+
+The shipped `TStruct` entry is `GAMG`, and the port has no faithful `GAMG` (README round 21). OpenFOAM refuses
+`PCG` for the asymmetric `TStruct` matrix, so the substitute is `PBiCG`/`DILU` ([`TStructSolver::GamgSubstitutedByPbicgDilu`]),
+at the entry's own tolerances. The effect is measured in the README.
+
+```rust
+pub mod legacy_fvm { /* ... */ }
+```
+
+### Modules
+
+## Module `pbicg`
+
+`PBiCG` with the `DILU` preconditioner, translated operation for operation from OpenFOAM-ESI
+v2506 (gh:#1781, round 23).
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+GeN-Foam's `legacyThermoMechanics` solves two kinds of asymmetric system with it: the
+`fuelDisp`/`CRDisp` upwind transport equations (the shipped case selects `PBiCG`/`DILU`), and, as the
+NAMED substitute for the shipped `GAMG`, the row-scaled `TStruct` equation (`(1 - isPorous) * (...)`
+makes the matrix asymmetric; OpenFOAM refuses `PCG` for it). The whole of `PBiCG::solve` is
+translated, including the transpose residual `rT` and `DILUPreconditioner::preconditionT`.
+
+```rust
+pub mod pbicg { /* ... */ }
+```
+
+### Types
+
+#### Struct `PbicgPerformance`
+
+Result of a solve, as OpenFOAM's `solverPerformance`.
+
+```rust
+pub struct PbicgPerformance {
+    pub iterations: usize,
+    pub initial_residual: f64,
+    pub final_residual: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `iterations` | `usize` | Iterations performed. |
+| `initial_residual` | `f64` | Normalised residual before the first iteration. |
+| `final_residual` | `f64` | Normalised residual at exit. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `pbicg_dilu`
+
+`PBiCG::solve` with `preconditioner DILU`. `psi` is the initial guess and receives the solution.
+
+`tolerance`, `rel_tol`, `max_iter` (default 1000) and `min_iter` (default 0) are the entries of the
+case's `solvers` dictionary.
+
+```rust
+pub fn pbicg_dilu(a: &outram_foam_basic_lib::prelude::LduMatrix, source: &[f64], psi: &mut [f64], tolerance: f64, rel_tol: f64, max_iter: usize, min_iter: usize) -> PbicgPerformance { /* ... */ }
+```
+
+## Module `traction`
+
+# `GFTractionDisplacement` and `gapContact` boundary conditions of `disp` (gh:#1235, round 24)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+Mesh-free: every function takes plain per-face arrays, so the finite-volume solver
+([`super::LegacyFvmThermoMechanics`]) and the later finite-element version (gh:#1782) call the same code.
+
+## `GFTractionDisplacement` (`GFTractionDisplacementFvPatchVectorField.C`)
+
+A `fixedGradient` patch whose gradient is recomputed at every `updateCoeffs()` (lines 143-212):
+
+```text
+E = rhoE/rho;  mu = E/(2(1+nu));  lambda = nu E/((1+nu)(1-2nu));  twoMuLambda = 2 mu + lambda
+gradient = ((traction - pressure n)/rho + twoMuLambda snGrad - (n & sigmaD))/twoMuLambda
+gradient += n threeKalpha (TStruct - TStructRef)/twoMuLambda
+```
+
+([`GfTractionDisplacement::update_gradient`]); `snGrad` is the BASE-class `fvPatchField<vector>::snGrad()`
+(`deltaCoeffs (value - internal)`, [`base_sn_grad`]); after the solve `evaluate()` sets
+`value = internal + gradient/deltaCoeffs` ([`evaluate_value`]).
+
+**Upstream defect kept (lines 160-164).** `planeStress` is read as
+`found("rheologyOptions") ? subDict("rhelogyOptions").get<bool>("planeStress") : false`: the guard and the
+sub-dictionary are spelled differently, and the class itself reads `rheologyOption`; so the BC is always plane
+strain (and a case that has a `rheologyOptions` key aborts upstream). The port reproduces that; the intended
+behaviour is the named option `honour_plane_stress` of [`TractionInputs`], used as a control only.
+
+## `gapContact` (`gapContactFvPatchVectorField.C`)
+
+Derived from the traction BC: `pressure = interfaceP`, with the interface pressure of a penalty law between two
+`regionCoupled` patches. Only the arithmetic is ported ([`GapContact`]): the two-region coupling (the neighbour
+region's `disp`/`meshDisp`, `regionCoupledPatch().interpolate`) is gh:#1846 and the neighbour-side arrays are
+INPUTS here. Not compared with upstream (nothing in GeN-Foam's tutorials runs it); tested against hand-computed
+values.
+
+```rust
+pub mod traction { /* ... */ }
+```
+
+### Types
+
+#### Struct `TractionInputs`
+
+What `updateCoeffs()` reads from the registry for one patch, one entry per face (the boundary values of the
+`zeroGradient` fields `rho`, `E`, `nu`, `threeKalpha`, `TStruct`, `TStructRef`, the `calculated` `sigmaD`, the
+unit normals `Sf/magSf`, and the base-class `snGrad()` of `disp`).
+
+```rust
+pub struct TractionInputs {
+    pub rho: Vec<f64>,
+    pub rho_e: Vec<f64>,
+    pub nu: Vec<f64>,
+    pub n: Vec<outram_foam_basic_lib::primitives::Vector3>,
+    pub sn_grad: Vec<outram_foam_basic_lib::primitives::Vector3>,
+    pub sigma_d: Vec<outram_foam_basic_lib::primitives::SymmTensor>,
+    pub three_k_alpha: Vec<f64>,
+    pub t_struct: Vec<f64>,
+    pub t_struct_ref: Vec<f64>,
+    pub honour_plane_stress: bool,
+    pub plane_stress: bool,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `rho` | `Vec<f64>` | `rho`. |
+| `rho_e` | `Vec<f64>` | `rhoE` (the registered object called `E`). |
+| `nu` | `Vec<f64>` | `nu`. |
+| `n` | `Vec<outram_foam_basic_lib::primitives::Vector3>` | `Sf/magSf`. |
+| `sn_grad` | `Vec<outram_foam_basic_lib::primitives::Vector3>` | `fvPatchField<vector>::snGrad()`. |
+| `sigma_d` | `Vec<outram_foam_basic_lib::primitives::SymmTensor>` | `sigmaD` on the patch. |
+| `three_k_alpha` | `Vec<f64>` | `threeKalpha`. |
+| `t_struct` | `Vec<f64>` | `TStruct`. |
+| `t_struct_ref` | `Vec<f64>` | `TStructRef`. |
+| `honour_plane_stress` | `bool` | `false` = upstream (plane strain always, see the module documentation); `true` = the intended form, a<br>named CONTROL, not upstream's behaviour. |
+| `plane_stress` | `bool` | The case's `rheologyOption.planeStress` (used only when `honour_plane_stress`). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `GfTractionDisplacement`
+
+The state of a `GFTractionDisplacement` patch: the inputs `traction` and `pressure` and the computed `gradient`.
+
+```rust
+pub struct GfTractionDisplacement {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(traction: Vec<Vector3>, pressure: Vec<f64>) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  A patch of `traction.len()` faces; the gradient starts at zero (the constructor's `gradient() = zero`).
+
+- ```rust
+  pub fn uniform(n: usize, traction: Vector3, pressure: f64) -> Self { /* ... */ }
+  ```
+  `uniform` traction and pressure on `n` faces.
+
+- ```rust
+  pub fn len(self: &Self) -> usize { /* ... */ }
+  ```
+  Faces.
+
+- ```rust
+  pub fn is_empty(self: &Self) -> bool { /* ... */ }
+  ```
+  No faces.
+
+- ```rust
+  pub fn traction(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  `traction` (Pa).
+
+- ```rust
+  pub fn pressure(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `pressure` (Pa).
+
+- ```rust
+  pub fn gradient(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  The current `gradient()` per face.
+
+- ```rust
+  pub fn set_pressure(self: &mut Self, pressure: Vec<f64>) { /* ... */ }
+  ```
+  `pressure() = ...` (what `gapContact::updateCoeffs` does before calling this class's).
+
+- ```rust
+  pub fn is_updated(self: &Self) -> bool { /* ... */ }
+  ```
+  `updated()`: `updateCoeffs()` has run since the last `evaluate()`.
+
+- ```rust
+  pub fn clear_updated(self: &mut Self) { /* ... */ }
+  ```
+  `evaluate()` was done: `updated()` becomes false again (`fvPatchField::evaluate`).
+
+- ```rust
+  pub fn update_gradient(self: &mut Self, inputs: &TractionInputs) -> bool { /* ... */ }
+  ```
+  `updateCoeffs()`: nothing when `updated()`, else recompute the gradient from `inputs` and set `updated()`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `GapContact`
+
+`gapContact` of one `regionCoupled` patch: `penaltyFactor` and `offset` (read on the OWNER side only; the
+neighbour side keeps the constructor defaults 0.1 and 0, and receives its pressure by interpolation).
+
+```rust
+pub struct GapContact {
+    pub penalty_factor: f64,
+    pub offset: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `penalty_factor` | `f64` | `penaltyFactor` (dictionary default 1e-2 on the owner). |
+| `offset` | `f64` | `offset` (m, default 0). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn gap_width(self: &Self, cf_plus_disp: &[Vector3], nbr_cf_plus_disp: &[Vector3], nf: &[Vector3]) -> Vec<f64> { /* ... */ }
+  ```
+  `gapWidth()` (`gapContactFvPatchVectorField.C` lines 53-100): `((nbrCf - Cf) & nf) - offset` with
+
+- ```rust
+  pub fn boundary_stiffness(mu: &[f64], lambda: &[f64], delta_coeffs: &[f64]) -> f64 { /* ... */ }
+  ```
+  `boundaryStiffness()` (lines 103-117): `gMin(2*(2 mu + lambda)*deltaCoeffs)` over the patch faces.
+
+- ```rust
+  pub fn update_owner(self: &Self, own_gap: &[f64], nbr_gap_interpolated: &[f64], k_own: f64, k_nbr: f64) -> (Vec<f64>, Vec<f64>) { /* ... */ }
+  ```
+  The owner-side update of `updateCoeffs()` (lines 236-262): `gapWidth_ = 0.5 (gapWidth() + interpolate(nbr
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `base_sn_grad`
+
+`fvPatchField<vector>::snGrad()` (the base class, `deltaCoeffs*(value - patchInternalField)`), per face.
+
+```rust
+pub fn base_sn_grad(delta_coeffs: f64, value: outram_foam_basic_lib::primitives::Vector3, internal: outram_foam_basic_lib::primitives::Vector3) -> outram_foam_basic_lib::primitives::Vector3 { /* ... */ }
+```
+
+#### Function `evaluate_value`
+
+`fixedGradientFvPatchField::evaluate()`: `patchInternalField + gradient/deltaCoeffs`, per face.
+
+```rust
+pub fn evaluate_value(internal: outram_foam_basic_lib::primitives::Vector3, gradient: outram_foam_basic_lib::primitives::Vector3, delta_coeffs: f64) -> outram_foam_basic_lib::primitives::Vector3 { /* ... */ }
+```
+
+## Module `case`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/mod.rs:106:7: 106:22 (#0) }])]")`
+
+Reader of a `legacyThermoMechanics` region case (gh:#1781, round 23): the `thermoMechanicalProperties`,
+`fvSchemes`, `fvSolution`, `controlDict`, the `0/` fields and the `polyMesh` of one region, into the typed
+inputs of [`LegacyFvmThermoMechanics`]. `std` only (it reads files).
+
+Every selection the port does not implement is REFUSED by name ([`AppBuilderError::UnsupportedScheme`] or
+[`AppBuilderError::Case`]): extend the port, never the refusal. A silent fall-back to another scheme would
+make a comparison with the real binary meaningless.
+
+```rust
+pub mod case { /* ... */ }
+```
+
+### Types
+
+#### Enum `TStructGamgPolicy`
+
+What to do when the case selects `GAMG` for `TStruct` (the shipped ESFR case does).
+
+```rust
+pub enum TStructGamgPolicy {
+    Refuse,
+    SubstitutePbicgDilu,
+}
+```
+
+##### Variants
+
+###### `Refuse`
+
+Refuse `GAMG` by name.
+
+###### `SubstitutePbicgDilu`
+
+Run `PBiCG`/`DILU` at the entry's tolerances (the named deviation, [`TStructSolver::GamgSubstitutedByPbicgDilu`]).
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LegacyFvmCase`
+
+A region case read from disk.
+
+```rust
+pub struct LegacyFvmCase {
+    pub mesh: alloc::sync::Arc<outram_foam_basic_lib::mesh::FvMesh>,
+    pub settings: super::LegacyFvmSettings,
+    pub zones: Vec<(String, Vec<usize>)>,
+    pub cards: Vec<super::ZoneCard>,
+    pub disp_patches: Vec<super::DispPatch>,
+    pub fuel_patches: Vec<super::ScalarPatch>,
+    pub cr_patches: Vec<super::ScalarPatch>,
+    pub t_struct0: Vec<f64>,
+    pub delta_t: f64,
+    pub d2dt2: super::D2dt2Scheme,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `mesh` | `alloc::sync::Arc<outram_foam_basic_lib::mesh::FvMesh>` | The region's mesh. |
+| `settings` | `super::LegacyFvmSettings` | The solver settings. |
+| `zones` | `Vec<(String, Vec<usize>)>` | `cellZones` as `(name, cells)`. |
+| `cards` | `Vec<super::ZoneCard>` | The `materials` cards in dictionary order. |
+| `disp_patches` | `Vec<super::DispPatch>` | `disp` patch conditions. |
+| `fuel_patches` | `Vec<super::ScalarPatch>` | `fuelDisp` patch conditions. |
+| `cr_patches` | `Vec<super::ScalarPatch>` | `CRDisp` patch conditions. |
+| `t_struct0` | `Vec<f64>` | Initial `TStruct` per cell. |
+| `delta_t` | `f64` | `controlDict.deltaT`. |
+| `d2dt2` | `super::D2dt2Scheme` | `fvSchemes.d2dt2Schemes.default` (`steadyState` or `Euler`; gh:#1845). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn read(root: &Path, region: &str, gamg: TStructGamgPolicy) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Read the region `region` of the case at `root` (holding `0/`, `constant/`, `system/`), with the `polyMesh`
+
+- ```rust
+  pub fn build(self: &Self) -> Result<LegacyFvmThermoMechanics, AppBuilderError> { /* ... */ }
+  ```
+  Build the solver from the case.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Types
+
+#### Struct `ZoneCard`
+
+One entry of `thermoMechanicalProperties.materials`: a material card for a cell zone (upstream reads each as
+`dict.getOrDefault<dimensionedScalar>(key, default)`; the defaults below are upstream's).
+
+```rust
+pub struct ZoneCard {
+    pub name: String,
+    pub rho: f64,
+    pub cp: f64,
+    pub k: f64,
+    pub e: f64,
+    pub nu: f64,
+    pub alpha: f64,
+    pub t_ref: f64,
+    pub t_fuel_ref: f64,
+    pub alpha_fuel: f64,
+    pub t_cr_ref: f64,
+    pub alpha_cr: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `name` | `String` | Zone name (a `cellZones` entry). |
+| `rho` | `f64` | `rho`, kg/m^3 (default 1). |
+| `cp` | `f64` | `Cp`, J/kg/K (default 1). |
+| `k` | `f64` | `k`, W/m/K (default 1); upstream's field `rhoK`. |
+| `e` | `f64` | `E`, Pa (default 1); upstream's field `rhoE`. |
+| `nu` | `f64` | `nu` (default 1). |
+| `alpha` | `f64` | `alpha`, 1/K (default 1). |
+| `t_ref` | `f64` | `Tref`, K (default 0). |
+| `t_fuel_ref` | `f64` | `TFuelRef`, K (default 0). |
+| `alpha_fuel` | `f64` | `alphaFuel`, 1/K (default 0). |
+| `t_cr_ref` | `f64` | `TCRRef`, K (default 0). |
+| `alpha_cr` | `f64` | `alphaCR`, 1/K (default 0). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(name: &str) -> Self { /* ... */ }
+  ```
+  A card with upstream's defaults for every key.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `DispPatch`
+
+**Attributes:**
+
+- `NonExhaustive`
+
+Boundary condition of the displacement `disp` on one patch.
+
+`gapContact` (gh:#1235) is NOT here: it needs the `regionCoupled` two-region coupling (gh:#1846); its arithmetic is
+[`traction::GapContact`]. The matches over this enum are in this module only.
+
+```rust
+pub enum DispPatch {
+    FixedValue(outram_foam_basic_lib::primitives::Vector3),
+    ZeroGradient,
+    GfTractionDisplacement(traction::GfTractionDisplacement),
+}
+```
+
+##### Variants
+
+###### `FixedValue`
+
+`fixedValue`, uniform (m).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `outram_foam_basic_lib::primitives::Vector3` |  |
+
+###### `ZeroGradient`
+
+`zeroGradient`.
+
+###### `GfTractionDisplacement`
+
+GeN-Foam's `GFTractionDisplacement` (a `fixedGradient` patch with a recomputed gradient), see [`traction`].
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `traction::GfTractionDisplacement` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `ScalarPatch`
+
+**Attributes:**
+
+- `NonExhaustive`
+
+Boundary condition of a scalar field (`fuelDisp`, `CRDisp`) on one patch.
+
+```rust
+pub enum ScalarPatch {
+    FixedValue(f64),
+    ZeroGradient,
+}
+```
+
+##### Variants
+
+###### `FixedValue`
+
+`fixedValue`, uniform.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `f64` |  |
+
+###### `ZeroGradient`
+
+`zeroGradient`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LinearSolverSettings`
+
+`solvers` entry of a linear solve (`tolerance`, `relTol`, `maxIter`, `minIter`).
+
+```rust
+pub struct LinearSolverSettings {
+    pub tolerance: f64,
+    pub rel_tol: f64,
+    pub max_iter: usize,
+    pub min_iter: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `tolerance` | `f64` | Absolute tolerance. |
+| `rel_tol` | `f64` | Relative tolerance (0 disables). |
+| `max_iter` | `usize` | `maxIter` (upstream default 1000). |
+| `min_iter` | `usize` | `minIter` (upstream default 0). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn tight(tolerance: f64) -> Self { /* ... */ }
+  ```
+  The tight protocol of the differential tests: `tolerance`, `relTol 0`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `TStructSolver`
+
+Which solver runs the asymmetric `TStruct` equation.
+
+```rust
+pub enum TStructSolver {
+    PbicgDilu,
+    GamgSubstitutedByPbicgDilu,
+}
+```
+
+##### Variants
+
+###### `PbicgDilu`
+
+The case selects `PBiCG` + `DILU` itself: upstream's own form.
+
+###### `GamgSubstitutedByPbicgDilu`
+
+The case selects `GAMG`; the port has no faithful `GAMG` and runs `PBiCG`/`DILU` at the entry's tolerances. A
+NAMED deviation, reported by [`LegacyFvmThermoMechanics::t_struct_gamg_substituted`].
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `D2dt2Scheme`
+
+**Attributes:**
+
+- `NonExhaustive`
+
+`fvSchemes.d2dt2Schemes.default` (gh:#1845, round 27). ESI v2506 has exactly these two (`d2dt2Schemes/`:
+`steadyStateD2dt2Scheme`, `EulerD2dt2Scheme`); there is NO `backward` d2dt2 scheme to port.
+
+```rust
+pub enum D2dt2Scheme {
+    SteadyState,
+    Euler,
+}
+```
+
+##### Variants
+
+###### `SteadyState`
+
+`steadyStateD2dt2Scheme`: `fvm::d2dt2` is an empty matrix and never touches `oldTime()`.
+
+###### `Euler`
+
+`EulerD2dt2Scheme` (non-moving mesh): `coefft = (dt+dt0)/(2 dt)`, `coefft00 = (dt+dt0)/(2 dt0)`,
+`diag = (coefft rDeltaT2) V`, `source = rDeltaT2 V (coefft0 old - coefft00 oldold)`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LegacyFvmSettings`
+
+The `fvSchemes`, `fvSolution` and `thermoMechanicalProperties` switches `legacyThermoMechanics` reads.
+
+```rust
+pub struct LegacyFvmSettings {
+    pub plane_stress: bool,
+    pub solve_displacement: bool,
+    pub solve_thermo: bool,
+    pub pin_direction: outram_foam_basic_lib::primitives::Vector3,
+    pub n_correctors: usize,
+    pub convergence_tolerance: f64,
+    pub compact_normal_stress: bool,
+    pub grad: crate::io::fv_schemes::GradScheme,
+    pub laplacian: crate::solvers::non_orthogonal::LaplacianCorrection,
+    pub d_solver: LinearSolverSettings,
+    pub fuel_solver: LinearSolverSettings,
+    pub cr_solver: LinearSolverSettings,
+    pub t_solver: LinearSolverSettings,
+    pub t_solver_kind: TStructSolver,
+    pub traction_bc_honours_plane_stress: bool,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `plane_stress` | `bool` | `rheologyOption.planeStress`. |
+| `solve_displacement` | `bool` | `mechanicsSolver` (default on). |
+| `solve_thermo` | `bool` | `thermalSolver` (default on). |
+| `pin_direction` | `outram_foam_basic_lib::primitives::Vector3` | `globalOptions.pinDirection` (the fuel orientation; also the axis of the expansion fields). |
+| `n_correctors` | `usize` | `stressAnalysis.nCorrectors` (default 1). |
+| `convergence_tolerance` | `f64` | `stressAnalysis.D`: the convergence tolerance on the maximum initial residual. |
+| `compact_normal_stress` | `bool` | `stressAnalysis.compactNormalStress`: `true` is the compact form, `false` the `fvMatrix::flux` form (round 27). |
+| `grad` | `crate::io::fv_schemes::GradScheme` | `gradSchemes` for `grad(disp)`, `grad(TStruct)` and the gradients inside the Laplacian corrections. |
+| `laplacian` | `crate::solvers::non_orthogonal::LaplacianCorrection` | `laplacianSchemes` for `laplacian(DD,D)` and `laplacian(rhoK,TStruct)`. |
+| `d_solver` | `LinearSolverSettings` | `solvers.disp` (`PCG`/`DIC`). |
+| `fuel_solver` | `LinearSolverSettings` | `solvers.fuelDisp` (`PBiCG`/`DILU`). |
+| `cr_solver` | `LinearSolverSettings` | `solvers.CRDisp` (`PBiCG`/`DILU`). |
+| `t_solver` | `LinearSolverSettings` | `solvers.TStruct`. |
+| `t_solver_kind` | `TStructSolver` | Which solver `TStruct` runs. |
+| `traction_bc_honours_plane_stress` | `bool` | `false` (the default, and upstream's behaviour): the `GFTractionDisplacement` patches are plane strain whatever<br>`planeStress` says, because upstream's lookup of the flag is misspelled (see [`traction`]). `true` is a named<br>CONTROL (the intended behaviour), never upstream's. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SolveRecord`
+
+One linear solve, as upstream logs it (`DICPCG: Solving for dispx, Initial residual = ...`).
+
+```rust
+pub struct SolveRecord {
+    pub field: &'static str,
+    pub initial_residual: f64,
+    pub final_residual: f64,
+    pub n_iterations: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `field` | `&'static str` | Field (and component) name, as upstream prints it: `TStruct`, `dispx`, `dispy`, `dispz`, `fuelDisp`, `CRDisp`. |
+| `initial_residual` | `f64` | Normalised initial residual. |
+| `final_residual` | `f64` | Normalised final residual. |
+| `n_iterations` | `usize` | Iterations. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `PhysicsLog`
+
+Everything one `correctPhysics()` did.
+
+```rust
+pub struct PhysicsLog {
+    pub solves: Vec<SolveRecord>,
+    pub residual: f64,
+    pub max_sigma_eq: Option<f64>,
+    pub n_correctors_run: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `solves` | `Vec<SolveRecord>` | Linear solves in upstream's order. |
+| `residual` | `f64` | The `residual_` of upstream (`max` of the `TStruct` and displacement initial residuals). |
+| `max_sigma_eq` | `Option<f64>` | `Max sigmaEq` as `calculateStress.H` prints it (cells and boundary faces), when computed. |
+| `n_correctors_run` | `usize` | Displacement correctors executed. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `LegacyFvmThermoMechanics`
+
+`legacyThermoMechanics` on a finite-volume mesh; see the module documentation.
+
+This type is what the later finite-element version (gh:#1782) is selected beside: the caller sees
+[`Self::correct_physics`], the coupling inputs ([`Self::set_coupling_fields`]) and the feedback outputs
+([`Self::mesh_displacement`], [`Self::fuel_displacement`], [`Self::control_rod_displacement`]).
+
+```rust
+pub struct LegacyFvmThermoMechanics {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn correct_physics_temperature_stage(self: &mut Self) -> PhysicsLog { /* ... */ }
+  ```
+  The first stage of `correctPhysics()`: the `TStruct` equation (if `thermalSolver`), exactly as
+
+- ```rust
+  pub fn correct_physics_expansion_stage(self: &mut Self, disp: &[Vector3], log: &mut PhysicsLog) { /* ... */ }
+  ```
+  The last stage of `correctPhysics()` with the displacement supplied from outside instead of solved here:
+
+- ```rust
+  pub fn new(mesh: Arc<FvMesh>, settings: LegacyFvmSettings, zones: &[(String, Vec<usize>)], cards: &[ZoneCard], disp_patches: Vec<DispPatch>, fuel_patches: Vec<ScalarPatch>, cr_patches: Vec<ScalarPatch>, t_struct0: Vec<f64>, delta_t: f64) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Construction (`legacyThermoMechanics::legacyThermoMechanics`, `thermoMechanics::thermoMechanics`).
+
+- ```rust
+  pub fn t_struct_gamg_substituted(self: &Self) -> bool { /* ... */ }
+  ```
+  Whether the `TStruct` equation runs the named `GAMG` substitute (`PBiCG`/`DILU`).
+
+- ```rust
+  pub fn displacement_boundary(self: &Self) -> &[Vec<Vector3>] { /* ... */ }
+  ```
+  The boundary values of `disp`, per patch and face (for `GFTractionDisplacement`: `internal + gradient/deltaCoeffs`).
+
+- ```rust
+  pub fn disp_patch(self: &Self, pi: usize) -> &DispPatch { /* ... */ }
+  ```
+  The condition of patch `pi` of `disp` (for `GFTractionDisplacement` it carries the current gradient).
+
+- ```rust
+  pub fn displacement(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  The displacement field, one vector per cell (m).
+
+- ```rust
+  pub fn t_struct(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `TStruct` per cell (K).
+
+- ```rust
+  pub fn fuel_displacement(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `fuelDisp` per cell (m): the axial fuel-expansion feedback.
+
+- ```rust
+  pub fn control_rod_displacement(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `CRDisp` per cell (m): the axial control-rod-expansion feedback.
+
+- ```rust
+  pub fn mesh_displacement(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  `meshDisp` per cell (m): the displacement the other regions' meshes are moved by (gh:#1784).
+
+- ```rust
+  pub fn sigma_d(self: &Self) -> &[SymmTensor] { /* ... */ }
+  ```
+  `sigmaD` per cell (the `rho`-normalised stress without the thermal part).
+
+- ```rust
+  pub fn residual(self: &Self) -> f64 { /* ... */ }
+  ```
+  `residual_` of the last [`Self::correct_physics`].
+
+- ```rust
+  pub fn set_coupling_fields(self: &mut Self, t_struct_from_th: &[f64], t_fuel: &[f64], power_density: &[f64]) { /* ... */ }
+  ```
+  Set the three fields the other regions supply through `meshToMesh` in a coupled run: `TStructFromTH`,
+
+- ```rust
+  pub fn set_delta_t(self: &mut Self, delta_t: f64) { /* ... */ }
+  ```
+  Set the step length `deltaT` of the `Euler` `ddt` of `TStruct`.
+
+- ```rust
+  pub fn with_d2dt2(self: Self, scheme: D2dt2Scheme) -> Self { /* ... */ }
+  ```
+  Select the `d2dt2` scheme (gh:#1845, round 27); the default is [`D2dt2Scheme::SteadyState`], upstream's
+
+- ```rust
+  pub fn d2dt2_scheme(self: &Self) -> D2dt2Scheme { /* ... */ }
+  ```
+  The selected `d2dt2` scheme.
+
+- ```rust
+  pub fn delta_t0(self: &Self) -> f64 { /* ... */ }
+  ```
+  `Time::deltaT0()` as the next step will see it: the previous step's `deltaT` (initially the `deltaT` the solver
+
+- ```rust
+  pub fn correct_physics(self: &mut Self) -> PhysicsLog { /* ... */ }
+  ```
+  `legacyThermoMechanics::correctPhysics()`: one pass of `solveThermalMechanics.H` (`GeN-Foam.C` calls it once
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
 ## Module `material`
 
 # Linear-elastic, thermally-expanding material
@@ -31809,6 +45543,7 @@ Plane stress (out-of-plane stress assumed zero) — for thin bodies.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -31822,6 +45557,7 @@ Plane stress (out-of-plane stress assumed zero) — for thin bodies.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31951,6 +45687,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -31964,6 +45701,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -32124,6 +45862,7 @@ pub struct ElasticMaterial {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -32137,6 +45876,7 @@ pub struct ElasticMaterial {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -32226,6 +45966,15 @@ iterating to convergence. In the **quasi-static** form the inertial
 - **Scalar-coefficient Laplacian only.** `fvm::laplacian_vec` takes an
   isotropic scalar `2μ+λ`; an anisotropic stiffness tensor is not expressible
   and would need a new operator.
+- **Measured 2026-11-14 (gh:#1383):** against the real ESI `solidDisplacementFoam`
+  (converged fixed point, 6x4x3 graded block) this solver agrees to 1.5e-11 of the
+  displacement amplitude on a one-dimensional field, where the boundary gradient
+  cancels, and differs by **9.6 %** of the amplitude (worst cell 20 %) once the field
+  is three-dimensional. Removing only upstream's patch-normal boundary-gradient
+  correction from an ESI-form port reproduces this solver to 1.6e-15 m, so that
+  correction is the whole cause. Record: `outram-foam-appbuilder-lib`
+  `verification_and_validation/upstream_solid_displacement_gh1383/README.md`;
+  the upstream-faithful solver is `solvers::solid_displacement_foam`.
 - **Single Gauss gradient, no non-orthogonal correction.** `fvc::grad_vec`
   sets a *zero-gradient* output boundary, so the explicit `divSigmaExp`
   correction carries no boundary-gradient information; near a boundary it is
@@ -32321,6 +46070,7 @@ pub struct DisplacementReport {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -32334,6 +46084,7 @@ pub struct DisplacementReport {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -32514,6 +46265,7 @@ pub struct MechanicsMeshSolver {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -32527,6 +46279,7 @@ pub struct MechanicsMeshSolver {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -32673,6 +46426,440 @@ the whole stress (the deviator vanishes and `σ_eq = 0`).
 pub fn hydrostatic_stress(sigma: outram_foam_basic_lib::primitives::SymmTensor) -> super::material::Stress { /* ... */ }
 ```
 
+## Module `structural_region`
+
+# The thermo-mechanics region with a selectable structural discretisation (gh:#1782)
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+Maintainer request 2026-11-26: structural mechanics "should have a parallel FEM version selectable by enum".
+[`StructuralDiscretisation`] is that enum, [`StructuralDiscretisation::FiniteVolume`] (GeN-Foam's own, the
+bit-identical [`LegacyFvmThermoMechanics`]) the DEFAULT. [`ThermoMechanicsRegion`] wraps the chosen solver
+behind the interface the coupling reads: [`set_coupling_fields`](ThermoMechanicsRegion::set_coupling_fields),
+[`correct_physics`](ThermoMechanicsRegion::correct_physics), and the feedback outputs
+([`mesh_displacement`](ThermoMechanicsRegion::mesh_displacement),
+[`fuel_displacement`](ThermoMechanicsRegion::fuel_displacement),
+[`control_rod_displacement`](ThermoMechanicsRegion::control_rod_displacement)).
+
+## What the finite-element branch does, in `correctPhysics()` order
+
+1. the `TStruct` equation, by the finite-volume solver's own code
+   ([`LegacyFvmThermoMechanics::correct_physics_temperature_stage`]): the finite-element variant takes the same
+   `TStruct`, so the temperature, and every coupling field, is shared;
+2. the displacement, by [`FemThermoElastic`] at that `TStruct` (replacing the displacement corrector loop);
+3. the expansion feedback (`fuelDisp`, `CRDisp`, `meshDisp = (disp - (disp & n) n) + (fuelDisp + CRDisp) n`),
+   by the finite-volume solver's own code with the finite-element displacement as `disp`
+   ([`LegacyFvmThermoMechanics::correct_physics_expansion_stage`]): identical, not re-implemented.
+
+`mechanicsSolver off` zeroes everything, as upstream does, in both branches.
+
+```rust
+pub mod structural_region { /* ... */ }
+```
+
+### Types
+
+#### Enum `StructuralDiscretisation`
+
+The discretisation of the structural (displacement) equation.
+
+```rust
+pub enum StructuralDiscretisation {
+    FiniteVolume,
+    FiniteElement,
+}
+```
+
+##### Variants
+
+###### `FiniteVolume`
+
+GeN-Foam's `legacyThermoMechanics`: segregated finite volumes, compact normal stress. The default.
+
+###### `FiniteElement`
+
+Small-strain finite elements on the same mesh ([`FemThermoElastic`]).
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `FemRegion`
+
+A finite-element region: the finite-volume solver supplies the temperature and the expansion feedback, the
+finite-element solver the displacement.
+
+```rust
+pub struct FemRegion {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `ThermoMechanicsRegion`
+
+The thermo-mechanics region of the selected discretisation.
+
+```rust
+pub enum ThermoMechanicsRegion {
+    FiniteVolume(super::legacy_fvm::LegacyFvmThermoMechanics),
+    FiniteElement(FemRegion),
+}
+```
+
+##### Variants
+
+###### `FiniteVolume`
+
+Finite volume (default).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `super::legacy_fvm::LegacyFvmThermoMechanics` |  |
+
+###### `FiniteElement`
+
+Finite element.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `FemRegion` |  |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn finite_volume(fvm: LegacyFvmThermoMechanics) -> Self { /* ... */ }
+  ```
+  A finite-volume region (the default discretisation).
+
+- ```rust
+  pub fn finite_element(fvm: LegacyFvmThermoMechanics, fem: FemThermoElastic, solve_displacement: bool) -> Self { /* ... */ }
+  ```
+  A finite-element region: `fvm` (built from the same case) supplies `TStruct` and the expansion feedback,
+
+- ```rust
+  pub fn from_case(kind: StructuralDiscretisation, case: &super::legacy_fvm::case::LegacyFvmCase, topology: &FemTopology, fem_settings: FemSettings) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Build the region of `kind` from a read case (`std`: the case reader is).
+
+- ```rust
+  pub fn discretisation(self: &Self) -> StructuralDiscretisation { /* ... */ }
+  ```
+  Which discretisation this region runs.
+
+- ```rust
+  pub fn set_coupling_fields(self: &mut Self, t_struct_from_th: &[f64], t_fuel: &[f64], power_density: &[f64]) { /* ... */ }
+  ```
+  `TStructFromTH`, `TFuel`, `powerDensityNeutronics` per cell (see
+
+- ```rust
+  pub fn set_delta_t(self: &mut Self, delta_t: f64) { /* ... */ }
+  ```
+  The step length of the `TStruct` time derivative.
+
+- ```rust
+  pub fn correct_physics(self: &mut Self) -> Result<PhysicsLog, AppBuilderError> { /* ... */ }
+  ```
+  One `correctPhysics()`. The finite-element branch records its solve as the entry `dispFEM` of the log.
+
+- ```rust
+  pub fn fem_log(self: &Self) -> Option<&FemSolveLog> { /* ... */ }
+  ```
+  The last finite-element solve (`None` for finite volume or before the first step).
+
+- ```rust
+  pub fn fem(self: &Self) -> Option<&FemThermoElastic> { /* ... */ }
+  ```
+  The finite-element solver, for the finite-element branch.
+
+- ```rust
+  pub fn t_struct(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `TStruct` per cell (K).
+
+- ```rust
+  pub fn displacement(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  Displacement per cell (m): the finite-volume cell value, or the finite-element cell average.
+
+- ```rust
+  pub fn fuel_displacement(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `fuelDisp` per cell (m).
+
+- ```rust
+  pub fn control_rod_displacement(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  `CRDisp` per cell (m).
+
+- ```rust
+  pub fn mesh_displacement(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  `meshDisp` per cell (m).
+
+- ```rust
+  pub fn residual(self: &Self) -> f64 { /* ... */ }
+  ```
+  `residual_` of the last step (the temperature equation's for the finite-element branch).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `fem_patches_from_disp_patches`
+
+GeN-Foam's `fixedValue` / `zeroGradient` patches of `disp` as finite-element patches: `fixedValue` stays,
+`zeroGradient` becomes the natural, traction-free condition (a model difference, `fem` module documentation).
+
+# Errors
+[`AppBuilderError::UnsupportedScheme`] for a patch type with no finite-element counterpart yet
+(`GFTractionDisplacement`, `gapContact`): named, not substituted.
+
+```rust
+pub fn fem_patches_from_disp_patches(patches: &[super::legacy_fvm::DispPatch]) -> Result<alloc::vec::Vec<super::fem::FemPatch>, crate::error::AppBuilderError> { /* ... */ }
+```
+
 ### Types
 
 #### Struct `LegacyThermoMechanics`
@@ -32809,6 +46996,7 @@ pub struct LegacyThermoMechanics {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -32822,6 +47010,7 @@ pub struct LegacyThermoMechanics {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -32930,6 +47119,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -32943,6 +47133,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -33061,6 +47252,24 @@ pub use material::ThermalExpansionCoeff;
 pub use material::YoungsModulus;
 ```
 
+#### Re-export `LegacyFvmThermoMechanics`
+
+```rust
+pub use legacy_fvm::LegacyFvmThermoMechanics;
+```
+
+#### Re-export `StructuralDiscretisation`
+
+```rust
+pub use structural_region::StructuralDiscretisation;
+```
+
+#### Re-export `ThermoMechanicsRegion`
+
+```rust
+pub use structural_region::ThermoMechanicsRegion;
+```
+
 #### Re-export `DisplacementReport`
 
 ```rust
@@ -33095,6 +47304,2446 @@ pub use stress::thermal_stress;
 
 ```rust
 pub use stress::von_mises_stress;
+```
+
+## Module `workflow`
+
+Eigenvalue -> transient in one call (gh:#1814).
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+GeN-Foam normalises a transient with an eigenvalue calculation run first: with `eigenvalueNeutronics
+true` every time step rescales `keff_ *= pTot/pTarget_` and the flux to `pTarget_`, and what the stage
+hands on is the **state**: `keff_` and `pTarget_` (`<time>/uniform/reactorState`), the flux, the
+precursors, the power density and the thermal-hydraulic fields. The transient then starts from that state
+with `eigenvalueNeutronics false`: `keff_` is frozen, so the reactor is critical at the target power and
+only what the case perturbs moves it. Upstream does this with three cloned cases and `foamDictionary`
+(`Tutorials/reactorCases/2D_MSFR/Allrun`); here it is a value:
+
+```ignore
+// the cases are `2D_MSFR`'s: see tests/genfoam_msfr_chain_vs_upstream.rs for the whole thing
+let stage = EigenvalueStage::EnergyNeutroDiffusion { stage: coupled, controls }; // steadyStateEN
+let normalised = stage.run()?;                                  // typed NormalisedState
+println!("keff = {}", normalised.reactor_state().k_eff);
+let mut transient = normalised.start_transient(TransientStart::energy_neutro(settings))?;
+while transient.time() < 175.0 { transient.step_adjustable()?; } // keff frozen
+```
+
+# Enum dispatch
+
+[`EigenvalueStage`] is the first stage, [`NormalisedState`] its result, [`TransientRun`] the second
+stage. The neutronics models the port has an eigenvalue AND a transient path for:
+
+| model | eigenvalue stage | transient stage | verified against the real binary |
+|---|---|---|---|
+| diffusion, stationary fuel | `pseudo_time` (`calcKeff.H`) | `DiffusionNeutronics::step` | eigenvalue yes (round 2 guided slabs); transient no (port-native scheme) |
+| SP3, stationary fuel | `pseudo_time` | `Sp3Neutronics::step` | eigenvalue yes; transient no |
+| diffusion, circulating fuel + energy-only `onePhase` | `steadyStateEN` ([`EnergyNeutroDiffusion`]) | `energyNeutroLoop` ([`EnergyNeutroTransient`]) | both (round 11) |
+
+~~Refused by name: `steadyStateTH` (fluid mechanics, gh:#1812)~~ **CORRECTED 2026-11-26 (gh:#1841, round 21):** `steadyStateTH`
+([`SteadyStateTh`]) runs, and [`allrun::RootCase`] chains `steadyStateTH -> steadyStateEN -> transient` from `rootCase` with
+the fluid fields handed over in memory; its `p_rgh` `GAMG` is a named deviation ([`Deviation`]). Refused by name: SN (no
+transient path), point kinetics (no eigenvalue: its `keff_` is not iterated upstream).
+
+```rust
+pub mod workflow { /* ... */ }
+```
+
+### Modules
+
+## Module `energy_neutro`
+
+The circulating-fuel diffusion + energy-only `onePhase` pair, as `2D_MSFR` runs it (gh:#1814).
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+One object, [`EnergyNeutroDiffusion`], holds the two regions, the identical-mesh `cellVolumeWeight` map
+and the mapped fields, and runs both stages of the chain on them:
+
+* [`EnergyNeutroDiffusion::run_eigenvalue`], the `steadyStateEN` stage: `regionSolvers { fluidRegion
+  onePhase; neutroRegion diffusionNeutronics; }`, `eigenvalueNeutronics true`, fixed step. Each step of
+  `GeN-Foam.C`: `runTime++`, `mapAllFields` ONCE, then each region's `correctPhysics` once, in
+  `regionSolvers` order (fluid, then neutronics; no coupling iteration, no `multiPhysicsSolver`);
+* [`EnergyNeutroTransient`], the `transient` stage: `energyNeutroLoop multiPhysicsSolver`,
+  `eigenvalueNeutronics false` (`keff_` frozen), adjustable step (round 9 of the gh1361 record).
+
+`U` and `alpha` (the fluid fraction `1 - structure`) are frozen (`solveFluidMechanics false`), so the
+precursor transport `phi = fvc::flux(U alpha)` is built once.
+
+```rust
+pub mod energy_neutro { /* ... */ }
+```
+
+### Types
+
+#### Struct `EigenvalueRunControls`
+
+The `controlDict` entries of the `steadyStateEN` stage.
+
+```rust
+pub struct EigenvalueRunControls {
+    pub start_time: f64,
+    pub end_time: f64,
+    pub delta_t: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `start_time` | `f64` | `startTime` (15 in `2D_MSFR`). |
+| `end_time` | `f64` | `endTime` (`endTimeEN`, 165 in `2D_MSFR`; the Allrun's `adjustTimeStep false`). |
+| `delta_t` | `f64` | `deltaT` (0.25 in `2D_MSFR`), fixed. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `EnergyEigenvalueRecord`
+
+One step of the `steadyStateEN` stage, as the upstream log prints it.
+
+```rust
+pub struct EnergyEigenvalueRecord {
+    pub time: f64,
+    pub delta_t: f64,
+    pub k_eff_previous: f64,
+    pub k_eff: f64,
+    pub power: f64,
+    pub neutro_residual: f64,
+    pub h_residuals: Vec<f64>,
+    pub t_stats: Vec<(f64, f64, f64)>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `f64` | `runTime.value()` after the step. |
+| `delta_t` | `f64` | `deltaT` of the step. |
+| `k_eff_previous` | `f64` | `keff_ previous`. |
+| `k_eff` | `f64` | `keff_` after `calcKeff.H`. |
+| `power` | `f64` | `power:` (before `normFluxes.H`). |
+| `neutro_residual` | `f64` | `neutroResidual`. |
+| `h_residuals` | `Vec<f64>` | Initial residual of each of the fluid's `h` solves. |
+| `t_stats` | `Vec<(f64, f64, f64)>` | `T (avg min max)` after each outer iteration. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `EnergyNeutroDiffusion`
+
+The two regions and everything the coupling needs. See the module documentation.
+
+```rust
+pub struct EnergyNeutroDiffusion {
+    pub fluid: crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::OnePhaseCcSolver,
+    pub neutro: crate::genfoam::neutronics::diffusion::DiffusionNeutronics,
+    pub neutro_power_density: Vec<f64>,
+    pub reactor: super::ReactorState,
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `fluid` | `crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::OnePhaseCcSolver` | The `onePhase` region (energy only, frozen flow). |
+| `neutro` | `crate::genfoam::neutronics::diffusion::DiffusionNeutronics` | The `diffusionNeutronics` region, circulating fuel. |
+| `neutro_power_density` | `Vec<f64>` | `powerDensity` of the neutronics region: what the next `mapAllFields` hands the fluid. |
+| `reactor` | `super::ReactorState` | `reactorState`: `keff` (mirrored from the neutronics) and `pTarget`. |
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(fluid: OnePhaseCcSolver, mesh: Arc<FvMesh>, xs: CrossSectionData, zone_map: Vec<usize>, albedo: &[(String, f64)], controls: UpstreamTransientControls, linear: SolverSettings, reactor: ReactorState, initial_flux: f64, initial_prec: f64) -> Result<Self, WorkflowError> { /* ... */ }
+  ```
+  Build both regions at their start state.
+
+- ```rust
+  pub fn map_all_fields(self: &mut Self) { /* ... */ }
+  ```
+  `meshHandler::mapAllFields`, in `mappings` order: `fluidRegion <- neutroRegion`
+
+- ```rust
+  pub fn eigenvalue_step(self: &mut Self, dt: f64, first_step: bool) -> Result<EnergyEigenvalueRecord, WorkflowError> { /* ... */ }
+  ```
+  One step of the `steadyStateEN` stage of length `dt`; `first_step` is `timeIndex - startTimeIndex == 1`.
+
+- ```rust
+  pub fn run_eigenvalue<F: FnMut(&EnergyEigenvalueRecord, &Self)>(self: &mut Self, controls: &EigenvalueRunControls, on_step: F) -> Result<Vec<EnergyEigenvalueRecord>, WorkflowError> { /* ... */ }
+  ```
+  The whole `steadyStateEN` stage: `run()`/`operator++` as `Time` does them
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TransientSettings`
+
+The `controlDict` / `multiRegionCouplingDict` entries of the `transient` stage.
+
+```rust
+pub struct TransientSettings {
+    pub coupling: crate::genfoam::multi_region::coupled_loop::CouplingDict,
+    pub control_delta_t: f64,
+    pub max_delta_t: f64,
+    pub max_power_variation: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `coupling` | `crate::genfoam::multi_region::coupled_loop::CouplingDict` | `energyNeutroLoop` of `multiRegionCouplingDict`. |
+| `control_delta_t` | `f64` | `deltaT` of `controlDict` (the first step, and the `maxDeltaT` guard of the neutronics). |
+| `max_delta_t` | `f64` | `maxDeltaT` of `controlDict`. |
+| `max_power_variation` | `f64` | `maxPowerVariation` of `controlDict` (default 0.025). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `TransientRecord`
+
+What one transient step reports.
+
+```rust
+pub struct TransientRecord {
+    pub time: f64,
+    pub delta_t: f64,
+    pub next_delta_t: f64,
+    pub power: f64,
+    pub power_old: f64,
+    pub coupling_iterations: usize,
+    pub coupling_converged: bool,
+    pub neutron_iterations: usize,
+    pub fluid_report: crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::OnePhaseCcReport,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `f64` | `runTime.value()` after the step. |
+| `delta_t` | `f64` | `deltaT` of this step. |
+| `next_delta_t` | `f64` | `deltaT` after `adjustDeltaT` (the next step's). |
+| `power` | `f64` | `power:`. |
+| `power_old` | `f64` | `pTotOld_`. |
+| `coupling_iterations` | `usize` | Iterations of the multiphysics loop and whether it converged. |
+| `coupling_converged` | `bool` | See above. |
+| `neutron_iterations` | `usize` | Neutron iterations of the step. |
+| `fluid_report` | `crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::OnePhaseCcReport` | The fluid's `h` residuals and `T (avg min max)` of the last `correctPhysics`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `EnergyNeutroTransient`
+
+The `transient` stage on a [`EnergyNeutroDiffusion`] whose `keff_` is frozen.
+
+```rust
+pub struct EnergyNeutroTransient {
+    pub inner: EnergyNeutroDiffusion,
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `inner` | `EnergyNeutroDiffusion` | The regions. |
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(inner: EnergyNeutroDiffusion, settings: TransientSettings) -> Result<Self, WorkflowError> { /* ... */ }
+  ```
+  Start the transient from a normalised state. `pTotOld_` of the first step is the power with the
+
+- ```rust
+  pub fn with_per_call_old_time_snapshot(self: Self) -> Self { /* ... */ }
+  ```
+  ABLATION, the form before gh:#1832: every coupling iteration snapshots the neutronics' old-time flux and
+
+- ```rust
+  pub fn with_lower_bound_neutro_residual(self: Self) -> Self { /* ... */ }
+  ```
+  DEPRECATED (gh:#1813): use the round 9 stand-in for the neutronics `residual_` (`max` of the first-iteration group
+
+- ```rust
+  pub fn delta_t(self: &Self) -> f64 { /* ... */ }
+  ```
+  The step the next [`Self::step`] takes.
+
+- ```rust
+  pub fn step(self: &mut Self) -> Result<TransientRecord, WorkflowError> { /* ... */ }
+  ```
+  One time step: `runTime++`, `mapAllFields`, `correctPhysics` of the `multiPhysicsSolver`,
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `precursor_transport_from_velocity`
+
+**Attributes:**
+
+- `MustUse { reason: None }`
+
+`phi = fvc::flux(U alpha)` on the neutronics mesh as `precEq.H` sees it; wedge patches carry no flux.
+`u` is one velocity per cell, `alpha` the fluid fraction, `diffusivity` is overwritten each step.
+
+```rust
+pub fn precursor_transport_from_velocity(mesh: &alloc::sync::Arc<outram_foam_basic_lib::mesh::FvMesh>, u: &[outram_foam_basic_lib::primitives::Vector3], alpha: &[f64]) -> crate::genfoam::neutronics::diffusion::PrecursorTransport { /* ... */ }
+```
+
+#### Function `read_albedo_patches`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/genfoam/workflow/energy_neutro.rs:514:7: 514:22 (#0) }])]")`
+
+The `albedoSP3` patches of a flux file (`0/neutroRegion/defaultFlux`): `(patch name, gamma)`, in file order.
+
+# Errors
+
+[`WorkflowError::Case`] if the file cannot be read or has no `boundaryField`.
+
+```rust
+pub fn read_albedo_patches(flux_file: &std::path::Path) -> Result<Vec<(String, f64)>, super::WorkflowError> { /* ... */ }
+```
+
+## Module `reactor_state`
+
+`<time>/uniform/reactorState`: the two numbers an eigenvalue stage hands the next (gh:#1814).
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+Upstream reads `keff` and `pTarget` with `lookupOrDefault(.., 1.0)` and writes the dictionary at every
+write time. [`ReactorState::parse`] and [`ReactorState::to_foam_file`] do the same, so a port stage and an
+upstream stage can restart each other; the file helpers are `std` only.
+
+```rust
+pub mod reactor_state { /* ... */ }
+```
+
+### Types
+
+#### Struct `ReactorState`
+
+`keff` and `pTarget` of `uniform/reactorState`.
+
+```rust
+pub struct ReactorState {
+    pub k_eff: f64,
+    pub p_target: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `k_eff` | `f64` | `keff_`. |
+| `p_target` | `f64` | `pTarget_` [W]. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn parse(text: &str) -> Result<Self, WorkflowError> { /* ... */ }
+  ```
+  Parse the text of a `reactorState` file. A missing entry is `1.0`, as upstream's `lookupOrDefault`.
+
+- ```rust
+  pub fn to_foam_file(self: &Self) -> String { /* ... */ }
+  ```
+  The file as upstream writes it (full-precision shortest round-trip numbers).
+
+- ```rust
+  pub fn read(time_dir: &std::path::Path) -> Result<Self, WorkflowError> { /* ... */ }
+  ```
+  Read `<time dir>/uniform/reactorState`.
+
+- ```rust
+  pub fn write(self: &Self, time_dir: &std::path::Path) -> Result<(), WorkflowError> { /* ... */ }
+  ```
+  Write `<time dir>/uniform/reactorState`, creating `uniform/`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `steady_state_th`
+
+The `steadyStateTH` stage of `2D_MSFR`: the fluid region alone, flow solved (gh:#1841).
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+`regionSolvers { fluidRegion onePhase; }`, `solveFluidMechanics true`, adjustable time step. One step of
+`GeN-Foam.C` with a single region and the (empty) `multiRegionCouplingDict_steadyStateTH` mapping:
+`runTime++`, `correctPhysics`, `adjustDeltaT`. The clock is the workspace's `Time` port
+([`PseudoTimeClock`]: the `adjustableRunTime` write alignment of `Time::adjustDeltaT`, `Time::run`'s
+`endTime - 0.5 deltaT`), so a step that would pass an integer second is shortened to land on it, as upstream's is.
+
+```rust
+pub mod steady_state_th { /* ... */ }
+```
+
+### Types
+
+#### Enum `Deviation`
+
+A deliberate difference from upstream that a stage applied, named so a result cannot carry it silently.
+
+```rust
+pub enum Deviation {
+    PressureGamgSubstitutedByPcgDic,
+}
+```
+
+##### Variants
+
+###### `PressureGamgSubstitutedByPcgDic`
+
+`solvers.p_rgh` selects `GAMG`; `PCG`/`DIC` at the same `tolerance`/`relTol` ran in its place (README round 21:
+`outram_foam_basic_lib`'s GAMG is not a translation of `GAMGSolver`; a faithful port is a separate issue).
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn describe(self: &Self) -> &'static str { /* ... */ }
+  ```
+  One line for a log or a report.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `ThRunControls`
+
+The `controlDict` entries of the `steadyStateTH` stage after `Allrun`'s edits.
+
+```rust
+pub struct ThRunControls {
+    pub end_time: f64,
+    pub delta_t: f64,
+    pub adjust_time_step: bool,
+    pub write_interval: Option<f64>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `end_time` | `f64` | `endTime` (`endTimeTH`, 15 in `2D_MSFR`). The stage starts at `startTime 0`. |
+| `delta_t` | `f64` | `deltaT` (1e-3 in `2D_MSFR`). |
+| `adjust_time_step` | `bool` | `adjustTimeStep` (true). |
+| `write_interval` | `Option<f64>` | `writeInterval` of `writeControl adjustableRunTime` (1 in `2D_MSFR`); `None` for any other write control, which<br>aligns no step to a write time. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `ThRecord`
+
+One step of the stage.
+
+```rust
+pub struct ThRecord {
+    pub time: f64,
+    pub delta_t: f64,
+    pub next_delta_t: f64,
+    pub write_time: bool,
+    pub h_residuals: Vec<f64>,
+    pub t_stats: Vec<(f64, f64, f64)>,
+    pub pressure_solves: Vec<crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::PressureSolve>,
+    pub courant_max: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `time` | `f64` | `runTime.value()` after the step. |
+| `delta_t` | `f64` | `deltaT` of the step. |
+| `next_delta_t` | `f64` | `deltaT` after `adjustDeltaT` (the next step's). |
+| `write_time` | `bool` | `true` when `Time::operator++` made this a write time. |
+| `h_residuals` | `Vec<f64>` | Initial residual of each of the `h` solves. |
+| `t_stats` | `Vec<(f64, f64, f64)>` | `T (avg min max)` after each outer iteration. |
+| `pressure_solves` | `Vec<crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::PressureSolve>` | Every `p_rgh` solve of the step. |
+| `courant_max` | `f64` | Courant number (max) with this step's `deltaT`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SteadyStateTh`
+
+The fluid region of the `steadyStateTH` stage.
+
+```rust
+pub struct SteadyStateTh {
+    pub fluid: crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::OnePhaseCcSolver,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `fluid` | `crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::OnePhaseCcSolver` | The `onePhase` region, flow solved. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(fluid: OnePhaseCcSolver) -> Result<Self, WorkflowError> { /* ... */ }
+  ```
+  Wrap a fluid region built at `startTime 0` with `solveFluidMechanics true`.
+
+- ```rust
+  pub fn deviations(self: &Self) -> Vec<Deviation> { /* ... */ }
+  ```
+  The deviations this stage carries.
+
+- ```rust
+  pub fn run<F: FnMut(&ThRecord, &Self)>(self: &mut Self, controls: &ThRunControls, on_step: F) -> Result<Vec<ThRecord>, WorkflowError> { /* ... */ }
+  ```
+  Run to `endTime`: `while (runTime.run()) { runTime++; correctPhysics; adjustDeltaT }`. `on_step` sees each record
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `allrun`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/genfoam/workflow/mod.rs:76:7: 76:22 (#0) }])]")`
+
+`2D_MSFR`'s `Allrun` chain from the ROOT case, as values (gh:#1841). `std` only: it reads case files.
+
+AI-written, not human-reviewed. Research, education and V&V only.
+
+`Allrun` clones `rootCase` three times and edits each clone with `foamDictionary`. Here the clones are not made: the
+edits are the fields of [`AllrunEdits`], applied as typed overrides of what the stage reads, and the one thing
+`cp -r steadyStateTH/15 steadyStateEN/15` does (hand the 15 s fluid fields on) is a move of the
+[`FluidFields`](crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::FluidFields) of the stage that ran.
+
+```ignore
+let root = RootCase::new("rootCase", "fluidMesh/polyMesh", "neutroMesh/polyMesh");   // plain polyMesh directories
+let edits = AllrunEdits::default();                                                   // 15 / 165 / 175, as Allrun
+let th = root.steady_state_th(&edits)?.run()?;                                        // steadyStateTH
+let en = root.steady_state_en(th, &edits)?.run()?;                                    // steadyStateEN, from `th`
+let mut transient = en.start_transient(TransientStart::EnergyNeutro(root.transient_settings(&edits)?))?;
+while transient.time() < 175.0 { transient.step_adjustable()?; }                      // keff_ frozen
+```
+
+```rust
+pub mod allrun { /* ... */ }
+```
+
+### Types
+
+#### Struct `AllrunEdits`
+
+What `Allrun` sets, with its values as defaults.
+
+```rust
+pub struct AllrunEdits {
+    pub end_time_th: f64,
+    pub end_time_en: f64,
+    pub end_time_transient: f64,
+    pub delta_t_adjustable: f64,
+    pub delta_t_en: f64,
+    pub write_interval_th: Option<f64>,
+    pub gamg: crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::GamgPolicy,
+    pub neutron_controls: crate::genfoam::neutronics::diffusion::upstream_transient::UpstreamTransientControls,
+    pub neutron_linear: outram_foam_basic_lib::ldu_matrix::SolverSettings,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `end_time_th` | `f64` | `endTimeTH`. |
+| `end_time_en` | `f64` | `endTimeEN`. |
+| `end_time_transient` | `f64` | `endTimeTransient`. |
+| `delta_t_adjustable` | `f64` | `deltaT` of `steadyStateTH` and of `transient` (`1e-03`). |
+| `delta_t_en` | `f64` | `deltaT` of `steadyStateEN` (0.25; `adjustTimeStep false`). |
+| `write_interval_th` | `Option<f64>` | `writeInterval` of `steadyStateTH` when `writeControl adjustableRunTime` (1, the rootCase and Allrun); `None` for another write control. |
+| `gamg` | `crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::GamgPolicy` | `GAMG` for `p_rgh`: the named deviation, on by default (see [`GamgPolicy`]). |
+| `neutron_controls` | `crate::genfoam::neutronics::diffusion::upstream_transient::UpstreamTransientControls` | The neutron iteration controls of the neutronics (`neutronicsProperties`: 1e-6 residual, 50 iterations, `ScNo 1`). |
+| `neutron_linear` | `outram_foam_basic_lib::ldu_matrix::SolverSettings` | The flux solver's linear tolerance (the tight protocol of rounds 11/14: 1e-14). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `RootCase`
+
+A `rootCase` directory and the two plain (uncompressed) `polyMesh` directories of its regions.
+
+```rust
+pub struct RootCase {
+    pub root: std::path::PathBuf,
+    pub fluid_poly_mesh: std::path::PathBuf,
+    pub neutro_poly_mesh: std::path::PathBuf,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `root` | `std::path::PathBuf` | `rootCase`. |
+| `fluid_poly_mesh` | `std::path::PathBuf` | `constant/fluidRegion/polyMesh` (plain files; its walls are `type wall`). |
+| `neutro_poly_mesh` | `std::path::PathBuf` | `constant/neutroRegion/polyMesh`. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new</* synthetic */ impl Into<PathBuf>: Into<PathBuf>, /* synthetic */ impl Into<PathBuf>: Into<PathBuf>, /* synthetic */ impl Into<PathBuf>: Into<PathBuf>>(root: impl Into<PathBuf>, fluid_poly_mesh: impl Into<PathBuf>, neutro_poly_mesh: impl Into<PathBuf>) -> Self { /* ... */ }
+  ```
+  A root case with its two mesh directories.
+
+- ```rust
+  pub fn steady_state_th(self: &Self, edits: &AllrunEdits) -> Result<EigenvalueStage, WorkflowError> { /* ... */ }
+  ```
+  `steadyStateTH`: `setSteadyStateTH`'s edits as typed settings, the fluid region built from `0/fluidRegion`.
+
+- ```rust
+  pub fn steady_state_en(self: &Self, th: NormalisedState, edits: &AllrunEdits) -> Result<EigenvalueStage, WorkflowError> { /* ... */ }
+  ```
+  `steadyStateEN`: `setSteadyStateEN`'s edits (`startTime = endTimeTH`, `solveFluidMechanics false`,
+
+- ```rust
+  pub fn transient_settings(self: &Self, edits: &AllrunEdits) -> Result<TransientSettings, WorkflowError> { /* ... */ }
+  ```
+  The `transient` stage's settings: `energyNeutroLoop` of `multiRegionCouplingDict_transient`, `deltaT` of the
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Functions
+
+#### Function `check_steady_state_th_mapping`
+
+`multiRegionCouplingDict_steadyStateTH` maps nothing (`mappings { fluidRegion { } }`): a single region has no source.
+
+# Errors
+
+[`WorkflowError::Case`] if the file cannot be read or maps a field.
+
+```rust
+pub fn check_steady_state_th_mapping(path: &std::path::Path) -> Result<(), super::WorkflowError> { /* ... */ }
+```
+
+### Types
+
+#### Enum `WorkflowError`
+
+Why a workflow stage could not run.
+
+```rust
+pub enum WorkflowError {
+    Neutronics(crate::genfoam::neutronics::NeutronicsError),
+    PseudoTime(crate::genfoam::neutronics::pseudo_time::PseudoTimeError),
+    Case(String),
+    NotPorted {
+        stage: &'static str,
+        reason: &'static str,
+    },
+    ReactorState(String),
+}
+```
+
+##### Variants
+
+###### `Neutronics`
+
+A neutronics model refused or failed.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `crate::genfoam::neutronics::NeutronicsError` |  |
+
+###### `PseudoTime`
+
+The pseudo-time eigenvalue driver refused or failed.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `crate::genfoam::neutronics::pseudo_time::PseudoTimeError` |  |
+
+###### `Case`
+
+A case input is inconsistent.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `String` |  |
+
+###### `NotPorted`
+
+A stage the port does not implement, named (extend the port, never this refusal).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `stage` | `&'static str` | The upstream stage or solver. |
+| `reason` | `&'static str` | Why, and the issue that tracks it. |
+
+###### `ReactorState`
+
+`reactorState` could not be read.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `String` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Display**
+  - ```rust
+    fn fmt(self: &Self, __formatter: &mut ::core::fmt::Formatter<''_>) -> ::core::fmt::Result { /* ... */ }
+    ```
+
+- **Error**
+  - ```rust
+    fn source(self: &Self) -> ::core::option::Option<&dyn ::thiserror::__private21::Error + ''static> { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+  - ```rust
+    fn from(source: NeutronicsError) -> Self { /* ... */ }
+    ```
+
+  - ```rust
+    fn from(source: PseudoTimeError) -> Self { /* ... */ }
+    ```
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToString**
+  - ```rust
+    fn to_string(self: &Self) -> String { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `EigenvalueStage`
+
+**Attributes:**
+
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"large_enum_variant\" },\nkind: Allow}])]")`
+
+The first stage of the chain. The stationary-fuel models arrive at their start state (flux and `keff_`
+set with `set_initial_guess`); `controls.p_target` is `pTarget`.
+
+```rust
+pub enum EigenvalueStage {
+    Diffusion {
+        model: crate::genfoam::neutronics::diffusion::DiffusionNeutronics,
+        controls: crate::genfoam::neutronics::pseudo_time::PseudoTimeControls,
+    },
+    Sp3 {
+        model: crate::genfoam::neutronics::sp3::Sp3Neutronics,
+        controls: crate::genfoam::neutronics::pseudo_time::PseudoTimeControls,
+    },
+    EnergyNeutroDiffusion {
+        stage: EnergyNeutroDiffusion,
+        controls: EigenvalueRunControls,
+    },
+    SteadyStateTh {
+        stage: SteadyStateTh,
+        controls: ThRunControls,
+    },
+    Sn,
+    PointKinetics,
+}
+```
+
+##### Variants
+
+###### `Diffusion`
+
+Neutronics alone, diffusion, stationary fuel (`regionSolvers { neutroRegion diffusionNeutronics; }`).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `model` | `crate::genfoam::neutronics::diffusion::DiffusionNeutronics` | The model at its start state. |
+| `controls` | `crate::genfoam::neutronics::pseudo_time::PseudoTimeControls` | `controlDict` of the stage (`pTarget` included). |
+
+###### `Sp3`
+
+Neutronics alone, SP3, stationary fuel.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `model` | `crate::genfoam::neutronics::sp3::Sp3Neutronics` | The model at its start state. |
+| `controls` | `crate::genfoam::neutronics::pseudo_time::PseudoTimeControls` | `controlDict` of the stage. |
+
+###### `EnergyNeutroDiffusion`
+
+`steadyStateEN` of `2D_MSFR`: circulating-fuel diffusion coupled with the energy-only `onePhase`.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `stage` | `EnergyNeutroDiffusion` | The two regions at their start state. |
+| `controls` | `EigenvalueRunControls` | `controlDict` of the stage. |
+
+###### `SteadyStateTh`
+
+`steadyStateTH`: the fluid region alone with the flow solved (gh:#1841).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `stage` | `SteadyStateTh` | The fluid region at `startTime 0`. |
+| `controls` | `ThRunControls` | `controlDict` of the stage. |
+
+###### `Sn`
+
+SN has an eigenvalue driver but no transient to hand the state to.
+
+###### `PointKinetics`
+
+Point kinetics has no eigenvalue stage.
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn run(self: Self) -> Result<NormalisedState, WorkflowError> { /* ... */ }
+  ```
+  Run the eigenvalue stage to its `endTime`.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `NormalisedState`
+
+**Attributes:**
+
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"large_enum_variant\" },\nkind: Allow}])]")`
+
+The normalised initial state: what the eigenvalue stage hands the transient.
+
+```rust
+pub enum NormalisedState {
+    Diffusion {
+        model: crate::genfoam::neutronics::diffusion::DiffusionNeutronics,
+        reactor: ReactorState,
+        history: Vec<crate::genfoam::neutronics::pseudo_time::PseudoTimeRecord>,
+    },
+    Sp3 {
+        model: crate::genfoam::neutronics::sp3::Sp3Neutronics,
+        reactor: ReactorState,
+        history: Vec<crate::genfoam::neutronics::pseudo_time::PseudoTimeRecord>,
+    },
+    EnergyNeutroDiffusion {
+        stage: EnergyNeutroDiffusion,
+        history: Vec<EnergyEigenvalueRecord>,
+    },
+    SteadyStateTh {
+        stage: SteadyStateTh,
+        history: Vec<ThRecord>,
+        deviations: Vec<Deviation>,
+    },
+}
+```
+
+##### Variants
+
+###### `Diffusion`
+
+Stationary-fuel diffusion.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `model` | `crate::genfoam::neutronics::diffusion::DiffusionNeutronics` | The model at the converged flux, precursors and `keff_`. |
+| `reactor` | `ReactorState` | `keff_` and `pTarget_`. |
+| `history` | `Vec<crate::genfoam::neutronics::pseudo_time::PseudoTimeRecord>` | `keff_` of every pseudo-time step. |
+
+###### `Sp3`
+
+Stationary-fuel SP3.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `model` | `crate::genfoam::neutronics::sp3::Sp3Neutronics` | The model. |
+| `reactor` | `ReactorState` | `keff_` and `pTarget_`. |
+| `history` | `Vec<crate::genfoam::neutronics::pseudo_time::PseudoTimeRecord>` | `keff_` of every pseudo-time step. |
+
+###### `EnergyNeutroDiffusion`
+
+The coupled circulating-fuel state (flux, `precStar`, `powerDensity`, `T` at the end of the stage).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `stage` | `EnergyNeutroDiffusion` | The two regions. |
+| `history` | `Vec<EnergyEigenvalueRecord>` | Every step of the stage. |
+
+###### `SteadyStateTh`
+
+The fluid region at the end of `steadyStateTH`: what the `steadyStateEN` stage starts from (no neutronics yet).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `stage` | `SteadyStateTh` | The fluid region. |
+| `history` | `Vec<ThRecord>` | Every step of the stage. |
+| `deviations` | `Vec<Deviation>` | The deliberate differences from upstream this stage applied (empty when none). |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn reactor_state(self: &Self) -> ReactorState { /* ... */ }
+  ```
+  `keff_` and `pTarget_` of the state (what `uniform/reactorState` holds).
+
+- ```rust
+  pub fn start_transient(self: Self, start: TransientStart) -> Result<TransientRun, WorkflowError> { /* ... */ }
+  ```
+  Build the transient from the state, `eigenvalueNeutronics false`: `keff_` is not updated again.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `TransientStart`
+
+What the transient stage needs besides the state.
+
+```rust
+pub enum TransientStart {
+    Plain,
+    EnergyNeutro(TransientSettings),
+}
+```
+
+##### Variants
+
+###### `Plain`
+
+Stationary-fuel models take nothing further.
+
+###### `EnergyNeutro`
+
+The coupled circulating-fuel transient.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `TransientSettings` |  |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `TransientRun`
+
+**Attributes:**
+
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: Some(\"clippy\"), name: \"large_enum_variant\" },\nkind: Allow}])]")`
+
+The second stage of the chain, with `keff_` frozen.
+
+```rust
+pub enum TransientRun {
+    Diffusion {
+        model: crate::genfoam::neutronics::diffusion::DiffusionNeutronics,
+        time: f64,
+    },
+    Sp3 {
+        model: crate::genfoam::neutronics::sp3::Sp3Neutronics,
+        time: f64,
+    },
+    EnergyNeutroDiffusion(EnergyNeutroTransient),
+}
+```
+
+##### Variants
+
+###### `Diffusion`
+
+Stationary-fuel diffusion.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `model` | `crate::genfoam::neutronics::diffusion::DiffusionNeutronics` | The model. |
+| `time` | `f64` | Elapsed transient time [s]. |
+
+###### `Sp3`
+
+Stationary-fuel SP3.
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `model` | `crate::genfoam::neutronics::sp3::Sp3Neutronics` | The model. |
+| `time` | `f64` | Elapsed transient time [s]. |
+
+###### `EnergyNeutroDiffusion`
+
+Circulating-fuel diffusion + energy-only `onePhase`, adjustable step.
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `EnergyNeutroTransient` |  |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn power(self: &Self) -> f64 { /* ... */ }
+  ```
+  Total power of the neutronics [W] (`power()`).
+
+- ```rust
+  pub fn k_eff(self: &Self) -> f64 { /* ... */ }
+  ```
+  `keff_` (frozen during the transient).
+
+- ```rust
+  pub fn step_fixed(self: &mut Self, dt: Time) -> Result<(), WorkflowError> { /* ... */ }
+  ```
+  One fixed step of `dt` for the stationary-fuel models.
+
+- ```rust
+  pub fn step_adjustable(self: &mut Self) -> Result<TransientRecord, WorkflowError> { /* ... */ }
+  ```
+  One adjustable step of the coupled transient.
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Re-exports
+
+#### Re-export `precursor_transport_from_velocity`
+
+```rust
+pub use energy_neutro::precursor_transport_from_velocity;
+```
+
+#### Re-export `EigenvalueRunControls`
+
+```rust
+pub use energy_neutro::EigenvalueRunControls;
+```
+
+#### Re-export `EnergyEigenvalueRecord`
+
+```rust
+pub use energy_neutro::EnergyEigenvalueRecord;
+```
+
+#### Re-export `EnergyNeutroDiffusion`
+
+```rust
+pub use energy_neutro::EnergyNeutroDiffusion;
+```
+
+#### Re-export `EnergyNeutroTransient`
+
+```rust
+pub use energy_neutro::EnergyNeutroTransient;
+```
+
+#### Re-export `TransientRecord`
+
+```rust
+pub use energy_neutro::TransientRecord;
+```
+
+#### Re-export `TransientSettings`
+
+```rust
+pub use energy_neutro::TransientSettings;
+```
+
+#### Re-export `ReactorState`
+
+```rust
+pub use reactor_state::ReactorState;
+```
+
+#### Re-export `Deviation`
+
+```rust
+pub use steady_state_th::Deviation;
+```
+
+#### Re-export `SteadyStateTh`
+
+```rust
+pub use steady_state_th::SteadyStateTh;
+```
+
+#### Re-export `ThRecord`
+
+```rust
+pub use steady_state_th::ThRecord;
+```
+
+#### Re-export `ThRunControls`
+
+```rust
+pub use steady_state_th::ThRunControls;
 ```
 
 ## Module `htgr_closures`
@@ -33300,6 +49949,7 @@ pub struct BedState {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -33313,6 +49963,7 @@ pub struct BedState {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -33436,6 +50087,7 @@ laboratory data as Breitbach. Comparison variant.
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -33449,6 +50101,7 @@ laboratory data as Breitbach. Comparison variant.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -33586,6 +50239,11 @@ pub struct KtaHelium {
   Helium at `pressure` and `temperature`.
 
 - ```rust
+  pub fn new_down_to_1_bar(pressure: Pressure, temperature: ThermodynamicTemperature) -> Result<Self, HtgrClosureError> { /* ... */ }
+  ```
+  [`Self::new`] with the pressure range extended down to **1 bar**
+
+- ```rust
   pub fn density(self: &Self) -> MassDensity { /* ... */ }
   ```
   Density, `48.14 (p/T) / (1 + 0.4446 p/T^1.2)` with `p` in bar.
@@ -33643,6 +50301,7 @@ pub struct KtaHelium {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -33656,6 +50315,7 @@ pub struct KtaHelium {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -33953,6 +50613,7 @@ Dashed curve, "SA508, SA516-70, RPV".
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -33966,6 +50627,7 @@ Dashed curve, "SA508, SA516-70, RPV".
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -34105,6 +50767,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -34118,6 +50781,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -34454,6 +51118,7 @@ pub struct ZbsBed {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -34467,6 +51132,7 @@ pub struct ZbsBed {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -34593,6 +51259,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -34606,6 +51273,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -34981,6 +51649,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -34994,6 +51663,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35093,6 +51763,7 @@ pub struct FlowRegion {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -35106,6 +51777,7 @@ pub struct FlowRegion {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35219,6 +51891,7 @@ pub struct BypassSplit {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -35232,6 +51905,7 @@ pub struct BypassSplit {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35338,6 +52012,7 @@ pub struct OperatingPoint {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -35351,6 +52026,7 @@ pub struct OperatingPoint {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35475,6 +52151,7 @@ pub struct GasNetwork {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -35488,6 +52165,7 @@ pub struct GasNetwork {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -35588,6 +52266,7 @@ pub struct GasState {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -35601,6 +52280,7 @@ pub struct GasState {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -35849,6 +52529,7 @@ pub struct Thermocouple {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -35862,6 +52543,7 @@ pub struct Thermocouple {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35956,6 +52638,7 @@ Both (the point lies on a face between a solid and an open volume).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -35969,6 +52652,7 @@ Both (the point lies on a face between a solid and an open volume).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36073,6 +52757,7 @@ pub struct ThermocoupleReading {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -36086,6 +52771,7 @@ pub struct ThermocoupleReading {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36186,6 +52872,7 @@ pub struct FpicOptions {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -36199,6 +52886,7 @@ pub struct FpicOptions {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36311,6 +52999,7 @@ pub struct FpicResult {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -36324,6 +53013,7 @@ pub struct FpicResult {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -36432,6 +53122,7 @@ pub struct Htr10FpicModel {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -36445,6 +53136,7 @@ pub struct Htr10FpicModel {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -36561,7 +53253,7 @@ pub mod geometry { /* ... */ }
 
 **Attributes:**
 
-- `Other("#[attr = LintCheck([LintCheck {lint_name: \"missing_docs\", kind: Allow}])]")`
+- `Other("#[attr = LintCheck([LintCheck {lint_name: LintName { tool: None, name: \"missing_docs\" },\nkind: Allow}])]")`
 
 Model region indices (positions in [`regions`]).
 
@@ -36822,6 +53514,7 @@ Not resolved in the input sheet; this module's fill, stated.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -36835,6 +53528,7 @@ Not resolved in the input sheet; this module's fill, stated.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36922,6 +53616,7 @@ pub struct RegionSpec {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -36935,6 +53630,7 @@ pub struct RegionSpec {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37024,6 +53720,7 @@ pub struct CitedRect {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -37037,6 +53734,7 @@ pub struct CitedRect {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37134,6 +53832,7 @@ the benchmark's own region table describes.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -37147,6 +53846,7 @@ the benchmark's own region table describes.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37496,6 +54196,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -37509,6 +54210,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37605,6 +54307,7 @@ case `SR-TOPBOTTOM`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -37618,6 +54321,7 @@ case `SR-TOPBOTTOM`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37721,6 +54425,7 @@ Fields:
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -37734,6 +54439,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37828,6 +54534,7 @@ pub struct MaterialOptions {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -37841,6 +54548,7 @@ pub struct MaterialOptions {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38026,6 +54734,7 @@ the panels (sensitivity `RCCS-SHIELD`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -38039,6 +54748,7 @@ the panels (sensitivity `RCCS-SHIELD`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38133,6 +54843,7 @@ Adiabatic (sensitivity `HEADS-ADIABATIC`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -38146,6 +54857,7 @@ Adiabatic (sensitivity `HEADS-ADIABATIC`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38263,6 +54975,7 @@ pub struct Htr10RzOptions {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -38276,6 +54989,7 @@ pub struct Htr10RzOptions {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38395,6 +55109,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -38408,6 +55123,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38499,6 +55215,7 @@ pub struct RegionTemperatureRange {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -38512,6 +55229,7 @@ pub struct RegionTemperatureRange {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38627,6 +55345,7 @@ pub struct Htr10RzResult {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -38640,6 +55359,7 @@ pub struct Htr10RzResult {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -38753,6 +55473,7 @@ pub struct Htr10RzModel {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -38766,6 +55487,7 @@ pub struct Htr10RzModel {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -38991,6 +55713,7 @@ homogeneous THERMIX reading of the benchmark). Comparison case.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -39004,6 +55727,7 @@ homogeneous THERMIX reading of the benchmark). Comparison case.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39099,6 +55823,7 @@ pub struct PebbleProfile {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -39112,6 +55837,7 @@ pub struct PebbleProfile {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39271,6 +55997,7 @@ pub struct PowerMapCell {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -39284,6 +56011,7 @@ pub struct PowerMapCell {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39564,6 +56292,7 @@ Tab 2.61, the 3 MW CRW map (one cell differs from Tab 2.56, N1).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -39577,6 +56306,7 @@ Tab 2.61, the 3 MW CRW map (one cell differs from Tab 2.56, N1).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39672,6 +56402,7 @@ capacity in the bed cell (the explicit ablation `FUEL-QS`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -39685,6 +56416,7 @@ capacity in the bed cell (the explicit ablation `FUEL-QS`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39781,6 +56513,7 @@ reflector node (sensitivity `REFL-SIDE`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -39794,6 +56527,7 @@ reflector node (sensitivity `REFL-SIDE`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39892,6 +56626,7 @@ temperature (the gh:#1151 part B model; ablation `DUMMY-IN-CELL`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -39905,6 +56640,7 @@ temperature (the gh:#1151 part B model; ablation `DUMMY-IN-CELL`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40014,6 +56750,7 @@ Monte Carlo worths (V&V README Sec 11). With a ratio of 1 it is
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -40027,6 +56764,7 @@ Monte Carlo worths (V&V README Sec 11). With a ratio of 1 it is
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40183,6 +56921,7 @@ pub struct TransientCoreOptions {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -40196,6 +56935,7 @@ pub struct TransientCoreOptions {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40283,6 +57023,7 @@ pub struct CoreFeedbackTemperatures {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -40296,6 +57037,7 @@ pub struct CoreFeedbackTemperatures {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40385,6 +57127,7 @@ pub struct NaturalCirculation {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -40398,6 +57141,7 @@ pub struct NaturalCirculation {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40495,6 +57239,7 @@ pub struct CoreStepReport {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -40508,6 +57253,7 @@ pub struct CoreStepReport {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40601,6 +57347,7 @@ pub struct SteadyOuterPass {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -40614,6 +57361,7 @@ pub struct SteadyOuterPass {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40757,9 +57505,29 @@ pub struct Htr10RzTransientCore {
   Advance by `dt` with `op.power` deposited and the loop state of
 
 - ```rust
+  pub fn step_with_graphite_sink(self: &mut Self, dt: Time, op: &OperatingPoint, graphite_sink: Power) -> Result<CoreStepReport, Htr10RzError> { /* ... */ }
+  ```
+  [`Self::step`] with `graphite_sink` drawn from the **pebble graphite**
+
+- ```rust
   pub fn stored_energy(self: &Self, reference: ThermodynamicTemperature) -> Energy { /* ... */ }
   ```
   Thermal energy above `reference` in the solid, the fuel nodes and the
+
+- ```rust
+  pub fn set_solid_linear_tolerance(self: &mut Self, tolerance: f64) { /* ... */ }
+  ```
+  The solid solve's linear-solver tolerance (normalised CG residual;
+
+- ```rust
+  pub fn fuel_zone_heat_capacity(self: &Self) -> f64 { /* ... */ }
+  ```
+  Heat capacity of all fuel-zone nodes together, J/K: `sum phi rho c(T_f)
+
+- ```rust
+  pub fn pebble_mean_temperature(self: &Self) -> ThermodynamicTemperature { /* ... */ }
+  ```
+  Volume mean temperature of the pebbles of the heated bed, K
 
 - ```rust
   pub fn feedback(self: &Self) -> CoreFeedbackTemperatures { /* ... */ }
@@ -40808,6 +57576,7 @@ pub struct Htr10RzTransientCore {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -40821,6 +57590,7 @@ pub struct Htr10RzTransientCore {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -41002,6 +57772,7 @@ Fields:
     ```
 
 - **Error**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -41015,6 +57786,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -41463,6 +58235,7 @@ pub struct ControlDict {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -41476,6 +58249,7 @@ pub struct ControlDict {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -41575,6 +58349,7 @@ Begin at the earliest time directory present (`startFrom firstTime`).
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -41588,6 +58363,7 @@ Begin at the earliest time directory present (`startFrom firstTime`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -41695,6 +58471,7 @@ Stop at the next scheduled write. **Runs zero steps.**
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -41708,6 +58485,7 @@ Stop at the next scheduled write. **Runs zero steps.**
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -41846,6 +58624,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -41859,6 +58638,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -41947,6 +58727,7 @@ Binary (smaller and faster, not diffable).
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -41960,6 +58741,7 @@ Binary (smaller and faster, not diffable).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -42006,6 +58788,10 @@ pub mod field_reader { /* ... */ }
 
 #### Function `read_vol_vector_field`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/field_reader/mod.rs:38:7: 38:22 (#0) }])]")`
+
 Read the `internalField` of a `volVectorField` file.
 
 Handles:
@@ -42017,6 +58803,10 @@ pub fn read_vol_vector_field(path: &std::path::Path, n_cells: usize) -> Result<V
 ```
 
 #### Function `read_vol_scalar_field`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/field_reader/mod.rs:59:7: 59:22 (#0) }])]")`
 
 Read the `internalField` of a `volScalarField` file.
 
@@ -42030,18 +58820,26 @@ pub fn read_vol_scalar_field(path: &std::path::Path, n_cells: usize) -> Result<V
 
 #### Function `read_vol_scalar_field_full`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/field_reader/mod.rs:306:7: 306:22 (#0) }])]")`
+
 Read a complete `volScalarField` (internal + boundary) bound to `mesh`.
 
 ```rust
-pub fn read_vol_scalar_field_full(path: &std::path::Path, mesh: &std::sync::Arc<outram_foam_basic_lib::prelude::FvMesh>) -> Result<outram_foam_basic_lib::prelude::VolScalarField, crate::error::AppBuilderError> { /* ... */ }
+pub fn read_vol_scalar_field_full(path: &std::path::Path, mesh: &alloc::sync::Arc<outram_foam_basic_lib::prelude::FvMesh>) -> Result<outram_foam_basic_lib::prelude::VolScalarField, crate::error::AppBuilderError> { /* ... */ }
 ```
 
 #### Function `read_vol_vector_field_full`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/field_reader/mod.rs:342:7: 342:22 (#0) }])]")`
+
 Read a complete `volVectorField` (internal + boundary) bound to `mesh`.
 
 ```rust
-pub fn read_vol_vector_field_full(path: &std::path::Path, mesh: &std::sync::Arc<outram_foam_basic_lib::prelude::FvMesh>) -> Result<outram_foam_basic_lib::prelude::VolVectorField, crate::error::AppBuilderError> { /* ... */ }
+pub fn read_vol_vector_field_full(path: &std::path::Path, mesh: &alloc::sync::Arc<outram_foam_basic_lib::prelude::FvMesh>) -> Result<outram_foam_basic_lib::prelude::VolVectorField, crate::error::AppBuilderError> { /* ... */ }
 ```
 
 ## Module `fv_schemes`
@@ -42137,6 +58935,7 @@ pub struct FvSchemes {
     ```
     The defaults describe **what the solvers in this crate actually do** when
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42150,6 +58949,7 @@ pub struct FvSchemes {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -42242,6 +59042,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42255,6 +59056,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -42360,6 +59162,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42373,6 +59176,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -42501,6 +59305,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42514,6 +59319,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -42617,6 +59423,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42630,6 +59437,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -42722,6 +59530,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42735,6 +59544,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -42827,6 +59637,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42840,6 +59651,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -42953,6 +59765,7 @@ pub struct FvSolution {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -42966,6 +59779,7 @@ pub struct FvSolution {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -43059,6 +59873,7 @@ pub struct LinearSolverConfig {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -43072,6 +59887,7 @@ pub struct LinearSolverConfig {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -43173,6 +59989,7 @@ Smooth solver (iterative, for symmetric).
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -43186,6 +60003,7 @@ Smooth solver (iterative, for symmetric).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -43283,6 +60101,7 @@ pub struct PimpleControl {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -43296,6 +60115,7 @@ pub struct PimpleControl {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -43399,6 +60219,10 @@ pub mod nuclear_data { /* ... */ }
 
 #### Function `read_nuclear_data`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/nuclear_data/mod.rs:115:7: 115:22 (#0) }])]")`
+
 Read and parse a GeN-Foam `nuclearData` dictionary.
 
 Follows `#include` directives relative to `path`'s own directory, so a case
@@ -43456,6 +60280,10 @@ pub mod output { /* ... */ }
 
 #### Function `write_scalar_field`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/output/mod.rs:38:7: 38:22 (#0) }])]")`
+
 Write a scalar field to `<time_dir>/<field_name>` in OpenFOAM ASCII format.
 
 **Not yet implemented — calling this panics (`todo!`).** The intended output
@@ -43473,6 +60301,10 @@ pub fn write_scalar_field(time_dir: &std::path::Path, field: &outram_foam_basic_
 
 #### Function `write_vector_field`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/output/mod.rs:58:7: 58:22 (#0) }])]")`
+
 Write a vector field to `<time_dir>/<field_name>` in OpenFOAM ASCII format.
 
 **Not yet implemented — calling this panics (`todo!`).**
@@ -43482,6 +60314,10 @@ pub fn write_vector_field(time_dir: &std::path::Path, field: &outram_foam_basic_
 ```
 
 #### Function `write_vtk`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/output/mod.rs:71:7: 71:22 (#0) }])]")`
 
 Write a legacy VTK unstructured grid file for ParaView.
 
@@ -43570,6 +60406,7 @@ pub struct CellZone {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -43583,6 +60420,7 @@ pub struct CellZone {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -43619,6 +60457,10 @@ pub struct CellZone {
 
 #### Function `read_poly_mesh`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/poly_mesh/mod.rs:45:7: 45:22 (#0) }])]")`
+
 Read an OpenFOAM `constant/polyMesh/` directory and return an `FvMesh`.
 
 Reads `points`, `faces`, `owner`, `neighbour`, and `boundary`, then
@@ -43628,7 +60470,7 @@ by `primitiveMesh::makeFaceCentresAndAreas` and
 `primitiveMesh::makeCellCentresAndVols` in OpenFOAM's C++ source.
 
 ```rust
-pub fn read_poly_mesh(poly_mesh_dir: &std::path::Path) -> Result<std::sync::Arc<outram_foam_basic_lib::prelude::FvMesh>, crate::error::AppBuilderError> { /* ... */ }
+pub fn read_poly_mesh(poly_mesh_dir: &std::path::Path) -> Result<alloc::sync::Arc<outram_foam_basic_lib::prelude::FvMesh>, crate::error::AppBuilderError> { /* ... */ }
 ```
 
 #### Function `parse_points`
@@ -43664,6 +60506,32 @@ Parse the `boundary` file into a list of `BoundaryPatch`.
 
 ```rust
 pub fn parse_boundary(text: &str, file: &str) -> Result<Vec<outram_foam_basic_lib::prelude::BoundaryPatch>, crate::error::AppBuilderError> { /* ... */ }
+```
+
+#### Function `parse_neighbour_patches`
+
+The `neighbourPatch` entry of every patch of a `boundary` file, in patch
+order (`None` where there is none). gh:#1860.
+
+```rust
+pub fn parse_neighbour_patches(text: &str, file: &str) -> Result<Vec<Option<String>>, crate::error::AppBuilderError> { /* ... */ }
+```
+
+#### Function `cyclic_ami_couplings`
+
+The FV couplings of every `cyclicAMI` patch pair (gh:#1860): OpenFOAM
+ESI's `faceAreaWeightAMI` weights
+(`outram_foam_basic_lib::mesh::face_area_weight_ami`, upstream defaults:
+the two halves wound against each other, as two regions' outward faces
+are), the first half of the pair (in patch order) as upstream's source,
+and **one coupling per source face**: the operators stamp it as a full
+internal face of the overlap area, so the seam is counted once. A `cyclicAMI` patch
+whose `neighbourPatch` is missing or does not name it back is an error.
+A face no partner face overlaps gets no coupling (the builder rejects an
+empty one) and so acts as a wall.
+
+```rust
+pub fn cyclic_ami_couplings(points: &[[f64; 3]], faces: &[Vec<usize>], owner: &[usize], patches: &[outram_foam_basic_lib::prelude::BoundaryPatch], neighbours: &[Option<String>]) -> Result<Vec<outram_foam_basic_lib::mesh::AmiCoupling>, String> { /* ... */ }
 ```
 
 #### Function `parse_cell_zones`
@@ -43702,6 +60570,10 @@ pub fn parse_cell_zones(text: &str, file: &str) -> Result<Vec<CellZone>, crate::
 ```
 
 #### Function `read_cell_zones`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/io/poly_mesh/mod.rs:752:7: 752:22 (#0) }])]")`
 
 Read and parse `<polyMesh>/cellZones`.
 
@@ -43860,11 +60732,19 @@ pub use crate::io::fv_solution::PimpleControl;
 
 #### Re-export `read_vol_scalar_field`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/prelude.rs:51:7: 51:22 (#0) }])]")`
+
 ```rust
 pub use crate::io::field_reader::read_vol_scalar_field;
 ```
 
 #### Re-export `read_vol_scalar_field_full`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/prelude.rs:51:7: 51:22 (#0) }])]")`
 
 ```rust
 pub use crate::io::field_reader::read_vol_scalar_field_full;
@@ -43872,11 +60752,19 @@ pub use crate::io::field_reader::read_vol_scalar_field_full;
 
 #### Re-export `read_vol_vector_field`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/prelude.rs:51:7: 51:22 (#0) }])]")`
+
 ```rust
 pub use crate::io::field_reader::read_vol_vector_field;
 ```
 
 #### Re-export `read_vol_vector_field_full`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/prelude.rs:51:7: 51:22 (#0) }])]")`
 
 ```rust
 pub use crate::io::field_reader::read_vol_vector_field_full;
@@ -43884,17 +60772,29 @@ pub use crate::io::field_reader::read_vol_vector_field_full;
 
 #### Re-export `read_poly_mesh`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/prelude.rs:56:7: 56:22 (#0) }])]")`
+
 ```rust
 pub use crate::io::poly_mesh::read_poly_mesh;
 ```
 
 #### Re-export `read_nuclear_data`
 
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/prelude.rs:58:7: 58:22 (#0) }])]")`
+
 ```rust
 pub use crate::io::nuclear_data::read_nuclear_data;
 ```
 
 #### Re-export `write_nuclear_data`
+
+**Attributes:**
+
+- `Other("#[attr = CfgTrace([NameValue { name: \"feature\", value: Some(\"std\"), span: crates/outram-foam-appbuilder-lib/src/prelude.rs:58:7: 58:22 (#0) }])]")`
 
 ```rust
 pub use crate::io::nuclear_data::write_nuclear_data;
@@ -44128,6 +61028,18 @@ pub use crate::solvers::cht_multi_region_foam::CoupledTemperature;
 pub use crate::solvers::cht_multi_region_foam::InterfaceMode;
 ```
 
+#### Re-export `InterfaceRadiation`
+
+```rust
+pub use crate::solvers::cht_multi_region_foam::InterfaceRadiation;
+```
+
+#### Re-export `RadiativeFluxTerms`
+
+```rust
+pub use crate::solvers::cht_multi_region_foam::RadiativeFluxTerms;
+```
+
 #### Re-export `RegionId`
 
 ```rust
@@ -44150,6 +61062,18 @@ pub use crate::solvers::energy::EnergyEquation;
 
 ```rust
 pub use crate::solvers::energy::IncompressibleThermo;
+```
+
+#### Re-export `RadiationCoupling`
+
+```rust
+pub use crate::solvers::energy_radiation::RadiationCoupling;
+```
+
+#### Re-export `ViewFactorCoupling`
+
+```rust
+pub use crate::solvers::energy_view_factor::ViewFactorCoupling;
 ```
 
 #### Re-export `HrmFoam`
@@ -44264,6 +61188,12 @@ pub use crate::solvers::rho_pimple_foam::esi::RhoPimpleFoamEsi;
 
 ```rust
 pub use crate::solvers::rho_pimple_foam::RhoPimpleFoam;
+```
+
+#### Re-export `SolidDisplacementFoamEsi`
+
+```rust
+pub use crate::solvers::solid_displacement_foam::SolidDisplacementFoamEsi;
 ```
 
 #### Re-export `SonicFoamEsi`
@@ -44422,6 +61352,7 @@ logic — see `bc_util`).
 | [`rho_pimple_foam`] | rhoPimpleFoam | Compressible transient PIMPLE |
 | [`sonic_foam`] | sonicFoam | Transonic/supersonic compressible |
 | [`rho_central_foam`] | rhoCentralFoam | Density-based central-upwind (Kurganov-Tadmor) |
+| [`solid_displacement_foam`] | solidDisplacementFoam (ESI v2506, compactNormalStress) | Linear-elastic small-strain solid with thermal stress |
 | [`hrm_foam`] | HRMFoam | Homogeneous relaxation two-phase flashing flow |
 | [`reacting_two_phase_euler_foam`] | reactingTwoPhaseEulerFoam | Two-fluid Euler-Euler with reacting mass/heat transfer |
 
@@ -44505,7 +61436,39 @@ incompressible T equation is solved after the PISO loop with the
 corrected, divergence-free flux, as `MeltFoam` does, so `div(φ T)`
 conserves energy cell by cell.
 
+## Radiative flux: `qr`/`qrNbr` of `turbulentTemperatureRadCoupledMixed` (gh:#1531)
+
+ESI v2506's `compressible::turbulentTemperatureRadCoupledMixed` (read 2026-11-14,
+`src/thermoTools/derivedFvPatchFields/turbulentTemperatureRadCoupledMixed/`) is the same
+mixed condition with two more entries, `qr` (this patch's radiative flux field) and `qrNbr`
+(the neighbour patch's), each a field name or `none`:
+
+```text
+KDeltaC = GREAT                                    // no layers
+alpha   = kappaTp*(1 + KDeltaNbr/KDeltaC)*deltaCoeffs
+valueFraction = KDeltaNbr/(KDeltaNbr + alpha);     refValue = TcNbr;
+refGrad       = (qr + qrNbr)/kappaTp;              // was 0 above
+```
+
+`qr` is the radiation model's `qr` field, whose wall values are `-gamma snGrad(G)` (P1.C),
+and ESI's tutorial `solarBeamWithTrees` sets the fluid side `qr qr; qrNbr none;` and the solid
+side `qr none; qrNbr qr;`. Here [`InterfaceRadiation::Auto`] (the default) does exactly that
+for every fluid that has [`EnergyEquation::with_radiation`](crate::solvers::energy::EnergyEquation::with_radiation)
+attached: [`CoupledTemperature::update_coeffs_with_flux`] adds `(qr + qrNbr)/kappa` as `refGrad`,
+with `qr` the radiation state of the fluid's last `correct()` (lagged, as upstream's field is when the
+matrix is assembled; for the solid, after the fluid's `correct()` of the same pass). Ablation:
+[`CoupledTemperature::without_radiative_flux`] / [`ChtMultiRegionFoam::without_radiative_flux_coupling`].
+Without radiation in either region `refGrad` stays exactly 0 and nothing changes.
+
+**Layers.** With `thicknessLayers`/`kappaLayers`, `RadCoupledMixed` uses `KDeltaC = 1/(sum(t/k) + SMALL)` inside
+`alpha` and the neighbour *cell* value, while `turbulentTemperatureCoupledBaffleMixed` (what
+[`InterfaceMode::CoupledWithLayers`] follows) uses the contact conductance in place of the neighbour's
+`kappa deltaCoeffs` and the neighbour *face* value. The two differ, so layers combined with the radiative flux
+are not claimed to match `RadCoupledMixed` (gh:#1531 follow-up); without layers the two conditions are the
+same to round-off (gh:#1363 compares the port with `RadCoupledMixed` itself, bit for bit).
+
 ## Physics on by default; the ablation
+
 
 Every interface is coupled unless the caller asks otherwise:
 [`ChtMultiRegionFoam::without_interface_coupling`] turns each interface
@@ -44582,6 +61545,7 @@ pub struct SolidRegion {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -44595,6 +61559,7 @@ pub struct SolidRegion {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -44690,6 +61655,7 @@ Fields:
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -44703,6 +61669,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -44789,6 +61756,7 @@ pub struct InterfaceSide {
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -44802,6 +61770,7 @@ pub struct InterfaceSide {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -44904,6 +61873,7 @@ The ablation: both sides adiabatic (zeroGradient).
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -44917,6 +61887,247 @@ The ablation: both sides adiabatic (zeroGradient).
     ```
     Calls `U::from(self)`.
 
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `RadiativeFluxTerms`
+
+Which radiative-flux fields enter one side's `refGrad` (gh:#1531): ESI
+`turbulentTemperatureRadCoupledMixed`'s `qr` (this side's own patch field)
+and `qrNbr` (the neighbour side's), each either a field name or `none`.
+
+```rust
+pub struct RadiativeFluxTerms {
+    pub own: bool,
+    pub neighbour: bool,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `own` | `bool` | `qr qr;` (true) or `qr none;`: this side's own radiative flux. |
+| `neighbour` | `bool` | `qrNbr qr;` (true) or `qrNbr none;`: the neighbour side's radiative flux. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `InterfaceRadiation`
+
+How an interface takes the radiative flux `qr` of a P1 fluid (gh:#1531). Upstream's
+`refGrad = (qr + qrNbr)/kappa` (module docs, "Radiative flux").
+
+```rust
+pub enum InterfaceRadiation {
+    Auto,
+    Explicit {
+        a: RadiativeFluxTerms,
+        b: RadiativeFluxTerms,
+    },
+    Ablated,
+}
+```
+
+##### Variants
+
+###### `Auto`
+
+**The default, physics on.** Each side takes `qr` from its own region when that region is a
+fluid with radiation attached (`qr qr; qrNbr none;`, the fluid side of ESI's
+`solarBeamWithTrees`) and `qrNbr` from the neighbour region under the same condition (the
+solid side: `qr none; qrNbr qr;`). With no radiation in either region this is bit for bit
+the interface without the term.
+
+###### `Explicit`
+
+The case states per side which fields enter (upstream's `qr`/`qrNbr` entries). Naming a
+field the region does not have is an error at [`ChtMultiRegionFoam::new`] (upstream:
+`lookupPatchField` fails).
+
+Fields:
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `a` | `RadiativeFluxTerms` | Terms on side A. |
+| `b` | `RadiativeFluxTerms` | Terms on side B. |
+
+###### `Ablated`
+
+The ablation ([`CoupledTemperature::without_radiative_flux`]): `qr none; qrNbr none;`
+on both sides, the interface of gh:#1531's first slice.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Eq**
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -44953,7 +62164,8 @@ The ablation: both sides adiabatic (zeroGradient).
 
 A coupled-temperature interface between two regions: a port of
 `compressible::turbulentTemperatureCoupledBaffleMixed`, with the pairing
-of faces from [`RegionInterface`].
+of faces from [`RegionInterface`]. Without layers it is also
+`turbulentTemperatureRadCoupledMixed` (module docs, "Radiative flux").
 
 ```rust
 pub struct CoupledTemperature {
@@ -44961,6 +62173,7 @@ pub struct CoupledTemperature {
     pub b: InterfaceSide,
     pub pairing: RegionInterface,
     pub mode: InterfaceMode,
+    pub radiation: InterfaceRadiation,
 }
 ```
 
@@ -44972,6 +62185,7 @@ pub struct CoupledTemperature {
 | `b` | `InterfaceSide` | Side B (the pairing's mesh B). |
 | `pairing` | `RegionInterface` | `pairing.face_map[i]` is the B face beside A face `i`. |
 | `mode` | `InterfaceMode` | Coupled (default), coupled through layers, or the adiabatic ablation. |
+| `radiation` | `InterfaceRadiation` | The radiative flux `qr`/`qrNbr` in `refGrad` (gh:#1531); default [`InterfaceRadiation::Auto`]. |
 
 ##### Implementations
 
@@ -44981,6 +62195,16 @@ pub struct CoupledTemperature {
   pub fn new(a: RegionId, mesh_a: Arc<FvMesh>, patch_a: usize, b: RegionId, mesh_b: Arc<FvMesh>, patch_b: usize) -> Self { /* ... */ }
   ```
   The interface between patch `patch_a` of region `a` on `mesh_a` and
+
+- ```rust
+  pub fn with_radiative_flux(self: Self, a: RadiativeFluxTerms, b: RadiativeFluxTerms) -> Self { /* ... */ }
+  ```
+  State per side which radiative-flux fields enter `refGrad` (upstream's `qr`/`qrNbr`
+
+- ```rust
+  pub fn without_radiative_flux(self: Self) -> Self { /* ... */ }
+  ```
+  The ablation: `qr none; qrNbr none;` on both sides, whatever the regions radiate.
 
 - ```rust
   pub fn with_layers(self: Self, layers: &[(Length, ThermalConductivity)]) -> Self { /* ... */ }
@@ -44996,6 +62220,11 @@ pub struct CoupledTemperature {
   pub fn update_coeffs(self: &Self, my_is_a: bool, my_t: &VolScalarField, my_k: ThermalConductivity, my_mode: fvm::DeltaCoeff, nbr_t: &VolScalarField, nbr_k: ThermalConductivity, nbr_mode: fvm::DeltaCoeff) -> BoundaryCondition<f64> { /* ... */ }
   ```
   `updateCoeffs()` for side `my` (`true` = A, `false` = B): the mixed
+
+- ```rust
+  pub fn update_coeffs_with_flux(self: &Self, my_is_a: bool, my_t: &VolScalarField, my_k: ThermalConductivity, my_mode: fvm::DeltaCoeff, nbr_t: &VolScalarField, nbr_k: ThermalConductivity, nbr_mode: fvm::DeltaCoeff, qr: Option<&[f64]>, qr_nbr: Option<&[f64]>) -> BoundaryCondition<f64> { /* ... */ }
+  ```
+  [`Self::update_coeffs`] with the radiative flux of `turbulentTemperatureRadCoupledMixed`
 
 ###### Trait Implementations
 
@@ -45029,6 +62258,7 @@ pub struct CoupledTemperature {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45042,6 +62272,7 @@ pub struct CoupledTemperature {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -45122,6 +62353,7 @@ pub struct ChtStep {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45135,6 +62367,7 @@ pub struct ChtStep {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -45208,6 +62441,16 @@ pub struct ChtMultiRegionFoam {
   The ablation: every interface adiabatic on both sides (no conjugate
 
 - ```rust
+  pub fn check_radiative_fluxes(self: &Self) -> Result<(), AppBuilderError> { /* ... */ }
+  ```
+  Refuse an [`InterfaceRadiation::Explicit`] interface that names a flux its region does not
+
+- ```rust
+  pub fn without_radiative_flux_coupling(self: Self) -> Self { /* ... */ }
+  ```
+  The ablation of gh:#1531: every interface `qr none; qrNbr none;`. The default takes the
+
+- ```rust
   pub fn update_interfaces_of(self: &mut Self, r: RegionId) { /* ... */ }
   ```
   Re-evaluate every interface patch of region `r` from its neighbours'
@@ -45244,6 +62487,7 @@ pub struct ChtMultiRegionFoam {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45257,6 +62501,7 @@ pub struct ChtMultiRegionFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -45315,8 +62560,10 @@ the pressure work `−dpdt` (or `div(φ/ρ, p)` for the e-form), buoyancy work
 `ρ U·g`, radiation and reactions. For the incompressible, constant-property
 forced convection this module is for, the kinetic-energy and pressure-work
 terms are the viscous-heating order (Eckert number ~1e-9 at the demo's
-5 mm/s and 50 K), there is no gravity in the PIMPLE loop and no radiation
-or chemistry. They are therefore **not represented**, and this module does
+5 mm/s and 50 K), there is no gravity in the PIMPLE loop and no chemistry, and
+radiation is opt-in (~~absent~~ **CHANGED 2026-11-13, gh:#1531:**
+[`EnergyEquation::with_radiation`], module [`crate::solvers::energy_radiation`]).
+The kinetic-energy and pressure-work terms are therefore **not represented**, and this module does
 not claim to carry them. Viscous dissipation is likewise absent (upstream's
 `EEqn` has no explicit dissipation term either; it enters through `K`).
 
@@ -45434,6 +62681,7 @@ pub struct IncompressibleThermo {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45447,6 +62695,7 @@ pub struct IncompressibleThermo {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -45493,6 +62742,8 @@ pub struct EnergyEquation {
     pub thermo: IncompressibleThermo,
     pub ddt: crate::io::fv_schemes::DdtScheme,
     pub solver: SolverSettings,
+    pub radiation: Option<crate::solvers::energy_radiation::RadiationCoupling>,
+    pub view_factor: Option<crate::solvers::energy_view_factor::ViewFactorCoupling>,
 }
 ```
 
@@ -45504,6 +62755,8 @@ pub struct EnergyEquation {
 | `thermo` | `IncompressibleThermo` | Constant properties of the region. |
 | `ddt` | `crate::io::fv_schemes::DdtScheme` | Time scheme of the energy equation: `Euler` (default) or<br>`SteadyState` (chtMultiRegionSimpleFoam's steady form). Any other is<br>a hard error at the solve. |
 | `solver` | `SolverSettings` | Linear-solver settings; default tolerance 1e-12 (module docs). |
+| `radiation` | `Option<crate::solvers::energy_radiation::RadiationCoupling>` | Opt-in P1 thermal radiation (gh:#1531, [`crate::solvers::energy_radiation`]); `None` by<br>default, which leaves the equation exactly as it was. |
+| `view_factor` | `Option<crate::solvers::energy_view_factor::ViewFactorCoupling>` | Opt-in `viewFactor` surface-to-surface radiation (gh:#1541,<br>[`crate::solvers::energy_view_factor`]); `None` by default. Exclusive with `radiation`<br>(ESI has one `radiationModel` per region). |
 
 ##### Implementations
 
@@ -45513,6 +62766,21 @@ pub struct EnergyEquation {
   pub fn uniform(mesh: Arc<FvMesh>, thermo: IncompressibleThermo, t0: f64) -> Self { /* ... */ }
   ```
   A uniform temperature `t0` \[K\] on `mesh`, every patch zeroGradient
+
+- ```rust
+  pub fn with_radiation(self: Self, model: P1Model, g0: f64) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Opt in to P1 thermal radiation (gh:#1531): the equation then carries ESI's
+
+- ```rust
+  pub fn with_view_factor_radiation(self: Self, coupling: ViewFactorCoupling) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Opt in to `viewFactor` surface radiation (gh:#1541): after each solve `rad.correct()` computes
+
+- ```rust
+  pub fn begin_time_step(self: &mut Self) { /* ... */ }
+  ```
+  Count a new time step for the radiation's `solverFreq` (a no-op without radiation).
 
 - ```rust
   pub fn set_patch(self: &mut Self, name: &str, bc: BoundaryCondition<f64>) { /* ... */ }
@@ -45581,6 +62849,7 @@ pub struct EnergyEquation {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45594,6 +62863,7 @@ pub struct EnergyEquation {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -45675,6 +62945,7 @@ pub struct EnergySolve {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45688,6 +62959,7 @@ pub struct EnergySolve {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -45697,6 +62969,367 @@ pub struct EnergySolve {
 - **Same**
 - **Send**
 - **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+## Module `energy_radiation`
+
+# Opt-in P1 radiation in the incompressible energy equation (gh:#1531, epic gh:#1379)
+
+[`RadiationCoupling`] is attached to an [`EnergyEquation`](crate::solvers::energy::EnergyEquation)
+with [`EnergyEquation::with_radiation`](crate::solvers::energy::EnergyEquation::with_radiation).
+**Off by default**: an energy equation without it is bit for bit what it was before
+this module (pinned by `radiation_is_off_by_default_and_changes_nothing` in the
+`solvers::energy` tests and by every existing differential).
+
+## What upstream does, and what is here
+
+ESI's fluid `EEqn.H` assembles `... - laplacian(alphaEff, he) == ... + rad.Sh(thermo, he)`,
+solves it, calls `thermo.correct()` and then `rad.correct()`:
+
+1. The source of the step is evaluated from the radiation state of the **previous**
+   `correct()` (the incident radiation `G`, lagged) and the **current** `T`/`he`
+   (`Sh = Ru - Sp(4 Rp T^3/Cpv, he) - Rp T^3 (T - 4 he/Cpv)`: implicit in `he`,
+   linearised about the current `T`). Before the first `correct()` the `G` read from
+   `0/G` is used ([`RadiationCoupling::new`]'s `g0`).
+2. After the solve, `P1::calculate` re-solves the `G` equation for the new `T`
+   (and the new wall temperatures), warm-started from the old `G`
+   ([`P1Model::solve_from`](outram_foam_basic_lib::radiation::P1Model::solve_from)), when
+   `firstIter_ || timeIndex % solverFreq == 0`. `correct()` runs once per energy solve,
+   so once per outer corrector of a multi-pass step, exactly where upstream's
+   `EEqn.H` calls it.
+
+## From the `he` equation to this crate's `T` equation
+
+[`EnergyEquation`](crate::solvers::energy::EnergyEquation) solves the energy equation
+per unit `rho c_p` for `T`. Upstream's source acts on `he = c_p (T - T_ref)` (hConst,
+constant `c_p`, `p` at the reference pressure so the `EquationOfState::H` term is 0).
+Substituting that into the matrix of [`P1Solution::sh_matrix`] and dividing by `rho c_p`:
+`diag_T = diag_h / rho` and `source_T = source_h / (rho c_p) + (diag_h / rho) T_ref`.
+`T_ref` cancels analytically (it only moves a constant between the implicit and the
+explicit part) and is kept at ESI's `Tstd = 298.15 K` so that the round-off follows
+upstream's; [`RadiationCoupling::reference_temperature`] can change it.
+
+## Not here
+
+~~The radiative wall flux `qr` is computed and stored (`state.qr`) but is **not** fed to
+the coupled interface condition (upstream's `turbulentTemperatureRadCoupledMixed`
+`qr`/`qrNbr` terms): [`crate::solvers::cht_multi_region_foam::CoupledTemperature`] has
+none.~~ **CORRECTED 2026-11-14 (gh:#1531, qr slice):** `qr` (`state.qr`) now enters the coupled
+interface condition as `refGrad = (qr + qrNbr)/kappa` on both sides, by default whenever a
+fluid region has radiation attached
+([`crate::solvers::cht_multi_region_foam::InterfaceRadiation`]); ablate with
+`without_radiative_flux`. Bit-identical to ESI v2506 on the gh:#1531 case with `qr`/`qrNbr`
+(`verification_and_validation/upstream_radiation_gh1531/README.md`, "qr coupling").
+Not here: variable properties, `fvDOM`, ~~`viewFactor`~~ **CORRECTED 2026-11-14 (gh:#1541):** `viewFactor` is
+coupled by [`crate::solvers::energy_view_factor`] (exclusive with P1 on one equation), scattering and a non-orthogonal
+correction of the `G` Laplacian are not ported (gh:#1379).
+
+```rust
+pub mod energy_radiation { /* ... */ }
+```
+
+### Types
+
+#### Struct `RadiationCoupling`
+
+The P1 radiation state and settings of one fluid energy equation.
+
+```rust
+pub struct RadiationCoupling {
+    pub model: outram_foam_basic_lib::radiation::P1Model,
+    pub settings: SolverSettings,
+    pub solver_freq: usize,
+    pub reference_temperature: f64,
+    pub state: outram_foam_basic_lib::radiation::P1Solution,
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `model` | `outram_foam_basic_lib::radiation::P1Model` | The P1 model: medium and one entry per patch of the region's mesh. |
+| `settings` | `SolverSettings` | The `G` linear solver (upstream's `solvers { G { ... } }`). Default: PCG/DIC to<br>1e-10, as the V&V case of gh:#1379. |
+| `solver_freq` | `usize` | Solve `G` every `solver_freq`-th time step (upstream `solverFreq`, default 1);<br>the first call always solves (`firstIter_`). |
+| `reference_temperature` | `f64` | `T_ref` of `he = c_p (T - T_ref)` \[K\]; default [`T_STD_ESI`]. Analytically irrelevant. |
+| `state` | `outram_foam_basic_lib::radiation::P1Solution` | The radiation state of the last `correct()`: `G`, `qr`, `a`, `e`, `E`. |
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(model: P1Model, t: &VolScalarField, g0: f64) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  A coupling for the temperature field `t` with uniform initial incident radiation
+
+- ```rust
+  pub fn begin_time_step(self: &mut Self) { /* ... */ }
+  ```
+  Count a new time step (upstream's `runTime.timeIndex()`), which `solver_freq` reads.
+
+- ```rust
+  pub fn time_index(self: &Self) -> usize { /* ... */ }
+  ```
+  The time steps counted so far.
+
+- ```rust
+  pub fn energy_source(self: &Self, t: &VolScalarField, thermo: &IncompressibleThermo) -> FvMatrix { /* ... */ }
+  ```
+  `rad.Sh(thermo, he)` as a term of the per-`rho c_p` temperature equation (module docs),
+
+- ```rust
+  pub fn correct(self: &mut Self, t: &VolScalarField) -> bool { /* ... */ }
+  ```
+  `rad.correct()`: re-solve `G` for `t` (cells and boundary values), warm-started from the
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+### Constants and Statics
+
+#### Constant `T_STD_ESI`
+
+ESI's `Tstd` \[K\], the default `Tref` of `hConst`.
+
+```rust
+pub const T_STD_ESI: f64 = 298.15;
+```
+
+## Module `energy_view_factor`
+
+# Opt-in `viewFactor` surface-to-surface radiation beside P1 (gh:#1541, epic gh:#1379)
+
+[`ViewFactorCoupling`] is attached to an [`EnergyEquation`](crate::solvers::energy::EnergyEquation)
+with [`EnergyEquation::with_view_factor_radiation`](crate::solvers::energy::EnergyEquation::with_view_factor_radiation).
+**Off by default**: an energy equation without it is bit for bit what it was.
+
+## What upstream does, and what is here
+
+ESI's `viewFactor` model has no volumetric source (`Ru = Rp = 0`), so the energy equation is
+unchanged. After each energy solve `rad.correct()` runs `viewFactor::calculate()` (on the first
+call and every `solverFreq`-th time index), which reads the stored wall temperature of every
+`viewFactorWall` patch and writes the radiative wall flux `qr` of those patches. The coupled
+interface condition then reads `qr` (lagged by one `correct()`), exactly as with P1.
+
+| upstream | here |
+|---|---|
+| `viewFactor::calculate`, direct branch | [`outram_foam_basic_lib::view_factor_radiation::ViewFactorModel::solve`] (gh:#1529) |
+| `F`, `globalFaceFaces` from `viewFactorsGen` | [`ViewFactorCoupling::generate`] runs the Rust port `view_factor_generation::generate_view_factors` (gh:#1540) on the region's mesh |
+| `greyDiffusiveRadiationViewFactor` `qro` | the `qro` argument, per patch |
+| `boundaryRadiationProperties` emissivity | the `emissivity` argument, per patch |
+| `qr` field read by the coupled BC | [`ViewFactorCoupling::qr`], one field per MESH patch (zero on patches that do not radiate) |
+
+The wall temperature `viewFactor` reads is the stored `T` boundary value; on a mixed (coupled)
+patch that is the value the condition gave at assembly, as for P1 (gh:#1531).
+
+## Not here
+
+Agglomeration (`finalAgglom`), 2-D meshes (ESI's `viewFactorsGen` has a separate 2-D branch,
+not ported), `smoothing`, `useSolarLoad`, the iterative solver, several bands and parallel runs.
+Every `empty` patch must be excluded from the radiating patches: the enclosure is the set of
+patches given, so a region with empty patches gives an open (and upstream-2-D) enclosure.
+
+```rust
+pub mod energy_view_factor { /* ... */ }
+```
+
+### Types
+
+#### Struct `ViewFactorCoupling`
+
+The `viewFactor` radiation state and settings of one fluid energy equation.
+
+```rust
+pub struct ViewFactorCoupling {
+    pub patches: Vec<usize>,
+    pub solver_freq: usize,
+    pub qr: Vec<Field<f64>>,
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `patches` | `Vec<usize>` | Mesh patch index of each radiating patch, in the model's patch order (ESI: the<br>`viewFactorWall` group in patch-index order). |
+| `solver_freq` | `usize` | Solve every `solver_freq`-th time step (upstream `solverFreq`, default 1); the first call<br>always solves. |
+| `qr` | `Vec<Field<f64>>` | The radiative wall flux `qr` \[W/m2\] of the last `correct()`, one field per mesh patch<br>(zero where the patch does not radiate; upstream's initial `0/qr` value is zero here too). |
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(model: ViewFactorModel, t: &VolScalarField, patches: Vec<usize>, emissivity: &[f64], qro: &[f64]) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  A coupling from a prebuilt model (`F` already assembled), for the radiating mesh patches
+
+- ```rust
+  pub fn generate(poly: &PolyMesh, t: &VolScalarField, patch_names: &[&str], emissivity: &[f64], qro: &[f64]) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Generate `F` with the Rust `viewFactorsGen` port from the region's `polyMesh` and build the
+
+- ```rust
+  pub fn begin_time_step(self: &mut Self) { /* ... */ }
+  ```
+  Count a new time step (upstream's `runTime.timeIndex()`), which `solver_freq` reads.
+
+- ```rust
+  pub fn time_index(self: &Self) -> usize { /* ... */ }
+  ```
+  The time steps counted so far.
+
+- ```rust
+  pub fn correct(self: &mut Self, t: &VolScalarField) -> Result<bool, AppBuilderError> { /* ... */ }
+  ```
+  `rad.correct()`: `viewFactor::calculate()` from the boundary temperatures of `t` if this is
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
 - **Sync**
 - **ToOwned**
   - ```rust
@@ -45815,6 +63448,7 @@ pub struct HrmModelConfig {
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45828,6 +63462,7 @@ pub struct HrmModelConfig {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -45880,7 +63515,7 @@ C++ source: `../HRMFoam/` (sibling directory, outside this workspace)
 
 ```rust
 pub struct HrmFoam {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub control: crate::io::control_dict::ControlDict,
     pub schemes: crate::io::fv_schemes::FvSchemes,
     pub solution: crate::io::fv_solution::FvSolution,
@@ -45904,7 +63539,7 @@ pub struct HrmFoam {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` |  |
+| `mesh` | `alloc::sync::Arc<FvMesh>` |  |
 | `control` | `crate::io::control_dict::ControlDict` |  |
 | `schemes` | `crate::io::fv_schemes::FvSchemes` |  |
 | `solution` | `crate::io::fv_solution::FvSolution` |  |
@@ -45973,6 +63608,7 @@ pub struct HrmFoam {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -45986,6 +63622,7 @@ pub struct HrmFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -46155,7 +63792,7 @@ attach a `SolidificationMelting` model built from
 
 ```rust
 pub struct MeltFoam {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub control: crate::io::control_dict::ControlDict,
     pub schemes: crate::io::fv_schemes::FvSchemes,
     pub solution: crate::io::fv_solution::FvSolution,
@@ -46175,7 +63812,7 @@ pub struct MeltFoam {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` | The mesh, shared read-only. |
+| `mesh` | `alloc::sync::Arc<FvMesh>` | The mesh, shared read-only. |
 | `control` | `crate::io::control_dict::ControlDict` | Time control — start, stop and timestep. |
 | `schemes` | `crate::io::fv_schemes::FvSchemes` | Discretisation schemes. |
 | `solution` | `crate::io::fv_solution::FvSolution` | Linear-solver and PIMPLE-loop settings. |
@@ -46235,6 +63872,7 @@ pub struct MeltFoam {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -46248,6 +63886,7 @@ pub struct MeltFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -46429,6 +64068,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -46442,6 +64082,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -46823,6 +64464,7 @@ Algebraic multigrid (`FvMatrix::solve_gamg_with_guess`).
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -46836,6 +64478,7 @@ Algebraic multigrid (`FvMatrix::solve_gamg_with_guess`).
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -46888,7 +64531,7 @@ solver choices differ from the C++ original.
 
 ```rust
 pub struct PimpleFoam {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub control: crate::io::control_dict::ControlDict,
     pub schemes: crate::io::fv_schemes::FvSchemes,
     pub solution: crate::io::fv_solution::FvSolution,
@@ -46912,7 +64555,7 @@ pub struct PimpleFoam {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` |  |
+| `mesh` | `alloc::sync::Arc<FvMesh>` |  |
 | `control` | `crate::io::control_dict::ControlDict` |  |
 | `schemes` | `crate::io::fv_schemes::FvSchemes` |  |
 | `solution` | `crate::io::fv_solution::FvSolution` |  |
@@ -46996,6 +64639,7 @@ pub struct PimpleFoam {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47009,6 +64653,7 @@ pub struct PimpleFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -47081,6 +64726,7 @@ pub struct SolveRecord {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47094,6 +64740,7 @@ pub struct SolveRecord {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -47288,6 +64935,7 @@ pub struct PhaseThermo {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47301,6 +64949,7 @@ pub struct PhaseThermo {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -47407,6 +65056,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47420,6 +65070,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -47521,6 +65172,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47534,6 +65186,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -47617,6 +65270,7 @@ The continuous phase `c`.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47630,6 +65284,7 @@ The continuous phase `c`.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -47734,6 +65389,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47747,6 +65403,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -47841,6 +65498,7 @@ pub struct PhaseSpecies {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47854,6 +65512,7 @@ pub struct PhaseSpecies {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -47955,6 +65614,7 @@ Fields:
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -47968,6 +65628,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -48102,6 +65763,7 @@ pub struct ReactingTwoPhaseEulerFoam {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -48115,6 +65777,7 @@ pub struct ReactingTwoPhaseEulerFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -48274,6 +65937,7 @@ pub struct PerfectGas {
     ```
     Calorically perfect air, γ = 1.4, R = 287 J/(kg K), `e = Cv T`: what the
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -48287,6 +65951,7 @@ pub struct PerfectGas {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -48337,7 +66002,7 @@ C++ solver: `applications/solvers/compressible/rhoCentralFoam/`
 
 ```rust
 pub struct RhoCentralFoam {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub control: crate::io::control_dict::ControlDict,
     pub schemes: crate::io::fv_schemes::FvSchemes,
     pub solution: crate::io::fv_solution::FvSolution,
@@ -48356,7 +66021,7 @@ pub struct RhoCentralFoam {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` |  |
+| `mesh` | `alloc::sync::Arc<FvMesh>` |  |
 | `control` | `crate::io::control_dict::ControlDict` |  |
 | `schemes` | `crate::io::fv_schemes::FvSchemes` |  |
 | `solution` | `crate::io::fv_solution::FvSolution` |  |
@@ -48425,6 +66090,7 @@ pub struct RhoCentralFoam {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -48438,6 +66104,7 @@ pub struct RhoCentralFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -48590,6 +66257,7 @@ pub struct RhoPimpleFoamEsi {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -48603,6 +66271,7 @@ pub struct RhoPimpleFoamEsi {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -48648,7 +66317,7 @@ C++ solver: `applications/solvers/compressible/rhoPimpleFoam/`
 
 ```rust
 pub struct RhoPimpleFoam {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub control: crate::io::control_dict::ControlDict,
     pub schemes: crate::io::fv_schemes::FvSchemes,
     pub solution: crate::io::fv_solution::FvSolution,
@@ -48669,7 +66338,7 @@ pub struct RhoPimpleFoam {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` |  |
+| `mesh` | `alloc::sync::Arc<FvMesh>` |  |
 | `control` | `crate::io::control_dict::ControlDict` |  |
 | `schemes` | `crate::io::fv_schemes::FvSchemes` |  |
 | `solution` | `crate::io::fv_solution::FvSolution` |  |
@@ -48720,6 +66389,7 @@ pub struct RhoPimpleFoam {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -48733,6 +66403,7 @@ pub struct RhoPimpleFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -48870,6 +66541,7 @@ Ablation: always the Euler form `fvc::ddt_corr`, as before gh:#1067.
     ```
 
 - **Eq**
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -48883,6 +66555,7 @@ Ablation: always the Euler form `fvc::ddt_corr`, as before gh:#1067.
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -49027,7 +66700,7 @@ off-centred `ddt0` field OpenFOAM keeps between steps) and `LocalEuler`
 (needs a per-cell local time-step field).
 
 ```rust
-pub fn ddt_vec_scheme(scheme: &crate::io::fv_schemes::DdtScheme, u: &VolVectorField, u_old: &VolVectorField, u_old_old: Option<&VolVectorField>, dt: f64, mesh: std::sync::Arc<FvMesh>) -> Result<FvVectorMatrix, crate::error::AppBuilderError> { /* ... */ }
+pub fn ddt_vec_scheme(scheme: &crate::io::fv_schemes::DdtScheme, u: &VolVectorField, u_old: &VolVectorField, u_old_old: Option<&VolVectorField>, dt: f64, mesh: alloc::sync::Arc<FvMesh>) -> Result<FvVectorMatrix, crate::error::AppBuilderError> { /* ... */ }
 ```
 
 #### Function `div_vec_scheme`
@@ -49077,7 +66750,7 @@ according to `scheme`.
 gradient — see the module documentation.
 
 ```rust
-pub fn div_vec_scheme(scheme: &crate::io::fv_schemes::DivScheme, grad: &crate::io::fv_schemes::GradScheme, phi: &SurfaceScalarField, u: &VolVectorField, mesh: std::sync::Arc<FvMesh>) -> Result<FvVectorMatrix, crate::error::AppBuilderError> { /* ... */ }
+pub fn div_vec_scheme(scheme: &crate::io::fv_schemes::DivScheme, grad: &crate::io::fv_schemes::GradScheme, phi: &SurfaceScalarField, u: &VolVectorField, mesh: alloc::sync::Arc<FvMesh>) -> Result<FvVectorMatrix, crate::error::AppBuilderError> { /* ... */ }
 ```
 
 #### Function `grad_vec_scheme`
@@ -49157,6 +66830,1139 @@ take the owner; the convective flux is zero there either way.
 pub fn linear_upwind_correction(phi: &SurfaceScalarField, grad: &VolTensorField) -> Vec<Vector3> { /* ... */ }
 ```
 
+## Module `solid_displacement_foam`
+
+# `SolidDisplacementFoamEsi`: a translation of ESI `solidDisplacementFoam` (gh:#1383)
+
+Transient segregated finite-volume solver of linear-elastic, small-strain
+deformation of a solid body with optional thermal diffusion and thermal
+stresses. This is the **compactNormalStress, `steadyState` d2dt2** branch of
+upstream's `solidDisplacementFoam.C`, transcribed line by line in upstream's
+operation order so that it can be compared bit for bit with the real binary
+(`verification_and_validation/upstream_solid_displacement_gh1383/README.md`).
+
+It is a NEW solver beside, and independent of, GeN-Foam's
+[`MechanicsMeshSolver`](crate::genfoam::thermo_mechanics::MechanicsMeshSolver),
+whose discretisation differs (see that module's "Known limitations").
+
+## Per outer corrector (upstream)
+
+1. `thermalStress`: `solve(fvm::ddt(T) == fvm::laplacian(DT, T))` (Euler).
+2. `DEqn: fvm::d2dt2(D) == fvm::laplacian(2 mu + lambda, D) + divSigmaExp`
+   (`steadyState` d2dt2 is an empty matrix), plus `fvc::grad(threeKalpha*T)`
+   when thermal; solved component by component as `fvMatrix::solveSegregated`
+   does (diagonal += `internalCoeffs`, source += `boundaryCoeffs`).
+3. `gradD = fvc::grad(D)` (Gauss linear **with** upstream's patch-normal
+   boundary correction, [`grad_vec_corrected`]); `sigmaD = mu twoSymm(gradD)
+   + lambda tr(gradD) I`; `divSigmaExp = fvc::div(sigmaD - (2 mu + lambda) gradD)`.
+4. Repeat while `initialResidual > D` tolerance and `++iCorr < nCorrectors`.
+
+`mu`, `lambda`, `threeK`, `k` are normalised by `rho` as in
+`readMechanicalProperties.H` (`E/rho`).
+
+## Scheme selection (fixed, refused by name otherwise)
+
+`Gauss linear` for `grad` and `div(sigmaD)`, `Gauss linear uncorrected` for
+`laplacian(DD,D)` and `laplacian(DT,T)` (so the matrix uses
+`nonOrthDeltaCoeffs` on internal faces and the patch `deltaCoeffs` on
+boundary faces, [`DeltaCoeff`]), `linear` interpolation, PCG with DIC.
+Not implemented: `compactNormalStress no` (needs `fvMatrix::flux()`), transient
+`d2dt2`, `tractionDisplacement`, field-valued `E`/`nu`/`rho`, `empty` patches,
+GAMG. The first is refused with [`AppBuilderError::UnsupportedScheme`].
+
+Units: SI base units as raw `f64` (the FV operator layer is un-`uom`'d).
+
+```rust
+pub mod solid_displacement_foam { /* ... */ }
+```
+
+### Types
+
+#### Enum `DisplacementPatch`
+
+Boundary condition of the displacement `D` on one mesh patch.
+
+```rust
+pub enum DisplacementPatch {
+    FixedValue(outram_foam_basic_lib::primitives::Vector3),
+    ZeroGradient,
+}
+```
+
+##### Variants
+
+###### `FixedValue`
+
+`fixedValue` with a uniform displacement (m).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `outram_foam_basic_lib::primitives::Vector3` |  |
+
+###### `ZeroGradient`
+
+`zeroGradient`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Enum `TemperaturePatch`
+
+Boundary condition of the temperature `T` on one mesh patch.
+
+```rust
+pub enum TemperaturePatch {
+    FixedValue(f64),
+    ZeroGradient,
+}
+```
+
+##### Variants
+
+###### `FixedValue`
+
+`fixedValue` (K).
+
+Fields:
+
+| Index | Type | Documentation |
+|-------|------|---------------|
+| 0 | `f64` |  |
+
+###### `ZeroGradient`
+
+`zeroGradient`.
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `ThermalProperties`
+
+`thermalProperties` with `thermalStress yes` (uniform values only).
+
+```rust
+pub struct ThermalProperties {
+    pub c: f64,
+    pub k: f64,
+    pub alpha: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `c` | `f64` | Specific heat `C` (J/kg/K). |
+| `k` | `f64` | Conductivity `k` (W/m/K); upstream reads it as `rhoK` and divides by `rho`. |
+| `alpha` | `f64` | Linear thermal expansion coefficient `alpha` (1/K). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SolidProperties`
+
+`mechanicalProperties` and `thermalProperties` (uniform values only).
+
+```rust
+pub struct SolidProperties {
+    pub rho: f64,
+    pub young: f64,
+    pub nu: f64,
+    pub plane_stress: bool,
+    pub thermal: Option<ThermalProperties>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `rho` | `f64` | Density (kg/m^3). |
+| `young` | `f64` | Young's modulus (Pa); upstream reads it as `rhoE` and normalises by `rho`. |
+| `nu` | `f64` | Poisson's ratio. |
+| `plane_stress` | `bool` | `planeStress yes`. |
+| `thermal` | `Option<ThermalProperties>` | `Some` when `thermalStress yes`. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn normalised(self: &Self) -> NormalisedCoefficients { /* ... */ }
+  ```
+  Upstream's coefficient algebra, `E = rhoE/rho`, `mu = E/(2.0*(1.0 + nu))`,
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `NormalisedCoefficients`
+
+The `rho`-normalised coefficients of `readMechanicalProperties.H` and
+`readThermalProperties.H`, in upstream's expression order.
+
+```rust
+pub struct NormalisedCoefficients {
+    pub e: f64,
+    pub mu: f64,
+    pub lambda: f64,
+    pub three_k: f64,
+    pub two_mu_lambda: f64,
+    pub three_k_alpha: f64,
+    pub dt: f64,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `e` | `f64` | `E/rho`. |
+| `mu` | `f64` | `E/(2(1+nu))`. |
+| `lambda` | `f64` | Lame's first coefficient (plane strain or plane stress form). |
+| `three_k` | `f64` | `E/(1-2nu)` (or `E/(1-nu)` for plane stress). |
+| `two_mu_lambda` | `f64` | `2 mu + lambda`, the implicit Laplacian coefficient. |
+| `three_k_alpha` | `f64` | `threeK*alpha` (0 when not thermal). |
+| `dt` | `f64` | `DT = (rhoK/rho)/C` (0 when not thermal). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `PcgSettings`
+
+A `PCG` + `DIC` linear-solver entry of `fvSolution`.
+
+```rust
+pub struct PcgSettings {
+    pub tolerance: f64,
+    pub rel_tol: f64,
+    pub max_iter: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `tolerance` | `f64` | Absolute tolerance. |
+| `rel_tol` | `f64` | Relative tolerance (0 disables, as upstream). |
+| `max_iter` | `usize` | `maxIter`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SolidDisplacementControls`
+
+`fvSolution` `stressAnalysis` and `solvers` entries.
+
+```rust
+pub struct SolidDisplacementControls {
+    pub compact_normal_stress: bool,
+    pub n_correctors: usize,
+    pub convergence_tolerance: f64,
+    pub d_solver: PcgSettings,
+    pub t_solver: PcgSettings,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `compact_normal_stress` | `bool` | `compactNormalStress` (only `true` is implemented). |
+| `n_correctors` | `usize` | `nCorrectors`. |
+| `convergence_tolerance` | `f64` | `D` convergence tolerance on the initial residual. |
+| `d_solver` | `PcgSettings` | Solver entry for `D`. |
+| `t_solver` | `PcgSettings` | Solver entry for `T`. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SolveLog`
+
+One linear solve, as upstream logs it (`DICPCG: Solving for Dx, ...`).
+
+```rust
+pub struct SolveLog {
+    pub field: &'static str,
+    pub initial_residual: f64,
+    pub final_residual: f64,
+    pub n_iterations: usize,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `field` | `&'static str` | Field/component name, `"T"`, `"Dx"`, `"Dy"` or `"Dz"`. |
+| `initial_residual` | `f64` | Normalised initial residual. |
+| `final_residual` | `f64` | Normalised final residual. |
+| `n_iterations` | `usize` | PCG iterations. |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `StepLog`
+
+Everything one time step did: every linear solve in order.
+
+```rust
+pub struct StepLog {
+    pub solves: Vec<SolveLog>,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `solves` | `Vec<SolveLog>` | Solves in upstream's order (`T`, `Dx`, `Dy`, `Dz` per corrector). |
+
+##### Implementations
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Default**
+  - ```rust
+    fn default() -> Self { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+#### Struct `SolidDisplacementFoamEsi`
+
+The solver state. Build with [`Self::new`], advance with [`Self::step`].
+
+```rust
+pub struct SolidDisplacementFoamEsi {
+    // Some fields omitted
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| *private fields* | ... | *Some fields have been omitted* |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(mesh: Arc<FvMesh>, props: SolidProperties, controls: SolidDisplacementControls, delta_t: f64, d_patches: Vec<DisplacementPatch>, t_patches: Vec<TemperaturePatch>, t0: f64) -> Result<Self, AppBuilderError> { /* ... */ }
+  ```
+  Build the solver in its initial state (upstream `createFields.H`):
+
+- ```rust
+  pub fn without_boundary_gradient_correction(self: Self) -> Self { /* ... */ }
+  ```
+  ABLATION (default off): take the boundary values of `grad(D)` from the owner
+
+- ```rust
+  pub fn displacement(self: &Self) -> &[Vector3] { /* ... */ }
+  ```
+  The displacement field, one vector per cell (m).
+
+- ```rust
+  pub fn temperature(self: &Self) -> &[f64] { /* ... */ }
+  ```
+  The temperature field, one value per cell (K); `t0` when not thermal.
+
+- ```rust
+  pub fn step(self: &mut Self) -> StepLog { /* ... */ }
+  ```
+  Advance one time step (`runTime.loop()` body of `solidDisplacementFoam.C`).
+
+- ```rust
+  pub fn sigma(self: &Self) -> Vec<SymmTensor> { /* ... */ }
+  ```
+  `calculateStress.H`: `sigma = rho*sigmaD` (minus `I*rho*threeKalpha*T` when
+
+- ```rust
+  pub fn sigma_eq(self: &Self) -> Vec<f64> { /* ... */ }
+  ```
+  `sigmaEq = sqrt((3.0/2.0)*magSqr(dev(sigma)))` per cell (Pa).
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **Move**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
 ## Module `sonic_foam`
 
 # `sonic_foam` — transonic/supersonic compressible solver (sonicFoam)
@@ -49293,6 +68099,7 @@ pub struct Topo {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -49306,6 +68113,7 @@ pub struct Topo {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -49382,6 +68190,7 @@ pub struct Matrix {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -49395,6 +68204,7 @@ pub struct Matrix {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -49477,6 +68287,7 @@ pub struct SolveLog {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -49490,6 +68301,7 @@ pub struct SolveLog {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -49574,6 +68386,7 @@ pub struct StepLog {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -49587,6 +68400,7 @@ pub struct StepLog {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -49719,6 +68533,7 @@ pub struct SonicFoamEsi {
     fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -49732,6 +68547,7 @@ pub struct SonicFoamEsi {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -49792,7 +68608,7 @@ C++ solver: `applications/solvers/compressible/sonicFoam/`
 
 ```rust
 pub struct SonicFoam {
-    pub mesh: std::sync::Arc<FvMesh>,
+    pub mesh: alloc::sync::Arc<FvMesh>,
     pub control: crate::io::control_dict::ControlDict,
     pub schemes: crate::io::fv_schemes::FvSchemes,
     pub solution: crate::io::fv_solution::FvSolution,
@@ -49810,7 +68626,7 @@ pub struct SonicFoam {
 
 | Name | Type | Documentation |
 |------|------|---------------|
-| `mesh` | `std::sync::Arc<FvMesh>` |  |
+| `mesh` | `alloc::sync::Arc<FvMesh>` |  |
 | `control` | `crate::io::control_dict::ControlDict` |  |
 | `schemes` | `crate::io::fv_schemes::FvSchemes` |  |
 | `solution` | `crate::io::fv_solution::FvSolution` |  |
@@ -49858,6 +68674,7 @@ pub struct SonicFoam {
     fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -49871,6 +68688,7 @@ pub struct SonicFoam {
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
@@ -50158,7 +68976,7 @@ Fields:
 
 - **Debug**
   - ```rust
-    fn fmt(self: &Self, f: &mut std::fmt::Formatter<''_>) -> std::fmt::Result { /* ... */ }
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
     ```
 
 - **Default**
@@ -50166,6 +68984,7 @@ Fields:
     fn default() -> Self { /* ... */ }
     ```
 
+- **Forget**
 - **Freeze**
 - **From**
   - ```rust
@@ -50179,6 +68998,7 @@ Fields:
     ```
     Calls `U::from(self)`.
 
+- **Move**
 - **RefUnwindSafe**
 - **Same**
 - **Send**
