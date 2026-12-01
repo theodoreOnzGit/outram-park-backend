@@ -58,7 +58,10 @@
 //!   whatever it holds, becomes tails. Upstream also logs a warning; this
 //!   crate has no warning channel.
 //!
-//! Packaging is not ported (`docs/port-notes.md`); every trade is unpackaged.
+//! ~~Packaging is not ported (`docs/port-notes.md`).~~ **CORRECTED 2026-12-01
+//! (gh:#2017):** packaging is ported (`crate::package`); CYCAMORE
+//! `Enrichment` at `fee8c80` has no package parameter, so every trade is
+//! unpackaged there as here.
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;

@@ -1,0 +1,404 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Theodore Ong and the outram-park contributors.
+
+//! Packaging and transport units (gh:#2017) against CYCLUS + CYCAMORE **built
+//! from the pinned commits** (cyclus `d4faab7`, cycamore `fee8c80`).
+//!
+//! # Methodology
+//!
+//! Nineteen decks, `verification_and_validation/cycamore_differential/inputs/packaging/`,
+//! declare `<package>` and `<transportunit>` types in the `<simulation>` block
+//! and use them on `Source`, `Storage` (sell policy, with and without
+//! `sell_quantity`), `Reactor` (`keep_packaging` on assemblies) and `Sink`
+//! (`keep_packaging`). They cover both package strategies that need no RNG
+//! (`first`, `equal`, including `equal` with no integer solution), a fill
+//! minimum that refuses a whole request, a partial trade too small to package
+//! (shipped empty, unrecorded, its mass pushed back to a finite inventory),
+//! all three transport-unit strategies, a transport unit cutting the trades of
+//! a step, a transport unit on an unpackaged source, a quantize that cannot be
+//! packaged (refused at entry by both codes) and the `uniform` strategy (the
+//! port refuses it until the RNG, gh:#2016, lands). Predictions were written
+//! and committed before the first run (`packaging.md`).
+//!
+//! `run_cyclus.sh` dumps each case's transactions (`<case>.csv`), compared on
+//! time, sender, receiver, commodity, quantity and composition with the shared
+//! comparator; `run_packaging_extra.sh` adds `Resources.PackageName` of every
+//! transacted resource (`<case>.pkg.csv`), compared here as the exact multiset
+//! of (time, sender, receiver, commodity, quantity bits, package name). Pass:
+//! both identical, with zero tolerance. The decks use mass-basis recipes, so
+//! the zero-data `AtomicMasses::MassNumber` table is exact for them.
+//!
+//! # Results (2026-12-01)
+//!
+//! | Case | Rows | Quantity + composition | Package names |
+//! |---|---|---|---|
+//! | p01_source_first | 20 | identical | identical |
+//! | p02_source_equal | 16 | identical | identical |
+//! | p03_equal_no_solution | 4 | identical | identical |
+//! | p04_fill_min_refuses | 0 | identical | identical |
+//! | p05_partial_refused | 100 | identical | identical |
+//! | p06_tu_first | 36 | identical | identical |
+//! | p07_tu_equal | 24 | identical | identical |
+//! | p08_tu_hybrid | 16 | identical | identical |
+//! | p09_tu_trade_cut | 12 | identical | identical |
+//! | p10_storage_pkg | 22 | identical | identical |
+//! | p11_storage_pkg_tu | 67 | identical | identical |
+//! | p12_storage_quantize_pkg | 24 | identical | identical |
+//! | p13_storage_quantize_bad | both refuse at entry | — | — |
+//! | p14_reactor_keep | 11 | identical | identical |
+//! | p15_reactor_strip | 11 | identical | identical |
+//! | p16_sink_keep_false | 20 | identical | identical |
+//! | p17_tu_unpackaged | 0 | identical | identical |
+//! | p18_storage_strips_incoming | 17 | identical | identical |
+//! | p19_uniform_refused | port refuses (gh:#2016); CYCLUS 16 random rows | — | — |
+//!
+//! 400 of 400 compared rows bit-identical in quantity, composition and
+//! package name; worst difference 0. Every prediction held except p11's,
+//! where both codes agree and the prediction was wrong (a partial package
+//! completes a transport unit every seventh step; `packaging.md`).
+
+mod common;
+
+use common::cycamore_diff::{assert_identical, compare, ok, parse, port_rows, prototype};
+use kaki_bukit::agent::AgentRole;
+use kaki_bukit::agents::reactor::{Fuel, Reactor};
+use kaki_bukit::agents::{AgentKind, Simulation, Sink, Source, Storage};
+use kaki_bukit::comp_math::CompMap;
+use kaki_bukit::composition::{AtomicMasses, Composition};
+use kaki_bukit::context::Context;
+use kaki_bukit::error::Result;
+use kaki_bukit::limits::CY_LARGE_DOUBLE;
+use kaki_bukit::nuclide::Nuc;
+use kaki_bukit::sim::SimInfo;
+
+const OUT: &str = "verification_and_validation/cycamore_differential/cyclus_output/packaging";
+
+fn csv(case: &str, ext: &str) -> String {
+    let path = format!("{}/{OUT}/{case}.{ext}", env!("CARGO_MANIFEST_DIR"));
+    match std::fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) => panic!("{path}: {e}"),
+    }
+}
+
+/// A package or transport-unit declaration of a deck.
+enum Decl {
+    Pkg(&'static str, f64, f64, &'static str),
+    Tu(&'static str, i32, i32, &'static str),
+}
+
+fn recipe(pairs: &[(i32, f64)]) -> Composition {
+    let m: CompMap = pairs.iter().map(|(n, f)| (Nuc::new(*n), *f)).collect();
+    ok(Composition::from_mass(m, &AtomicMasses::MassNumber), "recipe")
+}
+
+/// The decks' context: recipes A, uox_fresh, uox_spent (mass basis, as in the
+/// XML), then the declared packages and transport units.
+fn context(duration: i64, decls: &[Decl]) -> Result<Context> {
+    let mut c = ok(Context::new(SimInfo::new(duration)), "context");
+    ok(c.add_recipe("A", recipe(&[(922350000, 0.04), (922380000, 0.96)])), "A");
+    ok(c.add_recipe("uox_fresh", recipe(&[(922350000, 0.04), (922380000, 0.96)])), "uox_fresh");
+    ok(
+        c.add_recipe(
+            "uox_spent",
+            recipe(&[(922350000, 0.01), (922360000, 0.005), (922380000, 0.94), (942390000, 0.01), (551370000, 0.035)]),
+        ),
+        "uox_spent",
+    );
+    for d in decls {
+        let r = match d {
+            Decl::Pkg(n, lo, hi, s) => c.add_package(n, *lo, *hi, s),
+            Decl::Tu(n, lo, hi, s) => c.add_transport_unit(n, *lo, *hi, s),
+        };
+        match r {
+            Ok(()) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(c)
+}
+
+fn try_run(duration: i64, decls: &[Decl], facilities: Vec<(&str, AgentKind)>) -> Result<Simulation> {
+    let ctx = match context(duration, decls) {
+        Ok(c) => c,
+        Err(e) => return Err(e),
+    };
+    let mut sim = Simulation::new(ctx, AtomicMasses::MassNumber);
+    let r = ok(sim.add_agent(AgentRole::Region, "R", ":agents:NullRegion", None, AgentKind::Inert), "region");
+    let i = ok(
+        sim.add_agent(AgentRole::Institution, "I", ":agents:NullInst", Some(r), AgentKind::Inert),
+        "institution",
+    );
+    for (name, kind) in facilities {
+        ok(sim.add_agent(AgentRole::Facility, name, ":cycamore:x", Some(i), kind), "facility");
+    }
+    match sim.run() {
+        Ok(()) => Ok(sim),
+        Err(e) => Err(e),
+    }
+}
+
+/// (time, sender, receiver, commodity, quantity bits, package), sorted.
+type PkgRow = (i64, String, String, String, u64, String);
+
+fn parse_pkg(text: &str) -> Vec<PkgRow> {
+    let mut rows: Vec<PkgRow> = text
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            let f: Vec<&str> = l.trim_end_matches('\r').split(',').collect();
+            let t = match f[0].parse::<i64>() {
+                Ok(v) => v,
+                Err(e) => panic!("time {:?}: {e}", f[0]),
+            };
+            let q = match f[4].parse::<f64>() {
+                Ok(v) => v,
+                Err(e) => panic!("quantity {:?}: {e}", f[4]),
+            };
+            (t, f[1].to_string(), f[2].to_string(), f[3].to_string(), q.to_bits(), f[5].to_string())
+        })
+        .collect();
+    rows.sort();
+    rows
+}
+
+fn port_pkg(sim: &Simulation) -> Vec<PkgRow> {
+    let mut rows: Vec<PkgRow> = sim
+        .transactions()
+        .iter()
+        .map(|t| {
+            (
+                t.time,
+                prototype(sim, t.sender),
+                prototype(sim, t.receiver),
+                t.commodity.clone(),
+                t.amt.to_bits(),
+                t.resource.package_name().to_string(),
+            )
+        })
+        .collect();
+    rows.sort();
+    rows
+}
+
+/// Runs a case and compares both tables with zero tolerance.
+fn case(name: &str, duration: i64, decls: &[Decl], facilities: Vec<(&str, AgentKind)>) {
+    let sim = ok(try_run(duration, decls, facilities), "run");
+    let o = compare(&port_rows(&sim), &parse(&csv(name, "csv")));
+    assert_identical(name, &o, 0.0);
+    let want = parse_pkg(&csv(name, "pkg.csv"));
+    let got = port_pkg(&sim);
+    assert_eq!(got.len(), want.len(), "{name}: package rows");
+    for (g, w) in got.iter().zip(&want) {
+        assert_eq!(g, w, "{name}: package row");
+    }
+}
+
+/// `<Source>`; omitted throughput and inventory are the deck default
+/// `CY_LARGE_DOUBLE`.
+fn src(commod: &str, recipe: &str, thr: Option<f64>, inv: Option<f64>, pkg: &str, tu: &str) -> AgentKind {
+    let s = ok(Source::new(commod), "source").with_recipe(recipe);
+    let t = match thr {
+        Some(t) => t,
+        None => CY_LARGE_DOUBLE,
+    };
+    let v = match inv {
+        Some(v) => v,
+        None => CY_LARGE_DOUBLE,
+    };
+    let s = ok(s.with_throughput(t), "throughput");
+    let s = ok(s.with_inventory(v), "inventory");
+    AgentKind::Source(s.with_packaging(pkg, tu))
+}
+
+fn snk(commod: &str, cap: Option<f64>, keep: bool) -> AgentKind {
+    let s = ok(Sink::new(&[commod]), "sink");
+    let s = match cap {
+        Some(c) => ok(s.with_capacity(c), "capacity"),
+        None => s,
+    };
+    AgentKind::Sink(s.with_keep_packaging(keep))
+}
+
+fn sto(pkg: &str, tu: &str, sellq: f64) -> AgentKind {
+    let s = ok(Storage::new(&["u"], "s"), "storage");
+    AgentKind::Storage(s.with_sell_quantity(sellq).with_packaging(pkg, tu))
+}
+
+fn lwr(keep: bool) -> AgentKind {
+    let fuels = vec![Fuel::new("uox", "uox_fresh", "spent", "uox_spent")];
+    let r = ok(Reactor::new(&fuels, 100.0, 1), "reactor");
+    let r = ok(r.with_inventories(3, 0, 1_000_000_000), "inventories");
+    let r = ok(r.with_cycle(3, 1), "cycle");
+    AgentKind::Reactor(r.with_keep_packaging(keep))
+}
+
+const U: &str = "unpackaged";
+const R: &str = "unrestricted";
+
+#[test]
+fn p01_source_first() {
+    case("p01_source_first", 4, &[Decl::Pkg("crate", 1.0, 7.7, "first")],
+        vec![("S", src("u", "A", Some(33.3), None, "crate", R)), ("K", snk("u", Some(100.0), true))]);
+}
+
+#[test]
+fn p02_source_equal() {
+    case("p02_source_equal", 4, &[Decl::Pkg("crate", 20.0, 30.0, "equal")],
+        vec![("S", src("u", "A", Some(100.0), None, "crate", R)), ("K", snk("u", Some(100.0), true))]);
+}
+
+#[test]
+fn p03_equal_no_solution() {
+    case("p03_equal_no_solution", 4, &[Decl::Pkg("crate", 3.0, 4.0, "equal")],
+        vec![("S", src("u", "A", Some(5.0), None, "crate", R)), ("K", snk("u", Some(5.0), true))]);
+}
+
+#[test]
+fn p04_fill_min_refuses() {
+    case("p04_fill_min_refuses", 4, &[Decl::Pkg("crate", 50.0, 60.0, "first")],
+        vec![("S", src("u", "A", None, None, "crate", R)), ("K", snk("u", Some(40.0), true))]);
+}
+
+#[test]
+fn p05_partial_refused() {
+    case("p05_partial_refused", 60, &[Decl::Pkg("crate", 8.0, 10.0, "first")],
+        vec![
+            ("S", src("u", "A", Some(25.0), Some(1000.3), "crate", R)),
+            ("A", snk("u", Some(30.0), true)),
+            ("B", snk("u", Some(30.0), true)),
+        ]);
+}
+
+#[test]
+fn p06_tu_first() {
+    case("p06_tu_first", 4, &[Decl::Pkg("crate", 1.0, 10.0, "first"), Decl::Tu("truck", 2, 3, "first")],
+        vec![("S", src("u", "A", Some(100.0), None, "crate", "truck")), ("K", snk("u", Some(100.0), true))]);
+}
+
+#[test]
+fn p07_tu_equal() {
+    case("p07_tu_equal", 4, &[Decl::Pkg("crate", 1.0, 10.0, "first"), Decl::Tu("truck", 2, 4, "equal")],
+        vec![("S", src("u", "A", Some(70.0), None, "crate", "truck")), ("K", snk("u", Some(100.0), true))]);
+}
+
+#[test]
+fn p08_tu_hybrid() {
+    case("p08_tu_hybrid", 4, &[Decl::Pkg("crate", 1.0, 10.0, "first"), Decl::Tu("truck", 3, 4, "hybrid")],
+        vec![("S", src("u", "A", Some(50.0), None, "crate", "truck")), ("K", snk("u", Some(100.0), true))]);
+}
+
+#[test]
+fn p09_tu_trade_cut() {
+    case("p09_tu_trade_cut", 4, &[Decl::Pkg("crate", 1.0, 10.0, "first"), Decl::Tu("truck", 1, 3, "first")],
+        vec![
+            ("S", src("u", "A", Some(50.0), None, "crate", "truck")),
+            ("A", snk("u", Some(40.0), true)),
+            ("B", snk("u", Some(40.0), true)),
+        ]);
+}
+
+#[test]
+fn p10_storage_pkg() {
+    case("p10_storage_pkg", 8, &[Decl::Pkg("crate", 2.0, 7.0, "first")],
+        vec![
+            ("S", src("u", "A", Some(10.0), None, U, R)),
+            ("T", sto("crate", R, 0.0)),
+            ("K", snk("s", Some(20.0), true)),
+        ]);
+}
+
+#[test]
+fn p11_storage_pkg_tu() {
+    case("p11_storage_pkg_tu", 16, &[Decl::Pkg("crate", 1.0, 3.0, "first"), Decl::Tu("truck", 1, 3, "first")],
+        vec![
+            ("S", src("u", "A", Some(10.0), None, U, R)),
+            ("T", sto("crate", "truck", 0.0)),
+            ("K", snk("s", Some(20.0), true)),
+        ]);
+}
+
+#[test]
+fn p12_storage_quantize_pkg() {
+    case("p12_storage_quantize_pkg", 8, &[Decl::Pkg("crate", 1.0, 5.0, "first")],
+        vec![
+            ("S", src("u", "A", Some(12.0), None, U, R)),
+            ("T", sto("crate", R, 5.0)),
+            ("K", snk("s", Some(20.0), true)),
+        ]);
+}
+
+/// CYCLUS refuses the deck at entry ("Quantize 10 is not fully packagable");
+/// so must the port.
+#[test]
+fn p13_storage_quantize_bad() {
+    let failed = csv("p13_storage_quantize_bad", "failed");
+    assert!(failed.contains("not fully packagable"), "{failed}");
+    let r = try_run(4, &[Decl::Pkg("crate", 1.0, 5.0, "first")], vec![
+        ("S", src("u", "A", Some(12.0), None, U, R)),
+        ("T", sto("crate", R, 10.0)),
+        ("K", snk("s", Some(20.0), true)),
+    ]);
+    match r {
+        Ok(_) => panic!("p13: the port accepted a quantize CYCLUS refuses"),
+        Err(e) => assert!(format!("{e:?}").contains("not fully packagable"), "{e:?}"),
+    }
+}
+
+#[test]
+fn p14_reactor_keep() {
+    case("p14_reactor_keep", 16, &[Decl::Pkg("assembly", 100.0, 100.0, "first")],
+        vec![
+            ("S", src("uox", "uox_fresh", None, None, "assembly", R)),
+            ("LWR", lwr(true)),
+            ("K", snk("spent", None, true)),
+        ]);
+}
+
+#[test]
+fn p15_reactor_strip() {
+    case("p15_reactor_strip", 16, &[Decl::Pkg("assembly", 100.0, 100.0, "first")],
+        vec![
+            ("S", src("uox", "uox_fresh", None, None, "assembly", R)),
+            ("LWR", lwr(false)),
+            ("K", snk("spent", None, true)),
+        ]);
+}
+
+#[test]
+fn p16_sink_keep_false() {
+    case("p16_sink_keep_false", 4, &[Decl::Pkg("crate", 1.0, 7.7, "first")],
+        vec![("S", src("u", "A", Some(33.3), None, "crate", R)), ("K", snk("u", Some(100.0), false))]);
+}
+
+#[test]
+fn p17_tu_unpackaged() {
+    case("p17_tu_unpackaged", 4, &[Decl::Tu("truck", 1, 2, "first")],
+        vec![("S", src("u", "A", Some(10.0), None, U, "truck")), ("K", snk("u", Some(100.0), true))]);
+}
+
+#[test]
+fn p18_storage_strips_incoming() {
+    case("p18_storage_strips_incoming", 6, &[Decl::Pkg("crate", 1.0, 7.0, "first")],
+        vec![
+            ("S", src("u", "A", Some(10.0), None, "crate", R)),
+            ("T", sto(U, R, 0.0)),
+            ("K", snk("s", Some(20.0), true)),
+        ]);
+}
+
+/// CYCLUS samples `uniform` fills from its RNG; the port refuses until the RNG
+/// (gh:#2016) is ported. The reference table exists (16 random rows) for when
+/// it is.
+#[test]
+fn p19_uniform_refused() {
+    assert!(!csv("p19_uniform_refused", "pkg.csv").is_empty());
+    let r = try_run(3, &[Decl::Pkg("crate", 1.0, 3.0, "uniform")], vec![
+        ("S", src("u", "A", Some(10.0), None, "crate", R)),
+        ("K", snk("u", Some(100.0), true)),
+    ]);
+    match r {
+        Ok(_) => panic!("p19: the port ran a uniform package without an RNG"),
+        Err(e) => assert!(format!("{e:?}").contains("gh:#2016"), "{e:?}"),
+    }
+}

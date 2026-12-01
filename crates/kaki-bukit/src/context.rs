@@ -42,11 +42,13 @@
 //!
 //! # Not carried over
 //!
-//! The output recorder, the prototype registry (Rust resolves archetypes at
-//! compile time through an enum), and the `Package`/`TransportUnit`
-//! registries. Packaging is a recent upstream feature that discretises a trade
-//! into shippable units; it is a genuine feature gap here, noted in
-//! [`agents`](crate::agents) rather than silently skipped.
+//! The output recorder and the prototype registry (Rust resolves archetypes at
+//! compile time through an enum). ~~And the `Package`/`TransportUnit`
+//! registries … a genuine feature gap here.~~ **CORRECTED 2026-12-01
+//! (gh:#2017):** the package and transport-unit registries are ported
+//! ([`Context::add_package`], [`Context::package`],
+//! [`Context::add_transport_unit`], [`Context::transport_unit`]; the types are
+//! in [`package`](crate::package)).
 
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
@@ -55,6 +57,7 @@ use alloc::vec::Vec;
 use crate::agent::AgentId;
 use crate::composition::Composition;
 use crate::error::{CyclusError, Result};
+use crate::package::{Package, TransportUnit, UNPACKAGED, UNRESTRICTED};
 use crate::sim::{SimInfo, Timer};
 
 /// A scheduled build: which prototype, under which parent, at which time step.
@@ -89,6 +92,10 @@ pub struct Context {
     recipes: BTreeMap<String, Composition>,
     build_queue: Vec<ScheduledBuild>,
     decom_queue: Vec<ScheduledDecom>,
+    packages: BTreeMap<String, Package>,
+    transport_units: BTreeMap<String, TransportUnit>,
+    unpackaged: Package,
+    unrestricted: TransportUnit,
 }
 
 impl Context {
@@ -103,6 +110,10 @@ impl Context {
             recipes: BTreeMap::new(),
             build_queue: Vec::new(),
             decom_queue: Vec::new(),
+            packages: BTreeMap::new(),
+            transport_units: BTreeMap::new(),
+            unpackaged: Package::unpackaged(),
+            unrestricted: TransportUnit::unrestricted(),
         })
     }
 
@@ -182,6 +193,107 @@ impl Context {
     #[must_use]
     pub fn recipe_names(&self) -> Vec<&str> {
         self.recipes.keys().map(String::as_str).collect()
+    }
+
+    // ------------------------------------------- packages and transport units
+
+    /// Registers a package type. Upstream `Context::AddPackage`.
+    ///
+    /// Quantities are kilograms. Upstream's XML loader defaults an omitted
+    /// `fill_min` to `eps()` (1e-6), an omitted `fill_max` to `DBL_MAX` and an
+    /// omitted strategy to `"first"`; a caller building a simulation from a
+    /// deck passes those.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if the name is taken (upstream "Package … already
+    /// exists!"); whatever [`Package::create`] refuses.
+    pub fn add_package(
+        &mut self,
+        name: &str,
+        fill_min: f64,
+        fill_max: f64,
+        strategy: &str,
+    ) -> Result<()> {
+        if self.packages.contains_key(name) {
+            return Err(CyclusError::Key("a package with that name already exists"));
+        }
+        match Package::create(name, fill_min, fill_max, strategy) {
+            Ok(p) => {
+                self.packages.insert(name.to_string(), p);
+                Ok(())
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Looks up a package. Upstream `Context::GetPackage`: `"unpackaged"` is
+    /// always the default package.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if no package of that name is registered.
+    pub fn package(&self, name: &str) -> Result<&Package> {
+        if name == UNPACKAGED {
+            return Ok(&self.unpackaged);
+        }
+        if self.packages.is_empty() {
+            return Err(CyclusError::Key("no user-created packages exist"));
+        }
+        match self.packages.get(name) {
+            Some(p) => Ok(p),
+            None => Err(CyclusError::Key("invalid package name")),
+        }
+    }
+
+    /// Registers a transport-unit type. Upstream `Context::AddTransportUnit`.
+    ///
+    /// Fills are package counts. Upstream's XML loader reads them as doubles
+    /// and converts to `int`; an omitted `fill_max` (`DBL_MAX`) converts to
+    /// `INT_MIN` on x86-64 and `Create` then refuses it, so a deck must give
+    /// `fill_max` explicitly. An omitted `fill_min` (`eps()`) converts to 0
+    /// and an omitted strategy is `"first"`.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if the name is taken; whatever
+    /// [`TransportUnit::create`] refuses.
+    pub fn add_transport_unit(
+        &mut self,
+        name: &str,
+        fill_min: i32,
+        fill_max: i32,
+        strategy: &str,
+    ) -> Result<()> {
+        if self.transport_units.contains_key(name) {
+            return Err(CyclusError::Key("a transport unit with that name already exists"));
+        }
+        match TransportUnit::create(name, fill_min, fill_max, strategy) {
+            Ok(t) => {
+                self.transport_units.insert(name.to_string(), t);
+                Ok(())
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Looks up a transport unit. Upstream `Context::GetTransportUnit`:
+    /// `"unrestricted"` is always the default unit.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if no transport unit of that name is registered.
+    pub fn transport_unit(&self, name: &str) -> Result<&TransportUnit> {
+        if name == UNRESTRICTED {
+            return Ok(&self.unrestricted);
+        }
+        if self.transport_units.is_empty() {
+            return Err(CyclusError::Key("no user-created transport units exist"));
+        }
+        match self.transport_units.get(name) {
+            Some(t) => Ok(t),
+            None => Err(CyclusError::Key("invalid transport unit name")),
+        }
     }
 
     // ------------------------------------------------------------- scheduling
@@ -419,5 +531,27 @@ mod tests {
         c.timer_mut().advance(); // step 2
         c.sched_decom(AgentId(1), 0);
         assert_eq!(c.decom_queue()[0].time, 2);
+    }
+
+    /// Upstream `AddPackage`/`GetPackage`/`AddTransportUnit`/`GetTransportUnit`
+    /// (gh:#2017): the defaults always resolve; unknown names and duplicates
+    /// are `KeyError`s.
+    #[test]
+    fn package_and_transport_unit_registries() {
+        let mut c = ctx();
+        assert!(matches!(c.package(UNPACKAGED), Ok(p) if p.fill_max() == f64::MAX));
+        assert!(matches!(c.package("crate"), Err(CyclusError::Key(_))));
+        assert!(matches!(c.transport_unit(UNRESTRICTED), Ok(t) if t.fill_max() == i32::MAX));
+        assert!(matches!(c.transport_unit("truck"), Err(CyclusError::Key(_))));
+        assert!(c.add_package("crate", 1.0, 2.0, "equal").is_ok());
+        assert!(matches!(c.add_package("crate", 1.0, 2.0, "equal"), Err(CyclusError::Key(_))));
+        assert!(c.add_package(UNPACKAGED, 1.0, 2.0, "first").is_err());
+        assert!(matches!(c.package("other"), Err(CyclusError::Key(_))));
+        assert!(matches!(c.package("crate"), Ok(p) if p.fill_min() == 1.0));
+        assert!(c.add_transport_unit("truck", 1, 2, "hybrid").is_ok());
+        assert!(matches!(c.add_transport_unit("truck", 1, 2, "hybrid"), Err(CyclusError::Key(_))));
+        assert!(c.add_transport_unit("bad", 3, 2, "hybrid").is_err());
+        assert!(matches!(c.transport_unit("other"), Err(CyclusError::Key(_))));
+        assert!(matches!(c.transport_unit("truck"), Ok(t) if t.fill_min() == 1));
     }
 }
