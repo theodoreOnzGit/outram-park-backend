@@ -225,22 +225,93 @@ pub(crate) fn draw_peak_fuel_corner(
                 .filter(|[_, v]| v.is_finite())
                 .collect();
             let symbol = temperature_unit_symbol(display_unit);
-            Plot::new("htgr_peak_fuel_corner")
+            let orange = egui::Color32::from_rgb(230, 130, 50);
+            // During a DLOFC (maintainer, 2026-12-01): hours since the
+            // rupture, with the reference curve under the simulator's trace.
+            let dlofc = snapshot.dlofc_discharged_kg.is_finite();
+            let plot = Plot::new("htgr_peak_fuel_corner")
                 .height(ui.available_height().max(60.0))
                 .width(ui.available_width())
                 .allow_drag(false)
                 .allow_zoom(false)
                 .allow_scroll(false)
                 .allow_boxed_zoom(false)
-                .x_axis_label("time [s]")
-                .y_axis_label(format!("[{symbol}]"))
-                .show(ui, |plot_ui| {
-                    plot_ui.line(
-                        Line::new("Peak fuel", PlotPoints::from(series))
-                            .color(egui::Color32::from_rgb(230, 130, 50)),
-                    );
-                });
+                .y_axis_label(format!("[{symbol}]"));
+            match dlofc {
+                false => {
+                    plot.x_axis_label("time [s]").show(ui, |plot_ui| {
+                        plot_ui.line(Line::new("Peak fuel", PlotPoints::from(series)).color(orange));
+                    });
+                }
+                true => {
+                    let reference = dlofc_reference_in_display_unit(display_unit);
+                    let ours = hours_since_first_sample(&series);
+                    plot.x_axis_label("hours since the DLOFC")
+                        .legend(Legend::default())
+                        .show(ui, |plot_ui| {
+                            plot_ui.line(
+                                Line::new(DLOFC_REFERENCE_LABEL, PlotPoints::from(reference))
+                                    .color(egui::Color32::from_rgb(120, 160, 220))
+                                    .style(egui_plot::LineStyle::Solid)
+                                    .width(3.0),
+                            );
+                            plot_ui.line(
+                                Line::new("Peak fuel (this simulator)", PlotPoints::from(ours))
+                                    .color(orange)
+                                    .style(egui_plot::LineStyle::dotted_dense())
+                                    .width(1.5),
+                            );
+                        });
+                }
+            }
         });
+}
+
+/// The DLOFC reference curve (`reference/htr10_dlofc_reference_curve.csv`,
+/// supplied by the maintainer 2026-12-01; source not yet recorded, see
+/// `reference/References.md`). Display only: nothing is compared, fitted or
+/// gated on it.
+const DLOFC_REFERENCE_CSV: &str = include_str!("../reference/htr10_dlofc_reference_curve.csv");
+
+/// The reference curve's legend label: says what it is and what is not known.
+const DLOFC_REFERENCE_LABEL: &str = "HTR-10 DLOFC reference (source to be recorded)";
+
+/// The reference curve as `[hours, degC]` pairs, in file order.
+///
+/// # Panics
+///
+/// If the committed CSV is malformed (a build-time file; the test pins it).
+pub(crate) fn dlofc_reference_curve() -> Vec<[f64; 2]> {
+    DLOFC_REFERENCE_CSV
+        .lines()
+        .skip(1)
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            let mut cols = l.split(',').map(|c| c.trim().parse::<f64>());
+            match (cols.next(), cols.next()) {
+                (Some(Ok(h)), Some(Ok(c))) => [h, c],
+                _ => panic!("reference/htr10_dlofc_reference_curve.csv: bad row {l:?}"),
+            }
+        })
+        .collect()
+}
+
+/// The reference curve in the display unit, `[hours, value]`.
+fn dlofc_reference_in_display_unit(display_unit: LegendUnit) -> Vec<[f64; 2]> {
+    dlofc_reference_curve()
+        .into_iter()
+        .map(|[h, c]| [h, temperature_value(display_unit, ThermodynamicTemperature::new::<degree_celsius>(c))])
+        .collect()
+}
+
+/// `[seconds, v]` samples re-timed to hours since the first one: the
+/// graphs are cleared when a DLOFC starts, so the first sample is the
+/// rupture (to one sampling interval).
+fn hours_since_first_sample(samples: &[[f64; 2]]) -> Vec<[f64; 2]> {
+    match samples.first() {
+        Some(&[t0, _]) => samples.iter().map(|&[t, v]| [(t - t0) / 3600.0, v]).collect(),
+        None => Vec::new(),
+    }
 }
 
 /// The heading of the maximum-fuel indicator on the Diagnostics tab.
@@ -1272,6 +1343,22 @@ fn draw_reactivity_budget(ui: &mut egui::Ui, snapshot: &HtgrSnapshot) {
 
 #[cfg(test)]
 mod tests {
+
+    /// The DLOFC reference curve reads as supplied (2026-12-01): 37 points,
+    /// the first and last as pasted, time increasing; the re-timing puts
+    /// the first sample at 0 h and 3600 s later at 1 h.
+    #[test]
+    fn the_dlofc_reference_curve_reads_as_supplied() {
+        let c = dlofc_reference_curve();
+        assert_eq!(c.len(), 37);
+        assert_eq!(c[0], [-0.0005344349732148077, 1392.7245493636751]);
+        assert_eq!(c[36], [99.29876885526751, 571.7676896047608]);
+        assert!(c.windows(2).all(|w| w[1][0] > w[0][0]));
+        let k = dlofc_reference_in_display_unit(LegendUnit::Kelvin);
+        assert!((k[0][1] - (1392.7245493636751 + 273.15)).abs() < 1e-9);
+        assert_eq!(hours_since_first_sample(&[[100.0, 1.0], [3700.0, 2.0]]), vec![[0.0, 1.0], [1.0, 2.0]]);
+    }
+
     use super::*;
 
     /// The real-time indicator reads the pacer's numbers as the CIET demo

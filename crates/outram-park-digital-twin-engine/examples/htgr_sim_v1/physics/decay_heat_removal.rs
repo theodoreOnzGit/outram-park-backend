@@ -1023,6 +1023,7 @@ pub struct PassiveCoupling {
     /// Ring `i` -> riser helium (gh:#397): its share of the riser leg.
     pub ring_to_risers: [f64; MAX_RINGS],
     /// The whole riser leg, the sum of [`Self::ring_to_risers`].
+    #[cfg_attr(not(test), allow(dead_code))] // read by the component tests; the plant uses the per-ring shares
     pub reflector_to_risers: f64,
     /// Temperature of the helium entering the risers -- the RPV-annuli CV's
     /// state as handed to the bed \[K\].
@@ -1041,6 +1042,7 @@ pub struct PassiveCoupling {
 impl PassiveCoupling {
     /// The ring capacities summed \[J/K\]: the reflector's total secant
     /// capacity (what the one node carried before 2026-12-01).
+    #[cfg_attr(not(test), allow(dead_code))] // read by the capacity V&V test
     pub fn reflector_capacity(&self) -> f64 {
         self.ring_capacity[..self.n_rings].iter().sum()
     }

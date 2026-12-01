@@ -397,3 +397,28 @@ Agreement: tolerance 1e-4 relative (changi's GPU budget for the f32 field)
 worst relative 7.6e-7 within three decades of the peak, worst absolute
 2.7e-7 of the peak. A separate shader pass for the factor would cost a
 dispatch and read-back to save 0.06 ms, so none was added.
+
+## `htr10_dlofc_reference_curve.csv` -- the DLOFC reference curve on the Plant page
+
+Added 2026-12-01 at the maintainer's request ("save this in the reference
+curve for HTR10 for typical DLOFC, let this be the graph display for now";
+"let it be the graph overlay during DLOFC when i click").
+
+| Column | Meaning |
+|---|---|
+| `Time (h)` | hours after the start of the DLOFC |
+| `Temperature (C)` | temperature in degrees Celsius, as supplied |
+
+37 points, 0 to 99.3 h, 1392.7 degC falling to 571.8 degC.
+
+**Source: supplied by the maintainer on 2026-12-01; publication, author,
+licence and which temperature it is (maximum fuel? core average?) NOT
+STATED -- to be recorded.** The values are reproduced exactly as pasted (the
+digits suggest a digitised figure). Until the source is recorded it is a
+display reference only: nothing in the model is compared against it, fitted
+to it or gated on it.
+
+Used by: `app::panels::dlofc_reference_curve`, drawn as the thick solid line
+of the Plant page's bottom-right graph while a DLOFC runs (the simulator's
+own peak fuel dotted over it, per the plotting convention: published curves
+solid, our calculations dotted).
