@@ -523,8 +523,10 @@ mod tests {
 /// Faintest the helium is drawn, `[0, 1]`: **a drawing choice with no
 /// physical counterpart** (gh:#2020), so a fully depressurised channel still
 /// reads as a channel rather than vanishing. It is reached only below
-/// 0.45 MPa, so it does not touch the published blowdown's ~0.86 MPa end
-/// state (gh:#2019).
+/// 0.45 MPa. ~~so it does not touch the published blowdown's ~0.86 MPa end
+/// state (gh:#2019).~~ **CHANGED 2026-12-01 (gh:#2019, option A):** the
+/// blowdown now drains the primary to the cavity (~0.1 MPa), so a drained
+/// primary does reach this floor, about a minute after the rupture.
 pub const HELIUM_OPACITY_FLOOR: f32 = 0.15;
 
 /// How solidly the schematic draws the primary helium (its temperature
