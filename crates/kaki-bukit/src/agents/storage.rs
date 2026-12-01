@@ -475,11 +475,11 @@ impl Facility for Storage {
     /// The sell policy's bids from `stocks`.
     fn material_bids(
         &mut self,
-        _ctx: &mut Context,
+        ctx: &mut Context,
         me: AgentId,
         commod_requests: &CommodRequests,
     ) -> Result<Vec<BidPortfolio>> {
-        match self.sell.bids(me, &self.stocks, commod_requests) {
+        match self.sell.bids(ctx.rng_mut(), me, &self.stocks, commod_requests) {
             Ok(Some(p)) => Ok(alloc::vec![p]),
             Ok(None) => Ok(Vec::new()),
             Err(e) => Err(e),
@@ -488,11 +488,11 @@ impl Facility for Storage {
 
     fn respond_to_trades(
         &mut self,
-        _ctx: &mut Context,
+        ctx: &mut Context,
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
-        self.sell.trades(&mut self.stocks, orders, masses)
+        self.sell.trades(ctx.rng_mut(), &mut self.stocks, orders, masses)
     }
 
     fn accept_trades(

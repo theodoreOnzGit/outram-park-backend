@@ -240,12 +240,13 @@ impl Facility for Source {
             return Ok(Vec::new());
         };
 
+        // Owned copies: a random package then draws from `ctx`'s stream.
         let package = match ctx.package(&self.package) {
-            Ok(p) => p,
+            Ok(p) => p.clone(),
             Err(e) => return Err(e),
         };
         let tu = match ctx.transport_unit(&self.transport_unit) {
-            Ok(t) => t,
+            Ok(t) => t.clone(),
             Err(e) => return Err(e),
         };
         let mut port = BidPortfolio::new();
@@ -259,7 +260,7 @@ impl Facility for Source {
             // CORRECTED 2026-12-01 (gh:#2017): upstream has no such skip; it
             // bids the package fills of `qty`, cut to what the transport unit
             // can ship.
-            let mut bids = match package.get_fill_mass(qty) {
+            let mut bids = match package.get_fill_mass(qty, ctx.rng_mut()) {
                 Ok(b) => b,
                 Err(e) => return Err(e),
             };
@@ -314,12 +315,13 @@ impl Facility for Source {
         orders: &[Order],
         masses: &AtomicMasses,
     ) -> Result<Vec<Resource>> {
+        // Owned copies: a random package then draws from `ctx`'s stream.
         let package = match ctx.package(&self.package) {
-            Ok(p) => p,
+            Ok(p) => p.clone(),
             Err(e) => return Err(e),
         };
         let tu = match ctx.transport_unit(&self.transport_unit) {
-            Ok(t) => t,
+            Ok(t) => t.clone(),
             Err(e) => return Err(e),
         };
         let mut shippable_trades = match tu.max_shippable_packages(count_as_i32(orders.len())) {
@@ -339,7 +341,7 @@ impl Facility for Source {
                 Ok(r) => r,
                 Err(e) => return Err(e),
             };
-            let m_pkgd = match m.package(package) {
+            let m_pkgd = match m.package(&package, ctx.rng_mut()) {
                 Ok(v) => v,
                 Err(e) => return Err(e),
             };

@@ -100,7 +100,36 @@ the schema default.
 | p16_sink_keep_false | 20 | bit-identical, equal to p01 | identical | held |
 | p17_tu_unpackaged | 0 | identical (none) | — | held |
 | p18_storage_strips_incoming | 17 | bit-identical | identical | held |
-| p19_uniform_refused | CYCLUS 16 random rows | port refuses, naming gh:#2016 | — | held |
+| p19_uniform_refused | ~~CYCLUS 16 random rows~~ | ~~port refuses, naming gh:#2016~~ | — | held (superseded below) |
+
+### Random strategies (gh:#2016, 2026-12-01, after the RNG was ported)
+
+| Case | Rows | Quantity | Composition + package name | Prediction |
+|---|---|---|---|---|
+| p19_uniform_refused | 16 | **16 bit-identical** | identical | held |
+| p20_source_normal | 20 | 17 bit-identical; 3 differ, worst **6.1e-16** relative | identical | **missed** |
+| p21_storage_normal | 30 | 28 bit-identical; 2 differ, worst **9.0e-16** relative | identical | **missed** |
+
+Every drawn fill is bit-identical (the RNG stream is in step). The rows
+that differ are capacity remainders: the greedy solver's last match on a
+supplier is `cap - m1 - m2 - ...`, subtracted in arc order, and upstream
+builds a supplier's arcs by iterating `BidPortfolio::bids_`, a
+`std::set<Bid*>` — **heap-address order** — while the port uses insertion
+order (the draw order). With equal fills (`first`, `equal`, and p19's
+uniform draws happened to agree) the order cannot show; with distinct random
+fills it moves the remainder by a few ulp. Checked for p20, not assumed: in
+each of the 4 steps CYCLUS's remainder equals `10 - m1 - m2 - m3 - m4` in
+the order CYCLUS recorded the trades (12 of the 24 orders give that value),
+and the port's equals the same subtraction in its draw order, a different
+order (4 of 24 give the port's value). p21 is attributed to the same cause
+by analogy, not dissected row by row.
+
+These are accepted as round-off from operation order, below the 1e-9
+code-to-code allowance (root `CLAUDE.md`), and **flagged for the
+maintainer**. Bit-identity would need the port to reproduce CYCLUS's heap
+layout, which no build fixes. The test (`case_remainder_order`) asserts the
+compositions and package names exactly, bounds the number of differing rows
+and their size, and for p20 asserts the remainder identity above.
 
 **400 of 400 compared rows bit-identical** in quantity, composition and
 package name; worst difference 0. Every existing differential in the crate

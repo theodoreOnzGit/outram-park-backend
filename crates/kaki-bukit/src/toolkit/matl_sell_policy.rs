@@ -60,6 +60,7 @@ use crate::exchange::{BidPortfolio, CapacityConstraint};
 use crate::limits::{EPS, EPS_RSRC};
 use crate::material::Material;
 use crate::package::{count_as_i32, Package, PackageStrategy, TransportUnit};
+use crate::random::RandomNumberGenerator;
 use crate::resource::Resource;
 use crate::toolkit::res_buf::{squash_all, ResBuf};
 
@@ -186,7 +187,7 @@ impl MatlSellPolicy {
         if self.quantize > 0.0 && pkg.name() != UNPACKAGED {
             match pkg.strategy() {
                 PackageStrategy::First | PackageStrategy::Equal => {
-                    let fill = match pkg.get_fill_mass(self.quantize) {
+                    let fill = match pkg.get_fill_mass_deterministic(self.quantize) {
                         Ok(f) => f,
                         Err(e) => return Err(e),
                     };
@@ -234,7 +235,9 @@ impl MatlSellPolicy {
             Err(e) => return Err(e),
         };
         if self.quantize > 0.0 && tu.name() != UNRESTRICTED {
-            let fill = match self.package.get_fill_mass(self.quantize) {
+            // set_package refused a random strategy under quantize, so
+            // this never draws.
+            let fill = match self.package.get_fill_mass_deterministic(self.quantize) {
                 Ok(f) => f,
                 Err(e) => return Err(e),
             };
@@ -304,6 +307,7 @@ impl MatlSellPolicy {
     /// [`TransportUnit::max_shippable_packages`] reports.
     pub fn bids(
         &self,
+        rng: &mut RandomNumberGenerator,
         me: AgentId,
         buf: &ResBuf,
         commod_requests: &CommodRequests,
@@ -334,7 +338,7 @@ impl MatlSellPolicy {
                     // (gh:#2017): upstream `package_->GetFillMass(qty)`. For
                     // the default package that is `[qty]`, and an error for a
                     // zero quantity, as upstream throws there.
-                    bids = match self.package.get_fill_mass(qty) {
+                    bids = match self.package.get_fill_mass(qty, rng) {
                         Ok(b) => b,
                         Err(e) => return Err(e),
                     };
@@ -412,6 +416,7 @@ impl MatlSellPolicy {
     /// Whatever the buffer pop, the squash or the packaging reports.
     pub fn trades(
         &self,
+        rng: &mut RandomNumberGenerator,
         buf: &mut ResBuf,
         orders: &[Order],
         masses: &AtomicMasses,
@@ -450,7 +455,7 @@ impl MatlSellPolicy {
                         ));
                     }
                 };
-                let pkgd = match left.package(&self.package) {
+                let pkgd = match left.package(&self.package, rng) {
                     Ok(v) => v,
                     Err(e) => return Err(e),
                 };
@@ -574,7 +579,7 @@ mod tests {
         p.set("s");
         let buf = buf_of(7.0);
         assert_eq!(p.limit(&buf), 6.0);
-        let port = match p.bids(AgentId(0), &buf, &reqs(10.0)) {
+        let port = match p.bids(&mut RandomNumberGenerator::new(), AgentId(0), &buf, &reqs(10.0)) {
             Ok(Some(p)) => p,
             Ok(None) => panic!("expected bids"),
             Err(e) => panic!("{e:?}"),
@@ -619,14 +624,14 @@ mod tests {
         }
         p.set("s");
         let mut buf = buf_of(10.0);
-        let port = match p.bids(AgentId(0), &buf, &reqs(20.0)) {
+        let port = match p.bids(&mut RandomNumberGenerator::new(), AgentId(0), &buf, &reqs(20.0)) {
             Ok(Some(p)) => p,
             Ok(None) => panic!("expected bids"),
             Err(e) => panic!("{e:?}"),
         };
         let q: Vec<f64> = port.bids().iter().map(|b| b.quantity()).collect();
         assert_eq!(q, alloc::vec![7.0, 3.0]);
-        let got = match p.trades(&mut buf, &[order(7.0), order(1.5)], &AtomicMasses::MassNumber) {
+        let got = match p.trades(&mut RandomNumberGenerator::new(), &mut buf, &[order(7.0), order(1.5)], &AtomicMasses::MassNumber) {
             Ok(v) => v,
             Err(e) => panic!("{e:?}"),
         };
@@ -648,7 +653,7 @@ mod tests {
         }
         p.set("s");
         let mut buf = buf_of(40.0);
-        let port = match p.bids(AgentId(0), &buf, &reqs(22.0)) {
+        let port = match p.bids(&mut RandomNumberGenerator::new(), AgentId(0), &buf, &reqs(22.0)) {
             Ok(Some(p)) => p,
             Ok(None) => panic!("expected bids"),
             Err(e) => panic!("{e:?}"),
@@ -656,7 +661,7 @@ mod tests {
         // [5, 5, 5, 5, 2] → (5/3)*3 = 3 bids
         assert_eq!(port.bids().len(), 3);
         let orders = [order(5.0), order(5.0), order(5.0), order(5.0), order(5.0)];
-        let got = match p.trades(&mut buf, &orders, &AtomicMasses::MassNumber) {
+        let got = match p.trades(&mut RandomNumberGenerator::new(), &mut buf, &orders, &AtomicMasses::MassNumber) {
             Ok(v) => v,
             Err(e) => panic!("{e:?}"),
         };

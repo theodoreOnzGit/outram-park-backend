@@ -26,10 +26,14 @@
 //!
 //! # Differences from upstream
 //!
-//! - **`uniform` and `normal` package strategies are accepted at creation but
+//! - ~~**`uniform` and `normal` package strategies are accepted at creation but
 //!   [`get_fill_mass`](Package::get_fill_mass) refuses them** with an error
-//!   naming gh:#2016: they draw fills from the random-number generator, which
-//!   is being ported separately.
+//!   naming gh:#2016~~ **CORRECTED 2026-12-01 (gh:#2016):** they are ported.
+//!   As upstream's `SetDistribution`, a `uniform` package draws fills from a
+//!   `UniformDoubleDist(fill_min, fill_max)` and a `normal` one from a
+//!   `NormalDoubleDist((fill_min + fill_max) / 2, (fill_max - fill_min) / 6,
+//!   fill_min, fill_max)`, on the simulation's one stream, which
+//!   [`get_fill_mass`](Package::get_fill_mass) therefore takes.
 //! - **Conversions that are undefined behaviour in ISO C++ are reproduced as
 //!   x86-64 executes them**, because that is what the reference build does:
 //!   a `double` → `int` conversion of NaN or of a value outside `int`'s range
@@ -47,6 +51,7 @@ use petir::real::Real;
 
 use crate::error::{CyclusError, Result};
 use crate::limits::EPS_RSRC;
+use crate::random::{DoubleDist, RandomNumberGenerator};
 
 /// Upstream `Package::unpackaged_name()`.
 pub const UNPACKAGED: &str = "unpackaged";
@@ -97,9 +102,10 @@ pub enum PackageStrategy {
     First,
     /// Fill every package to the same mass where that is possible.
     Equal,
-    /// Random fills, uniform on `[fill_min, fill_max]` (needs gh:#2016).
+    /// Random fills from `UniformDoubleDist(fill_min, fill_max)`, `[min, max)`.
     Uniform,
-    /// Random fills, normal about the middle of the range (needs gh:#2016).
+    /// Random fills from `NormalDoubleDist((min + max) / 2, (max - min) / 6,
+    /// min, max)`.
     Normal,
 }
 
@@ -163,6 +169,27 @@ pub struct Package {
     fill_min: f64,
     fill_max: f64,
     strategy: PackageStrategy,
+    /// Upstream `dist_`, set by `SetDistribution` for the random strategies.
+    dist: Option<DoubleDist>,
+}
+
+/// Upstream `Package::SetDistribution`.
+///
+/// # Errors
+///
+/// [`CyclusError::Value`] from `NormalDoubleDist` when a `normal` package has
+/// `fill_min == fill_max` (upstream throws from the constructor).
+fn set_distribution(strategy: PackageStrategy, fill_min: f64, fill_max: f64) -> Result<Option<DoubleDist>> {
+    match strategy {
+        PackageStrategy::Uniform => Ok(Some(DoubleDist::uniform(fill_min, fill_max))),
+        PackageStrategy::Normal => {
+            match DoubleDist::normal((fill_min + fill_max) / 2.0, (fill_max - fill_min) / 6.0, fill_min, fill_max) {
+                Ok(d) => Ok(Some(d)),
+                Err(e) => Err(e),
+            }
+        }
+        PackageStrategy::First | PackageStrategy::Equal => Ok(None),
+    }
 }
 
 impl Package {
@@ -192,11 +219,16 @@ impl Package {
             Ok(s) => s,
             Err(e) => return Err(e),
         };
+        let dist = match set_distribution(strategy, fill_min, fill_max) {
+            Ok(d) => d,
+            Err(e) => return Err(e),
+        };
         Ok(Self {
             name: name.to_string(),
             fill_min,
             fill_max,
             strategy,
+            dist,
         })
     }
 
@@ -209,6 +241,7 @@ impl Package {
             fill_min: 0.0,
             fill_max: f64::MAX,
             strategy: PackageStrategy::First,
+            dist: None,
         }
     }
 
@@ -251,9 +284,27 @@ impl Package {
     /// - [`CyclusError::Value`] from upstream's `ExceedsSplitLimits` — note
     ///   this includes a zero `qty` with `fill_min` 0, where `floor(0/0)` is
     ///   `INT_MIN` on the reference platform ([`cvt_i32`]).
-    /// - [`CyclusError::Value`] for the `uniform` and `normal` strategies,
-    ///   which need the random-number generator (gh:#2016).
-    pub fn get_fill_mass(&self, qty: f64) -> Result<Vec<f64>> {
+    ///
+    /// For `uniform` and `normal`, while at least `max(eps_rsrc, fill_max)`
+    /// remains, a fill is drawn from the package's distribution on `rng` and
+    /// pushed (upstream's loop); the remainder is handled as above.
+    pub fn get_fill_mass(&self, qty: f64, rng: &mut RandomNumberGenerator) -> Result<Vec<f64>> {
+        self.fill_mass(qty, Some(rng))
+    }
+
+    /// [`get_fill_mass`](Self::get_fill_mass) where upstream guarantees a
+    /// deterministic strategy (`MatlSellPolicy::set_package` refuses the
+    /// random ones before it calls `GetFillMass`), so no generator is needed.
+    ///
+    /// # Errors
+    ///
+    /// As [`get_fill_mass`](Self::get_fill_mass), and
+    /// [`CyclusError::State`] for a random strategy.
+    pub fn get_fill_mass_deterministic(&self, qty: f64) -> Result<Vec<f64>> {
+        self.fill_mass(qty, None)
+    }
+
+    fn fill_mass(&self, qty: f64, rng: Option<&mut RandomNumberGenerator>) -> Result<Vec<f64>> {
         let mut qty = qty;
         let mut packages: Vec<f64> = Vec::new();
         if (qty - self.fill_min) < -EPS_RSRC {
@@ -277,9 +328,23 @@ impl Package {
                 }
             }
             PackageStrategy::Uniform | PackageStrategy::Normal => {
-                return Err(CyclusError::Value(
-                    "uniform and normal package strategies need the random-number generator (gh:#2016), not yet ported",
-                ));
+                // only use random if a full package amount is available. if
+                // less than one full amount is available, below will fill a
+                // partial package (no random).
+                let Some(rng) = rng else {
+                    return Err(CyclusError::State(
+                        "a random package strategy needs the random-number generator",
+                    ));
+                };
+                let Some(dist) = self.dist else {
+                    return Err(CyclusError::State("a random package has no distribution"));
+                };
+                while qty >= std_max(EPS_RSRC, self.fill_max) {
+                    let fill_mass = dist.sample(rng);
+                    packages.push(fill_mass);
+                    qty -= fill_mass;
+                }
+                return self.finish(qty, packages);
             }
         };
 
@@ -297,8 +362,15 @@ impl Package {
         };
         packages.resize(n, fill_mass);
         qty -= f64::from(num_at_fill_mass) * fill_mass;
+        self.finish(qty, packages)
+    }
 
+    /// The end of upstream `GetFillMass`, shared by every strategy: one more,
+    /// partial, package for a remainder of at least `max(eps_rsrc,
+    /// fill_min)`, then the split-limit check.
+    fn finish(&self, qty: f64, mut packages: Vec<f64>) -> Result<Vec<f64>> {
         if qty >= std_max(EPS_RSRC, self.fill_min) {
+            // leftover material is enough to fill one more partial package.
             packages.push(qty);
         }
 
@@ -536,6 +608,7 @@ pub fn count_as_i32(n: usize) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::random::{DoubleDist, RandomNumberGenerator};
 
     fn pkg(min: f64, max: f64, s: &str) -> Package {
         match Package::create("crate", min, max, s) {
@@ -545,7 +618,7 @@ mod tests {
     }
 
     fn fills(p: &Package, q: f64) -> Vec<f64> {
-        match p.get_fill_mass(q) {
+        match p.get_fill_mass(q, &mut RandomNumberGenerator::new()) {
             Ok(v) => v,
             Err(e) => panic!("{e:?}"),
         }
@@ -576,8 +649,39 @@ mod tests {
         assert!(fills(&pkg(3.0, 4.0, "first"), 2.0).is_empty());
         assert_eq!(fills(&Package::unpackaged(), 7.25), alloc::vec![7.25]);
         // zero with fill_min 0: floor(0/0) is INT_MIN, upstream throws
-        assert!(Package::unpackaged().get_fill_mass(0.0).is_err());
-        assert!(pkg(1.0, 2.0, "uniform").get_fill_mass(5.0).is_err());
+        assert!(Package::unpackaged().get_fill_mass(0.0, &mut RandomNumberGenerator::new()).is_err());
+        // A random strategy needs the generator.
+        assert!(pkg(1.0, 2.0, "uniform").get_fill_mass_deterministic(5.0).is_err());
+        assert_eq!(pkg(0.5, 3.0, "first").get_fill_mass_deterministic(5.0), Ok(alloc::vec![3.0, 2.0]));
+    }
+
+    /// `uniform` and `normal` fills, drawn as upstream's loop draws them:
+    /// one sample per full `fill_max` available, then the remainder.
+    #[test]
+    fn random_fills_follow_upstreams_loop() {
+        let mut rng = RandomNumberGenerator::with_seed(5);
+        let mut reference = RandomNumberGenerator::with_seed(5);
+        let u = DoubleDist::uniform(1.0, 3.0);
+        let mut want = alloc::vec::Vec::new();
+        let mut left = 10.0;
+        while left >= 3.0 {
+            let f = u.sample(&mut reference);
+            want.push(f);
+            left -= f;
+        }
+        if left >= 1.0 {
+            want.push(left);
+        }
+        assert_eq!(pkg(1.0, 3.0, "uniform").get_fill_mass(10.0, &mut rng), Ok(want));
+        assert_eq!(rng, reference);
+        // normal: mean 2, sd 1/3, truncated to [1, 3]; below fill_max no draw.
+        let n = pkg(1.0, 3.0, "normal");
+        let before = rng.clone();
+        assert_eq!(n.get_fill_mass(2.5, &mut rng), Ok(alloc::vec![2.5]));
+        assert_eq!(rng, before);
+        assert!(n.get_fill_mass(9.0, &mut rng).is_ok_and(|v| v.len() >= 3));
+        // A normal package with fill_min == fill_max: NormalDoubleDist throws.
+        assert!(Package::create("p", 2.0, 2.0, "normal").is_err());
     }
 
     #[test]

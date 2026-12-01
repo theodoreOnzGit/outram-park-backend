@@ -294,7 +294,7 @@ mod tests {
             Ok(p) => p,
             Err(e) => panic!("{e:?}"),
         });
-        let pieces = match r.package(&pkg) {
+        let pieces = match r.package(&pkg, &mut crate::random::RandomNumberGenerator::new()) {
             Ok(v) => v,
             Err(e) => panic!("{e:?}"),
         };

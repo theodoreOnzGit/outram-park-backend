@@ -50,7 +50,16 @@
 //! | p16_sink_keep_false | 20 | identical | identical |
 //! | p17_tu_unpackaged | 0 | identical | identical |
 //! | p18_storage_strips_incoming | 17 | identical | identical |
-//! | p19_uniform_refused | port refuses (gh:#2016); CYCLUS 16 random rows | — | — |
+//! | ~~p19_uniform_refused~~ | ~~port refuses (gh:#2016); CYCLUS 16 random rows~~ | — | — |
+//!
+//! **Added 2026-12-01 (gh:#2016, the RNG ported):** p19 (`uniform`) is now
+//! compared: 16 of 16 rows bit-identical. Two `normal` decks were added
+//! (predictions in `packaging.md` first): p20 (Source, seed 17) 17 of 20
+//! bit-identical and p21 (Storage sell policy, seed 23) 28 of 30, the others
+//! capacity remainders within 9.0e-16 relative, because upstream orders a
+//! supplier's arcs by `std::set<Bid*>` heap address and the port by
+//! insertion; see `case_remainder_order` and `packaging.md`. Flagged for
+//! the maintainer under the 1e-9 round-off allowance.
 //!
 //! 400 of 400 compared rows bit-identical in quantity, composition and
 //! package name; worst difference 0. Every prediction held except p11's,
@@ -69,7 +78,7 @@ use kaki_bukit::context::Context;
 use kaki_bukit::error::Result;
 use kaki_bukit::limits::CY_LARGE_DOUBLE;
 use kaki_bukit::nuclide::Nuc;
-use kaki_bukit::sim::SimInfo;
+use kaki_bukit::sim::{SimInfo, DEFAULT_SEED};
 
 const OUT: &str = "verification_and_validation/cycamore_differential/cyclus_output/packaging";
 
@@ -95,7 +104,14 @@ fn recipe(pairs: &[(i32, f64)]) -> Composition {
 /// The decks' context: recipes A, uox_fresh, uox_spent (mass basis, as in the
 /// XML), then the declared packages and transport units.
 fn context(duration: i64, decls: &[Decl]) -> Result<Context> {
-    let mut c = ok(Context::new(SimInfo::new(duration)), "context");
+    context_seeded(duration, DEFAULT_SEED, decls)
+}
+
+/// As [`context`], with `<control><seed>`.
+fn context_seeded(duration: i64, seed: u64, decls: &[Decl]) -> Result<Context> {
+    let mut info = SimInfo::new(duration);
+    info.seed = seed;
+    let mut c = ok(Context::new(info), "context");
     ok(c.add_recipe("A", recipe(&[(922350000, 0.04), (922380000, 0.96)])), "A");
     ok(c.add_recipe("uox_fresh", recipe(&[(922350000, 0.04), (922380000, 0.96)])), "uox_fresh");
     ok(
@@ -119,7 +135,11 @@ fn context(duration: i64, decls: &[Decl]) -> Result<Context> {
 }
 
 fn try_run(duration: i64, decls: &[Decl], facilities: Vec<(&str, AgentKind)>) -> Result<Simulation> {
-    let ctx = match context(duration, decls) {
+    try_run_seeded(duration, DEFAULT_SEED, decls, facilities)
+}
+
+fn try_run_seeded(duration: i64, seed: u64, decls: &[Decl], facilities: Vec<(&str, AgentKind)>) -> Result<Simulation> {
+    let ctx = match context_seeded(duration, seed, decls) {
         Ok(c) => c,
         Err(e) => return Err(e),
     };
@@ -183,7 +203,12 @@ fn port_pkg(sim: &Simulation) -> Vec<PkgRow> {
 
 /// Runs a case and compares both tables with zero tolerance.
 fn case(name: &str, duration: i64, decls: &[Decl], facilities: Vec<(&str, AgentKind)>) {
-    let sim = ok(try_run(duration, decls, facilities), "run");
+    case_seeded(name, duration, DEFAULT_SEED, decls, facilities);
+}
+
+/// [`case`] with `<control><seed>`.
+fn case_seeded(name: &str, duration: i64, seed: u64, decls: &[Decl], facilities: Vec<(&str, AgentKind)>) {
+    let sim = ok(try_run_seeded(duration, seed, decls, facilities), "run");
     let o = compare(&port_rows(&sim), &parse(&csv(name, "csv")));
     assert_identical(name, &o, 0.0);
     let want = parse_pkg(&csv(name, "pkg.csv"));
@@ -387,18 +412,97 @@ fn p18_storage_strips_incoming() {
         ]);
 }
 
-/// CYCLUS samples `uniform` fills from its RNG; the port refuses until the RNG
-/// (gh:#2016) is ported. The reference table exists (16 random rows) for when
-/// it is.
+/// A `uniform` package: fills drawn from `UniformDoubleDist(1, 3)` on the
+/// simulation's stream, both in the Source's bids and in its packaging of
+/// each trade (gh:#2016). The case keeps its original name: before the RNG
+/// was ported the port refused it.
 #[test]
 fn p19_uniform_refused() {
-    assert!(!csv("p19_uniform_refused", "pkg.csv").is_empty());
-    let r = try_run(3, &[Decl::Pkg("crate", 1.0, 3.0, "uniform")], vec![
+    case("p19_uniform_refused", 3, &[Decl::Pkg("crate", 1.0, 3.0, "uniform")], vec![
         ("S", src("u", "A", Some(10.0), None, "crate", R)),
         ("K", snk("u", Some(100.0), true)),
     ]);
-    match r {
-        Ok(_) => panic!("p19: the port ran a uniform package without an RNG"),
-        Err(e) => assert!(format!("{e:?}").contains("gh:#2016"), "{e:?}"),
+}
+
+/// Runs a case whose only differences may be the **capacity-remainder**
+/// rows: compositions and package names must be identical, every row's
+/// quantity identical or within `1e-9` relative, and at most `max_diff` rows
+/// may differ. Returns the run and the CYCLUS rows (table order).
+///
+/// Why such rows can differ (found 2026-12-01, gh:#2016): when a supplier's
+/// bids carry distinct random fills, the greedy solver's last match on that
+/// supplier is its remaining capacity, `cap - m1 - m2 - ...`, subtracted in
+/// arc order. Upstream builds the arcs by iterating `BidPortfolio::bids_`, a
+/// `std::set<Bid*>`, i.e. in **heap-address** order; the port uses insertion
+/// (draw) order. Equal fills (`first`, `equal`) make the order irrelevant;
+/// random fills do not, and the remainder moves by a few ulp.
+fn case_remainder_order(
+    name: &str,
+    duration: i64,
+    seed: u64,
+    decls: &[Decl],
+    facilities: Vec<(&str, AgentKind)>,
+    max_diff: usize,
+) -> (Simulation, Vec<common::cycamore_diff::Row>) {
+    let sim = ok(try_run_seeded(duration, seed, decls, facilities), "run");
+    let cy = parse(&csv(name, "csv"));
+    let o = compare(&port_rows(&sim), &cy);
+    common::cycamore_diff::report(name, &o);
+    assert_eq!(o.port_rows, o.cyclus_rows, "{name}: rows");
+    assert_eq!(o.matched_keys, o.cyclus_rows, "{name}: keys");
+    assert_eq!(o.comp_identical, o.cyclus_rows, "{name}: compositions");
+    assert!(o.qty_identical + max_diff >= o.cyclus_rows, "{name}: {} rows differ", o.cyclus_rows - o.qty_identical);
+    assert!(o.worst_qty_rel < 1e-9, "{name}: worst {}", o.worst_qty_rel);
+    // Package names: compared on (time, sender, receiver, commodity, name).
+    let names = |v: Vec<PkgRow>| -> Vec<(i64, String, String, String, String)> {
+        let mut k: Vec<_> = v.into_iter().map(|r| (r.0, r.1, r.2, r.3, r.5)).collect();
+        k.sort();
+        k
+    };
+    assert_eq!(names(port_pkg(&sim)), names(parse_pkg(&csv(name, "pkg.csv"))), "{name}: package names");
+    (sim, cy)
+}
+
+/// A `normal` Source package, `NormalDoubleDist(2, 1/3, 1, 3)`, seed 17.
+///
+/// Result (2026-12-01): 17 of 20 rows bit-identical; the 3 others are the
+/// capacity remainders of steps 0, 1 and 3, worst 6.1e-16 relative (1 ulp
+/// to a few). The cause is checked, not assumed: in every step CYCLUS's
+/// remainder equals `10 - m1 - m2 - m3 - m4` subtracted in the order CYCLUS
+/// recorded the trades, and the port's equals the same subtraction in the
+/// port's (draw) order.
+#[test]
+fn p20_source_normal() {
+    let (sim, cy) = case_remainder_order("p20_source_normal", 4, 17, &[Decl::Pkg("crate", 1.0, 3.0, "normal")], vec![
+        ("S", src("u", "A", Some(10.0), None, "crate", R)),
+        ("K", snk("u", Some(100.0), true)),
+    ], 3);
+    let port: Vec<(i64, f64)> = sim.transactions().iter().map(|t| (t.time, t.amt)).collect();
+    let cyc: Vec<(i64, f64)> = cy.iter().map(|r| (r.time, r.qty)).collect();
+    for (label, rows) in [("cyclus", &cyc), ("port", &port)] {
+        for t in 0..4 {
+            let q: Vec<f64> = rows.iter().filter(|r| r.0 == t).map(|r| r.1).collect();
+            let mut c = 10.0;
+            for x in &q[..q.len() - 1] {
+                c -= x;
+            }
+            assert_eq!(c.to_bits(), q[q.len() - 1].to_bits(), "{label} step {t}: remainder is capacity minus the others in match order");
+        }
     }
+}
+
+/// A `normal` sell-policy package on a Storage, `NormalDoubleDist(1.5, 1/3,
+/// 0.5, 2.5)`, seed 23.
+///
+/// Result (2026-12-01): 28 of 30 rows bit-identical; the 2 others are
+/// Storage→Sink rows, worst 9.0e-16 relative, attributed to the same
+/// heap-address arc order as p20 (the S→T rows and every drawn fill agree,
+/// so the stream itself is in step).
+#[test]
+fn p21_storage_normal() {
+    let _ = case_remainder_order("p21_storage_normal", 5, 23, &[Decl::Pkg("crate", 0.5, 2.5, "normal")], vec![
+        ("S", src("u", "A", Some(10.0), None, U, R)),
+        ("T", sto("crate", R, 0.0)),
+        ("K", snk("s", Some(100.0), true)),
+    ], 2);
 }

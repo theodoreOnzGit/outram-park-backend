@@ -31,6 +31,7 @@ use crate::context::Context;
 use crate::error::{CyclusError, Result};
 use crate::material::Material;
 use crate::package::Package;
+use crate::random::RandomNumberGenerator;
 use crate::product::Product;
 
 /// A traded resource: either a [`Material`] or a [`Product`].
@@ -193,8 +194,11 @@ impl Resource {
     /// # Errors
     ///
     /// Whatever [`Package::get_fill_mass`] or the extraction reports.
-    pub fn package(&mut self, pkg: &Package) -> Result<Vec<Self>> {
-        let fills = match pkg.get_fill_mass(self.quantity()) {
+    ///
+    /// A `uniform` or `normal` package draws its fills from `rng`, the
+    /// simulation's stream (gh:#2016).
+    pub fn package(&mut self, pkg: &Package, rng: &mut RandomNumberGenerator) -> Result<Vec<Self>> {
+        let fills = match pkg.get_fill_mass(self.quantity(), rng) {
             Ok(f) => f,
             Err(e) => return Err(e),
         };
