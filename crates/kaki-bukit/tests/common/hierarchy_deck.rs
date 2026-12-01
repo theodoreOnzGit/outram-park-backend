@@ -64,6 +64,7 @@ pub fn proto(sim: &mut Simulation, name: &str, lifetime: i64, kind: AgentKind) {
     let spec = match &kind {
         AgentKind::Source(_) => ":cycamore:Source",
         AgentKind::Sink(_) => ":cycamore:Sink",
+        AgentKind::Reactor(_) => ":cycamore:Reactor",
         _ => ":unknown",
     };
     ok(
