@@ -1313,6 +1313,11 @@ pub fn decay_composition_with_solver(
 ///    (Pu-241 by -0.27 %). With `cram.c`'s matrix as the chain, the results
 ///    agree to 3.1e-14 (CRAM48 vs CRAM14).
 ///
+/// For upstream's behaviour itself (fixed quantity, the threshold, the
+/// modes, the decay-line cache) use
+/// [`material_decay::decay`](crate::material_decay::decay) (added
+/// 2026-12-01, row G8 of the kernel differential).
+///
 /// # What is conserved, and what is not — read this
 ///
 /// **Atom count is conserved through the solve; total mass is not, and must

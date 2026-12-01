@@ -116,6 +116,7 @@ pub mod error;
 pub mod exchange;
 pub mod limits;
 pub mod material;
+pub mod material_decay;
 pub mod nuclide;
 pub mod nucname;
 pub mod package;

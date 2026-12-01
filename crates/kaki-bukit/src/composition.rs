@@ -299,6 +299,15 @@ impl Composition {
         self.obj == other.obj
     }
 
+    /// The object identity [`same_object`](Self::same_object) compares: equal
+    /// for a composition and its clones, distinct otherwise. Added
+    /// 2026-12-01 so `material_decay::DecayLines` can key upstream's
+    /// per-object decay-line cache.
+    #[must_use]
+    pub fn object_id(&self) -> u32 {
+        self.obj
+    }
+
     /// The atom-basis composition normalised to sum to 1.
     #[must_use]
     pub fn normalized_atom(&self) -> CompMap {

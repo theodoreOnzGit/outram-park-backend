@@ -485,7 +485,7 @@ static void PrintPool(int c, int k, const std::vector<Material::Ptr>& pool,
 static void TrackedDecay() {
   const char* modes[] = {"never", "manual", "lazy"};
   for (int mode = 0; mode < 3; ++mode) {
-    for (int c = 0; c < 30; ++c) {
+    for (int c = 0; c < 80; ++c) {
       cyclus::Timer ti;
       cyclus::Recorder rec;
       FakeContext ctx(&ti, &rec);

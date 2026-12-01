@@ -10,7 +10,11 @@
 //! harness passed to libcyclus. Not every test binary uses every helper.
 #![allow(dead_code)]
 
+use std::collections::BTreeMap;
+
 use kaki_bukit::comp_math::CompMap;
+use kaki_bukit::composition::AtomicMasses;
+use kaki_bukit::decay::{DecayChain, DecayData};
 use kaki_bukit::nuclide::Nuc;
 
 /// The harness output, committed beside the harness.
@@ -190,4 +194,77 @@ impl Agree {
     pub fn report(&self, what: &str) {
         eprintln!("{what}: n={} agree={}", self.n, self.same);
     }
+}
+
+/// pyne decay data exported by the harness, as a port `DecayChain`, and
+/// the atomic masses of every nuclide in it.
+pub fn pyne_chain(cram: bool) -> (DecayChain, AtomicMasses, BTreeMap<i32, (f64, f64)>) {
+    let mut branches: BTreeMap<i32, Vec<(Nuc, f64)>> = BTreeMap::new();
+    for f in recs("BR") {
+        branches
+            .entry(int(f[0]) as i32)
+            .or_default()
+            .push((Nuc(int(f[1]) as i32), bits(f[2])));
+    }
+    // cram.c's own matrix: column j holds -lambda_j on the diagonal and the
+    // feeding rates branch(j -> i) * lambda_j below it.
+    let mut cram_lambda: BTreeMap<i32, f64> = BTreeMap::new();
+    let mut cram_feed: BTreeMap<i32, Vec<(i32, f64)>> = BTreeMap::new();
+    for f in recs("CRAMM") {
+        let i = int(f[0]) as i32;
+        let j = int(f[1]) as i32;
+        let v = bits(f[2]);
+        if i == j {
+            cram_lambda.insert(j, -v);
+        } else {
+            cram_feed.entry(j).or_default().push((i, v));
+        }
+    }
+    let mut chain = DecayChain::new();
+    let mut data = BTreeMap::new();
+    for f in recs("DC") {
+        let n = int(f[0]) as i32;
+        let (lambda, br) = if cram {
+            let l = match cram_lambda.get(&n) {
+                Some(l) => *l,
+                None => 0.0,
+            };
+            let feeds = match cram_feed.get(&n) {
+                Some(v) => v.clone(),
+                None => Vec::new(),
+            };
+            let br: Vec<(Nuc, f64)> = feeds.iter().map(|(i, v)| (Nuc(*i), *v / l)).collect();
+            (l, br)
+        } else {
+            let br = match branches.get(&n) {
+                Some(b) => b.clone(),
+                None => Vec::new(),
+            };
+            (bits(f[1]), br)
+        };
+        data.insert(n, (lambda, bits(f[2])));
+        if lambda > 0.0 {
+            chain.insert(Nuc(n), DecayData::new(lambda, br));
+        } else {
+            chain.insert(Nuc(n), DecayData::stable());
+        }
+    }
+    let mut pairs: Vec<(Nuc, f64)> = recs("DMASS")
+        .iter()
+        .map(|f| (Nuc(int(f[0]) as i32), bits(f[1])))
+        .collect();
+    for f in recs("MASS") {
+        pairs.push((Nuc(int(f[0]) as i32), bits(f[1])));
+    }
+    // Daughters that appear only in cram.c's matrix get their pyne mass from
+    // DMASS when the harness exported it; any other gets its mass number,
+    // which affects only that nuclide's (trace) mass fraction.
+    for feeds in cram_feed.values() {
+        for (i, _) in feeds {
+            if !pairs.iter().any(|(n, _)| n.0 == *i) {
+                pairs.push((Nuc(*i), f64::from(Nuc(*i).a())));
+            }
+        }
+    }
+    (chain, AtomicMasses::from_pairs(&pairs), data)
 }
