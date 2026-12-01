@@ -34,16 +34,20 @@
 //!   [`Facility`](crate::agents::Facility) methods. The buffer and the total
 //!   inventory tracker are passed into each call instead of held as raw
 //!   pointers (the workspace forbids borrows in structs).
-//! - **Only the deterministic distributions are ported.** `Fixed` lengths and
+//! - ~~**Only the deterministic distributions are ported.** `Fixed` lengths and
 //!   sizes are reproduced exactly. `Uniform`, `Normal`, `Binomial` and
 //!   `FixedWithDisruption` draw from upstream's global `boost::random::mt19937`
-//!   stream through boost's own distribution algorithms (the normal one is a
-//!   ziggurat with boost's tables) and share that stream with every other
-//!   random consumer in the simulation; reproducing them bit for bit is a
-//!   separate port. They are refused with [`CyclusError::Value`] rather than
-//!   approximated, so a deck that needs them fails loudly instead of running
-//!   on a different random sequence.
-//! - **No `BuyPolActiveDormant` table.** There is no output database here.
+//!   stream [...] They are refused with [`CyclusError::Value`] rather than
+//!   approximated~~ **CORRECTED 2026-12-01 (gh:#2016):** every distribution
+//!   type is ported. The random ones draw from the simulation's one stream,
+//!   [`RandomNumberGenerator`] (held by the
+//!   [`Context`](crate::context::Context)), through translations of Boost
+//!   1.85's algorithms, bit-identical to the pinned libcyclus
+//!   (`tests/cyclus_random_differential.rs`,
+//!   `tests/cycamore_differential_storage_random.rs`). The methods that
+//!   sample therefore take the generator.
+//! - **No `BuyPolActiveDormant` table.** There is no output database here;
+//!   the same records are kept in memory ([`MatlBuyPolicy::active_dormant_log`]).
 //!
 //! All quantities are kilograms; lengths and times are time steps.
 
@@ -57,77 +61,37 @@ use crate::error::{CyclusError, Result};
 use crate::exchange::RequestPortfolio;
 use crate::limits::{EPS, EPS_RSRC};
 use crate::material::Material;
+use crate::random::RandomNumberGenerator;
 use crate::resource::Resource;
 use crate::toolkit::res_buf::ResBuf;
 
-/// An integer distribution, as upstream's `IntDistribution` hierarchy, limited
-/// to the deterministic member. See the module docs for why.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IntDist {
-    /// Upstream `FixedIntDist`: always the same value.
-    Fixed(i64),
-}
-
-impl IntDist {
-    /// Upstream `IntDistribution::sample`.
-    #[must_use]
-    pub fn sample(&self) -> i64 {
-        match self {
-            Self::Fixed(v) => *v,
-        }
-    }
-}
-
-/// A real distribution, as upstream's `DoubleDistribution`, limited to the
-/// deterministic member.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum DoubleDist {
-    /// Upstream `FixedDoubleDist`: always the same value.
-    Fixed(f64),
-}
-
-impl DoubleDist {
-    /// Upstream `DoubleDistribution::sample`.
-    #[must_use]
-    pub fn sample(&self) -> f64 {
-        match self {
-            Self::Fixed(v) => *v,
-        }
-    }
-
-    /// Upstream `DoubleDistribution::max`; for a fixed distribution its value.
-    #[must_use]
-    pub fn max(&self) -> f64 {
-        match self {
-            Self::Fixed(v) => *v,
-        }
-    }
-}
+pub use crate::random::{DoubleDist, IntDist};
 
 /// Upstream's `active_buying_frequency_type` / `dormant_buying_frequency_type`
 /// options (`matl_buy_policy.cycpp.h`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FrequencyType {
-    /// `"Fixed"` — the only one this port samples.
+    /// `"Fixed"`: `FixedIntDist(val)`.
     Fixed,
-    /// `"Uniform"` — random, refused.
+    /// `"Uniform"`: `UniformIntDist(min, max)`.
     Uniform,
-    /// `"Normal"` — random, refused.
+    /// `"Normal"`: `NormalIntDist(mean, stddev, min, max)`.
     Normal,
-    /// `"Binomial"` — random, refused.
+    /// `"Binomial"`: `NegativeBinomialIntDist(1, end_probability)`.
     Binomial,
-    /// `"FixedWithDisruption"` — random (a Bernoulli draw per cycle), refused.
+    /// `"FixedWithDisruption"`: `BinaryIntDist(disruption_probability,
+    /// disruption, val)`.
     FixedWithDisruption,
 }
 
 /// Upstream's `buying_size_type` options.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeType {
-    /// `"Fixed"`.
+    /// `"Fixed"`: `FixedDoubleDist(val)`.
     Fixed,
-    /// `"Uniform"` — random, refused.
+    /// `"Uniform"`: `UniformDoubleDist(min, max)`.
     Uniform,
-    /// `"Normal"` — random, refused.
+    /// `"Normal"`: `NormalDoubleDist(mean, stddev, min, max)`.
     Normal,
 }
 
@@ -147,6 +111,16 @@ pub struct BuyPolicyParams {
     pub active_min: i64,
     /// Upstream `active_buying_max`, default −1.
     pub active_max: i64,
+    /// Upstream `active_buying_mean`, default −1.
+    pub active_mean: f64,
+    /// Upstream `active_buying_stddev`, default −1.
+    pub active_stddev: f64,
+    /// Upstream `active_buying_end_probability`, default 0.
+    pub active_end_probability: f64,
+    /// Upstream `active_buying_disruption_probability`, default 0.
+    pub active_disruption_probability: f64,
+    /// Upstream `active_buying_disruption`, default −1.
+    pub active_disruption: i64,
     /// Upstream `dormant_buying_frequency_type`, default `Fixed`.
     pub dormant_type: FrequencyType,
     /// Upstream `dormant_buying_val`, default −1 (never dormant).
@@ -155,6 +129,16 @@ pub struct BuyPolicyParams {
     pub dormant_min: i64,
     /// Upstream `dormant_buying_max`, default −1.
     pub dormant_max: i64,
+    /// Upstream `dormant_buying_mean`, default −1.
+    pub dormant_mean: f64,
+    /// Upstream `dormant_buying_stddev`, default −1.
+    pub dormant_stddev: f64,
+    /// Upstream `dormant_buying_end_probability`, default 0.
+    pub dormant_end_probability: f64,
+    /// Upstream `dormant_buying_disruption_probability`, default 0.
+    pub dormant_disruption_probability: f64,
+    /// Upstream `dormant_buying_disruption`, default −1.
+    pub dormant_disruption: i64,
     /// Upstream `buying_size_type`, default `Fixed`.
     pub size_type: SizeType,
     /// Upstream `buying_size_val`, default 1.0 (a fraction, dimensionless).
@@ -163,6 +147,10 @@ pub struct BuyPolicyParams {
     pub size_min: f64,
     /// Upstream `buying_size_max`, default −1.0.
     pub size_max: f64,
+    /// Upstream `buying_size_mean`, default −1.0.
+    pub size_mean: f64,
+    /// Upstream `buying_size_stddev`, default −1.0.
+    pub size_stddev: f64,
 }
 
 impl Default for BuyPolicyParams {
@@ -172,25 +160,42 @@ impl Default for BuyPolicyParams {
             active_val: -1,
             active_min: -1,
             active_max: -1,
+            active_mean: -1.0,
+            active_stddev: -1.0,
+            active_end_probability: 0.0,
+            active_disruption_probability: 0.0,
+            active_disruption: -1,
             dormant_type: FrequencyType::Fixed,
             dormant_val: -1,
             dormant_min: -1,
             dormant_max: -1,
+            dormant_mean: -1.0,
+            dormant_stddev: -1.0,
+            dormant_end_probability: 0.0,
+            dormant_disruption_probability: 0.0,
+            dormant_disruption: -1,
             size_type: SizeType::Fixed,
             size_val: 1.0,
             size_min: -1.0,
             size_max: -1.0,
+            size_mean: -1.0,
+            size_stddev: -1.0,
         }
     }
 }
 
 /// Upstream `InitBuyPolicyParameters()`: validates the parameters and builds
-/// the active, dormant and size distributions.
+/// the active, dormant and size distributions (`matl_buy_policy.cycpp.h`).
+///
+/// Constructing a distribution draws nothing; the draws happen when the
+/// policy samples them.
 ///
 /// # Errors
 ///
-/// [`CyclusError::Value`] for upstream's own checks (a min above its max),
-/// and for any random distribution type, which this port does not sample.
+/// [`CyclusError::Value`] for upstream's own checks: a min above its max, a
+/// Uniform type without both bounds, a Normal type without mean and standard
+/// deviation, an end probability outside `[0, 1]`, a negative disruption,
+/// and the distribution constructors' checks (equal Normal bounds, ...).
 pub fn init_buy_policy_parameters(p: &BuyPolicyParams) -> Result<(IntDist, IntDist, DoubleDist)> {
     if p.active_min > p.active_max {
         return Err(CyclusError::Value("Active min larger than max."));
@@ -201,37 +206,135 @@ pub fn init_buy_policy_parameters(p: &BuyPolicyParams) -> Result<(IntDist, IntDi
     if p.size_min > p.size_max {
         return Err(CyclusError::Value("Buying size min larger than max."));
     }
-    let active = match p.active_type {
-        FrequencyType::Fixed => IntDist::Fixed(p.active_val),
-        FrequencyType::Uniform
-        | FrequencyType::Normal
-        | FrequencyType::Binomial
-        | FrequencyType::FixedWithDisruption => {
-            return Err(CyclusError::Value(
-                "random active buying distributions (boost mt19937 stream) are not ported",
-            ));
-        }
+    let active = match length_dist(&LengthParams {
+        ty: p.active_type,
+        val: p.active_val,
+        min: p.active_min,
+        max: p.active_max,
+        mean: p.active_mean,
+        stddev: p.active_stddev,
+        end_probability: p.active_end_probability,
+        disruption_probability: p.active_disruption_probability,
+        disruption: p.active_disruption,
+        msg: &ACTIVE_MESSAGES,
+    }) {
+        Ok(d) => d,
+        Err(e) => return Err(e),
     };
-    let dormant = match p.dormant_type {
-        FrequencyType::Fixed => IntDist::Fixed(p.dormant_val),
-        FrequencyType::Uniform
-        | FrequencyType::Normal
-        | FrequencyType::Binomial
-        | FrequencyType::FixedWithDisruption => {
-            return Err(CyclusError::Value(
-                "random dormant buying distributions (boost mt19937 stream) are not ported",
-            ));
-        }
+    let dormant = match length_dist(&LengthParams {
+        ty: p.dormant_type,
+        val: p.dormant_val,
+        min: p.dormant_min,
+        max: p.dormant_max,
+        mean: p.dormant_mean,
+        stddev: p.dormant_stddev,
+        end_probability: p.dormant_end_probability,
+        disruption_probability: p.dormant_disruption_probability,
+        disruption: p.dormant_disruption,
+        msg: &DORMANT_MESSAGES,
+    }) {
+        Ok(d) => d,
+        Err(e) => return Err(e),
     };
     let size = match p.size_type {
         SizeType::Fixed => DoubleDist::Fixed(p.size_val),
-        SizeType::Uniform | SizeType::Normal => {
-            return Err(CyclusError::Value(
-                "random buying size distributions (boost mt19937 stream) are not ported",
-            ));
+        SizeType::Uniform => {
+            if p.size_min == -1.0 || p.size_max == -1.0 {
+                return Err(CyclusError::Value(
+                    "Invalid buying size range. Please provide both a min and max value.",
+                ));
+            }
+            DoubleDist::uniform(p.size_min, p.size_max)
+        }
+        SizeType::Normal => {
+            if p.size_mean == -1.0 || p.size_stddev == -1.0 {
+                return Err(CyclusError::Value(
+                    "Invalid buying size range. Please provide both a mean and standard deviation value.",
+                ));
+            }
+            let min = if p.size_min == -1.0 { 0.0 } else { p.size_min };
+            let max = if p.size_max == -1.0 { 1.0 } else { p.size_max };
+            match DoubleDist::normal(p.size_mean, p.size_stddev, min, max) {
+                Ok(d) => d,
+                Err(e) => return Err(e),
+            }
         }
     };
     Ok((active, dormant, size))
+}
+
+/// Upstream's error messages for one half (active or dormant) of
+/// `InitBuyPolicyParameters`.
+struct LengthMessages {
+    range: &'static str,
+    normal: &'static str,
+    end_probability: &'static str,
+}
+
+const ACTIVE_MESSAGES: LengthMessages = LengthMessages {
+    range: "Invalid active buying frequency range. Please provide both a min and max value.",
+    normal: "Invalid active buying frequency range. Please provide both a mean and standard deviation value.",
+    end_probability: "Active buying end probability must be between 0 and 1",
+};
+
+const DORMANT_MESSAGES: LengthMessages = LengthMessages {
+    range: "Invalid dormant buying frequency range. Please provide both a min and max value.",
+    normal: "Invalid dormant buying frequency range. Please provide both a mean and standard deviation value.",
+    end_probability: "Dormant buying end probability must be between 0 and 1",
+};
+
+/// The parameters of one half (active or dormant).
+struct LengthParams {
+    ty: FrequencyType,
+    val: i64,
+    min: i64,
+    max: i64,
+    mean: f64,
+    stddev: f64,
+    end_probability: f64,
+    disruption_probability: f64,
+    disruption: i64,
+    msg: &'static LengthMessages,
+}
+
+/// Upstream's `int` state variable: the value as an `int` would hold it.
+#[allow(clippy::cast_possible_truncation)]
+fn int(v: i64) -> i32 {
+    v as i32
+}
+
+/// One half (active or dormant) of `InitBuyPolicyParameters`.
+fn length_dist(p: &LengthParams) -> Result<IntDist> {
+    match p.ty {
+        FrequencyType::Fixed => Ok(IntDist::Fixed(p.val)),
+        FrequencyType::Uniform => {
+            if p.min == -1 || p.max == -1 {
+                return Err(CyclusError::Value(p.msg.range));
+            }
+            Ok(IntDist::uniform(int(p.min), int(p.max)))
+        }
+        FrequencyType::Normal => {
+            if p.mean == -1.0 || p.stddev == -1.0 {
+                return Err(CyclusError::Value(p.msg.normal));
+            }
+            let lo = if p.min == -1 { 1 } else { int(p.min) };
+            let hi = if p.max == -1 { i32::MAX } else { int(p.max) };
+            IntDist::normal(p.mean, p.stddev, lo, hi)
+        }
+        FrequencyType::Binomial => {
+            if p.end_probability < 0.0 || p.end_probability > 1.0 {
+                return Err(CyclusError::Value(p.msg.end_probability));
+            }
+            // "only one success is needed to end the ... buying period"
+            IntDist::negative_binomial(1, p.end_probability)
+        }
+        FrequencyType::FixedWithDisruption => {
+            if p.disruption < 0 {
+                return Err(CyclusError::Value("Disruption must be greater than or equal to 0"));
+            }
+            IntDist::binary(p.disruption_probability, int(p.disruption), int(p.val))
+        }
+    }
 }
 
 /// Upstream's inventory-policy names for `set_inv_policy`.
@@ -260,6 +363,19 @@ fn cmin(a: f64, b: f64) -> f64 {
     }
 }
 
+/// One row of upstream's `BuyPolActiveDormant` table, written by
+/// `RecordActiveDormantTime`: the step a period starts, its type
+/// (`"Active"`, `"CumulativeCap"` or `"Dormant"`) and its sampled length.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActiveDormantRecord {
+    /// Upstream `Time`: the step the period starts.
+    pub time: i64,
+    /// Upstream `Type`.
+    pub kind: &'static str,
+    /// Upstream `Length`, in steps.
+    pub length: i64,
+}
+
 /// A buy policy for one material buffer. Upstream `MatlBuyPolicy`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MatlBuyPolicy {
@@ -275,6 +391,7 @@ pub struct MatlBuyPolicy {
     dormant: Option<IntDist>,
     size: Option<DoubleDist>,
     commods: BTreeMap<String, CommodDetail>,
+    log: Vec<ActiveDormantRecord>,
 }
 
 impl Default for MatlBuyPolicy {
@@ -301,6 +418,7 @@ impl MatlBuyPolicy {
             dormant: None,
             size: None,
             commods: BTreeMap::new(),
+            log: Vec::new(),
         }
     }
 
@@ -311,8 +429,8 @@ impl MatlBuyPolicy {
     /// # Errors
     ///
     /// As [`init_with_dists`](Self::init_with_dists).
-    pub fn init(&mut self, now: i64) -> Result<()> {
-        self.init_active_dormant(now)
+    pub fn init(&mut self, rng: &mut RandomNumberGenerator, now: i64) -> Result<()> {
+        self.init_active_dormant(rng, now)
     }
 
     /// Upstream `Init(..., throughput, active_dist, dormant_dist, size_dist)`.
@@ -323,6 +441,7 @@ impl MatlBuyPolicy {
     /// distribution's maximum exceeds 1 (upstream's check).
     pub fn init_with_dists(
         &mut self,
+        rng: &mut RandomNumberGenerator,
         now: i64,
         throughput: f64,
         active: Option<IntDist>,
@@ -333,7 +452,7 @@ impl MatlBuyPolicy {
         self.active = active;
         self.dormant = dormant;
         self.size = size;
-        self.init_active_dormant(now)
+        self.init_active_dormant(rng, now)
     }
 
     /// Upstream `Init(..., throughput, quantize)`.
@@ -341,10 +460,16 @@ impl MatlBuyPolicy {
     /// # Errors
     ///
     /// [`CyclusError::Value`] if `throughput` is negative or `quantize` is 0.
-    pub fn init_quantized(&mut self, now: i64, throughput: f64, quantize: f64) -> Result<()> {
+    pub fn init_quantized(
+        &mut self,
+        rng: &mut RandomNumberGenerator,
+        now: i64,
+        throughput: f64,
+        quantize: f64,
+    ) -> Result<()> {
         self.set_throughput(throughput)?;
         self.set_quantize(quantize)?;
-        self.init_active_dormant(now)
+        self.init_active_dormant(rng, now)
     }
 
     /// Upstream `Init(..., throughput, inv_policy, fill_behav, req_at)`.
@@ -358,6 +483,7 @@ impl MatlBuyPolicy {
     /// non-positive `fill`, or a zero (R,Q) quantity.
     pub fn init_inv_policy(
         &mut self,
+        rng: &mut RandomNumberGenerator,
         now: i64,
         buf_capacity: f64,
         throughput: f64,
@@ -367,7 +493,7 @@ impl MatlBuyPolicy {
     ) -> Result<()> {
         self.set_inv_policy(buf_capacity, policy, fill, req_at)?;
         self.set_throughput(throughput)?;
-        self.init_active_dormant(now)
+        self.init_active_dormant(rng, now)
     }
 
     /// Upstream `Init(..., throughput, cumulative_cap, dormant_dist)`.
@@ -377,6 +503,7 @@ impl MatlBuyPolicy {
     /// [`CyclusError::Value`] for a negative throughput or a non-positive cap.
     pub fn init_cumulative(
         &mut self,
+        rng: &mut RandomNumberGenerator,
         now: i64,
         buf_capacity: f64,
         throughput: f64,
@@ -389,7 +516,7 @@ impl MatlBuyPolicy {
         }
         self.cumulative_cap = cmin(cumulative_cap, buf_capacity);
         self.dormant = dormant;
-        self.init_active_dormant(now)
+        self.init_active_dormant(rng, now)
     }
 
     fn set_throughput(&mut self, x: f64) -> Result<()> {
@@ -429,8 +556,11 @@ impl MatlBuyPolicy {
         Ok(())
     }
 
-    /// Upstream `init_active_dormant`.
-    fn init_active_dormant(&mut self, now: i64) -> Result<()> {
+    /// Upstream `init_active_dormant`. Draw order, as upstream: the active
+    /// length, then one dormant sample that only decides whether the policy
+    /// is ever dormant (and is discarded), then, if it is, the first dormant
+    /// length.
+    fn init_active_dormant(&mut self, rng: &mut RandomNumberGenerator, now: i64) -> Result<()> {
         if self.active.is_none() {
             self.active = Some(IntDist::Fixed(1));
         }
@@ -440,16 +570,20 @@ impl MatlBuyPolicy {
         if self.size.is_none() {
             self.size = Some(DoubleDist::Fixed(1.0));
         }
-        if self.size_dist().max() > 1.0 {
+        let size_max = match self.size_dist().max() {
+            Ok(m) => m,
+            Err(e) => return Err(e),
+        };
+        if size_max > 1.0 {
             return Err(CyclusError::Value(
                 "Size distribution cannot have a max greater than 1.",
             ));
         }
-        self.set_next_active_time(now);
-        if self.dormant_dist().sample() < 0 || self.use_cumulative_capacity() {
+        self.set_next_active_time(rng, now);
+        if self.dormant_dist().sample(rng) < 0 || self.use_cumulative_capacity() {
             self.next_dormant_end = -1;
         } else {
-            self.set_next_dormant_time(now);
+            self.set_next_dormant_time(rng, now);
         }
         Ok(())
     }
@@ -524,38 +658,59 @@ impl MatlBuyPolicy {
         cmin(m, tracker_space)
     }
 
-    /// Upstream `SetNextActiveTime`.
-    fn set_next_active_time(&mut self, now: i64) {
-        let active_length = self.active_dist().sample();
-        self.next_active_end = active_length + now;
+    /// The `BuyPolActiveDormant` rows upstream would have recorded, in order.
+    #[must_use]
+    pub fn active_dormant_log(&self) -> &[ActiveDormantRecord] {
+        &self.log
     }
 
-    /// Upstream `SetNextDormantTime`.
-    fn set_next_dormant_time(&mut self, now: i64) {
+    /// Upstream `SetNextActiveTime`, with its `RecordActiveDormantTime`.
+    fn set_next_active_time(&mut self, rng: &mut RandomNumberGenerator, now: i64) {
+        let active_length = self.active_dist().sample(rng);
+        self.next_active_end = active_length + now;
+        let kind = if self.use_cumulative_capacity() {
+            "CumulativeCap"
+        } else {
+            "Active"
+        };
+        self.log.push(ActiveDormantRecord {
+            time: now,
+            kind,
+            length: active_length,
+        });
+    }
+
+    /// Upstream `SetNextDormantTime`, with its `RecordActiveDormantTime`.
+    fn set_next_dormant_time(&mut self, rng: &mut RandomNumberGenerator, now: i64) {
         let (dormant_length, dormant_start) = if self.use_cumulative_capacity() {
             // Cumulative-cap dormancy starts after the step the cap was hit.
-            (self.dormant_dist().sample(), now + 1)
+            (self.dormant_dist().sample(rng), now + 1)
         } else if self.next_dormant_end >= 0 {
             let start = if self.next_active_end > 1 {
                 self.next_active_end
             } else {
                 1
             };
-            (self.dormant_dist().sample(), start)
+            (self.dormant_dist().sample(rng), start)
         } else {
             return;
         };
         self.next_dormant_end = dormant_length + dormant_start;
+        self.log.push(ActiveDormantRecord {
+            time: dormant_start,
+            kind: "Dormant",
+            length: dormant_length,
+        });
     }
 
     /// Upstream `CheckActiveDormantCumulativeTimes`.
-    fn check_active_dormant_cumulative_times(&mut self, now: i64) {
+    fn check_active_dormant_cumulative_times(&mut self, rng: &mut RandomNumberGenerator, now: i64) {
         if now == self.next_dormant_end {
             if self.use_cumulative_capacity() {
                 self.next_dormant_end = -1;
             } else {
-                self.set_next_active_time(now);
-                self.set_next_dormant_time(now);
+                self.set_next_active_time(rng, now);
+                self.set_next_dormant_time(rng, now);
             }
         }
     }
@@ -573,6 +728,7 @@ impl MatlBuyPolicy {
     /// Whatever building a material or request rejects.
     pub fn material_requests(
         &mut self,
+        rng: &mut RandomNumberGenerator,
         now: i64,
         me: AgentId,
         buf: &ResBuf,
@@ -588,11 +744,11 @@ impl MatlBuyPolicy {
         };
         if self.make_req(tracker_qty) && !self.dormant(now) {
             amt = cmin(
-                self.total_available(buf, tracker_space) * self.size_dist().sample(),
+                self.total_available(buf, tracker_space) * self.size_dist().sample(rng),
                 max_request_amt,
             );
         }
-        self.check_active_dormant_cumulative_times(now);
+        self.check_active_dormant_cumulative_times(rng, now);
         if amt < EPS {
             return Ok(ports);
         }
@@ -636,7 +792,13 @@ impl MatlBuyPolicy {
     ///
     /// [`CyclusError::Value`] if a delivery overruns the buffer, which means
     /// the requests were sized wrongly.
-    pub fn accept(&mut self, now: i64, buf: &mut ResBuf, received: Vec<Resource>) -> Result<()> {
+    pub fn accept(
+        &mut self,
+        rng: &mut RandomNumberGenerator,
+        now: i64,
+        buf: &mut ResBuf,
+        received: Vec<Resource>,
+    ) -> Result<()> {
         for r in received {
             let q = r.quantity();
             match buf.push(r) {
@@ -648,7 +810,7 @@ impl MatlBuyPolicy {
             }
         }
         if self.use_cumulative_capacity() && (self.cumulative_cap - self.cycle_total_inv) < EPS_RSRC {
-            self.set_next_dormant_time(now);
+            self.set_next_dormant_time(rng, now);
             self.cycle_total_inv = 0.0;
         }
         Ok(())
@@ -678,14 +840,15 @@ mod tests {
     #[test]
     fn rq_policy_posts_integral_exclusive_portfolios() {
         let mut p = MatlBuyPolicy::new();
-        match p.init_inv_policy(0, f64::INFINITY, f64::MAX, InvPolicy::RQ, 4.0, 5.0) {
+        let mut rng = RandomNumberGenerator::new();
+        match p.init_inv_policy(&mut rng, 0, f64::INFINITY, f64::MAX, InvPolicy::RQ, 4.0, 5.0) {
             Ok(()) => {}
             Err(e) => panic!("init: {e:?}"),
         }
         p.set("u", blank(), 1.0);
         let buf = ResBuf::new();
         // fill_to = 9, so int(9 / 4) = 2 exclusive portfolios of 4 kg.
-        let ports = match p.material_requests(0, AgentId(0), &buf, 0.0, 20.0) {
+        let ports = match p.material_requests(&mut rng, 0, AgentId(0), &buf, 0.0, 20.0) {
             Ok(v) => v,
             Err(e) => panic!("requests: {e:?}"),
         };
@@ -693,7 +856,7 @@ mod tests {
         assert_eq!(ports[0].requests()[0].quantity(), 4.0);
         assert!(ports[0].requests()[0].exclusive());
         // Above the reorder point: nothing.
-        let none = match p.material_requests(1, AgentId(0), &buf, 6.0, 14.0) {
+        let none = match p.material_requests(&mut rng, 1, AgentId(0), &buf, 6.0, 14.0) {
             Ok(v) => v,
             Err(e) => panic!("requests: {e:?}"),
         };
@@ -703,13 +866,14 @@ mod tests {
     #[test]
     fn cumulative_cap_goes_dormant_for_the_fixed_length() {
         let mut p = MatlBuyPolicy::new();
-        match p.init_cumulative(0, f64::INFINITY, f64::MAX, 10.0, Some(IntDist::Fixed(2))) {
+        let mut rng = RandomNumberGenerator::new();
+        match p.init_cumulative(&mut rng, 0, f64::INFINITY, f64::MAX, 10.0, Some(IntDist::Fixed(2))) {
             Ok(()) => {}
             Err(e) => panic!("init: {e:?}"),
         }
         p.set("u", blank(), 1.0);
         let mut buf = ResBuf::new();
-        match p.accept(0, &mut buf, alloc::vec![mat(10.0)]) {
+        match p.accept(&mut rng, 0, &mut buf, alloc::vec![mat(10.0)]) {
             Ok(()) => {}
             Err(e) => panic!("accept: {e:?}"),
         }
@@ -720,15 +884,50 @@ mod tests {
     }
 
     #[test]
-    fn random_distributions_are_refused() {
+    fn init_buy_policy_parameters_checks_and_builds_as_upstream() {
         let mut params = BuyPolicyParams::default();
         params.active_type = FrequencyType::Uniform;
         params.active_min = 1;
         params.active_max = 3;
+        assert!(init_buy_policy_parameters(&params).is_ok_and(|(a, _, _)| a == IntDist::uniform(1, 3)));
+        // Uniform without both bounds.
+        params.active_min = -1;
         assert!(init_buy_policy_parameters(&params).is_err());
+        // Normal without mean/stddev; with them, default bounds 0 and 1.
         let mut size = BuyPolicyParams::default();
         size.size_type = SizeType::Normal;
         assert!(init_buy_policy_parameters(&size).is_err());
+        size.size_mean = 0.5;
+        size.size_stddev = 0.1;
+        assert!(init_buy_policy_parameters(&size)
+            .is_ok_and(|(_, _, s)| s == DoubleDist::Normal { mean: 0.5, std_dev: 0.1, min: 0.0, max: 1.0 }));
+        let mut size_u = BuyPolicyParams::default();
+        size_u.size_type = SizeType::Uniform;
+        assert!(init_buy_policy_parameters(&size_u).is_err());
+        let mut normal = BuyPolicyParams::default();
+        normal.dormant_type = FrequencyType::Normal;
+        normal.dormant_mean = 2.0;
+        assert!(init_buy_policy_parameters(&normal).is_err());
+        normal.dormant_stddev = 1.0;
+        assert!(init_buy_policy_parameters(&normal)
+            .is_ok_and(|(_, d, _)| d == IntDist::Normal { mean: 2.0, std_dev: 1.0, min: 1, max: i32::MAX }));
+        let mut binom = BuyPolicyParams::default();
+        binom.active_type = FrequencyType::Binomial;
+        binom.active_end_probability = 1.5;
+        assert_eq!(
+            init_buy_policy_parameters(&binom),
+            Err(CyclusError::Value("Active buying end probability must be between 0 and 1"))
+        );
+        binom.active_end_probability = 0.25;
+        assert!(init_buy_policy_parameters(&binom)
+            .is_ok_and(|(a, _, _)| a == IntDist::NegativeBinomial { successes: 1, p: 0.25 }));
+        let mut disr = BuyPolicyParams::default();
+        disr.dormant_type = FrequencyType::FixedWithDisruption;
+        assert!(init_buy_policy_parameters(&disr).is_err());
+        disr.dormant_disruption = 4;
+        disr.dormant_val = 1;
+        disr.dormant_disruption_probability = 0.5;
+        assert!(init_buy_policy_parameters(&disr).is_ok_and(|(_, d, _)| d.max().is_none()));
         let mut bad = BuyPolicyParams::default();
         bad.dormant_min = 3;
         bad.dormant_max = 1;
@@ -736,5 +935,16 @@ mod tests {
             init_buy_policy_parameters(&bad),
             Err(CyclusError::Value("Dormant min larger than max."))
         );
+    }
+
+    #[test]
+    fn a_size_distribution_without_max_is_refused() {
+        let mut p = MatlBuyPolicy::new();
+        let mut rng = RandomNumberGenerator::new();
+        let size = match DoubleDist::exponential(1.0) {
+            Ok(d) => d,
+            Err(e) => panic!("exponential: {e:?}"),
+        };
+        assert!(p.init_with_dists(&mut rng, 0, 1.0, None, None, Some(size)).is_err());
     }
 }

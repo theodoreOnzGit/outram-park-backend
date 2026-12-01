@@ -109,7 +109,9 @@ Deck correction after the predictions commit: s05 and s16 first said
 (`boost::bad_lexical_cast`; a cyclus `bool` is read as `0`/`1`). Both now say
 `1`; nothing else in any deck changed after the predictions were committed.
 
-Not ported: the random buy-policy distributions (Uniform, Normal, Binomial,
+~~Not ported: the random buy-policy distributions (Uniform, Normal, Binomial,
 FixedWithDisruption; boost `mt19937` with boost's distribution algorithms on
-the global stream) are refused with an error; non-default `package` /
-`transport_unit` are refused.
+the global stream) are refused with an error;~~ **CORRECTED 2026-12-01
+(gh:#2016):** the random buy-policy distributions are ported (`src/random/`)
+and compared in `storage_random.md` (18 decks, all bit-identical).
+Not ported: non-default `package` / `transport_unit` are refused.

@@ -225,6 +225,13 @@ impl Storage {
         self.stocks.quantity()
     }
 
+    /// The buy policy on `inventory` (for its
+    /// [`active_dormant_log`](MatlBuyPolicy::active_dormant_log)).
+    #[must_use]
+    pub fn buy_policy(&self) -> &MatlBuyPolicy {
+        &self.buy
+    }
+
     /// Upstream `EnterNotify`, run at the first tick.
     fn enter(&mut self, ctx: &Context) -> Result<()> {
         let now = ctx.time();
@@ -240,16 +247,21 @@ impl Storage {
             Err(e) => return Err(e),
         }
         let cap = self.inventory.capacity();
+        // The buy policy's distributions draw from the simulation's stream.
+        let mut rng = match ctx.rng_mut() {
+            Ok(g) => g,
+            Err(e) => return Err(e),
+        };
         let r = if self.reorder_point < 0.0 && self.cumulative_cap <= 0.0 {
             match init_buy_policy_parameters(&self.buy_params) {
-                Ok((a, d, s)) => self.buy.init_with_dists(now, self.throughput, Some(a), Some(d), Some(s)),
+                Ok((a, d, s)) => self.buy.init_with_dists(&mut rng, now, self.throughput, Some(a), Some(d), Some(s)),
                 Err(e) => Err(e),
             }
         } else if self.cumulative_cap > 0.0 {
             match init_buy_policy_parameters(&self.buy_params) {
                 Ok((_, d, _)) => {
                     self.buy
-                        .init_cumulative(now, cap, self.throughput, self.cumulative_cap, Some(d))
+                        .init_cumulative(&mut rng, now, cap, self.throughput, self.cumulative_cap, Some(d))
                 }
                 Err(e) => Err(e),
             }
@@ -260,6 +272,7 @@ impl Storage {
                 ));
             }
             self.buy.init_inv_policy(
+                &mut rng,
                 now,
                 cap,
                 self.throughput,
@@ -269,6 +282,7 @@ impl Storage {
             )
         } else {
             self.buy.init_inv_policy(
+                &mut rng,
                 now,
                 cap,
                 self.throughput,
@@ -277,6 +291,7 @@ impl Storage {
                 self.reorder_point,
             )
         };
+        drop(rng);
         match r {
             Ok(()) => {}
             Err(e) => return Err(e),
@@ -453,8 +468,12 @@ impl Facility for Storage {
             Ok(v) => v,
             Err(e) => return Err(e),
         };
+        let mut rng = match ctx.rng_mut() {
+            Ok(g) => g,
+            Err(e) => return Err(e),
+        };
         self.buy
-            .material_requests(ctx.time(), me, &self.inventory, tq, ts)
+            .material_requests(&mut rng, ctx.time(), me, &self.inventory, tq, ts)
     }
 
     /// The sell policy's bids from `stocks`.
@@ -487,7 +506,11 @@ impl Facility for Storage {
         _masses: &AtomicMasses,
     ) -> Result<()> {
         let rs = deliveries.into_iter().map(|d| d.resource).collect();
-        self.buy.accept(ctx.time(), &mut self.inventory, rs)
+        let mut rng = match ctx.rng_mut() {
+            Ok(g) => g,
+            Err(e) => return Err(e),
+        };
+        self.buy.accept(&mut rng, ctx.time(), &mut self.inventory, rs)
     }
 
     fn summary(&self) -> String {

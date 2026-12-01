@@ -181,7 +181,12 @@ archetypes that do not exist yet (gh:#1431 child issues). **Added
 preconditioner, translation) is compared bit for bit against libcyclus built
 at the pinned d4faab7 in `verification_and_validation/cyclus_exchange_differential/`
 (`tests/cyclus_exchange_differential.rs`); it found and fixed three port
-defects, listed in its README.
+defects, listed in its README. **Added 2026-12-01 (gh:#2016):** the random number
+generator (`src/random/`: Boost 1.85's `mt19937` and every distribution
+CYCLUS wraps) is compared bit for bit in
+`verification_and_validation/cyclus_random_differential/`, and Storage's
+random buy-policy modes through the binary in
+`verification_and_validation/cycamore_differential/storage_random.md`.
 
 Proposing maturity is allowed; **declaring it is the maintainer's call alone.**
 

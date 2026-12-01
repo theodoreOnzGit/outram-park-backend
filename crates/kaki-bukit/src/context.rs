@@ -32,7 +32,7 @@
 //!
 //! | | owns | this crate |
 //! |---|---|---|
-//! | [`Context`] | clock, recipes, build/decom schedule | this module |
+//! | [`Context`] | clock, recipes, build/decom schedule, the random number generator | this module |
 //! | `Simulation` | the agent arena and the phase loop | [`agents`](crate::agents) |
 //!
 //! An agent is then *handed* `&Context` for the duration of a phase call
@@ -50,11 +50,14 @@
 
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
+use alloc::rc::Rc;
 use alloc::vec::Vec;
+use core::cell::{RefCell, RefMut};
 
 use crate::agent::AgentId;
 use crate::composition::Composition;
 use crate::error::{CyclusError, Result};
+use crate::random::RandomNumberGenerator;
 use crate::sim::{SimInfo, Timer};
 
 /// A scheduled build: which prototype, under which parent, at which time step.
@@ -89,6 +92,14 @@ pub struct Context {
     recipes: BTreeMap<String, Composition>,
     build_queue: Vec<ScheduledBuild>,
     decom_queue: Vec<ScheduledDecom>,
+    /// The simulation's one random stream (upstream `rng_`, forwarding to
+    /// the process-wide `static Generator gen_`). Shared, not copied, by
+    /// [`Clone`]: the driver clones the context for each phase, and every
+    /// clone must draw from the same stream, as every upstream `Context*`
+    /// reaches the same static. `Rc<RefCell<_>>` is the `no_std` form of
+    /// the workspace's shared-mutable-state rule (there is no `RwLock`
+    /// without `std`; the kernel is single-threaded).
+    rng: Rc<RefCell<RandomNumberGenerator>>,
 }
 
 impl Context {
@@ -98,7 +109,10 @@ impl Context {
     ///
     /// Whatever [`SimInfo::validate`] reports.
     pub fn new(info: SimInfo) -> Result<Self> {
+        // Upstream InitSim: rng_->Initialize(si).
+        let rng = Rc::new(RefCell::new(RandomNumberGenerator::with_seed(info.seed)));
         Ok(Self {
+            rng,
             timer: Timer::new(info)?,
             recipes: BTreeMap::new(),
             build_queue: Vec::new(),
@@ -122,6 +136,108 @@ impl Context {
     #[must_use]
     pub fn timer(&self) -> &Timer {
         &self.timer
+    }
+
+    // ------------------------------------------------------------- random
+
+    /// The simulation's random number generator, for one sampling call.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::State`] if it is already borrowed (a sampling call
+    /// re-entering another), which upstream's single-threaded static cannot
+    /// express and this port treats as a defect.
+    pub fn rng_mut(&self) -> Result<RefMut<'_, RandomNumberGenerator>> {
+        match self.rng.try_borrow_mut() {
+            Ok(g) => Ok(g),
+            Err(_) => Err(CyclusError::State("the random number generator is already borrowed")),
+        }
+    }
+
+    /// Upstream `Context::seed()`.
+    #[must_use]
+    pub fn seed(&self) -> u64 {
+        self.sim_info().seed
+    }
+
+    /// Upstream `Context::stride()`.
+    #[must_use]
+    pub fn stride(&self) -> u64 {
+        self.sim_info().stride
+    }
+
+    /// Upstream `Context::random()`: the raw 32-bit draw, returned through
+    /// upstream's `int` (wrapping).
+    ///
+    /// # Errors
+    ///
+    /// As [`rng_mut`](Self::rng_mut).
+    #[allow(clippy::cast_possible_wrap)]
+    pub fn random(&self) -> Result<i32> {
+        match self.rng_mut() {
+            Ok(mut g) => Ok(g.random() as i32),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Upstream `Context::random_01()`.
+    ///
+    /// # Errors
+    ///
+    /// As [`rng_mut`](Self::rng_mut).
+    pub fn random_01(&self) -> Result<f64> {
+        match self.rng_mut() {
+            Ok(mut g) => Ok(g.random_01()),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Upstream `Context::random_uniform_int(low, high)`, `[low, high]`.
+    ///
+    /// # Errors
+    ///
+    /// As [`rng_mut`](Self::rng_mut).
+    pub fn random_uniform_int(&self, low: i32, high: i32) -> Result<i32> {
+        match self.rng_mut() {
+            Ok(mut g) => Ok(g.random_uniform_int(low, high)),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Upstream `Context::random_uniform_real(low, high)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`rng_mut`](Self::rng_mut).
+    pub fn random_uniform_real(&self, low: f64, high: f64) -> Result<f64> {
+        match self.rng_mut() {
+            Ok(mut g) => Ok(g.random_uniform_real(low, high)),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Upstream `Context::random_normal_real(mean, std_dev, low, high)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`rng_mut`](Self::rng_mut).
+    pub fn random_normal_real(&self, mean: f64, std_dev: f64, low: f64, high: f64) -> Result<f64> {
+        match self.rng_mut() {
+            Ok(mut g) => Ok(g.random_normal_real(mean, std_dev, low, high)),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Upstream `Context::random_normal_int(mean, std_dev, low, high)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`rng_mut`](Self::rng_mut).
+    pub fn random_normal_int(&self, mean: f64, std_dev: f64, low: i32, high: i32) -> Result<i32> {
+        match self.rng_mut() {
+            Ok(mut g) => Ok(g.random_normal_int(mean, std_dev, low, high)),
+            Err(e) => Err(e),
+        }
     }
 
     /// The clock, mutably — for the driver that advances it.

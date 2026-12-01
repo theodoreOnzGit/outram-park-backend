@@ -62,8 +62,13 @@ Where a *value* identifies the fault, the variant carries it as a field
 
 ### `boost::math::float_distance` is hand-rolled
 
-Upstream uses Boost in exactly two places — `Arc` construction and the greedy
-solver's exclusivity adjustment. Boost is not available and a floating-point
+~~Upstream uses Boost in exactly two places — `Arc` construction and the greedy
+solver's exclusivity adjustment.~~ **CORRECTED 2026-12-01 (gh:#2016):** the
+exchange kernel uses Boost's `float_distance` in two places, `Arc`
+construction and the greedy solver's exclusivity adjustment; the random number
+generator (`random_number_generator.{h,cc}`) also uses Boost.Random, whose
+`mt19937` and distribution algorithms are translated in `src/random/`.
+Boost is not available and a floating-point
 utility crate would be a heavier dependency than the function, so
 `limits::float_distance` implements the standard monotone-key construction
 Boost documents. Tested at 0, ±1 ULP and across zero.

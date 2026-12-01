@@ -118,6 +118,7 @@ pub mod limits;
 pub mod material;
 pub mod nuclide;
 pub mod product;
+pub mod random;
 pub mod resource;
 pub mod sim;
 pub mod toolkit;

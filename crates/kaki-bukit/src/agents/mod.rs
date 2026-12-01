@@ -67,7 +67,7 @@
 //! | [`Reactor`] | implemented; differential vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_reactor.rs` (gh:#2006) |
 //! | [`Separations`] | implemented; differential against the pinned CYCAMORE build in `tests/cycamore_differential_separations.rs` (gh:#2009) |
 //! | [`Enrichment`] | implemented; 16-case differential against the pinned build, `verification_and_validation/cycamore_differential/enrichment.md` (gh:#2007) |
-//! | [`Storage`] | implemented (gh:#2005); 18-case differential, `verification_and_validation/cycamore_differential/storage.md`; random buy-policy distributions refused, see `toolkit::matl_buy_policy` |
+//! | [`Storage`] | implemented (gh:#2005); 18-case differential, `verification_and_validation/cycamore_differential/storage.md`; ~~random buy-policy distributions refused~~ random buy-policy distributions ported 2026-12-01 (gh:#2016), 18-case differential `storage_random.md` |
 //! | [`Mixer`] | implemented (gh:#2010); 10-case differential, `mixer.md` beside it |
 //! | [`Conversion`] | implemented (gh:#2011); 9-case differential, `conversion.md` beside it |
 //! | [`FuelFab`] | implemented; differential vs CYCAMORE `fee8c80`: `verification_and_validation/cycamore_differential/fuelfab.md` (gh:#2008) |

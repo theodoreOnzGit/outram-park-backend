@@ -1,5 +1,5 @@
 <simulation>
-  <control><duration>30</duration><startmonth>1</startmonth><startyear>2000</startyear><seed>-5</seed></control>
+  <control><duration>30</duration><startmonth>1</startmonth><startyear>2000</startyear><seed>3</seed></control>
   <archetypes><spec><lib>cycamore</lib><name>Source</name></spec><spec><lib>cycamore</lib><name>Sink</name></spec><spec><lib>cycamore</lib><name>Storage</name></spec><spec><lib>agents</lib><name>NullRegion</name></spec><spec><lib>agents</lib><name>NullInst</name></spec></archetypes>
   <facility><name>S</name><config><Source><outcommod>u</outcommod><outrecipe>A</outrecipe><throughput>100</throughput></Source></config></facility>
   <facility><name>T</name><config><Storage><in_commods><val>u</val></in_commods><out_commods><val>s</val></out_commods><buying_size_type>Normal</buying_size_type><buying_size_mean>0.6</buying_size_mean><buying_size_stddev>0.3</buying_size_stddev><buying_size_min>0.3</buying_size_min><buying_size_max>0.8</buying_size_max><max_inv_size>30</max_inv_size></Storage></config></facility>

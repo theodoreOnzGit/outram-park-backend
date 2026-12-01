@@ -152,7 +152,12 @@ pub struct SimInfo {
     /// Resource tolerance, in kilograms. Defaults to
     /// [`crate::limits::EPS_RSRC`].
     pub eps_rsrc: f64,
-    /// Seed for a random number generator, for agents that need one.
+    /// Seed of the simulation's random number generator
+    /// ([`RandomNumberGenerator`](crate::random::RandomNumberGenerator),
+    /// owned by the [`Context`](crate::context::Context)). Upstream's
+    /// `uint64_t`; the engine's `seed` takes 32 bits, so only the low 32 bits
+    /// count. A CYCLUS deck can set 1 to 2147483647 through
+    /// `<control><seed>` (0 there means "from the clock").
     pub seed: u64,
     /// Stride length for a random number generator. Unused by this crate;
     /// carried because upstream carries it.
