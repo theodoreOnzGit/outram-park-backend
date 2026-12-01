@@ -3,6 +3,8 @@
 # Builds CYCLUS d4faab7 and CYCAMORE fee8c80 from source into <prefix>, the
 # reference every cycamore_differential case is run against. Recorded
 # 2026-12-01 on a 4-core container: CYCLUS ~6 min, CYCAMORE ~3 min.
+# Re-run end to end 2026-12-01 in a fresh work directory (clone, conda env,
+# both builds): 6.5 min, exit 0 (README.md, "Reproducing the references").
 # Usage: build_pinned.sh <work-dir> <prefix>
 #   needs: micromamba on PATH (conda-forge reachable) and git (github.com).
 # The workarounds below are each for a failure seen on the first attempt:

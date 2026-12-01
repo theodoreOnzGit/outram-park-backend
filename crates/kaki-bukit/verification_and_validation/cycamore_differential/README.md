@@ -16,7 +16,9 @@ CYCLUS `d4faab7` and CYCAMORE `fee8c80` (the commits the port translates),
 built from source with `build_pinned.sh` (the default build, no Coin-OR).
 GrowthRegion and ManagerInst need Coin-OR Cbc: a second build of the same
 commits with `-DDEFAULT_ALLOW_MILPS=TRUE`, recorded in
-`build_pinned_milps.sh` (a cleaned-up transcript, **not re-run end to end**).
+`build_pinned_milps.sh`. ~~(a cleaned-up transcript, **not re-run end to end**)~~
+**CORRECTED 2026-12-01:** both scripts were re-run end to end in a fresh
+work directory (below).
 Each deck runs through `run_cyclus.sh`, which dumps every transaction with
 commodity, quantity and the transacted resource's mass fractions, all with
 SQLite's `%!.17g` (round-trips binary64; `%.17g` does not, see the gh:#1431
@@ -55,6 +57,28 @@ counts and every caveat are in the linked file.
 | `../cyclus_kernel_differential/` | nucname, Composition, comp_math, Material, Product, ResBuf, MatQuery, Position, symbolic functions, Commodity, TotalInvTracker, decay, Squash, commodity_recipe_context, tracked-material decay modes; five port defects found and fixed |
 | `../cyclus_random_differential/` | `mt19937` and every Boost distribution CYCLUS wraps (Boost 1.85, as linked by the pinned build) |
 | `../cyclus_differential_gh1431/` | the earlier 1.6.0-binary record (Source/Sink, enrichment kernels, KahanSum, decay) |
+
+## Reproducing the references (2026-12-01)
+
+`build_pinned.sh` then `build_pinned_milps.sh`, from scratch in an empty
+work directory: both exit 0 (6.5 and 6.2 min on 4 cores). Every deck was
+re-run on the new builds into a scratch copy and compared with the committed
+`cyclus_output/` (sorted rows): **362 of 368 tables identical**; the 16
+expected failures fail again. The other 6 (`conversion/c03`, `c09`,
+`packaging/p20`, `p21`, `separations/s09`, `s13`) keep every per-step total
+per (time, sender, receiver, commodity) (p21 within 1.8e-16) but split or
+order rows differently: these decks depend on heap-address order, so
+**upstream itself varies between builds** (s13 has 36 rows in the committed
+run and 37 in the rebuild, which is what the port produces).
+
+**Caveat for whoever regenerates the references:** five tests
+(`c09_competing_sources`, `p20_source_normal`, `p21_storage_normal`,
+`s09_custom_leftover_commodity`, `s13_several_sinks_on_one_stream`) assert
+details of the committed run's heap order and **fail against a fresh
+build's tables** (checked by swapping the six new tables in and restoring
+them). That is not a port regression. Before regenerating, either keep
+these six tables or make those tests compare at the level that is
+meaningful there (per-step totals and compositions); tracked in #2018.
 
 ## What is not compared, and why
 

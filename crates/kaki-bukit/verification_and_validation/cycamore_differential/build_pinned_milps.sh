@@ -11,6 +11,9 @@
 # coin-or-cbc 2.10, googletest, the hand-written cyclus/system.py) and copies
 # the nuclear-data file from <pinned-prefix>.
 # Recorded 2026-12-01, 4 cores: CYCLUS ~12 min (with its unit tests), CYCAMORE ~3 min.
+# Re-run end to end 2026-12-01 in a fresh work directory after build_pinned.sh:
+# 6.2 min, exit 0, CYCLUS_HAS_COIN 1; reproduces the committed managerinst/ and
+# growthregion/ tables (README.md, "Reproducing the references").
 # Usage: build_pinned_milps.sh <work-dir> <pinned-prefix> <milps-prefix>
 #   run: CYB_LIB=$W/mamba/envs/cyb/lib SQLITE3=$W/mamba/envs/cyb/bin/sqlite3 \
 #          bash run_cyclus.sh <milps-prefix> growthregion
