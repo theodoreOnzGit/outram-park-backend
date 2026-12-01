@@ -33,19 +33,22 @@ use crate::composition::{AtomicMasses, Composition};
 use crate::error::{CyclusError, Result};
 use crate::limits::EPS_RSRC;
 
-/// The default extraction threshold. ~~Upstream `Material::kDefaultThreshold`.~~
-/// **CORRECTED 2026-12-01:** at the pinned commit upstream's default is
-/// `threshold = eps_rsrc()` in `material.h` (`ExtractComp`), i.e.
-/// [`EPS_RSRC`] = `1e-6` kg; there is no `kDefaultThreshold`. This was
-/// `1e-14`, which made the port refuse extractions upstream accepts (a
-/// remainder of `-1e-9` kg is cleared upstream and rejected here); found by
-/// the kernel differential
-/// (`verification_and_validation/cyclus_kernel_differential/`).
+/// The default extraction threshold, in kilograms: upstream's default
+/// argument of `Material::ExtractComp`, `threshold = eps_rsrc()` (1e-6 kg).
 ///
 /// Quantities at or below this are cleared from the remainder composition
 /// after an [`extract_comp`](Material::extract_comp), so a separation that
 /// removes "all" of a nuclide does not leave `1e-30` kg of it behind to be
 /// carried for the rest of the simulation.
+///
+/// ~~Upstream `Material::kDefaultThreshold`, `1e-14`.~~ **CORRECTED
+/// 2026-12-01 (gh:#2007):** there is no `kDefaultThreshold` at cyclus
+/// `d4faab7`; `material.h` declares `ExtractComp(double qty, Composition::Ptr
+/// c, double threshold = eps_rsrc())` and `context.cc` sets
+/// `cy_eps_rsrc = 1e-6`. The value was 1e-14 until this correction; no caller
+/// in the crate used it before the Enrichment port. Independently confirmed by
+/// the kernel differential (`verification_and_validation/cyclus_kernel_differential/`,
+/// row P7): with 1e-14 the port refused extractions upstream accepts.
 pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
 
 /// A quantity of material, in kilograms, with a nuclide composition.

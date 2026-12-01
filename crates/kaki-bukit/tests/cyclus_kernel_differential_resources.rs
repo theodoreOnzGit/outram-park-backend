@@ -101,6 +101,12 @@ fn p7_material_sequences_match_cyclus() {
     let mut outcomes = Agree::default();
     let mut ni = 0;
     let mut si = 0;
+    // Operations whose two compositions are equal in value. In these
+    // sequences equal value <=> same upstream object (pool entries are
+    // distinct values; an extracted piece shares its source's object), so
+    // these are the identical-object cases of upstream's `comp_ != c` test.
+    let mut same_xc = 0;
+    let mut same_ab = 0;
     // Replay sequence by sequence.
     let mut seqs: Vec<i64> = ops.iter().map(|o| int(o[0])).collect();
     seqs.dedup();
@@ -126,6 +132,9 @@ fn p7_material_sequences_match_cyclus() {
                 },
                 "XC" => {
                     let c = &pool[int(f[4]) as usize];
+                    if ms[i].comp() == c {
+                        same_xc += 1;
+                    }
                     match ms[i].extract_comp(bits(f[5]), c, DEFAULT_THRESHOLD, &masses) {
                         Ok(x) => {
                             ms.push(x);
@@ -137,6 +146,9 @@ fn p7_material_sequences_match_cyclus() {
                 "AB" => {
                     let j = int(f[4]) as usize;
                     let other = ms[j].clone();
+                    if ms[i].comp() == other.comp() {
+                        same_ab += 1;
+                    }
                     match ms[i].absorb(other, &masses) {
                         Ok(()) => {
                             ms.remove(j);
@@ -167,6 +179,7 @@ fn p7_material_sequences_match_cyclus() {
     }
     outcomes.report("material op outcomes");
     s.report("material state after each op");
+    eprintln!("material sequences: {same_xc} ExtractComp and {same_ab} Absorb with the same composition object");
     assert_eq!(outcomes.n, 1500);
     assert!(s.all_identical(), "material sequences not bit-identical");
 }
@@ -670,4 +683,44 @@ fn p12_p14_mat_query_matches_cyclus() {
         assert!(s.all_identical());
     }
     assert_eq!(g.same, g.n);
+}
+
+/// P7, the identical-object counterpart of
+/// [`p7_equal_but_distinct_compositions`]: 100 cases where `ExtractComp(x,
+/// c1)` and `Absorb` are given the material's **own** composition object, so
+/// upstream's `comp_ != c` short-circuits exactly as the port's value
+/// comparison does. Compared raw (no normalisation): remainder, extracted
+/// material and absorbed material, quantity, unit value and both bases.
+///
+/// Result: bit-identical on every value (README row P7).
+#[test]
+fn p7_same_object_compositions() {
+    let masses = pyne_masses();
+    let ins = recs("MSAME");
+    let xs = recs("MSAMEX");
+    let xe = recs("MSAMEXE");
+    let ab = recs("MSAMEA");
+    let mut s = Stats::default();
+    assert_eq!(ins.len(), 100);
+    for c in 0..ins.len() {
+        let q = bits(ins[c][1]);
+        let x = bits(ins[c][2]);
+        let (v, _) = compmap(&ins[c], 3);
+        let c1 = from_mass(v, &masses);
+        let mut m = material(q, c1.clone(), 1.0);
+        let e = match m.extract_comp(x, &c1, DEFAULT_THRESHOLD, &masses) {
+            Ok(e) => e,
+            Err(err) => panic!("extract_comp refused a same-object extraction: {err:?}"),
+        };
+        cmp_material(&xs[c], &m, &mut s);
+        cmp_material(&xe[c], &e, &mut s);
+        let mut n = material(q, c1.clone(), 1.0);
+        match n.absorb(material(x, c1, 1.0), &masses) {
+            Ok(()) => {}
+            Err(err) => panic!("absorb refused: {err:?}"),
+        }
+        cmp_material(&ab[c], &n, &mut s);
+    }
+    s.report("same-object compositions: remainder, extracted, absorbed");
+    assert!(s.all_identical());
 }

@@ -776,6 +776,28 @@ static void Libm() {
   }
 }
 
+// ------------------------------------------------- same-object compositions
+// The counterpart of MDUP: the extracted / absorbed composition is the SAME
+// upstream object as the material's own, so upstream's `comp_ != c` pointer
+// test short-circuits the arithmetic. Drawn after every other section so the
+// earlier inputs are unchanged.
+static void MaterialsSameObject() {
+  for (int c = 0; c < 100; ++c) {
+    CompMap v = RandMap(6, false);
+    double q = LogU(0, 3), x = q * U01() * 0.5;
+    std::printf("MSAME %d %s %s %s\n", c, H(q).c_str(), H(x).c_str(), M(v).c_str());
+    Composition::Ptr c1 = Composition::CreateFromMass(v);
+    Material::Ptr m = Material::CreateUntracked(q, c1, 1.0);
+    Material::Ptr e = m->ExtractComp(x, c1);
+    PrintMat("MSAMEX", c, 0, m);
+    PrintMat("MSAMEXE", c, 0, e);
+    Material::Ptr o = Material::CreateUntracked(x, c1, 1.0);
+    Material::Ptr n = Material::CreateUntracked(q, c1, 1.0);
+    n->Absorb(o);
+    PrintMat("MSAMEA", c, 0, n);
+  }
+}
+
 int main() {
   std::setvbuf(stdout, nullptr, _IOLBF, 0);
   cyclus::Env::SetNucDataPath();
@@ -796,5 +818,6 @@ int main() {
   Commodities();
   Decay();
   Libm();
+  MaterialsSameObject();
   return 0;
 }
