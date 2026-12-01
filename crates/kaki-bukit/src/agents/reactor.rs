@@ -55,6 +55,16 @@
 //!   (same state; nothing can enter or leave between that Tick and the
 //!   decision phase, since a retired reactor neither requests nor, with an
 //!   empty spent buffer, bids).
+//!   **CORRECTED 2026-12-01 (gh:#2012 kernel lifetimes):** the kernel no
+//!   longer drops an agent at its exit step, and a reactor built from a
+//!   prototype by an institution now takes the kernel's lifetime
+//!   ([`Reactor::adopt_lifetime`], called by the driver) and answers the
+//!   kernel's `Institution::Tock` route through
+//!   [`Reactor::decommission_condition`]. `with_lifetime` remains for a
+//!   reactor added directly (no prototype); setting both to different values
+//!   is an error. Compared against CYCLUS in
+//!   `tests/cycamore_differential_reactor_deployed.rs` (DeployInst and
+//!   prototype lifetimes, 4 decks, bit-identical).
 //! - **The enter step is taken from the first `tick`.** Upstream's `Build`
 //!   (which loads the initial inventory) runs in `DoBuild`, immediately before
 //!   the same step's `DoTick`, so loading it at the first tick is the same
@@ -527,6 +537,37 @@ impl Reactor {
         }
         self.lifetime = Some(steps);
         Ok(self)
+    }
+
+    /// Upstream `CheckDecommissionCondition`: the core and the spent
+    /// inventory are both empty (`reactor.cc`).
+    #[must_use]
+    pub fn decommission_condition(&self) -> bool {
+        self.core.count() == 0 && self.spent.count() == 0
+    }
+
+    /// Takes the lifetime the kernel gave this reactor when an institution
+    /// built it from a prototype ([`Facility::adopt_lifetime`]). Upstream
+    /// has one lifetime per agent, so a reactor already given a different
+    /// one through [`with_lifetime`](Self::with_lifetime) is an error rather
+    /// than a silent choice; the same value is accepted. Values below 1 are
+    /// accepted here, as upstream accepts them on the prototype (the
+    /// reactor then retires on its entry step: `exit = enter + steps - 1`).
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Value`] if a different lifetime was already set.
+    pub fn adopt_lifetime(&mut self, steps: i64) -> Result<()> {
+        match self.lifetime {
+            None => {
+                self.lifetime = Some(steps);
+                Ok(())
+            }
+            Some(l) if l == steps => Ok(()),
+            Some(_) => Err(CyclusError::Value(
+                "reactor lifetime set both on the reactor and on its prototype",
+            )),
+        }
     }
 
     /// From step `time` on, fuel on `commod` is requested as `inrecipe` and
@@ -1286,5 +1327,18 @@ mod tests {
         let c = ctx();
         ok(r.tick(&c), "tick");
         assert!(r.material_requests(&c, AgentId(0)).is_err());
+    }
+
+    /// `adopt_lifetime`: taken when none was set, accepted when equal,
+    /// refused when the reactor already has a different one.
+    #[test]
+    fn adopting_a_kernel_lifetime() {
+        let mut free = lwr();
+        assert!(free.adopt_lifetime(0).is_ok());
+        let mut same = ok(lwr().with_lifetime(5), "lifetime");
+        assert!(same.adopt_lifetime(5).is_ok());
+        let mut other = ok(lwr().with_lifetime(5), "lifetime");
+        assert!(other.adopt_lifetime(6).is_err());
+        assert!(lwr().decommission_condition());
     }
 }
