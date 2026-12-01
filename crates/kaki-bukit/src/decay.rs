@@ -35,7 +35,14 @@
 //! 2026-10-20 (gh:#999):** the Taylor port is still here and still a
 //! different algorithm from upstream's, but it is no longer the default: the
 //! default is PETIR's CRAM48 (next sections), the same family as upstream's
-//! CRAM14. Nothing here has been compared against a Cyclus run.
+//! CRAM14. ~~Nothing here has been compared against a Cyclus run.~~
+//! **CORRECTED 2026-12-01:** compared twice since: gh:#1431
+//! (`verification_and_validation/cyclus_differential_gh1431/`, rows C3c/C3d:
+//! `decay_composition` vs `Composition::Decay`, the Taylor solver vs
+//! `Decayer`) and the kernel differential
+//! (`verification_and_validation/cyclus_kernel_differential/`, rows P22-P24:
+//! `decay_material` vs `Material::Decay`, `UniformTaylor::solve` vs
+//! `MatrixExpSolver`, `DecayData::from_half_life` vs `pyne::decay_const`).
 //!
 //! Two further consequences, both measured:
 //!
@@ -85,8 +92,14 @@
 //! (5.075e-16, 3.608e-16, 2.961e-16): round-off. CRAM14's bound is ~90x
 //! CRAM16's, still ~3e-14. Both are thirteen orders below
 //! the Taylor default's 9.5e-4 loss, and far below any decay-data
-//! uncertainty. Not re-checked against a compiled PyNE CRAM14 — none is in
-//! this workspace.
+//! uncertainty. ~~Not re-checked against a compiled PyNE CRAM14 — none is in
+//! this workspace.~~ **CORRECTED 2026-12-01:** checked against the CRAM14
+//! compiled into libcyclus at the pinned commit: given `cram.c`'s own
+//! decay matrix, `decay_material` (CRAM48) agrees with `Material::Decay`
+//! (CRAM14) to 3.1e-14 in normalised mass fraction over 32 decayed cases
+//! (kernel differential, row P23). With the decay constants of
+//! `cyclus_nuc_data.h5` instead, the worst is 4.5e-5, because `cram.c`'s
+//! matrix was generated from different data (Pu-241 lambda -0.27 %).
 //!
 //! **What CRAM fixes, measured 2026-10-20** (`vv_report`): the one-signed
 //! atom loss is gone. Sr-90 chain, one year: Taylor at the default
@@ -1280,6 +1293,25 @@ pub fn decay_composition_with_solver(
 
 /// Decays a material in place for `secs` seconds, recording `now` as its new
 /// decay time.
+///
+/// # How this differs from upstream `Material::Decay` (measured)
+///
+/// The kernel differential
+/// (`verification_and_validation/cyclus_kernel_differential/`, row P23)
+/// compared this with `Material::Decay` on untracked materials. Three
+/// differences, all deliberate or structural:
+///
+/// 1. **Upstream keeps the quantity fixed** (`Transmute` of the decayed
+///    composition); this function rebuilds it from the decayed atoms (next
+///    section). Worst difference measured: 1.9e-2 relative (alpha decay).
+/// 2. **Upstream skips the step** when no nuclide would change by
+///    `eps_decay = 1e-4` or more (`material.cc`); this function always
+///    decays. On the 28 skipped cases measured the port moved the
+///    normalised fractions by at most 9.7e-9.
+/// 3. **Upstream's live decay data is the matrix compiled into `cram.c`**,
+///    not `pyne::decay_const`; the two disagree for some nuclides
+///    (Pu-241 by -0.27 %). With `cram.c`'s matrix as the chain, the results
+///    agree to 3.1e-14 (CRAM48 vs CRAM14).
 ///
 /// # What is conserved, and what is not — read this
 ///

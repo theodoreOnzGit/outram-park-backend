@@ -235,11 +235,14 @@ impl Position {
     /// separate implementation.
     #[must_use]
     pub fn distance(&self, target: &Self) -> f64 {
-        let deg2rad = core::f64::consts::PI / 180.0;
-        let curr_longitude = self.longitude() * deg2rad;
-        let curr_latitude = self.latitude() * deg2rad;
-        let tar_longitude = target.longitude() * deg2rad;
-        let tar_latitude = target.latitude() * deg2rad;
+        // Upstream writes `x * M_PI / 180`, i.e. `(x * PI) / 180`.
+        // CORRECTED 2026-12-01: this premultiplied `PI / 180`, which rounds
+        // differently; found by the kernel differential.
+        let pi = core::f64::consts::PI;
+        let curr_longitude = self.longitude() * pi / 180.0;
+        let curr_latitude = self.latitude() * pi / 180.0;
+        let tar_longitude = target.longitude() * pi / 180.0;
+        let tar_latitude = target.latitude() * pi / 180.0;
         let dlong = tar_longitude - curr_longitude;
         let dlat = tar_latitude - curr_latitude;
 

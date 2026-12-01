@@ -340,6 +340,9 @@ impl ResBuf {
         // differential): upstream's `Push(std::vector<B>)` adds the summed
         // `tot_qty` once and does NOT call `UpdateQty`; the two orders of
         // addition differ in the last bit once the buffer is non-empty.
+        // Found independently by the kernel differential
+        // (`verification_and_validation/cyclus_kernel_differential/`, up to
+        // 32 ulp downstream).
         for r in rs {
             self.rs.push_back(r);
         }

@@ -2011,7 +2011,8 @@ pub fn first_invalid_nuc(v: &CompMap) -> Option<crate::nuclide::Nuc> { /* ... */
 `true` if no quantity is negative. Upstream `compmath::AllPositive`.
 
 Note the name is upstream's and is mildly misleading in both languages:
-the test is `>= 0`, so an all-zero composition passes.
+the test is `!(x < 0)`, so an all-zero composition passes, and so does a
+NaN quantity, exactly as upstream.
 
 ```rust
 pub fn all_positive(v: &CompMap) -> bool { /* ... */ }
