@@ -64,7 +64,8 @@
 //! |---|---|
 //! | [`Source`] | implemented |
 //! | [`Sink`] | implemented |
-//! | `Storage`, `Enrichment`, `Reactor`, `Separations`, `FuelFab`, `Mixer` | not yet ported |
+//! | [`Enrichment`] | implemented; 16-case differential against the pinned build, `verification_and_validation/cycamore_differential/enrichment.md` (gh:#2007) |
+//! | `Storage`, `Reactor`, `Separations`, `FuelFab`, `Mixer` | not yet ported |
 //! | `DeployInst`, `ManagerInst`, `GrowthRegion` | not yet ported |
 //!
 //! The unported archetypes are absent rather than stubbed: a stub that
@@ -88,16 +89,31 @@ use crate::composition::AtomicMasses;
 use crate::context::Context;
 use crate::error::{CyclusError, Result};
 use crate::exchange::{
-    BidPortfolio, ExchangeContext, GreedySolver, Request, RequestId, RequestPortfolio, Trade,
+    BidId, BidPortfolio, ExchangeContext, GreedySolver, Request, RequestId, RequestPortfolio,
+    Trade,
 };
 use crate::resource::Resource;
 use crate::sim::Phase;
 
+pub mod enrichment;
 pub mod sink;
 pub mod source;
 
+pub use enrichment::Enrichment;
 pub use sink::Sink;
 pub use source::Source;
+
+/// One requester's arc preferences, as upstream's `PrefMap<T>::type`: for
+/// each of its requests, every bid answering it with the preference its arc
+/// will carry.
+///
+/// Upstream keys the inner map on `Bid*`, so it iterates in heap-address
+/// order; here the bids are listed in creation order (bid portfolio, then bid
+/// index), which is the order upstream's allocator usually, but not
+/// necessarily, produces. Only an adjustment that depends on that order for
+/// equal keys can tell the two apart (see
+/// [`Enrichment`]'s preference ordering).
+pub type PrefMap = BTreeMap<RequestId, Vec<(BidId, f64)>>;
 
 /// Every request in a time step, grouped by the commodity it asks for.
 ///
@@ -217,6 +233,27 @@ pub trait Facility {
         Ok(Vec::new())
     }
 
+    /// Rewrite the preferences of the arcs leading to this agent's own
+    /// requests, after every bid is in. Upstream `Trader::AdjustMatlPrefs`,
+    /// called by `ResourceExchange::AdjustAll`.
+    ///
+    /// The default leaves them alone. Upstream also offers each requester's
+    /// institution and region the same map; neither the base `Region` /
+    /// `Institution` nor any CYCAMORE archetype at `fee8c80` changes it, so
+    /// [`AgentKind::Inert`] parents are not called.
+    ///
+    /// # Errors
+    ///
+    /// Archetype-specific.
+    fn adjust_matl_prefs(
+        &mut self,
+        _ctx: &Context,
+        _xctx: &ExchangeContext,
+        _prefs: &mut PrefMap,
+    ) -> Result<()> {
+        Ok(())
+    }
+
     /// Take delivery. Upstream `Trader::AcceptMatlTrades`.
     ///
     /// # Errors
@@ -255,6 +292,8 @@ pub enum AgentKind {
     Source(Source),
     /// A fixed-throughput material sink. See [`Sink`].
     Sink(Sink),
+    /// A uranium enrichment plant. See [`Enrichment`].
+    Enrichment(Enrichment),
     /// An agent with no behaviour of its own.
     ///
     /// This is what a [`Region`](crate::agent::AgentRole::Region) or
@@ -283,6 +322,7 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.tick(ctx),
             Self::Sink(a) => a.tick(ctx),
+            Self::Enrichment(a) => a.tick(ctx),
             Self::Inert => Ok(()),
         }
     }
@@ -291,6 +331,7 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.tock(ctx),
             Self::Sink(a) => a.tock(ctx),
+            Self::Enrichment(a) => a.tock(ctx),
             Self::Inert => Ok(()),
         }
     }
@@ -299,6 +340,7 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.material_requests(ctx, me),
             Self::Sink(a) => a.material_requests(ctx, me),
+            Self::Enrichment(a) => a.material_requests(ctx, me),
             Self::Inert => Ok(Vec::new()),
         }
     }
@@ -312,6 +354,7 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.material_bids(ctx, me, commod_requests),
             Self::Sink(a) => a.material_bids(ctx, me, commod_requests),
+            Self::Enrichment(a) => a.material_bids(ctx, me, commod_requests),
             Self::Inert => Ok(Vec::new()),
         }
     }
@@ -325,7 +368,24 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Sink(a) => a.respond_to_trades(ctx, orders, masses),
+            Self::Enrichment(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Inert => Ok(Vec::new()),
+        }
+    }
+
+    /// Only [`Enrichment`] overrides this upstream (`grep AdjustMatlPrefs
+    /// cycamore/src` at `fee8c80`), so every other variant takes the default
+    /// through the wildcard arm; a new archetype that does adjust adds its
+    /// own arm.
+    fn adjust_matl_prefs(
+        &mut self,
+        ctx: &Context,
+        xctx: &ExchangeContext,
+        prefs: &mut PrefMap,
+    ) -> Result<()> {
+        match self {
+            Self::Enrichment(a) => a.adjust_matl_prefs(ctx, xctx, prefs),
+            _ => Ok(()),
         }
     }
 
@@ -338,6 +398,7 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Sink(a) => a.accept_trades(ctx, deliveries, masses),
+            Self::Enrichment(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Inert => Ok(()),
         }
     }
@@ -346,6 +407,7 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.check_decommission(ctx),
             Self::Sink(a) => a.check_decommission(ctx),
+            Self::Enrichment(a) => a.check_decommission(ctx),
             Self::Inert => false,
         }
     }
@@ -354,6 +416,7 @@ impl Facility for AgentKind {
         match self {
             Self::Source(a) => a.summary(),
             Self::Sink(a) => a.summary(),
+            Self::Enrichment(a) => a.summary(),
             Self::Inert => String::from("inert hierarchy agent"),
         }
     }
@@ -656,6 +719,41 @@ impl Simulation {
         for id in &live {
             for portfolio in self.agents[id.index()].material_bids(&ctx, *id, &commod_requests)? {
                 xctx.add_bid_portfolio(portfolio);
+            }
+        }
+
+        // 2b. Preference adjustment: upstream ResourceExchange::AdjustAll.
+        // Each requester sees the arcs to its own requests and may rewrite
+        // them; the rewritten values override the bid/request preference at
+        // translation.
+        let mut by_requester: BTreeMap<usize, PrefMap> = BTreeMap::new();
+        for (q, bp) in xctx.bid_portfolios().iter().enumerate() {
+            for (j, b) in bp.bids().iter().enumerate() {
+                let requester = match xctx.request(b.request()) {
+                    Ok(r) => r.requester(),
+                    Err(e) => return Err(e),
+                };
+                let pref = match xctx.arc_preference(b) {
+                    Ok(p) => p,
+                    Err(e) => return Err(e),
+                };
+                by_requester
+                    .entry(requester.index())
+                    .or_default()
+                    .entry(b.request())
+                    .or_default()
+                    .push((BidId { portfolio: q, index: j }, pref));
+            }
+        }
+        for (requester, mut prefs) in by_requester {
+            match self.agents[requester].adjust_matl_prefs(&ctx, &xctx, &mut prefs) {
+                Ok(()) => {}
+                Err(e) => return Err(e),
+            }
+            for entries in prefs.into_values() {
+                for (bid, pref) in entries {
+                    xctx.set_adjusted_preference(bid, pref);
+                }
             }
         }
 

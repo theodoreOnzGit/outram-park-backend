@@ -80,7 +80,7 @@ $(snk K leu leu45 30 -)" "E K"
 deck e05_tails_trade 6 "$(src S natu natu 1000 -)
 $(enr E '<tails_assay>0.0025</tails_assay><initial_tails>500</initial_tails>')
 $(snk K leu leu45 50 -)
-$(snk T tails - 120 -)" "S E K T"
+$(snk T tails - 1000 -)" "S E K T"
 deck e06_max_enrich 4 "$(src S natu natu 2000 -)
 $(enr E '<max_enrich>0.05</max_enrich>')
 $(snk K45 leu leu45 20 -)
@@ -104,7 +104,7 @@ $(snk K leu leu45 5 -)" "Snat Shi S238 E K"
 deck e10_oxide_feed 6 "$(src S natu natox 1000 -)
 $(enr E '' natu natox)
 $(snk K leu leu45 20 -)
-$(snk T tails - 200 -)" "S E K T"
+$(snk T tails - 1000 -)" "S E K T"
 deck e11_chain_two_stage 8 "$(src S natu natu 1000 -)
 $(enr E1 '' natu natu leu dep1)
 $(enr E2 '<tails_assay>0.001</tails_assay>' dep1 dep3 rnat dep2)
@@ -113,7 +113,7 @@ $(snk KR rnat natu 100 -)
 $(snk T dep2 - 1000 -)" "S E1 E2 K KR T"
 deck e12_two_enrichers 6 "$(src S natu natu 2000 -)
 $(enr EA '<swu_capacity>100</swu_capacity>')
-$(enr EB '<swu_capacity>300</swu_capacity>')
+$(enr EB '<swu_capacity>300</swu_capacity><initial_feed>3000</initial_feed>')
 $(snk K leu leu45 60 -)" "S EA EB K"
 deck e13_invalid_requests 4 "$(src S natu natu 1000 -)
 $(enr E '')

@@ -81,6 +81,95 @@ bit for bit as well: it checks the SWU and feed arithmetic directly, not only
 through the product quantities. Predicted identical wherever the
 transactions are.
 
-## Results
+## Results (2026-12-01)
 
-Filled in after the run; see below.
+Run: `run_cyclus.sh` and `run_enrichment_extra.sh` against the pinned build
+(prefix and environment as in `run_cyclus.sh`), then
+`cargo test --release -p kaki-bukit --test cycamore_differential_enrichment`.
+Each reference was regenerated 8 times and compared sorted; all were stable
+except the one noted under e09.
+
+**203 of 203 transaction rows and 98 of 98 `Enrichments` rows
+bit-identical; worst relative difference 0** in quantity, every mass
+fraction, feed and SWU.
+
+| Case | Transactions | Qty bit-identical | Comp bit-identical | Enrichments (identical) | Prediction |
+|---|---|---|---|---|---|
+| e01_basic | 11 | 11 | 11 | 5 (5) | met |
+| e02_swu_limited | 11 | 11 | 11 | 5 (5) | met (32.10 kg/step, SWU-bound) |
+| e03_feed_inventory_cap | 6 | 6 | 6 | 3 (3) | partly: product 29.36 kg as predicted, but only every **other** step (the step after a refill uses all 300 kg, the next has nothing to enrich while the refill arrives) |
+| e04_initial_feed_only | 4 | 4 | 4 | 4 (4) | met (3 x 30 kg + 7.857 kg) |
+| e05_tails_trade | 16 | 16 | 16 | 5 (5) | met after deck change (below) |
+| e06_max_enrich | 10 | 10 | 10 | 6 (6) | met: K45 and K50 served, K10 never |
+| e07_multi_requesters_swu | 21 | 21 | 21 | 15 (15) | met |
+| e08_order_prefs_on | 11 | 11 | 11 | 5 (5) | met: U-238 source never trades |
+| e09_order_prefs_off | 16 | 16 | 16 | 5 (5) | met: U-238 source trades every step; see upstream quirk (b) |
+| e10_oxide_feed | 15 | 15 | 15 | 5 (5) | met after deck change (below) |
+| e11_chain_two_stage | 30 | 30 | 30 | 12 (12) | met |
+| e12_two_enrichers | 17 | 17 | 17 | 11 (11) | after deck change (below); EB, listed second, is served first |
+| e13_invalid_requests | 4 | 4 | 4 | 0 (0) | **missed**: predicted the tails request served, but with no valid product request nothing is enriched, so there are no tails to sell |
+| e14_source_throughput_limited | 15 | 15 | 15 | 7 (7) | met |
+| e15_atom_basis | 11 | 11 | 11 | 5 (5) | met |
+| e16_partial_tails | 15 | 15 | 15 | 5 (5) | met |
+
+### What the run found, in the order it was found
+
+1. **Risk 1 bit (fixed before the run).** Ablation: reverting
+   `Composition`'s fraction to `x / sum` fails 14 of the 16 cases.
+2. **Risk 2 (fixed before the run) is not exercised.** Ablation: restoring
+   the 1e-14 threshold leaves all 16 passing; no remainder here holds a
+   nuclide below 1e-6 kg. The fix stands on upstream's source, not on this
+   differential.
+3. **Risk 3 (composition identity) did not show** in any final case. It is
+   not proven absent: no case squashes value-equal, pointer-distinct
+   compositions of unequal quantity once the decks below avoid multi-piece
+   tails trades.
+4. **Risk 5 (preference adjustment) was real**: e08 needs it.
+5. **The recipe round trip (not predicted).** The first run differed by 1-2
+   ulp in feed quantities and atom-basis compositions. The `cyclus` binary
+   records the deck to its output database and rebuilds the simulation from
+   it (`cli/cyclus.cc`: `XMLFileLoader::LoadSim` then `SimInit::Init`), so a
+   recipe reaches the agents as `CreateFromMass` of its **normalised mass
+   fractions** (`SimInit::LoadComposition`). The test builds recipes the same
+   way; this fixed e07 and e15.
+6. **A harness defect (not predicted).** The remaining 1-ulp feed and
+   quantity differences were the reference's, not the port's: a C++ probe
+   linking the pinned `libcyclus` computed `FeedQty` = `299.99999999999994`
+   for e03 where the CSV said `299.9999999999999`. SQLite's
+   `printf('%.17g')` keeps 16 significant digits unless given the `!` flag:
+   on sqlite 3.53.4, 5998 of 20000 random doubles did not round-trip, and 0
+   with `'%!.17g'`. Both scripts now use `'%!.17g'` (reported to the
+   coordinator, who applied it to every differential on `develop`).
+7. **Upstream run-to-run nondeterminism (not predicted)**, from heap-address
+   ordering that no port can reproduce:
+   - (a) `BidPortfolio::bids_` is a `std::set<Bid*>`, so when several tails
+     pieces bid on one request, which arc the greedy solver tries first
+     follows heap addresses. The first e05 deck (tails Sink 120 kg/step)
+     gave 17 or 18 transactions on identical reruns; the first e10 deck
+     (200 kg/step) split a step's tails as 163 + 37 kg in the port and took
+     200 kg whole in CYCLUS, after two steps that matched. Both tails Sinks
+     were raised to 1000 kg/step so each step offers exactly one tails
+     piece; partial tails pops stay covered by e16, whose 7.3 kg request is
+     smaller than any piece, so the order cannot change its result.
+   - (b) `TradeExecutor` groups by `std::map<Trader*, ..>`, so when two
+     suppliers deliver feed in one step, the order the plant pushes them
+     into its inventory, and so the blend's last bits, follows addresses.
+     e09's last `Enrichments` row (feed `69.20786900114139` vs
+     `69.207869001141404`) varied in 2 of 8 reruns. The committed reference
+     is the 6-of-8 majority; the port, which delivers in supplier-index
+     order, matches it. A regeneration may produce the other value.
+8. **Deck changes after seeing results**, none to make a comparison pass:
+   e12's second plant got `initial_feed` 3000 because in the first deck the
+   Source's 2000 kg/step all went to the first plant and the second never
+   bid (no competition to test); e05 and e10 as in 7(a).
+
+### Not ported / not covered
+
+- Upstream's `RecordTimeSeries` calls (supply, demand, `ENRICH_SWU`,
+  `ENRICH_FEED`) and log/warning output: no output channel here.
+  `Enrichment::last_step_swu` / `last_step_feed` hold the two values.
+- `AdjustMatlPrefs` with more than 16 feed bids on one request: `std::sort`
+  switches to introsort there; the port reports an error instead.
+- `swu_capacity` = 0 fails at the first product bid, as upstream's
+  `CapacityConstraint` throws; not a deck here (CYCLUS aborts).
+- Packaging (`docs/port-notes.md`).

@@ -10,7 +10,7 @@
   <facility><name>S</name><config><Source><outcommod>natu</outcommod><outrecipe>natu</outrecipe><throughput>1000</throughput></Source></config></facility>
   <facility><name>E</name><config><Enrichment><feed_commod>natu</feed_commod><feed_recipe>natu</feed_recipe><product_commod>leu</product_commod><tails_commod>tails</tails_commod><tails_assay>0.0025</tails_assay><initial_tails>500</initial_tails></Enrichment></config></facility>
   <facility><name>K</name><config><Sink><in_commods><val>leu</val></in_commods><recipe_name>leu45</recipe_name><capacity>50</capacity></Sink></config></facility>
-  <facility><name>T</name><config><Sink><in_commods><val>tails</val></in_commods><capacity>120</capacity></Sink></config></facility>
+  <facility><name>T</name><config><Sink><in_commods><val>tails</val></in_commods><capacity>1000</capacity></Sink></config></facility>
   <region><name>R</name><config><NullRegion/></config>
     <institution><name>I</name><initialfacilitylist>
       <entry><prototype>S</prototype><number>1</number></entry>

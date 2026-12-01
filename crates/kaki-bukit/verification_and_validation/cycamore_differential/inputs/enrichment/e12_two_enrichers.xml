@@ -9,7 +9,7 @@
   </archetypes>
   <facility><name>S</name><config><Source><outcommod>natu</outcommod><outrecipe>natu</outrecipe><throughput>2000</throughput></Source></config></facility>
   <facility><name>EA</name><config><Enrichment><feed_commod>natu</feed_commod><feed_recipe>natu</feed_recipe><product_commod>leu</product_commod><tails_commod>tails</tails_commod><swu_capacity>100</swu_capacity></Enrichment></config></facility>
-  <facility><name>EB</name><config><Enrichment><feed_commod>natu</feed_commod><feed_recipe>natu</feed_recipe><product_commod>leu</product_commod><tails_commod>tails</tails_commod><swu_capacity>300</swu_capacity></Enrichment></config></facility>
+  <facility><name>EB</name><config><Enrichment><feed_commod>natu</feed_commod><feed_recipe>natu</feed_recipe><product_commod>leu</product_commod><tails_commod>tails</tails_commod><swu_capacity>300</swu_capacity><initial_feed>3000</initial_feed></Enrichment></config></facility>
   <facility><name>K</name><config><Sink><in_commods><val>leu</val></in_commods><recipe_name>leu45</recipe_name><capacity>60</capacity></Sink></config></facility>
   <region><name>R</name><config><NullRegion/></config>
     <institution><name>I</name><initialfacilitylist>

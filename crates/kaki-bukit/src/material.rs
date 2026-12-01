@@ -33,13 +33,21 @@ use crate::composition::{AtomicMasses, Composition};
 use crate::error::{CyclusError, Result};
 use crate::limits::EPS_RSRC;
 
-/// The default extraction threshold. Upstream `Material::kDefaultThreshold`.
+/// The default extraction threshold, in kilograms: upstream's default
+/// argument of `Material::ExtractComp`, `threshold = eps_rsrc()` (1e-6 kg).
 ///
 /// Quantities at or below this are cleared from the remainder composition
 /// after an [`extract_comp`](Material::extract_comp), so a separation that
 /// removes "all" of a nuclide does not leave `1e-30` kg of it behind to be
 /// carried for the rest of the simulation.
-pub const DEFAULT_THRESHOLD: f64 = 1e-14;
+///
+/// ~~Upstream `Material::kDefaultThreshold`, `1e-14`.~~ **CORRECTED
+/// 2026-12-01 (gh:#2007):** there is no `kDefaultThreshold` at cyclus
+/// `d4faab7`; `material.h` declares `ExtractComp(double qty, Composition::Ptr
+/// c, double threshold = eps_rsrc())` and `context.cc` sets
+/// `cy_eps_rsrc = 1e-6`. The value was 1e-14 until this correction; no caller
+/// in the crate used it before the Enrichment port.
+pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
 
 /// A quantity of material, in kilograms, with a nuclide composition.
 ///
