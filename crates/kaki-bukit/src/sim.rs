@@ -146,11 +146,14 @@ pub struct SimInfo {
     /// Duration of one time step, in seconds. Defaults to
     /// [`DEFAULT_TIME_STEP_DUR`].
     pub dt: u64,
-    /// Generic tolerance for this simulation. Defaults to
-    /// [`crate::limits::EPS`].
+    /// Generic tolerance for this simulation (upstream `<tolerance_generic>`,
+    /// `cy_eps`). Defaults to [`crate::limits::EPS`]. Read (since
+    /// 2026-12-01, `tiny_trades` differential) by the exchange solver and by
+    /// Source and Sink; other code still uses the constant.
     pub eps: f64,
-    /// Resource tolerance, in kilograms. Defaults to
-    /// [`crate::limits::EPS_RSRC`].
+    /// Resource tolerance, in kilograms (upstream `<tolerance_resource>`).
+    /// Defaults to [`crate::limits::EPS_RSRC`]. Read by the exchange's
+    /// transaction-recording rule; other code still uses the constant.
     pub eps_rsrc: f64,
     /// Seed for a random number generator, for agents that need one.
     pub seed: u64,

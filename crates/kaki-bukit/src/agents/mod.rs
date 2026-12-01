@@ -1216,7 +1216,8 @@ impl Simulation {
 
         // 3. Solve.
         let mut translation = xctx.translate()?;
-        let mut solver = GreedySolver::new();
+        // Upstream's solver reads the global eps() (`<tolerance_generic>`).
+        let mut solver = GreedySolver::new().with_eps(self.ctx.sim_info().eps);
         solver.solve(&mut translation.graph)?;
         let trades = translation.back_translate()?;
         if trades.is_empty() {
@@ -1258,7 +1259,8 @@ impl Simulation {
                 // Upstream `RecordTrades` writes a `Transactions` row only
                 // for `quantity() > eps_rsrc()`; an empty response (a trade
                 // that could not be packaged) is delivered but not recorded.
-                if resource.quantity() > crate::limits::EPS_RSRC {
+                // eps_rsrc() is `<tolerance_resource>` (tiny_trades deck).
+                if resource.quantity() > self.ctx.sim_info().eps_rsrc {
                     records.push(Transaction {
                         time: t,
                         sender: AgentId(*supplier),

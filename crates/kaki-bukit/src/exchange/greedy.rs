@@ -80,7 +80,7 @@ use crate::agent::AgentId;
 use crate::error::{CyclusError, Result};
 use crate::exchange::graph::{Arc, ArcId, ExchangeGraph, GroupId, NodeId};
 use crate::exchange::preconditioner::{avg_pref, GreedyPreconditioner};
-use crate::limits::{float_distance_checked, is_negative, EPS, FLOAT_ULP_EQ, UNLIMITED};
+use crate::limits::{float_distance_checked, EPS, FLOAT_ULP_EQ, UNLIMITED};
 
 /// `std::min` for two floats, with upstream's exact tie/NaN behaviour
 /// (`b < a ? b : a`). `f64::min` is not used because it is a `std` inherent
@@ -125,6 +125,11 @@ pub struct GreedySolver {
     grp_caps: Vec<Vec<f64>>,
     obj: f64,
     unmatched: f64,
+    /// The simulation's generic tolerance (`cy_eps`, `<tolerance_generic>`);
+    /// `None` is the default, [`EPS`]. Added 2026-12-01 (`tiny_trades`
+    /// differential): upstream reads the global `eps()`, which an input
+    /// file can change.
+    eps: Option<f64>,
 }
 
 impl GreedySolver {
@@ -139,6 +144,23 @@ impl GreedySolver {
             grp_caps: Vec::new(),
             obj: 0.0,
             unmatched: 0.0,
+            eps: None,
+        }
+    }
+
+    /// Sets the generic tolerance `eps()` the matching loop and its
+    /// over-match check use (upstream's global `cy_eps`, set from
+    /// `<tolerance_generic>`; default [`EPS`] = 1e-6).
+    #[must_use]
+    pub fn with_eps(mut self, eps: f64) -> Self {
+        self.eps = Some(eps);
+        self
+    }
+
+    fn eps(&self) -> f64 {
+        match self.eps {
+            Some(e) => e,
+            None => EPS,
         }
     }
 
@@ -435,7 +457,7 @@ impl GreedySolver {
                     tomatch = if dist >= FLOAT_ULP_EQ { 0.0 } else { excl_val };
                 }
 
-                if tomatch > EPS {
+                if tomatch > self.eps() {
                     self.update_capacity(graph, u, a, tomatch)?;
                     self.update_capacity(graph, v, a, tomatch)?;
                     self.n_qty[u.0] += tomatch;
@@ -509,7 +531,8 @@ impl GreedySolver {
             }
         }
 
-        if is_negative(n.qty - qty) {
+        // Upstream `IsNegative`: `d < -1 * eps()`.
+        if n.qty - qty < -self.eps() {
             return Err(CyclusError::Value(
                 "a bid or request was matched to a higher value than it was set at; \
                  check the portfolio's capacity constraints",

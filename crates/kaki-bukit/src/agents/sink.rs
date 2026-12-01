@@ -23,7 +23,7 @@ use crate::composition::{AtomicMasses, Composition};
 use crate::context::Context;
 use crate::error::{CyclusError, Result};
 use crate::exchange::RequestPortfolio;
-use crate::limits::{EPS, UNLIMITED};
+use crate::limits::UNLIMITED;
 use crate::material::Material;
 use crate::resource::Resource;
 use crate::toolkit::res_buf::ResBuf;
@@ -216,7 +216,7 @@ impl Facility for Sink {
     /// the average of the requests, which is what caps it.
     fn material_requests(&mut self, ctx: &Context, me: AgentId) -> Result<Vec<RequestPortfolio>> {
         let amt = self.request_amt();
-        if amt < EPS {
+        if amt < ctx.sim_info().eps {
             return Ok(Vec::new());
         }
         // Requests are sized in kg, and the placeholder composition only
