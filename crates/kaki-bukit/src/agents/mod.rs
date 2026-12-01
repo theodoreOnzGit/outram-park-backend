@@ -339,6 +339,20 @@ pub trait Facility {
         true
     }
 
+    /// Told the finite lifetime, in time steps, that the kernel gave this
+    /// facility when it was built from a prototype (upstream: `lifetime_` is
+    /// an `Agent` member every archetype reads through `exit_time()` and
+    /// `retired()`). The default ignores it; an archetype whose behaviour
+    /// depends on its own exit time (upstream `Reactor`) keeps it.
+    ///
+    /// # Errors
+    ///
+    /// Archetype-specific: a lifetime that conflicts with one the archetype
+    /// was already given.
+    fn adopt_lifetime(&mut self, _steps: i64) -> Result<()> {
+        Ok(())
+    }
+
     /// A one-line human-readable state summary, for diagnostics. Upstream
     /// `Agent::str`.
     fn summary(&self) -> String;
@@ -515,6 +529,14 @@ impl Facility for AgentKind {
         }
     }
 
+    fn adopt_lifetime(&mut self, steps: i64) -> Result<()> {
+        match self {
+            Self::Reactor(a) => a.adopt_lifetime(steps),
+            // Every other archetype ignores it (the trait default).
+            _ => Ok(()),
+        }
+    }
+
     fn requests_posted(&mut self, first_portfolio: usize) {
         match self {
             Self::Mixer(a) => a.requests_posted(first_portfolio),
@@ -547,8 +569,11 @@ impl Facility for AgentKind {
         match self {
             // Upstream Separations: idle (empty feed and leftover buffers).
             Self::Separations(a) => a.decommission_condition(),
-            // Reactor holds its own lifetime (kernel lifetime Forever), so
-            // this is never consulted for it; see the report on gh:#2012.
+            // Upstream Reactor: core and spent inventories empty
+            // (`reactor.cc` `CheckDecommissionCondition`). Consulted when the
+            // reactor's lifetime came from the kernel (a prototype built by
+            // an institution, `adopt_lifetime`).
+            Self::Reactor(a) => a.decommission_condition(),
             _ => {
                 let _ = ctx;
                 true
@@ -702,6 +727,12 @@ impl Simulation {
             Err(e) => return Err(e),
         };
         self.infos[id.index()].lifetime = proto.lifetime;
+        if let Lifetime::Steps(n) = proto.lifetime {
+            match self.agents[id.index()].adopt_lifetime(n) {
+                Ok(()) => {}
+                Err(e) => return Err(e),
+            }
+        }
         if let Some(h) = self.hierarchy.get_mut(&parent) {
             h.build_notify(id, is_producer);
         }
