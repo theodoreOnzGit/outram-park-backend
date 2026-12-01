@@ -118,6 +118,9 @@ impl KtaHelium {
     /// compares all three with CoolProp at 1-9.9 bar over 300-1700 K, to the
     /// same 2.5 % bound as the table range. Temperature range unchanged.
     ///
+    /// **Accepted by the maintainer, 2026-12-01** (gh:#2033 comment
+    /// 7305987274): the extension stands on the CoolProp check above.
+    ///
     /// # Errors
     /// [`HtgrClosureError::InvalidInput`] outside 1-100 bar or 293-1773 K.
     pub fn new_down_to_1_bar(

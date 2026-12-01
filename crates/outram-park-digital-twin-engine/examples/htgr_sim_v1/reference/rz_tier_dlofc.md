@@ -186,7 +186,8 @@ fits accepted down to 1 bar, **checked against CoolProp** at 1-9.9 bar over
 density 7.6e-5, viscosity 0.41 %, conductivity 1.45 %, closer than inside
 the table range (the ideal-gas limit). The R-Z gas uses it; results inside
 10-100 bar are unchanged bit for bit, so `nee_soon`'s record (25 bar) does
-not move.
+not move. **Accepted by the maintainer, 2026-12-01** (gh:#2033 comment
+7305987274).
 
 **Run 2, complete:** `--headless 42000 600 --tier rz --dlofc-scram-at 600`,
 watched live through the trend log (every 10 s through the trip, then
@@ -274,3 +275,60 @@ put 6 MW through 30 % flow, and the hottest fuel zone starts at 1616 degC,
 above the TRISO limit, before anything happens. The ATWS DLOFC
 (`--dlofc-at`) was not run. The pressure is still a readout, not a state of
 the helium CVs (#1721); the R-Z gas follows it.
+
+## Stage 6: the opening state, then R-Z as the default tier
+
+**Maintainer decision, 2026-12-01** (gh:#2033 comment 7305987274): fix the
+opening state, from literature and upstream and not by tuning to a
+temperature, then make the R-Z tier the default.
+
+### Why the tier opens at 6.07 MW and 1616 degC (diagnosis, before any change)
+
+- **The power is set by the rods, and the rods are a demonstration choice,
+  not an operating point.** `GUI_INITIAL_ROD_INSERTION = 0.45` was hard-set
+  by the maintainer (2026-09-27) "so the simulator opens with enough bank
+  withdrawn to demonstrate shutdown on an ATWS"; its doc says it "holds no
+  particular power" and was never bisected at the opening flow. Against the
+  cited bank (`control_rods`, 15.24 % dk/k) it commands +6.32 $. The R-Z
+  opening (`new_rz_porous_critical_at`) returns the power whose feedback
+  cancels that: 6.02 MW. The one-node tier settles at the same rods at
+  6.08 MW (2026-10-01 headless check in `physics/mod.rs`), so this is not
+  an R-Z artefact.
+- **The outlet then follows from the energy balance alone**: 6 MW through
+  the maintainer's 1.29 kg/s (30 % of rated, the 2003 LOFC/ATWS test's
+  part-load flow) is `6.0e6 / (1.29 x 5193) = 896 K` of rise on a 523 K
+  inlet. No shape or closure choice moves that.
+- **The power shape is the 3 MW LOFC map** (TECDOC-1694 Tab 2.56), applied
+  at 6 MW. The level is normalised, so the shape does not set the power;
+  but it is the map of the 3.3 MW as-run test state, and is consistent only
+  near that state. The 10 MW FPIC map (Tab 2.6, `PowerShape::FpicTab26`,
+  already in `outram_foam_appbuilder_lib::htr10_rz`) belongs to rated flow
+  and rated power, neither of which is the opening.
+
+### The corrected opening (chosen before measuring)
+
+The opening is the **HTR-10 LOFC/ATWS test's initial power**, the state
+the reused core and its power map were built for: **3315 kW** ([J09] Tab 2,
+as `nee_soon`'s `RZ-BASE` takes it, D4), at the maintainer's opening flow
+**1.29 kg/s** and the plant's own inlet (250 degC) and pressure (3.0 MPa),
+with the **Tab 2.56 shape** (unchanged: it is that test's map). The rods
+become the output: the insertion whose external reactivity cancels the
+feedback of that R-Z steady state (bisection on the cited bank curve,
+`control_rods::external_reactivity_dollars`). Nothing is fitted to a
+temperature: the power is a cited test value, the rod position is solved.
+
+Stated mismatch: the as-run flow in `nee_soon` is 1.457 kg/s at 212 degC
+inlet and 2476 kPa (D4); the plant keeps the maintainer's 1.29 kg/s and its
+own 250 degC / 3.0 MPa, so this is the test's power, not its whole state.
+
+### Prediction, written before the change (2026-12-01)
+
+| Quantity | Predicted | Reasoning |
+|---|---|---|
+| Core outlet | 960-1010 K (690-735 degC) | `523 + (3.315 - ~0.15 RCCS) MW / (1.29 x 5193)` = 995 K |
+| Hottest fuel zone | 1230-1350 K (960-1080 degC), **below 1600 degC by > 500 K** | offset above outlet ~500 K at 6 MW, roughly linear in power at a fixed flow |
+| Power-weighted fuel | 900-1000 K | 1288 K at 6 MW, rise over inlet scaled by 3.3/6 |
+| Bed mean | 880-980 K | as the fuel |
+| RCCS + heads | 120-170 kW | 187 kW at 6 MW from a hotter vessel; `nee_soon` 111 kW at 3.3 MW and 212 degC inlet |
+| Critical rod insertion | 0.58-0.68 | +6.32 $ at 0.45; the feedback near the ~950 K reference is near zero, so the rods must give ~0 $ |
+| Net reactivity, (gas + RCCS) / P | 0 to 1e-6 $; 1 to 1e-6 | as stage 2 |
