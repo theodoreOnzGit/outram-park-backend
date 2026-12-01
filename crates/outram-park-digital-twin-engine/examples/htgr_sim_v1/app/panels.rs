@@ -17,6 +17,7 @@ use outram_park_digital_twin_engine::components::htr10_reactor_schematic::{
     pebble_handling_controls, pebble_handling_id,
 };
 use outram_park_digital_twin_engine::components::LegendUnit;
+use outram_park_digital_twin_engine::components::peak_fuel_corner;
 
 use crate::app::state::{HtgrPlotData, HtgrSnapshot};
 use crate::physics::secondary_loop::ranges;
@@ -189,7 +190,9 @@ pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
     }
 }
 
-/// The Plant page's bottom-right corner (maintainer, 2026-12-01): the live
+/// The Plant page's bottom-right corner, or top-right when the steam
+/// generator `steam_generator` is drawn under it (maintainer, 2026-12-01,
+/// gh:#2036; the rule is the engine's `components::peak_fuel_corner`): the live
 /// peak fuel in large type over a graph of it against time, laid over
 /// `rect` (the central view). GUI drawing code, exempt from a reaching test
 /// (egui paint cannot be driven here); its text is the tested
@@ -204,47 +207,24 @@ pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
 pub(crate) fn draw_peak_fuel_corner(
     ui: &mut Ui,
     rect: egui::Rect,
+    steam_generator: Option<egui::Rect>,
     snapshot: &HtgrSnapshot,
     plots: &HtgrPlotData,
     display_unit: LegendUnit,
 ) {
-    let w = (rect.width() * 0.38).clamp(220.0, 400.0).min(rect.width() - 12.0);
-    let h = (rect.height() * 0.36).clamp(180.0, 280.0).min(rect.height() - 12.0);
-    let corner = egui::Rect::from_min_size(rect.right_bottom() - egui::vec2(w + 6.0, h + 6.0), egui::vec2(w, h));
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(corner));
-    egui::Frame::popup(child.style())
-        .fill(child.visuals().extreme_bg_color.gamma_multiply(0.9))
-        .show(&mut child, |ui| {
-            // ~~During a DLOFC: the literature reference curve and its value~~
-            // reverted 2026-12-01 (maintainer: "you can revert back to
-            // standard one"): the live peak fuel and its graph in every
-            // scenario. The reference curves stay in `reference/`.
-            ui.label(egui::RichText::new(PEAK_FUEL_LABEL).small().strong()).on_hover_text(PEAK_FUEL_HOVER);
-            ui.label(
-                egui::RichText::new(peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k))
-                    .size(32.0)
-                    .strong()
-                    .color(egui::Color32::from_rgb(230, 130, 50)),
-            )
-            .on_hover_text(PEAK_FUEL_HOVER);
-            let series: Vec<[f64; 2]> = in_display_unit(&plots.peak_kernel_temperature_k, display_unit)
-                .into_iter()
-                .filter(|[_, v]| v.is_finite())
-                .collect();
-            let symbol = temperature_unit_symbol(display_unit);
-            Plot::new("htgr_peak_fuel_corner")
-                .height(ui.available_height().max(60.0))
-                .width(ui.available_width())
-                .allow_drag(false)
-                .allow_zoom(false)
-                .allow_scroll(false)
-                .allow_boxed_zoom(false)
-                .x_axis_label("time [s]")
-                .y_axis_label(format!("[{symbol}]"))
-                .show(ui, |plot_ui| {
-                    plot_ui.line(Line::new("Peak fuel", PlotPoints::from(series)).color(egui::Color32::from_rgb(230, 130, 50)));
-                });
-        });
+    // ~~During a DLOFC: the literature reference curve and its value~~
+    // reverted 2026-12-01 (maintainer: "you can revert back to standard
+    // one"): the live peak fuel and its graph in every scenario. The
+    // reference curves stay in `reference/`. Size and corner are the engine's
+    // shared rule for every HTGR simulator (gh:#2036).
+    let content = peak_fuel_corner::PeakFuelCornerContent {
+        label: PEAK_FUEL_LABEL.to_string(),
+        hover: PEAK_FUEL_HOVER.to_string(),
+        value_text: peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k),
+        series: in_display_unit(&plots.peak_kernel_temperature_k, display_unit),
+        unit_symbol: temperature_unit_symbol(display_unit).to_string(),
+    };
+    peak_fuel_corner::draw_peak_fuel_corner(ui, rect, steam_generator, &content, "htgr_peak_fuel_corner");
 }
 
 /// The heading of the maximum-fuel indicator on the Diagnostics tab.

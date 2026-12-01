@@ -432,6 +432,28 @@ default `<temp>/outram-park-trends/<sim>.csv`, moved or disabled by
 This does not relax the validation hold above: it is about catching broken
 physics early, not about re-measuring validation numbers.
 
+## HTGR simulators: the peak-fuel corner keeps clear of the steam generator (HARD RULE, 2026-12-01)
+
+**Maintainer direction, 2026-12-01 (gh:#2036, epic gh:#2035):** "make it a
+feature in the htr10 and any future htgr simulator that the bottom right (or
+top right) of the plant diagnostics page shld be the peak fuel temp graph
+(depending where steam generator is, so that graph doesn't obscure it)".
+
+- **Every HTGR simulator's plant page** (`htgr_sim_v1`, the HTR-10 web
+  simulator, any future one) lays the live peak fuel temperature, large, over
+  its graph against time, in a corner of the main view.
+- **Use the shared component**, `components::peak_fuel_corner`
+  (`draw_peak_fuel_corner`, `corner_size`, `choose_corner`); do not copy its
+  layout into a simulator.
+- **The corner is bottom right, or top right when the steam generator as
+  drawn lies under the bottom right** (the corner it overlaps less; bottom
+  right on a tie). Pass the steam generator's on-screen box every frame:
+  for the HTR-10 plant, `bugis::components::htr10_plant::draw_htr10_plant_layout`
+  reports it. Pinned by `peak_fuel_corner::tests`.
+- **The size is the maintainer's** (2026-12-01): 38 % of the view's width
+  (220 to 400 points) and 36 % of its height (180 to 280). Changing it needs
+  the maintainer.
+
 ## Module layout
 
 | Module | Contains |

@@ -65,6 +65,15 @@ binds here in full.
 - **Only Gruvbox Dark and Gruvbox Light** (GitHub issue #30: "only gruvbox
   light and dark work"). Add a theme only when the maintainer asks.
 
+## The HTR-10 plant reports where its steam generator is (gh:#2036, 2026-12-01)
+
+`components::htr10_plant::draw_htr10_plant_layout` returns the canvas and
+the steam generator's on-screen box (`Htr10PlantLayout`), so an HTGR
+simulator's peak-fuel corner can keep clear of it (the rule is in
+`outram-park-digital-twin-engine/AGENTS.md`). A new plant drawing for an
+HTGR simulator reports its steam generator the same way. The corner widget
+uses `egui_plot` and so lives in the engine, not here.
+
 ## Avoid writing macros (workspace rule, 2026-11-05)
 
 Maintainer direction: macros make code harder to read and review. Do not
