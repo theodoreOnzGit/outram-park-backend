@@ -40,7 +40,7 @@
 
 mod common;
 
-use common::cycamore_diff::{assert_identical, compare, ok, parse, port_rows, Row};
+use common::cycamore_diff::{assert_identical, compare, ok, parse, port_rows_recorded};
 use kaki_bukit::agent::AgentRole;
 use kaki_bukit::agents::fuel_fab::{SimpleXs, Spectrum};
 use kaki_bukit::agents::{AgentKind, FuelFab, Simulation, Sink, Source};
@@ -227,33 +227,6 @@ fn csv(case: &str) -> String {
         Ok(s) => s,
         Err(e) => panic!("{path}: {e}"),
     }
-}
-
-/// [`port_rows`], with CYCLUS's recording rule for recipe compositions.
-///
-/// CYCLUS writes a composition's `Compositions` rows once, as
-/// `Normalize(mass(), 1)`. A recipe is written at input load and rebuilt
-/// from those rows with `recorded_ = true`, so a material still carrying the
-/// recipe is reported with the recipe's mass map **as loaded** — not
-/// normalised a second time, which can move the last bit. The shared
-/// `port_rows` always normalises; here a material whose composition equals
-/// a context recipe (the port's stand-in for upstream's pointer identity)
-/// reports that recipe's mass map unchanged. Every other composition is
-/// recorded fresh, as `port_rows` does.
-fn port_rows_recorded(sim: &Simulation) -> Vec<Row> {
-    let ctx = sim.context();
-    let mut rows = port_rows(sim);
-    for (row, t) in rows.iter_mut().zip(sim.transactions()) {
-        let Some(m) = t.resource.as_material() else { continue };
-        for name in ctx.recipe_names() {
-            let r = ok(ctx.recipe(name), "recipe");
-            if r == m.comp() {
-                row.comp = r.mass().iter().filter(|(_, v)| **v != 0.0).map(|(n, v)| (n.0, *v)).collect();
-                break;
-            }
-        }
-    }
-    rows
 }
 
 fn case(name: &str, duration: i64, f: Vec<(&str, AgentKind)>) {
