@@ -65,7 +65,8 @@
 //! | [`Source`] | implemented |
 //! | [`Sink`] | implemented |
 //! | [`Reactor`] | implemented; differential vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_reactor.rs` (gh:#2006) |
-//! | `Storage`, `Enrichment`, `Separations`, `FuelFab`, `Mixer` | not yet ported |
+//! | [`Separations`] | implemented; differential against the pinned CYCAMORE build in `tests/cycamore_differential_separations.rs` (gh:#2009) |
+//! | `Storage`, `Enrichment`, `FuelFab`, `Mixer` | not yet ported |
 //! | [`DeployInst`], [`ManagerInst`], [`GrowthRegion`] | implemented as [`Hierarchy`] behaviour (not `AgentKind` variants), with the build/decommission kernel they need; differentials vs CYCLUS/CYCAMORE at the pins in `tests/cycamore_differential_{deployinst,managerinst,growthregion}.rs` (gh:#2012) |
 //!
 //! The unported archetypes are absent rather than stubbed: a stub that
@@ -102,6 +103,7 @@ pub mod hierarchy;
 pub mod manager_inst;
 pub mod prototype;
 pub mod reactor;
+pub mod separations;
 pub mod sink;
 pub mod source;
 
@@ -113,6 +115,7 @@ pub use prototype::{Prototype, Prototypes};
 pub use reactor::Reactor;
 pub use sink::Sink;
 pub use source::Source;
+pub use separations::Separations;
 
 /// Every request in a time step, grouped by the commodity it asks for.
 ///
@@ -287,6 +290,8 @@ pub enum AgentKind {
     Inert,
     /// A batch-loaded recipe-burnup reactor. See [`Reactor`].
     Reactor(Reactor),
+    /// A separations plant. See [`Separations`].
+    Separations(Separations),
 }
 
 /// Forwards every [`Facility`] method to the active variant.
@@ -302,6 +307,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.tick(ctx),
             Self::Inert => Ok(()),
             Self::Reactor(a) => a.tick(ctx),
+            Self::Separations(a) => a.tick(ctx),
         }
     }
 
@@ -311,6 +317,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.tock(ctx),
             Self::Inert => Ok(()),
             Self::Reactor(a) => a.tock(ctx),
+            Self::Separations(a) => a.tock(ctx),
         }
     }
 
@@ -320,6 +327,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.material_requests(ctx, me),
             Self::Inert => Ok(Vec::new()),
             Self::Reactor(a) => a.material_requests(ctx, me),
+            Self::Separations(a) => a.material_requests(ctx, me),
         }
     }
 
@@ -334,6 +342,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.material_bids(ctx, me, commod_requests),
             Self::Inert => Ok(Vec::new()),
             Self::Reactor(a) => a.material_bids(ctx, me, commod_requests),
+            Self::Separations(a) => a.material_bids(ctx, me, commod_requests),
         }
     }
 
@@ -348,6 +357,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.respond_to_trades(ctx, orders, masses),
             Self::Inert => Ok(Vec::new()),
             Self::Reactor(a) => a.respond_to_trades(ctx, orders, masses),
+            Self::Separations(a) => a.respond_to_trades(ctx, orders, masses),
         }
     }
 
@@ -362,6 +372,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.accept_trades(ctx, deliveries, masses),
             Self::Inert => Ok(()),
             Self::Reactor(a) => a.accept_trades(ctx, deliveries, masses),
+            Self::Separations(a) => a.accept_trades(ctx, deliveries, masses),
         }
     }
 
@@ -371,6 +382,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.check_decommission(ctx),
             Self::Inert => false,
             Self::Reactor(a) => a.check_decommission(ctx),
+            Self::Separations(a) => a.check_decommission(ctx),
         }
     }
 
@@ -380,6 +392,7 @@ impl Facility for AgentKind {
             Self::Sink(a) => a.summary(),
             Self::Inert => String::from("inert hierarchy agent"),
             Self::Reactor(a) => a.summary(),
+            Self::Separations(a) => a.summary(),
         }
     }
 }
