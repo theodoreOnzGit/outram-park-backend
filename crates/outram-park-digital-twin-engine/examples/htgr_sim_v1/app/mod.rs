@@ -876,28 +876,15 @@ impl HtgrSimApp {
     /// The plant drawing, as before the bar: natively the schematic panel;
     /// in the browser the plant edge to edge with the live peak-fuel readout,
     /// "Controls »" and + / − / Reset (GUI drawing code; exempt, as above).
-    fn draw_plant_view(&mut self, ui: &mut egui::Ui, snapshot: &HtgrSnapshot, display_unit: LegendUnit) {
+    fn draw_plant_view(&mut self, ui: &mut egui::Ui, snapshot: &HtgrSnapshot, plots: &HtgrPlotData, display_unit: LegendUnit) {
+        let rect = ui.max_rect();
         #[cfg(not(target_arch = "wasm32"))]
         draw_schematic_panel(ui, snapshot, &self.tracers, display_unit);
         #[cfg(target_arch = "wasm32")]
-        {
-            let rect = ui.max_rect();
-            plant_v1_1::draw_plant_viewport(ui, snapshot, &self.tracers, self.web_zoom.take());
-            let top = 6.0;
-            let text = format!(
-                "Peak fuel, live  {}",
-                panels::peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k)
-            );
-            let painter = ui.painter_at(rect);
-            let galley = painter.layout_no_wrap(text, egui::FontId::proportional(16.0), egui::Color32::from_rgb(230, 130, 50));
-            let at = rect.left_top() + egui::vec2(10.0, top);
-            painter.rect_filled(
-                egui::Rect::from_min_size(at, galley.size()).expand(5.0),
-                4.0,
-                ui.visuals().extreme_bg_color.gamma_multiply(0.85),
-            );
-            painter.galley(at, galley, egui::Color32::WHITE);
-        }
+        plant_v1_1::draw_plant_viewport(ui, snapshot, &self.tracers, self.web_zoom.take());
+        // The live peak fuel, large, over its graph, bottom right
+        // (maintainer, 2026-12-01).
+        panels::draw_peak_fuel_corner(ui, rect, snapshot, plots, display_unit);
     }
 }
 
@@ -1046,7 +1033,7 @@ impl ShellHost for HtgrSimApp {
         let Some((snapshot, plots)) = self.frame.take() else { return };
         let display_unit = self.display_unit;
         match (self.open_panel, self.schematic_view) {
-            (Panel::Schematic, SchematicView::Plant) => self.draw_plant_view(ui, &snapshot, display_unit),
+            (Panel::Schematic, SchematicView::Plant) => self.draw_plant_view(ui, &snapshot, &plots, display_unit),
             (Panel::Schematic, SchematicView::ControlVolumes) => {
                 let lit: Vec<String> = self.ft_tab.selected_link().and_then(|(c, _)| c).into_iter().collect();
                 if cv_tab::draw(ui, rect, &snapshot.control_volumes, &mut self.cv_tab, display_unit, &lit).is_some() {

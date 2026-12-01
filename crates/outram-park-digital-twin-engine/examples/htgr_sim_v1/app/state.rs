@@ -194,6 +194,10 @@ pub struct HtgrSnapshot {
     /// gasified \[kg\], H2 and CO mole fractions \[%\], fraction of the
     /// primary gas vented.
     pub ingress_pressure_mpa: f64,
+    /// Primary helium pressure \[MPa\]: the design 3.0 MPa, or during a
+    /// DLOFC the derived readout `HtgrPlant::primary_pressure` (gh:#2020).
+    /// Display only. Drives the schematic's helium fade.
+    pub primary_pressure_mpa: f64,
     pub ingress_steam_kg: f64,
     pub ingress_graphite_corroded_kg: f64,
     pub ingress_h2_percent: f64,
@@ -607,6 +611,12 @@ pub struct HtgrSnapshot {
     pub hot_duct_temp_k: f64,
     /// Helium mass flow \[kg/s\].
     pub helium_mass_flow_kg_per_s: f64,
+    /// Helium flow the schematic's tracers move with \[kg/s\] (gh:#2020):
+    /// the loop flow while the circulator runs, and **zero while it is
+    /// tripped**, when [`Self::helium_mass_flow_kg_per_s`] is only the
+    /// model's numerical floor (not a flow) and the helium would move by
+    /// natural circulation alone, which this model does not resolve.
+    pub helium_tracer_flow_kg_per_s: f64,
     /// Steam-generator duty **leaving the helium** \[MW\], `m_dot (h_in -
     /// h_out)` on the helium side. ~~"IHX duty transferred to the secondary
     /// loop"~~ **CORRECTED 2026-09-29**: `write_snapshot` fills this from the
@@ -920,6 +930,7 @@ impl Default for HtgrSnapshot {
             dlofc_graphite_oxidised_kg: f64::NAN,
             dlofc_air_exchanged_fraction: f64::NAN,
             ingress_pressure_mpa: f64::NAN,
+            primary_pressure_mpa: f64::NAN,
             ingress_steam_kg: f64::NAN,
             ingress_graphite_corroded_kg: f64::NAN,
             ingress_h2_percent: f64::NAN,
@@ -1019,6 +1030,7 @@ impl Default for HtgrSnapshot {
             core_outlet_temp_k: 600.15,
             hot_duct_temp_k: 600.15,
             helium_mass_flow_kg_per_s: 4.3,
+            helium_tracer_flow_kg_per_s: 4.3,
             ihx_duty_mw: 0.0,
             sg_secondary_duty_mw: 0.0,
             ihx_outlet_temp_k: 439.15,
@@ -1116,6 +1128,10 @@ pub struct HtgrPlotData {
     pub core_outlet_temp_k: Vec<[f64; 2]>,
     /// Turbine power \[MW\] vs time \[s\].
     pub turbine_power_mw: Vec<[f64; 2]>,
+    /// Live peak fuel-kernel temperature \[K\] vs time \[s\]
+    /// ([`HtgrSnapshot::peak_kernel_temperature_k`]; `NAN` while not
+    /// resolved). The Plant page's bottom-right graph.
+    pub peak_kernel_temperature_k: Vec<[f64; 2]>,
 }
 
 impl HtgrPlotData {
@@ -1136,6 +1152,10 @@ impl HtgrPlotData {
             [t, snapshot.core_outlet_temp_k],
         );
         push_capped(&mut self.turbine_power_mw, [t, snapshot.turbine_power_mw]);
+        push_capped(
+            &mut self.peak_kernel_temperature_k,
+            [t, snapshot.peak_kernel_temperature_k],
+        );
     }
 
     /// Row-shaped view of every buffer, one row per sample index -- feeds
@@ -1145,7 +1165,7 @@ impl HtgrPlotData {
     /// click, not every frame -- see that type's doc comment). Column order
     /// matches [`Self::CSV_HEADER`].
     ///
-    /// All seven buffers are pushed together, in lockstep, by
+    /// All eight buffers are pushed together, in lockstep, by
     /// [`Self::push_sample`], so they share one length and one time value per
     /// index -- this reads `time_s` from `reactor_power_mw`'s own `[t, _]`
     /// pairs rather than assuming a separate time vector exists. Indexing
@@ -1164,13 +1184,14 @@ impl HtgrPlotData {
                     self.bed_temperature_k[i][1].to_string(),
                     self.core_outlet_temp_k[i][1].to_string(),
                     self.turbine_power_mw[i][1].to_string(),
+                    self.peak_kernel_temperature_k[i][1].to_string(),
                 ]
             })
             .collect()
     }
 
     /// Column names for [`Self::to_rows`], in order.
-    pub const CSV_HEADER: [&'static str; 8] = [
+    pub const CSV_HEADER: [&'static str; 9] = [
         "time_s",
         "reactor_power_mw",
         "prompt_power_mw",
@@ -1179,6 +1200,7 @@ impl HtgrPlotData {
         "bed_temperature_k",
         "core_outlet_temp_k",
         "turbine_power_mw",
+        "peak_kernel_temperature_k",
     ];
 }
 
