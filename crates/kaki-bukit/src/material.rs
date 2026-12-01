@@ -46,7 +46,9 @@ use crate::limits::EPS_RSRC;
 /// `d4faab7`; `material.h` declares `ExtractComp(double qty, Composition::Ptr
 /// c, double threshold = eps_rsrc())` and `context.cc` sets
 /// `cy_eps_rsrc = 1e-6`. The value was 1e-14 until this correction; no caller
-/// in the crate used it before the Enrichment port.
+/// in the crate used it before the Enrichment port. Independently confirmed by
+/// the kernel differential (`verification_and_validation/cyclus_kernel_differential/`,
+/// row P7): with 1e-14 the port refused extractions upstream accepts.
 pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
 
 /// A quantity of material, in kilograms, with a nuclide composition.
@@ -293,6 +295,11 @@ impl Material {
     ///
     /// Upstream, when both materials are attached to a simulation context in
     /// `"lazy"` decay mode, decays *both* to the current time before merging.
+    /// **Added 2026-12-01:** for untracked materials (no context, this port's
+    /// only kind) upstream also calls `mat->Decay(prev_decay_time_)` on the
+    /// incoming material, decaying it forward to this material's decay time;
+    /// that is a no-op when the two times are equal, which is the only case
+    /// the kernel differential compares (`verification_and_validation/cyclus_kernel_differential/`).
     /// That path needs a `Context` and a decay-chain, neither of which this
     /// function has. Here the caller decays first and then absorbs; the guard
     /// above is what makes forgetting to do so an error rather than a silent

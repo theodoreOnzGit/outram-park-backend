@@ -352,7 +352,10 @@ impl Composition {
 /// 2026-12-01 (gh:#2007):** the division was found by reading upstream before
 /// the Enrichment differential, whose product compositions and assays
 /// (`Offer_`, `UraniumAssayMass`, `ValidReq`) all go through it; the fix is
-/// what that differential measures as bit-identical.
+/// what that differential measures as bit-identical. Independently confirmed
+/// by the kernel differential (`verification_and_validation/cyclus_kernel_differential/`,
+/// row P12: 40 800 `MatQuery` values bit-identical after this fix, 1-3 ulp
+/// differences in ~3 % before it).
 fn frac(v: &CompMap, nuc: Nuc) -> f64 {
     let x = match v.get(&nuc) {
         Some(q) => *q,

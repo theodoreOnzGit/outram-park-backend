@@ -16,6 +16,8 @@
 //! reasoning is written out in the
 //! [`request`](crate::exchange::request) module doc.
 
+use alloc::vec::Vec;
+
 use crate::agent::AgentId;
 use crate::error::{CyclusError, Result};
 use crate::exchange::request::RequestId;
@@ -45,6 +47,7 @@ pub struct Bid {
     exclusive: bool,
     preference: Option<f64>,
     shared_offer: Option<u32>,
+    converted: Vec<f64>,
 }
 
 impl Bid {
@@ -86,6 +89,7 @@ impl Bid {
             exclusive,
             preference: None,
             shared_offer: None,
+            converted: Vec::new(),
         })
     }
 
@@ -134,6 +138,32 @@ impl Bid {
     pub fn with_shared_offer(mut self, tag: u32) -> Self {
         self.shared_offer = Some(tag);
         self
+    }
+
+    /// Attaches the values of this bid's
+    /// [`Converter::BidSupplied`](crate::exchange::Converter::BidSupplied)
+    /// constraints, slot `k` holding the amount of constraint `k`'s
+    /// capacity this whole offer would consume (upstream's
+    /// `converter->convert(offer)`, before translation divides by the offer
+    /// quantity).
+    #[must_use]
+    pub fn with_converted(mut self, values: Vec<f64>) -> Self {
+        self.converted = values;
+        self
+    }
+
+    /// Slot `k` of the bidder-computed converter values.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if the bid carries no value in slot `k` — a
+    /// portfolio declared a [`Converter::BidSupplied`](crate::exchange::Converter::BidSupplied)
+    /// constraint its bids did not fill in.
+    pub fn converted(&self, k: usize) -> Result<f64> {
+        match self.converted.get(k) {
+            Some(v) => Ok(*v),
+            None => Err(CyclusError::Key("bid carries no value for a bid-supplied converter")),
+        }
     }
 
     /// The request being answered.

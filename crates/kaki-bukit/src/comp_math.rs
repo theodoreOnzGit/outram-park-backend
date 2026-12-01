@@ -111,11 +111,15 @@ pub fn sum(v: &CompMap) -> f64 {
 ///
 /// [`CyclusError::Value`] if `threshold` is negative, matching upstream's
 /// `ValueError`.
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN must be kept, as upstream
 pub fn apply_threshold(v: &mut CompMap, threshold: f64) -> Result<()> {
     if threshold < 0.0 {
         return Err(CyclusError::Value("composition threshold cannot be negative"));
     }
-    v.retain(|_, qty| abs(*qty) > threshold);
+    // Upstream erases `if (std::abs(x) <= threshold)`, so a NaN quantity is
+    // kept. CORRECTED 2026-12-01: this was `retain(abs > threshold)`, which
+    // drops NaN; found by the kernel differential (9 NaN entries).
+    v.retain(|_, qty| !(abs(*qty) <= threshold));
     Ok(())
 }
 
@@ -155,10 +159,15 @@ pub fn first_invalid_nuc(v: &CompMap) -> Option<Nuc> {
 /// `true` if no quantity is negative. Upstream `compmath::AllPositive`.
 ///
 /// Note the name is upstream's and is mildly misleading in both languages:
-/// the test is `>= 0`, so an all-zero composition passes.
+/// the test is `!(x < 0)`, so an all-zero composition passes, and so does a
+/// NaN quantity, exactly as upstream.
 #[must_use]
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN must pass, as upstream
 pub fn all_positive(v: &CompMap) -> bool {
-    v.values().all(|&q| q >= 0.0)
+    // Upstream returns false on `x < 0`, so NaN passes. CORRECTED
+    // 2026-12-01: this was `q >= 0.0`, which fails NaN; found by the kernel
+    // differential (10 NaN cases).
+    v.values().all(|&q| !(q < 0.0))
 }
 
 /// `true` if `v1` and `v2` agree to within a **relative** `threshold`.

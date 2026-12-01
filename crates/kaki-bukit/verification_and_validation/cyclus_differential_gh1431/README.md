@@ -100,8 +100,9 @@ differential reads. Both are reached by the tests above plus a unit test.
 Reactor refuelling (C5), Enrichment facility, FuelFab, Separations, Storage,
 Mixer, institutions: not ported; tracked by #1432. `ProgSolver` (Coin-OR) is
 not ported and was not exercised (the run used the greedy solver). Not
-compared: `Material` operations (`ExtractRes`/`Absorb`) beyond what Sink/Source
-exercise, `ResBuf` directly, recipes with a non-trivial composition through
+compared: ~~`Material` operations (`ExtractRes`/`Absorb`) beyond what Sink/Source
+exercise, `ResBuf` directly,~~ (**CORRECTED 2026-12-01:** both compared since,
+at the pinned commit, in `../cyclus_kernel_differential/`) recipes with a non-trivial composition through
 the exchange, preferences > 2 commodities, exclusive orders.
 
 ## Correction 2026-12-01: the CSV printf did not round-trip
