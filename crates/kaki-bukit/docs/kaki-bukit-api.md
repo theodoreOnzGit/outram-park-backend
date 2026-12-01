@@ -4887,16 +4887,13 @@ it.
 
 Upstream `cyclus::CapacityConstraint<T>`.
 
-# Conversions deliberately not ported
+# ~~Conversions deliberately not ported~~ Enrichment conversions
 
-CYCAMORE's `SWUConverter` and `NatUConverter` (separative work and natural
-uranium feed for an enrichment plant) are **not** variants of
-[`Converter`]. Both are built on the enrichment toolkit — `Assays`,
-`SwuRequired`, `FeedQty`, `UraniumAssayMass` — which lives in
-[`toolkit`](crate::toolkit) and is not part of this module's port. Writing
-the assay arithmetic a second time here to fill the enum would create the
-duplicate implementation this workspace exists to avoid. When the toolkit
-lands they are two more variants and one more `match` arm each.
+**CORRECTED 2026-12-01 (gh:#2007; hand-patched in this mirror, rustdoc-md
+not installed in the porting container — regenerate when it is):** CYCAMORE's
+`SWUConverter` and `NatUConverter` are now `Converter::Swu` and
+`Converter::NatU`, built on `toolkit::enrichment`, with a fallible
+`Converter::try_convert` used by the exchange translator.
 
 ```rust
 pub struct CapacityConstraint {
@@ -8521,7 +8518,11 @@ pub struct Material {
 
 #### Constant `DEFAULT_THRESHOLD`
 
-The default extraction threshold. Upstream `Material::kDefaultThreshold`.
+The default extraction threshold, in kilograms: upstream's default
+argument of `Material::ExtractComp`, `threshold = eps_rsrc()` (1e-6 kg).
+~~Upstream `Material::kDefaultThreshold`, `1e-14`.~~ **CORRECTED 2026-12-01
+(gh:#2007; hand-patched in this mirror)**: no `kDefaultThreshold` exists at
+cyclus `d4faab7`.
 
 Quantities at or below this are cleared from the remainder composition
 after an [`extract_comp`](Material::extract_comp), so a separation that
@@ -8529,7 +8530,7 @@ removes "all" of a nuclide does not leave `1e-30` kg of it behind to be
 carried for the rest of the simulation.
 
 ```rust
-pub const DEFAULT_THRESHOLD: f64 = 1e-14;
+pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
 ```
 
 ## Module `nuclide`

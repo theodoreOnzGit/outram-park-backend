@@ -1,0 +1,7 @@
+R,:agents:NullRegion,0,-1
+I,:agents:NullInst,0,-1
+S1,:cycamore:Source,0,-1
+S2,:cycamore:Source,0,-1
+M,:cycamore:Mixer,0,-1
+K1,:cycamore:Sink,0,-1
+K2,:cycamore:Sink,0,-1
