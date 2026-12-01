@@ -431,7 +431,11 @@ headline during a DLOFC (`app::panels::dlofc_reference_peak_c`).
 **Still not recorded:** which figure of the paper it comes from. Not re-checked
 against the paper here (the paper is not in the workspace corpus).
 
-Used by: `app::panels::dlofc_reference_curve`. While a DLOFC runs, the Plant
+**Not displayed since 2026-12-01** (maintainer: "you can revert back to
+standard one"): the panel code below was removed and the Plant page shows the
+live peak fuel again; the file is kept as data.
+
+~~Used by~~ (until the revert): `app::panels::dlofc_reference_curve`. While a DLOFC runs, the Plant
 page's bottom-right panel shows this curve, not the simulator's own
 temperature (maintainer, 2026-12-01): the headline is the curve's value at
 the plant's time since the rupture (`dlofc_reference_at_hours`, linear
