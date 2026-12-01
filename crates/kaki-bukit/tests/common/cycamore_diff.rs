@@ -38,28 +38,68 @@ pub fn parse(csv: &str) -> Vec<Row> {
         .filter(|l| !l.trim().is_empty())
         .map(|l| {
             let f: Vec<&str> = l.trim_end_matches('\r').splitn(6, ',').collect();
-            let comp_field = f.get(5).copied().unwrap_or("").trim_matches('"');
+            let comp_field = match f.get(5) {
+                Some(c) => c.trim_matches('"'),
+                None => "",
+            };
             let comp = if comp_field.is_empty() {
                 Vec::new()
             } else {
                 comp_field
                     .split(';')
                     .map(|kv| {
-                        let (k, v) = kv.split_once('=').expect("nucid=frac");
-                        (k.parse().expect("nucid"), v.parse().expect("frac"))
+                        let (k, v) = match kv.split_once('=') {
+                            Some(pair) => pair,
+                            None => panic!("composition entry {kv:?} is not nucid=frac"),
+                        };
+                        (parse_i32(k), parse_f64(v))
                     })
                     .collect()
             };
             Row {
-                time: f[0].parse().expect("time"),
+                time: match f[0].parse::<i64>() {
+                    Ok(t) => t,
+                    Err(e) => panic!("time {:?}: {e}", f[0]),
+                },
                 sender: f[1].trim_matches('"').to_string(),
                 receiver: f[2].trim_matches('"').to_string(),
                 commodity: f[3].trim_matches('"').to_string(),
-                qty: f[4].parse().expect("quantity"),
+                qty: parse_f64(f[4]),
                 comp,
             }
         })
         .collect()
+}
+
+fn parse_i32(s: &str) -> i32 {
+    match s.parse::<i32>() {
+        Ok(v) => v,
+        Err(e) => panic!("integer {s:?}: {e}"),
+    }
+}
+
+fn parse_f64(s: &str) -> f64 {
+    match s.parse::<f64>() {
+        Ok(v) => v,
+        Err(e) => panic!("float {s:?}: {e}"),
+    }
+}
+
+/// The prototype name of `id`; a transaction naming an unknown agent is a
+/// driver bug, so it panics with that reason.
+pub fn prototype(sim: &Simulation, id: kaki_bukit::agent::AgentId) -> String {
+    match sim.info(id) {
+        Ok(info) => info.prototype.clone(),
+        Err(e) => panic!("transaction names agent {id:?} that does not exist: {e:?}"),
+    }
+}
+
+/// Unwraps a port result in a test, panicking with `what` and the error.
+pub fn ok<T>(r: kaki_bukit::error::Result<T>, what: &str) -> T {
+    match r {
+        Ok(v) => v,
+        Err(e) => panic!("{what}: {e:?}"),
+    }
 }
 
 /// The port's transactions as rows, in the order the exchange produced them.
@@ -79,8 +119,8 @@ pub fn port_rows(sim: &Simulation) -> Vec<Row> {
             };
             Row {
                 time: t.time,
-                sender: sim.info(t.sender).unwrap().prototype.clone(),
-                receiver: sim.info(t.receiver).unwrap().prototype.clone(),
+                sender: prototype(sim, t.sender),
+                receiver: prototype(sim, t.receiver),
                 commodity: t.commodity.clone(),
                 qty: t.amt,
                 comp,

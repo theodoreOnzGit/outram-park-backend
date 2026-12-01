@@ -24,7 +24,7 @@
 
 mod common;
 
-use common::cycamore_diff::{assert_identical, compare, parse, port_rows};
+use common::cycamore_diff::{assert_identical, compare, ok, parse, port_rows};
 use kaki_bukit::agent::AgentRole;
 use kaki_bukit::agents::{AgentKind, Simulation, Sink, Source};
 use kaki_bukit::composition::AtomicMasses;
@@ -32,37 +32,41 @@ use kaki_bukit::context::Context;
 use kaki_bukit::sim::SimInfo;
 
 fn run(facilities: Vec<(&str, AgentKind)>) -> Simulation {
-    let ctx = Context::new(SimInfo::new(24)).unwrap();
+    let ctx = ok(Context::new(SimInfo::new(24)), "context");
     let mut sim = Simulation::new(ctx, AtomicMasses::MassNumber);
-    let r = sim
-        .add_agent(AgentRole::Region, "R", ":agents:NullRegion", None, AgentKind::Inert)
-        .unwrap();
-    let i = sim
-        .add_agent(AgentRole::Institution, "I", ":agents:NullInst", Some(r), AgentKind::Inert)
-        .unwrap();
+    let r = ok(
+        sim.add_agent(AgentRole::Region, "R", ":agents:NullRegion", None, AgentKind::Inert),
+        "region",
+    );
+    let i = ok(
+        sim.add_agent(AgentRole::Institution, "I", ":agents:NullInst", Some(r), AgentKind::Inert),
+        "institution",
+    );
     for (name, kind) in facilities {
-        sim.add_agent(AgentRole::Facility, name, ":cycamore:x", Some(i), kind)
-            .unwrap();
+        ok(
+            sim.add_agent(AgentRole::Facility, name, ":cycamore:x", Some(i), kind),
+            "facility",
+        );
     }
-    sim.run().unwrap();
+    ok(sim.run(), "run");
     sim
 }
 
 fn src(thr: f64, inv: Option<f64>) -> AgentKind {
-    let s = Source::new("u").unwrap().with_throughput(thr).unwrap();
+    let s = ok(ok(Source::new("u"), "source").with_throughput(thr), "throughput");
     AgentKind::Source(match inv {
-        Some(v) => s.with_inventory(v).unwrap(),
+        Some(v) => ok(s.with_inventory(v), "inventory"),
         None => s,
     })
 }
 
 fn snk(cap: f64, maxinv: Option<f64>, pref: Option<f64>) -> AgentKind {
-    let mut s = Sink::new(&["u"]).unwrap().with_capacity(cap).unwrap();
+    let mut s = ok(ok(Sink::new(&["u"]), "sink").with_capacity(cap), "capacity");
     if let Some(m) = maxinv {
-        s = s.with_max_inventory(m).unwrap();
+        s = ok(s.with_max_inventory(m), "max inventory");
     }
     if let Some(p) = pref {
-        s = s.with_preferences(&[p]).unwrap();
+        s = ok(s.with_preferences(&[p]), "preferences");
     }
     AgentKind::Sink(s)
 }
