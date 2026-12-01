@@ -104,6 +104,18 @@ compared: `Material` operations (`ExtractRes`/`Absorb`) beyond what Sink/Source
 exercise, `ResBuf` directly, recipes with a non-trivial composition through
 the exchange, preferences > 2 commodities, exclusive orders.
 
+## Correction 2026-12-01: the CSV printf did not round-trip
+
+`run_cyclus.sh` printed quantities with SQLite's `printf('%.17g')`, which
+SQLite caps at 16 significant digits unless the `!` flag is given (measured
+with sqlite3 3.53.4: 30 % of 20000 random doubles misparse with `%.17g`, none
+with `%!.17g`; found by the gh:#2007 Enrichment differential). The script now
+uses `%!.17g` and `cyclus_output/*.csv` were regenerated from the same 1.6.0
+binary. Every value parses to the same double as before (the old numbers
+happened to need at most 16 digits); C2a's emitted row order moved, as this
+README predicts for heap-address ordering. All tests still pass bit for bit,
+so the results above stand.
+
 ## Reproduce
 
 ```
