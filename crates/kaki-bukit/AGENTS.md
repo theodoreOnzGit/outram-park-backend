@@ -167,7 +167,12 @@ V&V-documentation rule.
 an actual Cyclus run.~~ **CORRECTED 2026-11-13 (gh:#1431):** a first comparison
 against a CYCLUS 1.6.0 binary exists (`verification_and_validation/cyclus_differential_gh1431/`), covering Source/Sink
 exchange and the enrichment, Kahan, `comp_math` and decay kernels; it is not
-against the pinned commits (README there, "Route"). Still missing: every
+against the pinned commits (README there, "Route"). **Since 2026-12-01** the
+kernel modules (`nuclide`, `composition`, `comp_math`, `material`, `product`,
+`res_buf`, `mat_query`, `position`, `symbolic`, `commodity`,
+`total_inv_tracker`, `decay`) are also compared against libcyclus built at
+the pinned commit: `verification_and_validation/cyclus_kernel_differential/`.
+Still missing: every
 facility archetype beyond Source and Sink. ~~Building upstream Cyclus and
 diffing a simple simulation's trade schedule against this port is the
 highest-value next step.~~ The remaining step is the same method on the

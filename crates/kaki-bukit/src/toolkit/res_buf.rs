@@ -335,11 +335,15 @@ impl ResBuf {
                 resources: rs,
             });
         }
+        // Upstream adds the batch total once (`qty_ += tot_qty`) and does not
+        // call `UpdateQty()` after a vector push. CORRECTED 2026-12-01: this
+        // added each resource in turn and then called `update_qty`, which
+        // rounds differently (up to 32 ulp downstream in the kernel
+        // differential, `verification_and_validation/cyclus_kernel_differential/`).
         for r in rs {
-            self.qty += r.quantity();
             self.rs.push_back(r);
         }
-        self.update_qty();
+        self.qty += tot;
         Ok(())
     }
 

@@ -293,13 +293,25 @@ impl Composition {
     }
 }
 
-/// `v[nuc] / sum(v)`, or `0.0` when the total is zero.
+/// `v[nuc]` after upstream's `compmath::Normalize(&v)`: `v[nuc] * (1 / sum)`,
+/// unscaled when the sum is 0 or already 1. Absent nuclides give `0.0`.
+///
+/// This is how `MatQuery::mass_frac` / `atom_frac` compute it (normalise the
+/// map, then index). ~~`v[nuc] / sum(v)`, or `0.0` when the total is zero.~~
+/// **CORRECTED 2026-12-01:** the division `x / sum` differs from upstream's
+/// `x * (1 / sum)` by one ulp in about 3 % of cases (kernel differential,
+/// `verification_and_validation/cyclus_kernel_differential/`), so this now
+/// multiplies by the reciprocal as upstream does.
 fn frac(v: &CompMap, nuc: Nuc) -> f64 {
+    let x = match v.get(&nuc) {
+        Some(x) => *x,
+        None => return 0.0,
+    };
     let total = comp_math::sum(v);
-    if total == 0.0 {
-        return 0.0;
+    if total == 1.0 || total == 0.0 {
+        return x;
     }
-    v.get(&nuc).copied().unwrap_or(0.0) / total
+    x * (1.0 / total)
 }
 
 #[cfg(test)]

@@ -2011,7 +2011,8 @@ pub fn first_invalid_nuc(v: &CompMap) -> Option<crate::nuclide::Nuc> { /* ... */
 `true` if no quantity is negative. Upstream `compmath::AllPositive`.
 
 Note the name is upstream's and is mildly misleading in both languages:
-the test is `>= 0`, so an all-zero composition passes.
+the test is `!(x < 0)`, so an all-zero composition passes, and so does a
+NaN quantity, exactly as upstream.
 
 ```rust
 pub fn all_positive(v: &CompMap) -> bool { /* ... */ }
@@ -8521,7 +8522,14 @@ pub struct Material {
 
 #### Constant `DEFAULT_THRESHOLD`
 
-The default extraction threshold. Upstream `Material::kDefaultThreshold`.
+The default extraction threshold. ~~Upstream `Material::kDefaultThreshold`.~~
+**CORRECTED 2026-12-01:** at the pinned commit upstream's default is
+`threshold = eps_rsrc()` in `material.h` (`ExtractComp`), i.e.
+[`EPS_RSRC`] = `1e-6` kg; there is no `kDefaultThreshold`. This was
+`1e-14`, which made the port refuse extractions upstream accepts (a
+remainder of `-1e-9` kg is cleared upstream and rejected here); found by
+the kernel differential
+(`verification_and_validation/cyclus_kernel_differential/`).
 
 Quantities at or below this are cleared from the remainder composition
 after an [`extract_comp`](Material::extract_comp), so a separation that
@@ -8529,7 +8537,7 @@ removes "all" of a nuclide does not leave `1e-30` kg of it behind to be
 carried for the rest of the simulation.
 
 ```rust
-pub const DEFAULT_THRESHOLD: f64 = 1e-14;
+pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
 ```
 
 ## Module `nuclide`

@@ -33,13 +33,20 @@ use crate::composition::{AtomicMasses, Composition};
 use crate::error::{CyclusError, Result};
 use crate::limits::EPS_RSRC;
 
-/// The default extraction threshold. Upstream `Material::kDefaultThreshold`.
+/// The default extraction threshold. ~~Upstream `Material::kDefaultThreshold`.~~
+/// **CORRECTED 2026-12-01:** at the pinned commit upstream's default is
+/// `threshold = eps_rsrc()` in `material.h` (`ExtractComp`), i.e.
+/// [`EPS_RSRC`] = `1e-6` kg; there is no `kDefaultThreshold`. This was
+/// `1e-14`, which made the port refuse extractions upstream accepts (a
+/// remainder of `-1e-9` kg is cleared upstream and rejected here); found by
+/// the kernel differential
+/// (`verification_and_validation/cyclus_kernel_differential/`).
 ///
 /// Quantities at or below this are cleared from the remainder composition
 /// after an [`extract_comp`](Material::extract_comp), so a separation that
 /// removes "all" of a nuclide does not leave `1e-30` kg of it behind to be
 /// carried for the rest of the simulation.
-pub const DEFAULT_THRESHOLD: f64 = 1e-14;
+pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
 
 /// A quantity of material, in kilograms, with a nuclide composition.
 ///
@@ -284,6 +291,11 @@ impl Material {
     ///
     /// Upstream, when both materials are attached to a simulation context in
     /// `"lazy"` decay mode, decays *both* to the current time before merging.
+    /// **Added 2026-12-01:** for untracked materials (no context, this port's
+    /// only kind) upstream also calls `mat->Decay(prev_decay_time_)` on the
+    /// incoming material, decaying it forward to this material's decay time;
+    /// that is a no-op when the two times are equal, which is the only case
+    /// the kernel differential compares (`verification_and_validation/cyclus_kernel_differential/`).
     /// That path needs a `Context` and a decay-chain, neither of which this
     /// function has. Here the caller decays first and then absorbs; the guard
     /// above is what makes forgetting to do so an error rather than a silent
