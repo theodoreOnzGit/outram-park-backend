@@ -155,3 +155,260 @@ s.5.4), not a readout from 3.0 MPa.
 
 *(Sections 1-3 are committed before any LOFC run. Everything below is
 written after the runs.)*
+
+## 4. What the runs showed (2026-12-03)
+
+Three runs, `--headless 114000 600`, the trip or rupture at 600 s and
+10800 s after it, each watched live through its trend log
+(`OUTRAM_TREND_LOG`, one row per plant second): the R-Z LOFC (`--lofc-at
+600`, binary from `349f18ba8`), the one-node LOFC (`--tier one-node`, same
+binary), and the R-Z ATWS DLOFC (`--dlofc-at 600`, binary from `23526283c`
+after stop 1). Model traces, decimated to 10 s (1 s for the first 10 min
+after the trip): `lofc_atws_vs_hu2006_chen2009/traces_*.csv`. Figures and
+the script that draws them (`plot_lofc_overlay.py`, matplotlib) are in the
+same folder.
+
+**Whole-plant energy ledger over the 11400 s** (cumulative residual against
+the fission + decay source): R-Z LOFC -6.7e-2 J of 3.41 GJ (-2.0e-11);
+one-node LOFC +5.7e-2 J of 9.98 GJ (+5.7e-12); R-Z DLOFC +0.17 J of
+3.43 GJ (+5.1e-11). The LOFC helium inventory held at 184.2649 kg (R-Z)
+and 184.4013 kg (one-node) to the last printed digit.
+
+### 4.1 Stop 1: the ATWS DLOFC, +2913 s after the rupture
+
+The first DLOFC run stopped itself at t = 3512.6 s (+2913 s): the R-Z
+core refused its helium properties, *"KTA helium fits (extended) cover 1-100
+bar and 293-1773 K; got 0.99998 bar, 590.6 K"*. The rows before it:
+
+| t after rupture, s | fission, MW | core inlet (RPV annuli), K | pressure, MPa | inventory, kg |
+|---|---|---|---|---|
+| +2408 | 0.0446 | 823.1 | 0.10118 | 4.074 |
+| +2800 | 0.2575 | 816.1 | 0.10029 | 4.074 |
+| +2905 | 0.1483 | 813.9 | 0.10002 | 4.074 |
+| +2912 | 0.1431 | 813.7 | 0.10000 | 4.074 |
+
+**Cause.** After the blowdown the 0.01 kg/s trip floor carried hot core
+gas into the drained, adiabatic RPV annuli (122 K -> 824 K at +2257 s),
+pushing a little more gas out; the break then closed (`p = p_cav`). From
++2257 s the
+loop gas **cooled** with the core, and with the break one-way
+(`primary_helium` module doc: "No backflow through the break") the sealed
+4.074 kg fell below the cavity pressure and then below the 1 bar floor of
+the R-Z helium. The module doc's claim that the pressure "cannot
+undershoot" the cavity was therefore wrong for a long transient.
+
+**Correction (`23526283c`, not a clamp):** the break is two-way. Below
+the cavity pressure the same orifice admits cavity gas,
+`A C_d G(p_cav -> p')`, implicit in the end pressure, at
+`CAVITY_GAS_TEMPERATURE_K` (the RCCS 50 degC boundary, **ASSUMED**), booked
+in the helium mass ledger and the energy ledger (net break enthalpy). The
+gas that comes in is helium, not air (one species, stated in the module
+doc): it sets the pressure, which settles on the cavity's within ~10 s of a
+100 K step cooling
+(`a_cooling_drained_primary_draws_cavity_gas_in_and_holds_the_cavity_pressure`:
+within 1e-3 at 11.4 s, exact at 300 s; sealed, the same cooling gives
+0.0728 MPa). The plant's cooling is ~1 K/min, so the offset in the run is
+far below that. **What did not move:** the isolated DN65 blowdown (0.2 MPa
+at 59.5 s, 163.21 kg by 300 s) and the plant DLOFC test (first break flow
+7.052 kg/s, 0.2 MPa at 61.0 s, 0.10206 MPa and 171.06 kg out at 150 s,
+worst step ledger 2.203e-10); its helium mass ledger moved -1.4e-13 ->
+-2.75e-13 kg, round-off. Two test tolerances changed, both stated in the
+tests: the blowdown test's mass check now counts the backflow, and its
+energy-gap floor adds 1e-15 of the CVs' own energy (round-off on ~1e7 J;
+it failed at 1.2e-9 J against the old 1 J floor once the tail settled
+from both sides). The rerun matches stop 1's rows to the printed digits up
+to +2400 s (re-criticality crossing 2390.8048 s then, 2390.8052 s now).
+
+### 4.2 Run 2, the R-Z LOFC: no stop
+
+Nothing crossed the s.3.4 list. One trend did run beyond its prediction
+and was checked against the heat balance rather than stopped: the primary
+pressure (L15). With the circulator tripped the loop still carries the
+0.01 kg/s floor (`TRIPPED_HELIUM_FLOW_KG_PER_S`, documented as a numerical
+floor, not a flow) from the core outlet (~880 -> 700 K) round adiabatic CVs
+to the core inlet. That moves `0.01 c_p (T_out - T_in)` = 29 kW at +60 s,
+17 kW at +1 h, 6 kW at +3 h (0.155 GJ over the 3 h, against 1.49 GJ to
+the RCCS) out of the core and into the gas; the RPV annuli warm
+317 -> 592 K, and a sealed inventory follows them: 1.84 -> 3.35 MPa
+(`p ~ M / sum(V/T)`, 592/317 = 1.87 against 3.35/1.84 = 1.82). It is the
+balance of the stated omission M6, so not a defect in the step; it is a
+defect in what the loop carries after a trip (gh issue filed, s.6).
+
+| t after trip | rel. power | decay, MW | RCCS + heads, MW | hottest zone, K | centre, K | bed mean, K | core inlet, K | pressure, MPa | bed upflow, kg/s |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 (3.391 MW) | 0.222 | 0.1447 | 1267.6 | 1050.1 | 926.7 | 316.7 | 1.842 | 0 |
+| +10 s | 0.887 | 0.218 | 0.1446 | 1271.2 | 1055.7 | 930.1 | 316.4 | 1.838 | 0.018 |
+| +2 min | 0.134 | 0.126 | 0.1443 | 1281.8 | 1078.3 | 943.2 | 323.4 | 1.895 | 0.020 |
+| +10 min | 9.7e-4 | 0.073 | 0.1435 | 1271.4 | 1093.5 | 940.8 | 344.0 | 2.026 | 0.034 |
+| +1 h | 1.1e-9 | 0.044 | 0.1393 | 1207.5 | 1179.6 | 923.3 | 456.1 | 2.641 | 0.088 |
+| +1.5 h | 0.038 | 0.042 | 0.1373 | 1171.8 | 1171.8 | 915.0 | 503.4 | 2.895 | 0.091 |
+| +5543 s (first peak) | 0.184 | 0.059 | 0.1371 | 1178.7 | 1178.7 | 920.3 | 506.7 | 2.912 | 0.089 |
+| +2 h | 0.064 | 0.043 | 0.1356 | 1166.5 | 1139.0 | 922.4 | 540.4 | 3.090 | 0.084 |
+| +3 h | 0.0433 | 0.039 | 0.1333 | 1144.9 | 1048.9 | 927.5 | 591.5 | 3.354 | 0.070 |
+
+The hottest fuel peaks at **1281.96 K (1008.8 degC) at +94 s**; from about
++1.35 h the hottest fuel zone is the centre one (the two columns meet).
+Bed natural-circulation upflow 0.018 kg/s at +10 s, 0.092 kg/s at +1.35 h.
+
+### 4.3 Run 3, the one-node ablation: no stop, the same pressure artefact larger
+
+Pre-trip 5.768 MW (the GUI's rods on the one-node bed). The floor carries
+~20-45 kW from a 1280 K core outlet, and the RPV annuli warm 411 -> 896 K:
+**2.37 -> 5.14 MPa at +3 h**, far above the 3.0 MPa design pressure, with
+no relief modelled in a LOFC. Same cause as above, larger because the
+one-node outlet is ~500 K hotter. The power was not stopped for it: the
+bed's own balance (fission + decay ~0.62 MW against a passive loss of
+~0.57 MW into a reflector heating ~12 K/h, RCCS 0.16 MW) closes.
+
+### 4.4 Run 4, the ATWS DLOFC after the correction: no stop
+
+Blowdown unchanged from `helium_pressure_1721.md` s.5.4 (0.2016 MPa and
+140.9 kg out at +60 s, 0.1018 MPa and 160.2 kg at +120 s, 180.19 kg by
++30 min); then 0.101325 MPa held, the backflow bringing 0.59 kg back in
+from +40 min (4.08 -> 4.67 kg). Hottest zone peak 1282.4 K at +99 s;
+centre fuel 1050.1 -> 1158.6 K at +3 h; RCCS + heads 144.7 -> 136.6 kW.
+
+## 5. Prediction against result, and against the measurement
+
+Measured values read from the digitised files (`t` after the trip): [C09]
+Fig 4 and [H06] Fig 3 for the first 500 s (they agree to 0.01), [C09] Fig 6
+for the long term. **One digitisation defect found and left out of the
+plot, not edited:** [C09] Fig 4's columns at 220-256 s read 0.50 with a
+half-width of 0.47 (a column spanning the curve and something near the
+top of the frame) and one at 253.87 s reads 0.975; both are dropped by
+`plot_lofc_overlay.py` (`MAX_HALFWIDTH`, `C09_FIG4_CONTAMINATED_S`). The
+[H06] curve covers the same span cleanly.
+
+### 5.1 The R-Z LOFC
+
+| # | Quantity | Predicted | Model | Verdict | Measured | Model - measured |
+|---|---|---|---|---|---|---|
+| L1 | rel. power, +10 s | 0.85-0.92 | **0.887** | hit | 0.99 | **-0.10** (instant flow stop, M5) |
+| L2 | +30 s | 0.55-0.65 | **0.585** | hit | 0.74 | **-0.15** |
+| L3 | +60 s | 0.30-0.38 | **0.332** | hit | 0.41 | -0.08 |
+| L4 | +100 s | 0.16-0.24 | **0.178** | hit | 0.20 | -0.02 |
+| L5 | +200 s | 0.03-0.06 | **0.049** | hit | 0.047 | +0.002 |
+| L6 | to 1 % | 230-330 s | **350 s** | miss (+20 s) | 335 s (Fig 4; 358 s from Fig 6) | **+15 s** |
+| L7 | minimum | 1e-5 to 1e-3 at 15-40 min | **1.0e-9 at +3336 s** (56 min) | miss: 4-6 decades deeper, later | below the figure's axis | - |
+| L8 | back above 1 % | 1500-4500 s (earlier than measured) | **5338 s** | **miss: late, the wrong side** | 4215 s | **+1123 s** |
+| L9 | first peak | 5-40 %, 100-400 s after the 1 % crossing | **18.4 % at 5543 s** (+205 s) | hit | 24.6 % at 4395 s (+180 s) | -6.2 points, +1148 s |
+| L10 | after it | damped, second peak 800-2500 s later, lower | **7.7 % at 7312 s (+1769 s)**, then 5.3 % (8732 s), 4.8 % (10061 s) | hit | 9.7 % at 5597 s (+1202 s), then a plateau | -2.0 points; period 1.5x |
+| L11 | mean, 9000-10800 s | 0.02-0.04 | **0.0424 (144 kW)** | miss (just high) | 0.054 (180 kW) | **-21 %** (-36 kW) |
+| L12 | LOFC later than the DLOFC | by 300-3000 s | **by 2947 s** (5338 against 2391 s) | hit (at the edge) | - | - |
+| L13 | hottest zone | +5 to +25 K in 2 min; max 1270-1300 K | **+14.4 K at +94 s; max 1282.0 K** | hit | - | - |
+| L14 | centre fuel, first hour | +10 to +60 K, less than the DLOFC | **+129 K** (1050 -> 1180 K); DLOFC +52 K | **miss, wrong sign of the difference** | - | - |
+| L15 | pressure | rises to 2.0-2.8 MPa by 3 h | **3.35 MPa** | miss (direction right, size larger) | 2.476 MPa at the start, trace not digitised | - |
+| L16 | inventory | constant | **184.2649 kg constant** | hit | - | - |
+| L17 | RCCS + heads | 130-160 kW | **144.7 -> 133.3 kW** | hit | - | - |
+| L18 | bed upflow | 0.01-0.1 kg/s | **0.018-0.092 kg/s** | hit | - | - |
+
+**The quantities to quote** are L1-L6 (the shutdown: set by the stored heat
+and the feedback, where the known mismatches act in a stated direction),
+L8/L9/L11 (re-criticality and long-term power, read with s.6's caveats).
+L7 is model-internal (no measurement below ~1e-3); L13-L18 have no
+measurement here.
+
+**Reading the short term.** The model falls ahead of the test for the
+first minute (-0.10 at 10 s, -0.15 at 30 s) and then lies on it from
+~150 s: P(200 s) 0.049 against 0.047, 1 % at 350 s against 335 s. That is
+the shape M5 predicts: the model stops the forced flow at the trip, the
+test's blower coasted to 0.78 of its speed at 12 s before the baffle
+closed, so the fuel's heat-up starts ~10-15 s later in the test. Shift the
+model by that and the two curves overlay; nothing was shifted.
+
+**Reading the long term.** The re-criticality comes **1123 s late**, where I
+predicted it early. M3 (no xenon) and M2 (a cold lower core, a weaker
+circulation) were expected to pull it earlier than measured; M4 (no source)
+the other way. The minimum the model reaches, 1.0e-9 of the pre-trip
+power, is ~23 e-folds below the 1 % level, and the climb back from it
+takes ~2000 s of the return (1.0e-9 at +3336 s to 1 % at +5338 s): **M4,
+the missing neutron source, dominates this miss.** `nee_soon`'s RZ-BASE
+held its subcritical floor at ~4e-8 with the Am-Be source (README s.1),
+and its SRC-OFF ablation came back 1110 s later than RZ-BASE, the same
+size as the miss here. Not tested here (adding a source is a model change
+with its own record). The first peak is lower than measured (18 % against
+25 %), not higher as SRC-OFF's was in `nee_soon` (123 %): the plant model's
+loop and reflectors damp it differently, unexplained.
+
+The long-term power, 144 kW against ~180 kW (-21 %), is the heat-sink
+balance (RCCS + heads 133 kW at 3 h, the loop floor ~6 kW, minus decay
+39 kW, plus the core's stored heat): the same direction as `nee_soon`'s
+~80 kW short sink (its RZ-BASE late power 109 kW), smaller here because
+this vessel is hotter (RCCS 145 against 111 kW at the trip, M1/M2).
+
+**The centre fuel (L14)** was the clearest reasoning error: the pressurised
+circulation carries the hot bottom's heat **up through the centre**, so the
+centre heats far more with it (+129 K) than without (+52 K, DLOFC).
+`rz_tier_dlofc.md` stage 6 already said this ("the circulation had been
+carrying the hot bottom's heat up through the core's centre"); I did not
+use it.
+
+### 5.2 The one-node ablation
+
+| # | Predicted | Model | Verdict |
+|---|---|---|---|
+| O1 | slower fall, does not reach 1 % | **faster** in relative terms (0.864 / 0.577 / 0.322 / 0.163 at 10 / 30 / 60 / 100 s); **1 % at 327 s** | miss on both |
+| O2 | no distinct re-criticality, 0.15-0.30 MW | **25.8 % at 1151 s**, back above 1 % at 964 s (from a 1.2e-3 minimum at +708 s), damped to **0.495 MW (0.086)** | miss on both |
+| O3 | pressure rising | **2.37 -> 5.14 MPa** | hit in direction (s.4.3) |
+
+The one-node tier comes back **3250 s earlier** than measured and settles
+**+59 %** above the measured relative power: its single bed node is not
+subcritical for long (the minimum is 1.2e-3, not 1e-9), because the whole
+bed cools together through a passive path that carries ~0.57 MW at 3 h,
+four times the R-Z core's RCCS duty. The R-Z tier's resolved core (a hot
+centre that keeps heating while the edge cools) is what makes the long
+subcritical period at all; that is the ablation's finding.
+
+### 5.3 The ATWS DLOFC (pressure state on)
+
+| # | Predicted | Model | Verdict |
+|---|---|---|---|
+| D1 | within +-0.03 of 0.886 / 0.584 / 0.33 / 0.134 / 0.017 | **0.891 / 0.592 / 0.336 / 0.136 / 0.018** | hit |
+| D2 | 1 % at 250-330 s | **359 s** | miss (+29 s) |
+| D3 | back above 1 % at 1800-3500 s | **2391 s** | hit |
+| D4 | first peak 5-25 % | **13.8 % at 2636 s** | hit |
+| D5 | long term 0.015-0.035, below the LOFC | **0.0235 (80 kW)**, against 0.0424 | hit |
+| D6 | 0.1013 MPa held | **0.101324 MPa** from +40 min (after stop 1's correction) | hit |
+
+Depressurised against pressurised, same core and same opening: the
+depressurised core **returns 2947 s earlier** (no circulation to carry the
+bottom's heat up into the top reflector and the centre: the core's
+power-weighted temperatures fall sooner), with a **smaller first peak**
+(13.8 against 18.4 %) and **lower long-term power** (80 against 144 kW: the
+helium at 1 bar carries no heat, so the decay heat leaves by conduction and
+radiation alone and the core sits hotter at the centre, 1159 K at 3 h
+against 1049 K). Both directions are those of `nee_soon`'s NC-OFF ablation.
+
+## 6. What the mismatches imply
+
+- **Opening (M1) and the unsteady plant (M2, gh:#2040):** the trip happens
+  from 3.39 MW, the test's power, but at 1.84 MPa and a 317 K core inlet
+  instead of 2.476 MPa and 485 K. The short term is insensitive to that
+  (it lies on the measurement after ~150 s). The long term is not: the
+  cold lower core is a heat sink after the trip, the gas is 26 % less dense
+  at the trip, and the pressure then climbs to 3.35 MPa (M6), so the
+  circulation strength varies through the transient in a way the test's
+  did not. Until the plant opens steady (gh:#2040), the re-criticality
+  time is a comparison with a different plant state.
+- **Xenon off (M3, gh:#2039):** would move the return **later** (in
+  `nee_soon`, xenon on is ~1070 s later than off). The model is already
+  1123 s late, so turning xenon on would widen this miss unless the source
+  (M4) is added too. Xenon off is therefore **not** what makes this run's
+  re-criticality time; with the source absent, the subcritical floor is.
+  Both should be on before the re-criticality time is read as evidence
+  about the core.
+- **No neutron source (M4):** the leading cause of the late return (s.5.1).
+- **Instant flow stop (M5):** explains the first minute's -0.10 to -0.15.
+- **Loop floor through adiabatic CVs (M6):** a 6-29 kW sink on the core
+  after the trip and a pressure rise to 3.35 MPa (R-Z) or 5.14 MPa
+  (one-node). The real plant's loop has metal walls and a closed baffle.
+  Recorded as a defect of the trip model; filed as a GitHub issue.
+
+**Does any of them invalidate the comparison?** The short term: no. The
+re-criticality time and the long-term power: they are measured, but they
+are not evidence for or against the core model until M2 and M4 are fixed
+and M3 is switched on; they are recorded as misses, not explained away.
+
+**Not done, stated:** no thermocouple comparison (s.1); no mesh or time
+step study for these runs; one opening. Nothing here was tuned, and no
+test pins any number in this record.

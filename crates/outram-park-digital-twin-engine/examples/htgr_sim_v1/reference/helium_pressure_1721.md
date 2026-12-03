@@ -573,3 +573,15 @@ from the model, which already opened it at 357 s.
 
 **Suite (2026-12-03):** `cargo test --release -p outram-park-digital-twin-engine
 --example htgr_sim_v1`: **346 passed, 0 failed, 28 ignored**.
+
+## 7. The break is two-way since 2026-12-03 (`23526283c`)
+
+The s.3 row "afterwards: ... no backflow" and the module doc's "the
+pressure cannot undershoot" the cavity held for the 20-min runs above but
+not for a 3 h one: an ATWS DLOFC stopped at +2913 s when the drained,
+cooling primary fell to 0.1000 MPa and the R-Z core refused helium below
+1 bar. Below the cavity pressure the break now admits cavity gas (as
+helium at 50 degC, **ASSUMED**). Record, test and the numbers that did not
+move: `lofc_atws_vs_hu2006_chen2009.md` s.4.1. Nothing in sections 2-6
+moved except the plant DLOFC test's helium mass ledger (-1.4e-13 ->
+-2.75e-13 kg, round-off).
