@@ -1968,8 +1968,8 @@ hash = "sha256:8bd5f4f91d17c02ab5a23f44348b9ab9010784058a28f9fff5729e92a11fc9e9"
 doc_hash = "sha256:c7641f1527222b99a3e059d0564ccca13fefe9498bf80e3de478a8c58b07fcc8"
 
 [test_run]
-commit = "dd20b58bc537a439db455932073f8f172bfbc2bb"
-cargo_lock = "sha256:8ae278baaecedc64be697949fcdd38d1339d3d39ec33bb5f813dbaf3fcc6a729"
+commit = "34249c6fd6e6981ea8848cd99ad576882e7b0ed0"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
