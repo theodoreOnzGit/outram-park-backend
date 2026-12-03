@@ -9740,6 +9740,7 @@ dependencies = [
  "outram-park-fork-dwsim-libs",
  "petir",
  "raffles",
+ "serde_json",
  "tampines-steam-tables",
  "thiserror 2.0.21",
  "tuas_boussinesq_solver",
