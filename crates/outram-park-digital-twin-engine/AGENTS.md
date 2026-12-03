@@ -433,6 +433,35 @@ the pressurised LOFC without scram, added 2026-12-03).
 This does not relax the validation hold above: it is about catching broken
 physics early, not about re-measuring validation numbers.
 
+### PLOFC and DLOFC transient tests come with power AND temperature graphs (HARD RULE)
+
+**Maintainer direction, 2026-12-03:** "I want power graphs and temperature
+graphs. Make it a hard rule for any PLOFC DLOFC transients when I ask for
+tests."
+
+Whenever the maintainer asks for a test or run of a **pressurised LOFC
+(PLOFC, `--lofc-at`)** or a **depressurised LOFC (DLOFC, `--dlofc-at`,
+`--dlofc-scram-at`)** transient, in `htgr_sim_v1` or any other HTGR
+simulator in this workspace, the hand-off includes, as PNG images:
+
+- **Power graphs**: fission power and decay heat against time after the
+  trip, relative to the pre-trip power. Show a short window (the first few
+  hundred seconds) and the whole run, with a log scale where the power spans
+  decades. Overlay any measured or published reference data the run is
+  compared against.
+- **Temperature graphs**: at least the peak fuel (kernel) temperature, the
+  centre fuel or hottest zone, the bed or moderator, and the RPV, against
+  time, with the TRISO 1600 °C limit marked.
+- **Every run on the same axes** when several runs are compared (tiers,
+  ablations, PLOFC against DLOFC), each labelled with its flags and its
+  pre-trip power.
+
+Commit the images, and the script that draws them, beside the run's record,
+and send them to the maintainer. A table of numbers alone does not satisfy
+this rule. The figures in
+`examples/htgr_sim_v1/reference/lofc_atws_vs_hu2006_chen2009/` are the
+pattern.
+
 ## HTGR simulators: the peak-fuel corner keeps clear of the steam generator (HARD RULE, 2026-12-01)
 
 **Maintainer direction, 2026-12-01 (gh:#2036, epic gh:#2035):** "make it a
