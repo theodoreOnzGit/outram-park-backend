@@ -1,8 +1,16 @@
 use std::path::Path;
 
 use outram_mc_libs::{material::material::*, model::NuclearData};
+/// to run this 
+///
+/// ```
+/// cargo watch -x "test --release --test human_coded_godiva -- --nocapture"
+/// ```
+///
+/// note that the human_coded_godiva test entry is in the outram_mc_libs 
+/// Cargo.toml
 #[test]
-fn godiva_1(){
+pub fn godiva_1(){
     // load endf library 
 
     let endf_data_result = NuclearData::from_folder(
