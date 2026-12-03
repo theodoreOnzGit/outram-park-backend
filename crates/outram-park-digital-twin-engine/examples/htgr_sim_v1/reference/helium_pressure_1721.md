@@ -21,7 +21,10 @@ showed.
 | cold duct | 1.697 | published 300/900 mm bores x the **invented** 3.0 m run | adiabatic |
 | RPV annuli (hub, the break's CV) | 72.14 | **the remainder that makes 210 kg** at 3.0 MPa and 250/700 degC (gh:#403) | adiabatic |
 
-Opening inventory: **210.00 kg** at 3.0 MPa on the one-node tier, by
+**SUPERSEDED 2026-12-03 by section 5** (sourced volumes; the RPV annuli are
+now 62.67 m^3 and the opening inventory 184.40 kg). Kept as the record.
+
+Opening inventory: ~~**210.00 kg**~~ at 3.0 MPa on the one-node tier, by
 construction (the RPV-annuli volume was sized from Yao et al.'s 210 kg), so
 it is **not** an independent comparison. The independent one, from
 TECDOC-1694's own in-RPV gas regions (`tecdoc_1694_in_rpv_helium_volumes`,
@@ -52,8 +55,10 @@ moves the RPV-annuli CV's volume and so every transit time).
 - Isolated pressure step, design states held, 0.1 s steps: per step the
   mass closes to 1e-12 and the energy to 1e-9; the cold duct, which only
   loses mass, ends at 134.78 K against the ideal isentrope's 134.92 K.
-  From 210.00 kg: 0.2 MPa at 67.4 s, 0.1013 MPa at 120 s, 185.41 kg out by
-  300 s; hub 149.2 K.
+  ~~From 210.00 kg: 0.2 MPa at 67.4 s, 0.1013 MPa at 120 s, 185.41 kg out by
+  300 s; hub 149.2 K.~~ Since section 5: from 184.40 kg, 0.2 MPa at 59.5 s,
+  0.1013 MPa at 120 s, 163.21 kg out by 300 s; hub 151.8 K, cold duct
+  134.76 K.
 
 ## 3. Prediction for the live plant runs, written before them (2026-12-03)
 
@@ -156,13 +161,15 @@ Ledger: the cumulative residual of the trace was 1.1e-2 J after 1200 s.
 | | predicted (from 3.0 MPa) | R-Z (from 1.83 MPa) | one-node (from 2.68 MPa) | Gao & Shi | prescribed (ablation) |
 |---|---|---|---|---|---|
 | first break flow | 6.9 kg/s choked | 5.42 choked | 6.51 choked | 6.58 kg/s | 6.58 kg/s (input) |
-| to 0.2 MPa | 65-70 s | ~69 s | ~69 s | -- | ~100-104 s |
+| to 0.2 MPa | 65-70 s | ~~about 69 s~~ ~60 s (s.5.4) | ~~about 69 s~~ ~61 s (s.5.4) | -- | ~100-104 s |
 | pressure at +2 min | 0.101-0.105 MPa | 0.1019 | 0.1026 | "drained within 2 min" | ~0.11-0.12 |
-| out by +2 min | 183-186 kg | 180.8 kg | 189.1 kg | ~150 kg | ~198-199 kg |
+| out by +2 min | 183-186 kg | ~~180.8 kg~~ 160.2 kg (s.5.4) | ~~189.1 kg~~ 167.5 kg (s.5.4) | ~150 kg | ~198-199 kg |
 
 - **"Drained within 2 min": agrees** on both tiers (at the cavity pressure to
   within 1 kPa at +2 min), uncalibrated.
-- **The mass: +21 % (R-Z) and +26 % (one-node) over Gao & Shi's ~150 kg.**
+- ~~**The mass: +21 % (R-Z) and +26 % (one-node) over Gao & Shi's ~150 kg.**~~
+  **Superseded by s.5.4: +6.8 % (R-Z) and +11.7 % (one-node)** once the
+  inventory came from sourced volumes. The original text:
   Smaller than the prescribed curve's +35 % because the adiabatic gas left in
   the vessel is cold and so dense (~25 kg at the cavity pressure, instead of
   ~7 kg at 523 K). The +21-26 % is the disagreement, recorded, not fitted:
@@ -191,15 +198,15 @@ hold was re-measured.
 
 - `a_modelled_dlofc_conserves_energy_and_helium_mass_and_drains_to_the_cavity`
   (one-node, 30 s at the design commands, then DLOFC with scram for 150 s):
-  first break flow **7.046 kg/s** choked (the pressure had risen to ~3.04 MPa
-  in the first 30 s), 0.2 MPa at **69.2 s**, 0.10218 MPa at 150 s,
-  **193.18 kg** out of 210.00 kg; worst step ledger residual **2.0e-10** of
-  the step's gross; helium mass ledger **-2.9e-13 kg**.
+  first break flow ~~**7.046 kg/s**~~ **7.052 kg/s** choked (the pressure had risen to ~3.04 MPa
+  in the first 30 s), 0.2 MPa at ~~**69.2 s**~~ **61.0 s**, ~~0.10218~~ 0.10206 MPa at 150 s,
+  ~~**193.18 kg** out of 210.00 kg~~ **171.06 kg out of 184.40 kg** (s.5.4); worst step ledger residual ~~**2.0e-10**~~ **2.2e-10** of
+  the step's gross; helium mass ledger ~~**-2.9e-13 kg**~~ **-1.4e-13 kg** (s.5.4).
 - `an_illustrative_small_break_depressurises_more_slowly` (A_DN65/10,
-  **illustrative, not an SB-LOCA definition**, gh:#1716 child 3): 0.708 kg/s
-  choked, 2.337 MPa and 37.6 kg out at 60 s; ledger 4.8e-11.
+  **illustrative, not an SB-LOCA definition**, gh:#1716 child 3): ~~0.708~~ 0.709 kg/s
+  choked, ~~2.337 MPa and 37.6 kg~~ 2.254 MPa and 37.1 kg out at 60 s; ledger 4.9e-11 (s.5.4).
 - `the_primary_pressure_state_is_on_by_default`: opening inventory
-  210.0000 kg; 3.0444 MPa after 2 s at the design commands (the one-node
+  ~~210.0000 kg; 3.0444 MPa~~ 184.4013 kg; 3.0527 MPa after 2 s at the design commands (the one-node
   loop heats at opening; sealed inventory).
 - Routed to the held-pressure ablation they describe (their pinned numbers
   are the prescribed curve's, unchanged): `dlofc_atws_conserves_energy_and_vents_the_published_mass`,
@@ -306,3 +313,110 @@ blowdown is slower than before; the ledger residual grows.
 mixture still read Yao's 210 kg (`htr10_primary_helium_inventory_kg`,
 unchanged, its doc corrected); the held-pressure ablation keeps 210 kg. Any
 existing V&V pin that moves is listed and stopped on, not re-measured.
+
+### 5.4 What the reruns showed (2026-12-03)
+
+Same commands as section 4, binary built from `e5ae451a1`, both watched
+live through `OUTRAM_TREND_LOG`. Neither was stopped: no row crossed the
+"fishy" list in s.5.3.
+
+**Normal run, R-Z (first 600 s of `--headless 12000 100 --dlofc-scram-at 600`).**
+Inventory **184.2649 kg**, constant to the last printed digit (predicted
+~184.3).
+
+| t, s | before: core inlet, K | before: pressure, MPa | now: core inlet, K | now: pressure, MPa |
+|---|---|---|---|---|
+| 19.1 | 498.9 | 2.839 | 495.9 | 2.820 (-0.7 %) |
+| 79.1 | 422.9 | 2.420 | 414.0 | 2.373 (-1.9 %) |
+| 598 | 317.0 | 1.840 | 316.7 | 1.842 (+0.1 %) |
+
+The end state is unchanged, as predicted. The early rows fall faster, up
+to -1.9 % at 79 s. That is inside the ~2 % stop line but outside the ~1 %
+predicted. The cause: the RPV annuli now hold 171.7 kg instead of 197.7 kg,
+so their transit time is 39.9 s instead of 46.0 s, and the steam generator's
+over-cooling at opening reaches the core inlet sooner. The size was not
+predicted; the direction is what the smaller mass implies.
+
+**One-node normal run (first 60 s):** 2.658 MPa at 60 s (before 2.68,
+-0.9 %); inventory 184.4013 kg constant.
+
+**DLOFC, R-Z (break at 600 s, from 1.834 MPa):**
+
+| t after break, s | break flow, kg/s | pressure, MPa | out, kg | core inlet, K |
+|---|---|---|---|---|
+| 0 (first step) | 5.424 | 1.8338 | 0.54 | 316.1 |
+| 10 | 3.763 | 1.1690 | 45.7 | 267.6 |
+| 30 | 1.986 | 0.5356 | 100.7 | 202.3 |
+| 60 | 0.884 | 0.2016 | 140.9 | 144.8 |
+| 70 | 0.658 | 0.1533 | 148.6 | 133.1 |
+| 100 | 0.091 | 0.1023 | 158.8 | 123.3 |
+| 120 | 0.061 | 0.1018 | 160.2 | 129.5 |
+| 500 | 0.019 | 0.1014 | 173.9 | 305.6 |
+
+Peak fuel 997.28 degC at 122 s, before the break (unchanged). Bed 926.75 ->
+929.5 K over the first 10 s after the break, then cooling (unchanged).
+The core-inlet gas warms faster after the dip (305.6 K at +500 s, before
+265.5 K): there is less of it. Trace energy ledger: cumulative residual
+**1.16e-2 J** after 1200 s (before 1.1e-2 J).
+
+**DLOFC, one-node (break at 60 s, from 2.658 MPa):**
+
+| t after break, s | break flow, kg/s | pressure, MPa | out, kg | core inlet, K |
+|---|---|---|---|---|
+| 0 (first step) | 6.476 | 2.6580 | 0.65 | 465.9 |
+| 10 | 4.196 | 1.5539 | 52.9 | 380.2 |
+| 30 | 1.995 | 0.6242 | 111.1 | 272.4 |
+| 60 | 0.804 | 0.2088 | 149.7 | 187.8 |
+| 70 | 0.588 | 0.1551 | 156.6 | 173.0 |
+| 120 | 0.079 | 0.1024 | 167.5 | 186.0 |
+
+Cumulative ledger residual 3.55e-3 J after 480 s.
+
+**Prediction against result.**
+
+| Quantity | Predicted | Measured |
+|---|---|---|
+| opening inventory, one-node / R-Z | 184.4 / ~184.3 kg | **184.40 / 184.26 kg** |
+| DN65 from 3.0 MPa, 523 K | 6.905 kg/s | **6.905 kg/s** |
+| first break flow, R-Z / one-node | unchanged to ~1 % (5.42 / 6.51) | **5.424 / 6.476 kg/s** (+0.1 / -0.5 %) |
+| normal-run pressure, R-Z 600 s / one-node 60 s | unchanged to ~1 % | **1.842 / 2.658 MPa** (+0.1 / -0.9 %); early R-Z rows up to -1.9 % (above) |
+| isolated step: to 0.2 MPa / out by 300 s | ~59 s / ~163 kg | **59.5 s / 163.21 kg** |
+| live: to 0.2 MPa after the break | ~61 s | **~60 s (R-Z), ~61 s (one-node)** |
+| live: pressure at +2 min | 0.1015-0.102 MPa | **0.1018 / 0.1024 MPa** |
+| live: out by +2 min, R-Z / one-node | ~159 / ~166 kg | **160.2 / 167.5 kg** |
+| plant test: to 0.2 MPa / out by 150 s | ~61 s / ~170 kg | **61.0 s / 171.06 kg of 184.40** |
+| transit times | shorter RPV annuli and loop, longer hot duct | **39.94 s, 42.88 s, 0.436 s** |
+| ledgers | unchanged | worst step 2.2e-10 of gross (plant test); helium mass -1.4e-13 kg |
+
+**The comparisons, now real ones (uncalibrated; nothing tuned):**
+
+- **Inventory: 184.40 kg against Yao's ~210 kg, -12.2 %.** The model's
+  volumes no longer know the 210 kg. The missing gas is in volumes no open
+  source dimensions (s.5.2): 25.6 kg would need ~9.3 m^3 of 250 degC
+  helium, well inside the SG vessel's ~58 m^3 envelope. So the gap is
+  plausible, but not checked.
+- **Blowdown, "drained within 2 min" (Gao & Shi s.5.3.1): agrees** on both
+  tiers, by a wider margin than before (0.2 MPa at ~60 s; within 2.4 kPa of
+  the cavity at +2 min).
+- **Mass out, ~150 kg (Gao & Shi): +6.8 % (R-Z, 160.2 kg) and +11.7 %
+  (one-node, 167.5 kg)** by +2 min, against ~~+21 / +26 %~~ before. The
+  disagreement shrank because the inventory input changed, not because
+  anything was fitted to it.
+- **Initial break flow, 6.58 kg/s: 6.905 kg/s from 3.0 MPa, +4.9 %**,
+  unchanged (it does not depend on the volumes).
+
+**What moved:** the opening inventory (210 -> 184.4 kg), every DLOFC
+discharge and time to depressurise, the RPV-annuli, whole-loop and hot-duct
+transit times, and the early normal-run pressure on R-Z. **What did not:**
+the peak fuel temperature; the source term's cycle time, the water-ingress
+mixture's opening helium and the held-pressure ablation, which still read
+Yao's 210 kg (`htr10_primary_helium_inventory_kg`). Whether those three
+should read the loop's inventory is for the maintainer.
+
+**A pin moved and was not regenerated:**
+`control_volumes::tests::the_control_volume_list_matches_the_pinned_fixture`
+fails, as it should. `reference/control_volumes_structure.csv` pins the CV
+volumes, and exactly two changed: `primary.hot_duct` 1.032744 -> 1.268656
+m^3 and `primary.rpv_annuli` 72.14181 -> 62.67185 m^3. Every id, role and
+neighbour is unchanged (checked with `--dump-cvs`). The fixture is left for
+the maintainer to regenerate (`--dump-cvs`, first eight columns).
