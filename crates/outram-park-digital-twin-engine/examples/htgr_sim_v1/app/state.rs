@@ -198,10 +198,18 @@ pub struct HtgrSnapshot {
     /// gasified \[kg\], H2 and CO mole fractions \[%\], fraction of the
     /// primary gas vented.
     pub ingress_pressure_mpa: f64,
-    /// Primary helium pressure \[MPa\]: the design 3.0 MPa, or during a
+    /// Primary helium pressure \[MPa\]: ~~the design 3.0 MPa, or during a
     /// DLOFC the derived readout `HtgrPlant::primary_pressure` (gh:#2020).
-    /// Display only. Drives the schematic's helium fade.
+    /// Display only.~~ **since 2026-12-03 (gh:#1721) the modelled state**
+    /// (`physics::primary_helium`); the readout survives on the held-pressure
+    /// ablation. Drives the schematic's helium fade.
     pub primary_pressure_mpa: f64,
+    /// Primary helium inventory \[kg\] (gh:#1721), `NAN` on the
+    /// held-pressure ablation.
+    pub primary_helium_kg: f64,
+    /// Break flow \[kg/s\] while a DLOFC break is open (gh:#1721), `NAN`
+    /// otherwise.
+    pub break_flow_kg_s: f64,
     pub ingress_steam_kg: f64,
     pub ingress_graphite_corroded_kg: f64,
     pub ingress_h2_percent: f64,
@@ -927,7 +935,7 @@ impl HtgrSnapshot {
     /// [`Self::trend_row`]'s order: the power and heat balance, every core
     /// temperature, the flow and pressure, the rods and the DLOFC discharge.
     /// Temperatures in K, as the snapshot stores them.
-    pub const TREND_COLUMNS: [&'static str; 21] = [
+    pub const TREND_COLUMNS: [&'static str; 23] = [
         "fission_mw",
         "decay_heat_mw",
         "passive_heat_loss_mw",
@@ -949,10 +957,12 @@ impl HtgrSnapshot {
         "rccs_mw",
         "centre_fuel_k",
         "bed_upflow_kg_s",
+        "primary_helium_kg",
+        "break_flow_kg_s",
     ];
 
     /// One trend-log row, matching [`Self::TREND_COLUMNS`].
-    pub fn trend_row(&self) -> [f64; 21] {
+    pub fn trend_row(&self) -> [f64; 23] {
         [
             self.reactor_power_mw,
             self.decay_heat_mw,
@@ -975,6 +985,8 @@ impl HtgrSnapshot {
             self.heat_to_rccs_mw,
             self.centre_fuel_k,
             self.bed_upflow_kg_per_s,
+            self.primary_helium_kg,
+            self.break_flow_kg_s,
         ]
     }
 }
@@ -1017,6 +1029,8 @@ impl Default for HtgrSnapshot {
             dlofc_air_exchanged_fraction: f64::NAN,
             ingress_pressure_mpa: f64::NAN,
             primary_pressure_mpa: f64::NAN,
+            primary_helium_kg: f64::NAN,
+            break_flow_kg_s: f64::NAN,
             ingress_steam_kg: f64::NAN,
             ingress_graphite_corroded_kg: f64::NAN,
             ingress_h2_percent: f64::NAN,

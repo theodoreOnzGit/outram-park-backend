@@ -160,7 +160,12 @@
 //!   [`super::steam_generator`]).
 //! - **The helium inventory is a real gas mass** `rho V` evaluated from the EOS
 //!   density over the bed void volume derived from the published core geometry,
-//!   plus an illustrative allowance for the rest of the circuit. ~~That inventory
+//!   plus an illustrative allowance for the rest of the circuit. **Since
+//!   2026-12-03 (gh:#1721) it is also a state:** each CV's mass is held by
+//!   [`super::primary_helium`], which solves the primary pressure from it
+//!   (the CVs here are flashed at that pressure and their balances use those
+//!   masses); [`HeliumPrimaryLoop::helium_inventory`] remains the loop's own
+//!   `rho V` readout for the whole-loop residence time. ~~That inventory
 //!   is what sets the residence time driving the schematic's flow tracers.~~
 //!   **CORRECTED 2026-10-01**: the whole-loop `inventory / m_dot` (about 49 s
 //!   at rated flow since gh:#403) is now only a panel readout labelled "whole
@@ -819,8 +824,15 @@ pub fn steam_generator_config() -> SteamGeneratorConfig {
 pub struct HeliumNode {
     /// Specific enthalpy \[J/kg\] -- the integrated state.
     enthalpy: f64,
-    /// `(p, h)` flash of [`Self::enthalpy`] at the primary pressure.
+    /// `(p, h)` flash of [`Self::enthalpy`] at the primary pressure (its
+    /// `pressure` field is the pressure the node is flashed at: the design
+    /// 3.0 MPa, or since gh:#1721 the modelled primary pressure).
     state: FluidState,
+    /// The CV's helium mass \[kg\] when the primary pressure is a state
+    /// (gh:#1721): `super::primary_helium` owns it, and the enthalpy balance
+    /// uses it. `None` on the held-pressure ablation, where the mass is
+    /// `rho(3.0 MPa, h) V` as before.
+    mass: Option<f64>,
 }
 
 impl HeliumNode {
@@ -831,6 +843,21 @@ impl HeliumNode {
         Self {
             enthalpy: enthalpy.get::<joule_per_kilogram>(),
             state: pebble_bed::helium_state_at(enthalpy),
+            mass: None,
+        }
+    }
+
+    /// The node at `enthalpy` \[J/kg\] and `pressure` \[Pa\], holding
+    /// `mass` (gh:#1721; see [`Self::mass`]).
+    fn at_pressure(&self, pressure: f64, enthalpy: f64, mass: Option<f64>) -> Self {
+        Self {
+            enthalpy,
+            state: pebble_bed::helium_state_at_pressure_seeded(
+                AvailableEnergy::new::<joule_per_kilogram>(enthalpy),
+                pressure,
+                Some(self.state.temperature),
+            ),
+            mass,
         }
     }
 
@@ -839,10 +866,12 @@ impl HeliumNode {
     fn moved_to(&self, enthalpy: f64) -> Self {
         Self {
             enthalpy,
-            state: pebble_bed::helium_state_at_seeded(
+            state: pebble_bed::helium_state_at_pressure_seeded(
                 AvailableEnergy::new::<joule_per_kilogram>(enthalpy),
+                self.state.pressure,
                 Some(self.state.temperature),
             ),
+            mass: self.mass,
         }
     }
 
@@ -858,7 +887,10 @@ impl HeliumNode {
 
     /// Helium mass `rho V` held in `volume` at this state \[kg\].
     fn mass_in(&self, volume: Volume) -> Mass {
-        Mass::new::<kilogram>(self.state.density * volume.get::<cubic_meter>())
+        match self.mass {
+            Some(m) => Mass::new::<kilogram>(m),
+            None => Mass::new::<kilogram>(self.state.density * volume.get::<cubic_meter>()),
+        }
     }
 }
 
@@ -1225,7 +1257,8 @@ impl HeliumPrimaryLoop {
         // Real helium properties at the bed's bulk mean.
         let t_in_k = self.lumped.rpv_annuli.state.temperature;
         let t_out_k = self.lumped.bed_outlet.state.temperature;
-        let (c_p, density, dynamic_viscosity) = helium_properties(0.5 * (t_in_k + t_out_k));
+        let (c_p, density, dynamic_viscosity) =
+            helium_properties_at(0.5 * (t_in_k + t_out_k), self.lumped.rpv_annuli.state.pressure);
         self.lumped.c_p = c_p;
         self.lumped.density = density;
         self.lumped.dynamic_viscosity = dynamic_viscosity;
@@ -1436,6 +1469,37 @@ impl HeliumPrimaryLoop {
         self.lumped.hot_duct = self.lumped.hot_duct.moved_to(h);
     }
 
+    /// **Hand the loop the modelled primary pressure** (gh:#1721): re-flash
+    /// the hot-duct, cold-duct and RPV-annuli CVs at `pressure_pa` with the
+    /// end-of-step enthalpies `h_hot`, `h_cold`, `h_rpv` \[J/kg\] and masses
+    /// `m_hot`, `m_cold`, `m_rpv` \[kg\] that `super::primary_helium`'s
+    /// pressure step gave them, and the bed-outlet readout at the same
+    /// pressure. The masses are held by the enthalpy balances until the next
+    /// call.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_helium_pressure_state(
+        &mut self,
+        pressure_pa: f64,
+        h_hot: f64,
+        h_cold: f64,
+        h_rpv: f64,
+        m_hot: f64,
+        m_cold: f64,
+        m_rpv: f64,
+    ) {
+        let l = &mut self.lumped;
+        l.hot_duct = l.hot_duct.at_pressure(pressure_pa, h_hot, Some(m_hot));
+        l.cold_duct = l.cold_duct.at_pressure(pressure_pa, h_cold, Some(m_cold));
+        l.rpv_annuli = l.rpv_annuli.at_pressure(pressure_pa, h_rpv, Some(m_rpv));
+        l.bed_outlet = l.bed_outlet.at_pressure(pressure_pa, l.bed_outlet.enthalpy, None);
+    }
+
+    /// The pressure the loop's CVs are flashed at \[Pa\]: the design 3.0 MPa,
+    /// or the modelled primary pressure (gh:#1721).
+    pub fn helium_pressure_pa(&self) -> f64 {
+        self.lumped.rpv_annuli.state.pressure
+    }
+
     /// Restore the lumped scalars saved by [`Self::lumped_state`], rewinding
     /// this loop to the start of the current plant timestep. Does **not** touch
     /// the steam generator.
@@ -1560,7 +1624,7 @@ impl HeliumPrimaryLoop {
     }
 
     /// Cold-duct CV specific enthalpy.
-    #[cfg(test)] // read by the CV and conservation tests
+    /// Read by the conservation tests and the primary pressure step (gh:#1721).
     pub fn cold_duct_enthalpy(&self) -> AvailableEnergy {
         self.lumped.cold_duct.enthalpy()
     }
@@ -1581,7 +1645,7 @@ impl HeliumPrimaryLoop {
     }
 
     /// Hot-duct CV specific enthalpy -- what the steam generator is handed.
-    #[cfg(test)] // read by the CV and conservation tests
+    /// Read by the conservation tests and the primary pressure step (gh:#1721).
     pub fn hot_duct_enthalpy(&self) -> AvailableEnergy {
         self.lumped.hot_duct.enthalpy()
     }
@@ -1874,6 +1938,12 @@ pub fn bed_pressure_drop(
 /// `docs/reactor-scoping/htr10-plant-data.md` section 7.3 from Gao & Shi 2002),
 /// i.e. a cited correlation rather than a made-up number.
 fn helium_properties(t_k: f64) -> (SpecificHeatCapacity, f64, DynamicViscosity) {
+    helium_properties_at(t_k, loop_pressure_pa())
+}
+
+/// [`helium_properties`] at pressure `p` \[Pa\] (gh:#1721: the primary
+/// pressure is a state, so the bed friction density follows it).
+fn helium_properties_at(t_k: f64, p: f64) -> (SpecificHeatCapacity, f64, DynamicViscosity) {
     /// Ideal-gas-limit helium `c_p` \[J/(kg K)\].
     const IDEAL_CP: f64 = 5193.0;
     /// Specific gas constant of helium \[J/(kg K)\].
@@ -1889,7 +1959,6 @@ fn helium_properties(t_k: f64) -> (SpecificHeatCapacity, f64, DynamicViscosity) 
     } else {
         published_core_inlet_k()
     };
-    let p = loop_pressure_pa();
 
     match state_pt(Fluid::Helium, t, p) {
         Ok(state) if state.cp.is_finite() && state.cp > 0.0 && state.density > 0.0 => {

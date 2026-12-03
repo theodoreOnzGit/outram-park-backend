@@ -231,6 +231,15 @@ impl HtgrHeadless {
     /// # Errors
     /// The R-Z tier's opening error; a placeholder tier.
     pub fn with_tier(tier: ReactorModelKind) -> Result<Self, String> {
+        Self::with_tier_and_options(tier, PlantOptions::default())
+    }
+
+    /// [`Self::with_tier`] with the plant options `options` applied
+    /// (gh:#1721).
+    ///
+    /// # Errors
+    /// As [`Self::with_tier`].
+    pub fn with_tier_and_options(tier: ReactorModelKind, options: PlantOptions) -> Result<Self, String> {
         let plant = match tier {
             ReactorModelKind::OneNodePorousMedia => crate::physics::HtgrPlant::new_one_node(),
             ReactorModelKind::RzPorous => match crate::physics::HtgrPlant::new_rz_porous() {
@@ -241,10 +250,51 @@ impl HtgrHeadless {
                 return Err(format!("tier {tier} is a placeholder; use one-node or rz"))
             }
         };
+        let plant = options.apply(plant);
         Ok(Self {
             runtime: PlantRuntime::with_plant(plant),
             scratch: std::cell::RefCell::new(HtgrSnapshot::default()),
         })
+    }
+}
+
+/// Plant options a headless run can ask for (gh:#1721).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PlantOptions {
+    /// `--held-pressure`: the held-pressure ablation
+    /// ([`crate::physics::HtgrPlant::without_primary_pressure_state`]).
+    pub held_pressure: bool,
+    /// `--break-area-m2 <a>`: the area of the break a DLOFC opens \[m^2\]
+    /// (default: the DN65 tube). An illustration of the parameter only: no
+    /// SB-LOCA size is agreed (gh:#1716 child 3).
+    pub break_area_m2: Option<f64>,
+}
+
+impl PlantOptions {
+    /// Read `--held-pressure` and `--break-area-m2 <a>` from `args`.
+    ///
+    /// # Errors
+    /// `--break-area-m2` without a positive number.
+    pub fn from_args(args: &[String]) -> Result<Self, String> {
+        let break_area_m2 = match args.iter().position(|a| a == "--break-area-m2") {
+            None => None,
+            Some(i) => match args.get(i + 1).and_then(|v| v.parse::<f64>().ok()) {
+                Some(a) if a > 0.0 => Some(a),
+                _ => return Err("--break-area-m2 needs a positive area in m^2".into()),
+            },
+        };
+        Ok(Self { held_pressure: args.iter().any(|a| a == "--held-pressure"), break_area_m2 })
+    }
+
+    /// The plant with these options applied.
+    pub fn apply(self, mut plant: crate::physics::HtgrPlant) -> crate::physics::HtgrPlant {
+        if let Some(a) = self.break_area_m2 {
+            plant.set_break_area(uom::si::f64::Area::new::<uom::si::area::square_meter>(a));
+        }
+        match self.held_pressure {
+            true => plant.without_primary_pressure_state(),
+            false => plant,
+        }
     }
 }
 
@@ -442,8 +492,9 @@ pub fn run_and_print(
     dlofc: Option<DlofcAt>,
     mut trend: Option<outram_park_digital_twin_engine::trend_log::TrendLog>,
     tier: ReactorModelKind,
+    options: PlantOptions,
 ) {
-    let mut model = match HtgrHeadless::with_tier(tier) {
+    let mut model = match HtgrHeadless::with_tier_and_options(tier, options) {
         Ok(m) => m,
         // CLI glue: nothing to run without a plant, and the message says why.
         Err(e) => {
@@ -579,6 +630,7 @@ mod tests {
             Some(DlofcAt { at_s: 1.0, scram: false }),
             Some(log),
             ReactorModelKind::OneNodePorousMedia,
+            PlantOptions::default(),
         );
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
@@ -615,7 +667,7 @@ mod tests {
             Err(e) => panic!("the temp dir must be writable in a test: {e}"),
         };
         let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
-        run_and_print(&cfg, Some(DlofcAt { at_s: 1.0, scram: true }), Some(log), ReactorModelKind::RzPorous);
+        run_and_print(&cfg, Some(DlofcAt { at_s: 1.0, scram: true }), Some(log), ReactorModelKind::RzPorous, PlantOptions::default());
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
             Err(e) => panic!("{e}"),
@@ -629,6 +681,24 @@ mod tests {
     }
 
     use super::*;
+
+    /// `--held-pressure` and `--break-area-m2` (gh:#1721) parse and reach
+    /// the plant.
+    #[test]
+    fn the_plant_options_parse_and_apply() {
+        let args: Vec<String> = ["x", "--headless", "--held-pressure", "--break-area-m2", "3e-4"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let o = PlantOptions::from_args(&args).expect("parses");
+        assert!(o.held_pressure && o.break_area_m2 == Some(3e-4));
+        let plant = o.apply(crate::physics::HtgrPlant::new_one_node());
+        assert!(!plant.primary_pressure_is_modelled());
+        assert!((plant.break_orifice().area_m2 - 3e-4).abs() < 1e-18);
+        let bad: Vec<String> = ["--break-area-m2", "-1"].iter().map(|s| s.to_string()).collect();
+        assert!(PlantOptions::from_args(&bad).is_err());
+        assert_eq!(PlantOptions::from_args(&[]).expect("none"), PlantOptions::default());
+    }
 
     /// `--dump-cvs` (gh:#1718): deterministic like the trace, headed, and
     /// its live columns move when the plant steps.
