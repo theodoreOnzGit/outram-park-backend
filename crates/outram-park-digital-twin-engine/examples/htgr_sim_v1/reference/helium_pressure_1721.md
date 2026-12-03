@@ -420,3 +420,61 @@ volumes, and exactly two changed: `primary.hot_duct` 1.032744 -> 1.268656
 m^3 and `primary.rpv_annuli` 72.14181 -> 62.67185 m^3. Every id, role and
 neighbour is unchanged (checked with `--dump-cvs`). The fixture is left for
 the maintainer to regenerate (`--dump-cvs`, first eight columns).
+
+## 6. Which inventory each consumer reads (maintainer direction, 2026-12-03)
+
+Maintainer, on gh:#1721, 2026-12-03: "Move the numbers if the physics and
+modelling is more correct". Three consumers still read Yao's 210 kg through
+`fission_product_release::htr10_primary_helium_inventory_kg`. Each is judged
+on its own; nothing below is chosen by which way a comparison moves.
+
+### 6.1 The decisions
+
+| Consumer | Reads now | Decision | Why |
+|---|---|---|---|
+| (a) source term's cycle time `M / m_dot` (`htr10_pool_rates`) | 210 kg | **keep 210 kg** | Liu & Cao's deposition is **per cycle of the whole plant's circuit**, and the gas the model lacks (SG pressure-vessel free volume, circulator, connecting tubes, s.5.2) is in that circuit's flow path, so the plant's cycle time is the plant's inventory over the flow; the modelled 184.4 kg is known short of exactly that gas. The same pool's clean-up constant is Yao's 5 %/h **of the same 210 kg** (10.5 kg/h / 210 kg); reading 184.4 kg in the plate-out term alone would mix two inventories in one pool model. Its numbers are also Liu & Cao Table 3/8 comparisons under the validation hold. |
+| (b) water ingress's opening helium (`WaterIngress::start`) | 210 kg at the design 3.0 MPa | **switch to the live helium state**: the loop's inventory **and** its pressure at the rupture (on the held-pressure ablation, that ablation's CV mass at 3.0 MPa) | The water-ingress pressure is `p0 (n / n_He0) (sum V/T)_0 / (sum V/T)`, so its reference `(p0, n_He0, sum V/T)` must be one ideal-gas state of the gas the steam mixes into. The `sum V/T` is the modelled CVs' (184.4 kg at 3.0 MPa); with `n_He0` from 210 kg, every mole of steam raised the pressure by only 184.4/210 = 0.878 of what the ideal gas in those volumes gives. And the relief already takes `vented_fraction x` **the live inventory** off the helium mass ledger (`HtgrPlant::step`), while the mixture's own helium started from 210 kg: two helium inventories for one gas. The pressure reference was the design 3.0 MPa even when the live state was elsewhere (R-Z opens cooling, 1.84 MPa by 600 s, s.4). |
+| (c) held-pressure DLOFC ablation (`Depressurisation::start` on `without_primary_pressure_state`) | 210 kg | **switch to the ablation's own CV mass** at the rupture, the CVs' 3.0 MPa masses at their current temperatures (`PrimaryHelium::open` at the design pressure) | An ablation removes **one** term. The held-pressure ablation is defined as "CVs at 3.0 MPa, the prescribed exponential blowdown, the derived readout"; its CVs hold ~184.4 kg since s.5, so draining 210 kg from them is a mass the ablation's own loop never held, and a default-vs-ablation comparison would mix the pressure model with a 25.6 kg inventory difference. "Keep the old behaviour by design" no longer holds anyway: the old behaviour had CVs sized to hold 210 kg (s.5 removed that). The prescribed curve's published inputs (6.58 kg/s initial rate, drained to the cavity) are kept. |
+
+### 6.2 Prediction, written before the change (2026-12-03)
+
+Baseline measured on `a01516506` the same day (the four tests below,
+`--nocapture`).
+
+**(b) water ingress.** The steam's pressure rise scales as `p0 / n_He0`:
+`n_He0` falls 210 -> 184.4 kg (x 1.139); `p0` is the live pressure at the
+rupture instead of 3.0 MPa: ~3.04 MPa on the one-node plant after 30 s at
+the design commands (s.4 plant test), ~2.9 MPa on R-Z after 10 s at its
+opening commands (s.5.4, falling from 3.0). So the steam partial pressure
+rises **~+15 %** (one-node) and **~+10 %** (R-Z).
+
+| Quantity | Before (`a01516506`) | Predicted |
+|---|---|---|
+| one-node, 90 s: pressure (unvented arithmetic: 3.04 x (1 + 7268/46070) x 1.0128) | 3.4591 MPa, peak 3.4591, relief never opened | **would be ~3.56 MPa, so relief chain 1 opens at 3.5 MPa** ~44 s after the rupture; it vents ~0.11 %/s (85 L/s of ~78 m^3) and does not close (2.9 MPa); peak **~3.50-3.52 MPa**, end **~3.35-3.45 MPa** |
+| one-node, 90 s: graphite gasified | 0.6855 kg | **up, +0 to +15 %** (BLH rate rises no faster than the steam partial pressure) |
+| one-node: reaction heat | 7.4939e6 J | up with the gasified carbon, same ratio |
+| one-node: steam held | 7153.6 mol | **down a little** (more consumed, and the relief vents steam) |
+| R-Z, 60 s: reaction heat | 4.0995e1 J | **up ~+0 to +10 %** |
+| ledgers (energy / helium mass) | <= 1e-9 / ~1e-13 kg | **unchanged** |
+| Gao & Shi s.5.4 "3.5 MPa at ~3 h" (the 4 h V&V test, validation hold, not re-run) | relief opened at 357 s on 2026-09-29 | **earlier still**: the disagreement grows; recorded as stale, not re-measured |
+
+**(c) held-pressure ablation.** Inventory at the rupture `m ~ 184.4 kg`
+(the CVs' 3.0 MPa mass at the 30 s temperatures, within ~1 %); drainable
+`m (1 - 0.101325/3.0)` = **~178.2 kg** (before 202.9); `tau` = 178.2 / 6.58
+= **~27.1 s** (before 30.84 s).
+
+| Quantity | Before (`a01516506`) | Predicted |
+|---|---|---|
+| ATWS ablation, 150 s: discharged | 201.34 kg | **~177.5 kg** |
+| ATWS ablation, 150 s: pressure readout | 0.1239 MPa | **~0.113 MPa** (excess `exp(-5.54)` = 0.39 % of 2.9 MPa) |
+| DBA ablation, 60 s: discharged | 173.91 kg | **~158.7 kg** |
+| against Gao & Shi's ~150 kg (the drained total) | +35 % | **~+19 %** |
+| ledgers | <= 1e-9 | **unchanged** |
+| the modelled (default) DLOFC, every row of s.5.4 | -- | **unchanged** (it reads the live state already) |
+
+**(a)** nothing moves.
+
+**Fishy, stop if:** the opening helium of the water ingress is not the
+live inventory to 1e-12; the one-node water-ingress pressure moves
+**down**; the relief vents more than ~10 % in the 90 s test; the ablation's
+drainable mass is outside 176-180 kg; any ledger residual grows past 1e-9.
