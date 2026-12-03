@@ -165,15 +165,22 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
     }
     // Port against TurboFlow where both converged.
     let mut worst_vs_tf = 0.0_f64;
+    let mut worst_at = String::new();
     let mut both = 0;
     for r in &rows {
         if let (Some(v), Some(true)) = (r.port, r.tf["success"].as_bool()) {
             both += 1;
             for (i, k) in ["mass_flow_rate", "torque", "efficiency_ts", "exit_flow_angle"].iter().enumerate() {
                 let t = r.tf[*k].as_f64().unwrap_or(f64::NAN);
-                let rel = (v[i] - t).abs() / t.abs().max(1e-3);
+                // Angles on a 1 degree floor (changed after the first run: a
+                // relative measure on a near-zero exit angle, 0.0099 deg at
+                // 110 %/4.635 on the two-stage machine, read 3.4e-5 for a
+                // 3.3e-7 deg difference; README, G5).
+                let floor = if *k == "exit_flow_angle" { 1.0 } else { 1e-3 };
+                let rel = (v[i] - t).abs() / t.abs().max(floor);
                 if !(rel <= worst_vs_tf) {
                     worst_vs_tf = rel;
+                    worst_at = std::format!("{k} at {}%/{:.4}: port {:e}, TurboFlow {t:e}", r.speed, r.pr, v[i]);
                 }
             }
         }
@@ -182,7 +189,7 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
     let tf_converged = rows.iter().filter(|r| r.tf["success"].as_bool() == Some(true)).count();
     std::println!(
         "\n## {config}: {} points; port converged {converged}, TurboFlow {tf_converged}; \
-         port vs TurboFlow worst {worst_vs_tf:.1e} over {both}",
+         port vs TurboFlow worst {worst_vs_tf:.1e} over {both} ({worst_at})",
         rows.len()
     );
     std::println!("| quantity | speed % | who | mean abs | worst | <2.5 % | <5 % | <10 % | n |");

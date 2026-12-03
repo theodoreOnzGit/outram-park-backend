@@ -192,3 +192,58 @@ bound. As in G3, this is **a proposal for the maintainer**.
    evaluation. The port returns `TampinesError::Unphysical`.
 6. **`'crit' and cascade in key`** reduces to `cascade in key`. With ten or
    more cascades, `_1` also matches `_10`. No reference has more than four.
+
+## G5: validation against Kofskey & Nusbaum (1972) (gh:#2051), 2026-12-03
+
+**Methodology.** The measurements are the digitised points TurboFlow ships, taken from the
+public NASA TN D-6967. They are the one-stage turbine (mass flow, torque,
+total-to-static efficiency, absolute exit angle) and the two-stage turbine
+(mass flow, torque, exit angle, sheet `scaled`), at speed lines 70, 90, 100
+and 110 %, with one operating point per measured `(PR_ts, speed)`.
+`dev/turboflow_reference/kofskey_validation.py` extracts them and runs
+TurboFlow at every point (`reference/kofskey_validation.json`). The port
+solves each point by continuation along its speed line
+(`validation_tests.rs`, behind `long-tests`, about 8 minutes). Errors use
+TurboFlow's measures: mass flow and torque in % of the measurement,
+efficiency in points, angle in degrees and as TurboFlow's `cos` error in %.
+**Not a pass/fail gate**: the predictions in PLAN.md were written before the
+run.
+
+**One stage** (124 points; port converged 121, TurboFlow 123). The port's
+errors are TurboFlow's own to the printed precision.
+
+| Quantity | Speed % | Mean \|error\| | Worst | Within 2.5 / 5 / 10 % | n |
+|---|---|---|---|---|---|
+| Mass flow (%) | 70 / 90 / 100 / 110 | 1.13 / 0.93 / 1.03 / 1.08 | -2.12 / -1.94 / -2.05 / -1.91 | 100 / 100 / 100 at every speed | 8 / 9 / 10 / 10 |
+| Torque (%) | 70 / 90 / 100 / 110 | 1.04 / 1.72 / 1.17 / 0.57 | +3.47 / +2.71 / +2.38 / +1.07 | 82, 73, 100, 100 within 2.5; all within 5 | 11 / 11 / 13 / 11 |
+| Efficiency (points) | 70 / 90 / 100 / 110 | 1.31 / 1.93 / 1.71 / 1.10 | +2.16 / +2.50 / +2.82 / +1.90 | all within 5 | 19 / 20 / 23 / 21 |
+| Exit angle (deg) | 70 / 90 / 100 / 110 | 1.45 / 1.14 / 1.17 / 3.47 | +2.69 / -1.46 / -4.03 / +6.63 | all within 10 | 10 / 9 / 9 / 10 |
+
+**Two stage** (133 points; both converged on all). Again identical to
+TurboFlow's errors. The sheet has no efficiency.
+
+| Quantity | Speed % | Mean \|error\| | Worst | Within 2.5 / 5 / 10 % | n |
+|---|---|---|---|---|---|
+| Mass flow (%) | 70 / 90 / 100 / 110 | 1.56 / 0.98 / 0.82 / 0.74 | -2.18 / -1.37 / -0.98 / -0.97 | all within 2.5 | 8 / 6 / 6 / 8 |
+| Torque (%) | 70 / 90 / 100 / 110 | 2.50 / 0.93 / 1.06 / 2.47 | -3.85 / -5.31 / -4.17 / +6.00 | 46, 92, 85, 71 within 2.5; all within 10 | 13 / 13 / 13 / 14 |
+| Exit angle (deg) | 70 / 90 / 100 / 110 | 1.68 / 2.41 / 1.96 / 2.63 | +3.89 / -5.43 / -4.61 / -4.22 | all within 10 | 11 / 13 / 13 / 15 |
+
+**Predictions against results.**
+
+| # | Prediction (PLAN.md, before the run) | Result |
+|---|---|---|
+| 1 | Port and TurboFlow agree to 1e-5 relative wherever both converge | **Missed as written.** The two-stage exit angle at 110 %/PR 4.635 is 0.0099 deg, and there the port and TurboFlow differ by 3.3e-7 deg, which reads 3.4e-5 relative. With the angle on a 1-degree floor (a change made **after** the run), the worst is 1.2e-6 (one stage) and 3.8e-6 (two stage). The test asserts the latter measure |
+| 2 | One stage, mass flow: >= 80 % within 2.5 %, all within 5 % | **Held**: all within 2.5 % (worst -2.12 %) |
+| 3 | One stage, torque: >= 70 % within 5 %; worst at 70 % speed | **First half held** (all within 5 %). **Second half held for the single worst** (+3.47 % at 70 %), but the worst *mean* is at 90 % |
+| 4 | One stage, exit angle: mean under 5 deg, worst under 15 | **Held**: mean at most 3.47, worst 6.63 deg (110 %) |
+| 5 | One stage, efficiency within 5 points at 90-110 %; worse at 70 % | **First half held** (worst 2.82). **Second half missed**: 70 % has the second-smallest mean error |
+| 6 | Port converges on >= 95 % of points; failures beyond choking | **Share held** (121/124 and 133/133). **Location missed**: the three failures are at 90 % speed, PR 2.591-2.592, where TurboFlow converged. They are not beyond choking (gh:#2051) |
+| 7 | Two stage: mass flow within 5 %; torque and angle worse than one stage | **Mass flow held** (all within 2.18 %). **Torque held** (worst +6.00 %, means up to 2.50). **Angle mixed**: means are larger at 90-110 %, but the worst (-5.43 deg) is smaller than the one-stage worst |
+
+**Interpretation.** The port reproduces TurboFlow's validation. Against the
+measurements, mass flow is within 2.2 %, torque within 6 %, efficiency within
+3 points and the exit angle within 7 degrees, on both machines. These are
+TurboFlow's own errors. The port adds no error of its own beyond 4e-6. One
+open defect remains: the port's continuation fails at three closely spaced
+one-stage points where TurboFlow, with its multi-start and fallback solvers,
+converges.
