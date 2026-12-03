@@ -209,15 +209,18 @@ efficiency in points, angle in degrees and as TurboFlow's `cos` error in %.
 **Not a pass/fail gate**: the predictions in PLAN.md were written before the
 run.
 
-**One stage** (124 points; port converged 121, TurboFlow 123). The port's
-errors are TurboFlow's own to the printed precision.
+**One stage** (124 points; port converged 124, three of them only on the
+downward pass described below; TurboFlow 123). The rows below are the port's
+numbers. At 90 % speed the port has the four points TurboFlow did not
+converge on or covered only once; elsewhere its errors are TurboFlow's own
+to the printed precision.
 
 | Quantity | Speed % | Mean \|error\| | Worst | Within 2.5 / 5 / 10 % | n |
 |---|---|---|---|---|---|
 | Mass flow (%) | 70 / 90 / 100 / 110 | 1.13 / 0.93 / 1.03 / 1.08 | -2.12 / -1.94 / -2.05 / -1.91 | 100 / 100 / 100 at every speed | 8 / 9 / 10 / 10 |
-| Torque (%) | 70 / 90 / 100 / 110 | 1.04 / 1.72 / 1.17 / 0.57 | +3.47 / +2.71 / +2.38 / +1.07 | 82, 73, 100, 100 within 2.5; all within 5 | 11 / 11 / 13 / 11 |
-| Efficiency (points) | 70 / 90 / 100 / 110 | 1.31 / 1.93 / 1.71 / 1.10 | +2.16 / +2.50 / +2.82 / +1.90 | all within 5 | 19 / 20 / 23 / 21 |
-| Exit angle (deg) | 70 / 90 / 100 / 110 | 1.45 / 1.14 / 1.17 / 3.47 | +2.69 / -1.46 / -4.03 / +6.63 | all within 10 | 10 / 9 / 9 / 10 |
+| Torque (%) | 70 / 90 / 100 / 110 | 1.04 / 1.64 / 1.17 / 0.57 | +3.47 / +2.71 / +2.38 / +1.07 | 82, 77, 100, 100 within 2.5; all within 5 | 11 / 13 / 13 / 11 |
+| Efficiency (points) | 70 / 90 / 100 / 110 | 1.31 / 1.87 / 1.71 / 1.10 | +2.16 / +2.50 / +2.82 / +1.90 | all within 5 | 19 / 22 / 23 / 21 |
+| Exit angle (deg) | 70 / 90 / 100 / 110 | 1.45 / 1.08 / 1.17 / 3.47 | +2.69 / -1.46 / -4.03 / +6.63 | all within 10 | 10 / 10 / 9 / 10 |
 
 **Two stage** (133 points; both converged on all). Again identical to
 TurboFlow's errors. The sheet has no efficiency.
@@ -234,16 +237,30 @@ TurboFlow's errors. The sheet has no efficiency.
 |---|---|---|
 | 1 | Port and TurboFlow agree to 1e-5 relative wherever both converge | **Missed as written.** The two-stage exit angle at 110 %/PR 4.635 is 0.0099 deg, and there the port and TurboFlow differ by 3.3e-7 deg, which reads 3.4e-5 relative. With the angle on a 1-degree floor (a change made **after** the run), the worst is 1.2e-6 (one stage) and 3.8e-6 (two stage). The test asserts the latter measure |
 | 2 | One stage, mass flow: >= 80 % within 2.5 %, all within 5 % | **Held**: all within 2.5 % (worst -2.12 %) |
-| 3 | One stage, torque: >= 70 % within 5 %; worst at 70 % speed | **First half held** (all within 5 %). **Second half held for the single worst** (+3.47 % at 70 %), but the worst *mean* is at 90 % |
+| 3 | One stage, torque: >= 70 % within 5 %; worst at 70 % speed | **First half held** (all within 5 %). **Second half held for the single worst** (+3.47 % at 70 %), but the worst *mean* is at 90 % (1.64 %) |
 | 4 | One stage, exit angle: mean under 5 deg, worst under 15 | **Held**: mean at most 3.47, worst 6.63 deg (110 %) |
 | 5 | One stage, efficiency within 5 points at 90-110 %; worse at 70 % | **First half held** (worst 2.82). **Second half missed**: 70 % has the second-smallest mean error |
-| 6 | Port converges on >= 95 % of points; failures beyond choking | **Share held** (121/124 and 133/133). **Location missed**: the three failures are at 90 % speed, PR 2.591-2.592, where TurboFlow converged. They are not beyond choking (gh:#2051) |
+| 6 | Port converges on >= 95 % of points; failures beyond choking | **Share held**: the upward sweep converged at 121/124 and 133/133 points. **Location missed**: the three upward failures were at 90 % speed, PR 2.591-2.592, *at* the choking switch, not beyond it. A downward sweep converged all three (below) |
 | 7 | Two stage: mass flow within 5 %; torque and angle worse than one stage | **Mass flow held** (all within 2.18 %). **Torque held** (worst +6.00 %, means up to 2.50). **Angle mixed**: means are larger at 90-110 %, but the worst (-5.43 deg) is smaller than the one-stage worst |
 
 **Interpretation.** The port reproduces TurboFlow's validation. Against the
 measurements, mass flow is within 2.2 %, torque within 6 %, efficiency within
 3 points and the exit angle within 7 degrees, on both machines. These are
-TurboFlow's own errors. The port adds no error of its own beyond 4e-6. One
-open defect remains: the port's continuation fails at three closely spaced
-one-stage points where TurboFlow, with its multi-start and fallback solvers,
-converges.
+TurboFlow's own errors. The port adds no error of its own beyond 4e-6. The three
+points the upward sweep missed are explained below.
+
+**The two-branch finding (2026-12-03).** At 90 % speed, PR 2.59, the
+rotor's exit Mach number reaches the critical one (0.9391). The
+`critical_mach_number` choking residual changes form there: below the
+switch it is `cos(beta_model) - cos(beta)`, above it `Ma_throat* - Ma_crit`.
+The two do not meet, so the residual is discontinuous. Swept upwards in
+PR, the subsonic root ends at the switch and Newton (and a
+Levenberg-Marquardt fallback, tried and reverted) stalls on the kink with a
+residual of 1.6e-4. Swept downwards from PR 3.0, the choked branch carries
+on below the switch to at least PR 2.588 (mass flow 2.736049 kg/s, equal to
+TurboFlow's own there). The model therefore has two branches over a small
+PR band, a property of TurboFlow's criterion rather than of the port.
+TurboFlow, starting from the closest solved point, lands on the choked
+branch, and itself fails at PR 2.5914. The validation now sweeps each speed
+line upwards, then, where a point failed, downwards from the highest point
+that converged.

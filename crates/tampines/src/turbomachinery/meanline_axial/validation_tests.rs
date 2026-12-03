@@ -87,7 +87,37 @@ fn solve_point(
             return Some((target, s.x, v));
         }
     }
-    // Fallback: walk the speed (then the pressure) from the design root.
+    // Fallback 1: eight steps in exit pressure from the previous point.
+    {
+        let mut prob = start_problem.clone();
+        let mut x = start.to_vec();
+        let p_start = start_problem.operating_point.p_out;
+        let w_start = start_problem.operating_point.omega;
+        let mut ok = true;
+        for k in 1..=8 {
+            let f = k as f64 / 8.0;
+            let next = problem_at(design, p_start + f * (p_out - p_start), w_start + f * (omega - w_start));
+            let xn = rescale(&prob, &next, &x);
+            match next.solve(&xn, 1e-10, 50) {
+                Ok(s) if s.converged => {
+                    x = s.x;
+                    prob = next;
+                }
+                _ => {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if ok {
+            if let Ok(ev) = prob.evaluate(&x) {
+                let g = |k: &str| ev.overall.get(k).unwrap_or(f64::NAN);
+                let v = [g("mass_flow_rate"), g("torque"), g("efficiency_ts"), g("exit_flow_angle")];
+                return Some((prob, x, v));
+            }
+        }
+    }
+    // Fallback 2: walk the speed (then the pressure) from the design root.
     let mut prob = design.clone();
     let mut x = design_x.to_vec();
     let w0 = design.operating_point.omega;
@@ -162,6 +192,46 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
             None => None,
         };
         rows.push(Row { speed, pr, exp: p["experiment"].clone(), tf: p["turboflow"].clone(), port });
+    }
+    // Second pass, downwards: on a speed line with a failed point, continue
+    // from its highest-pressure-ratio converged point in decreasing pressure
+    // ratio. Near the choking switch the `critical_mach_number` residual is
+    // discontinuous and the model has two branches: from below the subsonic
+    // root ends at the switch; from above the choked one extends past it
+    // (README, G5).
+    let mut downward = 0;
+    for speed in [70_i64, 90, 100, 110] {
+        let idx: Vec<usize> = (0..rows.len()).filter(|&i| rows[i].speed == speed).collect();
+        if idx.iter().all(|&i| rows[i].port.is_some()) {
+            continue;
+        }
+        let top = match idx.iter().rev().find(|&&i| rows[i].port.is_some()) {
+            Some(&i) => i,
+            None => continue,
+        };
+        let p = &points[top];
+        let p_out = p["p_out"].as_f64().unwrap_or(f64::NAN);
+        let omega = p["omega"].as_f64().unwrap_or(f64::NAN);
+        let (mut sp, mut sx) = match solve_point(&design, &design_x, &design, &design_x, p_out, omega) {
+            Some((prob, x, _)) => (prob, x),
+            None => continue,
+        };
+        for &i in idx.iter().rev().filter(|&&i| i < top) {
+            let p = &points[i];
+            let p_out = p["p_out"].as_f64().unwrap_or(f64::NAN);
+            let omega = p["omega"].as_f64().unwrap_or(f64::NAN);
+            if let Some((prob, x, v)) = solve_point(&design, &design_x, &sp, &sx, p_out, omega) {
+                if rows[i].port.is_none() {
+                    rows[i].port = Some(v);
+                    downward += 1;
+                }
+                sp = prob;
+                sx = x;
+            }
+        }
+    }
+    if downward > 0 {
+        std::println!("downward pass converged {downward} point(s) the upward pass missed");
     }
     // Port against TurboFlow where both converged.
     let mut worst_vs_tf = 0.0_f64;
@@ -260,3 +330,4 @@ fn g5_kofskey_1972_two_stage() {
     assert!(converged > 0 && n > 0);
     assert!(vs_tf <= 1e-5, "port against TurboFlow {vs_tf:e} (PLAN G5 prediction 1)");
 }
+
