@@ -309,9 +309,11 @@ move.
 normal-run pressure moves more than ~2 % from the previous rows; the
 blowdown is slower than before; the ledger residual grows.
 
-**What must not move:** the source term's cycle time and the water-ingress
-mixture still read Yao's 210 kg (`htr10_primary_helium_inventory_kg`,
-unchanged, its doc corrected); the held-pressure ablation keeps 210 kg. Any
+**What must not move:** the source term's cycle time ~~and the water-ingress
+mixture~~ still reads Yao's 210 kg (`htr10_primary_helium_inventory_kg`,
+unchanged, its doc corrected); ~~the held-pressure ablation keeps 210 kg.~~
+**CHANGED 2026-12-03, s.6:** the water ingress and the held-pressure
+ablation now start from the loop's own helium. Any
 existing V&V pin that moves is listed and stopped on, not re-measured.
 
 ### 5.4 What the reruns showed (2026-12-03)
@@ -408,10 +410,12 @@ Cumulative ledger residual 3.55e-3 J after 480 s.
 **What moved:** the opening inventory (210 -> 184.4 kg), every DLOFC
 discharge and time to depressurise, the RPV-annuli, whole-loop and hot-duct
 transit times, and the early normal-run pressure on R-Z. **What did not:**
-the peak fuel temperature; the source term's cycle time, the water-ingress
-mixture's opening helium and the held-pressure ablation, which still read
-Yao's 210 kg (`htr10_primary_helium_inventory_kg`). Whether those three
-should read the loop's inventory is for the maintainer.
+the peak fuel temperature; the source term's cycle time, ~~the water-ingress
+mixture's opening helium and the held-pressure ablation,~~ which still reads
+Yao's 210 kg (`htr10_primary_helium_inventory_kg`). ~~Whether those three
+should read the loop's inventory is for the maintainer.~~ **Decided
+2026-12-03 (s.6):** the cycle time keeps 210 kg; the water ingress and the
+held-pressure ablation read the loop's own helium.
 
 **A pin moved and was not regenerated:**
 `control_volumes::tests::the_control_volume_list_matches_the_pinned_fixture`
@@ -478,3 +482,94 @@ rises **~+15 %** (one-node) and **~+10 %** (R-Z).
 live inventory to 1e-12; the one-node water-ingress pressure moves
 **down**; the relief vents more than ~10 % in the 90 s test; the ablation's
 drainable mass is outside 176-180 kg; any ledger residual grows past 1e-9.
+
+### 6.3 What the change measured (2026-12-03)
+
+Same four tests as the baseline, built from the change on top of
+`75c772227`, `--nocapture`; then the held-pressure ablation live on both
+tiers (`--headless 2400 100 --dlofc-scram-at 60 --held-pressure`, one-node
+with `--tier one-node`), watched through `OUTRAM_TREND_LOG`. Water ingress
+has no headless switch, so its plant tests are its live runs.
+
+**(b) water ingress, one-node (30 s lead at the design commands, 90 s).**
+
+| Quantity | Before | Predicted | Measured |
+|---|---|---|---|
+| opening helium / pressure | 210 kg / 3.0 MPa | the live state | **184.4013 kg / 3.1579 MPa**, equal to the live state (pinned, 1e-12) |
+| pressure at 90 s | 3.4591 MPa | ~3.35-3.45 MPa | **3.3346 MPa** (just under the range) |
+| peak pressure | 3.4591 MPa, relief never opened | ~3.50-3.52 MPa, chain 1 opens | **3.5833 MPa, chain 1 opens** (peak above the range) |
+| relief vented, chains open at 90 s | 0, 0 | ~5 %, 1 | **6.40 %, 1** (inside the 10 % stop line) |
+| graphite gasified | 0.6855 kg | +0 to +15 % | **0.6894 kg (+0.6 %)** |
+| reaction heat | 7.4939e6 J | same ratio | **7.5360e6 J (+0.6 %)** |
+| steam held | 7153.6 mol | down a little | **6709.4 mol (-6.2 %)** |
+| worst step ledger residual | 1.93e-10 | <= 1e-9 | **1.71e-10** |
+
+**The miss, and its cause:** the live pressure at the rupture was
+**3.158 MPa, not the ~3.04 MPa assumed** (the 3.04 figure was read from the
+s.4 plant test, which was before s.5's volumes; with them the sealed
+one-node loop heats to 3.158 MPa in the first 30 s at the design commands).
+The unvented arithmetic with 3.158 MPa is 3.158 x 1.1578 x 1.0128 = 3.70
+MPa, so the ingress outruns chain 1's 85 L/s for a while: the peak lands at
+3.58 MPa rather than at the 3.5 MPa set point, short of chain 2's 3.72 MPa.
+The direction (up, relief opens) is as predicted; the sizes followed from
+the wrong `p0`, not from a new effect.
+
+**(b) water ingress, R-Z (10 s lead at the opening commands, 60 s).**
+Opens on **184.2649 kg at 2.9010 MPa** (predicted ~2.9 MPa); after 60 s
+3.0069 MPa, relief shut (the pressure was not printed before this change,
+so there is no before value); reaction heat ~~4.0995e1~~ **4.2471e1 J
+(+3.6 %**, predicted +0 to +10 %); worst step residual 4.49e-10.
+
+**(c) held-pressure ablation, tests (30 s lead at the design commands).**
+
+| Quantity | Before | Predicted | Measured |
+|---|---|---|---|
+| CV mass at the rupture (3.0 MPa) | 210 kg (Yao) | ~184.4 kg | **176.98 kg** |
+| drainable / tau | 202.9 kg / 30.84 s | ~178.2 kg / ~27.1 s | **171.01 kg / 25.99 s** |
+| ATWS, 150 s: discharged | 201.34 kg | ~177.5 kg | **170.47 kg** |
+| ATWS, 150 s: pressure readout | 0.1239 MPa | ~0.113 MPa | **0.1104 MPa** |
+| DBA, 60 s: discharged | 173.91 kg | ~158.7 kg | **154.01 kg** |
+| against Gao & Shi's ~150 kg (drainable) | +35 % | ~+19 % | **+14 %** |
+| worst step residual (ATWS / DBA) | 1.41e-10 / 1.65e-10 | unchanged | **1.41e-10 / 1.65e-10** |
+
+**This crossed the "fishy" line written above (drainable outside 176-180
+kg), so it was investigated before going on.** The prediction assumed the
+CVs' 3.0 MPa mass at 30 s equals the 184.4 kg they hold at opening within
+~1 %. It does not: with the pressure held, the CVs' mass follows their
+temperature, and the loop heats in the 30 s lead (the modelled plant reads
+3.158 MPa at the same moment). `184.40 x 3.0 / 3.158` = 175.2 kg, within
+1 % of the 176.98 kg measured (the two plants' temperatures differ a
+little). Not a defect: a held-pressure loop does not conserve mass, and the
+ablation drains what its CVs hold.
+
+**(c) held-pressure ablation, live (break at 60 s of the headless opening
+commands, DBA scram).** Neither run was stopped: no row crossed a line
+other than the one investigated above.
+
+| t after break, s | one-node: p, MPa | one-node: out, kg | R-Z: p, MPa | R-Z: out, kg |
+|---|---|---|---|---|
+| 0 (first step) | 2.9904 | 0.66 | 2.9905 | 0.66 |
+| 90 | 0.2385 | 184.73 | -- | -- |
+| ~170 | 0.1105 | 193.23 | 0.1125 | 200.29 |
+
+At the headless opening commands the loop has **cooled** by 60 s (core
+inlet 482 K one-node, 466 K R-Z, against 523 K at opening), so the held
+CVs hold more: ~201 kg (one-node) and ~208 kg (R-Z), inferred from the
+drained totals. So the ablation's inventory now follows its own state,
+177-208 kg in these runs, where it was 210 kg in all of them. Fission,
+fuel and bed traces are unaffected (the ablation's discharge feeds only
+the release channel); peak fuel 1024.60 degC at 67.9 s (one-node), the
+opening's 995.03 degC (R-Z).
+
+**(a)** nothing moved (no code change).
+
+**Re-pins:** none. Every assertion touched by the switches is relative
+(discharged against drainable, the predicted DBA curve computed from the
+run's own drainable, the pressure bound 0.15 MPa). The water-ingress V&V
+record (`water_ingress_against_gao_shi_and_liu_cao`, ignored, Liu & Cao
+Table 8, Gao & Shi s.5.4) is now stale and marked so, not re-run
+(validation hold); the relief opening ~3 h in Gao & Shi will sit further
+from the model, which already opened it at 357 s.
+
+**Suite (2026-12-03):** `cargo test --release -p outram-park-digital-twin-engine
+--example htgr_sim_v1`: **346 passed, 0 failed, 28 ignored**.
