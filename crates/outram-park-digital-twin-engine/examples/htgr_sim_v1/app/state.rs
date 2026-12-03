@@ -728,8 +728,15 @@ pub struct HtgrSnapshot {
     pub energy_to_rccs_j: f64,
     /// Cumulative circulator work delivered to the helium \[J\].
     pub energy_circulator_work_j: f64,
-    /// Cumulative residual `source + work - stored - to SG - to RCCS` \[J\].
+    /// Cumulative residual ~~`source + work - stored - to SG - to RCCS`~~
+    /// `source + work - stored - to SG - to RCCS - other boundary` \[J\]
+    /// (gh:#1721).
     pub energy_residual_j: f64,
+    /// Cumulative net outflow through the ledger's other boundary terms
+    /// \[J\] (gh:#1721): chemistry absorbed + the R-Z core-gas split + the
+    /// break and relief enthalpy - the steam generator's shell gas into the
+    /// plant. Zero in normal operation before gh:#1721.
+    pub energy_other_boundary_j: f64,
     /// Helium isobaric specific heat \[J/(kg K)\] at the current bulk mean
     /// temperature, from the real EOS -- shown so the operator can see the
     /// property is evaluated live rather than frozen.
@@ -1158,6 +1165,7 @@ impl Default for HtgrSnapshot {
             energy_to_rccs_j: 0.0,
             energy_circulator_work_j: 0.0,
             energy_residual_j: 0.0,
+            energy_other_boundary_j: 0.0,
             helium_cp_j_per_kg_k: 5193.0,
             steam_pressure_mpa: 4.0,
             sg_steam_outlet_temp_k: 509.15,

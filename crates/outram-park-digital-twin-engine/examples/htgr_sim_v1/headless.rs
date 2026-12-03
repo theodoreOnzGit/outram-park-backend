@@ -82,7 +82,8 @@ impl Default for HeadlessConfig {
 /// global energy balance can be computed **from the CSV**: the six `e_*_j`
 /// columns are cumulative since construction, and
 /// `e_source_j + e_circulator_work_j - e_stored_j - e_to_steam_generator_j -
-/// e_to_rccs_j = e_residual_j` holds row by row (see
+/// e_to_rccs_j - e_other_boundary_j = e_residual_j` holds row by row (the
+/// last term since gh:#1721, 2026-12-03) (see
 /// `crate::physics::PlantEnergyLedger` for the boundary: the steam
 /// generator is outside it, and the boundary on that side is the helium
 /// stream).
@@ -131,6 +132,10 @@ pub struct TraceRow {
     pub e_to_rccs_j: f64,
     /// Cumulative circulator work delivered to the helium \[J\].
     pub e_circulator_work_j: f64,
+    /// Cumulative net outflow through the ledger's other boundary terms
+    /// \[J\] (gh:#1721; chemistry, R-Z gas split, break and relief, minus the
+    /// SG shell gas in).
+    pub e_other_boundary_j: f64,
     /// Cumulative ledger residual \[J\].
     pub e_residual_j: f64,
 }
@@ -141,7 +146,7 @@ impl TraceRow {
         "step,sim_time_s,reactor_power_mw,prompt_power_mw,delayed_power_mw,fuel_temperature_k,bed_temperature_k,\
 helium_flow_kg_per_s,core_inlet_k,core_outlet_k,hot_duct_k,sg_helium_outlet_k,sg_helium_duty_mw,\
 sg_secondary_duty_mw,passive_loss_mw,circulator_work_mw,riser_heat_mw,reflector_k,rpv_k,e_source_j,e_stored_j,\
-e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_residual_j"
+e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_other_boundary_j,e_residual_j"
     }
 
     /// One CSV row.
@@ -153,7 +158,7 @@ e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_residual_j"
     pub fn to_csv(&self) -> String {
         format!(
             "{},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},\
-             {:.9},{:.9},{:.9},{:.9},{:.9},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e}",
+             {:.9},{:.9},{:.9},{:.9},{:.9},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e}",
             self.step,
             self.sim_time_s,
             self.reactor_power_mw,
@@ -178,6 +183,7 @@ e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_residual_j"
             self.e_to_steam_generator_j,
             self.e_to_rccs_j,
             self.e_circulator_work_j,
+            self.e_other_boundary_j,
             self.e_residual_j,
         )
     }
@@ -363,6 +369,7 @@ impl HeadlessModel for HtgrHeadless {
             e_to_steam_generator_j: snap.energy_to_steam_generator_j,
             e_to_rccs_j: snap.energy_to_rccs_j,
             e_circulator_work_j: snap.energy_circulator_work_j,
+            e_other_boundary_j: snap.energy_other_boundary_j,
             e_residual_j: snap.energy_residual_j,
         }
     }
@@ -907,7 +914,9 @@ mod tests {
     ///
     /// Methodology: 60 s headless run from the default commands, sampled every
     /// 10 steps; re-parse each printed row and require `e_source +
-    /// e_circulator_work - e_stored - e_to_steam_generator - e_to_rccs` to
+    /// e_circulator_work - e_stored - e_to_steam_generator - e_to_rccs
+    /// - e_other_boundary` (the last since gh:#1721: the pressure step moves
+    /// shell gas across the SG boundary in normal operation too) to
     /// equal `e_residual` to the printing precision (13 significant figures
     /// of the largest term), and `|e_residual|` below 1e-9 of `e_source`. This
     /// checks that the columns are the ledger's, not merely that the plant
@@ -926,7 +935,8 @@ mod tests {
                 .map(|f| f.parse().expect("numeric field"))
                 .collect();
             let n = fields.len();
-            let (src, stored, sg, rccs, work, res) = (
+            let (src, stored, sg, rccs, work, other, res) = (
+                fields[n - 7],
                 fields[n - 6],
                 fields[n - 5],
                 fields[n - 4],
@@ -934,9 +944,9 @@ mod tests {
                 fields[n - 2],
                 fields[n - 1],
             );
-            let scale = src.abs().max(stored.abs()).max(sg.abs()).max(1.0);
+            let scale = src.abs().max(stored.abs()).max(sg.abs()).max(other.abs()).max(1.0);
             assert!(
-                (src + work - stored - sg - rccs - res).abs() <= 1e-11 * scale,
+                (src + work - stored - sg - rccs - other - res).abs() <= 1e-11 * scale,
                 "row {}: the printed ledger does not close",
                 row.step
             );

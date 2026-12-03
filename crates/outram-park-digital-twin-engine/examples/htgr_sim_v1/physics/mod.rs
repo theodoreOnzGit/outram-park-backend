@@ -2925,6 +2925,10 @@ impl HtgrPlant {
         s.energy_to_rccs_j = e.to_rccs;
         s.energy_circulator_work_j = e.circulator_work;
         s.energy_residual_j = e.residual;
+        // Every other boundary term, net outward (gh:#1721): so the trace's
+        // ledger closes in every scenario, not only in normal operation.
+        s.energy_other_boundary_j =
+            e.chemistry_absorbed + e.core_gas_split + e.to_break - e.from_steam_generator_gas;
         s.ihx_outlet_temp_k = self.primary.ihx_outlet_temperature().get::<kelvin>();
         s.helium_residence_time_s =
             residence_time_from_flow(self.primary.helium_inventory(), self.primary.mass_flow())
@@ -3994,6 +3998,13 @@ mod tests {
     /// the whole thermal power went straight into the bed; now the prompt
     /// energy lands in the 0.27 MJ/K fuel node first and reaches the bed
     /// through the pebble conduction resistance.
+    ///
+    /// **Re-run 2026-12-03 (gh:#1721).** The 2026-09-28 numbers above were
+    /// already stale before that change: the held-pressure ablation gives
+    /// peak power 1157.9 MW, bed 1510.7 K at 20 s, fuel node 1777.6 K, SiC
+    /// 1551.9 K, peak kernel 2421.7 K. With the pressure modelled: the same
+    /// to the printed digits except bed 1510.9 K and 62.506 MW at 20 s;
+    /// worst step residual 2.1e-12 (with the void-gas work as a chain exit).
     #[test]
     fn the_gh351_excursion_runs_through_2000_k_with_a_resolved_fuel_stack() {
         use uom::si::energy::joule;
@@ -4020,7 +4031,9 @@ mod tests {
                 - e.throughflow_out
                 - (plant.decay_heat_path.heat_to_rccs().get::<watt>()
                     + plant.decay_heat_path.heat_to_risers().get::<watt>())
-                    * dt.get::<second>();
+                    * dt.get::<second>()
+                // gh:#1721: the bed's work on its void gas, an exit of the chain.
+                - plant.last_pressure_step.bed_heat_from_solid_j;
             worst = worst.max(res.abs() / source.abs().max(1.0));
             let stack = plant
                 .fuel_stack_temperatures()
@@ -4064,12 +4077,17 @@ mod tests {
     /// residual = [f_prompt P + P_decay] dt                    (sources, fuel ledger)
     ///          - dE_fuel - dE_bed,solid - dE_bed,helium - dE_refl - dE_rpv   (storage)
     ///          - m_dot c_p (T_out - T_in) dt - Q_RCCS dt       (losses)
+    ///          - Q_void gas                                     (since gh:#1721)
     /// ```
     ///
     /// using each subsystem's own final-corrector bookkeeping (the fuel
     /// ledger, [`reactor_model::one_node::BedStepEnergy`], the passive path's
     /// `stored_energy` and `heat_to_rccs`). Pass: `|sum residual|` below 1e-6
-    /// of the gross source energy.
+    /// of the gross source energy. **`Q_void gas` added 2026-12-03 (gh:#1721):**
+    /// with the primary pressure a state, the bed graphite pays the work its
+    /// void gas does as it expands or is compressed
+    /// (`PressureStepReport::bed_heat_from_solid_j`); it is applied as a sink
+    /// in the bed, so it leaves this chain. The pass criterion is unchanged.
     ///
     /// **It fails on the pre-2026-09-28 model, and by how much.** There the
     /// fuel node was heated by `P + P_decay` and cooled by the bed's
@@ -4087,6 +4105,14 @@ mod tests {
     /// reflector+RPV 5.9295e7; out: helium 8.7589e8, RCCS 3.0482e7. Net
     /// residual 3.3e-4 J = **6.7e-14** of the source energy (worst single
     /// step 2.0e-10).
+    ///
+    /// **Re-run 2026-12-03 (gh:#1721).** The 2026-09-28 magnitudes above were
+    /// already stale before that change (the hot opening of gh:#970 and later
+    /// changes): on the held-pressure ablation, sources 1.2806e9 J, residual
+    /// 3.9e-13 of them. With the pressure modelled (the default): sources
+    /// 1.2736e9 J; storage fuel 1.1622e7, bed 3.5587e8, reflector+RPV
+    /// 2.1986e7; out helium 8.3740e8, RCCS 4.6666e7; residual 6.4e-4 J =
+    /// **5.0e-13**, worst step 1.1e-10. Pass.
     #[test]
     fn the_core_side_energy_chain_conserves_energy() {
         use uom::si::energy::joule;
@@ -4118,9 +4144,14 @@ mod tests {
             let rccs = (plant.decay_heat_path.heat_to_rccs().get::<watt>()
                 + plant.decay_heat_path.heat_to_risers().get::<watt>())
                 * dt_s;
+            // gh:#1721: the work the bed graphite does on its void gas in
+            // the pressure step leaves this CV set for the helium inventory
+            // (`primary_helium`), so it is an exit of the chain.
+            let to_void_gas = plant.last_pressure_step.bed_heat_from_solid_j;
             let r = source - fuel - bed.solid_storage - bed.fluid_storage - refl
                 - bed.throughflow_out
-                - rccs;
+                - rccs
+                - to_void_gas;
             sources += source.abs();
             residual += r;
             worst_step = worst_step.max(r.abs() / source.abs().max(1.0));
@@ -6881,7 +6912,11 @@ mod tests {
     /// ingress: pass; printed below.
     #[test]
     fn dlofc_atws_conserves_energy_and_vents_the_published_mass() {
-        let mut plant = HtgrPlant::new_one_node();
+        // On the held-pressure ablation since 2026-12-03 (gh:#1721): every
+        // number pinned here is the prescribed exponential's, which is now
+        // that ablation; the modelled break is
+        // `a_modelled_dlofc_conserves_energy_and_helium_mass_and_drains_to_the_cavity`.
+        let mut plant = HtgrPlant::new_one_node().without_primary_pressure_state();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut released_at_trip = Vec::new();
@@ -7072,6 +7107,10 @@ mod tests {
             he.mass_ledger_residual_kg()
         );
         assert!(worst < 1e-9, "{worst:e}");
+        // The design-basis scram and the air ingress run on the modelled break.
+        let fission = plant.kinetics.total_power().get::<megawatt>();
+        assert!(fission < plant.kinetics.decay_heat_power().get::<megawatt>(), "scrammed: {fission} MW");
+        assert!(d.carbon_oxidised_kg > 0.0 && d.exchanged_fraction > 0.0, "air ingress (#420)");
         assert!(he.mass_ledger_residual_kg().abs() < 1e-9 * he.initial_inventory_kg());
         assert!((d.discharged_kg - he.discharged_kg()).abs() < 1e-9 * he.initial_inventory_kg());
         assert!(first.1 && first.0 > 6.0 && first.0 < 8.0, "{first:?}");
@@ -7122,7 +7161,10 @@ mod tests {
     /// Results: printed below.
     #[test]
     fn the_design_basis_dlofc_scrams_and_leaves_the_decay_heat_to_the_passive_path() {
-        let mut plant = HtgrPlant::new_one_node();
+        // On the held-pressure ablation since 2026-12-03 (gh:#1721): the
+        // discharge pinned here is the prescribed curve's. The scram and the
+        // passive path on the modelled break: `modelled_dlofc` (DlofcScram).
+        let mut plant = HtgrPlant::new_one_node().without_primary_pressure_state();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut p0 = 0.0;
