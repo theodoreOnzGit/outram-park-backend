@@ -186,3 +186,25 @@ Ledger: the cumulative residual of the trace was 1.1e-2 J after 1200 s.
 pressure on every DLOFC trend row, and the primary pressure in normal
 operation (now following the loop temperature). Nothing in the validation
 hold was re-measured.
+
+### The plant-level tests (2026-12-03)
+
+- `a_modelled_dlofc_conserves_energy_and_helium_mass_and_drains_to_the_cavity`
+  (one-node, 30 s at the design commands, then DLOFC with scram for 150 s):
+  first break flow **7.046 kg/s** choked (the pressure had risen to ~3.04 MPa
+  in the first 30 s), 0.2 MPa at **69.2 s**, 0.10218 MPa at 150 s,
+  **193.18 kg** out of 210.00 kg; worst step ledger residual **2.0e-10** of
+  the step's gross; helium mass ledger **-2.9e-13 kg**.
+- `an_illustrative_small_break_depressurises_more_slowly` (A_DN65/10,
+  **illustrative, not an SB-LOCA definition**, gh:#1716 child 3): 0.708 kg/s
+  choked, 2.337 MPa and 37.6 kg out at 60 s; ledger 4.8e-11.
+- `the_primary_pressure_state_is_on_by_default`: opening inventory
+  210.0000 kg; 3.0444 MPa after 2 s at the design commands (the one-node
+  loop heats at opening; sealed inventory).
+- Routed to the held-pressure ablation they describe (their pinned numbers
+  are the prescribed curve's, unchanged): `dlofc_atws_conserves_energy_and_vents_the_published_mass`,
+  `the_design_basis_dlofc_scrams_and_leaves_the_decay_heat_to_the_passive_path`.
+- The ignored fixture test `matches_the_recorded_reference_baseline` is
+  stale (new trace column, pressure in normal operation); not regenerated
+  (validation hold).
+

@@ -840,6 +840,12 @@ mod tests {
     /// parallel execution lands and reduction order legitimately changes,
     /// *that* still wants its own separate, deliberately-tolerant comparison;
     /// this tolerance is far too tight to absorb it.
+    ///
+    /// **Not re-measured since gh:#1721 (2026-12-03, branch
+    /// `claude/helium-pressure-1721`); pending validation work.** That change
+    /// made the primary pressure a state (it moves the normal-operation
+    /// trace through the helium density) and added the `e_other_boundary_j`
+    /// column, so the committed fixture's header and rows are stale.
     #[test]
     #[ignore = "over the 1-minute headless budget (maintainer direction, 2026-09-27): settles or sweeps the WHOLE plant, which runs at ~4.5x real time, so this is minutes to tens of minutes. Run explicitly with --ignored when the transient itself is the subject."]
     fn matches_the_recorded_reference_baseline() {
