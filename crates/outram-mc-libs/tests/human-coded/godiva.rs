@@ -3,9 +3,6 @@ use std::path::Path;
 use outram_mc_libs::{material::material::*, model::NuclearData};
 #[test]
 fn godiva_1(){
-    println!("hello world from godiva");
-
-
     // load endf library 
 
     let endf_data_result = NuclearData::from_folder(
@@ -24,6 +21,8 @@ fn godiva_1(){
     };
     endf_data.print_summary();
     println!("nuclear data loaded!");
+
+    // now materials,
 
     let material = godiva_material();
 
