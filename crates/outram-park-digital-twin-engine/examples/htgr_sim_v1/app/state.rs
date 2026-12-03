@@ -208,7 +208,8 @@ pub struct HtgrSnapshot {
     /// held-pressure ablation.
     pub primary_helium_kg: f64,
     /// Break flow \[kg/s\] while a DLOFC break is open (gh:#1721), `NAN`
-    /// otherwise.
+    /// otherwise. Net outward: negative while cavity gas flows back in
+    /// (the primary below the cavity pressure, since 2026-12-03).
     pub break_flow_kg_s: f64,
     pub ingress_steam_kg: f64,
     pub ingress_graphite_corroded_kg: f64,

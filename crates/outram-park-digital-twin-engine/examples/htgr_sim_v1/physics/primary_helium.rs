@@ -88,8 +88,15 @@
 //! - a **held** CV ends at `M' = V rho(p', T)`, `h' = h(p', T)`; the heat
 //!   its solid supplies is `Q = E' - E + (M - M') h_donor`;
 //! - the **break** takes `m_b = A C_d G(p', h_hub) dt` (implicit in the
-//!   pressure: it falls to zero as `p'` reaches the cavity, so the pressure
-//!   cannot undershoot it; no guard);
+//!   pressure: it falls to zero as `p'` reaches the cavity); ~~so the pressure
+//!   cannot undershoot it~~ **CORRECTED 2026-12-03**: once the break flow has
+//!   stopped, a sealed hub that cools afterwards did fall below the cavity
+//!   (0.1000 MPa at +2913 s of an ATWS DLOFC, where the R-Z core refused its
+//!   helium below 1 bar; `reference/lofc_atws_vs_hu2006_chen2009.md` s.4).
+//!   So the break is now **two-way**: below the cavity pressure, cavity gas
+//!   flows **in** through the same orifice, `m_in = A C_d G(p_cav, h_cav; p') dt`
+//!   at [`CAVITY_GAS_TEMPERATURE_K`], again implicit in `p'`, so the
+//!   pressure settles on the cavity's from either side; no guard;
 //! - the **hub** takes what the others give, loses the break and any relief,
 //!   and `p'` is the root of `V_hub rho(p', h_hub') = M_hub'` (Brent, PETIR).
 //!
@@ -122,8 +129,14 @@
 //!   array keep their 3.0 MPa flashes for their own thermal balances
 //!   (`h(T)` moves by `B p / M_He` = 8.6 kJ/kg, ~1.7 K, between 3.0 and
 //!   0.1 MPa). Their masses here are at the modelled pressure.
-//! - **No backflow through the break** (no air into the CVs); the cavity is a
-//!   fixed 1 atm boundary (`depressurisation::POST_BLOWDOWN_PRESSURE_PA`).
+//! - ~~**No backflow through the break** (no air into the CVs)~~ **CHANGED
+//!   2026-12-03:** backflow through the break is carried (above), but the
+//!   gas that comes in is **helium** at the cavity temperature, not air:
+//!   these CVs hold one species. What it sets is the pressure, which settles
+//!   on the cavity's in seconds (the DN65 orifice against a cooling time of
+//!   hours), whatever the inflowing gas's molar mass; its composition (and
+//!   so the oxygen) is the air-ingress channel's (`depressurisation`). The
+//!   cavity is a fixed 1 atm boundary (`depressurisation::POST_BLOWDOWN_PRESSURE_PA`).
 //! - **Helium only.** Water ingress keeps its own ideal-gas mixture
 //!   (`water_ingress`), whose relief removes helium from here; steam, H2 and
 //!   CO are not in these CVs.
@@ -244,6 +257,17 @@ pub struct BreakOrifice {
 /// disagreement in `docs/reactor-scoping/htr10-plant-data.md` s.8.1).
 pub const DN65_DIAMETER_M: f64 = 0.065;
 
+/// Temperature of the cavity gas that flows back in through the break when
+/// the primary falls below the cavity pressure \[K\] (2026-12-03).
+///
+/// **ASSUMED**: no source gives the reactor-cavity gas temperature at the
+/// fuel-loading tube. The cavity is bounded by the RCCS panels, held at the
+/// plant's 50 degC boundary ([`super::decay_heat_removal::RCCS_BOUNDARY_TEMPERATURE_C`],
+/// TECDOC-1694's RCCS condition), and the hotter RPV; the RCCS temperature is
+/// taken. The backflow is small (it only makes up the cooling of the gas
+/// left inside), so the hub barely notices its temperature.
+pub const CAVITY_GAS_TEMPERATURE_K: f64 = 273.15 + super::decay_heat_removal::RCCS_BOUNDARY_TEMPERATURE_C;
+
 impl BreakOrifice {
     /// The DLOFC break: a DN65 opening, area `pi/4 0.065^2` = 3.318e-3 m^2,
     /// with **`C_d = 1`, the ideal isentropic nozzle**: no source gives the
@@ -344,11 +368,16 @@ pub struct PressureStepReport {
     pub break_kg: f64,
     /// Helium through the water-ingress relief this step \[kg\].
     pub relief_kg: f64,
+    /// Cavity gas **into** the hub through the break this step \[kg\]
+    /// (2026-12-03; the pressure below the cavity's), as helium at
+    /// [`CAVITY_GAS_TEMPERATURE_K`]. Zero while the break discharges.
+    pub backflow_kg: f64,
     /// `sum (E_i' - E_i)` over the CVs inside the plant ledger \[J\].
     pub storage_in_plant_j: f64,
     /// Energy the SG shell's gas carried into the plant CVs \[J\].
     pub from_sg_gas_j: f64,
-    /// Enthalpy through the break and the relief \[J\].
+    /// Net enthalpy out through the break and the relief \[J\]: what they
+    /// discharge minus what the backflow brings in.
     pub to_break_j: f64,
     /// Heat the bed pebbles supply to their gas \[J\] (applied to the bed).
     pub bed_heat_from_solid_j: f64,
@@ -364,6 +393,7 @@ pub struct PrimaryHelium {
     initial_inventory_kg: f64,
     discharged_kg: f64,
     relieved_kg: f64,
+    backflow_kg: f64,
     last: PressureStepReport,
 }
 
@@ -412,6 +442,7 @@ impl PrimaryHelium {
             initial_inventory_kg: total,
             discharged_kg: 0.0,
             relieved_kg: 0.0,
+            backflow_kg: 0.0,
             last: PressureStepReport { pressure_pa, mass_kg: mass, ..PressureStepReport::default() },
         })
     }
@@ -450,11 +481,17 @@ impl PrimaryHelium {
         self.relieved_kg
     }
 
+    /// Cavity gas in through the break so far \[kg\] (2026-12-03).
+    #[allow(dead_code)] // read by the tests and the V&V record
+    pub fn backflow_kg(&self) -> f64 {
+        self.backflow_kg
+    }
+
     /// The helium mass balance's residual \[kg\]:
-    /// `inventory - (initial - discharged - relieved)`.
+    /// `inventory - (initial - discharged - relieved + backflow)`.
     #[allow(dead_code)] // read by the tests and the V&V record
     pub fn mass_ledger_residual_kg(&self) -> f64 {
-        self.inventory_kg() - (self.initial_inventory_kg - self.discharged_kg - self.relieved_kg)
+        self.inventory_kg() - (self.initial_inventory_kg - self.discharged_kg - self.relieved_kg + self.backflow_kg)
     }
 
     /// The last step's report.
@@ -541,16 +578,28 @@ impl PrimaryHelium {
                 }
             }
         }
-        // The break, implicit in the pressure, from the hub's stagnation enthalpy.
+        // The break, implicit in the pressure: out from the hub's stagnation
+        // enthalpy above the cavity pressure, in from the cavity's below it.
         let (flow, choked) = match orifice {
             Some(o) => helium_break_flow(&o, p_new, h_hub, p_back),
             None => (0.0, false),
         };
-        r.break_flow_kg_s = flow;
+        let (inflow, h_cav) = match orifice {
+            Some(o) if p_new < p_back => {
+                let st = match flash_pt(p_back, CAVITY_GAS_TEMPERATURE_K) {
+                    Ok(st) => st,
+                    Err(_) => return Trial { residual: f64::NAN, report: r },
+                };
+                (helium_break_flow(&o, p_back, st.enthalpy, p_new).0, st.enthalpy)
+            }
+            Some(_) | None => (0.0, 0.0),
+        };
+        r.break_flow_kg_s = flow - inflow;
         r.choked = choked;
         r.break_kg = flow * dt;
-        let out_kg = r.break_kg + relief_kg;
-        r.to_break_j = out_kg * h_hub;
+        r.backflow_kg = inflow * dt;
+        let out_kg = r.break_kg + relief_kg - r.backflow_kg;
+        r.to_break_j = (r.break_kg + relief_kg) * h_hub - r.backflow_kg * h_cav;
         // The hub.
         let v = HUB.volume_m3();
         let m = self.mass_kg[hub];
@@ -635,6 +684,7 @@ impl PrimaryHelium {
         self.mass_kg = t.report.mass_kg;
         self.discharged_kg += t.report.break_kg;
         self.relieved_kg += relief_kg;
+        self.backflow_kg += t.report.backflow_kg;
         self.last = t.report;
         Ok(t.report)
     }
@@ -762,6 +812,90 @@ mod tests {
         }
     }
 
+    /// **A drained primary that cools afterwards draws cavity gas back in
+    /// and holds the cavity pressure** (2026-12-03, the stop recorded in
+    /// `reference/lofc_atws_vs_hu2006_chen2009.md` s.4). Methodology: the
+    /// CVs open at the cavity pressure in the design states; the hub
+    /// (RPV annuli) gas is then cooled by 100 K at fixed mass, first with
+    /// the break closed (a sealed loop: the pressure falls, the reference),
+    /// then with the DN65 break open, stepped 0.1 s for 300 s. Pass: sealed,
+    /// the pressure below the cavity's; open, the pressure rising
+    /// monotonically back to the cavity's and within 1e-6 of it at the end,
+    /// never above it by more than the flash tolerance, backflow in, the
+    /// helium mass ledger (now with the backflow) to 1e-12 of the
+    /// inventory and the energy (storage = bed + SG gas - net break
+    /// enthalpy) to 1e-9 of the energy moved.
+    ///
+    /// Results (2026-12-03): printed (the sealed pressure, the backflow, the
+    /// offset after the first step and at the end, and when it came within
+    /// 1e-3). A 100 K step cooling is far faster than the plant's (~1 K/min
+    /// after a blowdown), so the relaxation time here bounds the plant's
+    /// offset from above.
+    #[test]
+    fn a_cooling_drained_primary_draws_cavity_gas_in_and_holds_the_cavity_pressure() {
+        let p_cav = super::super::depressurisation::POST_BLOWDOWN_PRESSURE_PA;
+        let p = primary_loop::loop_pressure_pa();
+        let mut s = design_states();
+        for cv in [HeliumCv::HotDuct, HeliumCv::ColdDuct, HeliumCv::RpvAnnuli] {
+            let t = flash_ph(p, s.enthalpy[cv.index()], 500.0).temperature;
+            s.enthalpy[cv.index()] = h_at(t, p_cav);
+        }
+        let opened = PrimaryHelium::open(p_cav, &s).expect("open");
+        let hub = HUB.index();
+        let t_hub = flash_ph(p_cav, s.enthalpy[hub], 500.0).temperature;
+        s.enthalpy[hub] = h_at(t_hub - 100.0, p_cav);
+
+        let mut sealed = opened;
+        let r = sealed.step(0.1, &s, None, p_cav, 0.0).expect("step");
+        assert!(r.pressure_pa < 0.9 * p_cav, "sealed and cooled: {}", r.pressure_pa);
+        assert_eq!(r.backflow_kg, 0.0);
+
+        let mut he = opened;
+        let m0 = he.inventory_kg();
+        let mut first = f64::NAN;
+        let mut last_p: f64 = 0.0;
+        let mut within_1e3 = f64::NAN;
+        for n in 0..3000 {
+            let before = he.inventory_kg();
+            let r = he
+                .step(0.1, &s, Some(BreakOrifice::dn65_fuel_loading_tube()), p_cav, 0.0)
+                .expect("step");
+            write_back(&mut s, &r);
+            assert!((he.inventory_kg() - (before - r.break_kg + r.backflow_kg)).abs() < 1e-12 * m0);
+            // Once settled almost nothing moves, so the round-off floor is
+            // the CVs' own energy (`sum M h`, ~1e7 J) at 1e-15, not the 1 J
+            // floor of the blowdown test.
+            let held: f64 = (0..N_CV).map(|i| r.mass_kg[i] * r.enthalpy[i]).sum();
+            let moved = r.to_break_j.abs() + r.bed_heat_from_solid_j.abs() + r.from_sg_gas_j.abs() + 1.0;
+            let gap = r.storage_in_plant_j - (r.bed_heat_from_solid_j + r.from_sg_gas_j - r.to_break_j);
+            assert!(gap.abs() < 1e-9 * moved + 1e-15 * held.abs(), "step {n}: {gap} J of {moved}, held {held}");
+            assert!(r.pressure_pa >= last_p * (1.0 - 1e-12), "monotonic: step {n} {} < {last_p}", r.pressure_pa);
+            assert!(r.pressure_pa <= p_cav * (1.0 + 1e-8), "step {n}: {}", r.pressure_pa);
+            last_p = r.pressure_pa;
+            let off = (r.pressure_pa / p_cav - 1.0).abs();
+            if n == 0 {
+                first = off;
+            }
+            if within_1e3.is_nan() && off < 1e-3 {
+                within_1e3 = 0.1 * (n + 1) as f64;
+            }
+        }
+        let end = (he.pressure_pa() / p_cav - 1.0).abs();
+        assert!(end < 1e-6, "{end}");
+        assert!(he.backflow_kg() > 0.0 && he.discharged_kg() >= 0.0);
+        assert!(he.mass_ledger_residual_kg().abs() < 1e-12 * m0);
+        println!(
+            "sealed: {:.6} MPa; open: backflow {:.6} kg on {:.4} kg, |p/p_cav - 1| {:.2e} after 0.1 s, \
+             within 1e-3 at {:.1} s, {:.2e} at 300 s",
+            sealed.pressure_pa() / 1e6,
+            he.backflow_kg(),
+            m0,
+            first,
+            within_1e3,
+            end
+        );
+    }
+
     /// **The orifice relations.** Methodology: helium `gamma = 5/3`. The
     /// critical ratio `r* = 0.75^2.5 = 0.48714`; the choked flux equals
     /// `rho0 c0 0.75^2` (`c0 = sqrt(g p0/rho0)`) by hand; the subsonic branch
@@ -879,10 +1013,17 @@ mod tests {
                 .step(0.1, &s, Some(BreakOrifice::dn65_fuel_loading_tube()), p_cav, 0.0)
                 .expect("step");
             write_back(&mut s, &r);
-            assert!((he.inventory_kg() - (before - r.break_kg)).abs() < 1e-12 * m0);
+            // `+ backflow`: since 2026-12-03 the root may sit a flash
+            // tolerance below the cavity at the tail, where cavity gas flows in.
+            assert!((he.inventory_kg() - (before - r.break_kg + r.backflow_kg)).abs() < 1e-12 * m0);
+            // CHANGED 2026-12-03 (backflow): at the tail the root now sits on
+            // the cavity from either side and nearly nothing moves, so the
+            // floor is the CVs' own energy at 1e-15 (round-off on ~1e7 J;
+            // failed at step 907 with 1.2e-9 J against the 1 J floor alone).
+            let held: f64 = (0..N_CV).map(|i| r.mass_kg[i] * r.enthalpy[i]).sum();
             let moved = r.to_break_j.abs() + r.bed_heat_from_solid_j.abs() + r.from_sg_gas_j.abs() + 1.0;
             let gap = r.storage_in_plant_j - (r.bed_heat_from_solid_j + r.from_sg_gas_j - r.to_break_j);
-            assert!(gap.abs() < 1e-9 * moved, "step {n}: {gap} J of {moved}");
+            assert!(gap.abs() < 1e-9 * moved + 1e-15 * held.abs(), "step {n}: {gap} J of {moved}");
             // To the flash tolerance: at the end of the tail the root sits on
             // the cavity pressure, where the subsonic flux has a sqrt
             // singularity (measured undershoot 1.4e-9 relative, 1.4e-4 Pa).
