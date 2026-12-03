@@ -79,6 +79,8 @@ pub mod turbine;
 mod reference_loader;
 #[cfg(test)]
 mod turbine_tests;
+#[cfg(test)]
+mod validation_tests;
 
 pub use cascade::{BlockageModel, Plane};
 pub use choking::ChokingCriterion;
