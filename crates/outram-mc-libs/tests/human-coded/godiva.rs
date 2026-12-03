@@ -22,8 +22,7 @@ fn godiva_1(){
 
         },
     };
-    let summary = endf_data.summary();
-    println!("{}",summary);
+    endf_data.print_summary();
     println!("nuclear data loaded!");
 
     let material = godiva_material();
