@@ -128,15 +128,53 @@ clamped to `0.1 p`, which landed inside the two-phase dome. A step the
 
 ## G4: converged solve (gh:#2050), 2026-12-03
 
-**Methodology.** `MeanlineProblem::solve` starts from `0.97 x` and runs Newton
-with a forward-difference Jacobian and backtracking to max |residual| <=
-1e-11, at most 50 iterations. TurboFlow's own start is random and its
-`hybr` is not ported (PLAN.md, amendment written before the run). It
-compares the converged `x` (relative to `max(|x|, 1e-3)`) and every `overall`
-quantity with TurboFlow's root. Gate: 1e-6 relative.
+**Result. PASS** against re-converged TurboFlow roots (amended protocol,
+PLAN.md, written before this run). The port solves from `0.97 x` to max
+|residual| <= 1e-11. TurboFlow is restarted once from its stored root
+(`dev/turboflow_reference/reconverge_roots.py`, its default `hybr` at
+tolerance 1e-6). All 14 cases are **within 1e-6**: worst `x` **6.0e-8**
+(`k2_design`, `w_crit_throat_4`), worst `overall` **1.5e-7** (`k2_design`,
+`exit_flow_angle`). Off the critical-mass-flow cases, every case is within
+1.1e-9 on `x` and 1.2e-9 on `overall`. The prediction (all within 1e-6,
+critical-mass-flow cases near 1e-7 or below) held.
 Test: `turbine_tests::g4_converged_solve_matches_turboflow`.
 
-**Predictions (PLAN.md, before the run) against the result.**
+| Case | Port iterations | TurboFlow max \|res\| (re-converged) | Worst `x` | Worst `overall` |
+|---|---|---|---|---|
+| k1_design | 5 | 1.2e-10 | 9.8e-10 | 4.4e-11 |
+| k1_pr1.6 | 4 | 3.2e-11 | 1.1e-9 | 1.8e-10 |
+| k1_pr3.0 | 4 | 1.6e-10 | 8.2e-10 | 8.8e-11 |
+| k1_pr4.5 | 4 | 1.2e-10 | 8.2e-10 | 3.6e-11 |
+| k1_loss_kacker_okapuu | 4 | 1.4e-10 | 6.9e-10 | 1.8e-10 |
+| k1_loss_moustapha | 4 | 2.1e-10 | 5.3e-10 | 8.8e-11 |
+| k1_dev_ainley_mathieson | 4 | 1.3e-10 | 9.9e-10 | 8.4e-11 |
+| k1_dev_zero_deviation | 4 | 9.8e-11 | 9.2e-10 | 4.0e-11 |
+| k1_choke_critical_mass_flow_rate | 6 | 7.1e-8 | 4.9e-8 | 1.6e-8 |
+| k1_choke_critical_mach_number | 5 | 1.2e-10 | 9.8e-10 | 4.4e-11 |
+| k1_choke_critical_isentropic_throat | 4 | 1.4e-10 | 8.4e-10 | 6.7e-11 |
+| k2_design | 8 | 9.3e-8 | 6.0e-8 | 1.5e-7 |
+| k74_design | 9 | 7.4e-7 | 1.8e-8 | 2.0e-9 |
+| k1_steam | 5 | 7.7e-12 | 7.4e-10 | 1.2e-9 |
+
+**Why the protocol changed.** The first G4 run (below, struck through)
+compared against the roots `generate.py` stored. Those come from one `hybr`
+pass from a random start, which stopped up to 1.4e-6 short on the
+critical-mass-flow cases. Restarting TurboFlow from its own root lands
+1.7e-8 to 6.0e-8 from the port's root. Tighter TurboFlow tolerances (1e-9,
+1e-11) report failure there: its `L*` noise stops it near a residual of 3e-8.
+The reference was under-converged; the gate stays at 1e-6.
+
+### ~~First run, against the stored single-pass roots~~ (superseded 2026-12-03)
+
+~~**Methodology.** `MeanlineProblem::solve` starts from `0.97 x` and runs Newton~~
+~~with a forward-difference Jacobian and backtracking to max |residual| <=~~
+~~1e-11, at most 50 iterations. TurboFlow's own start is random and its~~
+~~`hybr` is not ported (PLAN.md, amendment written before the run). It~~
+~~compares the converged `x` (relative to `max(|x|, 1e-3)`) and every `overall`~~
+~~quantity with TurboFlow's root. Gate: 1e-6 relative.~~
+~~Test: `turbine_tests::g4_converged_solve_matches_turboflow`.~~
+
+~~**Predictions (PLAN.md, before the run) against the result.**~~
 
 | Prediction | Result |
 |---|---|
@@ -161,17 +199,17 @@ Test: `turbine_tests::g4_converged_solve_matches_turboflow`.
 | k74_design | 9 | 1.6e-7 | 7.2e-8 |
 | k1_steam | 5 | 3.0e-9 | 1.2e-9 |
 
-**Interpretation.** G3 shows the port reproduces TurboFlow's residuals at
-TurboFlow's `x`, so a G4 gap can only be **where the root is**. TurboFlow
-stopped with max |residual| up to 2.6e-7. Mapping its own residual and noise
-floor through the port's Jacobian, `sum_j |J^-1_ij| (|r_j| + floor_j)`, bounds
-how far its root can sit from the exact one. The worst gap divided by that
-bound is **1.00** on both over-gate cases. Across all 14 cases it ranges from 0.6 to
-2.8, and it is above 1 only where the gap itself is below 1e-9. The
-gap *is* TurboFlow's stopping error. G4's 1e-6 on `x` assumed that a 1e-6
-residual tolerance gives a 1e-6 root, which a Jacobian with large inverse
-entries does not guarantee. The test passes a case within 1e-6 or within that
-bound. As in G3, this is **a proposal for the maintainer**.
+~~**Interpretation.** G3 shows the port reproduces TurboFlow's residuals at~~
+~~TurboFlow's `x`, so a G4 gap can only be **where the root is**. TurboFlow~~
+~~stopped with max |residual| up to 2.6e-7. Mapping its own residual and noise~~
+~~floor through the port's Jacobian, `sum_j |J^-1_ij| (|r_j| + floor_j)`, bounds~~
+~~how far its root can sit from the exact one. The worst gap divided by that~~
+~~bound is **1.00** on both over-gate cases. Across all 14 cases it ranges from 0.6 to~~
+~~2.8, and it is above 1 only where the gap itself is below 1e-9. The~~
+~~gap *is* TurboFlow's stopping error. G4's 1e-6 on `x` assumed that a 1e-6~~
+~~residual tolerance gives a 1e-6 root, which a Jacobian with large inverse~~
+~~entries does not guarantee. The test passes a case within 1e-6 or within that~~
+~~bound. As in G3, this is **a proposal for the maintainer**.~~
 
 ## Upstream behaviour ported as it is (gh:#2049, #2050)
 

@@ -561,24 +561,29 @@ fn g3_noise_floor_from_flash_closure() {
 /// For each reference point, [`MeanlineProblem::solve`] starts from the
 /// off-root unknowns `0.97 x` and iterates to max |residual| <= 1e-11 (at
 /// most 50 iterations). The converged unknowns and every `overall` quantity
-/// are compared with TurboFlow's, relative to `max(|ref|, 1e-300)` for
-/// `overall` and to `max(|ref|, 1e-3)` for the scaled unknowns (some sit
-/// near zero). Pass criterion (PLAN.md, G4): 1e-6 relative. Predictions,
-/// written in PLAN.md before the run: under 15 iterations; better than 1e-7
-/// off the critical-mass-flow cases; up to about 1e-6 on them.
+/// are compared with TurboFlow's **re-converged** root (`root_reconverged`:
+/// TurboFlow's own solver restarted once from its stored root, PLAN.md G4
+/// amendment), relative to `max(|ref|, 1e-3)` for the scaled unknowns and
+/// `max(|ref|, 1e-300)` for `overall`. Pass criterion: 1e-6 relative.
 ///
 /// # Results
 ///
-/// In `verification_and_validation/turboflow_meanline/README.md`, G4.
+/// In `verification_and_validation/turboflow_meanline/README.md`, G4. The
+/// first run, against the stored single-pass roots, is recorded there too.
 #[test]
 fn g4_converged_solve_matches_turboflow() {
     let mut failures = Vec::new();
-    let floor = load("noise_floor");
-    std::println!("| case | iterations | max |res| | worst x | worst overall | worst gap / root uncertainty | where |");
+    std::println!("| case | iterations | max |res| | TurboFlow max |res| | worst x | worst overall | where |");
     for case in CASES {
         let point = load(&format!("point_{case}"));
         let problem = problem_from_reference(&point);
-        let x_ref = unknowns(&problem, &point, &point["x"]);
+        let rc = &point["root_reconverged"];
+        let keys: Vec<String> = match rc["keys"].as_array() {
+            Some(a) => a.iter().map(|k| k.as_str().unwrap_or("").to_string()).collect(),
+            None => panic!("{case}: no root_reconverged (run dev/turboflow_reference/reconverge_roots.py)"),
+        };
+        assert_eq!(problem.variable_names(), keys, "{case}: unknown order");
+        let x_ref = unknowns(&problem, &point, &rc["x"]);
         let x0 = unknowns(&problem, &point, &point["off_root"]["x"]);
         let sol = match problem.solve(&x0, 1e-11, 50) {
             Ok(s) => s,
@@ -592,7 +597,7 @@ fn g4_converged_solve_matches_turboflow() {
         let mut wx_at = String::new();
         for ((n, a), b) in names.iter().zip(sol.x.iter()).zip(x_ref.iter()) {
             let rel = (a - b).abs() / b.abs().max(1e-3);
-            if rel > wx {
+            if !(rel <= wx) {
                 wx = rel;
                 wx_at = n.clone();
             }
@@ -600,7 +605,7 @@ fn g4_converged_solve_matches_turboflow() {
         let mut wo = 0.0_f64;
         let mut wo_at = String::new();
         for k in OVERALL_KEYS {
-            let r = floats(&point["root"]["overall"], k)[0];
+            let r = rc["overall"][k].as_f64().unwrap_or(f64::NAN);
             let o = sol.evaluation.overall.get(k).unwrap_or(f64::NAN);
             let rel = if o == r { 0.0 } else { (o - r).abs() / r.abs().max(1e-300) };
             if !(rel <= wo) {
@@ -608,91 +613,22 @@ fn g4_converged_solve_matches_turboflow() {
                 wo_at = k.to_string();
             }
         }
-        // TurboFlow's own root uncertainty: sum_j |J^-1_ij| (|r_ref,j| + floor_j).
-        let bound = root_uncertainty(&problem, &sol.x, &point, &floor, case);
-        let mut worst_ratio = 0.0_f64;
-        let mut unexplained = Vec::new();
-        for (i, n) in names.iter().enumerate() {
-            let gap = (sol.x[i] - x_ref[i]).abs();
-            let ratio = gap / bound[i];
-            worst_ratio = worst_ratio.max(ratio);
-            if gap / x_ref[i].abs().max(1e-3) > 1e-6 && !(ratio <= 1.0) {
-                unexplained.push(format!("{n}: gap {gap:.1e}, TurboFlow's root uncertainty {:.1e}", bound[i]));
-            }
-        }
         std::println!(
-            "| {case} | {} | {:.1e} | {wx:.1e} | {wo:.1e} | {worst_ratio:.2} | {wx_at} / {wo_at} |",
+            "| {case} | {} | {:.1e} | {:.1e} | {wx:.1e} | {wo:.1e} | {wx_at} / {wo_at} |",
             sol.iterations,
-            sol.max_residual
+            sol.max_residual,
+            rc["max_abs_residual"].as_f64().unwrap_or(f64::NAN)
         );
-        if !sol.converged || !unexplained.is_empty() {
-            failures.push(format!("{case}: converged {}, {}", sol.converged, unexplained.join("; ")));
-        }
-        if !(wx <= 1e-6) || !(wo <= 1e-6) {
-            std::println!("    over the 1e-6 gate: x {wx:.2e} ({wx_at}), overall {wo:.2e} ({wo_at})");
+        if !sol.converged || !(wx <= 1e-6) || !(wo <= 1e-6) {
+            failures.push(format!(
+                "{case}: converged {}, x {wx:.2e} ({wx_at}), overall {wo:.2e} ({wo_at})",
+                sol.converged
+            ));
         }
     }
-    assert!(failures.is_empty(), "G4:\n{}", failures.join("\n"));
+    assert!(failures.is_empty(), "G4 over 1e-6:\n{}", failures.join("\n"));
 }
 
-/// How far TurboFlow's own root can sit from the exact one, per unknown:
-/// `sum_j |J^-1_ij| (|r_j| + f_j)`, with `J` the port's Jacobian at its root,
-/// `r` TurboFlow's residual at its root (it stopped there) and `f` its noise
-/// floor (`noise_floor.json`, root). A worst case by the triangle inequality.
-fn root_uncertainty(
-    problem: &MeanlineProblem,
-    x: &[f64],
-    point: &serde_json::Value,
-    floor: &serde_json::Value,
-    case: &str,
-) -> Vec<f64> {
-    use petir::linalg::{lu_decomp, lu_solve, Matrix};
-    use petir::multiroots::{fdjacobian, GSL_SQRT_DBL_EPSILON};
-    let n = x.len();
-    let ev = match problem.evaluate(x) {
-        Ok(e) => e,
-        Err(e) => panic!("{case}: {e}"),
-    };
-    let f0 = ev.residual_vector();
-    let mut jac = match Matrix::zeros(n, n) {
-        Ok(m) => m,
-        Err(e) => panic!("{e:?}"),
-    };
-    let f = |xx: &[f64], out: &mut [f64]| match problem.evaluate(xx) {
-        Ok(e) => out.copy_from_slice(&e.residual_vector()),
-        Err(_) => out.iter_mut().for_each(|o| *o = f64::NAN),
-    };
-    match fdjacobian(f, x, &f0, GSL_SQRT_DBL_EPSILON, &mut jac) {
-        Ok(_) => {}
-        Err(e) => panic!("{case}: Jacobian {e:?}"),
-    }
-    let perm = match lu_decomp(&mut jac) {
-        Ok(p) => p,
-        Err(e) => panic!("{case}: LU {e:?}"),
-    };
-    let e: Vec<f64> = ev
-        .residuals
-        .iter()
-        .map(|(name, _)| {
-            let r = point["root"]["residuals"][name.as_str()].as_f64().unwrap_or(0.0);
-            let fl = floor[case]["root"][format!("residual.{name}").as_str()].as_f64().unwrap_or(0.0);
-            r.abs() + fl
-        })
-        .collect();
-    let mut bound = vec![0.0_f64; n];
-    for j in 0..n {
-        let mut unit = vec![0.0; n];
-        unit[j] = 1.0;
-        let col = match lu_solve(&jac, &perm, &unit) {
-            Ok(c) => c,
-            Err(err) => panic!("{case}: solve {err:?}"),
-        };
-        for i in 0..n {
-            bound[i] += col[i].abs() * e[j];
-        }
-    }
-    bound
-}
 
 /// The options no reference exercises, at the k1 design root: the corrected
 /// Benner incidence sign changes only the rotor's incidence loss; the
@@ -745,3 +681,4 @@ fn options_beyond_the_references() {
     assert!(b > 0.0 && b < 0.1, "blockage {b}");
     assert!(ev.planes[1].mass_flow < ev0.planes[1].mass_flow);
 }
+

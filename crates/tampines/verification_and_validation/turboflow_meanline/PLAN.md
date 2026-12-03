@@ -90,6 +90,22 @@ because TurboFlow's `L*` carries a noise floor up to 3.4e-6 (G3).
 losses, #2050 choking and the solve, #2051 validation. Push to `develop` after
 each child.
 
+### G4 amendment: re-converged TurboFlow roots (2026-12-03, before the G4 re-run)
+
+The first G4 run missed 1e-6 on two critical-mass-flow cases. The gap
+equalled TurboFlow's own stopping error. Restarting TurboFlow's solver
+(`hybr`, its default tolerance 1e-6) **from its own stored root** lands
+1.7e-8 to 6.0e-8 from the port's root on both cases. Tighter tolerances
+(1e-9, 1e-11) do not converge further: TurboFlow reports failure there,
+stopped by its own `L*` noise at a residual of about 3e-8. So the stored
+roots are under-converged, which is a defect of the reference procedure
+(one `hybr` pass from a random start). **Changed:** G4 compares against
+`root_reconverged`: TurboFlow restarted once from its stored root at its
+default options, written by `dev/turboflow_reference/reconverge_roots.py`
+into each `point_*.json`. Nothing G3 reads is changed. **Unchanged:** the
+gate, 1e-6 relative on `x` and `overall`. **Prediction:** all 14 cases within
+1e-6; the two critical-mass-flow cases near 1e-7 or below.
+
 ## G5 protocol and predictions (written 2026-12-03, before any G5 run)
 
 **Data.** The digitised Kofskey measurements TurboFlow ships
