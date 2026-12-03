@@ -362,17 +362,38 @@ impl TurboFluid {
             )));
         }
         let mut start = None;
+        let mut st = match state_ps(self.fluid, p, s) {
+            Ok(st) => st,
+            Err(e) => return Err(flash_error("PS (inside HS)", p, s, e)),
+        };
         for _ in 0..100 {
-            let st = match state_ps(self.fluid, p, s) {
-                Ok(st) => st,
-                Err(e) => return Err(flash_error("PS (inside HS)", p, s, e)),
-            };
             let dp = -(st.enthalpy - h) * st.density;
-            let p_new = if p + dp > 0.1 * p { p + dp } else { 0.1 * p };
+            let mut p_new = if p + dp > 0.1 * p { p + dp } else { 0.1 * p };
             if (p_new - p).abs() <= 1e-10 * p {
                 start = Some((st.temperature, st.density));
                 break;
             }
+            // A step that lands in the two-phase dome (or anywhere the PS
+            // flash refuses) is halved towards the last good pressure.
+            let mut next = None;
+            for _ in 0..40 {
+                match state_ps(self.fluid, p_new, s) {
+                    Ok(x) => {
+                        next = Some(x);
+                        break;
+                    }
+                    Err(_) => p_new = 0.5 * (p + p_new),
+                }
+            }
+            st = match next {
+                Some(x) => x,
+                None => {
+                    return Err(TampinesError::Numerical(format!(
+                        "meanline fluid: HS flash at h = {h:e} J/kg, s = {s:e} J/(kg K): no single-phase \
+                         step from p = {p:e} Pa"
+                    )))
+                }
+            };
             p = p_new;
         }
         let (t, rho) = match start {

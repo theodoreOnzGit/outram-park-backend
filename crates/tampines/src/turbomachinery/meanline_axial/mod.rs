@@ -67,11 +67,23 @@
 //! plain `f64` in those units, as upstream's arrays do, so a reviewer can
 //! read it against the Python line by line.
 
+pub mod cascade;
+pub mod choking;
+pub mod deviation;
 pub mod fluid;
 pub mod geometry;
+pub mod losses;
+pub mod turbine;
 
 #[cfg(test)]
 mod reference_loader;
+#[cfg(test)]
+mod turbine_tests;
 
+pub use cascade::{BlockageModel, Plane};
+pub use choking::ChokingCriterion;
+pub use deviation::DeviationModel;
 pub use fluid::{FluidProperties, TurboFluid};
 pub use geometry::{CascadeGeometry, CascadeGeometryInput, CascadeType, TurbineGeometry};
+pub use losses::{LossCoefficient, LossModel, LossOptions};
+pub use turbine::{MeanlineProblem, MeanlineSolution, ModelOptions, OperatingPoint, TurbineEvaluation};
