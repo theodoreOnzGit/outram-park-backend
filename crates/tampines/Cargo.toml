@@ -149,3 +149,9 @@ thiserror-nostd = { workspace = true }
 # job; satisfying it is the smaller correct change here. Bead op-okqo.3.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { workspace = true, features = ["wasm_js"] }
+
+[dev-dependencies]
+# Reads the TurboFlow reference files of the mean-line turbine port
+# (`verification_and_validation/turboflow_meanline/reference/`, gh:#2043).
+# Tests only; the library does not depend on it.
+serde_json = { workspace = true }
