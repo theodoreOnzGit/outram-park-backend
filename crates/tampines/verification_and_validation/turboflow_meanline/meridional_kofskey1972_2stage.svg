@@ -1,0 +1,35 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='900' height='540' font-family='sans-serif' font-size='12'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='70' y='24' font-size='15'>Meridional channel, kofskey1972_2stage (from TurbineGeometry; TurboFlow cd4b28b port, gh:#2045)</text>
+<text x='70' y='42' fill='#555'>Axial gaps between rows are a drawing choice (half the previous axial chord); radii and chords are the model's.</text>
+<polygon points='70,297.3010665115377 198.33841909711987,297.3010665115377 198.33841909711987,146.00845452782622 70,146.00845452782622' fill='#1f77b4' fill-opacity='0.18' stroke='#1f77b4' stroke-width='2'/>
+<line x1='176.94868258093322' y1='297.3010665115377' x2='176.94868258093322' y2='146.00845452782622' stroke='black' stroke-width='1.5'/>
+<circle cx='176.94868258093322' cy='221.65476051968201' r='3'/>
+<text x='70' y='410' fill='#1f77b4'>stator 0: hub 84.78-84.78 mm, tip 118.42-118.42 mm</text>
+<text x='70' y='424' fill='#1f77b4'>c_ax 19.12 mm, A_in 21468 mm2, A_out 21468 mm2, A_throat 8772 mm2, clearance 0.00 mm</text>
+<polygon points='262.5076286456798,297.3010665115377 412.3434671349223,310.39239868140396 412.3434671349223,132.91712235796007 262.5076286456798,146.00845452782622' fill='#d62728' fill-opacity='0.18' stroke='#d62728' stroke-width='2'/>
+<line x1='262.5076286456798' y1='144.6588326546442' x2='412.3434671349223' y2='131.567500484778' stroke='black' stroke-dasharray='5,4'/>
+<line x1='387.37082738671523' y1='308.21050998642625' x2='387.37082738671523' y2='135.09901105293775' stroke='black' stroke-width='1.5'/>
+<circle cx='387.37082738671523' cy='221.65476051968201' r='3'/>
+<text x='70' y='440' fill='#d62728'>rotor 1: hub 84.78-81.88 mm, tip 118.42-121.33 mm</text>
+<text x='70' y='454' fill='#d62728'>c_ax 22.33 mm, A_in 21468 mm2, A_out 25184 mm2, A_throat 11851 mm2, clearance 0.30 mm</text>
+<polygon points='487.26138637954347,310.39239868140396 615.6857216127906,322.4940081442699 615.6857216127906,120.81551289509406 487.26138637954347,132.91712235796007' fill='#1f77b4' fill-opacity='0.18' stroke='#1f77b4' stroke-width='2'/>
+<line x1='594.2816657405829' y1='320.4770732337923' x2='594.2816657405829' y2='122.83244780557175' stroke='black' stroke-width='1.5'/>
+<circle cx='594.2816657405829' cy='221.65476051968201' r='3'/>
+<text x='70' y='470' fill='#1f77b4'>stator 2: hub 81.88-79.19 mm, tip 121.33-124.02 mm</text>
+<text x='70' y='484' fill='#1f77b4'>c_ax 19.14 mm, A_in 25184 mm2, A_out 28618 mm2, A_throat 15189 mm2, clearance 0.00 mm</text>
+<polygon points='679.8978892294142,322.4940081442699 830,336.8 830,106.50952103936399 679.8978892294142,120.81551289509406' fill='#d62728' fill-opacity='0.18' stroke='#d62728' stroke-width='2'/>
+<line x1='679.8978892294142' y1='119.10599185573005' x2='830' y2='104.80000000000004' stroke='black' stroke-dasharray='5,4'/>
+<line x1='804.9829815382357' y1='334.415668024045' x2='804.9829815382357' y2='108.893853015319' stroke='black' stroke-width='1.5'/>
+<circle cx='804.9829815382357' cy='221.65476051968201' r='3'/>
+<text x='70' y='500' fill='#d62728'>rotor 3: hub 79.19-76.01 mm, tip 124.02-127.20 mm</text>
+<text x='70' y='514' fill='#d62728'>c_ax 22.37 mm, A_in 28618 mm2, A_out 32678 mm2, A_throat 21247 mm2, clearance 0.38 mm</text>
+<line x1='50' y1='360' x2='50' y2='70' stroke='black'/>
+<line x1='45' y1='318.82753538879194' x2='50' y2='318.82753538879194' stroke='black'/><text x='4' y='322.82753538879194'>80 mm</text>
+<line x1='45' y1='273.8401396160559' x2='50' y2='273.8401396160559' stroke='black'/><text x='4' y='277.8401396160559'>90 mm</text>
+<line x1='45' y1='228.85274384331981' x2='50' y2='228.85274384331981' stroke='black'/><text x='4' y='232.85274384331981'>100 mm</text>
+<line x1='45' y1='183.86534807058374' x2='50' y2='183.86534807058374' stroke='black'/><text x='4' y='187.86534807058374'>110 mm</text>
+<line x1='45' y1='138.87795229784766' x2='50' y2='138.87795229784766' stroke='black'/><text x='4' y='142.87795229784766'>120 mm</text>
+<line x1='45' y1='93.8905565251116' x2='50' y2='93.8905565251116' stroke='black'/><text x='4' y='97.8905565251116'>130 mm</text>
+<text x='4' y='60'>radius</text>
+</svg>
