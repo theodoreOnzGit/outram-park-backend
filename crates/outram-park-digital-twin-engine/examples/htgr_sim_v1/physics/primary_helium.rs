@@ -24,11 +24,11 @@
 //!
 //! | CV | Volume | Source | Energy in this step |
 //! |---|---|---|---|
-//! | bed void | 1.955 m^3 = 0.39 x 5.013 m^3 | TECDOC-1694 Tab 2.3/2.5 core volume and void (`one_node::bed_void_volume`) | **held** by the pebbles (LTNE node): the gas keeps its temperature, the pebbles supply the expansion work |
-//! | hot duct | 1.033 m^3 | hot plenum **0.75 m^3 INVENTED** + 0.0707 m^3 published in-reflector duct + 3.0 m **INVENTED** cross-vessel run of the published 300 mm bore (`primary_loop::hot_duct_volume`) | adiabatic |
-//! | SG shell side | 1.25 m^3 | **INVENTED** (`SteamGeneratorGeometry::htr10_illustrative`) | **held** by the tube metal |
-//! | cold duct | 1.697 m^3 | published 300/900 mm coaxial bores x the **INVENTED** 3.0 m run | adiabatic |
-//! | RPV annuli (the **hub**: the break is here) | 72.14 m^3 | **the remainder that makes 210 kg** at the published 3.0 MPa, 250/700 degC (gh:#403, `primary_loop::rpv_annuli_volume`); cross-checked below against TECDOC-1694's in-RPV gas regions | adiabatic |
+//! | bed void | 1.955 m^3 = 0.39 x 5.013 m^3 | TECDOC-1694 Tab 2.3/2.5 core volume and void (`one_node::bed_void_volume`); the R-Z map's core + cone gives 1.966 m^3 (+0.6 %, the stepped cone), and the bed CV keeps 1.955 because it is the volume the bed's own thermal node holds (the discharge tube's gas is in the RPV annuli, below) | **held** by the pebbles (LTNE node): the gas keeps its temperature, the pebbles supply the expansion work |
+//! | hot duct | ~~1.033~~ 1.269 m^3 | **TECDOC-1694** hot plenum + small plenum + bottom-reflector borings 0.986 m^3 (R-Z map; ~~0.75 m^3 INVENTED~~ until 2026-12-03) + 0.0707 m^3 published in-reflector duct + 3.0 m **ASSUMED** cross-vessel run (no open source gives the length) of the published 300 mm bore (`primary_loop::hot_duct_volume`) | adiabatic |
+//! | SG shell side | 1.25 m^3 | **ASSUMED** (`SteamGeneratorGeometry::htr10_illustrative`): no open source gives the SG pressure vessel's helium volume ([S2] s.3: 2.6 m diameter, "more than 11 m", an envelope, not a free volume) | **held** by the tube metal |
+//! | cold duct | 1.697 m^3 | published 300/900 mm coaxial bores x the **ASSUMED** 3.0 m run | adiabatic |
+//! | RPV annuli (the **hub**: the break is here) | ~~72.14~~ 62.67 m^3 | **TECDOC-1694** in-RPV cold side 62.47 m^3 + discharge tube 0.204 m^3 (assumed cold), from the R-Z map (`primary_loop::rpv_annuli_volume`); ~~the remainder that makes 210 kg (gh:#403)~~ until 2026-12-03 (gh:#1721) | adiabatic |
 //!
 //! "Adiabatic" means the CV's own balance has no wall heat transfer: that is
 //! what the existing CVs have (their only exchange is the throughflow and, on
@@ -37,14 +37,17 @@
 //! LTNE coupling; the SG's tube metal), so their gas keeps the temperature
 //! its own solver gives it and the solid pays the expansion work.
 //!
-//! **The opening inventory is not an independent comparison** with the
+//! ~~**The opening inventory is not an independent comparison** with the
 //! ~210 kg of Yao et al. (2002): the RPV-annuli volume was sized from it
-//! (gh:#403). The independent check is
-//! [`tecdoc_1694_in_rpv_helium_volumes`]: TECDOC-1694's own in-RPV gas
-//! regions (Tab 2.4/2.5, Fig 2.5 extents) give the in-vessel cold helium the
-//! remainder lumps with the unsourced ex-vessel volumes (SG vessel,
-//! circulator, connection tubes). See
-//! `tests::the_tecdoc_1694_in_rpv_volume_is_compared_with_the_cv_map`.
+//! (gh:#403).~~ **Since 2026-12-03 (gh:#1721, maintainer decision) it is
+//! one**: every in-RPV volume is TECDOC-1694's own gas regions
+//! ([`tecdoc_1694_in_rpv_helium`], Tab 2.4/2.5 on the Fig 2.5 extents), and
+//! nothing is sized from 210 kg. **Not carried:** the ex-vessel cold volumes
+//! no open source dimensions (the SG vessel/sleeve annulus beyond the
+//! assumed shell side, the circulator casing, the six connection tubes), so
+//! the opening inventory is low on that side. See
+//! `tests::the_tecdoc_1694_in_rpv_volume_is_compared_with_the_cv_map` and
+//! `reference/helium_pressure_1721.md` s.1.
 //!
 //! # One pressure: the quasi-steady momentum limit, justified
 //!
@@ -637,27 +640,65 @@ impl PrimaryHelium {
     }
 }
 
+/// TECDOC-1694's helium inside the RPV, grouped as the CV map uses it
+/// \[m^3\] (see [`tecdoc_1694_in_rpv_helium`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tecdoc1694InRpvHelium {
+    /// The pebble bed's core and stepped cone (Tab 2.4 region 1 above the
+    /// discharge tube): the Tab 2.3 ~5 m^3 core at the Tab 2.5 void 0.39.
+    pub bed_core_m3: f64,
+    /// The fuel discharge tube (Tab 2.4 region 1 below the cone), void 0.39.
+    pub discharge_tube_m3: f64,
+    /// The hot plenum (Tab 2.4 region 25), the small plenum (28) and the
+    /// upper and lower bottom-reflector borings (8, 9): the hot gas below the
+    /// bed.
+    pub hot_plenum_m3: f64,
+    /// Every other in-RPV gas region: the RPV-barrel gaps and entry path
+    /// (23, 38, 40, 41), the top and bottom helium cavities (18, 21) and the
+    /// other bottom cavities (12, 20), the risers (4), the control-rod ring
+    /// (3), the top plenum and flow zone (43, 44), the core entry plenum (19),
+    /// the throttles and the leak path (29, 30, 13).
+    pub cold_side_m3: f64,
+    /// The riser ring alone (Tab 2.4 region 4, Tab 2.5 void 0.138): a
+    /// cross-check against the published 20 boreholes,
+    /// `primary_loop::RISER_BOREHOLE_VOLUME_M3` ([S3] Table VI).
+    pub risers_m3: f64,
+}
+
 /// TECDOC-1694's helium volumes inside the RPV \[m^3\], from the R-Z region
 /// map `outram_foam_appbuilder_lib::htr10_rz` already carries (Tab 2.4
 /// regions on the Fig 2.5 mesh lines, extents **Uncertain** as read by the
 /// input sheet, `docs/reactor-scoping/htr10-th-benchmark.md` s.3.2): each
 /// mesh cell's volume times its gas fraction, the Tab 2.5 void fraction for
-/// a flow region and 1 for a helium cavity (Tab 2.4 regions 18, 23, 38).
-/// The default barrel placement (`CoreVesselPlacement::Fig25`).
+/// a flow region and 1 for a helium cavity (Tab 2.4 regions 12, 18, 20, 21,
+/// 23, 38, 40, 41, ...). The default barrel placement
+/// (`CoreVesselPlacement::Fig25`). Computed once and cached: since gh:#1721
+/// (maintainer decision 2026-12-03) the primary loop's hot-plenum and
+/// RPV-annuli volumes are read from it.
 ///
-/// Returned as `(bed_void, hot_plenum, cold_side)`: the pebble bed and
-/// discharge tube; the hot plenum and the bottom-reflector borings below
-/// the bed; and every other in-RPV gas region (the cold helium of the RPV
-/// annuli, risers, top plenum and cavities). **Not counted:** the open
-/// porosity of the graphite and carbon bricks (Tab 2.4 gives solid mass
-/// fractions of 1.0 for them).
-pub fn tecdoc_1694_in_rpv_helium_volumes() -> (f64, f64, f64) {
+/// **Not counted:** the open porosity of the graphite and carbon bricks
+/// (Tab 2.4 gives solid mass fractions of 1.0 for them), and everything the
+/// axisymmetric map cannot hold: the horizontal hot gas duct through the side
+/// reflector (carried separately, [S3] Table VI) and everything outside the
+/// RPV.
+pub fn tecdoc_1694_in_rpv_helium() -> Tecdoc1694InRpvHelium {
+    static V: std::sync::OnceLock<Tecdoc1694InRpvHelium> = std::sync::OnceLock::new();
+    *V.get_or_init(tecdoc_1694_in_rpv_helium_uncached)
+}
+
+fn tecdoc_1694_in_rpv_helium_uncached() -> Tecdoc1694InRpvHelium {
     use idx::*;
     let vessel = CoreVesselPlacement::Fig25;
     let r_lines = radial_lines_cm(vessel);
     let (default_region, rects) = region_rects(vessel);
     let specs = regions(vessel);
-    let (mut bed, mut hot, mut cold) = (0.0, 0.0, 0.0);
+    let mut out = Tecdoc1694InRpvHelium {
+        bed_core_m3: 0.0,
+        discharge_tube_m3: 0.0,
+        hot_plenum_m3: 0.0,
+        cold_side_m3: 0.0,
+        risers_m3: 0.0,
+    };
     for zi in 0..AXIAL_LINES_CM.len() - 1 {
         let (z0, z1) = (AXIAL_LINES_CM[zi], AXIAL_LINES_CM[zi + 1]);
         let zc = 0.5 * (z0 + z1);
@@ -677,13 +718,18 @@ pub fn tecdoc_1694_in_rpv_helium_volumes() -> (f64, f64, f64) {
             };
             let v = core::f64::consts::PI * (r1 * r1 - r0 * r0) * (z1 - z0) * 1e-6 * fraction;
             match region {
-                BED | DISCHARGE_TUBE => bed += v,
-                HOT_PLENUM | LOWER_BOTTOM_REFL | UPPER_BOTTOM_REFL | SMALL_PLENUM => hot += v,
-                _ => cold += v,
+                BED => out.bed_core_m3 += v,
+                DISCHARGE_TUBE => out.discharge_tube_m3 += v,
+                HOT_PLENUM | LOWER_BOTTOM_REFL | UPPER_BOTTOM_REFL | SMALL_PLENUM => out.hot_plenum_m3 += v,
+                RISERS => {
+                    out.risers_m3 += v;
+                    out.cold_side_m3 += v;
+                }
+                _ => out.cold_side_m3 += v,
             }
         }
     }
-    (bed, hot, cold)
+    out
 }
 
 #[cfg(test)]
@@ -867,42 +913,44 @@ mod tests {
         assert!(t_hub > isentrope, "{t_hub} {isentrope}");
     }
 
-    /// **TECDOC-1694's in-RPV helium against the CV map, and the inventory it
-    /// implies: an independent comparison with the ~210 kg** (the RPV-annuli
-    /// volume itself was sized from 210 kg, gh:#403, so the plant's opening
-    /// inventory is not one).
+    /// **TECDOC-1694's in-RPV helium against the CV map: the CVs are built
+    /// from it** (since 2026-12-03, gh:#1721; ~~the RPV-annuli volume was
+    /// sized from 210 kg, gh:#403, and this was the independent comparison~~).
     ///
-    /// Methodology: [`tecdoc_1694_in_rpv_helium_volumes`] on the R-Z region
-    /// map; the bed void against `one_node::bed_void_volume`, the hot plenum
-    /// against the hot-duct CV's **invented** 0.75 m^3 plenum; the in-RPV
-    /// cold helium against the RPV-annuli CV. The implied inventory: TECDOC
-    /// in-RPV volumes plus the model's ex-vessel CVs (the hot duct's
-    /// published in-reflector and cross-vessel runs, the cold duct, the SG
-    /// shell) at 3.0 MPa and the design temperatures (cold 523.15 K, hot
-    /// 973.15 K, bed and SG at their mean). The SG pressure vessel's own free
-    /// volume (2.6 m ID, > 11 m, [S2] s.3) is unsourced and so absent from
-    /// this sum: it is what the remainder carries.
+    /// Methodology: [`tecdoc_1694_in_rpv_helium`] on the R-Z region map. The
+    /// bed core + cone against `one_node::bed_void_volume` (the Tab 2.3 core
+    /// volume x 0.39: the two describe one bed, so within 2 %); the hub (RPV
+    /// annuli) and the hot plenum are the map's own regions, identities to
+    /// 1e-12; the in-RPV total is printed. The opening inventory itself is
+    /// [`PrimaryHelium::open`] at the design states, printed against Yao's
+    /// ~210 kg (a comparison, not a gate).
     ///
     /// Results (2026-12-03): printed; recorded in
-    /// `reference/helium_pressure_1721.md`.
+    /// `reference/helium_pressure_1721.md` s.1.
     #[test]
     fn the_tecdoc_1694_in_rpv_volume_is_compared_with_the_cv_map() {
-        let (bed, hot, cold) = tecdoc_1694_in_rpv_helium_volumes();
-        let p = primary_loop::loop_pressure_pa();
-        let rho = |t: f64| state_pt(Fluid::Helium, t, p).expect("helium").density;
-        let ex_vessel_hot = HeliumCv::HotDuct.volume_m3() - 0.75;
-        let implied = rho(748.15) * (bed + HeliumCv::SteamGeneratorShell.volume_m3())
-            + rho(973.15) * (hot + ex_vessel_hot)
-            + rho(523.15) * (cold + HeliumCv::ColdDuct.volume_m3());
+        let t = tecdoc_1694_in_rpv_helium();
+        let bed = HeliumCv::BedVoid.volume_m3();
+        assert!((t.bed_core_m3 / bed - 1.0).abs() < 0.02, "{} {bed}", t.bed_core_m3);
+        let hub = HeliumCv::RpvAnnuli.volume_m3();
+        assert!((hub - (t.cold_side_m3 + t.discharge_tube_m3)).abs() < 1e-12 * hub);
+        assert!((primary_loop::hot_gas_plenum_volume() - t.hot_plenum_m3).abs() < 1e-15);
+        let he = match PrimaryHelium::open(primary_loop::loop_pressure_pa(), &design_states()) {
+            Ok(h) => h,
+            Err(e) => panic!("the design states must flash: {e}"),
+        };
+        let m = he.inventory_kg();
         println!(
-            "TECDOC-1694 in-RPV helium: bed void {bed:.3} m3 (model {:.3}), hot plenum + borings {hot:.3} m3 (model plenum 0.75, invented), cold side {cold:.2} m3 (model RPV annuli {:.2}); total {:.2} m3; implied inventory {implied:.1} kg against 210 kg ({:+.1} %)",
-            HeliumCv::BedVoid.volume_m3(),
-            HeliumCv::RpvAnnuli.volume_m3(),
-            bed + hot + cold,
-            100.0 * (implied / 210.0 - 1.0)
+            "TECDOC-1694 in-RPV helium: bed core+cone {:.3} m3 (bed CV {bed:.3}), discharge tube {:.3} m3, hot plenum + borings {:.3} m3, cold side {:.2} m3; in-RPV total {:.2} m3; CVs {:?} m3; opening inventory {m:.2} kg against 210 kg ({:+.1} %), hub share {:.1} %",
+            t.bed_core_m3,
+            t.discharge_tube_m3,
+            t.hot_plenum_m3,
+            t.cold_side_m3,
+            t.bed_core_m3 + t.discharge_tube_m3 + t.hot_plenum_m3 + t.cold_side_m3,
+            HeliumCv::ALL.map(|c| (c.volume_m3() * 1e4).round() / 1e4),
+            100.0 * (m / 210.0 - 1.0),
+            100.0 * he.mass_kg(HUB) / m
         );
-        assert!(bed > 1.5 && bed < 2.6, "{bed}");
-        assert!(cold > 30.0 && cold < 100.0, "{cold}");
-        assert!(implied > 0.0);
+        assert!(m > 0.0);
     }
 }

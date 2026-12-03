@@ -1578,7 +1578,7 @@ impl HtgrPlant {
     /// The primary helium CVs' states as the pressure step takes them: the
     /// adiabatic CVs' enthalpies (hot duct, cold duct, RPV annuli) and the
     /// held CVs' temperatures, the bed void and the SG shell at the mean of
-    /// their two ends (the gh:#403 sizing's convention).
+    /// their two ends (the density convention gh:#403 introduced).
     fn helium_cv_states(&self) -> primary_helium::CvStates {
         use primary_helium::HeliumCv as Cv;
         let j = |h: uom::si::f64::AvailableEnergy| h.get::<uom::si::available_energy::joule_per_kilogram>();
@@ -2707,7 +2707,8 @@ impl HtgrPlant {
     }
 
     /// The primary gas volume \[m^3\]: bed void + hot duct + SG shell side +
-    /// cold duct + RPV annuli (the #403 sizing, split 2026-10-01).
+    /// cold duct + RPV annuli (~~the #403 sizing~~ TECDOC-1694's in-RPV gas
+    /// plus the stated ex-vessel CVs since gh:#1721, 2026-12-03).
     fn primary_gas_volume(&self) -> uom::si::f64::Volume {
         pebble_bed::bed_void_volume()
             + primary_loop::hot_duct_volume()

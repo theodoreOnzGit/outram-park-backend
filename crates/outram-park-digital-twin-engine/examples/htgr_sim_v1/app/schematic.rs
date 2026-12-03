@@ -155,8 +155,8 @@
 //! **its own** transit time, from its own CV or volume -- the hot pipe the
 //! hot-duct CV's (~0.36 s at rated flow), the coaxial cold pipe the cold-duct
 //! CV's (~1.1 s), the SG portions their own arrays' masses, each secondary run
-//! its own line -- because the whole-loop time (~49 s since gh:#403) made a
-//! 3 m duct take 49 s to cross. The whole-loop figures remain as panel
+//! its own line -- because the whole-loop time (~49 s since gh:#403; ~43 s
+//! since gh:#1721, 2026-12-03) made a 3 m duct take 49 s to cross. The whole-loop figures remain as panel
 //! readouts labelled "whole loop". See [`SchematicTracers`] for the table and
 //! the runs that share a timing. The tracer clock is frame time times the
 //! measured plant-clock rate (`HtgrSimApp::ui`); it was not changed.
@@ -432,7 +432,8 @@ const NOZZLE_SEAM_OVERLAP: f32 = 3.0;
 /// distinct run timing**, each advanced with its own run's transit time. The
 /// single helium train was advanced with the whole-loop `inventory / m_dot`
 /// (about 49 s at rated flow once gh:#403 sized the cold side to the
-/// published 210 kg), so a 3 m duct took 49 s to cross. Marks therefore no
+/// published 210 kg; about 43 s since gh:#1721 replaced that sizing with
+/// TECDOC-1694's volumes, 2026-12-03), so a 3 m duct took 49 s to cross. Marks therefore no
 /// longer stay in step around a loop -- they move at each run's own speed,
 /// which is the point.
 ///

@@ -656,7 +656,8 @@ pub struct HtgrSnapshot {
     /// deleted, gh:#392).
     pub ihx_outlet_temp_k: f64,
     /// **Whole-loop** helium residence time \[s\] (`M_inventory/m_dot`, about
-    /// 49 s at rated flow since gh:#403) -- a panel readout only.
+    /// ~~49 s at rated flow since gh:#403~~ 43 s at rated flow since gh:#1721's
+    /// sourced volumes, 2026-12-03) -- a panel readout only.
     /// ~~driving the primary flow tracers in the schematic~~ **CORRECTED
     /// 2026-10-01**: one loop-wide time made every drawn run, including a
     /// 3 m duct, take ~49 s to cross. Each drawn run now uses its own transit

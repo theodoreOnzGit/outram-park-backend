@@ -208,3 +208,101 @@ hold was re-measured.
   stale (new trace column, pressure in normal operation); not regenerated
   (validation hold).
 
+
+## 5. Sourced volumes replace the 210 kg remainder (maintainer decision, 2026-12-03)
+
+Maintainer, on gh:#1721, 2026-12-03: "Yes" to replacing the RPV-annuli
+remainder with sourced volumes. Nothing below is sized from 210 kg.
+
+### 5.1 The new CV map
+
+| CV | Volume, m^3 | Source |
+|---|---|---|
+| bed void | 1.955 (unchanged) | Tab 2.3 core volume 5.013 m^3 x Tab 2.5 void 0.39 (`one_node::bed_void_volume`) |
+| hot duct | ~~1.033~~ **1.269** | **TECDOC-1694** hot plenum + small plenum + bottom-reflector borings **0.986** (R-Z map; ~~0.75 invented~~) + 0.0707 published in-reflector duct ([S3] Tab VI) + 3.0 m **ASSUMED** run of the published 300 mm bore |
+| SG shell | 1.25 (unchanged) | **ASSUMED** (`SteamGeneratorGeometry::htr10_illustrative`) |
+| cold duct | 1.697 (unchanged) | published 300/900 mm bores x the **ASSUMED** 3.0 m run |
+| RPV annuli (hub) | ~~72.14~~ **62.67** | **TECDOC-1694** in-RPV cold side **62.47** + discharge tube **0.204** (assumed cold side), R-Z map (`primary_loop::rpv_annuli_volume`) |
+| total | ~~78.07~~ **68.84** | |
+
+The R-Z map is `outram_foam_appbuilder_lib::htr10_rz` (Tab 2.4 regions on
+the Fig 2.5 mesh lines, extents Uncertain; Tab 2.5 void fractions; helium
+cavities at 1), grouped by `primary_helium::tecdoc_1694_in_rpv_helium`.
+Independent cross-check of the map: its riser ring holds **0.5126 m^3**
+against the published 20 boreholes' 0.5077 m^3 ([S3] Table VI), **+0.96 %**.
+
+**The bed void, reconciled.** TECDOC-1694's 2.170 m^3 (section 1) is the
+core and cone **1.966 m^3** plus the discharge tube **0.204 m^3**. The bed
+CV keeps **1.955 m^3**: the core and cone describe the same bed, and 1.955
+(Tab 2.3's 5.013 m^3 x 0.39) is the volume the bed's own thermal node
+holds; the map's 1.966 is +0.6 % from its stepped cone. The discharge tube
+is not bed in the thermal model, so its gas goes to the RPV annuli,
+**assumed cold**: [S2] s.5 (plant-data sheet s.4.4 step 5) feeds the tube
+from the cold helium at the bottom of the vessel, and how far the
+discharged pebbles heat that bypass gas is not resolved. At the hot-side
+density it would hold 0.26 kg less.
+
+### 5.2 Sources searched for the SG vessel and the hot gas duct: none found
+
+Searched 2026-12-03 for the SG pressure vessel's helium volume, the
+circulator casing, the six connection tubes and the length of the
+cross-vessel hot gas duct: `reference/References.md`; the plant-data sheet
+`docs/reactor-scoping/htr10-plant-data.md` s.4-5 (its [S1]-[S5]: Wu, Lin and
+Zhong 2002, Qin 1996 JAERI-Conf, Sunny and Ilas 2010, McDowell et al. 2011,
+Gao & Shi 2002); `docs/reactor-scoping/htr10-th-benchmark.md` (TECDOC-1694:
+the R-Z map ends at the RPV, its outer regions are boundary conditions);
+the `kovan-literature/derived/` notes on TECDOC-1382 and Gao & Shi; the
+`reactor-literature` open corpus (162 files; the one HTR-10 paper, Putra et
+al. 2021, is core physics only). **No open source gives any of them.** The
+nearest is [S2] s.3: the SG pressure vessel is 2.6 m in diameter and "more
+than 11 m" high (an Uncertain scan reading), an envelope of ~58 m^3 gross,
+not a free volume. So:
+
+- the SG shell side keeps its 1.25 m^3, **ASSUMED**;
+- the hot gas duct keeps its 3.0 m run, **ASSUMED** (its bore is published);
+- the SG vessel/sleeve annulus, the circulator casing and the connection
+  tubes, which the old remainder lumped in, are **not carried**: no volume
+  for them is invented, and none is sized to reach 210 kg. The inventory is
+  therefore low on that side by whatever they hold.
+
+### 5.3 Prediction, written before the reruns (2026-12-03)
+
+Volumes are inputs; their sum and the design-point inventory were computed
+by the unit tests before this prediction (`the_cv_volumes_are_sourced_...`,
+`the_tecdoc_1694_in_rpv_volume_is_compared_with_the_cv_map`): **184.40 kg**
+at 3.0 MPa and the design temperatures, **-12.2 %** on 210 kg (section 1's
+estimate, 184.3 kg, used the map's 2.17 m^3 bed and 0.75 plenum mix; this
+is the CV map itself). The hub still holds 93.1 % of it.
+
+Reasoning: the break flow depends on the hub's pressure and temperature,
+not on its volume; the blowdown's time scale is `V / (A c)`, so the hub
+dominated volume ratio 68.84 / 78.07 = **0.882** shortens it; the mass out
+scales with the inventory, 184.4 / 210 = **0.878**; the normal-run pressure
+is `p ~ M / sum(V/T)`, both scaled by about the same factor, so it does not
+move.
+
+| Quantity | Before (sections 2, 4) | Predicted now |
+|---|---|---|
+| opening inventory, one-node | 210.00 kg | **184.4 kg** |
+| opening inventory, R-Z | 209.87 kg | **~184.3 kg** |
+| DN65 initial flow from 3.0 MPa, 523 K (unit) | 6.905 kg/s | **6.905 kg/s, unchanged** |
+| first break flow, R-Z run / one-node run | 5.42 / 6.51 kg/s | **unchanged to ~1 %** (same opening transient, same hub state) |
+| normal-run pressure, R-Z at 600 s / one-node at 60 s | 1.840 / 2.68 MPa | **unchanged to ~1 %** |
+| isolated step: to 0.2 MPa / out by 300 s | 67.4 s / 185.41 kg | **~59 s / ~163 kg** |
+| live runs: to 0.2 MPa after the break | ~69 s | **~61 s** (both tiers) |
+| live runs: pressure at +2 min | 0.1019 / 0.1026 MPa | **~0.1015-0.102 MPa** (closer to the cavity) |
+| live runs: out by +2 min, R-Z / one-node | 180.8 / 189.1 kg | **~159 / ~166 kg** |
+| against Gao & Shi's ~150 kg | +21 / +26 % | **~+6 / ~+11 %** |
+| "drained within 2 min" | agrees | **agrees, by a wider margin** |
+| plant test: to 0.2 MPa / out by 150 s | 69.2 s / 193.18 kg of 210.00 | **~61 s / ~170 kg of ~184.5** |
+| transit times | RPV annuli 45.97 s, whole loop 48.84 s, hot duct 0.355 s | **shorter** in the RPV annuli and whole loop (less mass), **longer** in the hot duct (more volume); measured by the unit test before this table: 39.94 s, 42.88 s, 0.436 s |
+| energy ledger / helium mass ledger | <= 1e-9 / ~1e-13 kg | **unchanged** (the volumes do not enter the closure) |
+
+**Fishy, stop the run if:** the opening inventory is not ~184 kg; the
+normal-run pressure moves more than ~2 % from the previous rows; the
+blowdown is slower than before; the ledger residual grows.
+
+**What must not move:** the source term's cycle time and the water-ingress
+mixture still read Yao's 210 kg (`htr10_primary_helium_inventory_kg`,
+unchanged, its doc corrected); the held-pressure ablation keeps 210 kg. Any
+existing V&V pin that moves is listed and stopped on, not re-measured.
