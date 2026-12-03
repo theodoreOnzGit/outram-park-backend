@@ -390,7 +390,7 @@ fn g5_kofskey_1972_one_stage() {
 /// error is taken on magnitudes; TurboFlow's own `cos` error is
 /// sign-insensitive.
 #[test]
-#[ignore = "in progress (gh:#2052): reference being regenerated with TurboFlow's unknowns"]
+#[cfg_attr(not(feature = "long-tests"), ignore)]
 fn g5_kofskey_1974() {
     let (n, converged, vs_tf) = validate("kofskey1974", "point_k74_design", true);
     assert!(converged > 0 && n > 0);

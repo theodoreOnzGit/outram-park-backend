@@ -264,3 +264,59 @@ TurboFlow, starting from the closest solved point, lands on the choked
 branch, and itself fails at PR 2.5914. The validation now sweeps each speed
 line upwards, then, where a point failed, downwards from the highest point
 that converged.
+
+## G5: validation against Kofskey et al. (1974) (gh:#2052), 2026-12-03
+
+**Methodology.** As for 1972 (above), on the single-stage turbine of
+Kofskey et al. (1974), NASA TM X-2961. The speed lines are 70, 90, 100 and
+105 %, with 120 operating points. The report gives equivalent mass flow and
+torque against PR_tt. TurboFlow converts them to the test inlet with factors
+1.029874 and 1.067529 and interpolates PR_ts. Those factors agree with
+`delta / sqrt(theta)` and `delta` from the NASA definitions to 0.03 %
+(PLAN.md). There is no efficiency at these speed lines. The digitised angles
+have the opposite sign convention to the model (+37 deg measured where the
+model gives a negative angle), so the degree error is taken on magnitudes;
+TurboFlow's `cos` error is sign-insensitive.
+
+**Two roots at one operating point.** The first run disagreed with TurboFlow
+by up to 2 deg along the 100 and 105 % lines. Below choking the mass flows
+also differed by up to 2e-4; when choked they were equal (2.330112 kg/s),
+while the angles still differed. At the design point, PR 2.144, the
+port reaches two converged roots depending on where it starts. From the
+design root it gets mass flow 2.326296 and angle 17.59 deg, which is
+TurboFlow's, and G4. Swept up from PR 1.5 it gets 2.325825 and 17.14 deg. To
+settle it, the harness now stores TurboFlow's unknowns, and wherever the two
+disagree the test evaluates **the port's residual at TurboFlow's solution**.
+At all 49 such points it is at most **7.1e-6**: TurboFlow's root is a root
+of the port's system too. The bound, 1e-5, was set before that run. The model
+has two branches there, and the port's upward sweep and TurboFlow's
+closest-point continuation select different ones. At the other 71 points the
+port and TurboFlow agree to **7.0e-6**. Which branch the turbine follows is
+not something either code decides; the measured angles alone do not settle it.
+
+**Results** (port, on its own branch; TurboFlow beside it where it differs).
+
+| Quantity | Speed % | Mean \|error\| | Worst | Within 2.5 / 5 / 10 % | n |
+|---|---|---|---|---|---|
+| Mass flow (%) | 70 / 90 / 100 / 105 | 0.87 / 0.92 / 1.38 / 0.87 | +1.79 / +1.71 / +7.97 / +1.75 | all within 2.5 except one point at 100 % (+7.97) | 8 / 11 / 13 / 8 |
+| Torque (%) | 70 / 90 / 100 / 105 | 7.13 / 6.77 / 5.98 (TurboFlow 5.91) / 5.16 (5.07) | -21.83 / -21.08 / +23.91 / -12.75 | within 10: 78 / 73 / 83 / 86 % | 9 / 11 / 12 / 7 |
+| Exit angle magnitude (deg) | 70 / 90 / 100 / 105 | 5.34 / 4.15 / 3.14 (3.56) / 2.94 (3.44) | +8.60 / +8.47 / -6.65 (-7.94) / +4.54 (+5.90) | all within 10 | 9 / 11 / 13 / 8 |
+| Exit angle, `cos` error (%) | 70 / 90 / 100 / 105 | 3.29 / 1.87 / 1.64 (1.77) / 1.10 (1.26) | -6.68 / -4.45 / +7.31 / +2.25 (+2.46) | all within 10 | 9 / 11 / 13 / 8 |
+
+**Predictions against results.**
+
+| # | Prediction (PLAN.md, before the run) | Result |
+|---|---|---|
+| 1 | Port and TurboFlow agree to 1e-5 wherever both converge | **Held on one root** (7.0e-6 over 71 points). At the other 49 they converged to different roots; at every one, TurboFlow's root is also a root of the port (residual 7.1e-6). Not foreseen |
+| 2 | Mass flow within 5 % at most points | **Held**: 39 of 40 within 2.5 %; one point at 100 % is +7.97 % |
+| 3 | Torque within 10 % at most points; worse than 1972 one stage | **Held**: 73-86 % of points within 10 %, worst ±24 % (1972: 3.5 %) |
+| 4 | Exit angle mean \|error\| under 5 deg | **Missed at 70 %** (5.34 deg); held at 90-105 % |
+| 5 | Efficiency within 5 points at most points | **Not tested**: no efficiency at these speed lines |
+| 6 | Port converges on >= 95 % of points | **Held**: 120/120 |
+
+**Interpretation.** On this machine, TurboFlow's model, and so the port,
+predicts mass flow well (within 2 % but for one point). It predicts torque
+poorly (errors to 24 %), as TurboFlow's own run shows. The two-branch
+property found here, and the one at the 1972 choking switch, are properties
+of TurboFlow's model that a user of either code should know: the answer near
+choking can depend on the path to it.
