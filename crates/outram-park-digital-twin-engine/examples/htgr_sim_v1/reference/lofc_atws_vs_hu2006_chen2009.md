@@ -232,7 +232,7 @@ the RCCS) out of the core and into the gas; the RPV annuli warm
 317 -> 592 K, and a sealed inventory follows them: 1.84 -> 3.35 MPa
 (`p ~ M / sum(V/T)`, 592/317 = 1.87 against 3.35/1.84 = 1.82). It is the
 balance of the stated omission M6, so not a defect in the step; it is a
-defect in what the loop carries after a trip (gh issue filed, s.6).
+defect in what the loop carries after a trip (gh:#2053).
 
 | t after trip | rel. power | decay, MW | RCCS + heads, MW | hottest zone, K | centre, K | bed mean, K | core inlet, K | pressure, MPa | bed upflow, kg/s |
 |---|---|---|---|---|---|---|---|---|---|
@@ -402,7 +402,7 @@ against 1049 K). Both directions are those of `nee_soon`'s NC-OFF ablation.
 - **Loop floor through adiabatic CVs (M6):** a 6-29 kW sink on the core
   after the trip and a pressure rise to 3.35 MPa (R-Z) or 5.14 MPa
   (one-node). The real plant's loop has metal walls and a closed baffle.
-  Recorded as a defect of the trip model; filed as a GitHub issue.
+  Recorded as a defect of the trip model: gh:#2053.
 
 **Does any of them invalidate the comparison?** The short term: no. The
 re-criticality time and the long-term power: they are measured, but they
@@ -412,3 +412,9 @@ and M3 is switched on; they are recorded as misses, not explained away.
 **Not done, stated:** no thermocouple comparison (s.1); no mesh or time
 step study for these runs; one opening. Nothing here was tuned, and no
 test pins any number in this record.
+
+**Suite (2026-12-03, after `887fc8618`):** `cargo test --release -p
+outram-park-digital-twin-engine --example htgr_sim_v1`: **348 passed,
+0 failed, 28 ignored** (346 before; the two new tests are
+`a_headless_lofc_run_trips_the_circulator_and_keeps_the_rods_and_the_pressure`
+and `a_cooling_drained_primary_draws_cavity_gas_in_and_holds_the_cavity_pressure`).
