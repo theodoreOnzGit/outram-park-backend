@@ -427,7 +427,8 @@ When you run a simulator headless to test or diagnose it:
 default `<temp>/outram-park-trends/<sim>.csv`, moved or disabled by
 `OUTRAM_TREND_LOG`); the GUI has no log. Watch it with `tail -f`.
 `htgr_sim_v1 --headless [steps] [sample_every] [--dlofc-at <s> |
---dlofc-scram-at <s>]` is the worked example.
+--dlofc-scram-at <s> | --lofc-at <s>]` is the worked example (`--lofc-at`,
+the pressurised LOFC without scram, added 2026-12-03).
 
 This does not relax the validation hold above: it is about catching broken
 physics early, not about re-measuring validation numbers.

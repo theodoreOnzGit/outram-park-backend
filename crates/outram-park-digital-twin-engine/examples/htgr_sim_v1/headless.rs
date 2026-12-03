@@ -474,6 +474,75 @@ impl DlofcAt {
     }
 }
 
+/// The accident a headless run starts partway through (2026-12-03): the
+/// pressurised loss of forced cooling (`--lofc-at <s>`) or a DLOFC
+/// (`--dlofc-at <s>` / `--dlofc-scram-at <s>`, [`DlofcAt`]).
+///
+/// **`Lofc` is the HTR-10 15 October 2003 test's event**: the circulator
+/// trips, the primary stays pressurised (no break), the protection system
+/// isolates the secondary [`crate::physics::SECONDARY_ISOLATION_DELAY_S`]
+/// later ([`crate::physics::Scenario::Lofc`]), and the rods stay where they
+/// are: the headless controls leave the protection system disarmed
+/// (`rps_enabled: false`), so this is the ATWS the test ran.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TripAt {
+    /// The pressurised LOFC without scram, the circulator tripping at
+    /// `at_s` \[s\] of plant time.
+    Lofc {
+        /// Plant time of the circulator trip \[s\].
+        at_s: f64,
+    },
+    /// A DLOFC, ATWS or design-basis.
+    Dlofc(DlofcAt),
+}
+
+impl TripAt {
+    /// Read `--lofc-at <s>`, `--dlofc-at <s>` or `--dlofc-scram-at <s>`.
+    ///
+    /// # Errors
+    /// `--lofc-at` with no number after it, or `--lofc-at` together with a
+    /// DLOFC flag (one accident per run).
+    pub fn from_args(args: &[String]) -> Result<Option<Self>, String> {
+        let dlofc = DlofcAt::from_args(args);
+        match args.iter().position(|a| a == "--lofc-at") {
+            None => Ok(dlofc.map(TripAt::Dlofc)),
+            Some(i) => {
+                let at_s = match args.get(i + 1).map(|v| v.parse::<f64>()) {
+                    Some(Ok(v)) if v.is_finite() && v >= 0.0 => v,
+                    Some(_) | None => return Err("--lofc-at needs a plant time in seconds, >= 0".into()),
+                };
+                match dlofc {
+                    Some(_) => Err("--lofc-at and --dlofc-at / --dlofc-scram-at are exclusive: one accident per run".into()),
+                    None => Ok(Some(TripAt::Lofc { at_s })),
+                }
+            }
+        }
+    }
+
+    /// The step the trip is applied before.
+    fn step(self) -> usize {
+        match self {
+            TripAt::Lofc { at_s } => (at_s / PLANT_TIMESTEP_S).round().max(0.0) as usize,
+            TripAt::Dlofc(d) => d.step(),
+        }
+    }
+
+    /// The controls from the trip on: `base` with the accident's switches.
+    /// The rods and the protection system are `base`'s, untouched.
+    fn controls(self, base: &PlantControls) -> PlantControls {
+        let mut c = base.clone();
+        c.circulator_tripped = true;
+        match self {
+            TripAt::Lofc { .. } => {}
+            TripAt::Dlofc(d) => {
+                c.dlofc = true;
+                c.dlofc_scram = d.scram;
+            }
+        }
+        c
+    }
+}
+
 impl HtgrHeadless {
     /// The full snapshot now, for the trend log.
     fn snapshot(&self) -> HtgrSnapshot {
@@ -487,16 +556,16 @@ impl HtgrHeadless {
 /// `--headless` entry point ([`RunMode::Headless`](outram_park_digital_twin_engine::run_mode::RunMode)).
 ///
 /// The loop is [`run`]'s (submit, then tick and sample), so without a
-/// `dlofc` the trace is the same rows; each row is printed when it is
-/// taken, so a long run can be watched. `dlofc` starts a DLOFC at its
-/// time. `trend`, when given, gets one row of
+/// `trip` the trace is the same rows; each row is printed when it is
+/// taken, so a long run can be watched. `trip` starts a DLOFC or the
+/// pressurised LOFC ([`TripAt`]) at its time. `trend`, when given, gets one row of
 /// [`HtgrSnapshot::TREND_COLUMNS`] per plant second (the headless mode's
 /// live log, maintainer 2026-12-01; a write error stops the log, not the
 /// run). The peak-fuel record is printed on stderr at the end (not stdout,
 /// so the CSV stays clean for the committed-fixture consumers).
 pub fn run_and_print(
     cfg: &HeadlessConfig,
-    dlofc: Option<DlofcAt>,
+    trip: Option<TripAt>,
     mut trend: Option<outram_park_digital_twin_engine::trend_log::TrendLog>,
     tier: ReactorModelKind,
     options: PlantOptions,
@@ -522,12 +591,8 @@ pub fn run_and_print(
     let every = cfg.sample_every.max(1);
     let log_every = (1.0 / PLANT_TIMESTEP_S).round().max(1.0) as usize;
     for step in 0..cfg.steps {
-        if let Some(d) = dlofc.filter(|d| d.step() == step) {
-            let mut c = controls.clone();
-            c.circulator_tripped = true;
-            c.dlofc = true;
-            c.dlofc_scram = d.scram;
-            model.submit(c);
+        if let Some(t) = trip.filter(|t| t.step() == step) {
+            model.submit(t.controls(&controls));
         }
         model.tick();
         if step % every == 0 || step + 1 == cfg.steps {
@@ -634,7 +699,7 @@ mod tests {
         let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
         run_and_print(
             &cfg,
-            Some(DlofcAt { at_s: 1.0, scram: false }),
+            Some(TripAt::Dlofc(DlofcAt { at_s: 1.0, scram: false })),
             Some(log),
             ReactorModelKind::OneNodePorousMedia,
             PlantOptions::default(),
@@ -674,7 +739,13 @@ mod tests {
             Err(e) => panic!("the temp dir must be writable in a test: {e}"),
         };
         let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
-        run_and_print(&cfg, Some(DlofcAt { at_s: 1.0, scram: true }), Some(log), ReactorModelKind::RzPorous, PlantOptions::default());
+        run_and_print(
+            &cfg,
+            Some(TripAt::Dlofc(DlofcAt { at_s: 1.0, scram: true })),
+            Some(log),
+            ReactorModelKind::RzPorous,
+            PlantOptions::default(),
+        );
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
             Err(e) => panic!("{e}"),
@@ -688,6 +759,74 @@ mod tests {
     }
 
     use super::*;
+
+    /// The headless pressurised-LOFC switch (2026-12-03): `--lofc-at <s>`
+    /// parses (and refuses a missing value or a second accident), and a
+    /// short one-node run tripped at 1 s writes the trend log with the
+    /// circulator at its trip floor, the primary still sealed (no
+    /// discharge, inventory constant to 1e-9 kg), the rods where they were
+    /// (no scram), and the steam generator duty gone once the secondary
+    /// isolates 12 s after the trip. A harness check on the headless glue,
+    /// not physics V&V.
+    #[test]
+    fn a_headless_lofc_run_trips_the_circulator_and_keeps_the_rods_and_the_pressure() {
+        let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(TripAt::from_args(&args(&["x", "--lofc-at", "600"])), Ok(Some(TripAt::Lofc { at_s: 600.0 })));
+        assert_eq!(
+            TripAt::from_args(&args(&["x", "--dlofc-at", "60"])),
+            Ok(Some(TripAt::Dlofc(DlofcAt { at_s: 60.0, scram: false })))
+        );
+        assert_eq!(TripAt::from_args(&args(&["x", "--headless"])), Ok(None));
+        assert!(TripAt::from_args(&args(&["x", "--lofc-at"])).is_err());
+        assert!(TripAt::from_args(&args(&["x", "--lofc-at", "soon"])).is_err());
+        assert!(TripAt::from_args(&args(&["x", "--lofc-at", "5", "--dlofc-at", "6"])).is_err());
+        let base = PlantControls::default();
+        let c = TripAt::Lofc { at_s: 1.0 }.controls(&base);
+        assert!(c.circulator_tripped && !c.dlofc && !c.dlofc_scram && !c.water_ingress);
+        assert_eq!(c.control_rod_insertion_fraction, base.control_rod_insertion_fraction);
+        assert_eq!(c.rps_enabled, base.rps_enabled);
+
+        let path = std::env::temp_dir()
+            .join("outram-park-trend-log-test")
+            .join(format!("htgr_headless_lofc_{}.csv", std::process::id()));
+        let log = match outram_park_digital_twin_engine::trend_log::TrendLog::create(&path, &HtgrSnapshot::TREND_COLUMNS, 1.0) {
+            Ok(l) => l,
+            Err(e) => panic!("the temp dir must be writable in a test: {e}"),
+        };
+        let cfg = HeadlessConfig { steps: 160, sample_every: 40, ..Default::default() };
+        run_and_print(
+            &cfg,
+            Some(TripAt::Lofc { at_s: 1.0 }),
+            Some(log),
+            ReactorModelKind::OneNodePorousMedia,
+            PlantOptions::default(),
+        );
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => panic!("{e}"),
+        };
+        let _ = std::fs::remove_file(&path);
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 1 + 16, "rows at 0.1 ... 15.1 s: {text}");
+        let col = |name: &str| HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == name).expect("column") + 1;
+        let at = |row: usize, name: &str| -> f64 {
+            match lines[row].split(',').nth(col(name)).map(|v| v.parse::<f64>()) {
+                Some(Ok(v)) => v,
+                Some(Err(e)) => panic!("{name} in {}: {e}", lines[row]),
+                None => panic!("{name} missing in {}", lines[row]),
+            }
+        };
+        assert!(at(1, "helium_flow_kg_s") > 1.0, "rated-ish flow before the trip: {}", lines[1]);
+        let last = lines.len() - 1;
+        assert!(at(last, "helium_flow_kg_s") < 0.02, "trip floor after: {}", lines[last]);
+        assert!(at(last, "dlofc_discharged_kg").is_nan(), "no break in a pressurised LOFC: {}", lines[last]);
+        assert!(at(last, "break_flow_kg_s").is_nan(), "no break flow: {}", lines[last]);
+        assert!((at(last, "primary_helium_kg") - at(1, "primary_helium_kg")).abs() < 1e-9, "sealed inventory");
+        assert!(at(last, "primary_pressure_mpa") > 2.0, "still pressurised: {}", lines[last]);
+        assert_eq!(at(last, "scram_insertion"), at(1, "scram_insertion"), "no scram");
+        assert_eq!(at(last, "rod_insertion"), at(1, "rod_insertion"), "rods stay");
+        assert_eq!(at(last, "sg_secondary_duty_mw"), 0.0, "secondary isolated 12 s after the trip: {}", lines[last]);
+    }
 
     /// `--held-pressure` and `--break-area-m2` (gh:#1721) parse and reach
     /// the plant.
