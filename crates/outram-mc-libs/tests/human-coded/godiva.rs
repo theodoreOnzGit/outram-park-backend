@@ -1,11 +1,35 @@
-use outram_mc_libs::material::material::*;
+use std::path::Path;
+
+use outram_mc_libs::{material::material::*, model::NuclearData};
 #[test]
 fn godiva_1(){
     println!("hello world from godiva");
 
+
+    // load endf library 
+
+    let endf_data_result = NuclearData::from_folder(
+        Path::new("/home/teddy0/Documents/research/ENDF-B-VIII.0/")
+    );
+
+    // exit silently on bad path
+    let endf_data: NuclearData = match endf_data_result {
+        Ok(nuclear_data) => nuclear_data,
+        Err(_) => {
+
+            println!("load the proper endf libraries in ur path!");
+            return;
+
+        },
+    };
+    let summary = endf_data.summary();
+    println!("{}",summary);
+    println!("nuclear data loaded!");
+
     let material = godiva_material();
 
     dbg!(&material);
+
 
 }
 
