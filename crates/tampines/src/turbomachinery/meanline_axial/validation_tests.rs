@@ -6,8 +6,9 @@
 //!
 //! Data: `reference/kofskey_validation.json`, written by
 //! `dev/turboflow_reference/kofskey_validation.py`. It holds the digitised
-//! measurements TurboFlow ships (Kofskey & Nusbaum 1972, NASA TN D-6967; one
-//! and two stage; speed lines 70, 90, 100, 110 %), one operating point per
+//! measurements TurboFlow ships (Kofskey & Nusbaum 1972, NASA TN D-6967, one
+//! and two stage, speed lines 70, 90, 100, 110 %; Kofskey et al. 1974, NASA
+//! TM X-2961, speed lines 70, 90, 100, 105 %), one operating point per
 //! measured `(PR_ts, speed)`, and TurboFlow's own result at each.
 //!
 //! The port uses the geometry and model options of the matching design-point
@@ -160,7 +161,7 @@ fn stats(errors: &[f64]) -> String {
     )
 }
 
-fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
+fn validate(config: &str, design_point: &str, angle_magnitudes: bool) -> (usize, usize, f64) {
     let data = load("kofskey_validation");
     let block = &data[config];
     let point = load(design_point);
@@ -200,7 +201,7 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
     // root ends at the switch; from above the choked one extends past it
     // (README, G5).
     let mut downward = 0;
-    for speed in [70_i64, 90, 100, 110] {
+    for speed in [70_i64, 90, 100, 105, 110] {
         let idx: Vec<usize> = (0..rows.len()).filter(|&i| rows[i].speed == speed).collect();
         if idx.iter().all(|&i| rows[i].port.is_some()) {
             continue;
@@ -237,9 +238,23 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
     let mut worst_vs_tf = 0.0_f64;
     let mut worst_at = String::new();
     let mut both = 0;
+    let mut mismatches = Vec::new();
     for r in &rows {
         if let (Some(v), Some(true)) = (r.port, r.tf["success"].as_bool()) {
             both += 1;
+            let a = (v[3] - r.tf["exit_flow_angle"].as_f64().unwrap_or(f64::NAN)).abs();
+            let m = (v[0] / r.tf["mass_flow_rate"].as_f64().unwrap_or(f64::NAN) - 1.0).abs();
+            if a > 1e-3 || m > 1e-5 {
+                mismatches.push(std::format!(
+                    "{}%/{:.4}: mass flow port {:.6} TurboFlow {:.6}, angle port {:.3} TurboFlow {:.3}",
+                    r.speed,
+                    r.pr,
+                    v[0],
+                    r.tf["mass_flow_rate"].as_f64().unwrap_or(f64::NAN),
+                    v[3],
+                    r.tf["exit_flow_angle"].as_f64().unwrap_or(f64::NAN)
+                ));
+            }
             for (i, k) in ["mass_flow_rate", "torque", "efficiency_ts", "exit_flow_angle"].iter().enumerate() {
                 let t = r.tf[*k].as_f64().unwrap_or(f64::NAN);
                 // Angles on a 1 degree floor (changed after the first run: a
@@ -254,6 +269,9 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
                 }
             }
         }
+    }
+    for m in &mismatches {
+        std::println!("port and TurboFlow on different roots: {m}");
     }
     let converged = rows.iter().filter(|r| r.port.is_some()).count();
     let tf_converged = rows.iter().filter(|r| r.tf["success"].as_bool() == Some(true)).count();
@@ -272,7 +290,10 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
     ];
     for (q, tfkey, idx) in quantities {
         let exp_key = q.split(' ').next().unwrap_or(q);
-        for speed in [70_i64, 90, 100, 110] {
+        for speed in [70_i64, 90, 100, 105, 110] {
+            if !rows.iter().any(|r| r.speed == speed) {
+                continue;
+            }
             for who in ["port", "TurboFlow"] {
                 let mut errs = Vec::new();
                 for r in rows.iter().filter(|r| r.speed == speed) {
@@ -292,6 +313,7 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
                         r.tf[tfkey].as_f64().unwrap_or(f64::NAN)
                     };
                     let err = match q {
+                        "alpha_out" if angle_magnitudes => e.abs() - sim.abs(),
                         "efficiency_ts" | "alpha_out" => e - sim,
                         "alpha_out cos %" => {
                             let (ce, cs) = (e.to_radians().cos(), sim.to_radians().cos());
@@ -317,7 +339,21 @@ fn validate(config: &str, design_point: &str) -> (usize, usize, f64) {
 #[test]
 #[cfg_attr(not(feature = "long-tests"), ignore)]
 fn g5_kofskey_1972_one_stage() {
-    let (n, converged, vs_tf) = validate("kofskey1972_1stage", "point_k1_design");
+    let (n, converged, vs_tf) = validate("kofskey1972_1stage", "point_k1_design", false);
+    assert!(converged > 0 && n > 0);
+    assert!(vs_tf <= 1e-5, "port against TurboFlow {vs_tf:e} (PLAN G5 prediction 1)");
+}
+
+/// G5, Kofskey et al. (1974), single stage (gh:#2052): mass flow and torque
+/// converted from equivalent conditions by TurboFlow's factors (PLAN.md).
+/// The digitised exit angles have the opposite sign convention to the model
+/// (+37 deg measured where the model gives a negative angle), so the degree
+/// error is taken on magnitudes; TurboFlow's own `cos` error is
+/// sign-insensitive.
+#[test]
+#[ignore = "in progress (gh:#2052): reference being regenerated; port and TurboFlow land on different roots at some points"]
+fn g5_kofskey_1974() {
+    let (n, converged, vs_tf) = validate("kofskey1974", "point_k74_design", true);
     assert!(converged > 0 && n > 0);
     assert!(vs_tf <= 1e-5, "port against TurboFlow {vs_tf:e} (PLAN G5 prediction 1)");
 }
@@ -326,7 +362,7 @@ fn g5_kofskey_1972_one_stage() {
 #[test]
 #[cfg_attr(not(feature = "long-tests"), ignore)]
 fn g5_kofskey_1972_two_stage() {
-    let (n, converged, vs_tf) = validate("kofskey1972_2stage", "point_k2_design");
+    let (n, converged, vs_tf) = validate("kofskey1972_2stage", "point_k2_design", false);
     assert!(converged > 0 && n > 0);
     assert!(vs_tf <= 1e-5, "port against TurboFlow {vs_tf:e} (PLAN G5 prediction 1)");
 }

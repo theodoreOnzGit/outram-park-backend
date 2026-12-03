@@ -4223,5 +4223,1283 @@
    }
   ],
   "source": "Kofskey & Nusbaum (1972), NASA TN D-6967, two-stage configuration; digitised by the TurboFlow authors (MIT), sheet 'scaled'"
+ },
+ "kofskey1974": {
+  "design_operation_point": {
+   "T0_in": 310.0,
+   "alpha_in": 0.0,
+   "fluid_name": "air",
+   "omega": 1963.0,
+   "p0_in": 108200.0,
+   "p_out": 50466.41791044776
+  },
+  "file": "validation_cases/axial_turbine/Kofskey1974/experimental_data/experimental_data_Kofskey1974_raw.xlsx",
+  "points": [
+   {
+    "experiment": {
+     "mass_flow": 2.235351458935363
+    },
+    "omega": 1374.1,
+    "p_out": 68642.05306134495,
+    "pr_ts": 1.576293178517,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 81.73592749540308,
+     "exit_flow_angle": 9.512031573893672,
+     "mass_flow_rate": 2.2518541421697065,
+     "success": true,
+     "torque": 50.84430556137199
+    }
+   },
+   {
+    "experiment": {
+     "torque": 42.01421323852163
+    },
+    "omega": 1374.1,
+    "p_out": 68448.44419338235,
+    "pr_ts": 1.580751780045,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 81.72566656759817,
+     "exit_flow_angle": 9.251686597718237,
+     "mass_flow_rate": 2.254140112895511,
+     "success": true,
+     "torque": 51.18513253109148
+    }
+   },
+   {
+    "experiment": {
+     "torque": 50.46895059952163
+    },
+    "omega": 1374.1,
+    "p_out": 66011.15922928955,
+    "pr_ts": 1.639116798785,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 81.5192581282268,
+     "exit_flow_angle": 6.104188661405669,
+     "mass_flow_rate": 2.279220645875247,
+     "success": true,
+     "torque": 55.429577272995765
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.273475454584553
+    },
+    "omega": 1374.1,
+    "p_out": 65782.26831710167,
+    "pr_ts": 1.644820143301,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 81.49266735386333,
+     "exit_flow_angle": 5.81995459345165,
+     "mass_flow_rate": 2.281247032455755,
+     "success": true,
+     "torque": 55.823482468209455
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.324929087760043
+    },
+    "omega": 1374.1,
+    "p_out": 58039.69100058199,
+    "pr_ts": 1.864241489482,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 79.90280604298839,
+     "exit_flow_angle": -3.0221790848959276,
+     "mass_flow_rate": 2.3243141931421833,
+     "success": true,
+     "torque": 68.59326151758908
+    }
+   },
+   {
+    "experiment": {
+     "torque": 64.95287887509919
+    },
+    "omega": 1374.1,
+    "p_out": 58027.05643860159,
+    "pr_ts": 1.864647401415,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 79.89918145979331,
+     "exit_flow_angle": -3.035753364915953,
+     "mass_flow_rate": 2.3243502945822656,
+     "success": true,
+     "torque": 68.61311474111024
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.337186603439089
+    },
+    "omega": 1374.1,
+    "p_out": 55176.40538235375,
+    "pr_ts": 1.960983127665,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 79.00820708608292,
+     "exit_flow_angle": -6.047324924324672,
+     "mass_flow_rate": 2.3297147731599486,
+     "success": true,
+     "torque": 72.99048771416624
+    }
+   },
+   {
+    "experiment": {
+     "torque": 66.30274260074823
+    },
+    "omega": 1374.1,
+    "p_out": 54992.3328634655,
+    "pr_ts": 1.96754700821,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 78.94604955820681,
+     "exit_flow_angle": -6.238117056157667,
+     "mass_flow_rate": 2.329852630526986,
+     "success": true,
+     "torque": 73.26535232703556
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.34046458517899
+    },
+    "omega": 1374.1,
+    "p_out": 52851.99715107991,
+    "pr_ts": 2.047226326958,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 78.18376339176896,
+     "exit_flow_angle": -8.445024474699679,
+     "mass_flow_rate": 2.3301120269900992,
+     "success": true,
+     "torque": 76.40136108441756
+    }
+   },
+   {
+    "experiment": {
+     "torque": 72.94599590682519
+    },
+    "omega": 1374.1,
+    "p_out": 52789.91328519061,
+    "pr_ts": 2.049633978663,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 78.16035351623466,
+     "exit_flow_angle": -8.509676316710857,
+     "mass_flow_rate": 2.3301120265808772,
+     "success": true,
+     "torque": 76.49134286190099
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.368327429968178
+    },
+    "omega": 1374.1,
+    "p_out": 47210.746210774574,
+    "pr_ts": 2.29185108655,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 75.63864485776409,
+     "exit_flow_angle": -14.590569876987662,
+     "mass_flow_rate": 2.330111988307448,
+     "success": true,
+     "torque": 84.2366493443898
+    }
+   },
+   {
+    "experiment": {
+     "torque": 83.05097226819707
+    },
+    "omega": 1374.1,
+    "p_out": 47123.50067431516,
+    "pr_ts": 2.296094272533,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 75.59502217356685,
+     "exit_flow_angle": -14.690273483895467,
+     "mass_flow_rate": 2.330112020020621,
+     "success": true,
+     "torque": 84.35436557172109
+    }
+   },
+   {
+    "experiment": {
+     "torque": 89.07651316156645
+    },
+    "omega": 1374.1,
+    "p_out": 42687.928650238275,
+    "pr_ts": 2.534674401434,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 73.33136385999988,
+     "exit_flow_angle": -19.964741892798223,
+     "mass_flow_rate": 2.330112027450027,
+     "success": true,
+     "torque": 90.32659187429111
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.372558408905655
+    },
+    "omega": 1374.1,
+    "p_out": 42434.521972376904,
+    "pr_ts": 2.549810743018,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 73.20129296350565,
+     "exit_flow_angle": -20.277605444650586,
+     "mass_flow_rate": 2.3301120270853484,
+     "success": true,
+     "torque": 90.66967125554683
+    }
+   },
+   {
+    "experiment": {
+     "torque": 94.19427230974047
+    },
+    "omega": 1374.1,
+    "p_out": 36889.39705156283,
+    "pr_ts": 2.933092125327,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 70.33053338320978,
+     "exit_flow_angle": -27.197332835269087,
+     "mass_flow_rate": 2.3301120033927236,
+     "success": true,
+     "torque": 98.25255075968545
+    }
+   },
+   {
+    "experiment": {
+     "torque": 97.05631835123893
+    },
+    "omega": 1374.1,
+    "p_out": 34717.854367879045,
+    "pr_ts": 3.116552044187,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 69.1312667601213,
+     "exit_flow_angle": -29.7318155677458,
+     "mass_flow_rate": 2.330112027526752,
+     "success": true,
+     "torque": 101.18590273255107
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.371046758178474
+    },
+    "omega": 1374.1,
+    "p_out": 34603.32412183967,
+    "pr_ts": 3.126867222901,
+    "speed_percent": 70,
+    "turboflow": {
+     "efficiency_ts": 69.06549726384254,
+     "exit_flow_angle": -29.858899992488602,
+     "mass_flow_rate": 2.330112027216208,
+     "success": true,
+     "torque": 101.33811831202864
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.121911930452646
+    },
+    "omega": 1766.7,
+    "p_out": 74308.3283377324,
+    "pr_ts": 1.456095197139,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 76.14835331133847,
+     "exit_flow_angle": 39.97907745184934,
+     "mass_flow_rate": 2.12227867582617,
+     "success": true,
+     "torque": 28.99127219793984
+    }
+   },
+   {
+    "experiment": {
+     "torque": 25.25610704309766
+    },
+    "omega": 1766.7,
+    "p_out": 74267.03248413185,
+    "pr_ts": 1.456904852407,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 76.18396321361519,
+     "exit_flow_angle": 39.92103840369281,
+     "mass_flow_rate": 2.1231226386500435,
+     "success": true,
+     "torque": 29.057018744725696
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.220731988995105
+    },
+    "omega": 1766.7,
+    "p_out": 66721.25639063443,
+    "pr_ts": 1.621672100515,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 80.05843278357857,
+     "exit_flow_angle": 29.699244524352377,
+     "mass_flow_rate": 2.2389595211687174,
+     "success": true,
+     "torque": 40.75180910721237
+    }
+   },
+   {
+    "experiment": {
+     "torque": 34.00391963640413
+    },
+    "omega": 1766.7,
+    "p_out": 66449.168232583,
+    "pr_ts": 1.628312330732,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 80.143247102663,
+     "exit_flow_angle": 29.340692093182884,
+     "mass_flow_rate": 2.242010985478724,
+     "success": true,
+     "torque": 41.172319104106705
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.263333428374239
+    },
+    "omega": 1766.7,
+    "p_out": 62718.60877370226,
+    "pr_ts": 1.725165817858,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.06487675902714,
+     "exit_flow_angle": 24.481439322917232,
+     "mass_flow_rate": 2.277347682628771,
+     "success": true,
+     "torque": 46.935093088418306
+    }
+   },
+   {
+    "experiment": {
+     "torque": 39.73445293329797
+    },
+    "omega": 1766.7,
+    "p_out": 62559.96235071621,
+    "pr_ts": 1.7295406828,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.09486106329992,
+     "exit_flow_angle": 24.276692918109777,
+     "mass_flow_rate": 2.2786003108623483,
+     "success": true,
+     "torque": 47.17979532164313
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.321437503199992
+    },
+    "omega": 1766.7,
+    "p_out": 54520.743890086895,
+    "pr_ts": 1.984565731864,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.78433159304308,
+     "exit_flow_angle": 13.847750111661853,
+     "mass_flow_rate": 2.3210716877729123,
+     "success": true,
+     "torque": 59.487737074783546
+    }
+   },
+   {
+    "experiment": {
+     "torque": 55.72283406804894
+    },
+    "omega": 1766.7,
+    "p_out": 54438.53850984692,
+    "pr_ts": 1.987562542305,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.7836237312898,
+     "exit_flow_angle": 13.738753630151372,
+     "mass_flow_rate": 2.321324376298264,
+     "success": true,
+     "torque": 59.612211810727736
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.339269230935493
+    },
+    "omega": 1766.7,
+    "p_out": 51687.93096593891,
+    "pr_ts": 2.093332001842,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.67759495915308,
+     "exit_flow_angle": 10.044420238264545,
+     "mass_flow_rate": 2.3278065686014218,
+     "success": true,
+     "torque": 63.748477550669165
+    }
+   },
+   {
+    "experiment": {
+     "torque": 60.24306327372544
+    },
+    "omega": 1766.7,
+    "p_out": 51571.86196508654,
+    "pr_ts": 2.098043310386,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.66970623527749,
+     "exit_flow_angle": 9.886405493858375,
+     "mass_flow_rate": 2.32799298768264,
+     "success": true,
+     "torque": 63.92155446143
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.349123714887917
+    },
+    "omega": 1766.7,
+    "p_out": 47324.154444341686,
+    "pr_ts": 2.286358864103,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.20134911527327,
+     "exit_flow_angle": 3.9488727541104267,
+     "mass_flow_rate": 2.330111498664029,
+     "success": true,
+     "torque": 70.15541157830434
+    }
+   },
+   {
+    "experiment": {
+     "torque": 69.44090201129154
+    },
+    "omega": 1766.7,
+    "p_out": 47143.20754610355,
+    "pr_ts": 2.295134455885,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 81.17290604528526,
+     "exit_flow_angle": 3.6836437251591967,
+     "mass_flow_rate": 2.3301120263161743,
+     "success": true,
+     "torque": 70.41861169817395
+    }
+   },
+   {
+    "experiment": {
+     "torque": 75.31657732799435
+    },
+    "omega": 1766.7,
+    "p_out": 43412.69708233444,
+    "pr_ts": 2.492358394476,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 80.36863121015651,
+     "exit_flow_angle": -2.12868502313867,
+     "mass_flow_rate": 2.3301120252106595,
+     "success": true,
+     "torque": 75.77671480568084
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.360120152378798
+    },
+    "omega": 1766.7,
+    "p_out": 43310.45488241845,
+    "pr_ts": 2.498242059423,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 80.34158288063966,
+     "exit_flow_angle": -2.2972779289663117,
+     "mass_flow_rate": 2.3301120280007783,
+     "success": true,
+     "torque": 75.92226825110194
+    }
+   },
+   {
+    "experiment": {
+     "torque": 79.53020475218108
+    },
+    "omega": 1766.7,
+    "p_out": 39761.57236044046,
+    "pr_ts": 2.721220353641,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 79.26610193403974,
+     "exit_flow_angle": -8.40604185242989,
+     "mass_flow_rate": 2.3301120277684477,
+     "success": true,
+     "torque": 80.94872654817071
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.363270793975918
+    },
+    "omega": 1766.7,
+    "p_out": 39744.94021934904,
+    "pr_ts": 2.722359107923,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 79.26043449083893,
+     "exit_flow_angle": -8.435553545260161,
+     "mass_flow_rate": 2.3301120272219906,
+     "success": true,
+     "torque": 80.97214624311876
+    }
+   },
+   {
+    "experiment": {
+     "torque": 84.05172220063696
+    },
+    "omega": 1766.7,
+    "p_out": 37384.98227062869,
+    "pr_ts": 2.894210279859,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 78.38734963248989,
+     "exit_flow_angle": -12.634262580219795,
+     "mass_flow_rate": 2.330112031680272,
+     "success": true,
+     "torque": 84.26935485609542
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.363106484114273
+    },
+    "omega": 1766.7,
+    "p_out": 37349.93288549716,
+    "pr_ts": 2.896926222912,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 78.37324534565319,
+     "exit_flow_angle": -12.69620650471259,
+     "mass_flow_rate": 2.33011202738828,
+     "success": true,
+     "torque": 84.31780053618647
+    }
+   },
+   {
+    "experiment": {
+     "torque": 87.66309612546858
+    },
+    "omega": 1766.7,
+    "p_out": 34276.39222000761,
+    "pr_ts": 3.156691617528,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 76.97468956702276,
+     "exit_flow_angle": -17.921191411781646,
+     "mass_flow_rate": 2.33011202766267,
+     "success": true,
+     "torque": 88.46228648845347
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.36628177219065
+    },
+    "omega": 1766.7,
+    "p_out": 34259.89596987228,
+    "pr_ts": 3.158211574698,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 76.96622188210954,
+     "exit_flow_angle": -17.947678863452396,
+     "mass_flow_rate": 2.3301120277474876,
+     "success": true,
+     "torque": 88.48382891425018
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.370656522257061
+    },
+    "omega": 1766.7,
+    "p_out": 32590.269074486532,
+    "pr_ts": 3.320009409947,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 76.04859308448167,
+     "exit_flow_angle": -20.512927019283527,
+     "mass_flow_rate": 2.330112035060398,
+     "success": true,
+     "torque": 90.6129305710866
+    }
+   },
+   {
+    "experiment": {
+     "torque": 89.31526749000955
+    },
+    "omega": 1766.7,
+    "p_out": 32564.42362718455,
+    "pr_ts": 3.322644406016,
+    "speed_percent": 90,
+    "turboflow": {
+     "efficiency_ts": 76.033407878228,
+     "exit_flow_angle": -20.55073566424555,
+     "mass_flow_rate": 2.3301120272319027,
+     "success": true,
+     "torque": 90.64502056581537
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.079244767128853
+    },
+    "omega": 1963.0,
+    "p_out": 75780.76563105667,
+    "pr_ts": 1.427802940482,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 47.75326678053442,
+     "exit_flow_angle": 52.8888407528063,
+     "mass_flow_rate": 1.9135381478028395,
+     "success": true,
+     "torque": 14.02149387870102
+    }
+   },
+   {
+    "experiment": {
+     "torque": 18.76443697072648
+    },
+    "omega": 1963.0,
+    "p_out": 75612.62471344891,
+    "pr_ts": 1.430977967106,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 48.20535722005443,
+     "exit_flow_angle": 52.65236967163252,
+     "mass_flow_rate": 1.918799518459757,
+     "success": true,
+     "torque": 14.277215339297216
+    }
+   },
+   {
+    "experiment": {
+     "torque": 28.41616658089026
+    },
+    "omega": 1963.0,
+    "p_out": 68197.3175340773,
+    "pr_ts": 1.586572667553,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 75.89201790142933,
+     "exit_flow_angle": 40.16279112250541,
+     "mass_flow_rate": 2.2093981108772094,
+     "success": true,
+     "torque": 32.856490675805695
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.199396353459935
+    },
+    "omega": 1963.0,
+    "p_out": 68171.76620284058,
+    "pr_ts": 1.587167327865,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 75.91458198444651,
+     "exit_flow_angle": 40.131576045918486,
+     "mass_flow_rate": 2.2097627766854058,
+     "success": true,
+     "torque": 32.89664501701528
+    }
+   },
+   {
+    "experiment": {
+     "torque": 37.01776361873834
+    },
+    "omega": 1963.0,
+    "p_out": 64177.204139045985,
+    "pr_ts": 1.685956897804,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 78.35197385689594,
+     "exit_flow_angle": 35.31348717182694,
+     "mass_flow_rate": 2.2552845714049634,
+     "success": true,
+     "torque": 38.852293147437926
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.241981361852905
+    },
+    "omega": 1963.0,
+    "p_out": 63955.92037986586,
+    "pr_ts": 1.691790210466,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 78.45365474596791,
+     "exit_flow_angle": 35.04650569580321,
+     "mass_flow_rate": 2.2573450809520073,
+     "success": true,
+     "torque": 39.17683977670612
+    }
+   },
+   {
+    "experiment": {
+     "torque": 47.57018963881109
+    },
+    "omega": 1963.0,
+    "p_out": 56584.76593161084,
+    "pr_ts": 1.912175445433,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 80.78466728046283,
+     "exit_flow_angle": 25.920685941648106,
+     "mass_flow_rate": 2.30669776168404,
+     "success": true,
+     "torque": 49.96448988659053
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.309167664281327
+    },
+    "omega": 1963.0,
+    "p_out": 56506.59305811431,
+    "pr_ts": 1.91482080487,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 80.80077298752076,
+     "exit_flow_angle": 25.819865656972695,
+     "mass_flow_rate": 2.30705416298334,
+     "success": true,
+     "torque": 50.07915721813628
+    }
+   },
+   {
+    "experiment": {
+     "torque": 51.48988300217169
+    },
+    "omega": 1963.0,
+    "p_out": 54373.91227187735,
+    "pr_ts": 1.989924864317,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.18227951860861,
+     "exit_flow_angle": 23.019807205651293,
+     "mass_flow_rate": 2.3156793295063864,
+     "success": true,
+     "torque": 53.21010560395159
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.318028073570775
+    },
+    "omega": 1963.0,
+    "p_out": 54040.68771269726,
+    "pr_ts": 2.002195097428,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.23205617230835,
+     "exit_flow_angle": 22.572905857997576,
+     "mass_flow_rate": 2.3168423420110718,
+     "success": true,
+     "torque": 53.69962373330069
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.326917237086005
+    },
+    "omega": 1963.0,
+    "p_out": 52063.051482195995,
+    "pr_ts": 2.078249294262,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.47497031460237,
+     "exit_flow_angle": 19.861172457327548,
+     "mass_flow_rate": 2.3227545218583643,
+     "success": true,
+     "torque": 56.6046487155153
+    }
+   },
+   {
+    "experiment": {
+     "torque": 54.50200932746669
+    },
+    "omega": 1963.0,
+    "p_out": 52051.06527157033,
+    "pr_ts": 2.07872786917,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.4761740599639,
+     "exit_flow_angle": 19.844412479279324,
+     "mass_flow_rate": 2.32278511261749,
+     "success": true,
+     "torque": 56.622245393442356
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.349214085311822
+    },
+    "omega": 1963.0,
+    "p_out": 48850.62849611584,
+    "pr_ts": 2.214915208483,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.68585061619711,
+     "exit_flow_angle": 15.209465270817613,
+     "mass_flow_rate": 2.3287314885665684,
+     "success": true,
+     "torque": 61.30949394240362
+    }
+   },
+   {
+    "experiment": {
+     "torque": 59.92551142861103
+    },
+    "omega": 1963.0,
+    "p_out": 48700.96118250341,
+    "pr_ts": 2.221722064058,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.69032165018001,
+     "exit_flow_angle": 14.984497426622594,
+     "mass_flow_rate": 2.3288968672834525,
+     "success": true,
+     "torque": 61.5277872579125
+    }
+   },
+   {
+    "experiment": {
+     "torque": 65.80333381661276
+    },
+    "omega": 1963.0,
+    "p_out": 45428.99229006783,
+    "pr_ts": 2.381738941272,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.67064728547635,
+     "exit_flow_angle": 9.853519208335234,
+     "mass_flow_rate": 2.3301120442045695,
+     "success": true,
+     "torque": 66.27002834534603
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.345611591595155
+    },
+    "omega": 1963.0,
+    "p_out": 45405.56838339902,
+    "pr_ts": 2.382967637061,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.66966206930145,
+     "exit_flow_angle": 9.81487473137779,
+     "mass_flow_rate": 2.3301120271779463,
+     "success": true,
+     "torque": 66.30391637607616
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.362198672128655
+    },
+    "omega": 1963.0,
+    "p_out": 41514.87325721938,
+    "pr_ts": 2.606294841119,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 81.29243137871957,
+     "exit_flow_angle": 2.9033415140492655,
+     "mass_flow_rate": 2.330111999591756,
+     "success": true,
+     "torque": 71.91820047889553
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.36320507003126
+    },
+    "omega": 1963.0,
+    "p_out": 39630.172900250676,
+    "pr_ts": 2.730242945756,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 80.94566257703588,
+     "exit_flow_angle": -0.7616024637609183,
+     "mass_flow_rate": 2.330112020894855,
+     "success": true,
+     "torque": 74.60985408865068
+    }
+   },
+   {
+    "experiment": {
+     "torque": 73.93193104730241
+    },
+    "omega": 1963.0,
+    "p_out": 39600.884242300155,
+    "pr_ts": 2.732262222681,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 80.93938576897204,
+     "exit_flow_angle": -0.8196634427916547,
+     "mass_flow_rate": 2.3301120273117677,
+     "success": true,
+     "torque": 74.65145658179694
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.364162174975371
+    },
+    "omega": 1963.0,
+    "p_out": 37444.27136163399,
+    "pr_ts": 2.889627600308,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 80.39428910190273,
+     "exit_flow_angle": -5.128990952059856,
+     "mass_flow_rate": 2.3301120221871883,
+     "success": true,
+     "torque": 77.68495382719655
+    }
+   },
+   {
+    "experiment": {
+     "torque": 76.18571178980878
+    },
+    "omega": 1963.0,
+    "p_out": 37421.81340368949,
+    "pr_ts": 2.891361752911,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 80.38769428611843,
+     "exit_flow_angle": -5.173825955947098,
+     "mass_flow_rate": 2.330112026708777,
+     "success": true,
+     "torque": 77.71615872430436
+    }
+   },
+   {
+    "experiment": {
+     "torque": 79.19096748694714
+    },
+    "omega": 1963.0,
+    "p_out": 34723.782003464745,
+    "pr_ts": 3.116020023084,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 79.4378611155602,
+     "exit_flow_angle": -10.415717976060552,
+     "mass_flow_rate": 2.330112022680961,
+     "success": true,
+     "torque": 81.37966389792355
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.359434158706412
+    },
+    "omega": 1963.0,
+    "p_out": 34692.4275668082,
+    "pr_ts": 3.118836229942,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 79.42486996474643,
+     "exit_flow_angle": -10.474102720848764,
+     "mass_flow_rate": 2.3301120270267797,
+     "success": true,
+     "torque": 81.42106204964155
+    }
+   },
+   {
+    "experiment": {
+     "torque": 80.68790559657414
+    },
+    "omega": 1963.0,
+    "p_out": 32063.096518485123,
+    "pr_ts": 3.374596085491,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 78.16150711486804,
+     "exit_flow_angle": -15.064409015575347,
+     "mass_flow_rate": 2.330112041060769,
+     "success": true,
+     "torque": 84.7697199256155
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.366006553172379
+    },
+    "omega": 1963.0,
+    "p_out": 32030.888716039262,
+    "pr_ts": 3.377989320222,
+    "speed_percent": 100,
+    "turboflow": {
+     "efficiency_ts": 78.14382783881173,
+     "exit_flow_angle": -15.116596379832174,
+     "mass_flow_rate": 2.330112051911023,
+     "success": true,
+     "torque": 84.80907360624789
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.251022511990163
+    },
+    "omega": 2061.15,
+    "p_out": 64184.67380326105,
+    "pr_ts": 1.685760690031,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 76.48010156789822,
+     "exit_flow_angle": 39.1549909190659,
+     "mass_flow_rate": 2.2508513425517576,
+     "success": true,
+     "torque": 36.03973722542625
+    }
+   },
+   {
+    "experiment": {
+     "torque": 32.03161994118989
+    },
+    "omega": 2061.15,
+    "p_out": 64133.062300353515,
+    "pr_ts": 1.687117317013,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 76.51696886021095,
+     "exit_flow_angle": 39.095507906964805,
+     "mass_flow_rate": 2.251372875602217,
+     "success": true,
+     "torque": 36.116963414323
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.310289079087084
+    },
+    "omega": 2061.15,
+    "p_out": 56035.5619191765,
+    "pr_ts": 1.93091665889,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 80.04625222674427,
+     "exit_flow_angle": 29.41648756236242,
+     "mass_flow_rate": 2.3063644052659673,
+     "success": true,
+     "torque": 47.788048551876926
+    }
+   },
+   {
+    "experiment": {
+     "torque": 44.84834735313383
+    },
+    "omega": 2061.15,
+    "p_out": 55950.03893030927,
+    "pr_ts": 1.933868180767,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 80.07002079774736,
+     "exit_flow_angle": 29.307816141487727,
+     "mass_flow_rate": 2.306741973979167,
+     "success": true,
+     "torque": 47.910892070806746
+    }
+   },
+   {
+    "experiment": {
+     "torque": 51.93003261845611
+    },
+    "omega": 2061.15,
+    "p_out": 51328.90328707864,
+    "pr_ts": 2.107974125121,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 81.08488648806133,
+     "exit_flow_angle": 23.116213023860563,
+     "mass_flow_rate": 2.3225144375344517,
+     "success": true,
+     "torque": 54.57977372848198
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.32688026736713
+    },
+    "omega": 2061.15,
+    "p_out": 51221.849700625964,
+    "pr_ts": 2.112379787774,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 81.10242425553244,
+     "exit_flow_angle": 22.96424534691384,
+     "mass_flow_rate": 2.322776849921978,
+     "success": true,
+     "torque": 54.734817212213166
+    }
+   },
+   {
+    "experiment": {
+     "torque": 59.91520548637597
+    },
+    "omega": 2061.15,
+    "p_out": 46522.390283033645,
+    "pr_ts": 2.325761839444,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 81.62216939379257,
+     "exit_flow_angle": 15.816556645285905,
+     "mass_flow_rate": 2.329750596675345,
+     "success": true,
+     "torque": 61.53944868951048
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.346819269078281
+    },
+    "omega": 2061.15,
+    "p_out": 46455.144129794404,
+    "pr_ts": 2.329128496463,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 81.62608825349005,
+     "exit_flow_angle": 15.706839337078202,
+     "mass_flow_rate": 2.32978565335725,
+     "success": true,
+     "torque": 61.636543053404715
+    }
+   },
+   {
+    "experiment": {
+     "torque": 64.43071113519487
+    },
+    "omega": 2061.15,
+    "p_out": 43180.46874501859,
+    "pr_ts": 2.505762515894,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 81.68891075882847,
+     "exit_flow_angle": 10.040956574326668,
+     "mass_flow_rate": 2.3301120272014164,
+     "success": true,
+     "torque": 66.35745253493383
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.358965875600712
+    },
+    "omega": 2061.15,
+    "p_out": 43155.032669382716,
+    "pr_ts": 2.507239441317,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 81.68833787829064,
+     "exit_flow_angle": 9.99401283829619,
+     "mass_flow_rate": 2.3301119714199223,
+     "success": true,
+     "torque": 66.3941921697527
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.362005608041216
+    },
+    "omega": 2061.15,
+    "p_out": 38623.949544352545,
+    "pr_ts": 2.801370685195,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 81.24006676747084,
+     "exit_flow_angle": 0.9749490554003845,
+     "mass_flow_rate": 2.3301120251434377,
+     "success": true,
+     "torque": 72.88559369654347
+    }
+   },
+   {
+    "experiment": {
+     "torque": 74.06419063931766
+    },
+    "omega": 2061.15,
+    "p_out": 36753.74456528222,
+    "pr_ts": 2.943917722664,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 80.82362568348645,
+     "exit_flow_angle": -2.9205844942181405,
+     "mass_flow_rate": 2.330112029866876,
+     "success": true,
+     "torque": 75.49425779512394
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.366343388388762
+    },
+    "omega": 2061.15,
+    "p_out": 36731.62174266269,
+    "pr_ts": 2.945690793563,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 80.8177574414935,
+     "exit_flow_angle": -2.9662389939879,
+     "mass_flow_rate": 2.3301120272122944,
+     "success": true,
+     "torque": 75.52469272687846
+    }
+   },
+   {
+    "experiment": {
+     "torque": 78.71968533682791
+    },
+    "omega": 2061.15,
+    "p_out": 32397.664271632315,
+    "pr_ts": 3.339746936471,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 79.19714962706097,
+     "exit_flow_angle": -11.27713511074329,
+     "mass_flow_rate": 2.330112027276612,
+     "success": true,
+     "torque": 81.2183403573878
+    }
+   },
+   {
+    "experiment": {
+     "mass_flow": 2.371593088468461
+    },
+    "omega": 2061.15,
+    "p_out": 32359.882031459707,
+    "pr_ts": 3.343646305472,
+    "speed_percent": 105,
+    "turboflow": {
+     "efficiency_ts": 79.17872158927179,
+     "exit_flow_angle": -11.342337530606658,
+     "mass_flow_rate": 2.330112026586616,
+     "success": true,
+     "torque": 81.26521048869492
+    }
+   }
+  ],
+  "source": "Kofskey et al. (1974), NASA TM X-2961 (E-7776); digitised by the TurboFlow authors (MIT), sheet 'Interpolated pr_ts': equivalent mass flow and torque converted to the test inlet and PR_ts interpolated"
  }
 }

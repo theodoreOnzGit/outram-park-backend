@@ -129,3 +129,29 @@ within 2.5, 5 and 10 % (`quantify_error.py`).
    stage on torque and angle.
 
 **Not a pass/fail gate.** Any miss of a prediction is reported as it is.
+
+## G5, Kofskey et al. (1974) (gh:#2052): protocol and predictions (written 2026-12-03, before any run)
+
+**Data.** `Kofskey1974/experimental_data/experimental_data_Kofskey1974_raw.xlsx`,
+sheet `Interpolated pr_ts`, speed lines 70, 90, 100 and 105 % (TurboFlow's
+`quantify_error.py` choice). The report gives *equivalent* mass flow and
+torque against the total-to-total pressure ratio. TurboFlow converts them to
+the test inlet (108.2 kPa, 310 K) with constant factors: 1.029874 on mass
+flow, 1.067529 on torque. It also interpolates the total-to-static ratio
+(`pressure_ratio_ts_interp`). Checked here against the NASA definitions
+`w_eq = w sqrt(theta) / delta` and `tau_eq = tau / delta`, with
+`delta = p0 / 101 325 Pa` and `theta = T0 / 288.15 K`. These give 1.0295 and
+1.0679, the same to 0.03 %; the residue is the `epsilon` and critical-velocity
+corrections. The exit angle and efficiency come from the same sheet's
+measured `pressure_ratio_ts` columns.
+
+**Predictions.**
+1. The port and TurboFlow agree to 1e-5, angles on a 1-degree floor, wherever
+   both converge.
+2. Mass flow within 5 % at most points.
+3. Torque within 10 % at most points, worse than on the 1972 one-stage
+   machine.
+4. Exit angle: mean |error| under 5 degrees.
+5. Efficiency within 5 points at most points.
+6. With the upward and downward sweeps, the port converges on at least 95 %
+   of points.

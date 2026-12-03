@@ -27,7 +27,7 @@ import math
 import os
 import sys
 
-SPEEDS = (70, 90, 100, 110)
+SPEEDS = (70, 90, 100, 105, 110)
 
 
 def main():
@@ -52,9 +52,23 @@ def main():
             "source": "Kofskey & Nusbaum (1972), NASA TN D-6967, two-stage configuration; "
                       "digitised by the TurboFlow authors (MIT), sheet 'scaled'",
         },
+        "kofskey1974": {
+            "yaml": os.path.join(vc, "Kofskey1974", "Kofskey1974.yaml"),
+            "xlsx": os.path.join(vc, "Kofskey1974", "experimental_data",
+                                 "experimental_data_Kofskey1974_raw.xlsx"),
+            "source": "Kofskey et al. (1974), NASA TM X-2961 (E-7776); digitised by the "
+                      "TurboFlow authors (MIT), sheet 'Interpolated pr_ts': equivalent mass "
+                      "flow and torque converted to the test inlet and PR_ts interpolated",
+        },
     }
+    only = sys.argv[3:]  # optional subset of configurations
     out = {}
+    path = os.path.join(refdir, "kofskey_validation.json")
+    if only and os.path.exists(path):
+        out = json.load(open(path))
     for name, c in configs.items():
+        if only and name not in only:
+            continue
         points = {}
 
         def add(pr, speed, key, value):
@@ -73,6 +87,17 @@ def main():
                 add(r["PR"], r["omega"], "efficiency_ts", r["Efficiency_ts"])
             for _, r in sheets["alpha_out"].iterrows():
                 add(r["PR"], r["omega"], "alpha_out", r["alpha_out"])
+        elif name == "kofskey1974":
+            df = pd.read_excel(c["xlsx"], sheet_name="Interpolated pr_ts")
+            for _, r in df.iterrows():
+                sp = r["speed_percent"]
+                if r["mass_flow_rate"] > 0:
+                    add(r["pressure_ratio_ts_interp"], sp, "mass_flow", r["mass_flow_rate"])
+                if r["torque"] > 0:
+                    add(r["pressure_ratio_ts_interp"], sp, "torque", r["torque"])
+                # TurboFlow's run_kofskey1974.py runs every row at the
+                # interpolated PR_ts; the angle rows have no measured PR_ts.
+                add(r["pressure_ratio_ts_interp"], sp, "alpha_out", r["alpha"])
         else:
             df = pd.read_excel(c["xlsx"], sheet_name="scaled")
             for _, r in df.iterrows():
@@ -120,7 +145,7 @@ def main():
             "design_operation_point": design,
             "points": rows,
         }
-    with open(os.path.join(refdir, "kofskey_validation.json"), "w") as f:
+    with open(path, "w") as f:
         json.dump(out, f, indent=1, sort_keys=True)
 
 
