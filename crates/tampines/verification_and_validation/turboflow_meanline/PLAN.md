@@ -62,8 +62,8 @@ critical-mass-flow residual `L*`, and, on steam only, pressure-scaled
 quantities (`overall.PR_tt`, stagnation compressibilities). The gate is
 **not** met for them and is not moved. Each was traced to CoolProp's `(h, s)`
 flash closure, measured from the references themselves (README, G3), and the
-test judges each against 10x its measured cause. **This is a proposal pending
-the maintainer.**
+test judges each against 10x its measured cause. ~~**This is a proposal pending
+the maintainer.**~~ **Accepted by the maintainer, 2026-12-03** (gh:#2050).
 
 **G4 start point and solver** (written **before** any G4 run). ~~The port solves from TurboFlow's own initial
 guess.~~ TurboFlow's initial guess is not in the references: its default is a

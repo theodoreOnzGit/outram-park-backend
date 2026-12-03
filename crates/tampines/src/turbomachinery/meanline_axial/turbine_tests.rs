@@ -342,8 +342,8 @@ fn entropy_closure(point: &serde_json::Value, state: &str) -> f64 {
 ///   entropy closure `ds` at fixed `h` moves `p` by `dp/p = ds / (Z R)`.
 ///   Bound: 10 `ds_max / (Z R)` relative, `Z R` at the last plane.
 ///
-/// **These bounds are a proposal pending the maintainer** (G3 as written is
-/// not met for these families; gh:#2050).
+/// G3 as written is not met for these families. Judging them against these
+/// bounds was accepted by the maintainer on 2026-12-03 (gh:#2050).
 fn judge_over_gate(case: &str, point: &serde_json::Value, floor: &serde_json::Value, at: &str) -> Result<String, String> {
     let key = at.split(' ').next().unwrap_or("");
     let (state, rest) = match key.split_once('.') {

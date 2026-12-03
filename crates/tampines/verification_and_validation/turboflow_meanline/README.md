@@ -107,8 +107,9 @@ family has a cause measured from the references themselves:
 | residual `L*` (critical mass flow) | `k1_choke_critical_mass_flow_rate`, `k2_design`, `k74_design` | 2.2e-9 to 1.2e-6 abs. | TurboFlow's **own** `L*` moves by up to 2.3e-6 when its inputs change by 1e-12 relative (3.4e-6 with a 1e-10 probe), a physically null change (`dev/turboflow_reference/noise_floor.py`, stored in `reference/noise_floor.json`). `L*` is a combination of finite differences with a 1e-4 step, which amplifies the flash closure | 0.01 to 0.73 |
 
 The test judges each family against 10x its measured cause. **The gate is not
-met as written for these 40, and that judgement is a proposal for the
-maintainer** (PLAN.md, amendments).
+met as written for these 40.** ~~That judgement is a proposal for the
+maintainer (PLAN.md, amendments).~~ Judging them against their measured cause
+was **accepted by the maintainer on 2026-12-03** (gh:#2050).
 
 **What was tried and rejected.** (1) A *uniform* 3e-12 shift of every entropy
 in the port. It was predicted to reproduce the gaps, and it did not: `dh_s`
