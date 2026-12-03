@@ -67,9 +67,11 @@
 //! plain `f64` in those units, as upstream's arrays do, so a reviewer can
 //! read it against the Python line by line.
 
+pub mod fluid;
 pub mod geometry;
 
 #[cfg(test)]
 mod reference_loader;
 
+pub use fluid::{FluidProperties, TurboFluid};
 pub use geometry::{CascadeGeometry, CascadeGeometryInput, CascadeType, TurbineGeometry};

@@ -41,3 +41,45 @@ their SVGs.
   - the throat sits at 5/6 of each row's axial chord.
 - **Not checked:** the axial gaps between rows. They are a drawing choice (the
   geometry carries no axial spacing), stated on the image.
+
+## G1: fluid-property layer (gh:#2046), 2026-12-03
+
+**Methodology.** Code: `meanline_axial::fluid::TurboFluid`. It covers
+TurboFlow's five input pairs: `PT`, `PSmass`, `HmassP`, `DmassHmass` and
+`HmassSmass`.
+- **Starts:** each pair starts from the fork's own flash. The fork has no
+  `(h, s)` flash, so that pair starts from a Newton iteration on pressure
+  along the isentrope.
+- **Polish:** every pair is then polished by Newton in CoolProp's own
+  variables `(T, rho)`, with analytic Helmholtz partials, to round-off.
+- **Comparison:** at every station of every reference point (120 states, air
+  and water, static and stagnation), the `(h, s)` flash and all 20 properties
+  TurboFlow records against CoolProp 6.8.0. Test:
+  `fluid::tests::g1_fluid_layer_against_coolprop`.
+- **Gate:** G1 is reported, not gated, per the plan.
+
+**Result.**
+
+| Property | Worst relative difference |
+|---|---|
+| Every property except the two below | **6.6e-15** (a few ulp) |
+| Water's generalized quality | **6.5e-11** (the fork's saturation solve) |
+| Water's thermal conductivity | **8.5e-5** |
+
+Water's conductivity differs because the fork deliberately omits water's
+IAPWS `lambda_2` critical enhancement (`outram-park-fork-coolprop/src/transport.rs`).
+TurboFlow's axial turbine never reads conductivity, so G3 excludes water's
+conductivity columns for that reason.
+
+**Two findings on the way:**
+1. **The fork's `(p, s)` and `(p, h)` flashes stop at a temperature step of
+   1e-11 T** (`flash.rs`, `solve_pt_outer`). That leaves about 1e-12 in T, and
+   it is why every pair is polished: without the polish, an outer Newton on
+   `h(p, s)` cannot converge below that noise. This was found when the first
+   `(h, s)` flash failed to converge.
+2. **At 1 bar, a superheated-steam entropy can fall inside the dome**, which
+   the fork's `(p, s)` flash refuses. So the `(h, s)` start tries 1, 10, 100
+   and 0.1 bar in turn.
+
+No-std check: `cargo check --release -p tampines --lib --no-default-features
+--target x86_64-unknown-none` passes.
