@@ -130,6 +130,10 @@ def main():
                     "torque": float(ov["torque"].values[0]),
                     "efficiency_ts": float(ov["efficiency_ts"].values[0]),
                     "exit_flow_angle": float(ov["exit_flow_angle"].values[0]),
+                    # TurboFlow's scaled unknowns, so its root can be checked
+                    # against the port's residual (G5, multiple roots).
+                    "keys": list(solver.problem.keys),
+                    "x": [float(v) for v in solver.x_final],
                 }
             rows.append({
                 "pr_ts": pr,

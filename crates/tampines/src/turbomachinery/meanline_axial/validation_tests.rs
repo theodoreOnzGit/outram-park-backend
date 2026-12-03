@@ -49,6 +49,8 @@ struct Row {
     tf: serde_json::Value,
     /// `(mass_flow, torque, efficiency_ts, exit_flow_angle)` from the port.
     port: Option<[f64; 4]>,
+    p_out: f64,
+    omega: f64,
 }
 
 /// Re-express scaled unknowns from one problem in another's scaling.
@@ -144,6 +146,27 @@ fn solve_point(
     Some((prob, x, v))
 }
 
+/// The port's max |residual| at TurboFlow's own unknowns for a row (infinite
+/// where the reference does not store them).
+fn tf_root_residual(design: &MeanlineProblem, r: &Row) -> f64 {
+    let keys: Vec<String> = match r.tf["keys"].as_array() {
+        Some(a) => a.iter().map(|k| k.as_str().unwrap_or("").to_string()).collect(),
+        None => return f64::INFINITY,
+    };
+    let x: Vec<f64> = match r.tf["x"].as_array() {
+        Some(a) => a.iter().map(|v| v.as_f64().unwrap_or(f64::NAN)).collect(),
+        None => return f64::INFINITY,
+    };
+    let problem = problem_at(design, r.p_out, r.omega);
+    if problem.variable_names() != keys {
+        return f64::INFINITY;
+    }
+    match problem.evaluate(&x) {
+        Ok(ev) => ev.residual_vector().iter().fold(0.0_f64, |m, v| if v.is_nan() { f64::INFINITY } else { m.max(v.abs()) }),
+        Err(_) => f64::INFINITY,
+    }
+}
+
 fn stats(errors: &[f64]) -> String {
     if errors.is_empty() {
         return "| - | - | - | - | - | 0 |".into();
@@ -192,7 +215,7 @@ fn validate(config: &str, design_point: &str, angle_magnitudes: bool) -> (usize,
             }
             None => None,
         };
-        rows.push(Row { speed, pr, exp: p["experiment"].clone(), tf: p["turboflow"].clone(), port });
+        rows.push(Row { speed, pr, exp: p["experiment"].clone(), tf: p["turboflow"].clone(), port, p_out, omega });
     }
     // Second pass, downwards: on a speed line with a failed point, continue
     // from its highest-pressure-ratio converged point in decreasing pressure
@@ -239,12 +262,22 @@ fn validate(config: &str, design_point: &str, angle_magnitudes: bool) -> (usize,
     let mut worst_at = String::new();
     let mut both = 0;
     let mut mismatches = Vec::new();
+    let mut on_other_branch = 0;
+    let mut worst_tf_root = 0.0_f64;
     for r in &rows {
         if let (Some(v), Some(true)) = (r.port, r.tf["success"].as_bool()) {
             both += 1;
             let a = (v[3] - r.tf["exit_flow_angle"].as_f64().unwrap_or(f64::NAN)).abs();
             let m = (v[0] / r.tf["mass_flow_rate"].as_f64().unwrap_or(f64::NAN) - 1.0).abs();
             if a > 1e-3 || m > 1e-5 {
+                // Is TurboFlow's root also a root of the port's system? Then
+                // the two sit on different branches of one model.
+                let tf_root = tf_root_residual(&design, r);
+                if tf_root <= 1e-5 {
+                    on_other_branch += 1;
+                    worst_tf_root = worst_tf_root.max(tf_root);
+                    continue;
+                }
                 mismatches.push(std::format!(
                     "{}%/{:.4}: mass flow port {:.6} TurboFlow {:.6}, angle port {:.3} TurboFlow {:.3}",
                     r.speed,
@@ -271,7 +304,13 @@ fn validate(config: &str, design_point: &str, angle_magnitudes: bool) -> (usize,
         }
     }
     for m in &mismatches {
-        std::println!("port and TurboFlow on different roots: {m}");
+        std::println!("port and TurboFlow disagree, TurboFlow's x not a root of the port: {m}");
+    }
+    if on_other_branch > 0 {
+        std::println!(
+            "{on_other_branch} point(s) where the port and TurboFlow converged to different roots; \
+             at each, TurboFlow's x is also a root of the port (max |residual| {worst_tf_root:.1e})"
+        );
     }
     let converged = rows.iter().filter(|r| r.port.is_some()).count();
     let tf_converged = rows.iter().filter(|r| r.tf["success"].as_bool() == Some(true)).count();
@@ -351,7 +390,7 @@ fn g5_kofskey_1972_one_stage() {
 /// error is taken on magnitudes; TurboFlow's own `cos` error is
 /// sign-insensitive.
 #[test]
-#[ignore = "in progress (gh:#2052): reference being regenerated; port and TurboFlow land on different roots at some points"]
+#[ignore = "in progress (gh:#2052): reference being regenerated with TurboFlow's unknowns"]
 fn g5_kofskey_1974() {
     let (n, converged, vs_tf) = validate("kofskey1974", "point_k74_design", true);
     assert!(converged > 0 && n > 0);
@@ -366,4 +405,5 @@ fn g5_kofskey_1972_two_stage() {
     assert!(converged > 0 && n > 0);
     assert!(vs_tf <= 1e-5, "port against TurboFlow {vs_tf:e} (PLAN G5 prediction 1)");
 }
+
 
