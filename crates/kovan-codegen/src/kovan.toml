@@ -211,7 +211,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:86ec36335b93c4bb"
 name = "declarative_macro_finds_dottie_number"
 qual = "declarative_macro_finds_dottie_number"
-hash = "sha256:29fdf4336070a08ba73552a73d12bb283f2646b361ac2d321700d4042af419d8"
+hash = "sha256:8cc422b52861880b28278a195e4f46dc961ebcd09584984f91ec93341a1c26f5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

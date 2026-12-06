@@ -529,7 +529,7 @@ doc_hash = "sha256:fd8ede7721eabaaf04b9f06fec11a6e07c25cd6abcd3d57fb4b53245a222a
 id = "fn:88a807745fad444d"
 name = "homogenise_by_volume"
 qual = "homogenise_by_volume"
-hash = "sha256:3cf99a4947d2d352b9eee7beeb7f6939e4e879a84dc3cdf96dde572d98574ef4"
+hash = "sha256:ef5631e95cfd3e2e7d4aaec1f2f8127ac78f1eaf7644deff370824dbe7e46529"
 doc_hash = "sha256:ae4648c68cf4f345e5b97e5b281ffba44884548271898155921ba6dc1c25603c"
 
 [[module."fhr_pebble.rs".function]]
@@ -559,7 +559,7 @@ test = true
 id = "fn:b80406256a79de0b"
 name = "mat"
 qual = "mat"
-hash = "sha256:b3f0a4325e5763924660c60b829eca3c8f4e87bea4cd2f5950aa638368259aa8"
+hash = "sha256:6504cc693b69e72863f75e375d3e4185c3a51c2703c4852330b4d3fbfde21098"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -919,7 +919,7 @@ doc_hash = "sha256:02fa796ebb2b116dbcc1be11cf94f269216b2089495b5fb0a2ba1f27d6c7a
 id = "fn:55dc1362b8fa1d61"
 name = "delta_multithread_agrees_with_single_thread"
 qual = "delta_multithread_agrees_with_single_thread"
-hash = "sha256:39e460dbaf73c66d9b2691658e9dfc82c9171adfb484b96a1927fd256cc1e861"
+hash = "sha256:75eb691fb42e9e01ea12e9d8d6d3a900aeb1d9361057fb764ddeb67697511db0"
 doc_hash = "sha256:cf9c07da0e567b81121b88bdd489b62bb294f9c17f6eb3031780598635ca5f79"
 test = true
 
@@ -927,7 +927,7 @@ test = true
 id = "fn:1e60e69066e7cd59"
 name = "geometry_independence_of_k_inf_for_a_uniform_medium"
 qual = "geometry_independence_of_k_inf_for_a_uniform_medium"
-hash = "sha256:f99a0845867b5b3b954f442899951e542be7f37fd5954236618d5dba6bf81533"
+hash = "sha256:76bacae3307a36b7943b42d571cb1ff6905e2c7df1d4810ec067d4bb0fab34c6"
 doc_hash = "sha256:f5d462153d2f483ffe63112d2a5c5e55bdddb8191b4f902a5083880bd6dc1178"
 test = true
 
@@ -935,7 +935,7 @@ test = true
 id = "fn:f52beb19e5d0e5e8"
 name = "homogeneous_reflective_cube_converges"
 qual = "homogeneous_reflective_cube_converges"
-hash = "sha256:b0759d9334811074ac73ce765e5a6a9ada6dcd7191a0218211425868ffda584e"
+hash = "sha256:1c417d7e8e4319bb1088455fa1d78d9d67778fded2402a63526542a2d57e138a"
 doc_hash = "sha256:ab07e2ce73e7a0fe344ecd240e4357791e06e511de432a19e367c35ee8facf0e"
 test = true
 
@@ -1016,7 +1016,7 @@ test = true
 id = "fn:4a5c5cf87c227679"
 name = "stepping_matches_run_keff_delta_seq_in_bit_for_bit"
 qual = "stepping_matches_run_keff_delta_seq_in_bit_for_bit"
-hash = "sha256:36b4d7abdac329c768ce4a841ce61192956438886ef7a210022998ce8fadad11"
+hash = "sha256:af28db3835de5edcf7dc554f5567b095a3b5b03797120231f9f1dea3a1420663"
 doc_hash = "sha256:3edaa36775b9fb819c54e802e1bb03cf33d1909cccd0259037da94762a359b59"
 test = true
 
@@ -1031,7 +1031,7 @@ doc_hash = "sha256:37fc975c8e152dd8b1ed36710f798bb4d096ec0a64dbb781d536f7ea8e186
 id = "fn:bc29b220ad656a57"
 name = "transport_history"
 qual = "transport_history"
-hash = "sha256:af7b81136c1aaeca706378a265a2fb8772b3b2c7eec4b0cd4b36d1af35993108"
+hash = "sha256:aaae362d32bada1e044b2fc57d64e5d22143e627172f9a7d5c6f939375403c7e"
 doc_hash = "sha256:23d8ec66611ced1355abe8337c7a872492c6eb9d78624267d52b4c52975c6a9f"
 
 [[module."keff_delta.rs".function]]
@@ -1046,7 +1046,7 @@ test = true
 path = "crate::pebble_beds"
 
 [module."packing_fraction.rs"]
-path = "?"
+path = "crate::pebble_beds::packing_fraction"
 
 [[module."packing_fraction.rs".function]]
 id = "fn:092d9fc8e876bfbd"
@@ -1182,7 +1182,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [module."region_bed.rs"]
-path = "?"
+path = "crate::pebble_beds::region_bed"
 
 [[module."region_bed.rs".function]]
 id = "fn:d007efa6f230800e"
@@ -1688,7 +1688,7 @@ doc_hash = "sha256:552def4450f4a8031323f3397b6a8c5e9104069e51ea66d406671c9975e78
 test = true
 
 [module."triso_lattice.rs"]
-path = "?"
+path = "crate::pebble_beds::triso_lattice"
 
 [[module."triso_lattice.rs".function]]
 id = "fn:a92f57ea0f4d2811"

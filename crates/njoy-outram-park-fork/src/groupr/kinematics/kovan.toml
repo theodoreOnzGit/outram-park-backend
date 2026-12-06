@@ -20,7 +20,7 @@ path = "crate::groupr::kinematics::bach"
 id = "fn:b64bc0046f852b16"
 name = "bach"
 qual = "bach"
-hash = "sha256:1718dc3e5fde753d7eac7352a04303a4ff62dd14551ea8bf95ce6a4b702a6802"
+hash = "sha256:478a22a513a5625724d3793727ac1349a3109246d3f4470aac6a98b6da410bb8"
 doc_hash = "sha256:6afde2557e177a94f1d8de4b4e8196e050e8b25f7d3ca098b766c2c4e1e0405a"
 
 [[module."bach.rs".function]]
@@ -48,28 +48,28 @@ name = "Cm6Emission"
 qual = "Cm6Emission"
 item = "type"
 shape = "struct"
-hash = "sha256:daeaa90c8612c5d74cf5e0928bb0aa76d822597e6ddcb091d86a7712873f9ba6"
+hash = "sha256:b925e9f59c85582fd2b6557f21c1cbc0dfdb264c52187a562b02c7c4d1a98de3"
 doc_hash = "sha256:169c0b77b470b802ad2e5bb814aca42e44a8bfd05ae0fc3ad29fc1b6f9bba805"
 
 [[module."cm.rs".function]]
 id = "fn:be6d7f9e37bc3de1"
 name = "f6cm"
 qual = "Cm6Emission::f6cm"
-hash = "sha256:cf04c26e014ed3eed85e6ca43bad39b8879942a01d5710856530fc3e1f8dc4d0"
+hash = "sha256:e42906dcdbb435d4f57c9c3de88fba833123ed534c89c064730ddc494a9233d4"
 doc_hash = "sha256:931ed6c5e8e3211259eb3eb04f151a9395ce38ef79ab6659b5da0ed40a3905d0"
 
 [[module."cm.rs".function]]
 id = "fn:7ff0f67b62e3834f"
 name = "f6cm_discrete_only"
 qual = "Cm6Emission::f6cm_discrete_only"
-hash = "sha256:1dc12a135ce14a55a4fc3467504450a489507e486370b7e6b0041b5dabd1518a"
+hash = "sha256:89d885202c6ab1bb4ea570d4a322a8c235ada7b98003af1c4365258999396aa4"
 doc_hash = "sha256:a2cce2598a84acb776a565f6ce972229ca540a21f00c5b6e578ac1e2bcd5fbd9"
 
 [[module."cm.rs".function]]
 id = "fn:89b55376615bf58a"
 name = "f6ddx"
 qual = "Cm6Emission::f6ddx"
-hash = "sha256:0beac882f54d6c4324d6348eafe035832ab0e7f085a44ec759159dd996a2c910"
+hash = "sha256:f9fc572d109db50f33ae8d6d61023b8b46bd0532852fd4e1400848c5e5c1f321"
 doc_hash = "sha256:f02e145baca3c719de003be10f8c1a0bf8fd9df23d685fac6920ceb90617346d"
 
 [[module."cm.rs".function]]
@@ -83,7 +83,7 @@ doc_hash = "sha256:795e33f17ef42ad109b92432ae1bb1e0b33bbb1652f210a84c256f1d19afd
 id = "fn:c7407496d323008c"
 name = "f6dis"
 qual = "Cm6Emission::f6dis"
-hash = "sha256:4b33eebd1fc91e31b4574b52e6caccc3150f6449111b50bd1defbfb4ed6f9bf4"
+hash = "sha256:9b4101763edbecd59d83a834b5322db457a0c93581fad24da8d82fb4b8e7992c"
 doc_hash = "sha256:0458332160c75c67dcad3a9dcd2aee0dd5cb33c77e3f180b28bc15eb549bb029"
 
 [[module."cm.rs".function]]
@@ -97,7 +97,7 @@ doc_hash = "sha256:22ead5f6b07f4ba736d9edb9320c59d11884e07ec0f35200894527e94787c
 id = "fn:f5622a127df2006d"
 name = "to_lab"
 qual = "Cm6Emission::to_lab"
-hash = "sha256:5ffbf695702c6a24c909b610cf1f253343747b13efc4d66d71f49d1f7ae97471"
+hash = "sha256:cf24ae0e937518c6ba6bf4d2767116f5705e98f40bd3edda7f221f2ccfadc235"
 doc_hash = "sha256:0da6c687d4518a49c326d9bc943af31bda8516bb4ab839aab8ed6dec9e027b36"
 
 [[module."cm.rs".function]]
@@ -144,7 +144,7 @@ test = true
 id = "fn:bc9c3b1bf09cb279"
 name = "cm2lab_normalizes_legendre"
 qual = "cm2lab_normalizes_legendre"
-hash = "sha256:be2452709854fa82766f16ac8fdfa87f2a18a0b3400337309176843ca9ce0536"
+hash = "sha256:ffa013c0d7ba8c3143d424e4a401d3104c45d14941f664f45d2ca7f121b64979"
 doc_hash = "sha256:af7bfebada2159829fb414f52095805ad69b5abc9abc36c051ae346d95b5cf70"
 test = true
 
@@ -290,7 +290,7 @@ doc_hash = "sha256:52a9360e41e8c84729610e3c038ad184c59dcbf2bd70055f2cacff70b12e9
 id = "fn:87413dc293f53b5f"
 name = "cm_to_lab_edges_are_analytic"
 qual = "cm_to_lab_edges_are_analytic"
-hash = "sha256:14bc386e641adba6201fe067cd7b31ad75e53a414725c312a6f39e9e5c69b782"
+hash = "sha256:d1b5936248c3897f5e8a598fb3cfd9b4f37476290ac9978d1d2056a97d6fbc05"
 doc_hash = "sha256:5e55fd20391f9d0d6729f31cba0e962f6336d3f68310f99f5a9444e503db4954"
 test = true
 
@@ -312,7 +312,7 @@ doc_hash = "sha256:b41a38a313763cab7eafaa61b9f2a977c0852a997307b3376fd0e12357402
 id = "fn:6ac1c27e2ac3561e"
 name = "legndr_matches_closed_form"
 qual = "legndr_matches_closed_form"
-hash = "sha256:29a7f10a97cea76dc91a2704918bbf1a68426d185ed861acb224ea57fd85b5bb"
+hash = "sha256:452360a2ddba4eb7a23417d849ff09ebb9a8199efbff530911fc562bca35aa15"
 doc_hash = "sha256:c1a08364d00893e26f97424ae6d100988f71d72e08b81d566e6c21da98afaa97"
 test = true
 

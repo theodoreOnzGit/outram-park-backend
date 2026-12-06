@@ -1,0 +1,81 @@
+schema_version = 1
+kind = "code_folder"
+crate = "tampines-steam-tables"
+dir = "crates/tampines-steam-tables/src/hem/reduced_eos"
+
+[module."tests.rs"]
+path = "crate::hem::reduced_eos::tests"
+
+[[module."tests.rs".function]]
+id = "fn:f1c44be5770c88c8"
+name = "isentropic_and_barotropic_match_their_closed_forms"
+qual = "isentropic_and_barotropic_match_their_closed_forms"
+hash = "sha256:e362f37b2203e193745863ac7aea5be31467c6a4960c90fc65b591b40a916876"
+doc_hash = "sha256:6b1afad079191256e0f935b3323624f5d1b182d638fd8a1c931c87b2ef7d6ced"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:71408e1f4ed8110b"
+name = "kelvin_t"
+qual = "kelvin_t"
+hash = "sha256:2de9550e1d79058458d4295da9ae3d52b883dcd4a56fe71871de8833cb8c7cc0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:0fa1de39ae140c08"
+name = "linear_eos_from_iapws97_reproduces_its_reference_and_neighbourhood"
+qual = "linear_eos_from_iapws97_reproduces_its_reference_and_neighbourhood"
+hash = "sha256:f6bd22cb57ee1e9c8e40b5fad0d7e5ce859bc20fc06f661f3027b3957e6d99d0"
+doc_hash = "sha256:79d4313c7a307d09f5e094084d730cfa79fc6feac5838746c9fea8e0a11dbbbf"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:fe8b5098430ef430"
+name = "mpa"
+qual = "mpa"
+hash = "sha256:f88a6350db102e36992e0fa725d881c27c3d12495e6ab96b7b8662d989815c37"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:e0e4d569d5e94f1b"
+name = "stiffened_gas_liquid_against_iapws97_at_one_state"
+qual = "stiffened_gas_liquid_against_iapws97_at_one_state"
+hash = "sha256:216a455d2e3866fbffad4568e2cf83533da056c7d025bc8df2337901a32d0001"
+doc_hash = "sha256:e0425b7670daed467b558e69d41304f318afa4da6171175eeae6a0ab29b47daa"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:4cbd821c0fbabef6"
+name = "stiffened_gas_matches_its_closed_forms_and_round_trips"
+qual = "stiffened_gas_matches_its_closed_forms_and_round_trips"
+hash = "sha256:ad10e183d18c0e493c29cf1a4be5881c91a78bcfc161884265a12aa149580f5e"
+doc_hash = "sha256:907a21ce495b286aa0ad7c1ba01729924dedc4c6fc5e22cf8dd9f93271829d76"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:b542d82d2fb9bb82"
+name = "stiffened_gas_refuses_bad_parameters_and_states"
+qual = "stiffened_gas_refuses_bad_parameters_and_states"
+hash = "sha256:7ec0e83b4081e873b13c55c578d7f709ad3bbcde168f303d61a688b99bbc1a4f"
+doc_hash = "sha256:564a64ce32206117a1dfe276fc711fc81e9dda94fdb7c29aae2574245e135772"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:af883c7cb95d10f6"
+name = "stiffened_gas_saturation_follows_iapws97_inside_its_fit_range"
+qual = "stiffened_gas_saturation_follows_iapws97_inside_its_fit_range"
+hash = "sha256:ed7d93ea48d71ccfa8544652be0b52ef0548a695ee4f7c2b2ce65a937d8281b9"
+doc_hash = "sha256:e46c0ea53e5953b3a52905bec3b3493733a2da8da929c95592e523f163edd0cb"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:7f8a3a324d5916f2"
+name = "water_shock_tube_on_stiffened_gas_tracks_iapws97"
+qual = "water_shock_tube_on_stiffened_gas_tracks_iapws97"
+hash = "sha256:8b26a9c26ff67965412fc3358304640513ec435b38bb260422cc99c17e53109a"
+doc_hash = "sha256:f6ee9436c10834a5e8ea5e539a2fb9e544404378105ac0c56ccac58570169833"
+test = true

@@ -613,6 +613,15 @@ hash = "sha256:e49b6af1812192f064b992088cab13d7ff4b82f8bd0a359e37cbe06c3437ce11"
 doc_hash = "sha256:6c7e5ec09a3d07758b9fd14403917874dce2d8df44f8968d08b2b74c486c2009"
 
 [[module."mindmap_view.rs".function]]
+id = "fn:37158d9e9d39e99d"
+name = "MILESTONES_ROWS"
+qual = "MILESTONES_ROWS"
+item = "const"
+shape = "const"
+hash = "sha256:90d12f152f89ca7289f5c63dcba321370e578e43c463406d9126e4b67a26f0eb"
+doc_hash = "sha256:a8653f4c841fff847b05c6dbf3026411a3f423bd20d97f4bc5d708d77d31c814"
+
+[[module."mindmap_view.rs".function]]
 id = "fn:203365435f62ce6c"
 name = "PAN_MARGIN_FRACTION"
 qual = "PAN_MARGIN_FRACTION"
@@ -620,6 +629,24 @@ item = "const"
 shape = "const"
 hash = "sha256:3597d73abdc529202a7ca9d73295d0c045294b096b6b8a87c7dbf4070f5f50c7"
 doc_hash = "sha256:0e9c42e3d410a0c7af448df8c933e50a0cf1c25bbb3222d7d6fcbc9940a640d0"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:6854e45086a21e4c"
+name = "ROW_PITCH_X"
+qual = "ROW_PITCH_X"
+item = "const"
+shape = "const"
+hash = "sha256:3cc739c2ec3e21e705aaf9b728913677431a951f46b1a28066b76c729e177860"
+doc_hash = "sha256:d6e4b9f58c92e95071010a4c4d21647d87669eb4f72b5f6926322b8a33ae7aa3"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:d1fd0e869cac9edb"
+name = "ROW_PITCH_Y"
+qual = "ROW_PITCH_Y"
+item = "const"
+shape = "const"
+hash = "sha256:3fe1974faffdd5cc22981fa9fbb236a9d2f712ec3be0086e405981e63113756f"
+doc_hash = "sha256:7b2dd30249e2849671b1ab51b8a564ab65cf11e0481b2ffbeedef37b54368b4f"
 
 [[module."mindmap_view.rs".function]]
 id = "fn:ea51d38daea5a83f"
@@ -698,7 +725,7 @@ test = true
 id = "fn:ae3b48e6442f221f"
 name = "card_diagonal"
 qual = "card_diagonal"
-hash = "sha256:32491a923702d7be94e568d284190b103b6c22ee964b303c9b6f3c7df1a2e959"
+hash = "sha256:59715beed8ebd4233328719f1505d13b7e49b87dbdd4e789d59c1753b7d501e9"
 doc_hash = "sha256:1cf6852f2d93d5e99ca508ed8eccc20da8d788e8378417aa6c6eb4f1c49566b8"
 
 [[module."mindmap_view.rs".function]]
@@ -712,7 +739,7 @@ doc_hash = "sha256:d6b18f3ca9f220eb96580a56ef9d3643d5dcd4c705a16609929ef65104369
 id = "fn:302c4182349c886d"
 name = "centre_clearance"
 qual = "centre_clearance"
-hash = "sha256:703c3658140c218deda70fb1d252a39b51892e0682c12943ca569572fed50462"
+hash = "sha256:bbcfe93ca5dd6f6479696ce8d207f5b4d51af6a877f23f1d9c6a27ee62a3b928"
 doc_hash = "sha256:ae8f49bd4015feb4b310a049a8da2fd41b32c7af8d01459e2c8df079e88af130"
 
 [[module."mindmap_view.rs".function]]
@@ -771,7 +798,7 @@ test = true
 id = "fn:b1169bf312dfd105"
 name = "fan_positions"
 qual = "fan_positions"
-hash = "sha256:ee43cf0f6db20396af79d3ac3ae0e44c816bdeddcbd51788852aa3eb76d06656"
+hash = "sha256:d2ef65fcfaa5f96ab20087aff36de60777d7774ba6c5c26132aab40a1fb3d06b"
 doc_hash = "sha256:01a13fb4e26a08f797613e567092c08befd63fbdb5ee8064d5dbb822fe453437"
 
 [[module."mindmap_view.rs".function]]
@@ -787,6 +814,35 @@ name = "fit_zoom_fits_the_tighter_axis"
 qual = "fit_zoom_fits_the_tighter_axis"
 hash = "sha256:13e7abfa150575d304e968c6c23b3b262308720c6060fa4274fe6e09359a7ce3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mindmap_view.rs".function]]
+id = "fn:56584c50390dafcc"
+name = "grow_until_clear"
+qual = "grow_until_clear"
+hash = "sha256:f11e3030a57a9a772a04db4851d86dfafacb684acb0221332ebdbe227878a1b7"
+doc_hash = "sha256:a47238ec8a22a4c068af11444f34dbe81d1d6e2cd9b9a9333115128131c14887"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:e4e27718cc672363"
+name = "highest_reach"
+qual = "highest_reach"
+hash = "sha256:852550da3edd12fd2f7c19290173950e8c72e21598447ff51456552f4dac6ede"
+doc_hash = "sha256:2068d8bbfdd126a402a656a026a8f59bb6a09aeb0858c90512c27ca6b7aced14"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:081e3968a8ffb3d5"
+name = "milestones_rows"
+qual = "milestones_rows"
+hash = "sha256:c10dabaa1a748e64ef08aaa62aed40587707a2661aab4fb01633b078d2b74783"
+doc_hash = "sha256:1ff45f0305136e545ae0a8b97b40cc40de2807a388b5d7f282699b2d6987600d"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:e77d25c498e8a2e4"
+name = "milestones_rows_follow_the_iaea_chart"
+qual = "milestones_rows_follow_the_iaea_chart"
+hash = "sha256:4c88232d3cfb6d31eda3052c48e5ccc92bc18bf13f956c3232e18ec84c3988ae"
+doc_hash = "sha256:d91b418a4e151dbb06e543498c8a5a7ae2088eaeb70dd5d9d7ea87bfd7a1de74"
 test = true
 
 [[module."mindmap_view.rs".function]]
@@ -817,8 +873,46 @@ test = true
 id = "fn:33b188182167225f"
 name = "parent_position"
 qual = "parent_position"
-hash = "sha256:968d2d42f47665fb8909ebbd3badd6f3f9eee906fa83dac4470e0e9ef5876a90"
-doc_hash = "sha256:36badec5f762be2badb6439fb5d0506ff5590cacccb968e373d4809c96936400"
+hash = "sha256:0550f6f7cb1b20b43d9d829faf88484f6205784a590c1c38e4d1c5eb192bc129"
+doc_hash = "sha256:b78f887baa7bc2de09d12a3e3cd8b7115f779cbc8eb7974664a2f9be70b57445"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:dc4928053e70ac16"
+name = "row_positions"
+qual = "row_positions"
+hash = "sha256:5a13cf7b363bf6206a5fa471330006a155490b76427ada8653e715c9e7d25ae1"
+doc_hash = "sha256:780808f49c1d33230529e14d454e4da161d10248ac2fffe5b7e57f2bcf944369"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:acbdc13a31086aa6"
+name = "row_positions_read_left_to_right_then_down"
+qual = "row_positions_read_left_to_right_then_down"
+hash = "sha256:c9df9de42dc828ae821a311f60dc8d3855b7f045891c7dd6e1bde4ca68fb7aff"
+doc_hash = "sha256:e09143aca9511931209ac85d6aec82bfbbb59fc77d1ee8306c61aff76f743489"
+test = true
+
+[[module."mindmap_view.rs".function]]
+id = "fn:34ba51301db85c70"
+name = "rows_layout"
+qual = "rows_layout"
+hash = "sha256:306ff8be930211ea381590c300f1244d318140981a43817adbead1bd169fcbae"
+doc_hash = "sha256:41a4ecd21233a08f0e9320450409fbb5277bb9974090f5d0055763af31657e7f"
+
+[[module."mindmap_view.rs".function]]
+id = "fn:b470a03bcb99ae5b"
+name = "rows_layout_refuses_a_card_count_the_rows_do_not_hold"
+qual = "rows_layout_refuses_a_card_count_the_rows_do_not_hold"
+hash = "sha256:a768d2f105bfa8aa2b01214630879ac595bb578138baa58171f186f86af99415"
+doc_hash = "sha256:09be122a8ea9722ec015c816d74d3228188a7fa46d5640b77ecacdf72f555f14"
+test = true
+
+[[module."mindmap_view.rs".function]]
+id = "fn:4b043427cd2237a3"
+name = "rows_layouts_keep_every_card_clear"
+qual = "rows_layouts_keep_every_card_clear"
+hash = "sha256:292e2bf894b4b134d3288ff009480b91acb2ee718b62be5e3f1e3578ba18df48"
+doc_hash = "sha256:4a77f5bd27934a549323f3a5b3dd080581054906dcbd12c3a18d94de90182ff5"
+test = true
 
 [[module."mindmap_view.rs".function]]
 id = "fn:10e4fc100250b6d9"
@@ -838,7 +932,7 @@ doc_hash = "sha256:1f0aa3c3af01f372c0c7575c157f617280b9d87da5a5c42e2c3bb7256464f
 id = "fn:26c4ab0c3ed92a2d"
 name = "star_layout_offset"
 qual = "star_layout_offset"
-hash = "sha256:514653342910ab28226dae4f35ba8b385da1fbe27355604320eb988f74486c0c"
+hash = "sha256:eec52b779c6ed86a8326802c76f12951c6dbe9eee56e35e364dd34fe621a1b79"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mindmap_view.rs".function]]
@@ -859,7 +953,7 @@ doc_hash = "sha256:64c099184d55f4782f37621c2b3999a77e937202df2f4b583e86e556332c2
 id = "fn:240b740f4040c771"
 name = "star_positions_offset"
 qual = "star_positions_offset"
-hash = "sha256:6dfaa23c17bd84349b5d45eb8b7c78a2de800bb60da2b76b253daa1186db9f1b"
+hash = "sha256:56451cc0d5838f71a943e497313d4dedee6e292f187f011849e45b48580917bc"
 doc_hash = "sha256:ceab8475dcc9a4a2db974b206b7abfb35ea4b53b275c8a35c15131fc77a39fc0"
 
 [[module."mindmap_view.rs".function]]
@@ -922,8 +1016,8 @@ test = true
 id = "fn:eca340c7fcf757c9"
 name = "up_button_centre"
 qual = "up_button_centre"
-hash = "sha256:c3a7252c3520b416a002b045ab12c97d5b8ca14e9fa72b15b5a249fab3b79c02"
-doc_hash = "sha256:0e9e8b13e76bf08562740651558fb550bd20c3c8ed1ef99d56ecca74c9892e47"
+hash = "sha256:802c8b62c6e90a54ab18e54f8e30fa6e1f5e8d972cb643a77409a7227faaa93e"
+doc_hash = "sha256:265333017a1d2b41608762741b3df10c1a9ccf0a8bff7fb6db775568e283f91d"
 
 [module."symbol.rs"]
 path = "crate::symbol"
@@ -1053,15 +1147,3 @@ cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad
 suite = "targeted"
 passed = []
 failed = []
-
-[[deleted_folder]]
-dir = "crates/kovan-common/tests/fixtures/review/v1"
-deleted_commit = "23baeafd7965e6f23211b6306d0c1cca8e67c5b5"
-
-[[deleted_folder.function]]
-function = "crates/tampines/src/steam.rs::old_flash"
-path = "crates/tampines/src/steam.rs::old_flash"
-deleted_commit = "89abcdef0123456789abcdef0123456789abcdef"
-branch = "develop"
-last_review_commit = "0123456789abcdef0123456789abcdef01234567"
-reviewers = ["github:theodoreOnzGit"]

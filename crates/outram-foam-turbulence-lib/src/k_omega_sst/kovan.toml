@@ -62,7 +62,7 @@ name = "KOmegaSST"
 qual = "KOmegaSST"
 item = "type"
 shape = "struct"
-hash = "sha256:a753514f3b7c93fcfc578f9b33aa52a235b60812bac11e2199afebbaec1d4481"
+hash = "sha256:a139ca52b60d6b26587e317a276f4f1cca977745fe8c070d9764b23319ddac4c"
 doc_hash = "sha256:a7e4c8a634864c748446d534a50780cff529456c56c6877b3a41115805b69eb6"
 
 [[module."mod.rs".function]]
@@ -76,7 +76,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:569c7dc19180f531"
 name = "correct"
 qual = "KOmegaSST::correct"
-hash = "sha256:d8f948ec11d8a48e64aaf3a8c9d937ec54c56330cadafe98e0c078eaa8f1e6aa"
+hash = "sha256:23a2c0c5d2c354e2487efc74222cefb5b83fa56e3d45c92a6332fe159fe1a973"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -129,11 +129,25 @@ hash = "sha256:4fad43b12788a6266e45d749dff6137cdef05e86509d8f0ba5263ca9d109e1a0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
+id = "fn:21be44b3225a9ce0"
+name = "source_terms"
+qual = "KOmegaSST::source_terms"
+hash = "sha256:615520c7453dff37683582f6ff79362a05f342cf336d06221d5ce56a79974d9d"
+doc_hash = "sha256:e0d2977e9abe9c4c79942583778b2547857f16a8aad1bb9eb38bcf3e8ef5786c"
+
+[[module."mod.rs".function]]
 id = "fn:a8e58c8e51c7952d"
 name = "update_nut"
 qual = "KOmegaSST::update_nut"
 hash = "sha256:fcfcc1e5eac99cccb60e9f14bf02a78aadd961f89248fcc129d1e7911d4bcc6f"
 doc_hash = "sha256:131fe816939ef71511b366f91f1db241da2c3a671f4eebe6cb56c2d1d567aaeb"
+
+[[module."mod.rs".function]]
+id = "fn:06227b24c25458eb"
+name = "wall_distance"
+qual = "KOmegaSST::wall_distance"
+hash = "sha256:40f5569a5fd3bb68c58d92a848cf4bdf2cd49260a9d5dc2d26cb8046248ed1a5"
+doc_hash = "sha256:b1ade3a447b7eb6d4e4ee70dd31c74437d94c888c961da972ae23583d7da494b"
 
 [[module."mod.rs".function]]
 id = "fn:dc6c97ac620add92"
@@ -223,7 +237,7 @@ id = "fn:0bcb9d1d68be74e3"
 name = "scalar_field"
 qual = "scalar_field"
 hash = "sha256:79c6eea9a55dabce0ad39f19c65c3b7320b3ced8ef4593361337e74a96a07443"
-doc_hash = "sha256:27b5edaa19615553aab0e982d7b02f1f73a2f20a81072012532ffe0ffdf955fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:ef13827d04e987d9"

@@ -77,7 +77,7 @@ name = "T_PS_SUBREGION_3A_COEFFS"
 qual = "T_PS_SUBREGION_3A_COEFFS"
 item = "const"
 shape = "const"
-hash = "sha256:11c4e0bd0d9d919c9e27c8ee30af48b821fe6e5b19f5755054263bdccf283fd4"
+hash = "sha256:fca7660ec091e0dba3117f0fb801aaacb3a92e150648d1f7da37960e1b3bdbd7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."t_ps_flash.rs".function]]
@@ -88,6 +88,22 @@ item = "const"
 shape = "const"
 hash = "sha256:4c23e5b3eee6810e8931335bd8e2b43362b6439fd9fffaed54d1bd4dc76306fa"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."t_ps_flash.rs".function]]
+id = "fn:c4f93042b0c5387f"
+name = "coeff"
+qual = "coeff"
+hash = "sha256:89a12b1b5ab3b1fe121517acde623f1e4bd62428ad7fbaea013cf9d254b11df1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."t_ps_flash.rs".function]]
+id = "fn:8a0a259ca1c654e0"
+name = "corrected_coefficients_match_the_published_digits"
+qual = "corrected_coefficients_match_the_published_digits"
+hash = "sha256:469445f82a39ff898893d83698c60a50a1b327ad61c7e6b6619cd61bf7df6a39"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."t_ps_flash.rs".function]]
 id = "fn:9e11a6135762297e"

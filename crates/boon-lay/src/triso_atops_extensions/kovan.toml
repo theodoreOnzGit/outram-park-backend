@@ -22,6 +22,8 @@ test_ids = [
     "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::release_pools_reach_equilibrium_and_rise_with_temperature",
     "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::the_slice_is_the_assembled_geometry",
     "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::walk_and_its_check",
+    "crates/dhoby-ghaut/examples/triso_atops_web/main.rs::headless_release_has_both_hours",
+    "crates/dhoby-ghaut/tests/lesson_triso_kernel.rs::the_codes_lumping",
 ]
 
 [module."mod.rs"]
@@ -375,6 +377,17 @@ reached_by = [
     "#6",
     "#7",
     "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
 ]
 
 [[module."removal_rates.rs".function]]

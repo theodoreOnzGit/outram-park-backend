@@ -55,7 +55,7 @@ name = "NusseltCorrelation"
 qual = "NusseltCorrelation"
 item = "type"
 shape = "enum"
-hash = "sha256:a1fb57657b674f7b4c555a4218ab3ac2ee7d12648b1f3ba8aa282719ee705f82"
+hash = "sha256:5d0263c2e93ab4870aea490daba59f2019d71a38993e34742660df4606b06398"
 doc_hash = "sha256:46d623f17fd58f8ca9bb69b2c4cb0c07c270da2ded7fcfe09a64f4c62a37329c"
 
 [[module."enums.rs".function]]
@@ -69,7 +69,7 @@ doc_hash = "sha256:4acbc8f38d16c32ee166d6d2b245cc1a8ec3987b9da768e0e47a103294d29
 id = "fn:1be4bcd6b37e7feb"
 name = "estimate_based_on_prandtl_and_reynolds_no_wall_correction"
 qual = "NusseltCorrelation::estimate_based_on_prandtl_and_reynolds_no_wall_correction"
-hash = "sha256:13655903ca60a931e4ef10c415b9cd7ace742569bf0a61530020724a3cd7b25e"
+hash = "sha256:159398683c47ba27f3058dadbc35c204cb52265b0e3c7c4c83bb9721e1aa1389"
 doc_hash = "sha256:625789ec7a863a0578176a9169914591860269058b7f0be541f4c6100b0b1886"
 physical_interface = true
 
@@ -93,7 +93,7 @@ physical_interface = true
 id = "fn:557c2331fdc0e6d1"
 name = "estimate_based_on_prandtl_reynolds_and_wall_correction"
 qual = "NusseltCorrelation::estimate_based_on_prandtl_reynolds_and_wall_correction"
-hash = "sha256:da736952ee1fc7cdf01c31c56b3eb5f48be08303bfe7677832494b29e9e51950"
+hash = "sha256:a69944ff53aee3035f0dfa04fae373a524f591e001adba2ef4260de16679c886"
 doc_hash = "sha256:d8db421a022330cbf51f442a82868119459e8532848dc15d3a11643a2d5ab776"
 physical_interface = true
 
@@ -101,12 +101,277 @@ physical_interface = true
 id = "fn:6e00abb03521f424"
 name = "try_get_nusselt"
 qual = "NusseltCorrelation::try_get_nusselt"
-hash = "sha256:6e31d29b4e2cd2a45e255c463ed1cebf85475bb84987e9f1b51b4dcc42f6e8a3"
+hash = "sha256:3abd004ddb84acea3a0cf237ce8224fc8cf7f2662ce48f30de205a051efa06c5"
 doc_hash = "sha256:514dabb03d8450b65fa09e2fb667b8a9d87e0a709a185461f15fd7fe1f5e7900"
 physical_interface = true
 
+[module."free_convection_correlations.rs"]
+path = "crate::heat_transfer_correlations::nusselt_number_correlations::free_convection_correlations"
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:66490fecd0159a71"
+name = "ChurchillChuData"
+qual = "ChurchillChuData"
+item = "type"
+shape = "struct"
+hash = "sha256:0ba04c6cf1f2b5eb8b392bfcafa7128306539dab3b24263c703c130d4c81b6e1"
+doc_hash = "sha256:77f5cbb226116e93f65d825b7c8fa7a60ffc30ba72b6e6fa1fd209bc87d75bc7"
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:1bb23b0e8cafbcbc"
+name = "try_get_nusselt"
+qual = "ChurchillChuData::try_get_nusselt"
+hash = "sha256:b13e7192fa1e7d5be210da7e85224f3d147774cbc341307771a16ee97880d3a1"
+doc_hash = "sha256:0b57dafeb1932b14d3bf7598229220ea0abc922d160ce038ad6e7f638ab1b738"
+physical_interface = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:deb687ece0df55fb"
+name = "check_finite_lower_bound"
+qual = "check_finite_lower_bound"
+hash = "sha256:3838ffa73f4002a47811f537009f5332a5ead43b11803cc2d8b4289e40741c08"
+doc_hash = "sha256:80dc0d29e9ebcd8514925ad7b423ab98c83e691ce6d5648704ec336307798a79"
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:b47c30a3f53c5400"
+name = "churchill_chu_data_forms_rayleigh_and_rejects_bad_inputs"
+qual = "churchill_chu_data_forms_rayleigh_and_rejects_bad_inputs"
+hash = "sha256:f043b7c23bbdd0dfd49293e9b4a9b551180d9eb848f5a2c9c61a0d1ab3dcab6a"
+doc_hash = "sha256:b0d364036f66a5343c5e57818984221923ed8aab4ba70802468bad922f5660a9"
+test = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:1c910f9f1213b1a4"
+name = "churchill_chu_large_prandtl_limit"
+qual = "churchill_chu_large_prandtl_limit"
+hash = "sha256:4a1abe5fcd12eb31e444fba111c56fb9d8e85873ef6db8e12e806bd939b235fc"
+doc_hash = "sha256:3d065b77aac0e6745957ac823e24a2c7ca8dde08a0fb68e5b959cdce8e6141eb"
+test = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:e32f44e238a50537"
+name = "churchill_chu_matches_hand_calculation"
+qual = "churchill_chu_matches_hand_calculation"
+hash = "sha256:2ac88d0f0b9d6bf447f3570dde1ec2c5f175f74b455e95727b5354137c60ff4d"
+doc_hash = "sha256:a6ab54178050b1dbb37120515f77c93154db7e2d32266e31e2e2860702e0a7be"
+test = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:67bbaa4ed28b2f16"
+name = "churchill_chu_vertical_plate_nusselt"
+qual = "churchill_chu_vertical_plate_nusselt"
+hash = "sha256:150ed2735c41b154f53ed62ea26162434b58632300ab50bf6c6ae7232f7e19a4"
+doc_hash = "sha256:b00d32b4d3167f4a9fdfac636cfe08ae68c82ba2dbff227e2d9550fdc6f4f83f"
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:01318b33f8f919d5"
+name = "churchill_chu_zero_rayleigh_is_0_825_squared"
+qual = "churchill_chu_zero_rayleigh_is_0_825_squared"
+hash = "sha256:1744a8343f74de15a495d5e52e4db67cab06a80ee159826bae0de09a7503b356"
+doc_hash = "sha256:0c90469ea474189c6a347e4bb2ecadc55d1c05ee840fec0ba3321a34a9856161"
+test = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:742c6e5a1957ab22"
+name = "grashof_number"
+qual = "grashof_number"
+hash = "sha256:72de0ec6d86a43de9436655560d88654f54fe322ad990af90fa310c8fb65c7df"
+doc_hash = "sha256:e418961021ad1bdc3dc91e0f4b712589029d65bfb320bfe66530d1dd557caccc"
+physical_interface = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:2b9f70eefcb39b0d"
+name = "grashof_number_matches_hand_calculation"
+qual = "grashof_number_matches_hand_calculation"
+hash = "sha256:3d8cd45b06e005e3884a728234cd1d8e98de3e4dbf7741c0ec74ecaec25c9e59"
+doc_hash = "sha256:b3236d1a5f4aa9d259d50985d80ecbba023d7e4b45923ea0ac1cd2bd066857e0"
+test = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:c8dae629f7f407f0"
+name = "new_nusselt_correlation_variants_dispatch"
+qual = "new_nusselt_correlation_variants_dispatch"
+hash = "sha256:2b9e4bd9004ba2045767c2c5c870df07ea890d33634972631d5bbcc5f5fd6b0e"
+doc_hash = "sha256:e2a2fa7987f2b9f6bb10de718f0ca5cba4a40abda62c24c70250c50d721e48a5"
+test = true
+
+[[module."free_convection_correlations.rs".function]]
+id = "fn:5caa928b4f2e96df"
+name = "rayleigh_number"
+qual = "rayleigh_number"
+hash = "sha256:8f421561e70ef928e14d522696b196c24b9ec1db845d5f792be14ed78580553f"
+doc_hash = "sha256:4401e6adaf6f3186553d67740a73dccde96bc183bdfae62567165efc185e7d8d"
+physical_interface = true
+
+[module."graetz_th_c1.rs"]
+path = "crate::heat_transfer_correlations::nusselt_number_correlations::graetz_th_c1"
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:8ccda6425dc5f16f"
+name = "GraetzTerm"
+qual = "GraetzTerm"
+item = "type"
+shape = "struct"
+hash = "sha256:78f13ab73ce37c1211dae504f4374dae01b7a0ffde8ed62e6764d91d9c7c6114"
+doc_hash = "sha256:6234f8a61f7208db9134f6b1bea69fc73ec705150951d6969b043800dc3e30d5"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:cdc5c5262cc8977b"
+name = "R_START"
+qual = "R_START"
+item = "const"
+shape = "const"
+hash = "sha256:3a0cc8c63eac358b83b77f942b23b589aaacac0050ede62cae10675a24572b5d"
+doc_hash = "sha256:852d2c35dddef69d0d140da435d0ba8ac7dde4142a2d5e8578354de02bd49131"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:94ebda3d55478fca"
+name = "STEPS"
+qual = "STEPS"
+item = "const"
+shape = "const"
+hash = "sha256:0940f56c8b474a124617ab6b88cc2c44660afaa8c28a2fcc3a03bd87b059e705"
+doc_hash = "sha256:f9621ef04b57bf6a50041a3dae2aaac02fe793e6370e8479b08e2b715cbc8a58"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:e528fa4a29815e03"
+name = "Shot"
+qual = "Shot"
+item = "type"
+shape = "struct"
+hash = "sha256:cee7dc56c26c2e5ad761c1fba851d8be01f51635dc195a0bf576afa3bd8cae99"
+doc_hash = "sha256:bf00690140393a3e950d4b80a86333351905b7dd7cad2959f4e1171d80d76111"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:8ba6b1581def0c19"
+name = "a1_the_first_graetz_eigenvalue_gives_3_6568"
+qual = "a1_the_first_graetz_eigenvalue_gives_3_6568"
+hash = "sha256:4f4b276f3c94502e086a39b57ec6631dfe2b07ed9281004f201673478a14bc0e"
+doc_hash = "sha256:488c6e36f8db73b094b59d881ed2512df88f99b85b8d5b020dfdf2503018c996"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:e1c6274b30643bbd"
+name = "a2_the_developed_laminar_constants_round_the_exact_values"
+qual = "a2_the_developed_laminar_constants_round_the_exact_values"
+hash = "sha256:043c964920787abf5671063fa4fc16aa9de63b1ec512f1174202b65cd9545107"
+doc_hash = "sha256:0d069019bda1c130e9018d8a30829f4d14c5dca5d71642e293f9ebe2c90b437f"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:1d9f621105535c2b"
+name = "a3_the_high_graetz_modes_follow_the_asymptotics"
+qual = "a3_the_high_graetz_modes_follow_the_asymptotics"
+hash = "sha256:685d3f067b5d5dfbeba0e34d31fd8046afe0e3f1751c78755523bd43a03d6c55"
+doc_hash = "sha256:7367c0aecba103205d396f1c49c53af83a5c278fab71a9588b4e5d9713abc945"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:d6f5b89984a346e7"
+name = "add"
+qual = "add"
+hash = "sha256:59c8c7a36c2ad034b7f764229f5769a4e4d3058c865c1087c6eae2bad10faa34"
+doc_hash = "sha256:222cbdd3d4d55d62cf78c1f05bea59240114c1ab58a2fe1eaa71768d3325de20"
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:81ef934858193e6a"
+name = "b1_b2_the_developing_correlations_reach_the_developed_limits"
+qual = "b1_b2_the_developing_correlations_reach_the_developed_limits"
+hash = "sha256:aa547802c0ea96198d44dba32123cb49941dfb043ea96c90bdfab811ffaf3667"
+doc_hash = "sha256:29e29924bff06261878ccfeeba496a6926f00005ced096f26dac2de23c456589"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:b272dbae4f579f73"
+name = "b3_report_developing_wall_temperature_against_graetz"
+qual = "b3_report_developing_wall_temperature_against_graetz"
+hash = "sha256:398ea7cce59533c15888a5abe126b69e67859406e70d0a195ae7b0b2221eb91f"
+doc_hash = "sha256:f8ae9929fa9c89ef12878d3eced3152217c25572a1fad1b067f3de07fb1bde38"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:368caa668214add0"
+name = "b4_report_the_graetz_mean_against_the_leveque_asymptote"
+qual = "b4_report_the_graetz_mean_against_the_leveque_asymptote"
+hash = "sha256:fc936599237e25c7b8fad28bd01b510260374ca122618f810503e486ff7b66f4"
+doc_hash = "sha256:8c587e829c60f6bf47a9a1fb1ab9b65660b4a9ae9b8343c0c63f8d1bdcda94d0"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:c24e1a1966d0f354"
+name = "c1_report_gnielinski_against_dittus_boelter"
+qual = "c1_report_gnielinski_against_dittus_boelter"
+hash = "sha256:19fd4546ac6c2db0e1edcfb6b65d244cb1fdcabf3b8dc91a3da9a4ed9e2967a9"
+doc_hash = "sha256:8ed0949b4d0ab70ef860d191b218c88d6f14a06a02c0988f118a9091e9fb0929"
+test = true
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:f2564b22f54a0561"
+name = "graetz_mean_nusselt"
+qual = "graetz_mean_nusselt"
+hash = "sha256:5376f7e071bc923102e76d23c08e9b5017bdf15be7a9015e1531e36f4b9918d3"
+doc_hash = "sha256:ba60a8d03efe5428fbf54ccfa2615abc3b44c5c661259e535afa07266f251b1c"
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:177810141f469c67"
+name = "graetz_rhs"
+qual = "graetz_rhs"
+hash = "sha256:0d3141a51b645eed1ef8b0b3b4ad4c4c7a518ae04f4fedaa1378811ee83bba30"
+doc_hash = "sha256:275144704bd95ddc0a66afcaf7d8b69dc2aba569665897dfaa10a09baa4f5db0"
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:bb4390628707ba7c"
+name = "graetz_terms"
+qual = "graetz_terms"
+hash = "sha256:7ce3502d3622500d2451e19791642ecd2ac2761a7a18536259da14b27a15accf"
+doc_hash = "sha256:5ed0f0dea2d9219d07853af4dfebdaa5f6da9b725baf50aec70c56f1e8a89729"
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:00bc36d6c54847bc"
+name = "series"
+qual = "series"
+hash = "sha256:d38e41125f8c318c830d3f72f4ef40ff2b0f79ddfec7339d099399d816194ee1"
+doc_hash = "sha256:62ece0af0c0a0a0beb698390a7b833d7c10f84584792942a0a69ba64efb41bbe"
+
+[[module."graetz_th_c1.rs".function]]
+id = "fn:5235220c4750ec27"
+name = "shoot"
+qual = "shoot"
+hash = "sha256:2a941be696d6aa7860677bff9564e3ccdc3093e554da00419f0e759a694011f7"
+doc_hash = "sha256:d0a2dcbe7d66acf39ba6534a8e87addef6072a16fbb9e8150a4987ca7b3e5041"
+
 [module."input_structs.rs"]
 path = "crate::heat_transfer_correlations::nusselt_number_correlations::input_structs"
+
+[[module."input_structs.rs".function]]
+id = "fn:9e4c8b95b8cab999"
+name = "DittusBoelterData"
+qual = "DittusBoelterData"
+item = "type"
+shape = "struct"
+hash = "sha256:fbf754ed8fb0ed55e39247f3cb066689482d3258ca7ab4fe4529946a6c12afb8"
+doc_hash = "sha256:5149e0ce142cdb6d310159613009fef03f6404ec48f1e7b45a3536822dca7811"
+
+[[module."input_structs.rs".function]]
+id = "fn:d7f11d98bc6920c9"
+name = "try_get_nusselt"
+qual = "DittusBoelterData::try_get_nusselt"
+hash = "sha256:ffd7eaed280a150db7b3929becfaf32f87dfa38a27a49f8860eb342ec41439aa"
+doc_hash = "sha256:f0325a6672ce4b969aedf7fde12037bbb4ca62f273124e67b3fe235d86471757"
+physical_interface = true
+
+[[module."input_structs.rs".function]]
+id = "fn:b8918e68f950acfe"
+name = "FluidHeatingDirection"
+qual = "FluidHeatingDirection"
+item = "type"
+shape = "enum"
+hash = "sha256:6581625ea598d569099e5084986c975e31b9cdde2dbaf8a4cb40109a3699ec85"
+doc_hash = "sha256:fb4c5cc84f816db8dc328fe107f3d03562e84a803c48ec745f8113a78d5e08fa"
 
 [[module."input_structs.rs".function]]
 id = "fn:68ae150e37a870db"
@@ -162,14 +427,14 @@ name = "NusseltPrandtlReynoldsData"
 qual = "NusseltPrandtlReynoldsData"
 item = "type"
 shape = "struct"
-hash = "sha256:8eb634d0576b2d6907d03d6d4fb375e2b4de358d4f453ba76e8ba78bbab44678"
+hash = "sha256:8c640d4b733b4b6f48a85982682e4e1aee4b515d43533a410a30c8f44872dd1b"
 doc_hash = "sha256:67609f5990a130cfdb6d25c75714c71a32d68349c3f73c292880ae5be2072947"
 
 [[module."input_structs.rs".function]]
 id = "fn:845f2d180e61c6db"
 name = "ciet_version_2_heater_prandtl_corrected"
 qual = "NusseltPrandtlReynoldsData::ciet_version_2_heater_prandtl_corrected"
-hash = "sha256:d6b71f6b358625152ce1bbc03a64db672f3df51ec08cc261ef5ef74abfacc650"
+hash = "sha256:9b823194a175353c1663f7f5a2e4cb6f4601820304a80e269104f0a99de7bd3c"
 doc_hash = "sha256:776b2049cdbf4dbdba81b0a699af30d2ab3ffb67a70eb25bfcc6bef87cf39d0d"
 physical_interface = true
 
@@ -177,7 +442,7 @@ physical_interface = true
 id = "fn:6f1fe6bc1e43a45e"
 name = "ciet_version_2_heater_uncorrected"
 qual = "NusseltPrandtlReynoldsData::ciet_version_2_heater_uncorrected"
-hash = "sha256:bf1d0ae6e0ae2988b3d98b1db11d312f6b582e45da4575e359764a374626b7fa"
+hash = "sha256:c42fc46be6a1efb759114c3cba18bbc373800e8543489cb187d41c7d8bf25d78"
 doc_hash = "sha256:78de4c59aa1f47d64d43f21b113774f982d492d2856faec6360bd9025defada2"
 physical_interface = true
 
@@ -185,7 +450,7 @@ physical_interface = true
 id = "fn:c4b4f0135a5fb1e9"
 name = "custom_reynolds_prandtl"
 qual = "NusseltPrandtlReynoldsData::custom_reynolds_prandtl"
-hash = "sha256:a9631bfe3632761811fc831e2ad0b8b5879e7b09480e4e865436cb0ccb951d32"
+hash = "sha256:7d1dfc2406865c5a01ae6977db0912a585210b4d408144b6f2c0bc72c19d9868"
 doc_hash = "sha256:6dc5e1395ed3d289e0c9c5693ec08762a3b8ff1496ec9359f629eefcc47f6e1d"
 physical_interface = true
 
@@ -202,7 +467,7 @@ name = "WakaoData"
 qual = "WakaoData"
 item = "type"
 shape = "struct"
-hash = "sha256:c1b95e951c7ab50bbabdfd83a40abf36fcb725942f8832967091dffcf7fe3c58"
+hash = "sha256:3b6170666df886de57c208405543644d792e04dc7b65aaf644c04e1006c3ca69"
 doc_hash = "sha256:e5540350aaeff453e37e15dceced8524fe05bf44d2023665285b167d6bdb4f37"
 
 [[module."input_structs.rs".function]]
@@ -216,12 +481,247 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:4b5458b1af298627"
 name = "get"
 qual = "WakaoData::get"
-hash = "sha256:89d9443f86b72a9b9b2c46e7e7a449d9a72fc195b51ba28878d8b28fa228084c"
+hash = "sha256:4580c1ac255a866098fc56bebc987c4b647da79c1e59a3ddc27f5255f802f24a"
 doc_hash = "sha256:a60057d3057000038c2dad3cc1856bd53644de35cdbcc51ce72ce2c6a1843fde"
+physical_interface = true
+
+[module."liquid_metal.rs"]
+path = "crate::heat_transfer_correlations::nusselt_number_correlations::liquid_metal"
+
+[[module."liquid_metal.rs".function]]
+id = "fn:f0630545f60a0cd4"
+name = "LiquidMetalCorrelation"
+qual = "LiquidMetalCorrelation"
+item = "type"
+shape = "enum"
+hash = "sha256:30d19e9f96abdde02482b7d01b249ece203eb1ce42cb0e1bb1cb82ce8579ceec"
+doc_hash = "sha256:15b76e6bab9d69e2382e94f02747e76210274b1d176e85a6e53b7064d584d3d8"
+
+[[module."liquid_metal.rs".function]]
+id = "fn:42517fadce2b7d39"
+name = "nusselt"
+qual = "LiquidMetalCorrelation::nusselt"
+hash = "sha256:2d8b0eda7e22d09104945cf6ec49ccf8df9acfb5822a1650cfe189efee67eac5"
+doc_hash = "sha256:dc8846296a72f793cd065487891ff94915d32ba639675a9b3a3c496620cb4273"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:503cbb4812287e41"
+name = "pitch_to_diameter"
+qual = "LiquidMetalCorrelation::pitch_to_diameter"
+hash = "sha256:fc769523d3754468168312e49f39d2c36a8294f3d31e57dae9d626236e3ef1e5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."liquid_metal.rs".function]]
+id = "fn:5b0fed75afaa35db"
+name = "validity_range"
+qual = "LiquidMetalCorrelation::validity_range"
+hash = "sha256:df0e6564e5b3c8ec1c9c1f3fff993e58bdb15cd20d28a84884155e711a47dbac"
+doc_hash = "sha256:eab2843263fcec5b84dbd08b47c832c5ed907937a2ed0a0b661bd386430cb162"
+
+[[module."liquid_metal.rs".function]]
+id = "fn:ef126a06d85ae69b"
+name = "LiquidMetalNusseltData"
+qual = "LiquidMetalNusseltData"
+item = "type"
+shape = "struct"
+hash = "sha256:aee52869e778866820b972feb0f97eb13bbaa65d724339eaad66ff2f3718b03e"
+doc_hash = "sha256:23e1c9574053e39fa5a2d821c85336287d6352b98e00011ba99b6807d42526a4"
+
+[[module."liquid_metal.rs".function]]
+id = "fn:4186947ca4b37f99"
+name = "is_within_validity_range"
+qual = "LiquidMetalNusseltData::is_within_validity_range"
+hash = "sha256:34504e78278e40840dc260b463d5dd6eae305baa234bf40281f4ca459d4e6623"
+doc_hash = "sha256:dcb09e82353ee06a9884d7b7700e41e0c8ae3a8b4f5f9f96a4d5fa73118b05c0"
+
+[[module."liquid_metal.rs".function]]
+id = "fn:5d722ed427dbc490"
+name = "peclet"
+qual = "LiquidMetalNusseltData::peclet"
+hash = "sha256:9dab2168f2843bec88f7225319dd47b12a774a0f7334e19a2d0dd642ee57aeeb"
+doc_hash = "sha256:4396ab1c3bb4a63f055c7aff0f9cbbfd7229a1081c163cca7b100e6cc008d9f3"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:1fb8f14139dcc4e6"
+name = "try_get_nusselt"
+qual = "LiquidMetalNusseltData::try_get_nusselt"
+hash = "sha256:9da7eaa363a0a76c4e1b0ef3c10af940c1cfa0bdbbe190560dded4545ee1be77"
+doc_hash = "sha256:e2cb4a0da859d513bcc95f320b5eecec48621132fa509f8465b40c1c5908d9f7"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:e31326cb8f30eab0"
+name = "LiquidMetalValidityRange"
+qual = "LiquidMetalValidityRange"
+item = "type"
+shape = "struct"
+hash = "sha256:95a746c878dbc8360ac1881f765b3c5cd2c75b4e09561a1b61a798a99fb592bc"
+doc_hash = "sha256:dd3cdb560d4138918c4eb42ba876a1c978e67fdfcf02532958cfe2e92f2422aa"
+
+[[module."liquid_metal.rs".function]]
+id = "fn:388d65c35cdd46c0"
+name = "clamped_peclet"
+qual = "clamped_peclet"
+hash = "sha256:c74c974dc06ebc82bbafaba10dc11aa4008c0566ce3341688f3db6d1fefbe6b8"
+doc_hash = "sha256:27d1f48f9b27069c862076fe5ac6a84b992a842f4c379b3c64818081533d37ec"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:ac32054c631d793d"
+name = "data_struct_and_nusselt_correlation_dispatch"
+qual = "data_struct_and_nusselt_correlation_dispatch"
+hash = "sha256:41538cf69cf62009aa88eeb0866caa9f77cb0e0a5f29fc2ab055f4df4cd4f76c"
+doc_hash = "sha256:28c15074c0bbfc0cbbdbae8783a30937760500677959f26c65ccde381d1eb734"
+test = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:4989967226db234a"
+name = "each_correlation_matches_its_hand_computed_value"
+qual = "each_correlation_matches_its_hand_computed_value"
+hash = "sha256:defe657a745694312afbf27336739f6e9156c1b843a6817b2581d2d2416b1f36"
+doc_hash = "sha256:5b430801fdf3b078f589902ed486dea7c93a582f00d0fb9d169a5e3a644911bf"
+test = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:5e19cfa73ce81ecb"
+name = "kazimi_carelli_nusselt"
+qual = "kazimi_carelli_nusselt"
+hash = "sha256:a9358cee04072f195dcb5d00d31a2ed82e2ce81efb0fe836e9114e2806e95634"
+doc_hash = "sha256:b303766fd719395bc556b8c9b8961ee7ec9f57a4b178f6d3556cca9278fe5abe"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:71ff4862270dad21"
+name = "lyon_martinelli_nusselt"
+qual = "lyon_martinelli_nusselt"
+hash = "sha256:323bb8fd115267b3d5a0ef6fe8f56923b1601e5bb2f4cbd461ede685e32d2f4c"
+doc_hash = "sha256:ba6609afd5ff3aa838c0866fa554259b65cca033ad976ba8cadd0fa374d4bcc0"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:2f6236e6d4c9552b"
+name = "mikityuk_nusselt"
+qual = "mikityuk_nusselt"
+hash = "sha256:37028a7986d8f3bf5ba8c62460d6dfd3d2a4cb4ccf8dda8777e3716e007e0935"
+doc_hash = "sha256:c10c35a6aac4349474db6c3da1612b1217e89dd0c377ba0e962d7ca1dbb4d8f0"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:108d658ea11c66cc"
+name = "peclet_below_one_is_clamped_to_one_as_upstream"
+qual = "peclet_below_one_is_clamped_to_one_as_upstream"
+hash = "sha256:3d85731e4302e30bee220138b2c0c8748ebc9bc88bd577ce99aa2e0705bfe11b"
+doc_hash = "sha256:35ce718ba9b698a6af393a9a0d37253f9b0dd5ecd2b80beb9415557991056d51"
+test = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:41f38bfad70ea1c2"
+name = "r"
+qual = "r"
+hash = "sha256:9bb56ece697b32dd6d0373ce1e67c1856393bb9beb2f89f281498f2a8764cc19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:7c9e6fceef3c77c9"
+name = "schad_branches_meet_at_peclet_150"
+qual = "schad_branches_meet_at_peclet_150"
+hash = "sha256:b98f31d7abdf2ce1eeba29337bdf3987fd860fcf7c3b808e6fcbd256e9227985"
+doc_hash = "sha256:9e672fe11f8a8a8ccde96d9d60e7c4b2f396d33a356138bb39469eb12913738c"
+test = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:c9eb86556501bbe9"
+name = "schad_modified_nusselt"
+qual = "schad_modified_nusselt"
+hash = "sha256:34749ff8d8f5f319f3488c6d7392dfe02179bccb67867d7e4845eb929ce6c946"
+doc_hash = "sha256:8d3cbb843efc22c660ed8869d721c3acfff0206b27428e091de6d76421367a5a"
+physical_interface = true
+
+[[module."liquid_metal.rs".function]]
+id = "fn:9c10b2fac77f13d0"
+name = "seban_shimazaki_nusselt"
+qual = "seban_shimazaki_nusselt"
+hash = "sha256:0197950cd2f3dbb42cb291d15c00cc3e7ef2b9576bc7dc2b372a5c1950ad4f9f"
+doc_hash = "sha256:92042d94f21c7cc9185140e67c36969112680f5c1501b0a6aaa98a4de6b2b979"
 physical_interface = true
 
 [module."mod.rs"]
 path = "crate::heat_transfer_correlations::nusselt_number_correlations"
+
+[module."msre_th1_tm4079.rs"]
+path = "crate::heat_transfer_correlations::nusselt_number_correlations::msre_th1_tm4079"
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:50ec53c93aa479f1"
+name = "L_OVER_D"
+qual = "L_OVER_D"
+item = "const"
+shape = "const"
+hash = "sha256:235813df8541f7990c4ce0d70cff500b0cef1b0f1a9a9ae763782c7d292ab3c3"
+doc_hash = "sha256:8e8ccc354d2b5af4280caf285bcd4f1b3a87d817d7808586c42cee689c5837a9"
+test = true
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:50500958f5eb083c"
+name = "TM4079_TABLE_B1"
+qual = "TM4079_TABLE_B1"
+item = "const"
+shape = "const"
+hash = "sha256:afa50518ef0dbb564c731cdee4b67879b51eadb9ece8acf91bc2b21976f962f7"
+doc_hash = "sha256:b009cfb28c90e27680d795f4d8a7539f63816c6495368c38a9adcbbcac754a9e"
+test = true
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:59061fa7c55e8fbd"
+name = "Tm4079Run"
+qual = "Tm4079Run"
+item = "type"
+shape = "struct"
+hash = "sha256:66a3e0047511f0ff68f5dcc9b7f3f9755a52ab30c42d08cc92a0dd5fee3b8028"
+doc_hash = "sha256:bad5298b451d83be17a44b2b9d1ce424b0016a707a9ba80d699102fde8a4a9b2"
+test = true
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:e3ac527d3c00e115"
+name = "regime"
+qual = "regime"
+hash = "sha256:393efbcc494184178ef7eb1837cede746c8e90a7805064acfd465f588f7ea2ce"
+doc_hash = "sha256:89f493716df978fb3741ad18b0c38fbc138699397f775e8f9f27acb425289a5e"
+test = true
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:168bf87bbde7824c"
+name = "stats"
+qual = "stats"
+hash = "sha256:00b47f09617c0d804678f48a6005a82f84ce7bea17aebc47727d8f36d9e50070"
+doc_hash = "sha256:69aeeaf148712978760eb79757cdccb8072badf1681eacf7d6856cb88a3cdcb3"
+test = true
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:21d888b9f6ce2545"
+name = "th1_tuas_default_against_tm4079_by_regime"
+qual = "th1_tuas_default_against_tm4079_by_regime"
+hash = "sha256:63b2f9c401ee28263f0553ddc56ca719c9320e8bc17faf370ae701e0628ab76e"
+doc_hash = "sha256:95c604f9d81b246fe835dfb07f4646e4fca256bd9d04a2c16121708acd5b3032"
+test = true
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:cc59d7fd849c5503"
+name = "tm4079_viscosity"
+qual = "tm4079_viscosity"
+hash = "sha256:ebdf450723ada5d2873022fc2d0bddfc10ba4505129faaa609a367f2fa160a92"
+doc_hash = "sha256:4e15dca6ed5c044e92a3430caac9a42446f67faa430fa6b7577ae24d9ac7157c"
+
+[[module."msre_th1_tm4079.rs".function]]
+id = "fn:f384d1c75d64a76d"
+name = "wall_prandtl"
+qual = "wall_prandtl"
+hash = "sha256:672aca4621dfc61ddb4d171c8ffc457b8affa0103a0272422439b36855d9a431"
+doc_hash = "sha256:a24e80f438d07c96a87123e482876360508fa2f3427f70c08f6805d114a7731b"
 
 [module."pipe_correlations.rs"]
 path = "crate::heat_transfer_correlations::nusselt_number_correlations::pipe_correlations"
@@ -238,7 +738,7 @@ physical_interface = true
 id = "fn:e31ecee224074ed0"
 name = "custom_gnielinski_turbulent_nusselt_correlation"
 qual = "custom_gnielinski_turbulent_nusselt_correlation"
-hash = "sha256:fc7852235f6929ca824c9a9037393a67a71800e493b96650e5919875e7b26a41"
+hash = "sha256:060258a4df3ef357505d47df78791946f31521d0dd4736dbb66716ab6cbf0683"
 doc_hash = "sha256:bc0d29f299045e1c001c5ea060a9b82766fc3b9ab077409e424baaeb944ae636"
 physical_interface = true
 
@@ -246,8 +746,8 @@ physical_interface = true
 id = "fn:f61afc8261782083"
 name = "dittus_boelter_correlation"
 qual = "dittus_boelter_correlation"
-hash = "sha256:23aebbdc0ab4a0755a8f564d30fddbeb36218fd224bcd7b09ca986b888f31a45"
-doc_hash = "sha256:c8e9b85e3129ee62180d83c6fda2c456e1fb24dd55fdab213e827ff21cc21a53"
+hash = "sha256:173281c7dde23d2541bbd5bb6462d1cf6e18dad72564e15ddf0e6b852d0c9de8"
+doc_hash = "sha256:3fc403a453d8ead7f8ae786ac007bb148e98d1db00902f0ed75c8b34281f5525"
 
 [[module."pipe_correlations.rs".function]]
 id = "fn:0ac805775f33b60a"
@@ -267,28 +767,28 @@ doc_hash = "sha256:8b14821b21544240619d7bcb8330fb564d45933bbe8ee97d6209dbdb1a91c
 id = "fn:9ee7859c6fa4a6e4"
 name = "gnielinski_correlation_liquids_fully_developed"
 qual = "gnielinski_correlation_liquids_fully_developed"
-hash = "sha256:9c6783213719dd038c0a8130e6258f09354c77b40e5f2537ffde7a90c0a8ab7b"
-doc_hash = "sha256:753737066ce13b8dcbcaa47dbb05a4817ce4a4e7e6dc9a70cb77637a15044e9b"
+hash = "sha256:240c51dcf3c38561cf6f937cc9b80e37a3ca1139f9c0ecb8a338d24f3ccaeaa2"
+doc_hash = "sha256:48d11cd0b78c818540106c7ee6b15d48a941c10f9cbb28f387739f13f84da874"
 
 [[module."pipe_correlations.rs".function]]
 id = "fn:79b145eb9dc4b229"
 name = "gnielinski_turbulent_correlation_liquids_developing"
 qual = "gnielinski_turbulent_correlation_liquids_developing"
-hash = "sha256:fe2509442e4ba8e356f90d706acd980bc1e0014b0d87220b7204b14a30ea62c4"
+hash = "sha256:504fc5dbb04d7235687c756d28d1a2d0d8954225cb0c055aa495786ae0f1b2a0"
 doc_hash = "sha256:ba8f1d6654f882ca098a226a2c0d87bdccadecc1ea22bfee133a6585745fa106"
 
 [[module."pipe_correlations.rs".function]]
 id = "fn:d6c7573a94359bee"
 name = "gnielinski_turbulent_correlation_liquids_developing_bulk_fluid_prandtl"
 qual = "gnielinski_turbulent_correlation_liquids_developing_bulk_fluid_prandtl"
-hash = "sha256:0e36a0c1076376335a954c7f348ddaf1f219bcbd5dceeaa0ae0e21993f2cc8cf"
+hash = "sha256:10c48ccc251d43399930f418ef1362bddab15b3aa6fbaa997d70994a20139638"
 doc_hash = "sha256:8d4d201b91d7cc95a6d2ea2ce7361f8feb47972dc909ea49c9d5638cc6aa8588"
 
 [[module."pipe_correlations.rs".function]]
 id = "fn:fb0492a70e344909"
 name = "laminar_nusselt_uniform_heat_flux_developing"
 qual = "laminar_nusselt_uniform_heat_flux_developing"
-hash = "sha256:64f9d4c70cd12b20390034ba6413316414bc539c88c544719c19f275bd570beb"
+hash = "sha256:bee86030bdba97a0b38488ae5ce6aae4878e97176efe5d3d561d468ec89e7158"
 doc_hash = "sha256:f93b600d1faee85da60dd2aa13865b208e06b1f051d3381f4a92199c25ca8a4d"
 
 [[module."pipe_correlations.rs".function]]
@@ -302,7 +802,7 @@ doc_hash = "sha256:ff597f68bcf65285cfe68ffda2eb4cca68980ab4207960075b31dd6469a04
 id = "fn:f18f3b066bad7e4e"
 name = "laminar_nusselt_uniform_wall_temperature_developing"
 qual = "laminar_nusselt_uniform_wall_temperature_developing"
-hash = "sha256:631e960d13457e88a2721d1c343694e472f5a9695958b56101f75b938c5d03bb"
+hash = "sha256:96d17b58b519683a13a6aba448999563053c5c06f435b6049dd0cdabc1d8e308"
 doc_hash = "sha256:ab7b7fc483a452c1221b8c5bf82702d18528a7f73d0d7590cd4bd2b1b7033821"
 
 [[module."pipe_correlations.rs".function]]
@@ -316,15 +816,15 @@ doc_hash = "sha256:48ae4569f416cf2925ad277daf46ae40c274e8443b3f472ba7b185b5ee31e
 id = "fn:805388d364baf4e2"
 name = "nusselt_ciet_heater_v1_0"
 qual = "nusselt_ciet_heater_v1_0"
-hash = "sha256:a55f8a98191e955bd5d3df4bfcc5531a3fd7966761872a3eeb1a3fcdcd2a5332"
+hash = "sha256:1025bfda43ab2be15f454cd6b0207875d6a63c103bfe43591558fb8da623474e"
 doc_hash = "sha256:95eac2408c8898a3ce7ebfef9865793b36a07050e8320a7ff0ccabd2127328a5"
 
 [[module."pipe_correlations.rs".function]]
 id = "fn:be5c46f8bd9a57da"
 name = "sieder_tate_correlation"
 qual = "sieder_tate_correlation"
-hash = "sha256:ed851ccebde9988a38d95167c7b71f9ef2c6f18afce2d7d6a506f2d7d1f5f9e1"
-doc_hash = "sha256:b12c4d1587e12ee0b080e27932afb4a3428bb9ec9f166902a02170eb4b1baf27"
+hash = "sha256:f28f36e6267cacc737f994745e945defaf02614faa8fb9712fb77a988a0caf40"
+doc_hash = "sha256:906ff49884a56dbac6656e9b449643091e26a8a5949a77053347fd48d061adfd"
 
 [module."tests.rs"]
 path = "crate::heat_transfer_correlations::nusselt_number_correlations::tests"
@@ -365,7 +865,7 @@ test = true
 id = "fn:a6387e5c1d719c4d"
 name = "wakao_correlation_transposed_exponent_regression_guard"
 qual = "wakao_correlation_transposed_exponent_regression_guard"
-hash = "sha256:111796e7e187f2b45f354ac20e335c9a4f521601c01d7b9331707d672327b84b"
+hash = "sha256:ee63a5acf55b62e09a4a30a278293767fefdb65188d16c5d713840efc779532b"
 doc_hash = "sha256:5bb1a69f5f1d21d5ab2b8c6d796c019305992cb354bd697fb41ccb98488bb7a2"
 test = true
 

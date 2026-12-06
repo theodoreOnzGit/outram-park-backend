@@ -1,0 +1,687 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-appbuilder-lib"
+dir = "crates/outram-foam-appbuilder-lib/src/htgr_closures"
+
+[module."bed_conductivity.rs"]
+path = "crate::htgr_closures::bed_conductivity"
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:ac1081a175f3d75a"
+name = "BedConductivityModel"
+qual = "BedConductivityModel"
+item = "type"
+shape = "enum"
+hash = "sha256:1a1630cef27b20d74d877c4f38911b066beda09d568d7836e316e4f5b2139fc5"
+doc_hash = "sha256:ef1c85c9637f79da545cfcfddfa1657da7d1d531c34c32ffeb493c6235289fbd"
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:ee89098975e4e817"
+name = "effective_conductivity"
+qual = "BedConductivityModel::effective_conductivity"
+hash = "sha256:179734194ff83ebda1f33655ad49860d8a7ce9393756aa980f902aa2833f2b46"
+doc_hash = "sha256:3a79935cde53121f6f6151f8a1f6a7860fe8342a8589484597968700b9783bcd"
+physical_interface = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:621a829c3165a95f"
+name = "label"
+qual = "BedConductivityModel::label"
+hash = "sha256:9bdb86795696db6fd8babe48212b729829cf5f066a1bdfa6bac02422f4aca2fe"
+doc_hash = "sha256:dfe27797ef7ecbf667e7f48847970753df66a31f104f6e8c941e3756943a4ea8"
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:2ae84515a8ece4e9"
+name = "BedState"
+qual = "BedState"
+item = "type"
+shape = "struct"
+hash = "sha256:134bdd8cf86aea94595ffed04db6326ff288a1702343364cfa34a855e936e2bb"
+doc_hash = "sha256:907743a961c5d2c8043f157afb4fad1383337f0dc22ab9aeeaf69a398917cd9d"
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:c273fee5ffb0b3a2"
+name = "at_temperature"
+qual = "BedState::at_temperature"
+hash = "sha256:a7c0825ad893a00568443525d3da4478954a55ab5cf8e497ebc1d78e1daf0efe"
+doc_hash = "sha256:8c0a4bc558844239a28b68f267d9db58b79f3838de57165ccb4dc25368664da6"
+physical_interface = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:aab0e9d8c05df40c"
+name = "new"
+qual = "BedState::new"
+hash = "sha256:650a08c6dd432c4ca651fef3037a97debe14f75395af7f2224e819c1e0519594"
+doc_hash = "sha256:f18821a73890c13cc7308e69f52b853f42bfc4d154d2a81f007cf0ecc261cbcc"
+physical_interface = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:79c5377ecf6fb762"
+name = "PINNED_COMPARISON"
+qual = "PINNED_COMPARISON"
+item = "const"
+shape = "const"
+hash = "sha256:2ec4b3ede077b958d9dd0245221343874418039e4eec5c42b933516d7163780d"
+doc_hash = "sha256:ea8623c96599c5d10e61a2bc279698b115aef71df114fd10d30f5437d0546089"
+test = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:c3c3268412a508a4"
+name = "breitbach_is_the_physics_default"
+qual = "breitbach_is_the_physics_default"
+hash = "sha256:1e66d2e29f399edb9719f7385201a06592523a5aa9c9ba1272ac2a98a5e0b228"
+doc_hash = "sha256:fd6ae464e0ab2ec31252fdf9672076dbadb04c46f74cd6a587e46756009ce22a"
+test = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:3e9d95603754f162"
+name = "breitbach_reproduces_hand_evaluations_of_the_table"
+qual = "breitbach_reproduces_hand_evaluations_of_the_table"
+hash = "sha256:3a673364435a2700cd321fc2b635f9833b2e4636e7a14dab00058c099688db80"
+doc_hash = "sha256:ed5df367e05a70d6e11b2a75837a729dc817a69a2789c1db870b2b810121ec0e"
+test = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:26150fe088c51648"
+name = "breitbach_tecdoc1694"
+qual = "breitbach_tecdoc1694"
+hash = "sha256:055a89128fc4c07ccbe06cb8247b9781f33257ce0034c6cc66c1c156982bb036"
+doc_hash = "sha256:41ee2cb9adc14a5cdbd0674d32fb48ea8b99dcf6fc874f6a872e4b6fb05fc77c"
+physical_interface = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:a4a58ef5e3e811d8"
+name = "breitbach_vs_zbs_over_the_htr10_range"
+qual = "breitbach_vs_zbs_over_the_htr10_range"
+hash = "sha256:5023915813dd48cb3ef5dd65a8e24e7c9dd314c75f9d55ed0d80a030b2bb142d"
+doc_hash = "sha256:d16ebb91ea49da271df11a721e646043ec3e6b3f193e4ca6dbabe0cc4a9eb0be"
+test = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:65933d9eae96d111"
+name = "celsius"
+qual = "celsius"
+hash = "sha256:29ef42c122f9056bf85345ef0f2caed345fcddfa24d9bc29bdcc4bd2e34220cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:07f0509fee60df9c"
+name = "kugeler2017"
+qual = "kugeler2017"
+hash = "sha256:a0f4f34eed327a7c3a4bd1a7137d172c99eabf9cd2c57a3498d564c5612ddd43"
+doc_hash = "sha256:ae5f3ecd57c8ee6691f58a013c1c73228972bcf1fb8060da07193a36c69b4afa"
+physical_interface = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:f4931c162f07ffa8"
+name = "kugeler_reproduces_hand_evaluations"
+qual = "kugeler_reproduces_hand_evaluations"
+hash = "sha256:7ccdf422c9cbaa91650a4c8ece7cc70487683b5d82eb1762b8bfc787537dd22c"
+doc_hash = "sha256:9320801184f43a9b910adc727f99e3062554f95a8cac9fa65ff77203c4749cdd"
+test = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:153dce6cd1b8c6f1"
+name = "wmk"
+qual = "wmk"
+hash = "sha256:ea2d13d3c3404cd4592575e53ff1e58a4699ab012ec4a6d35989f837496c13e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."bed_conductivity.rs".function]]
+id = "fn:8df1e77fa36e1e3e"
+name = "zbs_variant_rejects_a_temperature_only_state"
+qual = "zbs_variant_rejects_a_temperature_only_state"
+hash = "sha256:7f54b8a0d6a9b82e7a12f8e91317e0e4e92b74906b19a969eeea657f2f31ec5e"
+doc_hash = "sha256:9e8c4745a8633402046c251f14752a4ce0283739538031cd1a5a31b223dc130f"
+test = true
+
+[module."helium.rs"]
+path = "crate::htgr_closures::helium"
+
+[[module."helium.rs".function]]
+id = "fn:8c20f12a32fdfd26"
+name = "KtaHelium"
+qual = "KtaHelium"
+item = "type"
+shape = "struct"
+hash = "sha256:91bc437d7bf179800c889333af6311a9e6e155df32579ab8d2d12eeefde20ff3"
+doc_hash = "sha256:c74ddf397df677c93f5c9afe27dc1f4eefdbb0c796024dab01045092f30e9722"
+
+[[module."helium.rs".function]]
+id = "fn:665fb0e29a0111e7"
+name = "cp"
+qual = "KtaHelium::cp"
+hash = "sha256:a237bc0fbf5a8e72dca9009d12b8df7ec712fd5f8787b5575b668bbf1a6ef655"
+doc_hash = "sha256:f8644a4014151283549b397789a8022981bf11e49402fe12dd60b1ff492349e2"
+physical_interface = true
+
+[[module."helium.rs".function]]
+id = "fn:07e50d5d441f08f7"
+name = "density"
+qual = "KtaHelium::density"
+hash = "sha256:326d6c1d1a1ca28eb32a1eae2b56264bf37f69213beecb3aaea13d9b67bb92a4"
+doc_hash = "sha256:33eed036d284d8bc595f9bf8b0541b51e7b180040f6bbd9abee63f3aa731bc9f"
+physical_interface = true
+
+[[module."helium.rs".function]]
+id = "fn:e103c3b341e34699"
+name = "new"
+qual = "KtaHelium::new"
+hash = "sha256:3d7a68eb6882fb04de829c78c0cef610ebac170145b74268208e8be07ad945ae"
+doc_hash = "sha256:28434357692de0837837e6a77775debea1e74d5e9775eec0f83a212579725a94"
+physical_interface = true
+
+[[module."helium.rs".function]]
+id = "fn:1f05b9d07a57f199"
+name = "new_down_to_1_bar"
+qual = "KtaHelium::new_down_to_1_bar"
+hash = "sha256:f9c935209a3078d9b6febe5099bf392fc79575fa867d1f9c4ad43744f397a03d"
+doc_hash = "sha256:46e3fa70d2c20bf641bf8140cbc81dd6000ccf0a273881c9210f0b3a0e541837"
+physical_interface = true
+
+[[module."helium.rs".function]]
+id = "fn:e64d09d6015fbe33"
+name = "p_bar"
+qual = "KtaHelium::p_bar"
+hash = "sha256:aa944d861b8723daf31cd1b3d3e0587b85df375920ea74bc2b937d0971b8bfee"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."helium.rs".function]]
+id = "fn:6fa61324e538d7db"
+name = "prandtl"
+qual = "KtaHelium::prandtl"
+hash = "sha256:b532823d87b7f6da3b9f2197d6072fb1ff1a658111cd3a413a542ea159d91a33"
+doc_hash = "sha256:ff649cedcab01873276be7994f2d1b5266ba2e8252da97fd06f6f1d7c80ce4e0"
+physical_interface = true
+
+[[module."helium.rs".function]]
+id = "fn:7449d7770224b9b1"
+name = "t_k"
+qual = "KtaHelium::t_k"
+hash = "sha256:6216dfd79acee9b84b91cbfd4e3393b28aa3d79e11b80fd3e1098f78c7b24e81"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."helium.rs".function]]
+id = "fn:279c0cf530108d42"
+name = "thermal_conductivity"
+qual = "KtaHelium::thermal_conductivity"
+hash = "sha256:f7489df833527740ac5593ff4ae00c18eafe197078ef72a2a038e7003555e272"
+doc_hash = "sha256:0fe6f0ca2aed7de7a579ea4fc35c927c300f200160c075e31c05d39bd9a0b39f"
+physical_interface = true
+
+[[module."helium.rs".function]]
+id = "fn:78ebde73ed2ce235"
+name = "viscosity"
+qual = "KtaHelium::viscosity"
+hash = "sha256:a5f58317c36697231b1138b97b9a8a580bfe3ebcc5458ec5cdfcbc58530f3bbd"
+doc_hash = "sha256:e8a41f55649e9edea7c203efb69b8392c51524371f874571752ed06beb0553f4"
+physical_interface = true
+
+[[module."helium.rs".function]]
+id = "fn:78e1be37c0cbbe8d"
+name = "bar_reading_matches_hand_values_and_coolprop"
+qual = "bar_reading_matches_hand_values_and_coolprop"
+hash = "sha256:336e509edaf9bac84c7f4ece22528a605f52677c11864380c45f7ecfc801870b"
+doc_hash = "sha256:0d2283402f098db4cdb70bb60dfa05594c73fd5690d3560338ebfad703cbab63"
+test = true
+
+[[module."helium.rs".function]]
+id = "fn:d98be09378b312d7"
+name = "he"
+qual = "he"
+hash = "sha256:2f326eb0b6fc5146caaaa6247510eedcb74e5d804dfa9b602963aa01fde070d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."helium.rs".function]]
+id = "fn:d18f7eb6312c61c0"
+name = "states_outside_the_table_range_are_rejected"
+qual = "states_outside_the_table_range_are_rejected"
+hash = "sha256:cc3b163b99f14faa6f5680041869881eb108dfed6778cfa28ca322a9b83b4d08"
+doc_hash = "sha256:8e4b6c456aee1a87ec6304351c0c8feaa923c9f664f6a609c396d02c643937b6"
+test = true
+
+[[module."helium.rs".function]]
+id = "fn:e9b25e2393e64942"
+name = "the_extension_below_1_mpa_matches_coolprop"
+qual = "the_extension_below_1_mpa_matches_coolprop"
+hash = "sha256:b6f35bd7b152f940a68eb5a149e93383f2e1a3f6e6d55a1eefba7c79f445f860"
+doc_hash = "sha256:8ba2840f7d757451a8d77249f748f5f9163e06d6865de1ba083439415beb3b9b"
+test = true
+
+[module."kta.rs"]
+path = "crate::htgr_closures::kta"
+
+[[module."kta.rs".function]]
+id = "fn:2493c7a5c40189c9"
+name = "PressureGradient"
+qual = "PressureGradient"
+item = "type"
+shape = "alias"
+hash = "sha256:987b1ffb1063527476eb779b3d0cc65192196fdb2e9735e3847a31161d8edbd7"
+doc_hash = "sha256:0a2df14affeb514c4928e0b4e088ab368657b913ceaf1c07ad93fa1986b96a0d"
+
+[[module."kta.rs".function]]
+id = "fn:2a27a4809f614a82"
+name = "check_porosity"
+qual = "check_porosity"
+hash = "sha256:8e3535c8eb33b4be2727edaf99ec0fbbc1231a630f3905f7d792479027535c3b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."kta.rs".function]]
+id = "fn:3f19a6092829f9b6"
+name = "check_positive"
+qual = "check_positive"
+hash = "sha256:efd9b82415da5ccb48755d2d7e63151447e2aadbe8c7f1e55d9fc8fba2baa7ad"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."kta.rs".function]]
+id = "fn:ce340bc6fecec50a"
+name = "kta_3102_2_heat_transfer_coefficient"
+qual = "kta_3102_2_heat_transfer_coefficient"
+hash = "sha256:fcb7ccb859ee8689fa5be9efc835d2942b02951c7afe1f7ff2f53d55ba7171d2"
+doc_hash = "sha256:a51450c127ea9e0b292759b1d9098e1fe1d6994a28dd58b642e73131fc67a96e"
+physical_interface = true
+
+[[module."kta.rs".function]]
+id = "fn:d57c1de20ad51915"
+name = "kta_3102_2_in_validity_range"
+qual = "kta_3102_2_in_validity_range"
+hash = "sha256:ff9f86e6c5097039203ee0e604411e101f37fb59e09a19edc4ea9d649cd02ffc"
+doc_hash = "sha256:c508ed1fc8a8f58bd3bca46c8425efa8f825341d78b4e71511168c667197b675"
+physical_interface = true
+
+[[module."kta.rs".function]]
+id = "fn:9413977d284845a3"
+name = "kta_3102_2_matches_hand_values_and_wakao"
+qual = "kta_3102_2_matches_hand_values_and_wakao"
+hash = "sha256:dade49346d63f6afc2ab9ca4e489a6b4ad77156161153040d4b1ed126f2b54af"
+doc_hash = "sha256:7d0a5c97daebe8af30e1dbf5d8636b646c8d85b6936f3d85588fc9fe462b144d"
+test = true
+
+[[module."kta.rs".function]]
+id = "fn:2ddac4b5bd3eaa92"
+name = "kta_3102_2_nusselt"
+qual = "kta_3102_2_nusselt"
+hash = "sha256:961434b5a91b157fe9a17f9dbf5fddfc6e01924fd5a5e5eba6dd7d190d7d8616"
+doc_hash = "sha256:0434ec01b629c3d7fcd308e4e34fcb982a8242df508fe0300600a7a7e8351fd1"
+physical_interface = true
+
+[[module."kta.rs".function]]
+id = "fn:3f1fd5cab5b55f24"
+name = "kta_3102_3_friction_factor"
+qual = "kta_3102_3_friction_factor"
+hash = "sha256:fa70b7e116437990f4a8cfd0ced5d4b5b989e7e496a2297bab9c926c8f459d95"
+doc_hash = "sha256:b876dd6f6959b055ba77f6a41ec2604db09d60370a4dcc5362a6b26974b7114b"
+physical_interface = true
+
+[[module."kta.rs".function]]
+id = "fn:32110f481cf30bb2"
+name = "kta_3102_3_pressure_gradient"
+qual = "kta_3102_3_pressure_gradient"
+hash = "sha256:9f1d7e8bbffebf2548811c73cc601cdbc0048434c293f9e2998ea79c4b14c26d"
+doc_hash = "sha256:7fe0fab89941e28e116430f1ec4a935cb667cc38a251ad867a6e847919604567"
+physical_interface = true
+
+[[module."kta.rs".function]]
+id = "fn:ec319923462f4755"
+name = "kta_3102_3_reproduces_vtb_gold_values"
+qual = "kta_3102_3_reproduces_vtb_gold_values"
+hash = "sha256:349a161016a975b2e148042ca7f5e679ccdbf9512d80ccefa4ef021d561a909a"
+doc_hash = "sha256:b5111e1e0f97fded34dedbcbc7e45c9096bfa11280b5139e3b1450db85f7cbce"
+test = true
+
+[[module."kta.rs".function]]
+id = "fn:2f7439957bc50433"
+name = "r"
+qual = "r"
+hash = "sha256:a500297501cfa7d906f6313e1dbef06b95129b0212901730652c8efc9bb74eb1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[module."mod.rs"]
+path = "crate::htgr_closures"
+
+[[module."mod.rs".function]]
+id = "fn:ee6332e0498fa49a"
+name = "HtgrClosureError"
+qual = "HtgrClosureError"
+item = "type"
+shape = "enum"
+hash = "sha256:422e8b35ca9d453ab501c165434c1cde44c9e594b33489d46a9306b6926d2b4f"
+doc_hash = "sha256:7181b3ef3ea182d84de8eacfe75cf56834619af0c80cab8995033c02913bbf83"
+
+[module."structural_materials.rs"]
+path = "crate::htgr_closures::structural_materials"
+
+[[module."structural_materials.rs".function]]
+id = "fn:b765f981b168701d"
+name = "SteelComponent"
+qual = "SteelComponent"
+item = "type"
+shape = "enum"
+hash = "sha256:3b1bf2407ecfa1021d7d16363eb3fcc585a6574289cd4f222e3bec8f719e3815"
+doc_hash = "sha256:9fb10d78998b7f557741f169c0130578183a0e4f12c20551e70619cc4eb62955"
+
+[[module."structural_materials.rs".function]]
+id = "fn:0df96cc29c5d6e3b"
+name = "digitised_points"
+qual = "SteelComponent::digitised_points"
+hash = "sha256:fdb550e38767bcad94dec77a863aa8f8020e2db4990e0417131cb8fa58c082e1"
+doc_hash = "sha256:f7b531e07721fd73ad0b55adca861e0c0b9122ecad1babcaa8c2ae82c4554bd3"
+
+[[module."structural_materials.rs".function]]
+id = "fn:434acbdc13c19d16"
+name = "StructuralMaterial"
+qual = "StructuralMaterial"
+item = "type"
+shape = "enum"
+hash = "sha256:540827c74cf3918f8865524bcccc14975ac52c208dcce73373ec72ae8636aef4"
+doc_hash = "sha256:d8efddde84eb7189ae617fd8d072c0a6f84b9e015e117b5a37aca00e53edaf98"
+
+[[module."structural_materials.rs".function]]
+id = "fn:195c0c826d5abd88"
+name = "side_reflector_dose_factor"
+qual = "StructuralMaterial::side_reflector_dose_factor"
+hash = "sha256:cecd15f6021a562fb66edc826d500f6701e6c3156c8e7333276cf1a717e54a8e"
+doc_hash = "sha256:f9f1a23e7659a8a8ae0484d85a2c1f482b78fb19ec0ca74dadb0c36108cbefb2"
+
+[[module."structural_materials.rs".function]]
+id = "fn:cf0a5f795cfbc499"
+name = "thermal_conductivity"
+qual = "StructuralMaterial::thermal_conductivity"
+hash = "sha256:1e5433c1d576bdfd60281228b3d134c57ead2214955a18f352be709779643b1a"
+doc_hash = "sha256:19b447378475d16d0f91cd798abd130896a9438883469db36e0c5f118e867309"
+physical_interface = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:354daebf59e948fe"
+name = "c"
+qual = "c"
+hash = "sha256:29ef42c122f9056bf85345ef0f2caed345fcddfa24d9bc29bdcc4bd2e34220cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:4e998354f8778777"
+name = "digitised_steel_curves_interpolate_and_do_not_extrapolate"
+qual = "digitised_steel_curves_interpolate_and_do_not_extrapolate"
+hash = "sha256:f4411d93d8d113f10b3616a68f27ba8685385ffc9e24cd33b28db71a2144cf1b"
+doc_hash = "sha256:6ccdd77e27d99dbd97da1e51bb452b26487b98a688ef9c2d83c31360efbc096c"
+test = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:6aab2524537b2c6a"
+name = "dose"
+qual = "dose"
+hash = "sha256:c7bdc6f3339453254969e41f703015dace4eabd980586e136f184b867c4c2e9d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:9d79b0521417fb6e"
+name = "dose_units"
+qual = "dose_units"
+hash = "sha256:554dec3c478fca1a2d321cacd32cbca3ea46e2821e7505f87609fc811075c21c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:f56979590f881392"
+name = "k"
+qual = "k"
+hash = "sha256:bae7d32af649ed929fe6f0dada59c3fe70fd378689a2c5c9a7fdff72d147c882"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:6c162111f508414f"
+name = "side_reflector_dose_factor_table"
+qual = "side_reflector_dose_factor_table"
+hash = "sha256:6293e1fde71831f1140ad4855ddeafada7671742aebbaf7fed7ccd21a064bcf3"
+doc_hash = "sha256:888501d9d050fd73f8980c5c852de8b02f953c87b241b45a862b0069fb93b47f"
+test = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:4c6abc2e3868df12"
+name = "tecdoc1694_fits_match_hand_evaluations"
+qual = "tecdoc1694_fits_match_hand_evaluations"
+hash = "sha256:b4565c47a5588f2e6915a78de9b09700f3dd41d8af1b6e5a3c5cb317250f8857"
+doc_hash = "sha256:9d1c7714c28a9b176c9e1a971605a34874765cb15fab5e28720ba669ea589b0d"
+test = true
+
+[[module."structural_materials.rs".function]]
+id = "fn:bffe405cf30fb07c"
+name = "within"
+qual = "within"
+hash = "sha256:6570d27c0f4d9c4d797e41de2ab92c94978fc939b0e12c56a5332e026b048969"
+doc_hash = "sha256:cd9e3acd23b5e86e52e14e041c1c3c538da3ca725ec07e4d1065069119acc66f"
+
+[[module."structural_materials.rs".function]]
+id = "fn:dd01727755599bbb"
+name = "wmk"
+qual = "wmk"
+hash = "sha256:9715ea53b26463b28ff3955a0a5f36c706c66ea4c667f2bdd41af0156b5290b8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[module."zbs.rs"]
+path = "crate::htgr_closures::zbs"
+
+[[module."zbs.rs".function]]
+id = "fn:ec5ecdf0c4faa317"
+name = "SIGMA_W_PER_M2_K4"
+qual = "SIGMA_W_PER_M2_K4"
+item = "const"
+shape = "const"
+hash = "sha256:660b9263b819b7fcf95be8669e42c4f940eaf33cf0b5fcaba69c449e7a7e2085"
+doc_hash = "sha256:31d807e7be133b6116cfdb9317493bfb00b3ef68ff70695e5f4570bbf220864e"
+
+[[module."zbs.rs".function]]
+id = "fn:7a2a9611de601737"
+name = "VTB_CONDUCTIVITY_W_PER_M_K"
+qual = "VTB_CONDUCTIVITY_W_PER_M_K"
+item = "const"
+shape = "const"
+hash = "sha256:aa0ffc73c7f8742092f24d59fdec37578e918e62ec1a67d1f0e1413a671144c2"
+doc_hash = "sha256:d4dc703d64e521235e973d5554d0d76998a368e35c704618b968755dccd5de9e"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:dc8e1760bba8053f"
+name = "VTB_PRESSURE_PA"
+qual = "VTB_PRESSURE_PA"
+item = "const"
+shape = "const"
+hash = "sha256:e704e6f4ba210c1753877f568ecf0a815916c6e536254126e34353f402e5dae9"
+doc_hash = "sha256:d71e6f4318fd29186e0155060a851f64128d0412198a583db77b74f96d7f5797"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:9b4cf3eaaf2d49c8"
+name = "VTB_SOLID_CONDUCTIVITY_W_PER_M_K"
+qual = "VTB_SOLID_CONDUCTIVITY_W_PER_M_K"
+item = "const"
+shape = "const"
+hash = "sha256:b112d2e1da7c65eca94b73bd04cd504352d0d8d7029d551885df37ab0675279a"
+doc_hash = "sha256:80a30ce9938db6ac1f9f51bf984e53b2b9349b680bd2c3f0638274a1126ab6cd"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:0b41abf93289ba75"
+name = "VTB_TEMPERATURE_KELVIN"
+qual = "VTB_TEMPERATURE_KELVIN"
+item = "const"
+shape = "const"
+hash = "sha256:1b4d30ea345c4d2a8de3bfb776fd667acc6678cb4c5e13ba307752e936289bd8"
+doc_hash = "sha256:e254b3d98524b0f35239f274999661b01a5eb4d4220addb1c8c9e7e46f8f4446"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:48a4dfdc3a919e70"
+name = "ZbsBed"
+qual = "ZbsBed"
+item = "type"
+shape = "struct"
+hash = "sha256:f762a7561c62dc5eb0a53339698d0b833fa75ea73c7b899a58ab8546bdfd4cc8"
+doc_hash = "sha256:77c30bcdb74955077f31d0f90775d79cf74d07877dce67a4b5fffcaa4ebf669f"
+
+[[module."zbs.rs".function]]
+id = "fn:014e00451093a2c7"
+name = "deformation_factor"
+qual = "ZbsBed::deformation_factor"
+hash = "sha256:f2099eb3382da4258ef509279b50c2922f484c92ec33bb5918b3029f3303db50"
+doc_hash = "sha256:c62c5b3bec6b6021186d65e47862fcd4a3b04a3df35617679e377ea0cc483b88"
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:42f414243a2e6d7d"
+name = "effective_conductivity"
+qual = "ZbsBed::effective_conductivity"
+hash = "sha256:0c838b13f8189019dfd82afd4710dc51147fa7fa8e4fbe3ce56a75d2e3360893"
+doc_hash = "sha256:4dd6c251b278eda63afd810606fdc6073b02d4dd6bfbe9840f507821fa5f35bf"
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:48eedb63d9372d90"
+name = "htr10"
+qual = "ZbsBed::htr10"
+hash = "sha256:5b0e835533ef2f7a86a5294aac10cb5a9fbd1537abdb53a82e806e41b3ff6311"
+doc_hash = "sha256:5dc748f5e81e106fbfdd6c51cbb1adef4ee10d7a00d4adb5bffce415e54cde07"
+
+[[module."zbs.rs".function]]
+id = "fn:a8c78748de4dced2"
+name = "new"
+qual = "ZbsBed::new"
+hash = "sha256:d5951eced103a7aefe6f44d59b348c63e6043c65f1c8b8587c9f33e0b1146c17"
+doc_hash = "sha256:0d0c6ade3df1ae739531cc131dda6d8f958659bfce907e962fac1514314c3005"
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:c8850eba91e37b68"
+name = "radiation_ratio"
+qual = "ZbsBed::radiation_ratio"
+hash = "sha256:3d83ff41092a2fc11afdd9a82b18d11406541b0ce55dcdc5cadd64012f23a1de"
+doc_hash = "sha256:1bbe680fe03dda44e7de39a2b34469ea89bccfff8e400381761a06032047271f"
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:40eee3fa87c809fa"
+name = "stagnant_conductivity"
+qual = "ZbsBed::stagnant_conductivity"
+hash = "sha256:40063c7f72aeef24338bef615655561325f03fbc0b792a2415994dd510ba6713"
+doc_hash = "sha256:56d474e60261ee132a9af5d9ae1cd7ed137730610765ba7d3be63d90fd576c2d"
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:10b9e5bcf9a9031f"
+name = "wall_region_porosity"
+qual = "ZbsBed::wall_region_porosity"
+hash = "sha256:827cccb5c13569ad78f759f991bae1081c9fa20e4893509552424916dbae63bf"
+doc_hash = "sha256:b5f5410ad56b3551a373dfcfb6e10ccc1186aeee5b932825f4fb9661bce6732c"
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:5203b8112867ef9a"
+name = "with_porosity"
+qual = "ZbsBed::with_porosity"
+hash = "sha256:3e4f867f54612add598e51600122c90c6dd4b9201a7f81d133161564d62449b4"
+doc_hash = "sha256:f3d0caf63108c9998603aeb665a1363e2065dafe304ae9e6d50519ba6baaa33f"
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:dc0a7d2c4c09217c"
+name = "conduction_only_result_lies_between_the_wiener_bounds"
+qual = "conduction_only_result_lies_between_the_wiener_bounds"
+hash = "sha256:dc8b759dd0e8b24a4ac7425b8ec4408107c1a1c1bf5af88c413275c35fd936ac"
+doc_hash = "sha256:d22984df3a1251dce0f8afe87e971dd081b3170d099761c5da264ebc345b2ebb"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:b1e3994ba3b163d9"
+name = "helium_conductivity_at"
+qual = "helium_conductivity_at"
+hash = "sha256:3ab25ca39410053065e271fea45a642676af20c3aa9312c1ba95638a50464675"
+doc_hash = "sha256:724e6d4bcc8b302668ee327a62a131920d19765466c2c6cfc105dc09eecb8c20"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:c69a0e4bb7c74e2e"
+name = "kelv"
+qual = "kelv"
+hash = "sha256:2de9550e1d79058458d4295da9ae3d52b883dcd4a56fe71871de8833cb8c7cc0"
+doc_hash = "sha256:e862d208c5765f17ff9544f8dfc6b3e28613448009a51b0a2feff369716e1fe8"
+test = true
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:7a954691528dd683"
+name = "out_of_domain_inputs_are_rejected"
+qual = "out_of_domain_inputs_are_rejected"
+hash = "sha256:083f92d9dff800df45f9d7ae849c028fd0fdc1c7e0a35e1f0fa82fca8f0c9cf3"
+doc_hash = "sha256:018c52c9c68fecce39477c24ca6daa382e83e3f18ff94c9bffdb0aade62e177a"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:f54f333d63d4a8d3"
+name = "radiation_grows_monotonically_with_temperature_and_linearly_with_diameter"
+qual = "radiation_grows_monotonically_with_temperature_and_linearly_with_diameter"
+hash = "sha256:116b9a4c652b04b895124cdf9665d57b90d84cd913903f5f7b692bbe7087c2a4"
+doc_hash = "sha256:ced57e3b4b56f4edb7bf65ea4434bd45f4c41bdc676c60fc95c3790f104b8f26"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:46738c5adbd8064b"
+name = "radiation_vanishes_in_the_zero_emissivity_and_low_temperature_limits"
+qual = "radiation_vanishes_in_the_zero_emissivity_and_low_temperature_limits"
+hash = "sha256:1eb9cb045c74b6c85138fd1338886882b2ec8dc7b71a929d5d471cbda9643a6f"
+doc_hash = "sha256:fbb430d7d0d7300a7b536ce4f49f09b663e681ce859f3ade37e969abe224c2a1"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:ea8f95e325dfe09d"
+name = "uniform_medium_collapses_to_the_fluid_conductivity_where_the_unit_cell_is_valid"
+qual = "uniform_medium_collapses_to_the_fluid_conductivity_where_the_unit_cell_is_valid"
+hash = "sha256:968de1e340c206980a54072813a1049b3242aa5bff780842c8521927b2420696"
+doc_hash = "sha256:e60c53acdfe2e182be84764e0b9034b759cfaba5f4489a173f8225fbb0c63f65"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:85e20d23b29df458"
+name = "vtb_table_is_not_reproduced_by_zbs_with_helium"
+qual = "vtb_table_is_not_reproduced_by_zbs_with_helium"
+hash = "sha256:84e52a9ab5e1e1a38ab0976edf879f28bb040ed0f09b6913b3c5f60d6cdbb671"
+doc_hash = "sha256:a230f7fdd04dad49d32ed074a82a9c635af6f7e6989d3c20316600c71ba57954"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:782d842d5f2927a0"
+name = "vtb_table_tracks_zbs_when_read_as_k_eff_over_k_f"
+qual = "vtb_table_tracks_zbs_when_read_as_k_eff_over_k_f"
+hash = "sha256:7cd15892f76041728cf90fa6e85036018553c32ba56e02d5a6e7a1bc87169183"
+doc_hash = "sha256:0cbfeeee975d6470fb0d89849aec81961ffc70b56fe68b17204f2d37ece997b2"
+test = true
+
+[[module."zbs.rs".function]]
+id = "fn:0737a0e3d6892d2f"
+name = "wmk"
+qual = "wmk"
+hash = "sha256:b68e6f5b1f4e479577b2636bcb3e7bf8bde5f8d1c4d2e82bc0217df92a3736bd"
+doc_hash = "sha256:43f2dae98a90a04932daf447b6525c7503499a654db5afd8741a44bfa9612d39"
+test = true
+physical_interface = true
+
+[[module."zbs.rs".function]]
+id = "fn:ffdce02c18732ef7"
+name = "zero_radiation_degenerates_to_the_classic_zehner_schlunder_form"
+qual = "zero_radiation_degenerates_to_the_classic_zehner_schlunder_form"
+hash = "sha256:aa42036d8addacb3440ee5b90576d9c452302a8d716390ecc7dbe1d80385387d"
+doc_hash = "sha256:62d008392c492165e6281746a1a26e39701f0b02c65d4e1437e6ce17d1096255"
+test = true

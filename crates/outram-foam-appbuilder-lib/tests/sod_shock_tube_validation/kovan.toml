@@ -220,7 +220,7 @@ test = true
 id = "fn:0e521eda0772daa4"
 name = "exact_riemann_reproduces_sod_star_state"
 qual = "exact_riemann_reproduces_sod_star_state"
-hash = "sha256:6261abcc9382807f55bf862933298425cf7f7ae79e1634722ae8c69aa8d56627"
+hash = "sha256:255dd96bcff21b60b0b5045f9e265c6798319a3e10a930ac292b040eb7304499"
 doc_hash = "sha256:7063dfbf5de9f219d8fbe9f35dd1eee7c5db527175ab676743f4a38ff44b26a7"
 test = true
 
@@ -260,7 +260,7 @@ test = true
 id = "fn:847c47c3733528c8"
 name = "pressure_fn"
 qual = "pressure_fn"
-hash = "sha256:75335a4e0ac95c13be13c566ee13466bafcad2b716ee553081ce8713669bc71c"
+hash = "sha256:6bf981f826671ef0cbba8b8110cb9cce42d68e5497102fdce19cac2ebeaff15c"
 doc_hash = "sha256:c9e4e9e4d8f691b29a75dd4914568a49374ac0ff4ca6fd987592ac6166f3c7be"
 test = true
 
@@ -284,7 +284,7 @@ test = true
 id = "fn:3891ed2b7cb970d8"
 name = "sample"
 qual = "sample"
-hash = "sha256:a365372b04f7208b9fd6339d4ae290f82aa326173f0b344f58eecb2a790934e9"
+hash = "sha256:9ca7bae8114d32ec24ef0642d4dea9c225f6a0a9528b3130c2c10beab51fd9fa"
 doc_hash = "sha256:d8d030353ffc7216e4e4f37bc5e4b606d7202d916eb4565b6820e22ad1761cdc"
 test = true
 

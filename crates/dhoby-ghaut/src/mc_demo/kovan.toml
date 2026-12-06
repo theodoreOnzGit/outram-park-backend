@@ -3314,7 +3314,7 @@ test = true
 id = "fn:b1a6916ee228cacc"
 name = "stripping_covariances_changes_nothing_transport_reads"
 qual = "stripping_covariances_changes_nothing_transport_reads"
-hash = "sha256:49497ee0324ae963a54b876e52bee56e383b336a2bb4ecb77a6b44d827b1245d"
+hash = "sha256:2b9ac54ac627339ae47fea1f28b54acaca710f2e8fc0f94f56d2bb78a9663b7f"
 doc_hash = "sha256:a1e15f3c79f69cdff97563af9ebc0ea2879a813e8af18a49476743493dc666ef"
 test = true
 
@@ -3660,7 +3660,7 @@ doc_hash = "sha256:18560bbe9f505bd6bb1880f9a04c7761960b9baca0149250048d018148668
 id = "fn:f94ee818511dfa6f"
 name = "curves"
 qual = "curves"
-hash = "sha256:8635fb99d804fcfe7be1734bc75b24753cc27e3d2c4ec97254a95a12e1e9b3d1"
+hash = "sha256:320a502261ad1cb5ca3f1966144548100a69d0765086c049da921d44a8b0cfbe"
 doc_hash = "sha256:5f85e732e08afdabb3cfc8bfb78c3b16bd6b49c82e8c29e47fd891f5c38c6325"
 
 [[module."xs.rs".function]]

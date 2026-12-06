@@ -345,7 +345,7 @@ doc_hash = "sha256:679984caa618a4d36cec98c937cdeea86217ab996247c8202c7fff8184e5c
 id = "fn:ac01b32855b78a16"
 name = "fresh_root_text"
 qual = "fresh_root_text"
-hash = "sha256:a8f858a39288af205df962a8c4eaa71db8f7512cb886e0b3c8d7357f53032962"
+hash = "sha256:faec6421673f30c9b3eb4505056faca5159a2b138026349c2099db1c1f1cb6be"
 doc_hash = "sha256:8b9123ad14d2409ec6ff954c563a73a5888e21caa1f6b4468bd36bdd64df070d"
 
 [[module."root_file.rs".function]]

@@ -704,7 +704,7 @@ path = "crate::math::erf_inv"
 id = "fn:053dc20fa5b02694"
 name = "erf_inv"
 qual = "erf_inv"
-hash = "sha256:00877bdad9b995e00de2fde4d8f68ef8e4e66d36beb76e21fb143c40726f0ac1"
+hash = "sha256:880a090504c81ea80a85a1426ccd39ebc47b751b2a1e1e6d97c8102a67f50e95"
 doc_hash = "sha256:9268c43ef43fc28345fc2b41f9ee5c34bda06242f9eaa16e37d68f1dc78c03b1"
 
 [[module."erf_inv.rs".function]]
@@ -738,7 +738,7 @@ test = true
 id = "fn:66decdef18e22d70"
 name = "calc_pe15"
 qual = "calc_pe15"
-hash = "sha256:f04ce1bb9ed4e45e2003e98949b609583b080b8e71711204efdf23d14045a858"
+hash = "sha256:620c66b0959252b84fd3fa30af4d9693fef9f64cd637e7dbe4807a089cb7593e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."inc_gamma.rs".function]]
@@ -752,7 +752,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:d268d9c198b23826"
 name = "calc_qe16"
 qual = "calc_qe16"
-hash = "sha256:a879cbd2f25bc445a203e731d1c90d1b68f906b5ea04f9c3f036cfe73bd11baf"
+hash = "sha256:7760326e317e42c57a378a5adebc8bb4adf58fcf77d8a495ed0baf81f196e803"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."inc_gamma.rs".function]]
@@ -794,14 +794,14 @@ doc_hash = "sha256:828356f174cc07adcc549d853d8025920240749ed9ccc1f3adad7cc5d9b5d
 id = "fn:1b6d14445cff12cb"
 name = "inc_gamma_ratio_q"
 qual = "inc_gamma_ratio_q"
-hash = "sha256:8f0711abfc2efb8f886b207ef084ab2dcbc893cc0021749a37ac2cee2d097d0b"
+hash = "sha256:7f636e4283d7bcd45524b3314396cb703bdb8a910d8f2218bf29bc57ac7c932b"
 doc_hash = "sha256:657b0ed25cf6976865794c38dfe67b240077009c190fe5c3bdcceb3f06ae0933"
 
 [[module."inc_gamma.rs".function]]
 id = "fn:a54da9f27e05a39c"
 name = "p_1_1"
 qual = "p_1_1"
-hash = "sha256:23c58f237afcf318d4b80576346a2fb250aab8f483cb0d0f364f970ae41341bf"
+hash = "sha256:9dd9765921df29b853a0bc72aad4b69e1e2bef18a4d4c3fc6f8030827c2c388c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -839,13 +839,13 @@ qual = "EU"
 item = "const"
 shape = "const"
 hash = "sha256:711f3e83f83ca314283f9ee7b13adf4574c3dc7056ec3177d4cbfc23a56d709a"
-doc_hash = "sha256:b8861e8c343fdba42ac4d5a23855d8173d82da4bffdf1ab7b2d2a11ba142d798"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."inv_inc_gamma.rs".function]]
 id = "fn:355e53dde3899187"
 name = "a_eq_1_explicit"
 qual = "a_eq_1_explicit"
-hash = "sha256:adfe815a3fda0b0caf9336e4112104365503973d41e715b5caa8186c2c2f878b"
+hash = "sha256:3e0ca18d2270aee2bebb060a20c18b1c842446be051fcb4abb197afeebd22c62"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -853,14 +853,14 @@ test = true
 id = "fn:482683b2525b692e"
 name = "inv_inc_gamma"
 qual = "inv_inc_gamma"
-hash = "sha256:2234f7f56cab4e1be4f6ce2bf4c4ca4a8850229cb3797369efa723e93ad03c68"
+hash = "sha256:0c38b84f7fcb1024c7e1e09c7a0c659aa27a0e99e9f0271e47711575ec64839b"
 doc_hash = "sha256:ab5ba694ac527c0c752ea8eb423ce7414c15c016a31027d2c84b8e10dafaef05"
 
 [[module."inv_inc_gamma.rs".function]]
 id = "fn:a3534a5084db0945"
 name = "minimaxs"
 qual = "minimaxs"
-hash = "sha256:c0046df0217d7acf98b2c949e8bd8770680b0d6a3a7b5badfe6058caf565ed20"
+hash = "sha256:c106e0bbf0c4ffd2dbf38bbce578f7fdae17557a2f99a76a1b4e81e7e64c83cc"
 doc_hash = "sha256:5babb04fba6b46dc91afa26fed0f055b1340ffa611c78576a8144b56dd223ca0"
 
 [[module."inv_inc_gamma.rs".function]]
@@ -1529,7 +1529,7 @@ doc_hash = "sha256:f05bec0c01cffac0ab61990126c61039752b446b6e7a3dee0cf35069c6fc9
 id = "fn:5faaf4a3d9b0acb2"
 name = "brent_lane"
 qual = "brent_lane"
-hash = "sha256:e03d725792b4223ab9052884e6d53235ef8c3aee4953e8d8f0788398423ccfe5"
+hash = "sha256:aef0a0914ec67fdad62fb0cb6c3b228c533e405c514dab7cdbed12f0ed8a763f"
 doc_hash = "sha256:bb30e4c2a0fb1a79d77bd986ad706b87382360891721bdd403a4fca31f5e52d5"
 
 [[module."parallel.rs".function]]

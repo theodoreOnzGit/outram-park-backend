@@ -24,7 +24,7 @@ name = "IonExchange"
 qual = "IonExchange"
 item = "type"
 shape = "struct"
-hash = "sha256:e03c3213f7b9ed8aca368c6b4649a294b9cbb94faf608d54b17ec3c3718e8561"
+hash = "sha256:bf6956d90001ef0386e553d1857dd405bb7b026c267a7d485199c455219b03e5"
 doc_hash = "sha256:c323cc8d6edf3db7c15e0f73d766e7c351a0c74ee2441697414f8b6fdd3e453a"
 
 [[module."mod.rs".function]]
@@ -38,7 +38,7 @@ doc_hash = "sha256:2edeb4947c61bfb63bb950522a6da1258bcb6fa656955e7a3b2ad6053490a
 id = "fn:4052587cd6391e46"
 name = "exchange_fractions"
 qual = "IonExchange::exchange_fractions"
-hash = "sha256:030caa0fe9a9c53adebc37714f3189a5b6d5fc475ece585628eecc9760b8129f"
+hash = "sha256:35b680dda541a0c26ec347148325bc043f0efefd7b4db4a9ed4860afcc9c4079"
 doc_hash = "sha256:7505a00931e4e7018f23cb736ee52900bc439c74656d92593dba41ddefb0d133"
 
 [[module."mod.rs".function]]
@@ -52,14 +52,14 @@ doc_hash = "sha256:c4120c3b36e4e308a4367d6566b998b35ead9eba4294444392de817b4a8b7
 id = "fn:e282dbc949141b38"
 name = "new"
 qual = "IonExchange::new"
-hash = "sha256:623fb48f93e28ce4838006e5ba34bff522a3ac58fccd58e49e19270749b3557a"
+hash = "sha256:02b4038890d459903b44819cf3d7adfa0c6d67a718deb68ab6457173773f0aa6"
 doc_hash = "sha256:def406d27d84853e192ef642a2170fce366983f3a15a0916dbe8ebc5712c9543"
 
 [[module."mod.rs".function]]
 id = "fn:21ebedf3c3e258d3"
 name = "solve_site_term"
 qual = "IonExchange::solve_site_term"
-hash = "sha256:b6b16f86de8822fb56aa10663baedbd09b51e7871feab56e7390fbed2dab3838"
+hash = "sha256:cffd69dceccf1c62f59b4850a184276334d48b736f99ca123ad150d76aff524a"
 doc_hash = "sha256:a51865c76a46526235dae7039b82b236a2c0c963eee8bd9cf2873ef750462f80"
 
 [[module."mod.rs".function]]
@@ -75,14 +75,14 @@ name = "SorptionIsotherm"
 qual = "SorptionIsotherm"
 item = "type"
 shape = "enum"
-hash = "sha256:35f8f7e9872cc67bdd7417c733d4592c4d54dd3523885440117e4e53e53bcd46"
+hash = "sha256:94ca480a6df03e2427f52936f71d22d76c8ac86834bad748cbdbecf676909271"
 doc_hash = "sha256:21266f383b3059c8a5ef0eb76120ced260db90a52f91dd06001f02ee9ef24f94"
 
 [[module."mod.rs".function]]
 id = "fn:0225ca3e269f2cca"
 name = "d_sorbed_d_c"
 qual = "SorptionIsotherm::d_sorbed_d_c"
-hash = "sha256:af1664290601403cd9227b560367eb48a1d959c1869c3cfbf8c83a06bad7c3a2"
+hash = "sha256:29f53c2b2a2c0fbf9388425153231c4b841f58fc6e03e540476c178b1f83db64"
 doc_hash = "sha256:5240d9a195cfee5783dde050212363acce34b70bd66ed27b8f9c67dda7547c85"
 
 [[module."mod.rs".function]]
@@ -91,6 +91,13 @@ name = "new_freundlich"
 qual = "SorptionIsotherm::new_freundlich"
 hash = "sha256:c70d2921630858913c6160d7941dc91d7c4c41f863c9b3c40eb18cdcb190030e"
 doc_hash = "sha256:a4524defd5454e508845f55842327c06ab7fc40e5acd69e51b9c6d50e4768295"
+
+[[module."mod.rs".function]]
+id = "fn:b19112de39a2ace2"
+name = "new_freundlich_pflotran"
+qual = "SorptionIsotherm::new_freundlich_pflotran"
+hash = "sha256:77b279cdb53da40134fe1b0793a479d341671cbf7e83a30d14196de1ecd8d423"
+doc_hash = "sha256:2367bccd0d83b0a685633ee2920d64ff06053ab0a1d0cc3d0dfe1daf06e6ee92"
 
 [[module."mod.rs".function]]
 id = "fn:6fa9b4559ffbf051"
@@ -110,7 +117,7 @@ doc_hash = "sha256:51a54c7c114a0d10075ce1b95114e37d30cb4c976b718cd9eca84dcdb6e25
 id = "fn:c7ba1856f3a891da"
 name = "sorbed"
 qual = "SorptionIsotherm::sorbed"
-hash = "sha256:5cff0715c0e8e3392043e31613aa509eea9bd1db746b66d0e3f9a254b9fb40ea"
+hash = "sha256:9d50ef1e6eb06622d76e176aa13400b18da329cd1b62a5222b05a9ce5357e3df"
 doc_hash = "sha256:89aac3b3e39fe831f91060011a1d9aff6383fe2c86ae2823d74b7e339496524f"
 
 [[module."mod.rs".function]]

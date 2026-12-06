@@ -104,7 +104,7 @@ name = "DiffusionNeutronics"
 qual = "DiffusionNeutronics"
 item = "type"
 shape = "struct"
-hash = "sha256:32439c04928da739571541dac0bf1f384b98f1aac6478c5d0caf1749e067885c"
+hash = "sha256:84f854e55771b451dfa583aed246618ae8c43ea88c866279a77261f1a042f76b"
 doc_hash = "sha256:b1434b911aae20eb70fc2d1ba6d8e9cc21f952361dd689e7165d49ec51161b60"
 
 [[module."mod.rs".function]]
@@ -118,7 +118,7 @@ doc_hash = "sha256:6acca1a309571d44411fcf569c5a225e7ec182c8edc4fa1d1bbfeaa906ba0
 id = "fn:ef5369fe6fc0a753"
 name = "assemble"
 qual = "DiffusionNeutronics::assemble"
-hash = "sha256:40c05a8876fcc9929c95af71e9714ea66040997fa38b9022c655d9078c412731"
+hash = "sha256:21be0f4ef5e28b6e32a35fd890c1f559376792eccba9e81af7a9d41b5213f45c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -188,7 +188,7 @@ doc_hash = "sha256:6aa12fee4bb25cd58971f77fc078d3e9aa123373739fa9e67e2d619f248da
 id = "fn:4c816cff4613f170"
 name = "set_albedo_boundary"
 qual = "DiffusionNeutronics::set_albedo_boundary"
-hash = "sha256:1320320d6e79ca9917d96c766712c3b0163fe8113171fb12a347a49516783992"
+hash = "sha256:051eb612d11c84c1a0c8306f15bade0b5d9ebec6b1629c7113d49aadf3aed675"
 doc_hash = "sha256:57eebc633e67d35523be33cff8fd382af808110f905544d86f6e49bf111ab307"
 
 [[module."mod.rs".function]]
@@ -203,7 +203,7 @@ id = "fn:0d80cdc7a5df8ca7"
 name = "set_precursor_drift"
 qual = "DiffusionNeutronics::set_precursor_drift"
 hash = "sha256:a75ef9b7d07364b400d1d7da5162e43d5e2d21c4d94cb99368f315491666883a"
-doc_hash = "sha256:caf8149d838e2ac49b123df70023e6f341db08460e207d3e12703a16cb0b7c7c"
+doc_hash = "sha256:1feba631cc7401f143c49405ecc82393017c9539beec1cb7ca4e3af00482cc12"
 
 [[module."mod.rs".function]]
 id = "fn:5e8bb75bab018518"
@@ -266,6 +266,15 @@ hash = "sha256:d93c5e375388a70c66b6fffaf64ba205b0f48c4d548d3c13b9d104edc889eaa0"
 doc_hash = "sha256:03b2d569134b3678d4122746fe6deb83bf6def4f11b3e4f54f86da2d344c4525"
 
 [[module."mod.rs".function]]
+id = "fn:1a69e2d9461c07ce"
+name = "UpstreamOldTime"
+qual = "UpstreamOldTime"
+item = "type"
+shape = "struct"
+hash = "sha256:b9be1dfca2e3f71946a17c0188187009799b8ddd86c488885ffb13f466dded93"
+doc_hash = "sha256:a4f5d584641d2f1ecd6303a87232fb9157bb038b57de014f59c76e176d4b7f58"
+
+[[module."mod.rs".function]]
 id = "fn:1977e3003a1ec673"
 name = "with_internal"
 qual = "VolScalarField::with_internal"
@@ -288,6 +297,37 @@ qual = "WithInternal::with_internal"
 hash = "sha256:dbfc4f7672bcc5bce954bd028b2fa564989e72e00e31a4e6934246aa5aeccee6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
+[module."pseudo_time.rs"]
+path = "crate::genfoam::neutronics::diffusion::pseudo_time"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:1e7a920315dda804"
+name = "eigenvalue_time_step"
+qual = "DiffusionNeutronics::eigenvalue_time_step"
+hash = "sha256:431bb96d78be7b540567afefa555b91586581c2727f8a6d8617fc78ebae1ba34"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:50e0184d8c85ccf6"
+name = "pseudo_time_max_delta_t"
+qual = "DiffusionNeutronics::pseudo_time_max_delta_t"
+hash = "sha256:e11c3b705b8d5f3976e9e181c2e9e7b334362edf14d8be722bf196fb923279b7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:0ab4a150feb0f46f"
+name = "pseudo_time_power"
+qual = "DiffusionNeutronics::pseudo_time_power"
+hash = "sha256:85ed166eba905a09eeda3ebfd361d5aba3d4b2c00ea0642b3c4bacda6b178ad6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:1d25992207fc2b55"
+name = "upstream_power"
+qual = "DiffusionNeutronics::upstream_power"
+hash = "sha256:ae60c1da740b419d2fc8177f29d0554fca38749ed94eeccdaa7fa949a4302f94"
+doc_hash = "sha256:9c17d288784048efe2e39593ef2f5059d3ff92b9f21074b494dd0a4470f119a0"
+
 [module."tests.rs"]
 path = "crate::genfoam::neutronics::diffusion::tests"
 
@@ -305,7 +345,7 @@ test = true
 id = "fn:0a2f9abde80ddd5a"
 name = "analytic_slab_k"
 qual = "analytic_slab_k"
-hash = "sha256:65f3bd1d64466a2e3b796a68a6a3144e31a0030f8ce171c2dfa2c5c466be0de1"
+hash = "sha256:c7904b627e847e692a9c3fc130de91d7ab0ee037a190bb0624330f5ddc7e8867"
 doc_hash = "sha256:d6440b83d8712f9c456c5bd55b9f4b3f184ad9fcd7811ec68a795f69eafe4735"
 test = true
 
@@ -365,6 +405,14 @@ hash = "sha256:3b94b8ad52d737dcdb51f1761caad629f6e5f7dbb004026982a98cf63e88c856"
 doc_hash = "sha256:4f292820bc437871d07bfcdb665d2e495931f66addc24bf38169e39ad6dc602a"
 test = true
 
+[[module."tests.rs".function]]
+id = "fn:684d353edf4edf2e"
+name = "workflow_chain_normalises_to_p_target_and_holds_it"
+qual = "workflow_chain_normalises_to_p_target_and_holds_it"
+hash = "sha256:27d5505a58a2b1da891f50e0cd10808bfb1fddc4096a96d7a1e02311419b9e33"
+doc_hash = "sha256:3c2d44302581d11f034433dbca1801c6b277aedc43d8175275c99c2708f637f9"
+test = true
+
 [module."transient.rs"]
 path = "crate::genfoam::neutronics::diffusion::transient"
 
@@ -389,6 +437,153 @@ name = "with_values"
 qual = "with_values"
 hash = "sha256:7f1deea253b232cc1cbc75f90a7a6c6364c4925be32e8e9a77dc9d6424d44104"
 doc_hash = "sha256:7711dc19e0531470a9cf57a26ffb6940c6fcfa7020c21000610275bb691ce947"
+
+[module."upstream_eigenvalue.rs"]
+path = "crate::genfoam::neutronics::diffusion::upstream_eigenvalue"
+
+[[module."upstream_eigenvalue.rs".function]]
+id = "fn:592bf89a7779e6ba"
+name = "upstream_eigenvalue_step"
+qual = "DiffusionNeutronics::upstream_eigenvalue_step"
+hash = "sha256:7607b65f7ba4f8f4c527294a8270aa7d7376bf592e5d41dca27adb273b60346d"
+doc_hash = "sha256:140730cb62285d993bdc9ef419fb59fde6dd2b1bea837c575e8992a89d013138"
+
+[[module."upstream_eigenvalue.rs".function]]
+id = "fn:7e53a2258e6bf60d"
+name = "UpstreamEigenvalueStep"
+qual = "UpstreamEigenvalueStep"
+item = "type"
+shape = "struct"
+hash = "sha256:d91d215b0f14b601fbdb115770c9ae293386c2a0b479097fd633759ccd8e6928"
+doc_hash = "sha256:42a4ac4800d443ff16fdcb502b69de56fe8156ddd703c8db4b69ea0d67f1b64c"
+
+[module."upstream_transient.rs"]
+path = "crate::genfoam::neutronics::diffusion::upstream_transient"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:c1fa28b22f0810ef"
+name = "accumulate_delayed_source"
+qual = "DiffusionNeutronics::accumulate_delayed_source"
+hash = "sha256:4e6a1ef41113b1f09ca0450575069e6042275719d7a0e176175c7f73b405e34c"
+doc_hash = "sha256:8eee1bb85d99a5e0593b3c515ba550306a71b2d07d24d3e319127624c2fcaafc"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:1d8a9ef0ded298aa"
+name = "accumulate_neutro_source"
+qual = "DiffusionNeutronics::accumulate_neutro_source"
+hash = "sha256:e98973c46eec76f8b652f01b8cfae9ef7343a9955f1f8e7f3f62f0a0c860ff3a"
+doc_hash = "sha256:52caa899c2a7df0963a1d749fcd4f6412c24e78025f116025b7a2ab441d518d7"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:0daef38f955aa19a"
+name = "clear_old_times"
+qual = "DiffusionNeutronics::clear_old_times"
+hash = "sha256:7b3c56ea2f9082c2f002cb32b99c7e50066affaf604c61ceef5947c7f7559b4b"
+doc_hash = "sha256:95a0baa0a6b90ca32c2c2b9957e2f97faca4580e8281411d79107d7ee67e0458"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:08217892acd3b265"
+name = "prec_star_values"
+qual = "DiffusionNeutronics::prec_star_values"
+hash = "sha256:f8085ca95629364fedb97a63c29afc24967d350d329885d1210c5b61636d74ae"
+doc_hash = "sha256:6b34c9ee42a7a63f4008babc48faeb8fd4805bcd96847066feca18204e20e63f"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:9d34678e894b6ba4"
+name = "refresh_cross_sections"
+qual = "DiffusionNeutronics::refresh_cross_sections"
+hash = "sha256:b8c15acc640c00e6777926b97aa7d99b86b2ecbb30cd46654a8c0b678e3a3343"
+doc_hash = "sha256:b48b19f7339f4907a670504e9741b20c2e24c05c961d1c85ce6a547fc195b781"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:df86ff9360c5b7b9"
+name = "set_prec_star"
+qual = "DiffusionNeutronics::set_prec_star"
+hash = "sha256:9e70f9f121bf1ed0f568cd6501f74d82aeef4efb196e495245db65b374a7652e"
+doc_hash = "sha256:ffb9a7d1c359f48d693298cdf0f5a5d5e1260a5a3fd06eae478cbd35ae86d308"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:9a8705bb43df5ba8"
+name = "store_old_times"
+qual = "DiffusionNeutronics::store_old_times"
+hash = "sha256:cf350fab80a2402555a9b7a5c1ec3d7ebddfc46ccb1f774dbf7a2589946c4959"
+doc_hash = "sha256:e04e4594d0c9ec9b81c60804f63f3a2e7578054c150607bbe1088a18604ffaae"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:62c49354acc78f2f"
+name = "upstream_power_at_reference_state"
+qual = "DiffusionNeutronics::upstream_power_at_reference_state"
+hash = "sha256:6167043fcf3e65ea94fbabf008b325efa3dd1c6e8545c4105291f0ff0094f84b"
+doc_hash = "sha256:b884cdce9ba387bdf2314b66ac9b7dbd947d8c7ba4633f42fae40588cbfd5c13"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:75b0728b27319c63"
+name = "upstream_power_density"
+qual = "DiffusionNeutronics::upstream_power_density"
+hash = "sha256:8444e56a5f208f5d94f6ceea9de28dcc31335f0f8f3fb6c528b1db962eba6226"
+doc_hash = "sha256:ad378f106a167904d5bcbb899937d78c8b06c588f1331f3f0e8257ae0b1846f9"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:b88c114ed1b4b732"
+name = "upstream_prec_eq"
+qual = "DiffusionNeutronics::upstream_prec_eq"
+hash = "sha256:c01da1df34f25e90793d5a10a28439e1e5b51dba0b74d16f43b775be2a63a8ef"
+doc_hash = "sha256:fdecaf42b675f7230cbc7e87ff0508f912ec9d97b576ac443fc6be24ddf40369"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:3ba0827bcfa8fcb8"
+name = "upstream_transient_step"
+qual = "DiffusionNeutronics::upstream_transient_step"
+hash = "sha256:ce04df2248153aa92095f8353b4b2c4624e4a1b2bd28cff57b5b54a236b0ed4c"
+doc_hash = "sha256:4d052e5e7f3e0c998b4e8f2c81f7b27907b25fd7e28fbdb794e95a1e5804740f"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:c8bafff313023645"
+name = "UpstreamTransientControls"
+qual = "UpstreamTransientControls"
+item = "type"
+shape = "struct"
+hash = "sha256:83469f66da1f04d71c0b01d3f7bd518390bcac3d4b9825429403fbf9a5f2306f"
+doc_hash = "sha256:ed24a1f52f7ab125ae4dce26e4c603a1d3cbb2e3b8bbf19a37f223ccf9f7b0c1"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:f99050f95737a010"
+name = "default"
+qual = "UpstreamTransientControls::default"
+hash = "sha256:92fdd037b16d659e26b00f005835791529f3a9a740cbba75d6dbbaf3ac3410f6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:c039b14dd8520743"
+name = "UpstreamTransientFeedback"
+qual = "UpstreamTransientFeedback"
+item = "type"
+shape = "struct"
+hash = "sha256:e254c6ee3d15ea30fed29e38a04ca2df1973cf33e7150acc72991d9e612fd5bf"
+doc_hash = "sha256:46cd2ab956d3e6439d044d346d23b57df6facddecc5e77f30d5a5bbf0ca40584"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:4ca7b580d49288ea"
+name = "UpstreamTransientStep"
+qual = "UpstreamTransientStep"
+item = "type"
+shape = "struct"
+hash = "sha256:746194efde4464c380381f9fbbeba9c32764ec5fe727a52bb61c43b84ad8e6ab"
+doc_hash = "sha256:5b0069a7ad62c6027f13753235663400c87fbdf56421fc3842431af28b8fdddb"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:1fcae7bcf8e7e7ad"
+name = "diffusion_max_delta_t"
+qual = "diffusion_max_delta_t"
+hash = "sha256:5013e86367d80f42c08d92be4b7aacd6d533bf3b9f5d6b220b6b8455ffd5728d"
+doc_hash = "sha256:dc767b16deddac37235d0720a8441955dfd2b0e7b1d09f7213227a33985326ee"
+
+[[module."upstream_transient.rs".function]]
+id = "fn:adb67ef401b34c9e"
+name = "euler_ddt"
+qual = "euler_ddt"
+hash = "sha256:0d0e25ceb30616c6e3ca34f29e76665d4b6457ddbd1b3e551a031d81fa03e51d"
+doc_hash = "sha256:ac48b4e4e93157a612f3526c95681cf556939f287272b94c0c3c6e5489687b6d"
 
 [test_run]
 commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"

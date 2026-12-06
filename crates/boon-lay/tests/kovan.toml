@@ -306,6 +306,7 @@ name = "configurations"
 qual = "configurations"
 hash = "sha256:0477dcbfb31598d520ea9a9d75e03cdea025f049280a530db210ff1ea2e067e0"
 doc_hash = "sha256:38ac9afbc266def61574a7dd8bb076fdfd0592c862f5ef1286c0c70679dd8706"
+callees = ["fn:b6670ce65d1534e4"]
 uses = [
     "fn:04cbe7e951a3ef50",
     "fn:05c53aa09e3542da",
@@ -313,9 +314,12 @@ uses = [
     "fn:3e752b3c15c4e4fe",
     "fn:459395474c5875ce",
     "fn:51ce89820d2bb919",
+    "fn:720763535406a854",
     "fn:7c47d7977a8d550b",
+    "fn:8a156c01e50ca527",
     "fn:b31dc309195e5890",
     "fn:b4300d995422f7cf",
+    "fn:b754ff5f79ad8f15",
     "fn:b872687bd30a967d",
     "fn:d1e19251526ae55a",
     "fn:e95381509718b938",
@@ -420,10 +424,14 @@ callees = [
     "fn:03f4100244ab1727",
     "fn:1baee06ed91589b2",
     "fn:2db20ac5ca82f2df",
+    "fn:34ff47a5448224c9",
     "fn:383734307cced06a",
     "fn:44fd31aa536c0e7c",
+    "fn:5a2cfb2f89e6446a",
     "fn:5a33f79b407cf341",
+    "fn:745bd77be64f687a",
     "fn:9a8a6835861d321b",
+    "fn:e503a3d0722ff508",
 ]
 uses = [
     "fn:24b9b78394837b0c",
@@ -496,10 +504,14 @@ callees = [
     "fn:03f4100244ab1727",
     "fn:1baee06ed91589b2",
     "fn:2db20ac5ca82f2df",
+    "fn:34ff47a5448224c9",
     "fn:383734307cced06a",
     "fn:44fd31aa536c0e7c",
+    "fn:5a2cfb2f89e6446a",
     "fn:5a33f79b407cf341",
+    "fn:745bd77be64f687a",
     "fn:9a8a6835861d321b",
+    "fn:e503a3d0722ff508",
 ]
 uses = [
     "fn:24b9b78394837b0c",

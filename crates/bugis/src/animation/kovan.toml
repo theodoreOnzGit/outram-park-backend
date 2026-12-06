@@ -1,18 +1,7 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-park-digital-twin-engine"
-dir = "crates/outram-park-digital-twin-engine/src/animation"
-test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::no_corner_of_the_command_envelope_crosses_or_clamps",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_plant_outer_correctors_converge",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_snapshot_publishes_each_runs_own_transit_time",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_conserves_energy_from_fission_to_the_steam_generator",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_steps_at_the_gui_timestep",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/tede_accumulator.rs::the_plant_publishes_a_deterministic_integral",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::submitted_controls_survive_the_round_trip",
-]
+crate = "bugis"
+dir = "crates/bugis/src/animation"
 
 [module."control_rod_drive.rs"]
 path = "crate::animation::control_rod_drive"
@@ -78,7 +67,7 @@ hash = "sha256:5cf59f1528f1655e5798c0d5581bde2ea51c22054f0edde5dfae96d3ba292e92"
 doc_hash = "sha256:80154375e5123ef0c3b3f89d8e06234271e1fae416c60565bcd991634ba245dd"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:c74d5f366fc94287"
+id = "fn:a8c3ba25452699b0"
 name = "HTR10_ILLUSTRATIVE_FULL_TRAVEL_SECONDS"
 qual = "HTR10_ILLUSTRATIVE_FULL_TRAVEL_SECONDS"
 item = "const"
@@ -183,7 +172,7 @@ doc_hash = "sha256:f6eb859b8503477e501368f933e4aa0ff7cbc82f53b8e90dec2dc627ddd76
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:40a7df40c0c6bddb"
+id = "fn:85e4f8871f4cc797"
 name = "tracer_position"
 qual = "FlowTracer::tracer_position"
 hash = "sha256:6838e0393ffd68a9baf09a9171412249724bfbf2dd6c734466a28cb0cb21fef3"
@@ -273,7 +262,7 @@ hash = "sha256:8a0037dac6773e916659777a61bcdf55c7b8ce1b9f30b6e5ba70b4f4063e4a68"
 doc_hash = "sha256:59f8dd4a48111aad5c717a39706fa518f4838b7e79281a9c33e057609c28bf96"
 
 [[module."mod.rs".function]]
-id = "fn:78f89ea1f261303e"
+id = "fn:7c7eb562098cc752"
 name = "new"
 qual = "PebbleHandling::new"
 hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
@@ -362,7 +351,7 @@ hash = "sha256:765430aa7b94f244916b2dc8fea2968751866d2d584d3d2f782d44f0fbc28cd9"
 doc_hash = "sha256:83a14b2d6e8f913ef067371453436d2b7c15d3f6ad594df2a8b5c14db22ad497"
 
 [[module."mod.rs".function]]
-id = "fn:632cb6557abb9274"
+id = "fn:68147fb7da8fc091"
 name = "new"
 qual = "PebbleTransits::new"
 hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
@@ -393,7 +382,7 @@ doc_hash = "sha256:b5bfbf119957a7552c69e582f64c2c7a5b8053eba73af48ca1efc7fade12a
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:cfa7470218af108a"
+id = "fn:bbda4a47897ad06b"
 name = "direction"
 qual = "TracerPulse::direction"
 hash = "sha256:6d33a4fd1c4b2b80d219bbe5a046c2cf6ad23fa7ddc9d6553f610cc1674d2b76"
@@ -440,7 +429,7 @@ hash = "sha256:90e517034ef16e2ba8a16b5c079665aa8bf08197efcc89093c3505854d969254"
 doc_hash = "sha256:e30ecc14575040ad3efc0fd1594bca54a24c37aa62e7ceafeb83a075e0b8442b"
 
 [[module."mod.rs".function]]
-id = "fn:f844aaaeb141121c"
+id = "fn:374adb05eb462204"
 name = "direction"
 qual = "TracerTrain::direction"
 hash = "sha256:6d33a4fd1c4b2b80d219bbe5a046c2cf6ad23fa7ddc9d6553f610cc1674d2b76"
@@ -646,7 +635,7 @@ doc_hash = "sha256:d47e6a600eacb5fbc5c3b642ca71b104ebd16c98b4e587f00c9b81dec9d2c
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:b2832198ea2b6763"
+id = "fn:9b87a28df3def759"
 name = "s"
 qual = "s"
 hash = "sha256:abe0d869f8b3ddf01acdd6c0e3e79b3229f5e2c2f1ae33d0d4747e6bf6f45908"
@@ -655,7 +644,7 @@ test = true
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:8e4553089f5c443b"
+id = "fn:4f27db0f3bf6c4e2"
 name = "secs"
 qual = "secs"
 hash = "sha256:abe0d869f8b3ddf01acdd6c0e3e79b3229f5e2c2f1ae33d0d4747e6bf6f45908"
@@ -702,28 +691,3 @@ qual = "zero_velocity_gives_infinite_residence_time"
 hash = "sha256:afc364e514d43fe4f52a64203244478e514617d0d819bad0110e0f3e392bcf3b"
 doc_hash = "sha256:04a5c036c9000fff4f52807c2b67b1ed741f660fc8cd32f61138e83bc5788da0"
 test = true
-
-[test_run]
-commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
-suite = "full"
-passed = []
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []
-targets = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-]

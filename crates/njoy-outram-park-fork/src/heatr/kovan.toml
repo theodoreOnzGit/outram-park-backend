@@ -71,7 +71,7 @@ doc_hash = "sha256:133e6fa5e2cdd02f179ec472e09b483535c5c0556df0eeb48d9af1fd3b568
 id = "fn:ab3fd8a6a851937d"
 name = "lindhard_damage"
 qual = "lindhard_damage"
-hash = "sha256:01880d5ad1a9144a0d152071e73b7624c5816e6c991ecf2738f5ecfb29e7342c"
+hash = "sha256:e70b8488daf823dd6bd74a2186a4015dde748fdeb7de5841b2b38dc5cafe231d"
 doc_hash = "sha256:78821bfaa701fbdea265f31a880a8fc171edd148211211321c6b0c6859effe16"
 
 [[module."damage.rs".function]]
@@ -85,7 +85,7 @@ doc_hash = "sha256:b8cc68c70a0d3f665cbddc573a9d5abbf6c615d05f0353dba8d93beac0df3
 id = "fn:6c1a703379e65f7e"
 name = "two_body_recoil_bounds"
 qual = "two_body_recoil_bounds"
-hash = "sha256:5ffe6e2daceeb34e7c5044e62d42d1edab486491ecb86f3da5ba53c407bd6952"
+hash = "sha256:688e2a685232767127bc48f673b4dbd53555cec7a3df8bbf8ddbcf8b55b833f1"
 doc_hash = "sha256:a25c801b3a78948a85812e16b4c62d428ebb2560d3a99b068430fb457334d7e4"
 
 [module."kerma.rs"]
@@ -228,7 +228,7 @@ doc_hash = "sha256:193259967f34fbebf090578f4281038cb6cdb2fe06989196bfc94bf380b01
 id = "fn:bdf3206aaa46de8b"
 name = "single_neutron_factor"
 qual = "single_neutron_factor"
-hash = "sha256:8462464dc4e3d3d5917805a1ca83156665f4824795174ea55b93984e45560e5e"
+hash = "sha256:d3d2ce0198486f5945fbb37f028f81ec4e9fb9004b93cb869e5ddbe07820391c"
 doc_hash = "sha256:7c0203dc1904e3652fae4acf5bf33a9595f3400d03bfb39ec61985ae8a7d7dae"
 
 [module."tests.rs"]
@@ -238,7 +238,7 @@ path = "crate::heatr::tests"
 id = "fn:76c104f44a22d004"
 name = "all_four_phases_sum_additively"
 qual = "all_four_phases_sum_additively"
-hash = "sha256:81bbb9bc9473c07501db3df6daf61ac911e1965bf9ff23c642c3d1811053ef34"
+hash = "sha256:979fc7e043ea477b4a7e43344f1686e1186fbe2bb475da13d8df5bfb81b429b1"
 doc_hash = "sha256:85571510f2c09317928640a04a44db816f39f73937db162b480e4de635c83ef9"
 test = true
 
@@ -246,7 +246,7 @@ test = true
 id = "fn:f01a7a7c4176bf3a"
 name = "all_three_phases_sum_additively"
 qual = "all_three_phases_sum_additively"
-hash = "sha256:29f3b6715a8475485c14ff12537b5834d25eba9e791189bfb3fde117ed48d253"
+hash = "sha256:3ecbed289f0bedefd3861e7e873d6cf7fa0b6c032f65beb9852546af5afd3a8b"
 doc_hash = "sha256:80238cf0ca619428d967ea28ac1a7268134df4bc09c0a74399952774140b1d05"
 test = true
 
@@ -302,7 +302,7 @@ test = true
 id = "fn:6020509d2a32d648"
 name = "discrete_level_heating_is_reduced_by_negative_q"
 qual = "discrete_level_heating_is_reduced_by_negative_q"
-hash = "sha256:755c07d74b2ed2c81958dd5db4842fe66296b0c408af32f7d6560eabf9defe2f"
+hash = "sha256:8b0d0434bf54673b83fd44d3225d6a661ce0a83d403ad574359ff1a661d1ff7b"
 doc_hash = "sha256:0c7f3b84227686cdb1fff6b197ba23b94aead21a569eb7005f9ab6e61bfe1553"
 test = true
 
@@ -310,7 +310,7 @@ test = true
 id = "fn:2a2b5b417098dff9"
 name = "elastic_and_capture_sum_additively"
 qual = "elastic_and_capture_sum_additively"
-hash = "sha256:41c1015504bf84fd21f7954507a9b3956cbc47e53424aef92f07569ecb2a625c"
+hash = "sha256:8f20b66bfa4829c4e0487b43831ab23c7dc22773fd06d05167a91e5956ad5893"
 doc_hash = "sha256:82e288eb4e58d56d917a40c08987fa9fbbe057433b1a5ceab8287fa27d1cdea6"
 test = true
 
@@ -318,7 +318,7 @@ test = true
 id = "fn:a90b47174789c8dd"
 name = "elastic_damage_is_bounded_by_heating"
 qual = "elastic_damage_is_bounded_by_heating"
-hash = "sha256:e2b155543e7477f22f09d938573033560aebe21400b52a535712ed7074b15779"
+hash = "sha256:6fb12438f37882097cd31a63f9016a43d3e5db93603449cf16c5e4cac1ab4cba"
 doc_hash = "sha256:51ef1aa0cdde99a6364880ace825e57c867de21e340894344803247586d26503"
 test = true
 
@@ -350,7 +350,7 @@ test = true
 id = "fn:a93f421796ea5a0d"
 name = "h5_sums_additively_with_all_prior_phases"
 qual = "h5_sums_additively_with_all_prior_phases"
-hash = "sha256:a0f674f64c75f4d77e8b990f6adccd2505c7c6b70de0fd5bac2d9afdbede2353"
+hash = "sha256:47bb7654a028ab69b996cd0052b6ab8c3865134363e512e05128c558428064ca"
 doc_hash = "sha256:4f7df263f5e5c2f003c7d8cb7503e6287471a4ef8d17d078f270672bd545d399"
 test = true
 
@@ -430,7 +430,7 @@ test = true
 id = "fn:c09122fb32f8a57c"
 name = "nn_alpha_family_uses_single_neutron_formula"
 qual = "nn_alpha_family_uses_single_neutron_formula"
-hash = "sha256:41924ba33c31465065d347a952290815958fe2972943e78b5d8149239b6d7a70"
+hash = "sha256:c13de4bbd6442d6a4c06a5df8b32239b6e92e77220d43c8b496fcb8512ffd188"
 doc_hash = "sha256:9712111c7ae8d8741f6773ef7ddcb0c6dcb85863cd7b885bcd5b924d349db611"
 test = true
 
@@ -438,7 +438,7 @@ test = true
 id = "fn:c4505cc27f2490ef"
 name = "recon"
 qual = "recon"
-hash = "sha256:81535cf6fe8e653994c129836af86af59090eae532e8b365dabef0f3d7d416dc"
+hash = "sha256:ae2cb79564f401f7495e1866806843dbc9e078f151c85b2f855d0a48bc1ab4f4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -446,7 +446,7 @@ test = true
 id = "fn:5de8172531555315"
 name = "single_neutron_at_q_zero_matches_elastic_formula"
 qual = "single_neutron_at_q_zero_matches_elastic_formula"
-hash = "sha256:2c002515a683a66a06c35cbf20893d7641711e6a7511913d084d7bed524c8a0f"
+hash = "sha256:6f56dffcb54ab0381275a630e2e9b616179db50ef9d4d877de851715139b5425"
 doc_hash = "sha256:af462e2d9bfeabdf16a70ad371ce6825b7cd4600baf1dc73ad00da10f9aba418"
 test = true
 
@@ -454,7 +454,7 @@ test = true
 id = "fn:f3a3248a07240e46"
 name = "two_body_recoil_bounds_narrow_with_negative_q"
 qual = "two_body_recoil_bounds_narrow_with_negative_q"
-hash = "sha256:f49d81a2e96568ec73dc36c13033edd914f27c97fc109607db0eeefeefb341af"
+hash = "sha256:5d89dac3ce119778ade6c47a6f0b22c5273ee5fe7db140bde9d48e4deb7dc4f4"
 doc_hash = "sha256:e79a403787d3322d17cf38d6f5446da0751a4a47ed989ed1bdbc105da5db2715"
 test = true
 

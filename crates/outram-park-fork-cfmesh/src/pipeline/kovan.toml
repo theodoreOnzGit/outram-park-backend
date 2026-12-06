@@ -646,7 +646,7 @@ hash = "sha256:83df9bd293a5aab52a5b75c2f47edf09ce0b5535be5b7803a786590d36be8e20"
 doc_hash = "sha256:17b916b7e2de233921c6cf4c4ab48843d4af2b67481e6bfe01e88dd21b4195a1"
 
 [module."multi_region.rs"]
-path = "?"
+path = "crate::pipeline::multi_region"
 
 [[module."multi_region.rs".function]]
 id = "fn:2225508b4ce8b611"
@@ -663,7 +663,7 @@ name = "MultiRegionSurface"
 qual = "MultiRegionSurface"
 item = "type"
 shape = "struct"
-hash = "sha256:000b24c1fc8486da2c4f91f1806a1b33f5ffb30e9737940eab2fd2065663f905"
+hash = "sha256:a0431e3fdc4767ac51cf219ef3a536203fb232cba39d1b0f31f23c74d1a78471"
 doc_hash = "sha256:79f9eccb674fec8125f7fe67e50cbbaf6622c2ffd88294b3bb3502af94b009ab"
 
 [[module."multi_region.rs".function]]
@@ -702,6 +702,14 @@ name = "a_missing_seed_and_the_carved_source_are_refused"
 qual = "a_missing_seed_and_the_carved_source_are_refused"
 hash = "sha256:16201a66153d90b7504095ed146a9b017d699db6c6a1df17f2983043ec2469a7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."multi_region.rs".function]]
+id = "fn:92fe2b8de24fcad0"
+name = "a_region_meshed_alone_keeps_its_cavity_as_a_hole"
+qual = "a_region_meshed_alone_keeps_its_cavity_as_a_hole"
+hash = "sha256:e2a9977ff6e2be87e50df07df178463ae6c3bea0edcf3bdf52fe7dd379d15ef2"
+doc_hash = "sha256:c79d1ce43473d67fa35757f84b3f3a8461047d0a3ba79d105c2179e8d4cbd81a"
 test = true
 
 [[module."multi_region.rs".function]]
@@ -774,14 +782,14 @@ doc_hash = "sha256:d4b2452f2e9b0b27a052fe551283f754da9c9105658ac423d25d20a35e672
 id = "fn:ecfa5aa30a11e8b8"
 name = "multi_region_tetgen"
 qual = "multi_region_tetgen"
-hash = "sha256:6079f108ae7864214754b1969804687751f6a6e9e0582fe5427292dbef69b36d"
+hash = "sha256:27e83a256000efeaa2452753acbe0a7f8a2bc4053c5e6f2911e06067e10defb6"
 doc_hash = "sha256:69fbc5b13c59fb0d2369684564ff1c75f968703e43a3515be4f09a405007cfa7"
 
 [[module."multi_region.rs".function]]
 id = "fn:ecd2ced55e32ce5e"
 name = "nested_cubes"
 qual = "nested_cubes"
-hash = "sha256:7c92c67f045b91fdb1d67321d304ae3327208d488957bf557fc78d954a7c19f7"
+hash = "sha256:0a40d8fc595b2143d9eee4cca5e9123e9dfe62830c6e0d1d2ae1000308777538"
 doc_hash = "sha256:e12ba8e3382194b6223729fd817aafd63a9e7d28b9fe8bb14e6a0b3446ee9145"
 test = true
 
@@ -855,7 +863,7 @@ doc_hash = "sha256:69a27cfa9edad41f2bcee81622e3f6d2639fb20f63a897ed3c687a838e37e
 id = "fn:dc7f12bac7718bab"
 name = "two_cubes"
 qual = "two_cubes"
-hash = "sha256:e2f6a0d429b66056997c28744903bdae85e987e78defc19e11c09ee5f1fe3874"
+hash = "sha256:22fa5e39a01e5139bf0498c252a2e0a7bd25e2a9f0575187a57d4787e52b38d3"
 doc_hash = "sha256:4136e3d13b6d6e6cd466c934f27270f493938b765fbefb59ba04dd732e1189a3"
 test = true
 
@@ -946,6 +954,72 @@ name = "voronoi_extractor_cells_are_the_interior_tet_vertices"
 qual = "voronoi_extractor_cells_are_the_interior_tet_vertices"
 hash = "sha256:55561fe1cd9e960f7ba863321c1df7420dc92ae7c2ed0141bb67bcc745e02ed2"
 doc_hash = "sha256:1d267fef2b8d895b2f8dbb5f4208ba3cb22c6a90d29b8bc9bf5a4a9209fb6e9a"
+test = true
+
+[module."region_join.rs"]
+path = "crate::pipeline::region_join"
+
+[[module."region_join.rs".function]]
+id = "fn:b398afc490930a46"
+name = "AmiPair"
+qual = "AmiPair"
+item = "type"
+shape = "struct"
+hash = "sha256:da8b558f568bd282e367fddc856c82eef15e784602e347e5bd6e4d16c86286eb"
+doc_hash = "sha256:7bf301a7c88ac7915f916956b614ca0ebcf924a726512280a114e21f40a9c55e"
+
+[[module."region_join.rs".function]]
+id = "fn:f6d2f001832d688b"
+name = "area_mismatch"
+qual = "AmiPair::area_mismatch"
+hash = "sha256:4acffa8a8f24530eaa62cdf1df88a9edaefc74324ef0a8b90a0aba9ab2f079c1"
+doc_hash = "sha256:8fd15b67aff57783bd89d2628443f3227e99638d8c5bc8aeb49936a19c2c6add"
+
+[[module."region_join.rs".function]]
+id = "fn:54394dbc6af47272"
+name = "JoinedMesh"
+qual = "JoinedMesh"
+item = "type"
+shape = "struct"
+hash = "sha256:cd9ff4f306f1fc9db9e344d84d3ebce5addcd63511a6a75c0f176d61cc01ea65"
+doc_hash = "sha256:570ae90f96cda2e52cb954abebd9158ba6903d682510de1eba6089efe94253b0"
+
+[[module."region_join.rs".function]]
+id = "fn:6b008da16b0a9aa7"
+name = "join_regions"
+qual = "join_regions"
+hash = "sha256:fe435b04e33db5bf98fd918f2eff9808be638060732a38c41190c793619c40ba"
+doc_hash = "sha256:dd1eb434db94a77643c00311596198a1124ed5bfd431e4d9bf16d31ae254b3d8"
+
+[[module."region_join.rs".function]]
+id = "fn:b66926666083427f"
+name = "join_regions_refuses_a_bad_interface"
+qual = "join_regions_refuses_a_bad_interface"
+hash = "sha256:0358f923257403cd0049c643acb964c32cb95038366dde88e293be45a302a319"
+doc_hash = "sha256:1673efc2e9acf047580382dd33e37c35587fb675f8f479c30d901bd8532e3760"
+test = true
+
+[[module."region_join.rs".function]]
+id = "fn:361ce847c674632b"
+name = "patch_area"
+qual = "patch_area"
+hash = "sha256:3da980623255e813803f929cc395f33fd224dba9e439b3ddd1550526f746a2a0"
+doc_hash = "sha256:c6190996075244fedbd16265e136690eb103b56456ed214e87c33be227405ea1"
+
+[[module."region_join.rs".function]]
+id = "fn:ad92b4266c861953"
+name = "renamed"
+qual = "renamed"
+hash = "sha256:6bba7a02f3d6334e370520d789ba00e8092f80809b635f4bf26853debfe667ce"
+doc_hash = "sha256:2413958dca41b880984c3213be94046384c1220bc7b5cfc532911f744a03058f"
+test = true
+
+[[module."region_join.rs".function]]
+id = "fn:634d363570154222"
+name = "two_boxes_join_with_an_ami_pair"
+qual = "two_boxes_join_with_an_ami_pair"
+hash = "sha256:b1999f481ac6cae95c828de87f7a085948a34669fc5037764c26da11f94229ec"
+doc_hash = "sha256:97212ecbe4b5cdcd916d707cb025792332123ac7667ecdd37d571a02490e4c3f"
 test = true
 
 [module."staged.rs"]

@@ -25,7 +25,7 @@ path = "crate::mixr::driver"
 id = "fn:0e752ebb456237b6"
 name = "driver_matches_direct_mix"
 qual = "driver_matches_direct_mix"
-hash = "sha256:90c08b22d544eed46f6111b90188d5b24100d36854ecc7144bade65711b46b54"
+hash = "sha256:e5c7d3a6b08058236928becbc86d57d1526a88835360165b2f11b3dbb4fd9848"
 doc_hash = "sha256:fc3a7e525f26b62d4620c4949e3d0f419270a2293b02bb3d5b4ebfacbe9121a6"
 test = true
 
@@ -41,7 +41,7 @@ test = true
 id = "fn:8408489281c78352"
 name = "run_mix"
 qual = "run_mix"
-hash = "sha256:51ee76ae06db54d35c256aebb3f9e2bec4c875f978a4bef4f70660c952228356"
+hash = "sha256:74f53e7fe2190c389cd47523280cf6ced0ae6f38321e811f4b1e3540f95ee000"
 doc_hash = "sha256:f87dec6fc919d2f9df579612114fec31ce249bbbfe4a824f8e27b09da2d25d70"
 
 [[module."driver.rs".function]]
@@ -201,7 +201,7 @@ doc_hash = "sha256:d2c89a94b66525287bf31a1b04f15cef1d1331c36f6294764c11079f2c7d6
 id = "fn:359e0bb6abee2964"
 name = "mix_produces_roundtrippable_tape"
 qual = "mix_produces_roundtrippable_tape"
-hash = "sha256:36f7230790beae821d145eaaeabcc7a3570696d87b3213677a002c1c1795dd83"
+hash = "sha256:eab17c0463d38d0c3d8beac2970977a044bab38a9e3f04f396520677797efd1d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -246,8 +246,16 @@ test = true
 id = "fn:4409d37190024de4"
 name = "sigfig"
 qual = "sigfig"
-hash = "sha256:76087876aeeb8e7f9cbdb28d2622818264aa6c30d21a1b1d6cdb98379d4734c2"
+hash = "sha256:40c5d0c984df7f3c6762db951207bcd74b128b9ab02e9022d002a560023a4b27"
 doc_hash = "sha256:ea48c32c4b9e961857c2de7b8215921809be2266eb5cdccdd1e702928631aff2"
+
+[[module."mix.rs".function]]
+id = "fn:90ab6f9f4665c773"
+name = "sigfig_power_of_ten_is_libgcc_on_every_platform"
+qual = "sigfig_power_of_ten_is_libgcc_on_every_platform"
+hash = "sha256:b675c1003a9f7ec47294353e3693fb2e542f6edf3bd68cac29c060c48f6eafba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."mix.rs".function]]
 id = "fn:b63ffef0597235bd"

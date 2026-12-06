@@ -187,7 +187,7 @@ test = true
 id = "fn:d1d03f33ecb3dc1f"
 name = "probe_reuse_moves_the_choke_far_below_the_stopping_rule"
 qual = "probe_reuse_moves_the_choke_far_below_the_stopping_rule"
-hash = "sha256:26a9d08e595ce63de8670f2fdc2db28b64695fccf8963e5a3f7cd168924b9b0f"
+hash = "sha256:250ee1c847cbb974716b59f8429be594cd115a2d849a8a27cfe9949484634458"
 doc_hash = "sha256:f29bc8a9705ac28beb3bdc6091f2193d309d6a366faea6822b46b2c324819a45"
 test = true
 
@@ -211,6 +211,26 @@ item = "const"
 shape = "const"
 hash = "sha256:08c7cdb068e2e9b88a6eae8201aef4cc0ded057b3268871dcca16af8053c41ef"
 doc_hash = "sha256:ff82e9372cb30926bdcc47c0d65416717904746e2718dce11769144d9291d0db"
+test = true
+
+[[module."marviken_tests.rs".function]]
+id = "fn:9cc321b2273f5066"
+name = "MARVIKEN_23_KNOWN_MISSES"
+qual = "MARVIKEN_23_KNOWN_MISSES"
+item = "const"
+shape = "const"
+hash = "sha256:0d84da273744c78bb498cc0308f1bc9856e7748e899b9b829e8819ccdcde455b"
+doc_hash = "sha256:4ed3d9421c41f1d5f8c5e16301bb8856c2becc775e46450448133d6ebc326491"
+test = true
+
+[[module."marviken_tests.rs".function]]
+id = "fn:04e41c19eca3e59a"
+name = "MARVIKEN_24_KNOWN_MISSES"
+qual = "MARVIKEN_24_KNOWN_MISSES"
+item = "const"
+shape = "const"
+hash = "sha256:bbafb58483117b0560144ce2588d246ed629e95d22bd37acec547eaa417c4e4a"
+doc_hash = "sha256:83bea712f727fd770d24c8c7a66e2ab324f7b22ffe224db003ed280d8b84a8b8"
 test = true
 
 [[module."marviken_tests.rs".function]]
@@ -339,7 +359,7 @@ test = true
 id = "fn:cd95e92cdbb848ed"
 name = "hem_maximum_mass_flux"
 qual = "hem_maximum_mass_flux"
-hash = "sha256:92e682302972cf1ecb0d28f24b33ce9ba2f8c1a7aa090fd3b80727177148f2e9"
+hash = "sha256:63565b24247151b5d82b96b1568ab14d31b1659f9c97432d5521328bf04b7135"
 doc_hash = "sha256:f796994b876d8de6f7ac95fc95693c7c34634734b8ea2c8e351381f9bcf9a3e9"
 test = true
 physical_interface = true
@@ -356,7 +376,7 @@ test = true
 id = "fn:abeb9366f9e2e608"
 name = "marviken_nozzle_geometry"
 qual = "marviken_nozzle_geometry"
-hash = "sha256:d8efb1db462818552f75cc041db459782f1a6a8f26e51702aa7b1849e59b1b69"
+hash = "sha256:37830367863421a489e2e6d7bc81d8423262e14a60fd665000a81d4b4d039ca1"
 doc_hash = "sha256:3c68af4ec34116bed148e3ff954a6a04ad744656e36351561d8f943e5b183a4a"
 test = true
 
@@ -370,19 +390,27 @@ test = true
 physical_interface = true
 
 [[module."marviken_tests.rs".function]]
+id = "fn:524c37ac073a5d7a"
+name = "max_abs_excluding_known_misses"
+qual = "max_abs_excluding_known_misses"
+hash = "sha256:461678c2f6c3285204c2719d428bcea220e759bbc83373e9be777119976ed7de"
+doc_hash = "sha256:53b08ea6654099b747b2d34a3ef6f35fc87f33e4c7fa556790bd2f4134fbf44c"
+test = true
+
+[[module."marviken_tests.rs".function]]
 id = "fn:83c8d89170e4df51"
 name = "validate_against_marviken_test_23"
 qual = "validate_against_marviken_test_23"
-hash = "sha256:dba540a3ac589653a669c04f5ec95b6a29b596ac14888c25b619463f43149f97"
-doc_hash = "sha256:61073222bfac190581c8db088efaf491be2ef223145dc0ddacfa2ec002acee43"
+hash = "sha256:cf2f7a403ba51484be456ffc12498be30e8a181664de94307eff81348f0f99fc"
+doc_hash = "sha256:0adca26a0bee472a5c842ca7b932163ad565918a19bf691918a043df538a5b47"
 test = true
 
 [[module."marviken_tests.rs".function]]
 id = "fn:6c1d6a2399fcb62d"
 name = "validate_against_marviken_test_24"
 qual = "validate_against_marviken_test_24"
-hash = "sha256:0f0285f9374c8f36fa860a01ed9e5e6711e4e4cfdec7f8e5ebaa1e79252d1ae5"
-doc_hash = "sha256:89ecea35af03020046cf8b83c9687e0d7eca2a9c2da89ad9cef6a391ce894e4d"
+hash = "sha256:47e69009bb8242658a067c5a88ee7f47bae3df5d28a85c4a4aa6bbbeb2abcc17"
+doc_hash = "sha256:ce14507ff447c62905a5a155f39117e5bcb265e1e92da4f0209cd51f30f71d88"
 test = true
 
 [module."mod.rs"]
@@ -398,7 +426,17 @@ qual = "MOODY_DEEP_LOG10_TOL"
 item = "const"
 shape = "const"
 hash = "sha256:5b284a0c65f90a31e3dc3c444b24bf7bf75d27b6eefe17bc408b2e2a6063dc02"
-doc_hash = "sha256:73585937298b00dbff570c0bd9d2aba451b3ed221a149dd337666db4d5f09451"
+doc_hash = "sha256:dc6d77d5f183947fab5d7fa5e7ca979c7778567dac5d5c3b6f5e2aef67a5c37a"
+test = true
+
+[[module."moody_critical_mass_flux_homogeneous_eqm.rs".function]]
+id = "fn:26ffede8647dd4da"
+name = "MOODY_KNOWN_MISSES"
+qual = "MOODY_KNOWN_MISSES"
+item = "const"
+shape = "const"
+hash = "sha256:b68c6e3e9391c8f52eba28db365a55db970918703642709f7a1aa1bcf05a317e"
+doc_hash = "sha256:ef0c533c3e402a8ae41921fe6abff89047cd77fbe9d5fcd1ecbaaa66f41c664d"
 test = true
 
 [[module."moody_critical_mass_flux_homogeneous_eqm.rs".function]]
@@ -519,7 +557,7 @@ test = true
 id = "fn:ebd22b2fa34affe0"
 name = "subcooling_ratio"
 qual = "subcooling_ratio"
-hash = "sha256:ec62f9c4e07b5c49683a305ab89b15a9037175df99c44e82b416fc3d00b28da2"
+hash = "sha256:892f3b6b2db1d77f07f148b89950de0e571400a2854297f0dfe810ccf4c3c171"
 doc_hash = "sha256:d9478fd7f44cd5882b18034623bfcae4daf3ef2d70c5b5e1e4fc6ea5b8af79c2"
 test = true
 physical_interface = true
@@ -544,7 +582,7 @@ test = true
 id = "fn:145b2f3b92c9c101"
 name = "validate_moody_isobar_inner"
 qual = "validate_moody_isobar_inner"
-hash = "sha256:72bf99f02dfb27ed95f637e4a61bfbad3b777c3a618cc035726bf3560936be6f"
+hash = "sha256:2cdf145d3cc77207199eff9e6306882248a9b1d207c19371decb9d64ceb1ebaf"
 doc_hash = "sha256:02a45a2dc82cfdbec5e0640c60e4184f05aec6da7193bb8f4aa56e1fc5040535"
 test = true
 

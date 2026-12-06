@@ -125,14 +125,14 @@ test = true
 id = "fn:405a05da7228b6d4"
 name = "neutron_group_structure"
 qual = "neutron_group_structure"
-hash = "sha256:9d68933680f454388e773a29d093281a97aaa7eb156598c7f376ed17a7f6edd1"
+hash = "sha256:efe699b6bc310c39e8403d173e606ae69f366ae4d1cdbe27793df76ea4c052a7"
 doc_hash = "sha256:21621959ab31dd7f0be2f6d13fea30f17c0b0208f70a0b88c504ace477f110af"
 
 [[module."mod.rs".function]]
 id = "fn:f8fefaace4b723c7"
 name = "sigfig"
 qual = "sigfig"
-hash = "sha256:e60c4d5356a8f56b66ccd1e7dcb884bbb56e739801105a884d3930d21041c4fb"
+hash = "sha256:a13e1be4a4091b57e555aeb665d3042658dde0f4876d98e16c4826ff662dcd03"
 doc_hash = "sha256:e75d37e6ce48c8d3d07f9249ec135d35410f14b5a7b65d2e1875f325f97297cc"
 
 [[module."mod.rs".function]]

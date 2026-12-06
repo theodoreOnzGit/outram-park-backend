@@ -1,0 +1,179 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/model/data"
+
+[module."ace.rs"]
+path = "crate::model::data::ace"
+
+[[module."ace.rs".function]]
+id = "fn:3a70aac215f1ae99"
+name = "AceData"
+qual = "AceData"
+item = "type"
+shape = "struct"
+hash = "sha256:df2ddd43d52dda9838094ff660d930858b3a52ce46aed57967dad62bbba2ccda"
+doc_hash = "sha256:cb49466399153aaefe8cd58d564d96010012c3190ddc81a88aa1899d54b62696"
+
+[[module."ace.rs".function]]
+id = "fn:f28836b93436acd3"
+name = "atomic_masses"
+qual = "AceData::atomic_masses"
+hash = "sha256:7bc64dbdded90ed2331e38cd4a7c79a5b660367c863d9aa3ecb078e73ae1925c"
+doc_hash = "sha256:807b463a91d27fc34e8969069766325aa29f1266658d16addcbfd398ecf82098"
+
+[[module."ace.rs".function]]
+id = "fn:7952ed31a7e22b09"
+name = "bind"
+qual = "AceData::bind"
+hash = "sha256:7aa84b2d23708cf2f4d522fececcc332fb18e61ced66a7135408ee96c090ed67"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ace.rs".function]]
+id = "fn:e1e784055c016235"
+name = "err"
+qual = "AceData::err"
+hash = "sha256:36af2def7f0aa7c5936b2d03b4b680cdad79965141385db22063fdc165e24356"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ace.rs".function]]
+id = "fn:620b18d2c5c01256"
+name = "file_of"
+qual = "AceData::file_of"
+hash = "sha256:3cb7c939f0b066de648218e9282c5996566d9547e27cabc34f1e800d500a890d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ace.rs".function]]
+id = "fn:fc4c045bc6591dbd"
+name = "label"
+qual = "AceData::label"
+hash = "sha256:47a7197f12f21bc473d728bc4439295a5fc78b21d63005dc67b00540e934fd12"
+doc_hash = "sha256:39c68551022df715e2d34669b3cd870736f7f7c6412b36a54bb5360c8b7b2fac"
+
+[[module."ace.rs".function]]
+id = "fn:25958c71ef494b8d"
+name = "load_nuclide"
+qual = "AceData::load_nuclide"
+hash = "sha256:2c8fc7a4c9f6f639eb8c49876c9519bb3ef35a9b4f656b2a7a47059982bc8562"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ace.rs".function]]
+id = "fn:99ac42f500f68c73"
+name = "neutron_tables"
+qual = "AceData::neutron_tables"
+hash = "sha256:c711da7d49de6a6130c104844240e17aaa762cea3ba24e7e823c996e6aa32ed6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ace.rs".function]]
+id = "fn:8c564466d982a6fc"
+name = "new"
+qual = "AceData::new"
+hash = "sha256:85ab6836507ad8e63317e050772d7a82eb3a9e2fb235f80c7254b65b6caa5f4d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ace.rs".function]]
+id = "fn:40d0a2f700e5375f"
+name = "stem_for"
+qual = "AceData::stem_for"
+hash = "sha256:4a3bc55c87d0f2cd07746f778c87b70b5ce7ccb48c71ba4e55ba6d6993fd347d"
+doc_hash = "sha256:1adbbb6a77eef30742f22814d93eb0873f5e6a84e66c8d7dba5e149b00839400"
+
+[[module."ace.rs".function]]
+id = "fn:42350452425c76f6"
+name = "za"
+qual = "AceData::za"
+hash = "sha256:09c4e34b395a6df7da014ee9e692754b8b405af3d2ea674673ef440653b963c7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."summary.rs"]
+path = "crate::model::data::summary"
+
+[[module."summary.rs".function]]
+id = "fn:a22c311ba6ded858"
+name = "ElementRow"
+qual = "ElementRow"
+item = "type"
+shape = "struct"
+hash = "sha256:e0da331e9d414f5d65f39f8c3b1a426b82ebc37efc38944b3986104d29de9ffa"
+doc_hash = "sha256:e97d4424d1ad1d9311ca3917ac497c6274aaf3ebabbf6f917c73e651bd58cfff"
+
+[[module."summary.rs".function]]
+id = "fn:dbd9e2025569834e"
+name = "print_summary"
+qual = "NuclearData::print_summary"
+hash = "sha256:b6dcf7de5fe90e34952f51b026a40b62ec5665752e5666ba9c7babe2e61800bd"
+doc_hash = "sha256:9ff9f62244f52eaf7a96346a1722f3021d586ebf586da2e0a4dbf2142fbf3b8c"
+
+[[module."summary.rs".function]]
+id = "fn:06a121a294d7a374"
+name = "sub_library_table"
+qual = "NuclearData::sub_library_table"
+hash = "sha256:bb1a3803079de73ba6f411396a6292cd01204a17f2a7e9b3fcef5a70f35c5687"
+doc_hash = "sha256:56a39257cdadb6ec7b528f9bb82fa6f7d992efbd6dd8edbca160d97e9462632f"
+
+[[module."summary.rs".function]]
+id = "fn:d56d25c5ebc18d5b"
+name = "summary"
+qual = "NuclearData::summary"
+hash = "sha256:34f1e6f4b16a5e9fd30e3846441099208c4068d2078d2bf945a6032cb4897f60"
+doc_hash = "sha256:588b441e053e34ee6e78fa173dd4f965576394a3cf35f90fffb3c199c20e6be6"
+
+[[module."summary.rs".function]]
+id = "fn:4b4fcdcae284c8d8"
+name = "SUMMARY_TARGET_LINES"
+qual = "SUMMARY_TARGET_LINES"
+item = "const"
+shape = "const"
+hash = "sha256:525256b3acdd6368209e5f5027fbfb53b51779d14cf351d3aac0c18d08fe76ad"
+doc_hash = "sha256:c35509260952c36307d5d869506dec176ad76ec61a1b3e86491db3d0428c9ca2"
+
+[[module."summary.rs".function]]
+id = "fn:d557624e044871d5"
+name = "WIDTH"
+qual = "WIDTH"
+item = "const"
+shape = "const"
+hash = "sha256:c93b73782c42855af9f58b77c317be1bf584c7854ff9ddd7d99c015461fba204"
+doc_hash = "sha256:cc6e8b3abde265764bfb10f43eb2289f4e1eb24bcc681090d06d5414d6168779"
+
+[[module."summary.rs".function]]
+id = "fn:cca372d183a75748"
+name = "element_rows"
+qual = "element_rows"
+hash = "sha256:0abcd600dbc52d54fea4474ff651e6883217313a431ed976ae1bec0858e9843f"
+doc_hash = "sha256:fe20d034a4b78d03d98f37d35138ef7f7273d3f1a16ca43ddf2764233e4ff202"
+
+[[module."summary.rs".function]]
+id = "fn:d85365a6eaf1e081"
+name = "element_table"
+qual = "element_table"
+hash = "sha256:a974e1efba08c52e93a9e623d9c4d284a6190df421eff16b11dc6c858020e2ef"
+doc_hash = "sha256:68809f2fb926906f5780909a7f27c180d6602af7854c671c2d27f98b3083994b"
+
+[[module."summary.rs".function]]
+id = "fn:fa763a34530dc36a"
+name = "mass_span"
+qual = "mass_span"
+hash = "sha256:2de845353c3167c564ac8ec181a68e6946fadf324119638940d86de1a2bc8343"
+doc_hash = "sha256:42f24e9e43e98ac55af9075c691f4021277cf4b76e5dbccbd8e5d51209258455"
+
+[[module."summary.rs".function]]
+id = "fn:8b66c31fb3ea5948"
+name = "rule"
+qual = "rule"
+hash = "sha256:a08ed5dd56952cc248c36829d0bdecd6a8587e6685094e1ba978d60f8748b0dc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."summary.rs".function]]
+id = "fn:3d476f965c479b5d"
+name = "sub_library_name"
+qual = "sub_library_name"
+hash = "sha256:665a4dd37d8a0426ce0a36824d75f83c96b6e2a5fb12d42b30d2975f1447979a"
+doc_hash = "sha256:ffda6783210fea097b2d9ee3657c35aa3325d00d690c3c0ffc995d906dace07f"
+
+[[module."summary.rs".function]]
+id = "fn:c4f17a4f3ada3111"
+name = "wrap_words"
+qual = "wrap_words"
+hash = "sha256:d00aee9588cee3867da8b5d9354a60572fe007773c9689abbf3d4e3e2c3706de"
+doc_hash = "sha256:1181c492bd4ac91ee36264ae4bb815e744b9c07abfa5943e4dd1de653feeb071"

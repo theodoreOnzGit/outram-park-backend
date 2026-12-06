@@ -71,7 +71,7 @@ test = true
 id = "fn:8301bd0f86822000"
 name = "a_mostly_solid_cell_gains_a_large_positive_diagonal_drag"
 qual = "a_mostly_solid_cell_gains_a_large_positive_diagonal_drag"
-hash = "sha256:942215771f9d340d31c5d2734678e8db3bd8f97223da16347c6c00bcea8520b6"
+hash = "sha256:5b9632e19847c599eca1513a770d2df3a5836100bfc9bc6ed2ef981854bd5f08"
 doc_hash = "sha256:9c62818979591fcb65af3b24e3431a771c2443b4421c46ba1c4fedbf2672d7d3"
 test = true
 
@@ -143,7 +143,7 @@ test = true
 id = "fn:71fca92196c7e64c"
 name = "repeated_correct_converges_geometrically_to_the_table_value"
 qual = "repeated_correct_converges_geometrically_to_the_table_value"
-hash = "sha256:96b3490604c35684a80de05f20339bddad5332750d2e348b61d6dd0b4caffb25"
+hash = "sha256:b7b19a6d1c7e58f481f862569d31772d90847fac52da546b15d1545c2163e99f"
 doc_hash = "sha256:83246333fd749c20b0c618b957a6123f16805370e546e5b2a6fd4be065362f54"
 test = true
 

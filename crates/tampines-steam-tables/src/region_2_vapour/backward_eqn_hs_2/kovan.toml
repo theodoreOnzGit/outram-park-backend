@@ -19,7 +19,7 @@ test = true
 id = "fn:db22926322df6506"
 name = "h_2a2b"
 qual = "h_2a2b"
-hash = "sha256:d168f0d4630826a52e5a828170ca9cc4fc369f5a8605e75b7207f3d2a3f2e4b7"
+hash = "sha256:99fd7ff441aa19f076a6f81ba7fba0c312bf26a3e5b78a648b8f496360f9f1cb"
 doc_hash = "sha256:4b3387505667a192c61303cb02f5ad1085f6dbaa3dd54c0770b57ef83f32f964"
 physical_interface = true
 
@@ -41,7 +41,7 @@ name = "SUBREGION_2B_BACK_COEFFS_HS"
 qual = "SUBREGION_2B_BACK_COEFFS_HS"
 item = "const"
 shape = "const"
-hash = "sha256:255bf7e31331a67da1b8246678b1dc764622be004c1b1b35f5c270a2e107272a"
+hash = "sha256:b5ae1fbf525632f7a977e72f51eb07fadc718193727608cc7a7f7b7120761439"
 doc_hash = "sha256:16825838168f0ef95a5a90c66c32f704725e442dacded279f6cef47ca63d88e0"
 
 [[module."mod.rs".function]]
@@ -50,8 +50,24 @@ name = "SUBREGION_2C_BACK_COEFFS_HS"
 qual = "SUBREGION_2C_BACK_COEFFS_HS"
 item = "const"
 shape = "const"
-hash = "sha256:334cf0c23d0d3173601f7e108b19a8643bd06ce9299019956a3de0d0ed318b45"
+hash = "sha256:7deae7b92a14380b946336b5924a1150b0c0c10246c0101b49711d76ce808a4f"
 doc_hash = "sha256:bcaa8725c922a504099491d46ecdacdc90ff0aa0f9660cfb95e7aa1fb2333c4c"
+
+[[module."mod.rs".function]]
+id = "fn:61aca73abad2566f"
+name = "coeff"
+qual = "coeff"
+hash = "sha256:89a12b1b5ab3b1fe121517acde623f1e4bd62428ad7fbaea013cf9d254b11df1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:359e485f350ffbe0"
+name = "corrected_coefficients_match_the_published_digits"
+qual = "corrected_coefficients_match_the_published_digits"
+hash = "sha256:64c0f1ec61f939b5b56a2105ea71ed043ba1a611584f69f442105d30eb7ee27c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."mod.rs".function]]
 id = "fn:e0c09e9444a3450e"
@@ -65,7 +81,7 @@ physical_interface = true
 id = "fn:e25d72f9e9e6c76b"
 name = "p_hs_2a"
 qual = "p_hs_2a"
-hash = "sha256:57007401d1a06d4b023e2d9daa0717d54b14b8ebd97d0f5a864c8a55b9c81676"
+hash = "sha256:f21dce4a4ae158df6065a02461ec15ef2706f1aae0b3f07c68a44d932d417d8e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -73,7 +89,7 @@ physical_interface = true
 id = "fn:160a7410d2e18e26"
 name = "p_hs_2b"
 qual = "p_hs_2b"
-hash = "sha256:55a43f6e20c46961d008ee99320b111de3b72e2ef3942d1ff35323e0a5eb90b7"
+hash = "sha256:042267317679c72d8b5896e62c289486eb3da0d5b6a629ae4cadcfe99d6be2ea"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -81,7 +97,7 @@ physical_interface = true
 id = "fn:9b80c8b15b134c0c"
 name = "p_hs_2c"
 qual = "p_hs_2c"
-hash = "sha256:25be9ae213c2614a61b476d8c5cbe394fdbff17aed3bf198551707c23a3fc2f8"
+hash = "sha256:8ffa527fbb82755c285938414e961c30e4f55381648f448016464660672b511c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 

@@ -872,7 +872,7 @@ qual = "SearchFn"
 item = "type"
 shape = "struct"
 hash = "sha256:1d02499e4aeff685af220ab2990d2099444f5ba65554719e1a5f1b82c5a45a61"
-doc_hash = "sha256:2040df0c6e6b2857f2866e141d51212799d2ae2d466e877f2bc61aab094c0086"
+doc_hash = "sha256:3d340dc30d644f79ea599c724e2f80229d03ae44335a64a04eb3ccb5526ca322"
 
 [[module."split.rs".function]]
 id = "fn:88d14b191966b0f0"
@@ -880,15 +880,15 @@ name = "SearchIndex"
 qual = "SearchIndex"
 item = "type"
 shape = "struct"
-hash = "sha256:794ae0ea0375662ef88637305a6bf3666afc2e52e10cfacd8818db73344e52ae"
+hash = "sha256:3344668a00aff2b920e5c8a824fa928286c4a056f8177f2aec76d1c4bc020084"
 doc_hash = "sha256:2b73719d4625154774885451247a9c54d89dfc73c755e3e2e9111020eb29f086"
 
 [[module."split.rs".function]]
 id = "fn:cf577fba666e76a5"
 name = "build"
 qual = "SearchIndex::build"
-hash = "sha256:2c70364d59eca965c29445fafe62b97de3b992e553ecbde6b33f2e0e0916f5c2"
-doc_hash = "sha256:ee3e2405c283b12721de3f86c1495776466318d47bc74c4cdb38ac7ead6d072f"
+hash = "sha256:46562f40f84c4e6deab2c17b73ba5390c3bec96b7dd27fe4f133c84ea64bd42f"
+doc_hash = "sha256:a9af296ccbc7fef7e6ae6784016116635475599293fb20d85d41a083b977f857"
 
 [[module."split.rs".function]]
 id = "fn:38f30e8e3884f8c6"
@@ -980,6 +980,14 @@ name = "split_files"
 qual = "split_files"
 hash = "sha256:16a0e60ce19c3b3cb726c966e3200e99294e52336241dec2f6daa782e1452beb"
 doc_hash = "sha256:473122990edd25aa00c248183eca2e2b5ccdb667538223da28516fc15046f8d3"
+
+[[module."split.rs".function]]
+id = "fn:cb38cc564b1ed95e"
+name = "test_code_is_searchable_and_marked"
+qual = "test_code_is_searchable_and_marked"
+hash = "sha256:b8dc3f1f53ed24c143ef2d38e8fc764c59d0f683529454680a025c7836c7f9dd"
+doc_hash = "sha256:30a95178640d5a63c5feaa6e750c5dd3682ffdb8dc2c85b953c77c994a3b643b"
+test = true
 
 [[module."split.rs".function]]
 id = "fn:0513efb91ba470c3"
@@ -1098,7 +1106,7 @@ doc_hash = "sha256:9646fa3e6ca5999bd80638e63da31a499b7c55652fc718a609c6063be7951
 id = "fn:401ec9518f737676"
 name = "key_value_bare_upstream_gitlab"
 qual = "key_value_bare_upstream_gitlab"
-hash = "sha256:1cbe065ec796001fb83b3ed8ebb40427201d96726f6f3f2cf6951855647ab287"
+hash = "sha256:51a7a8f185b0594b4ed6e20f036540c9806cb24ed6d6f727fc3fcf1ca290138c"
 doc_hash = "sha256:c2685e0a017b8f25e50341be136d4f3c62a54965154be0d4891bf3f7b87ae24c"
 test = true
 
@@ -1114,7 +1122,7 @@ test = true
 id = "fn:dce213f03ac99470"
 name = "key_value_triso_atops"
 qual = "key_value_triso_atops"
-hash = "sha256:cf4a68952089a06718a8bb11b66eb9d68f6bc2edb06cbef57f480558e5643ec9"
+hash = "sha256:db4a79d90cae3c552386c1dd232c141c28c599ca468c4fc601b36b7378550046"
 doc_hash = "sha256:c7f9f5b1a77518365df885b410ce5a6429159dc3eca3ccc961f26eaa6de89cce"
 test = true
 
@@ -1137,7 +1145,7 @@ doc_hash = "sha256:4db3509b524df398018894237a6ff59fc78aa7dc1d9152804d595dbfbbbcd
 id = "fn:941e47499c56a41f"
 name = "none_and_doc_only"
 qual = "none_and_doc_only"
-hash = "sha256:8ad1e9d48190de100304a3d184f39c2c02da2ad86e0624401156247eec529253"
+hash = "sha256:35312abf42dbe8beb49a815fb62e827e9fd998e73b22a68702998312621a23e8"
 doc_hash = "sha256:dea9d4a41df87184edd364d3e5a6bcc88a05b509636729bba0aec2924c183b9e"
 test = true
 
@@ -1174,7 +1182,7 @@ doc_hash = "sha256:bf64a768123d2c9ae95f8572269f3ddd54cd053cf9898aa5dfba9676784f1
 id = "fn:c5e6e1ad74084352"
 name = "prose_with_and_without_commit"
 qual = "prose_with_and_without_commit"
-hash = "sha256:bfa50577092d380ff656e1abba511af472ecc4c32d13410dbae378169d49e8bb"
+hash = "sha256:03886e434e9ea3fa876879733fddecb1592fa0053637d5c45eee4821c2865e26"
 doc_hash = "sha256:b4d9e2f383bc00bf6f2c2e3cd5e64921f3678f9f01c5d4a4a8a0ecabc5f386d8"
 test = true
 

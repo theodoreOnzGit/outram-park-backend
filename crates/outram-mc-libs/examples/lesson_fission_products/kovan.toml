@@ -1,0 +1,305 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/examples/lesson_fission_products"
+
+[module."data.rs"]
+path = "example:lesson_fission_products::data"
+
+[[module."data.rs".function]]
+id = "fn:62abf75a08a184ab"
+name = "Decay"
+qual = "Decay"
+item = "type"
+shape = "struct"
+hash = "sha256:8f9781112f841a8012dc1d82bf5f5e70beba99e2feaafb6ecab79180070424db"
+doc_hash = "sha256:329fed1e5d6398e29df7eaa23c025aad76b4c0e12935f8dbd9993c3105434b0a"
+
+[[module."data.rs".function]]
+id = "fn:513f635587ed25fb"
+name = "EnergyRelease"
+qual = "EnergyRelease"
+item = "type"
+shape = "struct"
+hash = "sha256:8840891247b5c6e636830283c0aa8cfd6737ce1c3977d12dbfa36937481453c9"
+doc_hash = "sha256:e5a3e0591f96c1f4c4dc7f4652add9f19dc063c27acb361847848b1a41b01a41"
+
+[[module."data.rs".function]]
+id = "fn:b619f63a0b6e2f85"
+name = "at"
+qual = "EnergyRelease::at"
+hash = "sha256:6fb76f16cdeb89006f8f291d0688bf38885f71f2d33cd6427b190be6ea5c538c"
+doc_hash = "sha256:96a917524bc996d67c52eb3734d322e322a99c43cd56ac411489902f5848a7c4"
+
+[[module."data.rs".function]]
+id = "fn:d27a45056b20a05c"
+name = "MT458_NAMES"
+qual = "MT458_NAMES"
+item = "const"
+shape = "const"
+hash = "sha256:47afd591d234f12348a9681ef21b7a25439e320ca338fe9a369696c36217151f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."data.rs".function]]
+id = "fn:4792d5ebe58c527d"
+name = "PeakValley"
+qual = "PeakValley"
+item = "type"
+shape = "struct"
+hash = "sha256:ed5b2bc98139c07c7a499da70f4d273578706375d2dd745671324240e7891878"
+doc_hash = "sha256:fb9fd20d2b1e75eb169fed30dd123645f907449c80cefb3c7d5685d8d96badf6"
+
+[[module."data.rs".function]]
+id = "fn:e5a6cbc9dca6475d"
+name = "Resonances"
+qual = "Resonances"
+item = "type"
+shape = "struct"
+hash = "sha256:8346bf4ee782b828a17a780a3233cf3769f7e5f38075884567bb3a3f99473eba"
+doc_hash = "sha256:8ae478a7d25253f673f67bc2bf2ef3f1da558b0f8e588502f2c41c1ea6726da1"
+
+[[module."data.rs".function]]
+id = "fn:8ee8bc2d5f4dd6ac"
+name = "SYMBOLS"
+qual = "SYMBOLS"
+item = "const"
+shape = "const"
+hash = "sha256:a8bffacf2e05abf01a276bf18dbb5f681eb540e12dd38f34c72de10328e7bddd"
+doc_hash = "sha256:904c5b016af7c9fa35df73c6a97d18822364f64fb2ee1c96ef256292561f0b8b"
+
+[[module."data.rs".function]]
+id = "fn:3c98d5a6a4869628"
+name = "capture_q"
+qual = "capture_q"
+hash = "sha256:45f7999ded45c46f01c6c101ca7c1128c46c2dc7ba2c0292ba22fcfd97c01fff"
+doc_hash = "sha256:eebe31359ce8403023f4d5cc55bd71d46c77b2268aef4f13363d30a21af76401"
+
+[[module."data.rs".function]]
+id = "fn:0848e23aa949f70f"
+name = "channel_radius_fm"
+qual = "channel_radius_fm"
+hash = "sha256:16e1f2a8468974cc7d4c9887b6cb353a271b7835f09a8e1211b1bd5ba71a9f8e"
+doc_hash = "sha256:c5c08b84570c20b1987092dd837581022e83f7cc18bc2cdff77c2acb780fdcb2"
+
+[[module."data.rs".function]]
+id = "fn:fee721c488551a9b"
+name = "decay_table"
+qual = "decay_table"
+hash = "sha256:9c9d9b60df6c7c7b8a385d295e8907b9eef65b0ea913c2d1cbab58649110faf3"
+doc_hash = "sha256:671d7422fa9967bbc908550efb5ec194d0319b24b6f0d96ec63c67c69379f61a"
+
+[[module."data.rs".function]]
+id = "fn:8169657b3a4918fc"
+name = "fission_yields_data_src"
+qual = "fission_yields_data_src"
+hash = "sha256:ee20e6093c0afb343f63cc64a56a6e4c4a8387732aed75bf00f9f89c8a5d8235"
+doc_hash = "sha256:7e004eab7a7a6ab37b569a2bcc417f148592ff3820c5db4ff4de30e2423cb042"
+
+[[module."data.rs".function]]
+id = "fn:c578e36b9c7acac2"
+name = "independent_yields"
+qual = "independent_yields"
+hash = "sha256:216c2a6089528a7e4358af759103077ced29956c9fa0a3c3a4c580a89b82bb8d"
+doc_hash = "sha256:39cf83852500b8e3c495bbedba7651426dc585694a23f2f648e4d70a65300517"
+
+[[module."data.rs".function]]
+id = "fn:73457a5956af769d"
+name = "linlin"
+qual = "linlin"
+hash = "sha256:ca42691c5dd8f772ca27a33272bc70b0c3eff1d1002cfc4f5afbaca387a880ad"
+doc_hash = "sha256:6806f446772da7136514e72fbd4f7679c929d542e2e513a882e542a32c9bfbc5"
+
+[[module."data.rs".function]]
+id = "fn:ca1aca71c8293320"
+name = "mass_excess_table"
+qual = "mass_excess_table"
+hash = "sha256:bdebfb462bc732030e82c9333e31f33a5c55e02ffd30f2c48750a8a88a81516b"
+doc_hash = "sha256:369e4ec85bab5e3fb2edf602a94555db812211aa73de4bbefe554431d67e75fc"
+
+[[module."data.rs".function]]
+id = "fn:a4f56484bac4ab78"
+name = "mass_yields"
+qual = "mass_yields"
+hash = "sha256:8bcd9c941118023e562fce078241bd143fc649e832deb3026f67191eb8e3e9d0"
+doc_hash = "sha256:c3cb87000bf8424bd116e9aff04b255eeb5f340d9ffaea657dab9b7877263d2e"
+
+[[module."data.rs".function]]
+id = "fn:36787f5a99383827"
+name = "mean_energy"
+qual = "mean_energy"
+hash = "sha256:e141d0832302e3c05f4097e843a8dab9afc607dbe3a7b02a62f285c9a2505dfe"
+doc_hash = "sha256:7ee16d53c24d148b66ae188f29fbadc3eb9d6d1f0f0d6120707f6e80d17d8662"
+
+[[module."data.rs".function]]
+id = "fn:8ab4842a2417544a"
+name = "parents"
+qual = "parents"
+hash = "sha256:8834a8c2e85d4347373fe4223c2125b43e7265f233d248164c045e908c393e5d"
+doc_hash = "sha256:958a0609bbf340d67c14d7c81a5746e16b92b5bcda4e7ee5a3a41021be4140b5"
+
+[[module."data.rs".function]]
+id = "fn:84ded230d10e88f1"
+name = "peak_valley"
+qual = "peak_valley"
+hash = "sha256:0ea68a4aacd00a046a4809ec186092c702ce57f876403a8fb10ced706b35bfb9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."data.rs".function]]
+id = "fn:a703b7d9c1e87e2b"
+name = "product_nuclides"
+qual = "product_nuclides"
+hash = "sha256:274cf78d9c3c24ce8c09c4b1d59891b1700abc88811121aab9c0fa7a46379d9c"
+doc_hash = "sha256:596dc60ad43d39a506d28dee822658665b50e55bfb7e4b345203f78214aec7c7"
+
+[[module."data.rs".function]]
+id = "fn:3cb325dfa7abd54e"
+name = "read_mt458"
+qual = "read_mt458"
+hash = "sha256:86df42efe8e17d7db637c98ab2a9b41abb6f0f063bc89a016bb915bb55ab9228"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."data.rs".function]]
+id = "fn:7a5fa9753c0b67f4"
+name = "resonances"
+qual = "resonances"
+hash = "sha256:5399f0360720bda65d0888367bdbee953866070ad920dcd82abdc81698986f57"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."data.rs".function]]
+id = "fn:e5e844bad5edce8c"
+name = "tabulated_energies"
+qual = "tabulated_energies"
+hash = "sha256:df780ff6050fb8bf09dd6437d0bbe36422a2a9500edbdc5f3d32047e439e7fad"
+doc_hash = "sha256:556ac39c5d9d159696a8de500b2a63ce3894f9a7f76f53e508fd6cf8ebd7cd54"
+
+[[module."data.rs".function]]
+id = "fn:7fa666aebffbe27f"
+name = "thin"
+qual = "thin"
+hash = "sha256:7b2ba45fb06ff306ba527b801a3bdf43597fa2efc1c8cb3807b782ac1f0b557b"
+doc_hash = "sha256:d75f60386b512edaa6a403c2b7cd0d156da63f55e77d840779997af13d89e428"
+
+[[module."data.rs".function]]
+id = "fn:0bd3f4db33f3ccad"
+name = "unit_seconds"
+qual = "unit_seconds"
+hash = "sha256:ebb303573e9e1a0818ef734ab50dcf123d989a08a0c137c3468a7bd5af1e9845"
+doc_hash = "sha256:817fcfd5e7188e56064081e806ff57d0c8048b9abb766aef828870462016257e"
+
+[[module."data.rs".function]]
+id = "fn:f3b7030486535364"
+name = "yield_sum"
+qual = "yield_sum"
+hash = "sha256:7c7c81f78d36c60141c2fa284fbaa71bffebd88c77785088906a9c9630e7138f"
+doc_hash = "sha256:5d4536e857fb9721bcded1b6adf2104eaaa4ea8a6b2e8d05c1f4c1ff010cbf21"
+
+[module."main.rs"]
+path = "example:lesson_fission_products"
+
+[[module."main.rs".function]]
+id = "fn:4e590367d66a37d7"
+name = "arr"
+qual = "arr"
+hash = "sha256:376427948d3d57ed6ab48f13e05e38fd1425532533deb1b9966078aa97d9f974"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."main.rs".function]]
+id = "fn:f4ed605d017e4bf1"
+name = "main"
+qual = "main"
+hash = "sha256:354ecffe63f6b569a51f295bb6fe3014a2ba709a0de6ae321f40b3dc48bbcd21"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."main.rs".function]]
+id = "fn:dffdcdcfc3301c92"
+name = "write_spectrum"
+qual = "write_spectrum"
+hash = "sha256:409a9cba60dcff315eb3079d628b0509c8c28b3f543caa7bca1e3acd473bbd8d"
+doc_hash = "sha256:00fad0ab3b5e8f225a509a3d9cb436f6d8ed6bf5ca3738bbe56a264b5c4ddac9"
+
+[[module."main.rs".function]]
+id = "fn:7b174e1cdf691c68"
+name = "write_yields"
+qual = "write_yields"
+hash = "sha256:d85f7224992e29c879e8d6d86cc372283da44149ed99fc2ced2786c2a0e2763c"
+doc_hash = "sha256:b9504ac35e2cd09a11cd1f3b46240e21a2a2efa81b47f8121a61dd5fa43950ee"
+
+[module."spectrum.rs"]
+path = "example:lesson_fission_products::spectrum"
+
+[[module."spectrum.rs".function]]
+id = "fn:598fb81b82844ca5"
+name = "bin_probabilities"
+qual = "bin_probabilities"
+hash = "sha256:0faf53437daaf6381993f7a809689f1db8344bccc0e0f7072b978f9d1633d7df"
+doc_hash = "sha256:03f9fdd7c9c45dc661489a05417aab838b389ac2f685bd6d46a57c4e58bfbcf4"
+
+[[module."spectrum.rs".function]]
+id = "fn:cfb2b17db5acab5c"
+name = "bracket"
+qual = "bracket"
+hash = "sha256:5d1621f682ef6c0dd4ca98d4ab5ca89d0dd08d4d1db3d0aab87306205adf4ff1"
+doc_hash = "sha256:a75e143ad9d5f9e2215642644fdb8792bc6434ea74eea9ca89e90f89a2b262fa"
+
+[[module."spectrum.rs".function]]
+id = "fn:d3166367f33acae1"
+name = "components"
+qual = "components"
+hash = "sha256:365165d444f867cd3b8660faed637ef1fc4c0de772dec8da7d0fc184b368439d"
+doc_hash = "sha256:6c36fefcd072510e458eeda38ccd5136ebad01aebd0c6b47e6a1da5b38ddea10"
+
+[[module."spectrum.rs".function]]
+id = "fn:a0106fb76b0d3a9b"
+name = "law_cdf"
+qual = "law_cdf"
+hash = "sha256:782b9f1785f2f7c05dbfc92c7be1cfa597f15cf018dfae8edd27e75e97975057"
+doc_hash = "sha256:a42c13422065118de08dd32966f9746f3813a8c05e0e7f26bd9accbbe62a1f7c"
+
+[[module."spectrum.rs".function]]
+id = "fn:b3f4b64c9f6052a3"
+name = "law_mean"
+qual = "law_mean"
+hash = "sha256:044965acfb9abf956b008952701ccaaf1bf3862596ab8c20eb680851408a4bd2"
+doc_hash = "sha256:d1c01e5026dc5f3cf530d3c1cc83ec7d6073ddcf9487234c6c9bb324faa22820"
+
+[[module."spectrum.rs".function]]
+id = "fn:a148a6edd8873f1e"
+name = "law_mode"
+qual = "law_mode"
+hash = "sha256:6eb4a30c19c4c79348e2eedc3985157cfb766cc4b3fba383442a64794a70503d"
+doc_hash = "sha256:004cdb794a1fd01367a4e7423077dab75c70c39e4c797ac781718e6672471f02"
+
+[[module."spectrum.rs".function]]
+id = "fn:89c98e3a455922c5"
+name = "law_pdf"
+qual = "law_pdf"
+hash = "sha256:05821b4e29f0fe981e8e270d8df299c218a95da4f31bfa22eb91cd58c04cf61b"
+doc_hash = "sha256:4b7578b1a10fce47b2772417eb988ee5ab8c30416d3761fda44b08c1817772d6"
+
+[[module."spectrum.rs".function]]
+id = "fn:b429301f8f42f315"
+name = "sample_histogram"
+qual = "sample_histogram"
+hash = "sha256:2dd59424d7ecdbdeb82f0682e345918cf9a783a9b81baacd9320be6a7dcf0d8d"
+doc_hash = "sha256:d0da1787993587ef7001d812c62ed89234cca2961ebff619fb9456efbd1834bc"
+
+[[module."spectrum.rs".function]]
+id = "fn:d602f6de9d69e588"
+name = "table_cdf"
+qual = "table_cdf"
+hash = "sha256:e901bc5304fa7318b6ec526cd1a32d62ef0ef0b15ea060a06fbaa367660316e7"
+doc_hash = "sha256:8f65cbc1e3c69be7164813f063adbbb47f09ba79c8fc74cd01b9af8dacb31aa7"
+
+[[module."spectrum.rs".function]]
+id = "fn:7d9f9ba003ad798e"
+name = "table_mean"
+qual = "table_mean"
+hash = "sha256:e1c6880c24624c37ebcb2d4c3ac975ddbbf0a5ca783ed4d2a94893ec4e224de2"
+doc_hash = "sha256:8f85ab0582ed89b783c4b3b028a7fc7d5e9a1d86f9d38e78af0e77e9eeb2cc67"
+
+[[module."spectrum.rs".function]]
+id = "fn:38e460b9a44e60c5"
+name = "table_pdf"
+qual = "table_pdf"
+hash = "sha256:9f8b740619255a4167f0d57d8cd044d220930d08440b6eef5dc3e46fd0cef184"
+doc_hash = "sha256:b3a3619696ee80d2d185ae0218ca0f597d18d4a3eb69d09071959065d8e0f67e"

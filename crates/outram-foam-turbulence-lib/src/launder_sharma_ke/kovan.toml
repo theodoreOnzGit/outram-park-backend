@@ -1,0 +1,70 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-turbulence-lib"
+dir = "crates/outram-foam-turbulence-lib/src/launder_sharma_ke"
+
+[module."mod.rs"]
+path = "crate::launder_sharma_ke"
+
+[[module."mod.rs".function]]
+id = "fn:2cac68862c5dc55e"
+name = "LaunderSharmaKe"
+qual = "LaunderSharmaKe"
+item = "type"
+shape = "struct"
+hash = "sha256:6734cf540fa3ec77eb97610a34d25bbe4236346682470fe176efcccba689542b"
+doc_hash = "sha256:ff6b644387083ab5b3d82a405f350e159ceedb3864f76da08371ee5474791280"
+
+[[module."mod.rs".function]]
+id = "fn:e7a9d5b96cbad399"
+name = "new"
+qual = "LaunderSharmaKe::new"
+hash = "sha256:0f7ea929b8389269a8838ddb133e02a25ada07c30317494a5790af4b033d9269"
+doc_hash = "sha256:f51e183e31e89a099dd15e5d8989c2f1a8f28d6a2b816e54fb2ba3aa4ce19e14"
+
+[[module."mod.rs".function]]
+id = "fn:450c7961e29b556d"
+name = "source_terms"
+qual = "LaunderSharmaKe::source_terms"
+hash = "sha256:a4e0a7785df99112e661eb07ed6365108e61139137be92c746bc14163b132c7f"
+doc_hash = "sha256:8a1bcd76e1f37c498fa6909aabd306ef30b59133906589ad4994f4ea2cd58764"
+
+[[module."mod.rs".function]]
+id = "fn:a0372a3f7758428c"
+name = "damping_functions_tend_to_one_at_high_reynolds_number"
+qual = "damping_functions_tend_to_one_at_high_reynolds_number"
+hash = "sha256:3146a6cab411d8cd1714130db94dd90d2caf76fd1fc05113836508620447a1c2"
+doc_hash = "sha256:72ca49c72ccd4b4f0d95f56fc67623d97c851d23c0319086d9ee8dcd655c81fd"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:db55e9df68416393"
+name = "k_sink_and_epsilon_source_follow_the_equations"
+qual = "k_sink_and_epsilon_source_follow_the_equations"
+hash = "sha256:de976ff10a1f81bb965649094609d1cdf0ca824808f7a95a87dbd8b040588618"
+doc_hash = "sha256:1ac1e21057dc53f9d30ff9fb2a0499e2c8ecb6172193535c31b25878e4fcf299"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:435f1daa8ff01f81"
+name = "line_mesh"
+qual = "line_mesh"
+hash = "sha256:424bb4108616959f92ad54d9e754d6ca844812876eb563648bb68b412c9438a8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:3b159a9e923aa3f0"
+name = "state"
+qual = "state"
+hash = "sha256:cd469f8255cfde55bba1471476ea41f1de834644e3764f9463b6c7c4412f1b0a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:a6764f0c51b0d1f5"
+name = "vx"
+qual = "vx"
+hash = "sha256:b8e1d88ee4bfa0e843673c772fc6aae5a8629591774ebd9fa9ddbfd12625f510"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

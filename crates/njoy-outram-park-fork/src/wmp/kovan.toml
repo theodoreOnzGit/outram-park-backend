@@ -86,7 +86,7 @@ doc_hash = "sha256:6cedff00ef1f7d9841362c874e30e1a6a3165ce5d9199fd85e8c50d49c2ad
 id = "fn:cc3f9be31d99479f"
 name = "from_blob"
 qual = "WindowedMultipole::from_blob"
-hash = "sha256:f5115ce88f55d06c4192760732083056fc1483966d6161ff6281eca3ced82716"
+hash = "sha256:367a7e4a21d21dd08f8c9ad71330910256b8821bf483d7876be778a61faca78b"
 doc_hash = "sha256:3a462609d06ef36898eb1b805de3dfc229b03d7220f115be5e6400a974fd65b4"
 
 [[module."blob.rs".function]]
@@ -111,7 +111,7 @@ name = "WmpLibrary"
 qual = "WmpLibrary"
 item = "type"
 shape = "struct"
-hash = "sha256:1e3983e5f8193eec36665466928c994d798c3820eb9fd11584fb7e4609795b84"
+hash = "sha256:db96c579f9f6112935b2347bb29439b9478c04e7aafd74318f1974d10aa76aa5"
 doc_hash = "sha256:c70fcee45858f83f3b076ed6f181a49b9d51ecbc1ff71aa7fcefcfcb3115d8a4"
 
 [[module."blob.rs".function]]
@@ -132,7 +132,7 @@ doc_hash = "sha256:d84cf4e0883f2285601836d4bc5bb5ca5b9c8ecda1c33ba4b3bae61bc112b
 id = "fn:472037a211863a42"
 name = "from_blob"
 qual = "WmpLibrary::from_blob"
-hash = "sha256:5e64b5c0b5968fe34a6be624c776ed4e4f4860b26f98b9f3254c2cc113691241"
+hash = "sha256:dcaf3976e36eba355947130bcc8829e86f0f23940ac4fd264598739b131d95fe"
 doc_hash = "sha256:b323bf145b6d48cc71dd3ea86c364c7077238b2bdc3f9a3715763935d0ccf24f"
 
 [[module."blob.rs".function]]
@@ -207,14 +207,14 @@ doc_hash = "sha256:f1363a8616e7b640ca9eaed80ce9a2c451a42f6157049c323fe53e46616f1
 id = "fn:fb5847e54385da8e"
 name = "broaden_wmp_polynomials"
 qual = "broaden_wmp_polynomials"
-hash = "sha256:4bc08c3f4021aca150d535d46e5f5ea04d3368161840bd38307ebf297ec2ff12"
+hash = "sha256:d488b6a912ff3247baeb784f4d3656a4d36c9f672a169d91df639ac577a67037"
 doc_hash = "sha256:03ea5eae9beeb97c8f8849da2f164dd5b5f619ac80f807fc2591700f46d3abb9"
 
 [[module."evaluate.rs".function]]
 id = "fn:2465d4497d6702cc"
 name = "erf"
 qual = "erf"
-hash = "sha256:9f6a87e9d4cc1c12b64450cf0eca7850900e902d0616691e08e48ce46444be20"
+hash = "sha256:82d32e5cfc1e3f164a75b05d4e0d8164980731d6f127498deb1d90d8c7c396ce"
 doc_hash = "sha256:ea4da0f39fd10e94181b6ddb9740b708ccef0170c51ca64dfdb294f3edab2ba9"
 
 [[module."evaluate.rs".function]]
@@ -235,14 +235,14 @@ doc_hash = "sha256:bc89a8699f2e82df58c9717eae4015feed809023f6fdfe21923a02541b5ab
 id = "fn:3b08a7057158c323"
 name = "weideman_coeffs"
 qual = "weideman_coeffs"
-hash = "sha256:b337e08b19e05f55a78a39ae984706b8e8ea50804dd75ad2c475d854bc2bc8f7"
+hash = "sha256:f3f77e2ec5b97d92791f03f4cde35c318fea0816735ffdacced3249bfe86eb76"
 doc_hash = "sha256:9599f463f6b95402e3dc71a97ba590960106af1d10e4156fcfc0f6a8d69554a1"
 
 [[module."evaluate.rs".function]]
 id = "fn:9a73bb65505b817a"
 name = "weideman_l"
 qual = "weideman_l"
-hash = "sha256:16e1ab50b3974e212e5e761a7a4a27bdaf983f24b3d58d0f089b58e5f6a6086e"
+hash = "sha256:89598688a85014f7604ab3631c59611b72b26ff323728e03f2953002289ee512"
 doc_hash = "sha256:9285d3f8f02c57c8e50cc3fa7c2c572d99b77624c033621ef2597a0c61c3af38"
 
 [module."h5.rs"]
@@ -379,7 +379,7 @@ test = true
 id = "fn:fb2724ac672ac87b"
 name = "faddeeva_matches_reference_values"
 qual = "faddeeva_matches_reference_values"
-hash = "sha256:cec36c9d50f3023705327a51d5d5f5eb8ece12f436cecbfb9c95ed02be76fff3"
+hash = "sha256:3b372159007c013f7a9d37453171fc45f9d1d71aa4a0d696feba0398ef1dc6cc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

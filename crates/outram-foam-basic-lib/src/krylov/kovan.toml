@@ -71,7 +71,7 @@ doc_hash = "sha256:40076b19c47ff8592c342a76514befb38fe6c6aff0c08a0451fc6ec7e9024
 id = "fn:60d7da4b614efd01"
 name = "givens"
 qual = "givens"
-hash = "sha256:ec6bef370f4fe85823a6cf3b96060125b76aa373eb84fdf96497af33bb7bbead"
+hash = "sha256:c0abfc8d3fc34aeb54f3ad41708304f44121a8ef4af3a916bd123b19e38a7f2b"
 doc_hash = "sha256:0be648bc86c267998b59ecaa25f4221a47d02a3a5756d26561dd7d4865ec9711"
 
 [[module."gmres.rs".function]]
@@ -178,7 +178,7 @@ test = true
 id = "fn:0b942b0b0486e45d"
 name = "end_to_end_solve_speedup_benchmark"
 qual = "end_to_end_solve_speedup_benchmark"
-hash = "sha256:e80fc2243ea8edc34e52985f68ee1414ccc75a84d87097d1fb0b817a46053690"
+hash = "sha256:c5c4c9ef565fd1740cf9fb2db0884855cc9534a77771e679f6eb9b4e3f396bf4"
 doc_hash = "sha256:b27b3a9f480b6f1045d61a675c43ad2db648c994c7bb7bb51aa7e04775603883"
 test = true
 
@@ -194,7 +194,7 @@ test = true
 id = "fn:14bda2c27efcb38c"
 name = "gmres_end_to_end_speedup_benchmark"
 qual = "gmres_end_to_end_speedup_benchmark"
-hash = "sha256:44a0fa2898d53c7c9c9c1285d1bdf446460c6fdac3945ad8d9c662383b777a05"
+hash = "sha256:648c2b9dd13da240ce04b9683455e45c30079976122bda5259bbd35e166e7128"
 doc_hash = "sha256:e9ddcc5fe09649096d71b6359d4550a67fafc0b03d88cf867b305ac0e201a20a"
 test = true
 
@@ -210,7 +210,7 @@ test = true
 id = "fn:59c17bfa3f649590"
 name = "ilu0_serial_fraction_benchmark"
 qual = "ilu0_serial_fraction_benchmark"
-hash = "sha256:288df69062b971545b4b8f28fe9bd490f4e237e8ac26dbbdf4eb2d3a709730f3"
+hash = "sha256:22555b62d18fdbf115a831f7f50e4268d48c90fb28853360753ef13cab3da4e1"
 doc_hash = "sha256:ae16fcd281a67a76bd4953725c38f07aeb3290f94e6dcd78c58d73e0624b3733"
 test = true
 
@@ -402,7 +402,7 @@ test = true
 id = "fn:058930cc05fcc6b4"
 name = "rel_err"
 qual = "rel_err"
-hash = "sha256:ec591f838ce414665d2c6be71be4bf373e8c8c7167597330e45b751b6f5a20b2"
+hash = "sha256:4aea63a4dc260d223d053cc5d05ff19d61d598098d49ae8e0f77c4b723b48b50"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -586,7 +586,7 @@ id = "fn:a939b5bde8527ac4"
 name = "dot"
 qual = "dot"
 hash = "sha256:c2deefdf27a4aaa789b865f05bdde30b20866a92fccc151814a982c24a0cd408"
-doc_hash = "sha256:37206b01c0f809d777bdd3b80e06a020a1645225a3b53487963bf5faf27c4a8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."vecops.rs".function]]
 id = "fn:7a3ec4d56ced830d"

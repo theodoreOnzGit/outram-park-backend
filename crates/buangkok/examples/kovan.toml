@@ -51,7 +51,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:b36544a8a88ec3ab"
 name = "main"
 qual = "main"
-hash = "sha256:f55a3738da39580ef35d41c2b73d72ef37870898575b1b4cfe4ac6b38b446489"
+hash = "sha256:eb99bbcf96e60d390db640dcba260ca63040118cb1149c930daaeeb51c60c980"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."plume_chi_over_q.rs".function]]

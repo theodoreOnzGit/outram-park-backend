@@ -1,0 +1,128 @@
+schema_version = 1
+kind = "code_folder"
+crate = "tampines"
+dir = "crates/tampines/src/heat_transfer/relap5_htc"
+
+[module."tests.rs"]
+path = "crate::heat_transfer::relap5_htc::tests"
+
+[[module."tests.rs".function]]
+id = "fn:f44bc63565807f5c"
+name = "assert_relative_eq"
+qual = "assert_relative_eq"
+hash = "sha256:577de4d1340f7e1b8bd6502b914274633dd6ec663b1380292da939994bbdc03a"
+doc_hash = "sha256:79e32d39aab7cc1cc0a918ad3b39db387c3cd829cbbcf9730f975484087fded2"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:633aa523555b8bb0"
+name = "bundle"
+qual = "bundle"
+hash = "sha256:e2c4d4574f2a648f4a4514192b76775854e803ffe08d03f6c912d0072ac2c925"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:2a12c5a942df4391"
+name = "groups"
+qual = "groups"
+hash = "sha256:11363b3d11a97443008bc7d77f7df3602fa291c819b2dceba60bdfdc78c724bb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:ff34032f5e324b47"
+name = "inayatov_multiplier_clips"
+qual = "inayatov_multiplier_clips"
+hash = "sha256:a6f05eafd53ca51717aee7f9c8f6ce5b57450c9fc8c3aa2253849f58439ad42b"
+doc_hash = "sha256:3b083f4c1baef9b1ca738f1f77f6321f5e8c2b75bbd46fbb965a9a4e863f250b"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3dab686130e62f77"
+name = "invalid_inputs_are_rejected"
+qual = "invalid_inputs_are_rejected"
+hash = "sha256:06e6d7a61814b7915c2d0e3883ed7f7f391bdf966cb919547e93179947446a7e"
+doc_hash = "sha256:486262c74bc82de884e3b622f9aa6c05f7445dab810a31791860eb8a31427bfe"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:320dff7f16aed5ec"
+name = "kazimi_carelli_matches_hand_calculation_and_clips"
+qual = "kazimi_carelli_matches_hand_calculation_and_clips"
+hash = "sha256:24a58ec71182a6fcc527f7ee4e4d42ec10f31a46247a728dcc8bca3b07730261"
+doc_hash = "sha256:1bb6e891244eee9c0daf76fc958e62babd3619727bb12f1c6910f82c0621d018"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:0a43613abb3c61a6"
+name = "pipe"
+qual = "pipe"
+hash = "sha256:b464cf7fe84dd57d19230eceefeb5e13b165ee78e6efe23d010cf545910b477e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:da5e22f9a1fd34e2"
+name = "pipe_selects_free_convection_at_low_re_high_gr"
+qual = "pipe_selects_free_convection_at_low_re_high_gr"
+hash = "sha256:c236078ba544d253ded00b670482de2861f9d6a6d1a4aa7586832a910829d8da"
+doc_hash = "sha256:f6375c6ed30e4a4a0bbe5e80c7b6c2993306cc56738874b22ff98963805ebc08"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:ccb71dd795c96af0"
+name = "pipe_switches_laminar_to_turbulent_at_the_crossover"
+qual = "pipe_switches_laminar_to_turbulent_at_the_crossover"
+hash = "sha256:74a064820d17c1e7fa771529fae9ae9bf5d9d960aa9f1513e9609ae9077c7b3a"
+doc_hash = "sha256:f4464458bf1f6ae88b56b452c2d9582306587022cc4b1413b4c1c1bbdf5652d6"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:84c627e71b31ad74"
+name = "pipe_switches_to_liquid_metal_below_prandtl_0_1"
+qual = "pipe_switches_to_liquid_metal_below_prandtl_0_1"
+hash = "sha256:2ee1f7b66307908e52a963a39c905984818a1eac15c8f2d3d68a2826587910ed"
+doc_hash = "sha256:fcc813e8ef1b2cea39da696f4959f7805b556ed3da4503aad00cd9dc98d72d5c"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5c56a5954e4462a6"
+name = "r"
+qual = "r"
+hash = "sha256:9bb56ece697b32dd6d0373ce1e67c1856393bb9beb2f89f281498f2a8764cc19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:4072391a229241df"
+name = "rod_bundle_applies_inayatov_and_liquid_metal_forms_with_clipping"
+qual = "rod_bundle_applies_inayatov_and_liquid_metal_forms_with_clipping"
+hash = "sha256:fb64e2ce29fba7289e06a4557869e3ce9fec25f8a18c4f62043d5adf63f1f49e"
+doc_hash = "sha256:ea3b4c197325e80ce56baf0e63a669b82a4eabdac649d6aa1feb78118e2d4d7c"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:7fbfb2ea04398443"
+name = "seban_shimazaki_matches_hand_calculation"
+qual = "seban_shimazaki_matches_hand_calculation"
+hash = "sha256:7d67e959515c8182be32bf85e15a4630fe57823544a486e16c53c7d1ffa8a2af"
+doc_hash = "sha256:5f091f3873e3a43357234bdc861abf75165e470853f80c3b1b1c98802638f3c6"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:97925c2ed3b37656"
+name = "wall_heat_transfer_forms_groups_and_h"
+qual = "wall_heat_transfer_forms_groups_and_h"
+hash = "sha256:e26fa7a85caa521e845bdcf4b19dc013441e7bcab39696432a99af0a547abfd0"
+doc_hash = "sha256:3872c7414733512205176785aad3a428c3cc34eba5ca726e9808c796ce42ad1e"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:c07f9a32c77767c5"
+name = "water_like"
+qual = "water_like"
+hash = "sha256:93143d3f48ca5546c96ab9b884060e026154e607415434f31faf52d4d4b5a08b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

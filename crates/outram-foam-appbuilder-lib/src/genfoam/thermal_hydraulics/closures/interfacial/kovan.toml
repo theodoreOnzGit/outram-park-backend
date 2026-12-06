@@ -95,6 +95,32 @@ qual = "pair_normalize"
 hash = "sha256:ddff037d584b2b2304071c84e06022a0ef6631e79bff5fd6b7b625efaa778311"
 doc_hash = "sha256:44bb452e95affa7ddcc1c879594fce0d95f6440f92929fb9678dfcf3ae9326e9"
 
+[module."by_regime.rs"]
+path = "crate::genfoam::thermal_hydraulics::closures::interfacial::by_regime"
+
+[[module."by_regime.rs".function]]
+id = "fn:82b248b4470e8caf"
+name = "ByRegimeModel"
+qual = "ByRegimeModel"
+item = "type"
+shape = "enum"
+hash = "sha256:17390f7d3b08c37aabb0c0e9136fb793b1e5aace7d5c725bd1fc60089468b5a9"
+doc_hash = "sha256:095e37a163aeef44ccfaac531efcdf666c51e57ec0bf6066c701f61b9d3b14fa"
+
+[[module."by_regime.rs".function]]
+id = "fn:7eb1bb3d6f217e4c"
+name = "per_regime"
+qual = "ByRegimeModel::per_regime"
+hash = "sha256:2a146dbbf8186069b2a28615fcfb2dfc8274be63c59bec80ee57313eb909cdbe"
+doc_hash = "sha256:b9d1587b9f732ac7f7fdc15520253e4daa7151fed52502ffe7b307001bd8e08e"
+
+[[module."by_regime.rs".function]]
+id = "fn:ef266b5d4e7a02b9"
+name = "value"
+qual = "ByRegimeModel::value"
+hash = "sha256:af59b190f27c0c286617f21a5449f1b171c395cdeb73db3c2e8170719cc4a317"
+doc_hash = "sha256:258640b07a974620f8baffc2ee526976a2efe88cba853b1404f285ec219e55f4"
+
 [module."contact_partition.rs"]
 path = "crate::genfoam::thermal_hydraulics::closures::interfacial::contact_partition"
 
@@ -131,7 +157,7 @@ name = "BubbleDiameter"
 qual = "BubbleDiameter"
 item = "type"
 shape = "enum"
-hash = "sha256:7b4b04ec5d85d50550e4dce1b8a5945fd80138ca9c7c3174511c6404c7a4f51c"
+hash = "sha256:c36b1c8c6352fbe3a3d732b1be2d5729ffcebbaa03d3819d7c2c01845a0b0318"
 doc_hash = "sha256:b15dfab3dfa2630f21c0a5746f5b69ddcaefdb6f9aece9e1f1c5467ccc4aaf22"
 
 [[module."diameter.rs".function]]
@@ -146,7 +172,7 @@ physical_interface = true
 id = "fn:5879aaccefb50083"
 name = "value"
 qual = "BubbleDiameter::value"
-hash = "sha256:72f9af92464298e1da00662500f80802e0f84d1e09d88bab75c4db9a551ddcfa"
+hash = "sha256:b32cba5d61677391ec80a6e4815ebe16af9addb0ee510ca800c54ff5b3e4601c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."diameter.rs".function]]
@@ -274,6 +300,282 @@ shape = "enum"
 hash = "sha256:cfcf4b646223be713181df68e319d7711ba1ab7758a45374e586488d1b9ca0f1"
 doc_hash = "sha256:8c917a66c54ca001a1b3870c7d0a2ca1ef943d6717fbf9a5bb18ea418c451ca6"
 
+[module."regime_map_2d.rs"]
+path = "crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map_2d"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:97627520761e4cee"
+name = "Boundary"
+qual = "Boundary"
+item = "type"
+shape = "struct"
+hash = "sha256:fa8749d788abd568b9a7c47cac8d2c3f6dd722d86956b3aeba8819df938bfd44"
+doc_hash = "sha256:54bf790fd051bdca9ecc19242754b0dd86030ffbd6af858d6318acee7d22cbc5"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:7d32b03507d4dc33"
+name = "correct"
+qual = "Boundary::correct"
+hash = "sha256:0b9518e32861257853e27f69630880613d0fb455fa975b2353cd950f6b6af86e"
+doc_hash = "sha256:4efad0764b4ff8c5b6be2f15dbfab73ebbb67a2014763d5e08983b3b6d9d7309"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:79a1831d8d713c6d"
+name = "distance_to"
+qual = "Boundary::distance_to"
+hash = "sha256:03716b753b3c88395a56100c9693056e10451d919ff72c80d1dbe9f7037397e5"
+doc_hash = "sha256:0485245939247cf702adc08036267a6678ffe9839294b40497a256899226e8f5"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:0c476efbe428fae6"
+name = "new"
+qual = "Boundary::new"
+hash = "sha256:f47692e5defdc9f5785ddd7dd2001823bbf7926564480390cc42242aaf23f930"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:cd31533922a03911"
+name = "same_segment"
+qual = "Boundary::same_segment"
+hash = "sha256:c34e1de47372c7852c782566a890d5da5952f5d4e2f3f39a927545d4bd99ab2e"
+doc_hash = "sha256:989686ef5bbb2c8bf45228d0c4f4b2d062dd16834192a70cf9f6535deea77835"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:3901f3a0ac7183c0"
+name = "Domain"
+qual = "Domain"
+item = "type"
+shape = "struct"
+hash = "sha256:24b40c89d47c9d3b09f81961766a06595d210261c8179b3a9188ca8d7b98436d"
+doc_hash = "sha256:8332061dd3458622ca5c986db1e56ec1e2a9c26e0b1a072dad6393c32f751b35"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:ba66c1b688165724"
+name = "bounding_box"
+qual = "Domain::bounding_box"
+hash = "sha256:2988d6969a3a2a2f51d388dabe5cfd368dd9375a2f4cca513744babed9467651"
+doc_hash = "sha256:c3e5b50e5a3e4375f8e51e02c7c4cc9c1f5f268b9dd67bb2d410656898e1f114"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:12ae44a849b8ea39"
+name = "concave_contains_point"
+qual = "Domain::concave_contains_point"
+hash = "sha256:9a27ce94fd619d3848e77ae3b34ebf13902840ca14c42f9642557ae8a67a1e97"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:ea77a2d69257d6c5"
+name = "contains_point"
+qual = "Domain::contains_point"
+hash = "sha256:4e198e3361131bf56c99f682e0a9855ff0d80eb8f1a0f31fde2837b5dbd37c7c"
+doc_hash = "sha256:f3235d4101612e50194cc699eab10182896021c77d3921fe78ad989ecac93137"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:c865f1c0dd7566a7"
+name = "convex_contains_point"
+qual = "Domain::convex_contains_point"
+hash = "sha256:0a049f3c5073bb33f319a29dc0a117338636d8e94f88c62de05befa30d8e6630"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:5f209d79f0c7a98b"
+name = "new"
+qual = "Domain::new"
+hash = "sha256:6a7f37e7c586b112aa7ec289987ec07e2d3bfd869fb0c9e9c21137af91345f44"
+doc_hash = "sha256:a4279e3000c45a4d739cee368ff28f69923dd790cf992be2a3064aaaacd1e08c"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:1557f37bcd15b31f"
+name = "sign"
+qual = "Domain::sign"
+hash = "sha256:69198d2702af8074e0d41970addb797498539045f1e9728d085ad34dd3117b34"
+doc_hash = "sha256:4cd15442766e2a21c2d2861f2a5db163526a3880b9f4251cc261ccd7a3a797db"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:7016ec9b8f1d0c18"
+name = "Rand48"
+qual = "Rand48"
+item = "type"
+shape = "struct"
+hash = "sha256:8f417be58778b509327c3faea59d1f794a2717ff64b8ed14f62ace10c941ef9f"
+doc_hash = "sha256:0208c6456623b7686a916d95fcd5fbcdbb4764bc202ec45666e499f743fff8b6"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:95b39921f2f75d23"
+name = "new"
+qual = "Rand48::new"
+hash = "sha256:288cce663b493e8a21809952a4fc6c02342c1a27e7a5ef5572448d3e360c224b"
+doc_hash = "sha256:b4456de7b21517d093a912251ac1194ad262a5cdd2d1f40002957e49c73baabf"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:3d578f3b840f82bd"
+name = "next_u31"
+qual = "Rand48::next_u31"
+hash = "sha256:b2d628a1f6877658458c0bb381d4e5dc9915ef946f8377ccea983d5a3b5d9133"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:666c5ca956f67c48"
+name = "sample01"
+qual = "Rand48::sample01"
+hash = "sha256:712b72ff7ad48843d8562647f7ee2c6dcedd41fceda20bf2cc179d21d1df9d8a"
+doc_hash = "sha256:51800ce1a6cd0e69bf5212d82a797202dd3713ec546f9b42e2b1ad013889e9d2"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:3d5cf2e34b5e1cd1"
+name = "RegimeMap2D"
+qual = "RegimeMap2D"
+item = "type"
+shape = "struct"
+hash = "sha256:dc17007057cd300279adf10b49f793aebb936f0604b9748129b56895fcbcdb42"
+doc_hash = "sha256:6a319b89b4f800dd1a3827f3003ef6b4c542087bf0ffb2f3aac8b23fa498de4c"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:1eb0ee181b3dadbf"
+name = "new"
+qual = "RegimeMap2D::new"
+hash = "sha256:438d52462df51964a10b2c1c49ed3c95853d85567b21d9b0013e7c9b652fcab2"
+doc_hash = "sha256:57d53ac6d12249f1197de565e11ac7fb6a9783f9a99c363ba13279f68ea7a010"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:e01628f0ea2a4dfe"
+name = "regime_names"
+qual = "RegimeMap2D::regime_names"
+hash = "sha256:2cc78e10f3707f8765f2a219cc75578656d115769dfe64a6b9b9ab7bca73f505"
+doc_hash = "sha256:9c3f9cda13f320b115abebfbac071fd9e444544b76dda4375dbc867e5086af4e"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:e1457f02857da4ec"
+name = "regime_weights"
+qual = "RegimeMap2D::regime_weights"
+hash = "sha256:0707fea0c3a89ee12b078cf546179faf3c44ae4ec047d524718b1b8266d9bc69"
+doc_hash = "sha256:30166ac5d40b704c41f91c1b464cfb13f70135c2dd93728725a8eae31afbfbda"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:06f0fc9d87782af3"
+name = "walk_order_names"
+qual = "RegimeMap2D::walk_order_names"
+hash = "sha256:b1878df3ae2bfb62d24b1acf77ebeee8837b2eaa8b36ce7beccf78b758318b01"
+doc_hash = "sha256:dcc41cddf94a9d86a90a7e0bf7eafa0cfa10d906ce4a72ef41278f81648451b1"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:a0ddf8a5771eb87a"
+name = "V2"
+qual = "V2"
+item = "type"
+shape = "alias"
+hash = "sha256:23a97b14a64f77c4f6f9b6406255635b9b96c2390e58c48a01622a38430349c6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:768be511b3a3aa5a"
+name = "dot"
+qual = "dot"
+hash = "sha256:bc9fd132b02f1efe6ad6a7ef5a11592f628da0753075b79db1f58742b08d6ed8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:dda20a4cee14fdee"
+name = "hash_little"
+qual = "hash_little"
+hash = "sha256:65da002b751cabf9d3b2df77af7782e98b6d8a0544a5185f4e8406cd5326abc0"
+doc_hash = "sha256:57255a61239973c2fcf26e45ca7d9614bed556ced2d8729c23dd35049dea4217"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:78a448945d7aa85a"
+name = "hash_table_walk_order"
+qual = "hash_table_walk_order"
+hash = "sha256:6ecffba482667e626ec58647e21e946a546158bc8f96508614d18cdbc3c4836e"
+doc_hash = "sha256:8c30f969997195d113e1af27f79c8102fce1d9700c8f76c9194969d7738ad657"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:548b45d878b888f5"
+name = "mag"
+qual = "mag"
+hash = "sha256:d54567be5987571b4bd1b269f8fd52d3f06d1c640142b5b0c2df74e9673fe996"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:0745234b7fe5a6c8"
+name = "normalise"
+qual = "normalise"
+hash = "sha256:ef8fe01164d0a47b6dc0585938c17881f3fa9e53c3db392c7ccbec099ee90830"
+doc_hash = "sha256:f9416a134d5437d7e4891dcec3b1991b373f85837cca8c110fa81731b92d0872"
+
+[[module."regime_map_2d.rs".function]]
+id = "fn:d04d7efaf46b0d0d"
+name = "sub"
+qual = "sub"
+hash = "sha256:028ec39ea8d9f16e40533ca5cb55e0a7ec611dacad4bd9a55ddd79deb98d4b18"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."regime_map_2d_tests.rs"]
+path = "crate::genfoam::thermal_hydraulics::closures::interfacial::regime_map_2d_tests"
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:249b2a05bb1c677f"
+name = "by_regime_model_follows_interpolate_value"
+qual = "by_regime_model_follows_interpolate_value"
+hash = "sha256:1b02d8022acc16eda20274b89721158d3e212e35842d19738f7dd0840b2ef863"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:aba8b0af0d508312"
+name = "concave_domain_classification_matches_a_winding_number_test"
+qual = "concave_domain_classification_matches_a_winding_number_test"
+hash = "sha256:2e6afe082c4ca068b5e70bc0d9c77fdbe043d6041217ff733f2a1b5cb24a49e8"
+doc_hash = "sha256:08a081be40bcac94f9f77ed1856833458da747d0baab3dc92ec19ec1b78340bb"
+test = true
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:254bd2a84c680811"
+name = "hash_little_matches_the_lookup3_reference_vectors"
+qual = "hash_little_matches_the_lookup3_reference_vectors"
+hash = "sha256:df37f2129e8a3a89bad81496839c76e5f0bb3b64f7932cb89768c9279191ea1e"
+doc_hash = "sha256:e694217c8bb60ba4d96d7d43a122beb0e1f784a3df0f6a77925e640a0a510e71"
+test = true
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:f7307b7a2716f5e1"
+name = "interior_points_belong_to_one_regime_and_the_weights_sum_to_one"
+qual = "interior_points_belong_to_one_regime_and_the_weights_sum_to_one"
+hash = "sha256:51508be6db75cb0c2c4f621e688b6926b1f7e859638a8e7ab9b71c1f7957dd06"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:8fe97288e6404abc"
+name = "interpolation_band_straddles_a_shared_boundary"
+qual = "interpolation_band_straddles_a_shared_boundary"
+hash = "sha256:94370c39a9dbc2e299eda5f062bcbf479c4eacb4b08bd8f4c1e841219b88c4f4"
+doc_hash = "sha256:f58f6a1c9cd20cb49420d4e6860e999b6e680205a29d984152ef2da4ba963cd3"
+test = true
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:9821fee136e5fb0c"
+name = "psbt_map"
+qual = "psbt_map"
+hash = "sha256:475dbe258d47f64742c1d811ef4b6994e61fc03f52387f28c16e147e21a818ca"
+doc_hash = "sha256:f7171100380c490da44be62644e219ae21638c41e7cebaba7356c9a3bfbb529d"
+test = true
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:ad51bd3263e0aaec"
+name = "rand48_reproduces_the_gcc_draws"
+qual = "rand48_reproduces_the_gcc_draws"
+hash = "sha256:6a8dd5ae5ca4553ce00e12f2e027016d3362651bf3b074ea1c414a10003053dc"
+doc_hash = "sha256:9cf9035284c659b974c94fb4a160309e09f9fa1e33964d8e309a10804e41563a"
+test = true
+
+[[module."regime_map_2d_tests.rs".function]]
+id = "fn:7ae083ad6c4ae8ac"
+name = "walk_order_is_a_permutation_in_hash_bucket_order"
+qual = "walk_order_is_a_permutation_in_hash_bucket_order"
+hash = "sha256:5afa832c24d79bb4877bb1f7fc4fe272b3fdec83cd69b4fb2f5b0f19e1dfecb4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."tests.rs"]
 path = "crate::genfoam::thermal_hydraulics::closures::interfacial::tests"
 
@@ -289,7 +591,7 @@ test = true
 id = "fn:3434f785442e9a0a"
 name = "bubble_diameter_reproduces_ideal_gas_scaling"
 qual = "bubble_diameter_reproduces_ideal_gas_scaling"
-hash = "sha256:e2288fac8b1a9c1d1a569237920883321cb98ab4ffbd35856d1996fabed7c079"
+hash = "sha256:e02c158aa4e847f2984b6bc95df7151c8a9a12e98838857182c221a86069e682"
 doc_hash = "sha256:fca4bae3e49a66a2f413863106d81bc3c89d6da778cbcd40e9d45f97df4cd1e4"
 test = true
 

@@ -206,7 +206,7 @@ test = true
 id = "fn:0ad75d5fbcd2df06"
 name = "steady_advection_diffusion_matches_closed_form"
 qual = "steady_advection_diffusion_matches_closed_form"
-hash = "sha256:de21d690fbeae25c8c2dcd0965ea7b9e3ee5ea1f4178c1e398c70b61d7145874"
+hash = "sha256:43216f36e7a394e3361773f838acbeb1bb4d9d3c0b2e782e85dc97b65e4776e0"
 doc_hash = "sha256:0a94c1ec552065a1b13191083ae0baa108e588f882745733cb842bdb151bf60c"
 test = true
 
@@ -214,7 +214,7 @@ test = true
 id = "fn:c9e9f85660f33a8e"
 name = "tvd_reduces_numerical_diffusion_and_stays_bounded"
 qual = "tvd_reduces_numerical_diffusion_and_stays_bounded"
-hash = "sha256:f7cb1a7eec2b060968dee02644b40922dc6963040f030ade4c5492e17365b83d"
+hash = "sha256:4a31b71512e2f9da223afec8f81f83ace6d1529372a363a9468bf81062914810"
 doc_hash = "sha256:97fd4a5921bc7fd37a18ab9409eb012bcd388a17a8206da34ab9d91b636bfdae"
 test = true
 

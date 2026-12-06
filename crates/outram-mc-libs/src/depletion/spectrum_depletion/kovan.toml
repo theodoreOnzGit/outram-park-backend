@@ -1,0 +1,55 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/depletion/spectrum_depletion"
+
+[module."tests.rs"]
+path = "crate::depletion::spectrum_depletion::tests"
+
+[[module."tests.rs".function]]
+id = "fn:9770ba9ccf8e79b0"
+name = "data"
+qual = "data"
+hash = "sha256:cb0132d1c153ff046f4511364958046997cdd8b93e89ed9bb4b854c1c3c8dea7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:2c0092f5ffcb9be4"
+name = "log_grid"
+qual = "log_grid"
+hash = "sha256:708af36d2d8a4f2ccec9f0762c30492152d7743566fcade3b0df35304088d631"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3d26ec47466f27b4"
+name = "pincell"
+qual = "pincell"
+hash = "sha256:1ee7570a3cfb578f559a74c723b5a2bfdc4e69c9bbe84231928c4e93c0518cfb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5d1b3774a415a274"
+name = "thorium_breeding_and_pa_removal"
+qual = "thorium_breeding_and_pa_removal"
+hash = "sha256:ef98c2d18667c63df8082f2134d52ff1e771cd9c3f4e04c94e38e6d36f181da2"
+doc_hash = "sha256:e2b693b0200e16af698c53dd5230728931edf510dff260f5983fb2362b910e73"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:fcc31df6dde4f697"
+name = "tracking_on_transport_spectra"
+qual = "tracking_on_transport_spectra"
+hash = "sha256:d3e42c9d03b68de525185399d858309cecb2f9db6a9b230ef1d7379ca5dd20d4"
+doc_hash = "sha256:d45c3ee3c94cfdcb7039f62da27bf547032d550fc911591ef2a3de4d4f6b563e"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5ce326608a9c6707"
+name = "zinc68_isomer_branching_is_the_default"
+qual = "zinc68_isomer_branching_is_the_default"
+hash = "sha256:07c6846d26ee22a7e7757d66fb29da00acca44c99e9f2b32223c6946264dd148"
+doc_hash = "sha256:75d5c5fb5b49570b3e41e5597d3a86b9a78bb7fbf1edb5e34ca65e0027e688ba"
+test = true

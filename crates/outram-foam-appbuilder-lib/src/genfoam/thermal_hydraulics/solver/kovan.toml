@@ -18,14 +18,14 @@ name = "ThermalHydraulicsSolver"
 qual = "ThermalHydraulicsSolver"
 item = "type"
 shape = "enum"
-hash = "sha256:3fc60baff85a8dca6f5976633dc6b3767f825fc70fc0cf347be96b4165c8f867"
+hash = "sha256:214b67ec834bc064daf53b314e8ef2a455935527b560f6091858c0f6a7a74eb1"
 doc_hash = "sha256:e7a83c284f8fe70648278903ddb571a142af580ec0cfca03866aa6d6701427e6"
 
 [[module."mod.rs".function]]
 id = "fn:b2ab9823e66b4760"
 name = "step"
 qual = "ThermalHydraulicsSolver::step"
-hash = "sha256:829917b3f66fc06eee505edb3f4c20614e4b9fe9dacc61059422f3848688ab64"
+hash = "sha256:1cc54bf1edc3581665fc8b31e8518215489a6f4f1aaf65eb65cccd994272a325"
 doc_hash = "sha256:aec9faaffc895fae3a640f4da3ed2aa6bdb0b29964065d60ab67b70683636e81"
 
 [module."one_phase.rs"]
@@ -37,7 +37,7 @@ name = "OnePhaseSolver"
 qual = "OnePhaseSolver"
 item = "type"
 shape = "struct"
-hash = "sha256:e234685ccef32ac36a8302b1ecdaaea797f732d2e51946d4a3f5ec3ab2229aee"
+hash = "sha256:67f525e9b554a009db43adf5321e5873238ab8f8ca62000171abd12c45aac563"
 doc_hash = "sha256:765162d75c422703e974935bd2a98d18ab9312f7fcebbf9d369e40a83a8f78b3"
 
 [[module."one_phase.rs".function]]
@@ -51,7 +51,7 @@ doc_hash = "sha256:87b39640712a32f59e4b81ef94680719ac61dbd922416978c17d66d925666
 id = "fn:7bf1fa3f9416f466"
 name = "correct_energy"
 qual = "OnePhaseSolver::correct_energy"
-hash = "sha256:4cde3789a000f495e9416d0762ebf44e18bb83f7cf63bbdc906778e15b0a8350"
+hash = "sha256:90cb0a1840f660413346932f3b8c23153ff94570231c67c9330c570f9033f3c6"
 doc_hash = "sha256:d97f5958712edd4ecbf09342b235929731893fe98c269e74191e4167220419de"
 
 [[module."one_phase.rs".function]]
@@ -72,7 +72,7 @@ doc_hash = "sha256:9d5f9d167ec733adf922dd583df9f36d68389bae9c523a00d33e82f2e89b0
 id = "fn:cb9de336d58212d4"
 name = "new"
 qual = "OnePhaseSolver::new"
-hash = "sha256:c0b286daae3e73906beea93dba4dd209a52973cca28c24c8cb9cb0d80cb32c54"
+hash = "sha256:f291df58a3dad347820ad768af71186f4c9b60d17807bd4e9d015efc976f7ab4"
 doc_hash = "sha256:0452916fd7ad2d8e0f55b2200c1b12ae730c10bb00cf8debb45bb35e5df5099d"
 
 [[module."one_phase.rs".function]]
@@ -88,6 +88,36 @@ name = "temperature"
 qual = "OnePhaseSolver::temperature"
 hash = "sha256:a55a0c385ade8f890e23c2797cd8deac14155e47a24697c2c3d59bce64b2493f"
 doc_hash = "sha256:0dcfdd942113e04a1681514afa21e05e2f330337594f90be3c70637ddc2472d6"
+
+[[module."one_phase.rs".function]]
+id = "fn:32a215cddd7e49a8"
+name = "PorousConductivity"
+qual = "PorousConductivity"
+item = "type"
+shape = "struct"
+hash = "sha256:456ef199f9ab955b0837ffd6b3750397dcb777cfaed28469a1a38d133ca88ac4"
+doc_hash = "sha256:17fcc6c236500359891b7bf0b46fc87eb00d66666fb1a64e2735421b18e50a40"
+
+[[module."one_phase.rs".function]]
+id = "fn:94e9935bfcaeaaa0"
+name = "new"
+qual = "PorousConductivity::new"
+hash = "sha256:b0b03ca30d87fe8fcf8514985a5398466d632f43cb9de4f61ec7770f22af1093"
+doc_hash = "sha256:ecc778c9fd2fd13beec2ed5d0373e273c504759cab5206154988ec6c035cc5f4"
+
+[[module."one_phase.rs".function]]
+id = "fn:f4eb4f160e672776"
+name = "update_alpha_eff"
+qual = "PorousConductivity::update_alpha_eff"
+hash = "sha256:a59da52293e94f977d66d26c5fee9f8136d56265c2cc435cbcc60299213ef4d0"
+doc_hash = "sha256:fe2810c2f97ef5801c401192a4e83c7d53bccc00672eebdfcec1323394ad8a3b"
+
+[[module."one_phase.rs".function]]
+id = "fn:3d556dbab6519380"
+name = "smooth_solve_sym_gauss_seidel"
+qual = "smooth_solve_sym_gauss_seidel"
+hash = "sha256:b7f1dd95fd2e1b07f0d78b9b927e2ebb9c99dc4dc770cea6eb8d14f9f6c6eed4"
+doc_hash = "sha256:40e4a33ce4f70b52872f437ce5ec890946cc74460371539c18aee2675a1b62f1"
 
 [module."porous_drag.rs"]
 path = "crate::genfoam::thermal_hydraulics::solver::porous_drag"
@@ -142,6 +172,42 @@ test = true
 path = "crate::genfoam::thermal_hydraulics::solver::tests"
 
 [[module."tests.rs".function]]
+id = "fn:3db214bed2b40273"
+name = "PIN_ENTHALPY_BITS"
+qual = "PIN_ENTHALPY_BITS"
+item = "const"
+shape = "const"
+hash = "sha256:c47722f689c56ffddce008bbf54b80097cadbe3fdb3947e3fd11fa91d807c201"
+doc_hash = "sha256:4a5bd223651dd6e6680cdf56d8b4ea27be41d4655fee9da47e2bc02582b32a48"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:cae68a0ac4b458d7"
+name = "PIN_ENTHALPY_BITS_PRE_1152"
+qual = "PIN_ENTHALPY_BITS_PRE_1152"
+item = "const"
+shape = "const"
+hash = "sha256:1ba6cc6d087696b73755a7fa831b145eab6c0dbcb1ad5a38bb3007e63c6d908a"
+doc_hash = "sha256:6afe2f14bf3034ea88149a92f255752db5fdd3facf08de299049d3125b374e79"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d0d6b28289a05502"
+name = "constant_property_energy_path_is_bit_identical"
+qual = "constant_property_energy_path_is_bit_identical"
+hash = "sha256:3ec523f61b40034a597f529dbcf1d610741abb128af6bcb84373c088e0d7616f"
+doc_hash = "sha256:f5a0ce7426a58f8734b9b7d7e11269ca7c7e69627cc56c004c3ded8311c57760"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:19aa84d82fe8a5f9"
+name = "energy_solve_matches_tightly_converged_march"
+qual = "energy_solve_matches_tightly_converged_march"
+hash = "sha256:4ddc976076be781e60a48cd96688b9e096a18553b9cca8b2a24d288b394bbb9f"
+doc_hash = "sha256:ba8015419561f15e38a79e000968c9675b727c28c303b6aa9fe0e50618c76e01"
+test = true
+
+[[module."tests.rs".function]]
 id = "fn:0ac0919a0aba0cfc"
 name = "laminar_darcy_spinup_terminal_velocity"
 qual = "laminar_darcy_spinup_terminal_velocity"
@@ -158,11 +224,27 @@ doc_hash = "sha256:0f55327d3bde8c02ef7cefde53adef0732fe9544710ac7b63725a8c65a6d7
 test = true
 
 [[module."tests.rs".function]]
+id = "fn:101a731889f9c844"
+name = "pin_case"
+qual = "pin_case"
+hash = "sha256:3c38a7ed60b1804d11b3645ed3d8ac69ae538ad560aa33c8ecd9bf2a66914cb7"
+doc_hash = "sha256:260fa8f000f3776b2c04a5e95f87ea2fbfdf791450cf23cc07721a86a2806619"
+test = true
+
+[[module."tests.rs".function]]
 id = "fn:c55732bc1ac27291"
 name = "porous_energy_equilibrates_to_wall_temperature"
 qual = "porous_energy_equilibrates_to_wall_temperature"
 hash = "sha256:2d39d8bdac6867b46eba415bb6ca9cb9c0944acc16a44a0e5376dee3322675f7"
 doc_hash = "sha256:b5aaee3bd8dd98ef5832bc91b3732ca9d04d3a8fac272d9fd5a6e0d8ed4a308a"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:a596b23e55fb6804"
+name = "porous_energy_with_temperature_dependent_conductivity_matches_kirchhoff"
+qual = "porous_energy_with_temperature_dependent_conductivity_matches_kirchhoff"
+hash = "sha256:04d99e402b8a4d6da61feb1950ef83038fc4db55fd6a7ec15cfc48ba7d0cb6ec"
+doc_hash = "sha256:e7a78c667f5cb4f9857e98eff8081eabc3063eba2d7b4f47a927fec3c5b490c3"
 test = true
 
 [[module."tests.rs".function]]

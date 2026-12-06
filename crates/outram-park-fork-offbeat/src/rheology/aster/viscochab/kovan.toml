@@ -59,7 +59,7 @@ test = true
 id = "fn:48fc68f9a84bffbb"
 name = "aster_coefficient_map_matches_cvmmat"
 qual = "aster_coefficient_map_matches_cvmmat"
-hash = "sha256:f714fea5559e60d0636226eacefdcf64458401fa98d5c0971d6f9491f41d676a"
+hash = "sha256:7adbb7880c738df0656485b36eceabbbdc5a812a689bed683f0d665c2f9689bd"
 doc_hash = "sha256:520184f70a2e51baa7a4eff0abd0412072571815de75bb51444861dd67c705ec"
 test = true
 
@@ -107,7 +107,7 @@ test = true
 id = "fn:0232d6621cd068fb"
 name = "flow_rate_matches_the_closed_form_power_law"
 qual = "flow_rate_matches_the_closed_form_power_law"
-hash = "sha256:c45361d569b2518fec9bc7e0fa3c3abf9d84dbda5f8bc9d632408d569f55023e"
+hash = "sha256:654825cdb9e922f1eedc537e97def3b240f36c60a503a57ecff3f2150b6ad63c"
 doc_hash = "sha256:7633ba0ce92363ba3b38f2ebcfc3b26ec7d2174e6176fa6e83ae5b8fd568dbb2"
 test = true
 
@@ -115,7 +115,7 @@ test = true
 id = "fn:89772089ea4f6b52"
 name = "rkdcha_alpha2_reuses_d1_upstream_typo"
 qual = "rkdcha_alpha2_reuses_d1_upstream_typo"
-hash = "sha256:dbadc650e2735de60f412beee1933facc23fa3cf40546fcc7b7cb11185355341"
+hash = "sha256:7693b38d4018da0a9180bd0a4a16fe3be16de82f7aec7190c21120daa11bf48d"
 doc_hash = "sha256:fe02b369f3f882c27027982dee47c09cf1c31d64878636f088ea4754b2389a22"
 test = true
 
@@ -140,7 +140,7 @@ id = "fn:fd992b4c0eeb7af6"
 name = "strain_controlled_relaxation_runs_through_the_ode_wrapper"
 qual = "strain_controlled_relaxation_runs_through_the_ode_wrapper"
 hash = "sha256:acaae69b80d67d1b0e144522e9564481d8afeeb258fb1b9c83dc931382378711"
-doc_hash = "sha256:2d5588d8d866cf0aff118461369972990f9b942351248c4cd863b5586ff8a18e"
+doc_hash = "sha256:e71f04d376e5c90973fe78b168889dbf905ca58de371153a7d91745e0c2e6d17"
 test = true
 
 [[module."tests.rs".function]]

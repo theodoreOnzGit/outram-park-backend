@@ -50,7 +50,7 @@ name = "ThreePhaseElectricGeneratorTurbine"
 qual = "ThreePhaseElectricGeneratorTurbine"
 item = "type"
 shape = "struct"
-hash = "sha256:f45a687bd1601ad85002805ce100f967b4e6c916734b3c28eb6b4e14d56776a5"
+hash = "sha256:c60fbf8ec3b296e7d1576727c7bb353a096a31329a275193b782c01205ac1d17"
 doc_hash = "sha256:8fbf92bf2a656f763e68001701b9b328ec4cab0ec74609c1c5d58e73eac0e385"
 
 [[module."generator.rs".function]]
@@ -65,7 +65,7 @@ physical_interface = true
 id = "fn:ff5e06b1af3f5bf5"
 name = "calculate_new_angular_velocity"
 qual = "ThreePhaseElectricGeneratorTurbine::calculate_new_angular_velocity"
-hash = "sha256:bf053badba146856457d7b02c0d373de9c91de9d5e292c608b1e673b4415b339"
+hash = "sha256:e318fab51a3b9dbaf62d5391e61d12e2f489f49b89312431379068fb9ad158b6"
 doc_hash = "sha256:3b64572a9bc41ff05ae9c5e6c5bf0fb22e30239cc0aad3c17450672201c002ef"
 physical_interface = true
 
@@ -97,7 +97,7 @@ physical_interface = true
 id = "fn:a05f4d428fa6a72b"
 name = "get_emf_1"
 qual = "ThreePhaseElectricGeneratorTurbine::get_emf_1"
-hash = "sha256:0a3d8afb1d2ea251a319e44e2d2e43adaafdb629967bccbf6560db2198bc6b26"
+hash = "sha256:06affe77916019fce6e4bd2aee153a1c4a7bd08d56ee00349c9e98f14595c79f"
 doc_hash = "sha256:2d2aef80e49e8969abd9ae3518a5b258a924152c5e551c911cbed581e4c15e84"
 physical_interface = true
 
@@ -105,7 +105,7 @@ physical_interface = true
 id = "fn:6e31838df8a139e8"
 name = "get_emf_2"
 qual = "ThreePhaseElectricGeneratorTurbine::get_emf_2"
-hash = "sha256:bb88fc3259bd66f1d710eb8076866326b6da417f3cbc7669bde47f5cdb3a6cc7"
+hash = "sha256:3409a77d7f270d899bc176812186a6f36741ff7dfb2848a38f1da971d24a29c1"
 doc_hash = "sha256:b22fca83deffde0b1e11e0d4a51e1e7cf131f1277f98eea9848fbfa883e4ef22"
 physical_interface = true
 
@@ -113,7 +113,7 @@ physical_interface = true
 id = "fn:a9a1da118b4d9c8a"
 name = "get_emf_3"
 qual = "ThreePhaseElectricGeneratorTurbine::get_emf_3"
-hash = "sha256:1b402a2b86dc572ac2c59daf741e7629de600464225457f4c0eb862301db598e"
+hash = "sha256:77a21eba8c6c34a2fed151092d39f2c5fd7e9354809f66ffe5e0dd21af16f70f"
 doc_hash = "sha256:740e8f90feec5a3bb05cca2c142982dc097435202d99844ced001a2e6fdfdb49"
 physical_interface = true
 

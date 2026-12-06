@@ -45,7 +45,7 @@ test = true
 id = "fn:093a6dbd2250967f"
 name = "anisotropy_rotates_the_flow_direction_away_from_the_deviator"
 qual = "anisotropy_rotates_the_flow_direction_away_from_the_deviator"
-hash = "sha256:a4a7ae97fcff1e072cfb100e8432ecf56fd6324ca89076656d5079c7a9bdf7f1"
+hash = "sha256:0afcc6c852fb694870a87513cc0be8f84d4da334a6a1eb083aec87cdc383ebe0"
 doc_hash = "sha256:08e840c9de00fd90867fea62dbe71769ef24d32e0fc90bdf8f2f5886291e7f99"
 test = true
 
@@ -133,7 +133,7 @@ test = true
 id = "fn:6aa003b6880e00f4"
 name = "the_arrhenius_exponent_cancels_in_the_rate"
 qual = "the_arrhenius_exponent_cancels_in_the_rate"
-hash = "sha256:76a8667d3dc1ac7d69d99d858a57b34f59828638e8529888ff7d71e6ae12fdc4"
+hash = "sha256:01f520dfafb64eeae79da9ccc733058e43d435b66564626dfe6600edb447f5b0"
 doc_hash = "sha256:3ddededdbfad84b6f61270cdfc25e36742beb70d6b82bfe579de3cb71715b9fb"
 test = true
 
@@ -149,7 +149,7 @@ test = true
 id = "fn:79fb76d3e820990e"
 name = "the_compliance_matches_the_upstream_expression"
 qual = "the_compliance_matches_the_upstream_expression"
-hash = "sha256:88a340ffce23a8591f5955b85844982614c9e6a42b835dd2fc85d9ade2f75e63"
+hash = "sha256:aa699f1c8b96fb48ea25c204836c22b167b3fe96528a73207eb5f1fabb34c620"
 doc_hash = "sha256:77caeb3d3e1aa7f305fb53f173a41d4c791c409e2b9d2e3cd9c508cca3037285"
 test = true
 
@@ -205,7 +205,7 @@ test = true
 id = "fn:74cbaa5f5f09c2e3"
 name = "the_identified_hardening_curve_passes_through_both_tensile_points"
 qual = "the_identified_hardening_curve_passes_through_both_tensile_points"
-hash = "sha256:63161c8dabe8c1c757303c641b639bb4c11b8068d465f190d1a60b8593d7f2b7"
+hash = "sha256:c76c40c2f0261d4c7b94c7d479b106d43f4639997c39e4723f869d87fb95b1cb"
 doc_hash = "sha256:355e4549d1727885ad235e1d4049a731897545e1bcbf232457f3b0a53bbd1e9d"
 test = true
 
@@ -253,7 +253,7 @@ test = true
 id = "fn:28e3b489afff692d"
 name = "the_swelling_closed_form_is_the_exact_integral"
 qual = "the_swelling_closed_form_is_the_exact_integral"
-hash = "sha256:07ac7cc5fd574dee84119663c98982b46d6f08257eaf7efe387667973fabbed9"
+hash = "sha256:03fea573d7cd25eea3eb3ef9231517945fe3ad55373d669825891eb290cbe18a"
 doc_hash = "sha256:3edbf7f2110a8a6032f5c586158d0e5c92fb5ae8ea5c9290d0f21b6fa230600b"
 test = true
 

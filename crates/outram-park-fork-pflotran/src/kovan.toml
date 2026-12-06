@@ -71,7 +71,7 @@ test = true
 id = "fn:3e6b81c1ffe1e55c"
 name = "block_on"
 qual = "block_on"
-hash = "sha256:c2fc0b6e423dd59fe4ee71e0a9bbd518bcf569db0e7d3da915d65e8a1edb59c4"
+hash = "sha256:960551f531db63c6337d49c123e0741c6ae057d6044b0ac3d6b35ebe2e9a0d5e"
 doc_hash = "sha256:5c8aa2ef78dcdde067673df3e96f4dbfe6e24a254150f345cdd3064441522706"
 
 [[module."gpu.rs".function]]
@@ -85,7 +85,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:890dd4c62dd786e7"
 name = "cpu_reference_matches_van_genuchten"
 qual = "cpu_reference_matches_van_genuchten"
-hash = "sha256:bcd0a22b8a449da99e31d0e42f830af60a1baad23a4fbffb00176343bc1683f1"
+hash = "sha256:80e4a2c0b2886b2b8e910e399bae9175e106f03a5799e5265d8b962e2e65e7ab"
 doc_hash = "sha256:a6c76b24d45ddec08c99f2019d2f4dc8764c8672fab1622d0ed3b93f8cb9d149"
 test = true
 
@@ -121,7 +121,7 @@ doc_hash = "sha256:4f06dc0048d071d623e249b008680f10ba87eea493f316296ff1dce3bf96e
 id = "fn:385121b53ff81793"
 name = "van_genuchten_se_cpu"
 qual = "van_genuchten_se_cpu"
-hash = "sha256:a7eb29b564de256e628144d85b8deac09406ca697a238b29ee9adbc2d526ea26"
+hash = "sha256:15d0b3bc8f07c66bd6c16e86e0d81c8d93dc2d9f2aae8a7c48b62665f56a9445"
 doc_hash = "sha256:acc8c584bcbbf0e39c850688b8d847e6664aab1956d24daeb3ad43cc0a6e07e6"
 
 [module."lib.rs"]
@@ -135,6 +135,69 @@ item = "type"
 shape = "alias"
 hash = "sha256:1384c3805f17f64c3362cc8be3ea21d7eddc173028a28e8dc985379c55c77cb9"
 doc_hash = "sha256:01c5a84445e221af9aa2305b5499a02956d7bfd505d0a6f10839fa22a7de2c17"
+
+[module."par.rs"]
+path = "crate::par"
+
+[[module."par.rs".function]]
+id = "fn:1b4a1fcb537ac84d"
+name = "IntoParallelIterator"
+qual = "IntoParallelIterator"
+item = "type"
+shape = "trait"
+hash = "sha256:ac2d61f94b2924334fdcb7a03ef818a4c34081f01dad3746eeda77125945d581"
+doc_hash = "sha256:1abeeeb43bcd0613290436889f837b554464e9d297d750267f36182bd6be19b3"
+
+[[module."par.rs".function]]
+id = "fn:4b7aef335bf56aef"
+name = "into_par_iter"
+qual = "IntoParallelIterator::into_par_iter"
+hash = "sha256:61ab85d7fadca1e7c574165ac6f06444fcfac50eb93c06a2254079980c925fc9"
+doc_hash = "sha256:2ee720cbc8e407289e262cc83301361a6823c933001ae5b1a91e526a4eb1534c"
+
+[[module."par.rs".function]]
+id = "fn:a52b88289ac76a06"
+name = "ParallelSliceMut"
+qual = "ParallelSliceMut"
+item = "type"
+shape = "trait"
+hash = "sha256:efb69e12afc8f8ef0426a37b787ce6fabfbe7e54aae7ed9f44fe8954044d999f"
+doc_hash = "sha256:88469203439b5c650e328c7979ac6cea91e3daf432316a0a48b3205261fdd030"
+
+[[module."par.rs".function]]
+id = "fn:7ce31eac0251c5ec"
+name = "par_chunks_mut"
+qual = "ParallelSliceMut::par_chunks_mut"
+hash = "sha256:cbfa7a68e5ed3a1bae6b169320e6b979dccfc6ec0f6968ac708684484878c693"
+doc_hash = "sha256:8e452967feb407924643f5d761b7e09a3bbb4a7faa681712d56eec5714cf896b"
+
+[[module."par.rs".function]]
+id = "fn:4ab135141403a03e"
+name = "par_iter_mut"
+qual = "ParallelSliceMut::par_iter_mut"
+hash = "sha256:fead7b0c2bb847262d583e2013330238ae8921dd4a91c9d8fe6576b623a4fdc8"
+doc_hash = "sha256:1c1da141db4a7ec442024ee23f7b506d2f4e1e41bb91b82974b63550ed892318"
+
+[[module."par.rs".function]]
+id = "fn:5246ca94dfb97d31"
+name = "into_par_iter"
+qual = "Range::into_par_iter"
+hash = "sha256:d2563a969496435e6551d3cb12cd3c7422a738a7e3e8b147ba9775a25391ed1b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."par.rs".function]]
+id = "fn:1b9ebb394951986c"
+name = "par_chunks_mut"
+qual = "[T]::par_chunks_mut"
+hash = "sha256:487a834c0cfe285c9e12b294fcfc1accb5f7a2d52b02298d00bcfdf089eaae90"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."par.rs".function]]
+id = "fn:000e0428243cdf22"
+name = "par_iter_mut"
+qual = "[T]::par_iter_mut"
+hash = "sha256:307b1344577f83fa826aa60b84568e11e5906b67a2c6544b38549ba2895b4715"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."units.rs"]
 path = "crate::units"

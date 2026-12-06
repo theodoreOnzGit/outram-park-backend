@@ -52,7 +52,7 @@ doc_hash = "sha256:b05b58fb409f87fe5765a76bf394c3de069d7e0d74c42b749419c7065f1be
 id = "fn:2825df115e10a104"
 name = "solve_group"
 qual = "solve_group"
-hash = "sha256:4d0e4a5257259b8b6ac7d9c97ce992800a852f59778a881b64651cee5433ac61"
+hash = "sha256:1d8edfd16130fdf5f0c972b3c9f29450a7b63747f953d764e4a4c32edb1786b7"
 doc_hash = "sha256:a211ac4204c93fe63e3d182c0072014103ab3699f90dd4ca01a65c65e7c41f03"
 
 [module."tests.rs"]
@@ -88,6 +88,14 @@ name = "model"
 qual = "model"
 hash = "sha256:ed5178c164f9bf4622fc7516d7f90c841d18fe564e66ea97cbb43170915ea02f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:0a26b529f76b508f"
+name = "precursor_diffusion_smooths_a_cosine_source_instead_of_amplifying_it"
+qual = "precursor_diffusion_smooths_a_cosine_source_instead_of_amplifying_it"
+hash = "sha256:9b2b6630373f24bd4bde4fe3cd56d6c040331b649f7da79f7fc9d979f53dcf33"
+doc_hash = "sha256:5cdfe5349613108c1939f9c0c26dd7a9512d75e470c4f820970d05a528e69cdf"
 test = true
 
 [[module."tests.rs".function]]

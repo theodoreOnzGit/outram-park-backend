@@ -23,3 +23,83 @@ cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad
 suite = "targeted"
 passed = []
 failed = []
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/fields"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/fields/boundary"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/fluid_thermo"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/fv_operators"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/fv_operators/fvc"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/fv_operators/fvm"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/interface"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/interpolation"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/ldu_matrix"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/ldu_matrix/solvers"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/math"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/matrix"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/mesh"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/ode"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/polynomial"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/primitives"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/thermophysics"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/thermophysics/eos"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/thermophysics/thermo"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"
+
+[[deleted_folder]]
+dir = "crates/tampines-steam-tables/src/openfoam_algorithms/openfoam_source/thermophysics/transport"
+deleted_commit = "a4dc9c78d7df98d118824f7b781c6f561d430dce"

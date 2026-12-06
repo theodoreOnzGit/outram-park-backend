@@ -1,409 +1,7 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-mc-libs"
+crate = "dhoby-ghaut"
 dir = "crates/outram-mc-libs/examples/common"
-
-[module."ebr2_fresh_driver_model.rs"]
-path = "?"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:726e7f953130b71e"
-name = "BOND"
-qual = "BOND"
-item = "const"
-shape = "const"
-hash = "sha256:fd49cb9b46c9d054fadf9d7c05dd3df0551d71ce2cdb5295c3485ebdd8b533b7"
-doc_hash = "sha256:b4364fdd34cfb900e77f229210309fea91e5e27e4ccda5c4bb0b0f308fd51214"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:4e1132b0173ff03c"
-name = "CLAD"
-qual = "CLAD"
-item = "const"
-shape = "const"
-hash = "sha256:1001357d1b06fb0b3326a084dff3e5447ec80cbea95e6f1323f4b9073272e965"
-doc_hash = "sha256:ebc2132e0d80ddcd86723fa8aa2a6c92e9b777abdd09b7cd0c127228ad1d6f6e"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:2e6a56b8177d0420"
-name = "CLAD_OD_MM"
-qual = "CLAD_OD_MM"
-item = "const"
-shape = "const"
-hash = "sha256:d94a6e17461c59ab5260b8437f771150077c695a03c784e4fee33936fae08a2d"
-doc_hash = "sha256:bd63cc02f980740b18fa0b644c4465648f0f88fefac7275da7e3a0767fc2201b"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:8c4df00a24dcbfd9"
-name = "CLAD_WALL_MM"
-qual = "CLAD_WALL_MM"
-item = "const"
-shape = "const"
-hash = "sha256:39ebab72e02c1bfd570d5c9dd32e5b87025121666b290df28ec1aa7a3f6afe94"
-doc_hash = "sha256:6da02ac5dfdbe02a762d871b66084964c62387bd0af21a661b1fb3076d7e29f4"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:79049cd82cfae5d2"
-name = "COOLANT"
-qual = "COOLANT"
-item = "const"
-shape = "const"
-hash = "sha256:77132cc2a63425d90de50d9b0a98825b39aa4e736087cb4215b6bc1dd2c270d6"
-doc_hash = "sha256:b530c92c1c0d4473e781b4386f4281e0f012afa11012debf944ccf847ca257b0"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:4db42292a78b23f1"
-name = "DUCT"
-qual = "DUCT"
-item = "const"
-shape = "const"
-hash = "sha256:3faff5aafba45bf12c8d4b9433f6025b9a038cd6a08f5ff00e71054ac06df6e6"
-doc_hash = "sha256:5e2e5e76c249d27e5b5e0bfd9d7e838d2eca70273a2173288c0d24b16eebfa64"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:55dbce8cc3be8db6"
-name = "DUCT_INSIDE_MM"
-qual = "DUCT_INSIDE_MM"
-item = "const"
-shape = "const"
-hash = "sha256:d0df996e10244485d03f88adec4c5761eb768b796d713e611e2c53186750df58"
-doc_hash = "sha256:bb187bf318fda130af07f7d24366113702ee1a59d0b7af6189b68e8c61ee9b06"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:17450fe09535d69a"
-name = "DUCT_OUTSIDE_MM"
-qual = "DUCT_OUTSIDE_MM"
-item = "const"
-shape = "const"
-hash = "sha256:03a5c7eadca1b3a9a6e7a3856563dbaafdd1ab77c4b88f309e528a10cba027db"
-doc_hash = "sha256:6f315b71a694a7ae7ae7fa6bfe8503e57460afa0be45244de83da5a2352b4a90"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:96161be1032b9dff"
-name = "ENRICHMENT_WT"
-qual = "ENRICHMENT_WT"
-item = "const"
-shape = "const"
-hash = "sha256:c14e747349a616b77afc9c8f5c4eefb9e13ef428764734e102eb072faf19f9cf"
-doc_hash = "sha256:3cbe941b6e5cf0e9bb282def6bce365fa60b6b0946f5601d70544aec5bcaaf6e"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:6493ab0ac9acb204"
-name = "FUEL"
-qual = "FUEL"
-item = "const"
-shape = "const"
-hash = "sha256:2dc9b6e582bf517ea8624bad3c9c1b6ea2e4bd5e67f6367ad5ed5969b245d1fb"
-doc_hash = "sha256:292cd14214a39650a70946702e63c1ba07a632577b905cdcee09d16ac9dadffb"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:c4a92e6aa73ae7f2"
-name = "FUEL_DENSITY_G_CC"
-qual = "FUEL_DENSITY_G_CC"
-item = "const"
-shape = "const"
-hash = "sha256:a6f9f98eda9882009cb10b9efffc1c301f7063a98cf8df0c6f13327c01139f86"
-doc_hash = "sha256:22d8ff390d258798a4ae343b5af27cdccf96abd6d324d9bc93b5bade1dfc723b"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:5c55c837ed214f66"
-name = "FissionProductProxy"
-qual = "FissionProductProxy"
-item = "type"
-shape = "enum"
-hash = "sha256:fdf3c9e50abee86c8484304dd1f92fdd88cd35722ac7a4d507a797f6e3d6b246"
-doc_hash = "sha256:5718e73fc09a41c7c5456ce3422f446562737d9f0d3c9a4166a6488c17f69dc9"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:dd9a823a31e83ec9"
-name = "GAP"
-qual = "GAP"
-item = "const"
-shape = "const"
-hash = "sha256:c97cd3d1dc0cc2555141842c465e483a7351ef8eb86e4fdf046db632ad074468"
-doc_hash = "sha256:d717d11085c0f3e41d0989fe73bdcf6a548c19f6730140193e0dbdfd12bb2cb2"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:d617bac87ad88aeb"
-name = "GapTreatment"
-qual = "GapTreatment"
-item = "type"
-shape = "struct"
-hash = "sha256:fac7027a2e1bf6d59cde4cc40c2aa1eb536313b6a2643447f7adb7c10ca2fd46"
-doc_hash = "sha256:51114b8d5532a911803632612eeb367ed4aa140f80b87dcbf32d9e346f1abc3a"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:c64ba0e844fb0137"
-name = "arms"
-qual = "GapTreatment::arms"
-hash = "sha256:2c6f6a8ad5f52ef3575eb6cb87734a816466d5a7167ed66242aa3536ac1cb2a4"
-doc_hash = "sha256:6d06c6db26a9500ca966e8c799c5b824be734e4ef1fa39af4df7aff8d5ae5203"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:2d7734f4960837a1"
-name = "on_hand"
-qual = "GapTreatment::on_hand"
-hash = "sha256:0fdf22313aedf4094bac499463080959b6772987015c34763b4f28a3b8a2df5a"
-doc_hash = "sha256:147ff95f6f2ae7ee942f2ffbd929536d6e42f5f74e5ad94eb4d24553acefea5e"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:ff0d69b71b05a8c3"
-name = "Keep"
-qual = "Keep"
-item = "type"
-shape = "enum"
-hash = "sha256:77a71390751cb9a4029e094dabd084a3fde9612631406485a37d287d1175dce8"
-doc_hash = "sha256:da48ef60974c7d8637b38d27300cfd7e966cbda09d6623dc1629bb9ca303b852"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:a19f70fa5129830f"
-name = "MolybdenumTreatment"
-qual = "MolybdenumTreatment"
-item = "type"
-shape = "enum"
-hash = "sha256:b8384bfe9397925118f2d58458c4d60d98a015ce975691b7d857b38473aa0b61"
-doc_hash = "sha256:aef6f405388ebfdbe4cc48b6063b1a583db4e953391ca40ef970ff98f84a17d0"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:2eb144bf99202102"
-name = "RINGS"
-qual = "RINGS"
-item = "const"
-shape = "const"
-hash = "sha256:92e5ce1065e6f0125c779c7592e9b90a8bc922ca8d5690cc00fde11b8b2e2326"
-doc_hash = "sha256:8598cda7d55afb60fbe2030affe1266b5e955dc4b39fcc40af786c68edeca1d6"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:25ac3e2e4d095385"
-name = "SA_PITCH_MM"
-qual = "SA_PITCH_MM"
-item = "const"
-shape = "const"
-hash = "sha256:be0fbaebb07e604dab3a565315d326735a5e3e3fe224e95b37a236b0190ca2d0"
-doc_hash = "sha256:bae2c87af386dedad73d4977ec29394fbcf58dc61f5eb7c927a57bb23c906a7e"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:069a817b4bdd144c"
-name = "SLUG_DIAMETER_MM"
-qual = "SLUG_DIAMETER_MM"
-item = "const"
-shape = "const"
-hash = "sha256:4da1767ce2e76909a5921ce06766992d6e910021d803b56d5feadf0aceb4be29"
-doc_hash = "sha256:260e3728cb5270e9a2c98f4fa29c8190dd648b44229884a593a52627151e9041"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:98912e0c741b26a7"
-name = "SLUG_LENGTH_MM"
-qual = "SLUG_LENGTH_MM"
-item = "const"
-shape = "const"
-hash = "sha256:e5b96fbedc84dd75a3e38ed6afb5409de4224d310b67df27831b9e65956caf1e"
-doc_hash = "sha256:2c59ff75e3eb3d77a26d165ca68b4973171b846f247ccb67dc4b5cf6156344e9"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:4c5586f5b5d575b2"
-name = "SMEARED"
-qual = "SMEARED"
-item = "const"
-shape = "const"
-hash = "sha256:400ca91b0aca65020c3c7fb3ce494b8a791c0908f20336757a1814c91b412cf3"
-doc_hash = "sha256:e2f55bd1ee3c05a53703cc5f272888a75ea1983e54d17c5f3b320f2f5b69f903"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:0643a4079a9a79f7"
-name = "SODIUM_DENSITY_G_CC"
-qual = "SODIUM_DENSITY_G_CC"
-item = "const"
-shape = "const"
-hash = "sha256:b235c2c7019067267e5b1d8ece7dbf2542e1ce6ece95a6c9f14cee377dc1cf01"
-doc_hash = "sha256:12f5219d98719144d3cb13e2fbfc22f7d9c3932d16e734581666af7aef4ab5e1"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:c9cbb3380bce5d03"
-name = "STEEL_DENSITY_G_CC"
-qual = "STEEL_DENSITY_G_CC"
-item = "const"
-shape = "const"
-hash = "sha256:1c1618d075e280564643102bdd6207d1045a7a12ec567ee05464149408b8dbe9"
-doc_hash = "sha256:d7bdbebb6b35e9d3be595021ecaf8e049079d4c344f9508755202d70063d47be"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:7dcfe659c64d51a8"
-name = "TABLE_3_3_FRACTIONS"
-qual = "TABLE_3_3_FRACTIONS"
-item = "const"
-shape = "const"
-hash = "sha256:d214ecbf7eaf3af483fd1cdcac8441594500ddbecdf3377cc4d1581261b94191"
-doc_hash = "sha256:23509c288c4188ed16520e0c6331a6f8709270f39443c05c423d8ddbd0fefc13"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:f0faadcb318658c5"
-name = "TEMPERATURE_K"
-qual = "TEMPERATURE_K"
-item = "const"
-shape = "const"
-hash = "sha256:febd213fc9eaa57aabdc8255b42300c5829134b5f043597da4bbc263f0711fd6"
-doc_hash = "sha256:4d3c5f7080e3b908ff4728948c5eea2973adb531bd787ea08936609e684314f2"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:0395bba9bbcf1d1b"
-name = "WIRE"
-qual = "WIRE"
-item = "const"
-shape = "const"
-hash = "sha256:21ea00295f8084c226135c85d594b21b43c39e401e3ba42daf1c8637f9233f46"
-doc_hash = "sha256:7c1c6fe707818e9f4517ce51aa40bd50e74cabca3f6ae8ff10fc1ec0cd82c012"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:4f994328d38fe2e5"
-name = "WIRE_DIAMETER_MM"
-qual = "WIRE_DIAMETER_MM"
-item = "const"
-shape = "const"
-hash = "sha256:d9421269915f13484308b65cf4606020c0b0c61f5c04435d23a364906bfd3652"
-doc_hash = "sha256:7586b7e8c3bd8fbf6a1b47d78556e517737e84da6180f3eca3c76f911516e0ea"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:d8dc21427d6f8241"
-name = "WIRE_LEAD_MM"
-qual = "WIRE_LEAD_MM"
-item = "const"
-shape = "const"
-hash = "sha256:f0c63585505916dae23e3ec38ae246d3514f1a6a25d2d2eb2cb0d51b07b71e42"
-doc_hash = "sha256:3fb69aa917d635ff2e156da8cf39532a507ad61d55d8f1c0a08f343c311c367e"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:85ed760f18c82ed8"
-name = "analytic_cell_fractions"
-qual = "analytic_cell_fractions"
-hash = "sha256:cc7f5a3cdb72ea8558ed2500d5c4a75cc4e68ad4ede8191025b16586c38ad4ba"
-doc_hash = "sha256:990bded2550c347189fcdeff1212247bc5aa7a9750d120993955dd636f7386a3"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:5ce01acba152d9bb"
-name = "atoms_material"
-qual = "atoms_material"
-hash = "sha256:deca6fb1529fb8d2ba4ba04b23dfe0c3be388a79d2c3c94ba381e49fe25a2d15"
-doc_hash = "sha256:a762f43ba6382736fcee16b8ac1a1cda64d43b342d003558edc71f4f32b7d0cb"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:d008c1cb57bde6b7"
-name = "build_model"
-qual = "build_model"
-hash = "sha256:141e077f41f817293fd04dfed9caf439dbbb5568e8810bb7a0098025bc836ac9"
-doc_hash = "sha256:1730b6ecda57ea8776ce9142711a6e186914bab8d518af0eed97f014a66b5121"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:ddfd01283c1099b1"
-name = "driver_subassembly"
-qual = "driver_subassembly"
-hash = "sha256:4bb6924ff81c18fdfb401698ac95e5ba2e43f26735522b18151b204e7fb2ac0f"
-doc_hash = "sha256:c685c1f1ec349ddb82a26b4eef3d415684bbc76b52437754c9600d8a9dbb2df6"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:cc7e0d45ebd41b6f"
-name = "element_atoms"
-qual = "element_atoms"
-hash = "sha256:64689747b4e5a8c17bbb6570c4db5d3a9ad8ff1c0bc5090a66153bfe5bed4755"
-doc_hash = "sha256:ba088ad05b57e11410dfaccfc133e643eab3ce43119630de6d46d5167d842b3c"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:c61b8e825be49fa4"
-name = "lattice_cell"
-qual = "lattice_cell"
-hash = "sha256:934760a5bd21213c60b6207cfc17942de3b625b7cf1996fc8256628119a2ff82"
-doc_hash = "sha256:1b18b9fa39fdb4c5a8a10b2c99faf0c86c30ef9a6bdf08d8b214fe80580d9890"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:f03866ac31ccb38e"
-name = "library"
-qual = "library"
-hash = "sha256:f60022a16f562c0b8066d0ad02c69529466ecab4592098fe9613ae9bbdde4a19"
-doc_hash = "sha256:315b85be720746bc247ec951f7c3ee210d09386c431d439e124a8ac562835006"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:3b43f59afe6bb966"
-name = "merge"
-qual = "merge"
-hash = "sha256:74191fdfe96d48bd30a62c9b342d8b50095d92a29464dcf6901f9ce1b57812b3"
-doc_hash = "sha256:6b4a5ef760d578b5cadad111595f62e4d04bf89d547741ea9bc2cd94069cb433"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:c3a6f89063f4f8cd"
-name = "mo95"
-qual = "mo95"
-hash = "sha256:343706cd158a41de823269ace6a5e0435ce8b2b251e7757927d28ccea7510a7f"
-doc_hash = "sha256:f0e1979fae43fc3d85862c4f3f024039f4f237df77a26dfb9679e362f881f66d"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:41b10c95af4e9751"
-name = "partial"
-qual = "partial"
-hash = "sha256:448bbe46c27214f5cd1d51cbe942724ce19ca3b5c2cc9e5aa0c1a18470e4be96"
-doc_hash = "sha256:83582c8ffd3c5c82a4d2e2c73bc35d817bc533f82f38d0916e0eb82a674943cf"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:4d43133685104d9a"
-name = "pin_pitch_mm"
-qual = "pin_pitch_mm"
-hash = "sha256:05c0cd48c14f4ea9bb26b73d34467331c43583b7414503690b78097f8565872e"
-doc_hash = "sha256:ee8c9cbd69972e2ecd0b47e9093e37d43f19f6c2de238b8d338cb00e65f129bb"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:363a58a024e7c191"
-name = "sampled_cell_fractions"
-qual = "sampled_cell_fractions"
-hash = "sha256:318c4c1749b0970187ca0d648a6afbd9ef475c3182b877acfe1c1a8b097a9821"
-doc_hash = "sha256:4a15d41b9a46e0bda21d152a7252171fb010a11ff746f76fa33c8f514f3b4419"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:652b85268d4f3553"
-name = "sodium"
-qual = "sodium"
-hash = "sha256:3266121a8e5018a5cc605e0bb381f3d3c3736c049a4e183a47cabd8d645ccc0b"
-doc_hash = "sha256:5ebd9d39ad234c7599d2c280475bfef5c03f2dd279e9febfa9544e7158040cca"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:ef6eab997ca5f739"
-name = "standard_atomic_weight"
-qual = "standard_atomic_weight"
-hash = "sha256:fea7bde8f350714967432022a3a10dc1b75e8b6557032d1803db4c1620ba214f"
-doc_hash = "sha256:468b97bad1ef7b4926e9b054b4b521d641313e7629cf10650913d3c8485827ca"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:f85996b756817584"
-name = "steel_316_atoms"
-qual = "steel_316_atoms"
-hash = "sha256:fb099b3c367de1d0e0cdc645beefd6b3ba24b93ac761bbd3afac60238b4d212d"
-doc_hash = "sha256:1e2d52d05348958a261f5461be42ca8444935365fcc8fef2f7945e012bdb7f6b"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:84de57226c1571f1"
-name = "steel_316_weight_percent"
-qual = "steel_316_weight_percent"
-hash = "sha256:574422404f4be3b82ce36b6bcdaf425e4e92a581a7539705e60238177f426114"
-doc_hash = "sha256:cc538c34e704fe811fa46ff36bb6a94f4355afe60413857150f39f7973dd78f4"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:4d2b306bd5757545"
-name = "tape_paths"
-qual = "tape_paths"
-hash = "sha256:8c9367882a47dc873c4c2bf66889b9401cbc11ee2c02eecbf9f9e95f4cf6a09d"
-doc_hash = "sha256:f658f3f54cd2faa18c2b9004ba8f1ba2873d3ebfd7eef60add118ebccf7ff5a9"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:7947153bfc651b03"
-name = "u5fs_atoms"
-qual = "u5fs_atoms"
-hash = "sha256:8f647165e09bf4873b4f913f18ee9f85e92052ff9df7eb0626d17210077e7a38"
-doc_hash = "sha256:503e6d733ee56f2281549e17c1937f09179bf178207674f34f0a49103a5bbc39"
-
-[[module."ebr2_fresh_driver_model.rs".function]]
-id = "fn:0b4f6243d3876182"
-name = "u5fs_weight_percent"
-qual = "u5fs_weight_percent"
-hash = "sha256:65a4ce1451680648ab00fbd1dcecadfe8d02f64c22d4654696b49f7880137ea1"
-doc_hash = "sha256:51d95880718c9844159b3f3d0cf27ed5e38a9612f9c788de7fd9749fb33c7966"
 
 [module."energy_only_slowing_down.rs"]
 path = "example:u238_resonance_escape::energy_only_slowing_down"
@@ -466,7 +64,7 @@ hash = "sha256:4ea9372af0b71c781e5080a78511f4a164f79b16eada4238664c013d4bbbdf36"
 doc_hash = "sha256:2f852e57702212758d90ce286425f1a90d9d728c11ee0fa6f4129fbe14254cc7"
 
 [module."fhr_unit_cell.rs"]
-path = "example:dh_keff_vv::fhr"
+path = "crate::mc_demo::dhshort::model::fhr"
 
 [[module."fhr_unit_cell.rs".function]]
 id = "fn:2edf9a3664f9a6e3"
@@ -589,11 +187,11 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:f4b94c8f60111585"
 name = "materials"
 qual = "materials"
-hash = "sha256:58d66bd88d2002d7adc4808b869623973adc8419810eb249201cf2f51f6a93c8"
+hash = "sha256:029038f9528a180390f5f67cef5cee829dc7103071f00c1be8f147ea02fc638f"
 doc_hash = "sha256:09fb7cb74418932bebe00cfe0ba316c3df5f272e9fce8687b66ad3b02f3721b1"
 
 [module."htr10_fuel_zone.rs"]
-path = "example:htr10_fuel_zone_kinf::fuel_zone"
+path = "crate::mc_demo::htr10::model::fz"
 
 [[module."htr10_fuel_zone.rs".function]]
 id = "fn:e9c7509adef402b7"
@@ -732,7 +330,7 @@ doc_hash = "sha256:515b6e6bae3c8c39f6b56ccdbe4a467a133824314cd93a564f3ddef607da5
 id = "fn:cf33121bac98bb73"
 name = "build_materials"
 qual = "build_materials"
-hash = "sha256:5cd65cade9d102993bbe9069c62169e2069f52c55d2dea5d3e040a41e173d30e"
+hash = "sha256:289cbdcae8f5917cfdfa58dd9fa3801158b91614845fc6d99f569d5fd8490989"
 doc_hash = "sha256:2217786534d1817aa41d4b3e9b8bf56414cc2575335f58069f0f1177b305df9d"
 
 [[module."htr10_fuel_zone.rs".function]]
@@ -750,7 +348,7 @@ hash = "sha256:30cf31886c7b8ddcb25f30e632f0e4ead76a20abb086a3257aea5b143ed6fbd1"
 doc_hash = "sha256:04f24399799572078babfe5ad5dfcae00f068dafa0a1783fa4f2186a14d76250"
 
 [module."lct008_model.rs"]
-path = "example:icsbep_five_route_keff::lct008_model"
+path = "crate::mc_demo::lct008::spec"
 
 [[module."lct008_model.rs".function]]
 id = "fn:6997d4798e32d274"
@@ -813,7 +411,7 @@ hash = "sha256:40846d7b2cd0f788fae84202e00f7229e89296439c322b8eb2e73f62cccf4c57"
 doc_hash = "sha256:671ebbd95c51b8b28bcc78267c436c9f7d408c2aab5612a085b6a8408531ef91"
 
 [module."seker_bed_model.rs"]
-path = "?"
+path = "example:tutorial_seker_bed::seker_bed_model"
 
 [[module."seker_bed_model.rs".function]]
 id = "fn:0c9a02113c7e40a5"
@@ -1017,7 +615,7 @@ hash = "sha256:79a75d432d9c6a943ade6faff9ec574a614edff1d87098b4e8575a07d046b5b2"
 doc_hash = "sha256:67122ed4a6561d9caa031c7a72a0f68a4caacc8fa023b56e73f947ba43ec030a"
 
 [module."seker_layer_model.rs"]
-path = "?"
+path = "example:tutorial_seker_bed::seker_bed_model::layer"
 
 [[module."seker_layer_model.rs".function]]
 id = "fn:c2f9cec9b481357e"

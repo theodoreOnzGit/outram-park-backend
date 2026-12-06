@@ -50,14 +50,14 @@ name = "ProportionalController"
 qual = "ProportionalController"
 item = "type"
 shape = "struct"
-hash = "sha256:1f181aeb1d2d07e3dc78e5ba20497f4a105908b9a8aa543f6efe51d176fefb1f"
+hash = "sha256:21a3e927faad3e69e00060b10522c7c007bc7b6b4faa5a54a3259a16e811dc3d"
 doc_hash = "sha256:66bc085e18c6957133c44f5f549d2f2f33e677aeed93ec0cdbac5e4704d28669"
 
 [[module."mod.rs".function]]
 id = "fn:8ea1be5eabd44507"
 name = "csv_write_values"
 qual = "ProportionalController::csv_write_values"
-hash = "sha256:b9dc556a1cf4e6aa025ff617b82ff8773bf482aafb24945208c2c4918ac5d50e"
+hash = "sha256:2bdf949a1dbe38c3ab093ed8aaf17dd72b340cd426b4adc9d9413f0091963f37"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -103,7 +103,7 @@ physical_interface = true
 id = "fn:223be92274640150"
 name = "spawn_writer"
 qual = "ProportionalController::spawn_writer"
-hash = "sha256:15b7bf4208c2eb9abb5e39744a6df42a8ec300f2cb255cbf802b891b71198e84"
+hash = "sha256:aeea0a3391029ec95e25779c470977461396861ecccec2fad3eca41d9c065d7a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]

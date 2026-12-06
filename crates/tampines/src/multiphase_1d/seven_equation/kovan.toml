@@ -1,0 +1,249 @@
+schema_version = 1
+kind = "code_folder"
+crate = "tampines"
+dir = "crates/tampines/src/multiphase_1d/seven_equation"
+
+[module."tests.rs"]
+path = "crate::multiphase_1d::seven_equation::tests"
+
+[[module."tests.rs".function]]
+id = "fn:353e1aa3cf039510"
+name = "Side"
+qual = "Side"
+item = "type"
+shape = "struct"
+hash = "sha256:c0337beb79fa1cb4c4c1e68cbb519a9b402d7c13a65bbae50c2b0c78ae7f570b"
+doc_hash = "sha256:36f5ce7cbf7418f4ce10c8f7a5e8064f5b9b697f3e28173905327586a7e08b8d"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:97eef624fb5a4a87"
+name = "c"
+qual = "Side::c"
+hash = "sha256:7c92a03a3da7065346937dcf7829871a7e3b6fde9c9ba5778c445c46546d6d34"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:015b3e28b0d97ca7"
+name = "f"
+qual = "Side::f"
+hash = "sha256:5fc2cbb4f21388a76a1768de6fd7a25fa57f5debe54f9efcb5a3a23018f114a0"
+doc_hash = "sha256:43c90b3d46079344a377dd46b3d2d98f266da757242084b88358371d85b88240"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:b6251c6458e3cee8"
+name = "a_closed_tube_conserves_phase_masses_species_and_total_energy"
+qual = "a_closed_tube_conserves_phase_masses_species_and_total_energy"
+hash = "sha256:8890fef222d64351e37971f60d2d1e5c6b8d8c02d919098aef351e38ee138a79"
+doc_hash = "sha256:40e72c9df7c27096945b96e5494e9b529acf5c6db33e9767973cb7e222482876"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:34504f6df7f96094"
+name = "a_fluid_at_rest_in_a_variable_area_duct_stays_at_rest"
+qual = "a_fluid_at_rest_in_a_variable_area_duct_stays_at_rest"
+hash = "sha256:22939cbb780c9d322384e4ab7c0d02117b1b11f87e024933093e38bf3cc6a000"
+doc_hash = "sha256:8cb659240567adc84a4621010062b946771ed952cf2212854606aa60296edea7"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:0beaa9abdcf40c83"
+name = "a_noncondensable_pulse_rides_the_gas_in_the_seven_equation_model"
+qual = "a_noncondensable_pulse_rides_the_gas_in_the_seven_equation_model"
+hash = "sha256:c2ecbe44e01e1db9fe7f16c7aeada6651dc84f504f3e3128366b9f680527feae"
+doc_hash = "sha256:b3142da688304e51f2975083b2167f9d0fa21a54803671207ef3bacde9e78e01"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:752b3e61dd3b86f8"
+name = "a_two_phase_shock_tube_reproduces_both_exact_riemann_solutions"
+qual = "a_two_phase_shock_tube_reproduces_both_exact_riemann_solutions"
+hash = "sha256:04c231b01cb78deacc083c973c62bfcf6f8917d56543ae6e31a1f59929df4d52"
+doc_hash = "sha256:e8e53dc4c43a2a5814d5ae71d0cb937dd54f46d76f58a444bfd1bcacf755f4af"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:6892aa0857441944"
+name = "air"
+qual = "air"
+hash = "sha256:b07570f18b1c3c42191defc5934be49b51aa6c8954558f77e0aaf8f5d47ea2fa"
+doc_hash = "sha256:0871a039592d01cb6b83e1a010a769cbcd54f3dc888b5c07dcd0abfb5ac30504"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:c521236b602dcd91"
+name = "air_water"
+qual = "air_water"
+hash = "sha256:fe469a16ef43aa0d602ba6e0967e79df3a629f27c10a4d1ca08ce0dece9fda87"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5dcc7419305225ba"
+name = "defaults_are_physics_on_and_each_ablation_is_explicit"
+qual = "defaults_are_physics_on_and_each_ablation_is_explicit"
+hash = "sha256:d04b0eedf4299673e51fb62fafcda071b3eb1275fa86546ed698bf0c69a8d77c"
+doc_hash = "sha256:3e9b1ca964bb182d96cac9cbbdfb26e845a787f7895630d4a1032ddfa77143d7"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:13dc7b17672c3876"
+name = "edwards_gs1_in_the_hem_limit"
+qual = "edwards_gs1_in_the_hem_limit"
+hash = "sha256:c6ac88948902e61bd7c9d441f0ec565b68afa6fe6c109658fda1a8854c5fc6e2"
+doc_hash = "sha256:c63ed68d756ab550c69ed7ebef4a794d08f2d72d5384578ceb0ede9a1656c737"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:cc4121fddc1dce3c"
+name = "edwards_prediction_basis_saturation_pressures"
+qual = "edwards_prediction_basis_saturation_pressures"
+hash = "sha256:b7054b284e9d272629b4df27cb1ff1c831a427c6620d05e228cf27f71ae56f97"
+doc_hash = "sha256:710e68696787c21957e5755bc4425bf730f073c4323ab2a9501d6d96540a9f87"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:db04b4af20f34422"
+name = "edwards_solver"
+qual = "edwards_solver"
+hash = "sha256:4dcb402e007b67a461527ad18a76f2d5961b2174c1e6018bc0f6c202381a0948"
+doc_hash = "sha256:f7983eae7408dec0958037839828742c6457b1dc488571bb59323617372c9c23"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:78e53ce34081cf5d"
+name = "exact_riemann"
+qual = "exact_riemann"
+hash = "sha256:4e10d26fb2db4714f035ab4e4423eafd1157c384fb9f547f869802c4c84b3a25"
+doc_hash = "sha256:2f3879bb00b8d8d1b721fd3d238518af388302de24e12e204115265dac26c25f"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:218280a20c60a42f"
+name = "faucet_exact"
+qual = "faucet_exact"
+hash = "sha256:7d49d158cfd10f2b45370a4e8dc0f901191d03d3d355cded97dc0e606048e1c2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:882f7e11d933171a"
+name = "le_metayer"
+qual = "le_metayer"
+hash = "sha256:a6828f907f4cabe7123d4641ed17a0b27f4f8811f267a900edfd98bef99def67"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:6b4a396f430e9fea"
+name = "phase_errors"
+qual = "phase_errors"
+hash = "sha256:b64913a9e14180c43f82dbd7863a64246971287015b0be89714d4e5861c6b816"
+doc_hash = "sha256:1d7877115a93e620a77dcfdde106cd46c2fcbd8d42897038ffe16fffb0baabfb"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:94ca2018de7ce090"
+name = "pipe"
+qual = "pipe"
+hash = "sha256:799180993b235c7937e0e00a014f181c5a31986e434dd044b57249b226550fe9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:a34e6cfb251b2311"
+name = "ransom_water_faucet_matches_the_analytic_void_profile"
+qual = "ransom_water_faucet_matches_the_analytic_void_profile"
+hash = "sha256:b5398cf04490db60c6a32c505da450c9de82bc48d63fe2e5a40714236ff2b2c9"
+doc_hash = "sha256:68eb5fb84d0c6292cb03387ea92fc2bbc969b27aff50ee8fe6d75952c5f74e13"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:eb82fdf54589892d"
+name = "relaxation_conserves_energy_produces_entropy_and_reaches_equilibrium"
+qual = "relaxation_conserves_energy_produces_entropy_and_reaches_equilibrium"
+hash = "sha256:2bbf182d005b60c517a6e0c9e92effe4c0596880f4eba14f2fea37bf87bf3d6c"
+doc_hash = "sha256:02803a765bf05f6c7b5926356495e16a2837148be48cd1b88437c2b22a585bae"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:074d8e7beb57205f"
+name = "relaxing_pressure_alone_leaves_complex_characteristics"
+qual = "relaxing_pressure_alone_leaves_complex_characteristics"
+hash = "sha256:a2dd28a10131ad43c741e5abeb842a3db297b32ec19bf94ed83f99eaa28d0a73"
+doc_hash = "sha256:ccaf200a9ed6bb932d5efd9a4b0c1e72d295d5cb6de47a9aa3c6d973000c2f8f"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:58d83b25e20628bf"
+name = "run_faucet"
+qual = "run_faucet"
+hash = "sha256:abd16f5f36e731e9509c88bf2bc3a496b97d8241664fdce0641ab447fec333fb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5714f3bdf10bdb3f"
+name = "state"
+qual = "state"
+hash = "sha256:24c0e3d96dff150f0ca0b8aa09353b4c61df9091ce8352955513c457748a1d08"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:08cb28ba6284783b"
+name = "stiffened_gas_helpers_are_consistent"
+qual = "stiffened_gas_helpers_are_consistent"
+hash = "sha256:0a260d916684e7b18067b194afe642ac6729f8dfb4afeffcf5e54b180213d7ce"
+doc_hash = "sha256:74b2d9c456948b9e59c16405b6f772445c8329e32da4d171065b0ddf8d9427af"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:e5904b328a78a0c3"
+name = "the_instantaneously_relaxed_model_carries_sound_at_wood_speed"
+qual = "the_instantaneously_relaxed_model_carries_sound_at_wood_speed"
+hash = "sha256:bf74ffced98ecf42951eaa0237ca7d6f3dbaba9d4fb633d4d86bd37bfa096372"
+doc_hash = "sha256:fa7e2410313c87ce51990d581cd45733ebb882d9afbbd6b414498133a0e371a3"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:05df95c25873484f"
+name = "the_relaxed_pressure_quadratic_satisfies_the_volume_constraint"
+qual = "the_relaxed_pressure_quadratic_satisfies_the_volume_constraint"
+hash = "sha256:a1d27312a858001e0237230d00eb10aa0caa85cfa482839eff8bc0a6aa262a81"
+doc_hash = "sha256:04922d5b66a5c398ded7fbbb5e98fb7051a2eebd4b180f81884cd099287adcb4"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:04cbe0c50206ee01"
+name = "the_water_air_interface_shock_tube_is_refused_by_cell_centred_p_int"
+qual = "the_water_air_interface_shock_tube_is_refused_by_cell_centred_p_int"
+hash = "sha256:29eadb79f5a5c45c573db71461fccd504a65161f5555606501db26cd3e14e72d"
+doc_hash = "sha256:873e82d8865da6d723a58caaf6e1eee49d4a33ea86bc3a9dded702230a83419b"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:820e4e0cd784f709"
+name = "two_fluid_on_edwards_for_comparison"
+qual = "two_fluid_on_edwards_for_comparison"
+hash = "sha256:31a30aa0ee944fd09e4040c36b9ae78277af6eb0ef2d1aeaaf850712a730fa6f"
+doc_hash = "sha256:ea8ad0f39a84a097f9dfd451428d2299ac2338c62c4266d66ebbc8a7b41c3ab9"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:1a080dfe80d2a21f"
+name = "uniform_pressure_and_velocity_survive_a_void_discontinuity"
+qual = "uniform_pressure_and_velocity_survive_a_void_discontinuity"
+hash = "sha256:9c31fdef4d4650d0e1205cf47353901eee9ee1683073bb8454f90a977721b05a"
+doc_hash = "sha256:a27cf6e4a2cb3c7298ec9f6895a9bbc46f1a2bc44e502fee3fc3f8ea692bfbf1"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:917ea27c0669e1d2"
+name = "water_sa"
+qual = "water_sa"
+hash = "sha256:f8faeeed0e865b28580cef97b2d9a01e7a439266a34a30ad34736c8690055c5b"
+doc_hash = "sha256:8f5a053538082d68c57a076beff32dc6a3032841ee798a75d664c4ee33123976"
+test = true

@@ -1,7 +1,7 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-park-digital-twin-engine"
-dir = "crates/outram-park-digital-twin-engine/src/ascii"
+crate = "bugis"
+dir = "crates/bugis/src/ascii"
 
 [module."mod.rs"]
 path = "crate::ascii"
@@ -123,17 +123,3 @@ qual = "rect_is_labelled_and_closed"
 hash = "sha256:f653b5abe5f1e384d32e6565d1d9d126512c43ec2dee3c52c53a63ce3dc3a86a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
-
-[test_run]
-commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
-suite = "full"
-passed = []
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

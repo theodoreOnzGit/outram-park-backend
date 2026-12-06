@@ -19,7 +19,7 @@ name = "NeutronicsError"
 qual = "NeutronicsError"
 item = "type"
 shape = "enum"
-hash = "sha256:69e19dde7dcc6b97164ae41c21f8b6bd0fe5749335caff102a8e81848890cc3e"
+hash = "sha256:b2517e12d294aa765fd6d473690776e300bc1bba3542e4eca01e5949487dafe6"
 doc_hash = "sha256:1ff7384c35984750cccd6c59a15ca851370bdd629726f7092303061f11638b23"
 
 [[module."mod.rs".function]]
@@ -138,6 +138,349 @@ id = "fn:1c3315ff7c665cea"
 name = "slab"
 qual = "slab"
 hash = "sha256:9b024e514bccf710d51f5aa1cdc197a91bf5b45f07dcedc28314bb606f8c1f6e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."pseudo_time.rs"]
+path = "crate::genfoam::neutronics::pseudo_time"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:9db808af340fa0ed"
+name = "DELTA_T_FACTOR"
+qual = "DELTA_T_FACTOR"
+item = "const"
+shape = "const"
+hash = "sha256:45ec992599c099495cbdf70a368e430e191ee9885361e9bd2e7e92f55faa9684"
+doc_hash = "sha256:5b0e8fa9692bea69c7d83d998b6c912b4caa0030343ec65e23c7c5e97b6f66f0"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:8f1d9de92de77e98"
+name = "Fixed"
+qual = "Fixed"
+item = "type"
+shape = "struct"
+hash = "sha256:c203c20aee493737ff2464bd43f6844a6f55c0617ef5442d79be0511ad367391"
+doc_hash = "sha256:4125704e5221160165dc21500041d91469c6aa012639baeb41424b23e11a140a"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:74c1edb0e2b08462"
+name = "eigenvalue_time_step"
+qual = "Fixed::eigenvalue_time_step"
+hash = "sha256:63f19b770493ff4300f4f08755cfa465fa2318d67eec32a12e7f03c1b8acc14e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:912e7c01d226980e"
+name = "pseudo_time_max_delta_t"
+qual = "Fixed::pseudo_time_max_delta_t"
+hash = "sha256:e11c3b705b8d5f3976e9e181c2e9e7b334362edf14d8be722bf196fb923279b7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:15d13dbe4aade0c8"
+name = "pseudo_time_power"
+qual = "Fixed::pseudo_time_power"
+hash = "sha256:ab2587a9697318065fa00b5e51b426bdb4feb5a6beaa3fa079c19d93d019e576"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:2873428663bb239a"
+name = "GREAT"
+qual = "GREAT"
+item = "const"
+shape = "const"
+hash = "sha256:9e2412250fc3506275cc68a248560e60543fd11c2f6243b7d8b432a20788fa6d"
+doc_hash = "sha256:8f467e9641224444662db560082a96e4b768af75b2f3bd9537127dc44d10307e"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:bb0a143d540d8a7a"
+name = "PseudoTimeClock"
+qual = "PseudoTimeClock"
+item = "type"
+shape = "struct"
+hash = "sha256:ffab71578ff74a7d639206a2bc3e64e4a551afb90371bccee61b67d9cf842490"
+doc_hash = "sha256:5c4d9127477dc28f7a7478411bf887c1ebafcc9541bd25dce77c38fe2af322d1"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:95f3621179509c0f"
+name = "adjust_delta_t"
+qual = "PseudoTimeClock::adjust_delta_t"
+hash = "sha256:cc75dcad3d9464e9ac8e27bffe8356323d7715f1eb9813e9550eba7d7ea9f9de"
+doc_hash = "sha256:8d66936dc4181e1b56b88828ad316db88f6f71d631c73dca6bd34a2c172fd62d"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:8a18feddc5225056"
+name = "advance"
+qual = "PseudoTimeClock::advance"
+hash = "sha256:1415a3d56116f1c54b12c022cb2792f149f42cb30cc5b8023b666861433cdd18"
+doc_hash = "sha256:69847dd83f8e5d49350174b6b46bc38ad391b75506946c2911ddf2ebf9caea13"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:1b05d5302a0329c5"
+name = "delta_t"
+qual = "PseudoTimeClock::delta_t"
+hash = "sha256:43fafa3e71b3ed0de86fe4f2783bbd5e2e9577ef9b582f14c4610dcf059d9a90"
+doc_hash = "sha256:9007a658152dd3e40d85c28989a1e05f37408259d1e6380b14951d5089f410cf"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:bc9085d7b9d242c8"
+name = "new"
+qual = "PseudoTimeClock::new"
+hash = "sha256:eb760119706c85ad442e934339e4e19e7169f76db4508da8e801536c7c43f351"
+doc_hash = "sha256:fc80dd49dbfaaa98d9c55a5d0556ab7b8bece1a2f0e13cda6b3c2560ddff2333"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:9dcf9e018571a72c"
+name = "run"
+qual = "PseudoTimeClock::run"
+hash = "sha256:f04011bdf868487ef016d82416cd18faac9df4c312f93a3f4f1c602ff34f0b56"
+doc_hash = "sha256:f7cb329756492f58ec68cdd57f2644720ced4c2d1e17d33c6827f346483db2b6"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:9187117400cae1ee"
+name = "set_delta_t"
+qual = "PseudoTimeClock::set_delta_t"
+hash = "sha256:9c2a79fc1ede940d085ef3f1a683bf0952f287003f59da1de19a25238a3a90ca"
+doc_hash = "sha256:49569208c61e8f3ce1ff14b54e57107b3670f85744c0c2f6b8db9e1616a79d3e"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:8d8f0d35609e21c0"
+name = "time_index"
+qual = "PseudoTimeClock::time_index"
+hash = "sha256:de4e7391c5f72ad3d1e31f0ef4fbfd9f92b5e5b1a935f96d59c576bb88a0937e"
+doc_hash = "sha256:cea498ebf6050dd82a2511da60c436db076b609bce79cd1292badf5a6ffe773f"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:80fc9944b318dfb2"
+name = "value"
+qual = "PseudoTimeClock::value"
+hash = "sha256:2865f6a19d78b9641838b585ce82ae3c835069acbf280a43cd9e9b54dc3fad6f"
+doc_hash = "sha256:2d38247c00e6b2efb4a3e99fe5c7ee0083f6bd73dc1fec397c63644a662c7b3b"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:d827bc98759e6b75"
+name = "PseudoTimeControls"
+qual = "PseudoTimeControls"
+item = "type"
+shape = "struct"
+hash = "sha256:186c2186c01ea010b35a531273627f7bf3aca5b7626d5989dd2b77d2ab71a19f"
+doc_hash = "sha256:8df86cbfd4ab6d220eac5bddf5b45859aa9abe624fcdd52ad3ba4b25b501f678"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:ba8838fb193aa890"
+name = "guided"
+qual = "PseudoTimeControls::guided"
+hash = "sha256:69241cf5b1aa7057125fbd171895ec118dc9369f35055219facb976167fa0391"
+doc_hash = "sha256:0c83ca807e313dd4a925b318a71d8f17be5f668cb18619c12dd730305561de12"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:a7322036c64958d0"
+name = "PseudoTimeEigenvalue"
+qual = "PseudoTimeEigenvalue"
+item = "type"
+shape = "trait"
+hash = "sha256:731b4e650e575005198f4f45f6817adef11ab36f54d5a174751c83ace9774fec"
+doc_hash = "sha256:763d4ae6244bdec14eb4652f089ed67bb7cf7b4b05d175729a2c9e756488969a"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:090bdb637bbf2e52"
+name = "pseudo_time_power"
+qual = "PseudoTimeEigenvalue::pseudo_time_power"
+hash = "sha256:6838e0393ffd68a9baf09a9171412249724bfbf2dd6c734466a28cb0cb21fef3"
+doc_hash = "sha256:87dd6d3e3d76842467e514b09d246473490b565374266cf3fcee3ef41d3bd8f3"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:54b979d47e19863e"
+name = "PseudoTimeError"
+qual = "PseudoTimeError"
+item = "type"
+shape = "enum"
+hash = "sha256:fd67fd6149142da84776a3e16f610aee50e8b90b5681ba4b1bff146184f8c264"
+doc_hash = "sha256:c8fe3f154ab6f9a0527826e73b938aca0fc115e4a1a6676b388afe44425ac99f"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:baa7ec9e00e27548"
+name = "PseudoTimeRecord"
+qual = "PseudoTimeRecord"
+item = "type"
+shape = "struct"
+hash = "sha256:3b4baa8da0dd7d1d3d2c1ab596b482a156b67ff874d66fe87d0246e4e0d7e558"
+doc_hash = "sha256:d922474122218c4342b2fc7e851910e8b80b1d3daaa8a56b7710137aaddb4961"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:6e6cdf6f758adc83"
+name = "PseudoTimeStep"
+qual = "PseudoTimeStep"
+item = "type"
+shape = "struct"
+hash = "sha256:780567e70649776fb6ce608970677f13242b231c7af6a21b0ab779279e02ce69"
+doc_hash = "sha256:42a4ac4800d443ff16fdcb502b69de56fe8156ddd703c8db4b69ea0d67f1b64c"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:116748139f08fb3f"
+name = "ROOTVGREAT"
+qual = "ROOTVGREAT"
+item = "const"
+shape = "const"
+hash = "sha256:9b666437826f6e154bc404d7c233a7aa9fd17c2a4e7ac8cc2e417e01ce1b257e"
+doc_hash = "sha256:595d26002564fdd986ead6dad46174e342a8204b1a458afc537c1be5950aa290"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:06f5a644fa4b314b"
+name = "SMALL"
+qual = "SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:0901572071ba99b7ecc51017501c0b99a0f5b282986bd93ea01363df7427a7a4"
+doc_hash = "sha256:5da2e9134a9faeed8189b428d34bf288190025929bddf2000c32943a8883ae11"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:c3bba2ce0c753868"
+name = "VGREAT"
+qual = "VGREAT"
+item = "const"
+shape = "const"
+hash = "sha256:e99fcd37a35f83e09bd67a3d5363a4237a5b2fbd8e14753470bd73111c746834"
+doc_hash = "sha256:97d96aa62460f596ba00df4709a010991beeb3986b53e3381160d1f95ce7dcdd"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:43a83f9278ac240a"
+name = "VSMALL"
+qual = "VSMALL"
+item = "const"
+shape = "const"
+hash = "sha256:49ca929b9191ab090a3d90ecd5b72205494d8994fe4174aeda09a3bc5bfe1ee2"
+doc_hash = "sha256:6438a6832bb9a766c77ce9371fe96c979219f394998206e6a7e4be7063d8173a"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:9185b96bf32f4a0a"
+name = "a_non_adjustable_clock_keeps_its_step"
+qual = "a_non_adjustable_clock_keeps_its_step"
+hash = "sha256:9def999a72b9e16c7b3ad7335a0a603d0c2babb17270bd020f06ab8253f18af0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:f100d9d7a698fb39"
+name = "adjust_delta_t"
+qual = "adjust_delta_t"
+hash = "sha256:ee1838c7b3c96a7ddb05251d354c9826b4565a32676bfef39291281c9a95a25b"
+doc_hash = "sha256:da374bb94d29982ad08b88bb46db2446dc773a118af90461f0872a62f8d3e2fe"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:c1395365e97bf276"
+name = "adjust_time_step_false_leaves_the_clock_alone"
+qual = "adjust_time_step_false_leaves_the_clock_alone"
+hash = "sha256:874128314921f46494ccd5b45f500af15ba0017915e81d6a04cb0029623dde02"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:d71b7351a493dd4e"
+name = "calc_keff"
+qual = "calc_keff"
+hash = "sha256:1b4b50c35be52f6da48771bb9c0306cbb80334b0a071ac5a8fbf50b0d30306a4"
+doc_hash = "sha256:2c8c42cd6ec03cfb32d6cd836363e3d23df6c4991ba7fd844c351a1b40390968"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:e00b282079803cc5"
+name = "calc_keff_scales_and_clamps_like_calc_keff_h"
+qual = "calc_keff_scales_and_clamps_like_calc_keff_h"
+hash = "sha256:391bc3adfb5a8e6a55accd00110aaabd0b4b32899bc56adcbc03cab5586baf02"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:6314cb7546fc5433"
+name = "controls"
+qual = "controls"
+hash = "sha256:1ad42ededb1c0f59cd82de3769f2906c4a1c93ac0cd1b51afd2d741077b4f6fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:76fcea65c6ff0d37"
+name = "field_like"
+qual = "field_like"
+hash = "sha256:8145c54ea9c41d22f261772a4fc79040dc0d000c51684eeba9cb95b9abff4b34"
+doc_hash = "sha256:539bda0b51a5cb20cfd523ba6a609a5c7adaf01423bc05f9da7100b38fd158e3"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:c06e1025326b4657"
+name = "neutronics_max_delta_t"
+qual = "neutronics_max_delta_t"
+hash = "sha256:585dc361691f2828e635776de35c0b2983b065b6e60cffecddfac6c474f78fd5"
+doc_hash = "sha256:77881ab80b56dc1066603073b65ef4df43e9a9b511fcdf1492bbcd8df6fa6b5c"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:e272cbb037e2220d"
+name = "power_variation_limits_the_next_step"
+qual = "power_variation_limits_the_next_step"
+hash = "sha256:a9df375ede8ada1e3ecc02cb47a53bd493e586fb32c5630ed0a647fb10402bc6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:5c9187116e98af02"
+name = "run_pseudo_time_eigenvalue"
+qual = "run_pseudo_time_eigenvalue"
+hash = "sha256:eba68f33facce4b21d7da9e7b1f6b5f7d5c20b34a8390cd7b3aab03a57eee1d2"
+doc_hash = "sha256:48261652b6b2a8fe9c2f542258e12daea4ae987f1f4d1b03c9e3f96b5ab0da8a"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:703ebaf65b995356"
+name = "solve_twice"
+qual = "solve_twice"
+hash = "sha256:211d7ecfdb9a3f8a77bb9083e3b2c5c9b051ae21d92d96ab86c7440a83f791ec"
+doc_hash = "sha256:f51fd4a1c20583451b7c929aafe74dceea615d6407a79bdb5c6565be218d1961"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:f17305a2fa065f15"
+name = "solve_twice_residuals"
+qual = "solve_twice_residuals"
+hash = "sha256:d380aeda0a97bc110bb76bb9af429ea739cf14cfd1255375711c96d0b838d678"
+doc_hash = "sha256:7845481ab4cf03ee138b5d769e6cb53d845f0dd6a1b908a29e7d98e48cbdc4df"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:636092186e8998a0"
+name = "sp3_limits_the_step_from_the_first_step_on"
+qual = "sp3_limits_the_step_from_the_first_step_on"
+hash = "sha256:e1b04bab9d25bcdb96bb1de8a56d30f3d2e356a373b93754a33b5151ab361bbc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:cb811b93dca2b3dd"
+name = "sp3_max_delta_t"
+qual = "sp3_max_delta_t"
+hash = "sha256:3bba848688209f3f9fb9479f8122478f5ab5926d6383aae3ea4415c9f96e3739"
+doc_hash = "sha256:f227e90c35c6e74c1f2a84beeac75fe1ba87f017aadf6f9b701f673204ed438b"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:4a0246d458cec077"
+name = "the_clock_starts_at_the_dictionary_step_and_stops_before_end_time"
+qual = "the_clock_starts_at_the_dictionary_step_and_stops_before_end_time"
+hash = "sha256:659dc3e854e94ecf13a574d13e629df32874bcbf3f60703273ac370d929b7935"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:8bea288712edb359"
+name = "the_loop_runs_to_the_end_time_and_reports_every_step"
+qual = "the_loop_runs_to_the_end_time_and_reports_every_step"
+hash = "sha256:84848758a1177d2cab456448bb17955e82ca11accefa750256978e13d14b8e7e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pseudo_time.rs".function]]
+id = "fn:40e153ad2b21614a"
+name = "the_step_grows_by_the_factor_until_a_write_time_is_near"
+qual = "the_step_grows_by_the_factor_until_a_write_time_is_near"
+hash = "sha256:04d455ec0c269bff111eb67622034f001697daeec31af2d371657fe3edb1be07"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

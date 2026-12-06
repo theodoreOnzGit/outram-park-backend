@@ -17,6 +17,29 @@ test_ids = [
 path = "example:htgr_sim_v1::headless"
 
 [[module."headless.rs".function]]
+id = "fn:a270b92bc9932a36"
+name = "DlofcAt"
+qual = "DlofcAt"
+item = "type"
+shape = "struct"
+hash = "sha256:4d8ed6b53fc550798a2901457dd0f77637ec55f9812ace6a82608dae318af1de"
+doc_hash = "sha256:4f758b1e2c31adaf7b496166b3199fe4149ed83d507f72cbb89bb11023114e05"
+
+[[module."headless.rs".function]]
+id = "fn:058e20761a179365"
+name = "from_args"
+qual = "DlofcAt::from_args"
+hash = "sha256:6e450ef02567429be1d2059f89908aa54b2f35601c2ff0582b618953a971e5cb"
+doc_hash = "sha256:fca32ad504eedaa18ca2228ae4760c415e1836887b3fe945c0f934520876ecbd"
+
+[[module."headless.rs".function]]
+id = "fn:a0dccd7778aa5e07"
+name = "step"
+qual = "DlofcAt::step"
+hash = "sha256:42d1517175acaf5ebc644834e8ff9e3fefe5e94d243d87229a0ec2c153e5d7d2"
+doc_hash = "sha256:20cdfeae4c8973d68c797e8d0f7fcc525ce4a0b512eef2dd89698dc99fb11460"
+
+[[module."headless.rs".function]]
 id = "fn:6bf58f5ccbd5116e"
 name = "HeadlessConfig"
 qual = "HeadlessConfig"
@@ -38,7 +61,7 @@ name = "HtgrHeadless"
 qual = "HtgrHeadless"
 item = "type"
 shape = "struct"
-hash = "sha256:f9320eac91935b2408a1811913b5ed1d5dba14abc1dacef2a714493c263b9d9f"
+hash = "sha256:894b0588c17c4af808e1284dc1d75e82910cc1cf23803f13e70afe54c8e6c23f"
 doc_hash = "sha256:bbb51076787b672f76f1ebabea9ba03a04bcea1f749db1ce9a0fb1b4b6f8d787"
 
 [[module."headless.rs".function]]
@@ -60,7 +83,21 @@ id = "fn:773de61f4c6ce58a"
 name = "new"
 qual = "HtgrHeadless::new"
 hash = "sha256:bdd1bf07c9e29db6c6b0140f7f93b0435c62e710ff1d8536ed3b91b9dfff9647"
-doc_hash = "sha256:5d400c0e4ae0345767feb8d22c878bf8107215053c6970d2f4ba24f62edc8cb7"
+doc_hash = "sha256:8d4d0b2abe03d983eaabfd3a5e8ad6facedb094f8b62c194c278fccd5a3d8e7d"
+
+[[module."headless.rs".function]]
+id = "fn:610e43b463d02f73"
+name = "new_one_node"
+qual = "HtgrHeadless::new_one_node"
+hash = "sha256:2a125ed2274e295b34bb69d4e674cfc7db6df97ca078a54f129e8e4d2dd94a21"
+doc_hash = "sha256:2193c842749f7970f107185ca79ff85bad93aa3840c89b5576e1f3a48bba192a"
+
+[[module."headless.rs".function]]
+id = "fn:3b75101e0cf77f55"
+name = "opening_rod_insertion"
+qual = "HtgrHeadless::opening_rod_insertion"
+hash = "sha256:651f4cbddab2b6f68029ff47b8f05af8d1bef444ed337bf795e1d4b402bdd91d"
+doc_hash = "sha256:5449e6b4174aee924c21f6f810c230d4fb2b9e3463bac1e8d0b5be177ab8b002"
 
 [[module."headless.rs".function]]
 id = "fn:f43c0d6472e643e5"
@@ -73,7 +110,7 @@ doc_hash = "sha256:6c55edeeccb17cb663c9c08ae028ebc58252c41bfad92e0bd12878c8f3c45
 id = "fn:4053e4cef49e717a"
 name = "sample"
 qual = "HtgrHeadless::sample"
-hash = "sha256:633ed10dbbb0ffd776c9dbc969db466547a489869d794f5e73f93e7c86f37a44"
+hash = "sha256:73cb6e9e3673d0dc36d6c8006961d191fd1f5e8e2ca0a4caa95076ef2227249b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."headless.rs".function]]
@@ -82,6 +119,13 @@ name = "sample_csv"
 qual = "HtgrHeadless::sample_csv"
 hash = "sha256:588661d68c49b7fd9ed1f7d8531d730604fbff9e4ace51cdf730359eb26cb2c3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."headless.rs".function]]
+id = "fn:aa1479f8b77a66e1"
+name = "snapshot"
+qual = "HtgrHeadless::snapshot"
+hash = "sha256:89fea378b6160e6fa48868c7d7fbbf1175251eb5eeebd54ee0629f180bb95f6e"
+doc_hash = "sha256:f19c85a1139b458e988bdbfe892ee7e850c2f2fd13281c0dd62a0bd32d17d0c0"
 
 [[module."headless.rs".function]]
 id = "fn:54772c6b8624f586"
@@ -98,27 +142,118 @@ hash = "sha256:a5ac9a57d05c3e609068f928be5199e4c7f22d53d100c63178da6236d0ce47af"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."headless.rs".function]]
+id = "fn:1b8401d94fd5ad55"
+name = "with_tier"
+qual = "HtgrHeadless::with_tier"
+hash = "sha256:8cbdd20bea0e840883910c60621e106d0d30887278c56afcae9fbbd9b1f98f09"
+doc_hash = "sha256:c2eea3aea7319937c6c8e162826103649e2c8259a1d436402cfb4eeb7c2835d7"
+
+[[module."headless.rs".function]]
+id = "fn:decc6ddbd7da4e43"
+name = "with_tier_and_options"
+qual = "HtgrHeadless::with_tier_and_options"
+hash = "sha256:a134a8f18a8629bfac8bba120029558f548a8a8b93d868cd8bacccb565fb6df3"
+doc_hash = "sha256:8bb13ad11d8f70bd2483fbd3feb52ec942ded685c0070a8e477a0695c5348cb6"
+
+[[module."headless.rs".function]]
+id = "fn:411b61935c6f42f3"
+name = "PlantOptions"
+qual = "PlantOptions"
+item = "type"
+shape = "struct"
+hash = "sha256:d8982a81ca8b8bc54e4517de16821989a618fd76f8d5f60e18351906d6a7c6fe"
+doc_hash = "sha256:a47549996c478292a825fdd4ebb72da54b49b4ff2fb2b50b4200b0687eb8dbac"
+
+[[module."headless.rs".function]]
+id = "fn:72958913d88b64cb"
+name = "apply"
+qual = "PlantOptions::apply"
+hash = "sha256:817e4d5b1a0c7a621a58b24d6ceebd3d805d080140524eea5921cbf5d56d9d54"
+doc_hash = "sha256:88e923aae0dc198cd986cc0adcc6d4e94e8af7fd516236412b1355d8f0a34216"
+
+[[module."headless.rs".function]]
+id = "fn:d3e6d83795b01556"
+name = "from_args"
+qual = "PlantOptions::from_args"
+hash = "sha256:489fcd98129b2256285c7ef6485af410bf6f4a4fd712df44588b0fa72c929a3f"
+doc_hash = "sha256:2fb57e56bbbf77caa411af9b148b73e5d60a063c6bd7ed9aa6b1ad39a3ea146f"
+
+[[module."headless.rs".function]]
 id = "fn:0476e051cec5412f"
 name = "TraceRow"
 qual = "TraceRow"
 item = "type"
 shape = "struct"
-hash = "sha256:8dbb19aa2403bf2e8587407991ea40bf9b166f20ae22a976a245486d1ab2aebc"
-doc_hash = "sha256:c92cda6a2c09379afd11d9a14944f9f18611b117046de21f691184c70e662a27"
+hash = "sha256:4bad9c937775c10bd94a9098b831bf0403ce5f7fda1ee0f11f1f3a609897c54b"
+doc_hash = "sha256:dff041cc38461271eabf86f3b6218491ead1eb45a49ece2f9214d2f646f54757"
 
 [[module."headless.rs".function]]
 id = "fn:a16f8ee6fc21c1a8"
 name = "csv_header"
 qual = "TraceRow::csv_header"
-hash = "sha256:944cf73812a319a4f01b2613b0e0683f82487752be59ad289421a239431639b1"
+hash = "sha256:0a4c76b2e75f32560641ac9bb325e6fddd7a9acb6da65483d43e45e5a08fb2b7"
 doc_hash = "sha256:b3529f40c85d73bfefd90d41a8100f75a21c41b7f64a5fdfcf0e114f61f53b87"
 
 [[module."headless.rs".function]]
 id = "fn:1dcf91ce356b1ec4"
 name = "to_csv"
 qual = "TraceRow::to_csv"
-hash = "sha256:a3afc4324837759d2ba7ddeb3be183806d1c3de30e3e9df9a3be30af5e3346ba"
+hash = "sha256:62723e44b162d38fb294c4dea0bc40c1283f3bb56aa402d93d0d189292ebd561"
 doc_hash = "sha256:66d449ed2628c8bcb689cb02d745f9a5d79daa3a2a55f2107c762e9173c200ca"
+
+[[module."headless.rs".function]]
+id = "fn:b854b1862c59b584"
+name = "TripAt"
+qual = "TripAt"
+item = "type"
+shape = "enum"
+hash = "sha256:20ed6a391c5288e58134a6c13f3179fae3101b23495594cb786740396cdcd6a3"
+doc_hash = "sha256:4904137f4a8acfec0ea15104248e9a3bf9af2bf30a489529cdc1239fd8f4c0bf"
+
+[[module."headless.rs".function]]
+id = "fn:4f3d86778cd5a078"
+name = "controls"
+qual = "TripAt::controls"
+hash = "sha256:2f6268ea9b6e6d9a9a915527be0467105eb4d9ba11d40f81ece33070cb68a8d0"
+doc_hash = "sha256:c285c2b4d2a8af0980bfa37d81350e7d3c97c150443e7c5938ead93c864b052f"
+
+[[module."headless.rs".function]]
+id = "fn:2df9a1fc71322796"
+name = "from_args"
+qual = "TripAt::from_args"
+hash = "sha256:469802f98d959db186b3a720c1a94d4b2fc6781720f44ceda63e498ac15ce6be"
+doc_hash = "sha256:8ba12a61fd47cbee0ce20f7091315707a34322ea86cf72a304451f21d687bff4"
+
+[[module."headless.rs".function]]
+id = "fn:4a9502ff3ff27713"
+name = "step"
+qual = "TripAt::step"
+hash = "sha256:3f58c9207a812c236654386e0bb3d9dc1ce2110171e070de81b306edeca86461"
+doc_hash = "sha256:1a720a6ec439aa4c6567624934f76da4ae51caef36bdfa1795edf6b87f622594"
+
+[[module."headless.rs".function]]
+id = "fn:a61d9dd9da932b48"
+name = "a_headless_dlofc_run_writes_the_live_trend_log"
+qual = "a_headless_dlofc_run_writes_the_live_trend_log"
+hash = "sha256:b52bc36d2eaa67ca7d53e5f7f841970245614dbfb3b6d2ff1952a90d3e14d164"
+doc_hash = "sha256:2b881b335348ebedd0efd8bc980f0f10ddcb1c694c7c69b4fd69d3f4c2a3f2d5"
+test = true
+
+[[module."headless.rs".function]]
+id = "fn:9e0d4538be9a61c6"
+name = "a_headless_lofc_run_trips_the_circulator_and_keeps_the_rods_and_the_pressure"
+qual = "a_headless_lofc_run_trips_the_circulator_and_keeps_the_rods_and_the_pressure"
+hash = "sha256:9c2d6507e73b73079137841079e5fc07e9f140e5965926be06152f95833f8a80"
+doc_hash = "sha256:548b22cd14a8429b13f23aaadff03ad6e2cad3c802aca8239afdea3836658d00"
+test = true
+
+[[module."headless.rs".function]]
+id = "fn:82877969185ee9fd"
+name = "a_headless_run_on_the_rz_tier_writes_the_live_trend_log"
+qual = "a_headless_run_on_the_rz_tier_writes_the_live_trend_log"
+hash = "sha256:5a8a50c39307f3a47f10faec188b99f885a78ad5d04d3a58f6b3b54519b30e2d"
+doc_hash = "sha256:773f2f6cffbabc7345130b8dc5f5ee2d401a75734729060acce5af70a3018a8c"
+test = true
 
 [[module."headless.rs".function]]
 id = "fn:8222f71b05453650"
@@ -140,7 +275,7 @@ test = true
 id = "fn:db4033f4dec21406"
 name = "dump_cvs"
 qual = "dump_cvs"
-hash = "sha256:0bb40ef321913622622354fca565f95d260cb4cda5f83b4cc5b8f0a19c074a82"
+hash = "sha256:004913885bfc8f7144e7f399e92137787c430ce12702b688b8a90a5aba17577f"
 doc_hash = "sha256:6ace9277365ac210bc88264bf1599c510489730d399ea4d2f12453d07a562688"
 
 [[module."headless.rs".function]]
@@ -164,14 +299,14 @@ id = "fn:f8ccc34d87bde209"
 name = "matches_the_recorded_reference_baseline"
 qual = "matches_the_recorded_reference_baseline"
 hash = "sha256:5764ed57d75da2803612dafc157af911f0a4f6739a6b77c2d49c01656efb6413"
-doc_hash = "sha256:7a7ba3d0d4db56b627fea88aa0683159f6e2a716471b786eb65ea9dfd8b863dd"
+doc_hash = "sha256:793babede277a3b24572d4cac344c8c3110d09ac09e015584e38e6c8a7f1ad6b"
 test = true
 
 [[module."headless.rs".function]]
 id = "fn:7cbb8b69fcbd2db2"
 name = "peak_line"
 qual = "peak_line"
-hash = "sha256:dd1491e05743f24465840bc73f36e80c1e4efffd196f5e3b71ee6b6450fa977b"
+hash = "sha256:7db75ee94f0ea630085b931ad435166428ea1c13093fe514aed8dbfb85fc282e"
 doc_hash = "sha256:9694baefcda8db8a9aa12fa92bd8f6564f9929dca9c5bd9f4bc5cb56699265d3"
 
 [[module."headless.rs".function]]
@@ -185,30 +320,45 @@ doc_hash = "sha256:7b451ca8ea8b000e940b39ee8709fc4d6b71e715051d239ad57296d86998c
 id = "fn:3cd345f7d7d0050d"
 name = "run"
 qual = "run"
-hash = "sha256:7c0e6c6e816e8c325d993778c346b972720af7dea0a1f3e6df33e335c7c23b41"
+hash = "sha256:3651e25a7b8e4a8b3925567ce08a0d6741d6b35731b81a2c7d23439c5649adab"
 doc_hash = "sha256:87951aa98bf8dd29f35c38a248c13b19c876402875a99fef450a7d6fc73aee6f"
 
 [[module."headless.rs".function]]
 id = "fn:a6ed387a3fbc83e1"
 name = "run_and_print"
 qual = "run_and_print"
-hash = "sha256:6ad3773ee7540bb18f3a9a7220d78bc7db9813330000f58a853dc982d185ac8a"
-doc_hash = "sha256:b1778d2942c035c7a6038392be70af8cbdcbf97d3df47a15c0fa22eeaaad2e68"
+hash = "sha256:a6583882312908a94476fbaf8d5fc14b653b0c8ed6d13b28befae914f896191f"
+doc_hash = "sha256:6a27f7782168b951044b8ff5422eaa27987e4dd9d69d39e16221ee106819ed91"
 
 [[module."headless.rs".function]]
 id = "fn:da98c75712f33efa"
 name = "run_with_peak"
 qual = "run_with_peak"
-hash = "sha256:d337d25ffd789d33552559eab7c93080add99a17b597c2e0a18ff08c867622a6"
+hash = "sha256:0981caee74b8ad4b763b1466fce7086900e27e51bfea798b914cfe245a1049b5"
 doc_hash = "sha256:a66407eccb51c461ed22d22c88624900ecef7e444edb512cc3b54dd961fcea2c"
+
+[[module."headless.rs".function]]
+id = "fn:88b9b55fabcaa193"
+name = "the_plant_options_parse_and_apply"
+qual = "the_plant_options_parse_and_apply"
+hash = "sha256:937a4442ab09fa1ce8066f1dd0ace5271dbaf57113a7f65babc255b5676f212a"
+doc_hash = "sha256:b10c447bf710b0535b66c37eb976f5521815dddb3c71b92dd8ad9a05672bb1ca"
+test = true
 
 [[module."headless.rs".function]]
 id = "fn:fb10459ef695e068"
 name = "the_trace_carries_a_closing_energy_balance"
 qual = "the_trace_carries_a_closing_energy_balance"
-hash = "sha256:efb04e39bcc6e316a8d5b061c698a4cc4bd870c7549bd76291ade288e4373974"
-doc_hash = "sha256:5ad7a7b35c686a393c6fa236bdbfa821698cd489045f1711bdb19073c489217d"
+hash = "sha256:c1e9ffeaaa080d61efbf599a877ab4de5d92f59e95873ed05f3cc6e71df6a496"
+doc_hash = "sha256:7dec608dce64a1f7f2704f4c3883d8be6ff24b5ca05358c9b3c6c7d2d6552411"
 test = true
+
+[[module."headless.rs".function]]
+id = "fn:ef4512cd81a43792"
+name = "tier_from_args"
+qual = "tier_from_args"
+hash = "sha256:2128f39ea20095181937fae416940296e12bcd8582fac8d2393161e3b69556d8"
+doc_hash = "sha256:b9375222376a2d2c43a327bdc37361b7d7845447e87a7785f9f827b2b0971815"
 
 [module."main.rs"]
 path = "example:htgr_sim_v1"
@@ -224,7 +374,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:f46bbef2d2eddac3"
 name = "main"
 qual = "main#2"
-hash = "sha256:0152880406b20d0cca32bf375ffc3c9eac95c3c4e972629f79f64c174d496aef"
+hash = "sha256:cc43b5a9397be7336ec07a3a95f96812de894e62e2f3457db0be09bcd133eb8e"
 doc_hash = "sha256:ea17c069096586f96f974fbb00d3df97934b54c783133cc68214b32a0f812676"
 
 [[module."main.rs".function]]
@@ -243,28 +393,35 @@ name = "PlantControls"
 qual = "PlantControls"
 item = "type"
 shape = "struct"
-hash = "sha256:bf9ba5b618dbe957732a70aec3c42de5f5be72dd3bbafdbd52e8761f4354d0ec"
+hash = "sha256:74ff8042142c6f1c0af4d7fb35afc7ed0ea70cdd6cd94f39512d23a7536b5668"
 doc_hash = "sha256:6078ca6a98c5a4b0119e6c30825ba140eca947c2acb16ae7d60f04ba5b5e71ef"
 
 [[module."runtime.rs".function]]
 id = "fn:e235a35537cbeb60"
 name = "default"
 qual = "PlantControls::default"
-hash = "sha256:40aa545e643530b99841b045a49c2410b5b24e9581c9fb00d3224e0a1efa482c"
+hash = "sha256:29691524dd3729b7da67505b058dec02955b33c94bbbdee2494985c803cb3257"
 doc_hash = "sha256:614d620f9c04975edf23053fddb7cc742288ecca0f788dcf02aa3a5c0aa92ccf"
 
 [[module."runtime.rs".function]]
 id = "fn:904b8cef13482c9d"
 name = "from_snapshot"
 qual = "PlantControls::from_snapshot"
-hash = "sha256:d524ac2da356ad8ed989b9b0a766ee4fcfb6556bec3af3448ca7cb828115f4b3"
+hash = "sha256:6212b51c25639cde1a2c3ab0fdbd4daef6f3ab410215f4ef84b5d5d379bd6211"
 doc_hash = "sha256:6a10dbd10ef3d20fd1573e64049a918a62c1edc2892927e963ab010de32ee36b"
+
+[[module."runtime.rs".function]]
+id = "fn:6867803c3b880c79"
+name = "opening_for"
+qual = "PlantControls::opening_for"
+hash = "sha256:848c488838e239bcf0de431fe637ce67ab236d1cdf3ceeec3323fdb3f16384fb"
+doc_hash = "sha256:b6f270c40687520b99c43ecb740a52eb7d07b1bf699dd0d59516ba4c256947db"
 
 [[module."runtime.rs".function]]
 id = "fn:faa64c78e9606711"
 name = "to_commands"
 qual = "PlantControls::to_commands"
-hash = "sha256:92ea490b8702cf8c1bc77be209d102827f596312def481869a686615d8a66d14"
+hash = "sha256:e7f4bdf8d0647ca944b3daebf34f8554233d1e02bf2e893fe20cdd045ff0af8b"
 doc_hash = "sha256:dc3b45c4a96f1a427bec19fd27a143673d2e5b9cfb68bf232b0120e562a24f5f"
 
 [[module."runtime.rs".function]]
@@ -273,7 +430,7 @@ name = "PlantRuntime"
 qual = "PlantRuntime"
 item = "type"
 shape = "struct"
-hash = "sha256:6d9259fe540257b4b81216b4b7f7af5d0e0cf5ddf469b0ecdca40041727cebba"
+hash = "sha256:598b1ba188bfc16c980b75270cf3a815befa40be2a39760544804f9cf4b8c1fb"
 doc_hash = "sha256:1e600d7928933a1211618815155ec571821f5e625a7d0ad1c3284d19d89afbfc"
 
 [[module."runtime.rs".function]]
@@ -294,8 +451,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:b02e9967e0fbc5cd"
 name = "new"
 qual = "PlantRuntime::new"
-hash = "sha256:b5002255107ea78554d77ef5a98261b64e2fbde8b435601df10cc2be0c7834a8"
-doc_hash = "sha256:49d86c9d0c8c41eb71561dfdc1aeafac40ac7afd06a23cd1a615c76db38ea649"
+hash = "sha256:cdb10c77bef7783b5fde45a7e72c7025c7838eded56829058b201ca3ce12b0dc"
+doc_hash = "sha256:ac074e031f6de3880bb7dde32fd7788f22372243c2dedef1cea9ae42c7ab32a3"
 
 [[module."runtime.rs".function]]
 id = "fn:963c70ed45e1596e"
@@ -327,10 +484,17 @@ doc_hash = "sha256:e9c114861967ad0847fb26a14f6be8f4baab2384613775e79d462a3b4a950
 physical_interface = true
 
 [[module."runtime.rs".function]]
+id = "fn:60a5969111240a26"
+name = "with_plant"
+qual = "PlantRuntime::with_plant"
+hash = "sha256:f4b28665e984ad6c2236b3641e5dd55592fa30402bf61af94c6950002c16f282"
+doc_hash = "sha256:6a0a07dc5f6c0d2192f4faf08c7feac121bb1a743b0dabe0cc031ec928555bd5"
+
+[[module."runtime.rs".function]]
 id = "fn:42adfd7cdf080fd3"
 name = "default_controls_do_not_change_the_plants_initial_state"
 qual = "default_controls_do_not_change_the_plants_initial_state"
-hash = "sha256:4c6acc53ff0db9ba51e119a999120eba89251e5c1ac380b18079e040950dd9f6"
+hash = "sha256:ec547aa1ea339b3d32c50ef1ca0c8776db27f853e3925c85048483df865b0f7b"
 doc_hash = "sha256:8ef48c6a2f28cc7ce77dcfdf4cce9f68aefec6dd91508de0364692556f086cb5"
 test = true
 
@@ -400,14 +564,14 @@ name = "Htr10Coefficients"
 qual = "Htr10Coefficients"
 item = "type"
 shape = "struct"
-hash = "sha256:892c910ae48acd9dcfb11dff18bc95d79072a3a8e3adb87d0ebd01135346d9f5"
+hash = "sha256:d94365728780a8b969cb6b0a7d83e411f6443ceadb150660165da40cbfa886f9"
 doc_hash = "sha256:31b2b56a20607b0f517d696ec2e101b07cb358b02b1ef7042ec21061f8df169b"
 
 [[module."twin.rs".function]]
 id = "fn:dcb3167d010c5633"
 name = "cited"
 qual = "Htr10Coefficients::cited"
-hash = "sha256:cbc55170b18864dced286664e1ce6f402428be128303ac72f62a0aeef8ae71b2"
+hash = "sha256:085a957a3e46676e60c771f1f678ad2498251e148ba952b7deac6be8eca6bb3a"
 doc_hash = "sha256:4015997b84121230515bf6aaa75bf3416ca7d184ff48fdc2eabd18b037f18d41"
 
 [[module."twin.rs".function]]
@@ -439,7 +603,7 @@ name = "Htr10Plant"
 qual = "Htr10Plant"
 item = "type"
 shape = "struct"
-hash = "sha256:a5f32b69d904c147616e1ece205d9234d9720ac178f889679b74746d175fe6b7"
+hash = "sha256:737ffbf4c9df69e95e4bf96726b3cd13657cddadc2f9ad02fea655a334ee8159"
 doc_hash = "sha256:1c487f230a8cb8ad230594f4120002cfcb82a08f8b71903c040c488ac72fbb3e"
 
 [[module."twin.rs".function]]
@@ -461,7 +625,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:93e2f7f37dc1b424"
 name = "build"
 qual = "Htr10Plant::build"
-hash = "sha256:3d5289f4335060895b8b6b1ddf720e8effda4eba00359e52c8c9ae5459fbb646"
+hash = "sha256:8400cad8774dea27627aeacaddebbe8590edb88e190458079146ecf3588031ff"
 doc_hash = "sha256:cd299800f9db9449316683ed121713442419d73f73d23687a93e43535d244315"
 
 [[module."twin.rs".function]]
@@ -643,7 +807,7 @@ test = true
 id = "fn:31919efb1b78b882"
 name = "the_twin_plant_is_the_plant_bit_for_bit"
 qual = "the_twin_plant_is_the_plant_bit_for_bit"
-hash = "sha256:48529bc70042a63ea3daff46bd5f3e106fcbf1948f448e899505c2835c1337fd"
+hash = "sha256:a31a6df6ee615c367ca507117cb1c63fa152536dd0a01207ac86caa0979f56f0"
 doc_hash = "sha256:64198d68a9b735ea7384a0272abeb4e05d765aaf8c73e96444fbe1b9d30fe998"
 test = true
 

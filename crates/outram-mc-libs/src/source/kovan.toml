@@ -208,7 +208,7 @@ hash = "sha256:1b458fb68921ca8740bf3615d1705b76caee3e8e4050cb5c11a4e4a20d47a728"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."distribution.rs"]
-path = "?"
+path = "crate::source::distribution"
 
 [[module."distribution.rs".function]]
 id = "fn:1726563d2b9ff3a3"
@@ -1012,7 +1012,7 @@ doc_hash = "sha256:58ca634f84f74fbeeaff1610eed366c4d226e327ec4769354f952b1081046
 test = true
 
 [module."mcpl.rs"]
-path = "?"
+path = "crate::source::mcpl"
 
 [[module."mcpl.rs".function]]
 id = "fn:6d304108a2baec9d"

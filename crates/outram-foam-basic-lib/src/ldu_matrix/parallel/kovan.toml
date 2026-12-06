@@ -353,7 +353,7 @@ test = true
 id = "fn:83bea5a328dab105"
 name = "spmv_crossover_benchmark"
 qual = "spmv_crossover_benchmark"
-hash = "sha256:804b97134de1ac0a866fe452fb3e9d465f911f9988545ddab7a2845a74bb618b"
+hash = "sha256:131b4b61e69bdf756cbadbaa77e3010705bc216215c2463524cc4a987b04168c"
 doc_hash = "sha256:8fda2a09d465a9786e81c0d7a44238cfc94ae8e00aac39546c85d84bbd10bd66"
 test = true
 
@@ -377,7 +377,7 @@ test = true
 id = "fn:d68c4a35dc07b0f4"
 name = "spmv_thread_scaling_benchmark"
 qual = "spmv_thread_scaling_benchmark"
-hash = "sha256:42e967b5e0cdf98faaf4c6ab380f55f0f5e7cd550ad3054051d30295bac0b082"
+hash = "sha256:d623a08024b0169628a0c7e7e7739a0fc9233f414533717b67eec2a801af7270"
 doc_hash = "sha256:fe3e8272b22392f4123818b5268c0b66632c6ae239d6146d37eb02e48f942326"
 test = true
 
@@ -425,7 +425,7 @@ test = true
 id = "fn:78bd8b2fe1f31e7f"
 name = "vecop_crossover_benchmark"
 qual = "vecop_crossover_benchmark"
-hash = "sha256:3a6d746153cad089c3e2b9bfeec2363cc6a921de65148e7407ed8546ea1003b2"
+hash = "sha256:88039864899529e8abfd8861c0a1014cc83dc70e41c34b8fd68b95d48bcd28d0"
 doc_hash = "sha256:970930b63a9cc9164aec1e465ab9cdb7c3ff1f7afd8ac79a1b7842cffd77d8cb"
 test = true
 

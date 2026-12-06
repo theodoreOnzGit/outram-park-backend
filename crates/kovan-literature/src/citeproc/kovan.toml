@@ -835,14 +835,14 @@ name = "AttributesTest"
 qual = "AttributesTest"
 item = "type"
 shape = "enum"
-hash = "sha256:6941f403415e7f9ee25d5bb3dd59fe65fd200eab4f00e7fdec6fb49457f9c9ac"
+hash = "sha256:996e09c2512fe8b2c88eaec06e59a9b98c0244361cf890e4b83d388b8c05febd"
 doc_hash = "sha256:febeffb3822e6d9ed75a4243b70a207f3825e207403650c5c53e92ec247fa7d6"
 
 [[module."attributes.rs".function]]
 id = "fn:4c58aca19b7413a4"
 name = "eval"
 qual = "AttributesTest::eval"
-hash = "sha256:d41ae49a5fea448522fffb22bf764529d2e33aab62ea72c3fdea854a95529a0e"
+hash = "sha256:8ef59fce3fef0d9ad45af4fcfa4d5eb642b717ba57fa3d8479e985aad17ace13"
 doc_hash = "sha256:40c111815f48a658bf561613b1dacb6c8983ed7da23abfefa8c2a9dd543e5d7e"
 
 [[module."attributes.rs".function]]
@@ -999,7 +999,7 @@ doc_hash = "sha256:666ee5de5172bb763354fb575c6459669d5d83a779a617399cdeea8d040d5
 id = "fn:0c1ab1dfeaa7445a"
 name = "dispatch_build"
 qual = "dispatch_build"
-hash = "sha256:4b84c41cacf6063e0c2ee7908eb12242943466ab0c80311817d4766a2d0f17ca"
+hash = "sha256:95aae06a186a0822a96c0344a75259ad339cb7aa53d4f407c7c4f3cdbee2911c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1205,7 +1205,7 @@ doc_hash = "sha256:a519761b341bf1050acb3b513df149ce60f93c0bd3a0f91d406ef77563080
 id = "fn:b356586538cf66bf"
 name = "variable_check_output"
 qual = "variable_check_output"
-hash = "sha256:a284786c653bbc0b9c229874a1127d246079b0e2288d8377cc33d4e3ccad0690"
+hash = "sha256:4d9127e3eb7af50b30b0547339c15981ac9ea91f08ab2412371c88cb0217d877"
 doc_hash = "sha256:2cb1fa8e7e3b53af125546ab3f6b7c2ecba1a35e8f7858c8ffa3b4649185a331"
 
 [[module."attributes.rs".function]]
@@ -3613,6 +3613,15 @@ hash = "sha256:5f842e03956130cdc7a1c1117f6cfce9bf7fbfc1301b00dbba4666bec974242b"
 doc_hash = "sha256:e438bbc3f66e3ff8849547311dbeb6325a6c0cb35266a487499662576875fdb0"
 
 [[module."load.rs".function]]
+id = "fn:e4fedf12c7d376f9"
+name = "ALL_ROMANESQUE_REGEXP"
+qual = "ALL_ROMANESQUE_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:7b80819430d7ab69afa2c675fc791678afc32e47e1f3b82a221017c609632104"
+doc_hash = "sha256:de4a6092b0e183d8cb36b834d37f84841d25badd8c42935d088aa208d06f945f"
+
+[[module."load.rs".function]]
 id = "fn:3a0a6f20fcb3f26b"
 name = "AREAS"
 qual = "AREAS"
@@ -3771,6 +3780,15 @@ hash = "sha256:86e1199e94f36f13359bc91442f43d41f4f9889fdddd26403032f4134e6c415d"
 doc_hash = "sha256:07da76dc774ab6545b00016ff23e2a36aa24d401707c8dc9a188f929d0b8cec3"
 
 [[module."load.rs".function]]
+id = "fn:0029c39248e4cd6b"
+name = "ENDSWITH_ROMANESQUE_REGEXP"
+qual = "ENDSWITH_ROMANESQUE_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:4fcbfb447ca3afec5d72aa922a321269115c8919388e6c87d11eb7899613ca0c"
+doc_hash = "sha256:bae1c7f9236d4b929f10fcb75cf04f61feb6658329836f09c721bb31a36ea159"
+
+[[module."load.rs".function]]
 id = "fn:cf6ad694e339c818"
 name = "ERROR_NO_RENDERED_FORM"
 qual = "ERROR_NO_RENDERED_FORM"
@@ -3861,6 +3879,15 @@ hash = "sha256:8290fa07fbad2d8b1b47307eb518786567c24c7f9ec21b2deb98aec1d21a18b1"
 doc_hash = "sha256:92ef080af8aeb4d52209eb2f080ce5a85dcd01f2fc6bd971316a58a2a498a144"
 
 [[module."load.rs".function]]
+id = "fn:eca6ccddbcc85d11"
+name = "LOCATOR_LABELS_REGEXP"
+qual = "LOCATOR_LABELS_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:5a858c681571396b7347a88b2dfd0fdeef7a4ade03216775cd7fac2529639ec6"
+doc_hash = "sha256:639ab25b58398f080ed39c4b7b4f33620ff7975426a84281282d2e16162056db"
+
+[[module."load.rs".function]]
 id = "fn:28d163ae0a1135ef"
 name = "LOOSE"
 qual = "LOOSE"
@@ -3906,6 +3933,15 @@ hash = "sha256:8b0ae4ad5c0f92b13dadd5ef5db0659d7478e988595341213663ab2a863cd0bf"
 doc_hash = "sha256:b17f447e67d5d7f7e376b8e02fde6c497c63c4e616e7e2832d084f61729e06d0"
 
 [[module."load.rs".function]]
+id = "fn:3849ca54aa1ffa26"
+name = "NAME_INITIAL_REGEXP"
+qual = "NAME_INITIAL_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:70a7bb124c23c1b7b533557473ab3a514ff5999adad366163783651b3cda294e"
+doc_hash = "sha256:1b69304f596f4bb0a1e59f0581767b5cee3945ad5e58f70f31be9ca29b9d6b70"
+
+[[module."load.rs".function]]
 id = "fn:ceaa621229ad4619"
 name = "NAME_PARTS"
 qual = "NAME_PARTS"
@@ -3933,6 +3969,33 @@ hash = "sha256:813dcdde9bdba90b67af48d30f5edbafc53d0d64f2e882f956d89f019929282e"
 doc_hash = "sha256:ef3f29d1aa54ccafe99c093287034994a7f93b41d333f0d2232c54fe4a7b314c"
 
 [[module."load.rs".function]]
+id = "fn:80c33c2605062a30"
+name = "NOTE_FIELDS_REGEXP"
+qual = "NOTE_FIELDS_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:45c59e60355103909926b40a7aba566ae4eda6075be57d43ab3841b3dcd64569"
+doc_hash = "sha256:d0abd97ec227a912abdb79a87a4e5154538e33079899afdfec2d7a881fbcf091"
+
+[[module."load.rs".function]]
+id = "fn:ffe9d7b45e8b5e5e"
+name = "NOTE_FIELD_REGEXP"
+qual = "NOTE_FIELD_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:3aeb1839637ca27652ee5f93e555b7b9987f911079c796f385da26b1e46b7817"
+doc_hash = "sha256:0542cd9647dd721aefeab653d19a6905792a4e20ea56ace414342e18c818aefd"
+
+[[module."load.rs".function]]
+id = "fn:6dfe8636a246a5e3"
+name = "NUMBER_REGEXP"
+qual = "NUMBER_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:6194be378167cd5a4c04d628091165d9b115c45d46dee5fad82d5c5299f36c2e"
+doc_hash = "sha256:956f05a9c6dbb8af7174f910b431c989505b7620a081b3901d411428fbe4349b"
+
+[[module."load.rs".function]]
 id = "fn:fd8882dfd861e6ff"
 name = "NUMERIC"
 qual = "NUMERIC"
@@ -3949,6 +4012,24 @@ item = "const"
 shape = "const"
 hash = "sha256:58d9885a7d244d8bdb3b744a7da42f5a6d67700d051b955f1ebf19c22ad674f8"
 doc_hash = "sha256:07e6c3b40468135826c20c1e174abe723cfcc0cc97d8492d8e64eef9b84413c9"
+
+[[module."load.rs".function]]
+id = "fn:b54329add0580d95"
+name = "PARTICLE_FAMILY_REGEXP"
+qual = "PARTICLE_FAMILY_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:d82e6c246a223ef2ebdb5a00da9b603a54ebfd6fc63e792482f806903e953124"
+doc_hash = "sha256:3b839fafd745fd1c84486210747bd4cb2703de70bb30b6f2137932aa34e5f8ad"
+
+[[module."load.rs".function]]
+id = "fn:1e4e445d0fdf91ca"
+name = "PARTICLE_GIVEN_REGEXP"
+qual = "PARTICLE_GIVEN_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:f48072b413f36b04d736888c1c07a3ff4eecc64c30ecd8a47e88aa4fe56c174c"
+doc_hash = "sha256:a551ef897220f96c5021d0766cb26c249318c2108e1c3e71d1a398da5f24c162"
 
 [[module."load.rs".function]]
 id = "fn:0f6322859977ffe7"
@@ -4023,6 +4104,15 @@ hash = "sha256:87a99c5ceda87d8b0e0077e24912d5c2e865bc5a827d9305fe8e3dc117e27ec2"
 doc_hash = "sha256:7f815c629d0534dba591cce69a8b4dd2872e0f17d34b27f57bfe403631f7f307"
 
 [[module."load.rs".function]]
+id = "fn:218dad904eb3727c"
+name = "PREFIX_PUNCTUATION"
+qual = "PREFIX_PUNCTUATION"
+item = "static"
+shape = "static"
+hash = "sha256:dc33a5d2ddae89fe052599c438ad1d3cd91ce193818174f4ae5b1e3cb5895f2f"
+doc_hash = "sha256:c4db0448f11477c1855b48f71e947c8fc0d650d7a630aa76176c6428a6b451da"
+
+[[module."load.rs".function]]
 id = "fn:1ba25cbe4854beb6"
 name = "PREVIEW"
 qual = "PREVIEW"
@@ -4060,6 +4150,15 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."load.rs".function]]
+id = "fn:b0c966c6b3a43901"
+name = "ROMANESQUE_NOT_REGEXP"
+qual = "ROMANESQUE_NOT_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:f45cf722f43083242e4607add5d5e5825c53528996444011ba454b0ce0b701d1"
+doc_hash = "sha256:c3bc38523f2105913147fdf2bc0f45c3217582178be1f47d6ce95e315ea92e48"
+
+[[module."load.rs".function]]
 id = "fn:5f317b1688f0fc24"
 name = "ROMANESQUE_RANGES"
 qual = "ROMANESQUE_RANGES"
@@ -4067,6 +4166,15 @@ item = "const"
 shape = "const"
 hash = "sha256:52f5fec2446d7b371a315fbc3271068d6a3c077b565ea2f6c7c839b703e21b05"
 doc_hash = "sha256:b616b4e577c88d5fd23092ecb2abef1c46ea5618fe016e91ceadace2b53f9367"
+
+[[module."load.rs".function]]
+id = "fn:09e5bea04ac7d53f"
+name = "ROMANESQUE_REGEXP"
+qual = "ROMANESQUE_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:7a683e51daa3d05be3238dcfcceab5aba32f0d8f0b8a4c75d6e89ef62df73a3a"
+doc_hash = "sha256:5f05c0e35edffdc76a4266ec5d05d3cc8bbb5801281c07be60e32294069f1d90"
 
 [[module."load.rs".function]]
 id = "fn:34644cefce60d2e9"
@@ -4132,6 +4240,33 @@ hash = "sha256:813dcdde9bdba90b67af48d30f5edbafc53d0d64f2e882f956d89f019929282e"
 doc_hash = "sha256:7e614f48803393c1e7b7281569bbdec91d2a4a681876758abf8744cece9a4b77"
 
 [[module."load.rs".function]]
+id = "fn:adb275c2ae338b2a"
+name = "STARTSWITH_ROMANESQUE_REGEXP"
+qual = "STARTSWITH_ROMANESQUE_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:5c4f390fa5e14fab62bb45f54387f1552e2a79f546bc93dd5c893df9cfb1c288"
+doc_hash = "sha256:f2a65897396fa792c2e21a3b73acbe963f5785df18b2ff02c896545814ed36bb"
+
+[[module."load.rs".function]]
+id = "fn:327977a48bbffa28"
+name = "STATUTE_SUBDIV_PLAIN_REGEX"
+qual = "STATUTE_SUBDIV_PLAIN_REGEX"
+item = "static"
+shape = "static"
+hash = "sha256:fc45f32cc83dfd6c35d3d30041772e00e54789a77d47362dd042dacc30ac910e"
+doc_hash = "sha256:d9433b7378709e568b6a1c1c7e55ecd28747827d45d9767f55111ff2c85b9df2"
+
+[[module."load.rs".function]]
+id = "fn:d50459100d3ee1d7"
+name = "STATUTE_SUBDIV_PLAIN_REGEX_FRONT"
+qual = "STATUTE_SUBDIV_PLAIN_REGEX_FRONT"
+item = "static"
+shape = "static"
+hash = "sha256:115475d1d852506d1b884fed40497348871f8d7b004481ff0adfc4ccc33aad67"
+doc_hash = "sha256:cebfc0cc48ff4902f0a9888b68ca27b1af57ec04c7a1ce216bfe8cea142efd94"
+
+[[module."load.rs".function]]
 id = "fn:4f51e63bc9aa3470"
 name = "STATUTE_SUBDIV_STRINGS"
 qual = "STATUTE_SUBDIV_STRINGS"
@@ -4195,6 +4330,15 @@ hash = "sha256:55a5b5437540fca9f83e17227be31759cd46d9201e0a0510d498101f9780407c"
 doc_hash = "sha256:beab808ea40c825284cbdb24b3f86b9cc88fca597a389888cb73fc061ba0edfe"
 
 [[module."load.rs".function]]
+id = "fn:ff53cc14d3c9dd12"
+name = "SUFFIX_PUNCTUATION"
+qual = "SUFFIX_PUNCTUATION"
+item = "static"
+shape = "static"
+hash = "sha256:5c907afce2c049691bce51c4bf6900d02212ced341ee283ca4b7729c4de99068"
+doc_hash = "sha256:4e348572e433d1c2eeccd5ee2e5d48d119fcbc2e881d364cd18eb2e74e8aadd5"
+
+[[module."load.rs".function]]
 id = "fn:a8f36fdd40011f37"
 name = "SUPERSCRIPTS"
 qual = "SUPERSCRIPTS"
@@ -4202,6 +4346,15 @@ item = "const"
 shape = "const"
 hash = "sha256:444426347f664c2cb47aae1ca0c13dcdbbc2241429b87ec9160615c83c730ffd"
 doc_hash = "sha256:077c8c6bd01e26105e2d5df5f185d12afd8fcd23c7f29bde0fcbb81f0905483b"
+
+[[module."load.rs".function]]
+id = "fn:f0a792c974703249"
+name = "SUPERSCRIPTS_REGEXP"
+qual = "SUPERSCRIPTS_REGEXP"
+item = "static"
+shape = "static"
+hash = "sha256:b94a56eb3b09f40c02256b9b745008b792ee5b1cdfa820ac12d6e3518697dddc"
+doc_hash = "sha256:28e2ff81894927055af1301b7181a1b1a69a01257689da9023d8582b6ea164c7"
 
 [[module."load.rs".function]]
 id = "fn:b9e96b8757aaae2f"
@@ -4250,7 +4403,7 @@ doc_hash = "sha256:907be3140248ab9081115cf893f5369bc67ae2b35bced407f333f35ff4f66
 id = "fn:ea8976d6e9baf198"
 name = "extract_title_and_subtitle"
 qual = "State::extract_title_and_subtitle"
-hash = "sha256:1243c41b8531a6c62fdb5f3e532a545dbf5b9adb699ecff57b17d957a546924c"
+hash = "sha256:6c9d46659de97670f5e531c9f7e59ce4727955b3da861af68bd07bc44361d043"
 doc_hash = "sha256:418b8db42f8fb94e47196c273391bf74b09da22ad6c1a45080a561db9dece06b"
 
 [[module."load.rs".function]]
@@ -4331,6 +4484,24 @@ item = "const"
 shape = "const"
 hash = "sha256:2069a9b31c85ca902ea6a62c15ae3120267f061af3bb91cecba1bae1390a051d"
 doc_hash = "sha256:a275e19125385b2a8261ef47ea5761d8d0c2e69ada88074da59166134d5a4656"
+
+[[module."load.rs".function]]
+id = "fn:ca1994c551513f5b"
+name = "VIETNAMESE_NAMES"
+qual = "VIETNAMESE_NAMES"
+item = "static"
+shape = "static"
+hash = "sha256:72744f79dfe65eb0fe5fb1bb4601168a9e41ceea0e3afed0483fefcfab50a38c"
+doc_hash = "sha256:eada7ebf0c117940496707485240aae995f35e6ae0076c7a1dafb63d972b649f"
+
+[[module."load.rs".function]]
+id = "fn:5301a36d7b7cc402"
+name = "VIETNAMESE_SPECIALS"
+qual = "VIETNAMESE_SPECIALS"
+item = "static"
+shape = "static"
+hash = "sha256:95792d5b6e5231a95c3df2bf9a26a1e58db97a7e73f7356896564f3e8742fa90"
+doc_hash = "sha256:b1d8cd065e0b2cf4e420eaef036fe986095e83aa2a931f5b852ab2e4a2850591"
 
 [[module."load.rs".function]]
 id = "fn:acc3cbb436d2eb6d"

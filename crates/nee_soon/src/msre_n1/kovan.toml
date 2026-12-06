@@ -1,0 +1,82 @@
+schema_version = 1
+kind = "code_folder"
+crate = "nee_soon"
+dir = "crates/nee_soon/src/msre_n1"
+
+[module."tallies.rs"]
+path = "crate::msre_n1::tallies"
+
+[[module."tallies.rs".function]]
+id = "fn:74ee7cdf90a84df9"
+name = "AxialRow"
+qual = "AxialRow"
+item = "type"
+shape = "struct"
+hash = "sha256:e269417fd5549c5aaa132211f88bc83c3dd92e3b1504fd6e8a88f59762f03300"
+doc_hash = "sha256:3b27d8fb8be2e163ab039b17801275d1a6dbdfcf0a6cdb21a4889de7a6517f20"
+
+[[module."tallies.rs".function]]
+id = "fn:6c073e15acd465aa"
+name = "SaltSplit"
+qual = "SaltSplit"
+item = "type"
+shape = "struct"
+hash = "sha256:6c77a9c7d954cd1b24118134807f02a4eeed5447da4a1a54b031b5d2dcc7c505"
+doc_hash = "sha256:eabcc464e967d4b410b4080701354fd87d325412ecd4ca758c04d81a25e962a9"
+
+[[module."tallies.rs".function]]
+id = "fn:fa4e0970b390d203"
+name = "axial_edges"
+qual = "axial_edges"
+hash = "sha256:df99bcfce81f647c9ca57e11313682600a563964a53e9e24e1a870ab838861a2"
+doc_hash = "sha256:2f44111f1b04e0e80e5e952e7b098607632c288987245f0d608a3e5602a37e99"
+
+[[module."tallies.rs".function]]
+id = "fn:9e542dc0562b1d93"
+name = "axial_rows"
+qual = "axial_rows"
+hash = "sha256:9e91cc2fdcf91c7e0ed1565977ab8103672e857b5705702554d2683bf19ea638"
+doc_hash = "sha256:cc6f3c887b2441b9df9b08a6908a5ac5afd34bd3d57b158b3b8d011df63348e0"
+
+[[module."tallies.rs".function]]
+id = "fn:f8ac71e17226de84"
+name = "axial_tally"
+qual = "axial_tally"
+hash = "sha256:af48186bcdc481d6ddd711a35f14f940098a9c6737c059680a1a0427db6a3d27"
+doc_hash = "sha256:afb7691c4114111c56cec51ac07ea9cab4c61b514298ac29a4655faeca31fc69"
+
+[[module."tallies.rs".function]]
+id = "fn:e3bdff9a159a1e67"
+name = "balance_tally"
+qual = "balance_tally"
+hash = "sha256:b92530443b2dd328d47a6889a27abc9d84fc78f8c32b755c04f12c5ff9769472"
+doc_hash = "sha256:84d4c557e5269040d0d89005344cfda022ed7ce1e8e3ca7b13312ee63e29a0da"
+
+[[module."tallies.rs".function]]
+id = "fn:d783c97b3539cd67"
+name = "salt_absorption_split"
+qual = "salt_absorption_split"
+hash = "sha256:002df1f2e9dfc2ee0e5eeede77d90317acd90277591a98db1e4e51cea0021bb4"
+doc_hash = "sha256:e54673400348bf88a3a1e696fd911b004e7f744223c2c7f96b3fb7da31bcd55d"
+
+[[module."tallies.rs".function]]
+id = "fn:cb9903345881a4b8"
+name = "salt_spectrum_edges"
+qual = "salt_spectrum_edges"
+hash = "sha256:9c75a9e305400e5392553a038de3de4cdfb8061ea0b918d41d393c9115e64ef0"
+doc_hash = "sha256:cbad868a264bf71e12008f20db0690f45577e2a663225a0e5c27e38574d24315"
+
+[[module."tallies.rs".function]]
+id = "fn:8844bb7039727969"
+name = "salt_spectrum_tally"
+qual = "salt_spectrum_tally"
+hash = "sha256:7e70b0486ecfcbbcd35ea8501eb84f6d003732c1cafbe0215f13298d11b802f4"
+doc_hash = "sha256:539f18044ca7a5ba1d55340f705e96c14ff9d07b3d45cc48a6719fe0a970de25"
+
+[[module."tallies.rs".function]]
+id = "fn:03a373cc8328466e"
+name = "tallies_have_their_documented_shape"
+qual = "tallies_have_their_documented_shape"
+hash = "sha256:76e8077c6774c9ad8c4b0a7cb31aea1ac07dacb427dbe0457ef6b222a75ad2e8"
+doc_hash = "sha256:ea4f6e156968e661d944de64218a7c22defba16e68c6b58562574d58c188c6a9"
+test = true

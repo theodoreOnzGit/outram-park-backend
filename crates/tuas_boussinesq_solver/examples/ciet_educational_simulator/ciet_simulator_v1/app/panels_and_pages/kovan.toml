@@ -451,7 +451,7 @@ name = "FreqResponseAndTransientSettings"
 qual = "FreqResponseAndTransientSettings"
 item = "type"
 shape = "struct"
-hash = "sha256:e6fe69b7bdf6a8cf71f95d9bbc85a4ee14c10d95394962a680870133bb7508ef"
+hash = "sha256:a821ed6df75ce1ebefd7e1ae9120ef2ab875db16758d50516f8778206e85f2c2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."frequency_response_and_transients.rs".function]]
@@ -465,7 +465,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:e8132c57f96edcb4"
 name = "get_frequency_response_signal"
 qual = "FreqResponseAndTransientSettings::get_frequency_response_signal"
-hash = "sha256:1e816b57e7b3c11ac7e6bf23e4b3bc24829f5727a6e409c4900db57929326519"
+hash = "sha256:5fb43ff6346fec7b14d888d06cfc4dacb9007dc55bf51c4680b60fcb3561b5a6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 

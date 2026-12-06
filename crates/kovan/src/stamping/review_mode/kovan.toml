@@ -474,14 +474,14 @@ doc_hash = "sha256:fb90815a0fa4da84173387fcadc62c98733a954e78675c70455e9414faa81
 id = "fn:4db6aead767dcc2e"
 name = "blockers_of"
 qual = "blockers_of"
-hash = "sha256:90a5af5adf18db20d40be7971f6b8a1d93f1119f18c1efe820fce442cf6845f7"
-doc_hash = "sha256:03e369d60ee367b9c170c205c49a7e92804279bd6d4c56e4aed4099b2fd752e3"
+hash = "sha256:a987bf79f1ad74939b56f2dc3ae4f9b60800440b0cc61c366e2a979654891905"
+doc_hash = "sha256:fffb2e205c8722152a2c9fa18ef423703b63021824b54605f9e41fbd598b1514"
 
 [[module."mod.rs".function]]
 id = "fn:55a4e0b6a9351d64"
 name = "describe_flag"
 qual = "describe_flag"
-hash = "sha256:cc116926361abe062ec860803571d81ea845e9044e72196c36e6476c4d099b4d"
+hash = "sha256:cdaec84718b5602d7d26a751e70f7d9d8d9a87a9f68c5f31dbcec503381c63d5"
 doc_hash = "sha256:51870d4b95515dadf0339d6ea724cf46f687bb2c1731343d8f95398ac0986043"
 
 [[module."mod.rs".function]]
@@ -886,14 +886,6 @@ doc_hash = "sha256:48623411b251290112cbfc729dd10719f1f48d3cdb3657d81a6d04db77faf
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:cc4d753d354418eb"
-name = "bottom_up_is_enforced_before_the_wizard"
-qual = "bottom_up_is_enforced_before_the_wizard"
-hash = "sha256:f34253e00eb377ce56b286b891c7c89265d1da9244512f4fe4fc384e0a1d0b1b"
-doc_hash = "sha256:d08f9a28998c0d11499706f16513f4e8eee96c44326e2fa18875c63c84da7bb0"
-test = true
-
-[[module."tests.rs".function]]
 id = "fn:224947f8f24a0cfe"
 name = "cg"
 qual = "cg"
@@ -921,8 +913,8 @@ test = true
 id = "fn:7ef38fc0731f3f29"
 name = "inherited_stale_is_reconfirmed_without_the_wizard"
 qual = "inherited_stale_is_reconfirmed_without_the_wizard"
-hash = "sha256:9e22c9810f8ab1f4f636fd62bf35961865c635b3c6e869d724c043ca005864f8"
-doc_hash = "sha256:20521ebf87d8cbbcf86f840a31f9b4bb63e41fbbc69ec2cab8663decee7736da"
+hash = "sha256:de9318df79a364bdb22a0d76f6756a19453301c92de72391de1e9e8b525539b6"
+doc_hash = "sha256:11d0e3346116ed927b69266f2ce66f1b3172fea889e870873fa093c91c19c10e"
 test = true
 
 [[module."tests.rs".function]]
@@ -939,6 +931,14 @@ name = "sections_highlights_and_cancel"
 qual = "sections_highlights_and_cancel"
 hash = "sha256:ab025bf08b73a37e482f62f694578f00d47f44ff473ee6ed1eefebd4960d4ca3"
 doc_hash = "sha256:fe420ab15a1ff93cf3a3ed3c86f89d536c3992505cbe421d9a95443739d1f03a"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f2439d4bd2842802"
+name = "the_wizard_names_what_is_unstamped_underneath"
+qual = "the_wizard_names_what_is_unstamped_underneath"
+hash = "sha256:4daa3d1063bf1305f15ecfaaee537626d132a4d3ee173009c9f39d4485d8009e"
+doc_hash = "sha256:9900e4b64b74ba9ed2d2b8b1beda0fef7f076efc70e52a8d5877ef3c7f2725b0"
 test = true
 
 [module."walk.rs"]
@@ -1023,15 +1023,15 @@ name = "WalkItem"
 qual = "WalkItem"
 item = "type"
 shape = "struct"
-hash = "sha256:b0ea315b916bd976bed95b9850f926e8b701a252f3b3812004fa649c2515031a"
+hash = "sha256:31db6872393baaac185e8eea76f3f58d590655231d3844b4cbcce1e1d7a38576"
 doc_hash = "sha256:852f4559cf27c2339415bbf1760d3fe4a767cd75190bbccc2dc1a43947a46a32"
 
 [[module."walk.rs".function]]
 id = "fn:802c9ff56e63ff1d"
 name = "valid"
 qual = "WalkItem::valid"
-hash = "sha256:401e76ccba5397c7ec9092545cc528fe1b2dd08593e92e59ee45b332596dcd85"
-doc_hash = "sha256:02780e5c457c8c5189081c9d3890b848de65f53a3ee631931eda77cd0d42c610"
+hash = "sha256:bb88851189a00b51978204b7207815badc674b1ca381199f58b174bf7aee0f73"
+doc_hash = "sha256:183a541faef290cf01b4a73eddc651caf9f8b81b1a7589f326af5b23ccccf01a"
 
 [[module."walk.rs".function]]
 id = "fn:bfd27c71adcff475"
@@ -1101,6 +1101,14 @@ name = "text"
 qual = "WalkSummary::text"
 hash = "sha256:f3e82457902b25eef46d034facc0355ce5d889a356a0e8eabe4ba208326f2468"
 doc_hash = "sha256:2a5ae949996f5914e1ce26184da77cc3f82f8829cb899b4cefc08bf9468b3d9d"
+
+[[module."walk.rs".function]]
+id = "fn:d09cd1d924909fff"
+name = "a_callee_pending_a_workspace_test_does_not_block"
+qual = "a_callee_pending_a_workspace_test_does_not_block"
+hash = "sha256:1b4c5836ea2cfc11cc6da823142ea3ccd1e494b61a85aef638d6b430168c15a6"
+doc_hash = "sha256:2527c296a2fdb1d77ba25a048b3198ee661084a7ee85137e83d6549eacb05c65"
+test = true
 
 [[module."walk.rs".function]]
 id = "fn:f7c4ff82ae084f32"

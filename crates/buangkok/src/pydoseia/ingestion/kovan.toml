@@ -216,7 +216,7 @@ doc_hash = "sha256:5c6d681dbc1cf26157b5596ad0c52f268effa3cd1d624f6f4a89f6a6def9e
 id = "fn:43ad02399e33ef6d"
 name = "animal_products"
 qual = "animal_products"
-hash = "sha256:1789bea7f136739e68106e9512362e1d42e80dc8a7d5ecad8f012f3268052ee6"
+hash = "sha256:a352a83d3cd0d4517aa560b71388e442d99e48c07c2a4e487b3644612996bdd7"
 doc_hash = "sha256:64e0e132c8ab78e76f8471c107802816f181daabde7a33c0cff658c7aa21feb4"
 
 [[module."food_chain.rs".function]]
@@ -258,7 +258,7 @@ doc_hash = "sha256:c33282dbe377a7a74082fce28c5e5086dcebdb685d608b73d3e3a0f209c6a
 id = "fn:1c85f5e9256a3a90"
 name = "food_crop"
 qual = "food_crop"
-hash = "sha256:fcf6e98dc91b00343f89507d1e276c484b3d3f0d4c8b8ff6b529962ad9b3b388"
+hash = "sha256:2d6b826f1f0a2b13fcc64d217cba1a530a330014fede904447d9d4b77c0599b5"
 doc_hash = "sha256:e33084c71687f71bf7dfd8690ec20ee82d361395b97d3686e52d4b6e69cbbd72"
 
 [[module."food_chain.rs".function]]

@@ -15,6 +15,29 @@ test_ids = [
 [module."lib.rs"]
 path = "crate"
 
+[[module."lib.rs".function]]
+id = "fn:0d3e39fa68700fc1"
+name = "Instant"
+qual = "Instant"
+item = "type"
+shape = "struct"
+hash = "sha256:9e67672f0b7a1441831569d07e5038c11d2ffe964d3589764cfc65fffe0faab3"
+doc_hash = "sha256:78d6b49fb701f9079aff3d5146200dc47536388d93b68bca65b5788d4f3de29e"
+
+[[module."lib.rs".function]]
+id = "fn:baaa28e473cd2f86"
+name = "elapsed"
+qual = "Instant::elapsed"
+hash = "sha256:f337f5ee3fdb17e109cfaf86f528ad368a65a71f0c2b9f2ad17d0008c1b1f801"
+doc_hash = "sha256:7ecfcaa64d1143754cbce81a35bbfbe93650bf90a60da9a1d107f31fac77f618"
+
+[[module."lib.rs".function]]
+id = "fn:b18fddd9b93a6719"
+name = "now"
+qual = "Instant::now"
+hash = "sha256:b8a2e4663b49ec95f7beac755ce36d9a51f33d63f52950c5940bc389874a0c32"
+doc_hash = "sha256:99b9f762e668795c718ea1002e9dfd5dd02f05a920c114a66c0d4e0839afecd1"
+
 [module."prelude.rs"]
 path = "crate::prelude"
 
@@ -27,14 +50,14 @@ name = "AdsorptionTerm"
 qual = "AdsorptionTerm"
 item = "type"
 shape = "struct"
-hash = "sha256:6e2aec986c9da6d0a58644455509899fcba5768a84ff35d7b737a11a74f1b1e5"
+hash = "sha256:da2c8dacd6b6777a4cc5657a8b398df6de5ed9485400094f732293b1a5c0f2da"
 doc_hash = "sha256:8b7f99eb335861065f4d232109835a1b2e81fa68104d1c2220bd7f43887cb414"
 
 [[module."reactions.rs".function]]
 id = "fn:f880637e53f784e2"
 name = "adsorption_constant"
 qual = "AdsorptionTerm::adsorption_constant"
-hash = "sha256:e975d003b24792e6da247a7ec87700fa2edf6e1c54860bd05a7d25f71896a8e1"
+hash = "sha256:705ed851a9aae0649bc86c807d390c6774f2b140d8dd41715d7ebc0c8e2d68a8"
 doc_hash = "sha256:f5b048224ff3159f6e5714d56c4b0332fedd324f69cc61c4619779198595b384"
 
 [[module."reactions.rs".function]]
@@ -48,7 +71,7 @@ doc_hash = "sha256:1065ebcfc24235d232725ad4e7029ba72ef22925fc43c84c472d888111850
 id = "fn:683e87881b70771c"
 name = "value"
 qual = "AdsorptionTerm::value"
-hash = "sha256:d1e2caf2edcf40a220ec05881d01f6b843aec9841ed8beacf7ac217e042611bb"
+hash = "sha256:9a21694191df8f185ce81d926d87cc8972af292f7dc9a8f382a8288a789dd1ae"
 doc_hash = "sha256:62ddb7d6889022c3da6b9bd7c0f4c8e16ebf8075b5d1c7c2b826b0f1a884dcab"
 
 [[module."reactions.rs".function]]
@@ -57,14 +80,14 @@ name = "EquilibriumConstant"
 qual = "EquilibriumConstant"
 item = "type"
 shape = "enum"
-hash = "sha256:8af4e7215be25aaa8a9b4c05258c809c0c5ddede1e0aa767d382b127607ccdc5"
+hash = "sha256:6b18b8a4b6b8c414b3a27d93bd306ed9283e3f4c5b798251715c50b3a43964ce"
 doc_hash = "sha256:42bdc14b6a845ad98bdc3e4e99c340e2da4dcf249bfd44fe02096338a507dbd6"
 
 [[module."reactions.rs".function]]
 id = "fn:cf3127ee88d3d1fc"
 name = "evaluate"
 qual = "EquilibriumConstant::evaluate"
-hash = "sha256:b8ef1701bf16e78c0faf272283ad0ac3a4eb340210e0a81ff105849cfae8d109"
+hash = "sha256:8f5ec2a630bcf8ce24358a7d579f3c2d92deedbcbc56a0e5608c31351791d458"
 doc_hash = "sha256:843078c0fe928d266e60a7774b25f482a3ce33e7dedd61b10e7268ed2771957a"
 
 [[module."reactions.rs".function]]
@@ -73,7 +96,7 @@ name = "LangmuirHinshelwood"
 qual = "LangmuirHinshelwood"
 item = "type"
 shape = "struct"
-hash = "sha256:d2339ac855dfe2fbd75fa6ec60eac570aa7878696ad24088a48af3d7c08f56ca"
+hash = "sha256:8edd7d91f365f073d954471fd7224f2d4737a903de666d42f1ccdc11e4c6e3bf"
 doc_hash = "sha256:7488c62d2994fc628424af50a41462c5e152e830cb1e1c08cd05725dfd1d4476"
 
 [[module."reactions.rs".function]]
@@ -87,7 +110,7 @@ doc_hash = "sha256:d11d680989a642770db400fbcac8877cce1945bd8f0af081e5573450afdfd
 id = "fn:3d659d923581b4f7"
 name = "denominator_value"
 qual = "LangmuirHinshelwood::denominator_value"
-hash = "sha256:c63d8727cf93cd88afd9e13dda1f1ae744271ec5ebbf7ad2bda3570a5071b0bb"
+hash = "sha256:65210a787b42846f58b8797dbe80cbdf38896db985307caa859f2d149923072d"
 doc_hash = "sha256:8c8033f475e4efd18f55f4654e96424b19c8d99cbab91642c14795015bcdb8ed"
 
 [[module."reactions.rs".function]]
@@ -112,7 +135,7 @@ name = "Reaction"
 qual = "Reaction"
 item = "type"
 shape = "struct"
-hash = "sha256:2f6ab52ad4b702388c2f46ee5ae94763757f3fd9dd6ddb8c6bc3aa696b420388"
+hash = "sha256:05a3ad472a46baaa14efb78c1453cbe0c438e1698571b1004597596b616e3a8a"
 doc_hash = "sha256:ffdca0128b9bf621158c69c8db01f0b4d4ed8829dc90c850934ddb54fcb5110e"
 
 [[module."reactions.rs".function]]
@@ -140,7 +163,7 @@ doc_hash = "sha256:7bf78ce719310703152dd28e96a5e2d3777ff20e6eab75b1cc48cbc42f9b7
 id = "fn:4bb86cce30dc9aa4"
 name = "forward_rate_constant"
 qual = "Reaction::forward_rate_constant"
-hash = "sha256:3cdb6939d707f8e5420f8a270918239263f1b9b45ba7cab9992dd9af0149c516"
+hash = "sha256:a712558cc8d74fcf9c6cd1bb8596b3c9869768e7e3c21abdf3c7852d17581b98"
 doc_hash = "sha256:0487f16a169ea8486b35b0afd0b3727632af4f5ad04485c2360a1c7403c0c03e"
 
 [[module."reactions.rs".function]]
@@ -154,7 +177,7 @@ doc_hash = "sha256:75b3508e5b610aac7f07c7291f763b6d19503ce69ef0c97385fd8f738e5f0
 id = "fn:167b01e664ba9648"
 name = "net_rate"
 qual = "Reaction::net_rate"
-hash = "sha256:0a33c63ef793f0b9d9cb5808ab55116c2627b2ba9e19dd90704f0c892b4dc268"
+hash = "sha256:a1ede609b25ac832745626d4d43a2b98b5cb6eb735bddc083f4f57b683adb77f"
 doc_hash = "sha256:6097583fcfdef1da846aceb22650a3056ccf02f2ef8f4cd1937fd8efdbd0cace"
 
 [[module."reactions.rs".function]]
@@ -168,7 +191,7 @@ doc_hash = "sha256:ac6a679c2083500817f99b5fb86855780e65ba71489e18741fd74c1272d3a
 id = "fn:aa87ca086eebef5e"
 name = "reverse_rate_constant"
 qual = "Reaction::reverse_rate_constant"
-hash = "sha256:2d68bfee29d91a0f954d977ea70a304989135ec2a218039e38dec26787c4fd82"
+hash = "sha256:6dda7cc1f972fff50322998f78d9ae3817bb10a3bb202d2c3f31a2eee9606d1b"
 doc_hash = "sha256:8ca20af9e4a25b9389f50b92125bffa80c77a80433999b15508723e737b011a2"
 
 [[module."reactions.rs".function]]
@@ -251,7 +274,7 @@ doc_hash = "sha256:0b0aa665d5e50d75400e416c78d2cebabf4dd564d567be085ed7774ffbca2
 id = "fn:6d5139b3cf9bb440"
 name = "arrhenius_rate_constant"
 qual = "arrhenius_rate_constant"
-hash = "sha256:4a89a659a9d7f8ad0d6967863f50571b01680104ceb92b5775036d6ca15759c6"
+hash = "sha256:1e6b9259dcf226d0d56f91252815b98c7052a3f1e05ae82ee15142024fceda09"
 doc_hash = "sha256:9fa310eff25490979f012cc6e009e4b763ed7a724a837ff484e2ade0c411e387"
 test = true
 
@@ -259,7 +282,7 @@ test = true
 id = "fn:fe7ac5e6785b8816"
 name = "equilibrium_constant_forms"
 qual = "equilibrium_constant_forms"
-hash = "sha256:f40fe76b5034070ebc3f197428d5a3d63bf021029fca4c4e666604bc3141b5b7"
+hash = "sha256:b526d0aa6161185784699a23f66c59b358a0a5e0a435295ebbf046d3f6b97611"
 doc_hash = "sha256:3c5121f238b9ffeec3e2cfe99aaec2bbaa4477313a925ee6864b9e4250715068"
 test = true
 
@@ -267,7 +290,7 @@ test = true
 id = "fn:b3bdf6d3796d7a5e"
 name = "lh_dual_site_exponent_and_arrhenius_adsorption"
 qual = "lh_dual_site_exponent_and_arrhenius_adsorption"
-hash = "sha256:7d37055d497244668647e055a216e7e58fb23f8db5764f468b4129da9e1170f7"
+hash = "sha256:9ae5b55506a2e27069824566c26e08a81b9f9c499ffd5014516412f4d72d0fe3"
 doc_hash = "sha256:ae311d550f644e0650a3285f284b313c9c61109f1781d6ffbd4dc6a865c95ed2"
 test = true
 

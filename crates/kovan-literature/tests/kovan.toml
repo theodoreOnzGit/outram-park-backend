@@ -138,6 +138,151 @@ test_ids = [
     "crates/kovan-literature/tests/zotero_xml_translators.rs::xml_detection_matches_upstream",
 ]
 
+[module."bsaf_cs137_release_rates.rs"]
+path = "test:bsaf_cs137_release_rates"
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:ecd590434bee4cfa"
+name = "MAX_GAP_DAYS"
+qual = "MAX_GAP_DAYS"
+item = "const"
+shape = "const"
+hash = "sha256:adbff84824d6f3e321f28cc7fb48ab6f5435800bea4e58c97dc317891e1eae50"
+doc_hash = "sha256:daca844be1ab2c71572d91b05c527c997f1ae6d5708020270096252130bd48b0"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:bfb4ffe37fc6610a"
+name = "Point"
+qual = "Point"
+item = "type"
+shape = "struct"
+hash = "sha256:7a53fa2318e692e5f71d1a6520d4f61b01d4fceffb03eb2522df53ad8babf809"
+doc_hash = "sha256:2bfaf2b8015e46cccd251d31cd16c07c6ad6177439785b5ec555b843318c53be"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:72968d46858672a8"
+name = "Q_MAX"
+qual = "Q_MAX"
+item = "const"
+shape = "const"
+hash = "sha256:709e7c2ed51f9dbe89a3c47be6b58ae6dda8db3b6c554c647365a29c385b6b8f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:abeeb5871563752f"
+name = "Q_MIN"
+qual = "Q_MIN"
+item = "const"
+shape = "const"
+hash = "sha256:256ab2c73e66fda2c9978bb7df044fb7ba6084e44cff7fc6144173313a663e26"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:e2850ed1cf5b2a04"
+name = "Series"
+qual = "Series"
+item = "type"
+shape = "alias"
+hash = "sha256:be871a16fe5e0206b09a25e1c78025821ac805196ee1cba6033fac14bcdd6b7d"
+doc_hash = "sha256:6fbcb26e1b4d20ca5cc323f31f55445e169d1002f353175ba1c42097db9cca56"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:7d457ad591dcd2b1"
+name = "T_MAX"
+qual = "T_MAX"
+item = "const"
+shape = "const"
+hash = "sha256:cc2995c72536db02cde95552724d0fe4e20edc5eb64b84825f5e7194cfcbd86a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:137d4c87166fe376"
+name = "T_MIN"
+qual = "T_MIN"
+item = "const"
+shape = "const"
+hash = "sha256:b3018280af5e7034ba0691207878498a84783aa3653b125be64c7c0cc3c031ad"
+doc_hash = "sha256:f1d3747248e24f414f7f9371bc1a6fac3d5c4aa64b22b7db3abf2df764703c13"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:d6fc235cd911e6c0"
+name = "data_dir"
+qual = "data_dir"
+hash = "sha256:4d5ae08190a5ef03cb85179c76b3efcf76a0d534b516074935833b8a80927ec7"
+doc_hash = "sha256:647c1223ee292df0522288817672e877deaac5d96fe9658f76b5536384f57260"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:cdc8d465e4ce4729"
+name = "every_point_lies_inside_the_axes_it_was_read_off"
+qual = "every_point_lies_inside_the_axes_it_was_read_off"
+hash = "sha256:d21e55d1ce4de56ab4aa297abc2e9167b1f23f85df1088b0fea915c1c268b3af"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:5fbf79e72ed355a6"
+name = "integral_pbq"
+qual = "integral_pbq"
+hash = "sha256:01ddd6be0209a63cbed30a6f7676a6ebf641c289b23f1dfb239b3dff24a45e13"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:8119b39c04fd5011"
+name = "load_combined"
+qual = "load_combined"
+hash = "sha256:ac8d23b820043cca7f3c5dd9865ac3a946fc07b69f6b2a7577ed59baebc98b7e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:23c23f0480affbe6"
+name = "table_5_1"
+qual = "table_5_1"
+hash = "sha256:92f8399db5bb62884031dd8df3dcd6b65624ba6b14bea98495acc6d5d25766fa"
+doc_hash = "sha256:e1f215f87c6b8c4a76fc0a875d685d27b218f31657dd9691734dbcb288446d74"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:b842786bc169e353"
+name = "the_dataset_has_the_series_and_point_count_it_claims"
+qual = "the_dataset_has_the_series_and_point_count_it_claims"
+hash = "sha256:b0e9c5f3d5f408f8996edc496f5ed0b4feff386193df350b0fc493572f54de80"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:44cc3d4cc126834d"
+name = "the_digitised_integrals_agree_with_table_5_1_as_measured"
+qual = "the_digitised_integrals_agree_with_table_5_1_as_measured"
+hash = "sha256:f581f633a51faf054912a47e53b041ca8ab2c2b64445ddd188a4439f8819076b"
+doc_hash = "sha256:f82bf9132942c5ece80059bf2381dab797a9c39af8d9185326538bbe7a205fac"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:6027b62c2eb14e1c"
+name = "the_per_series_files_and_the_combined_file_are_the_same_numbers"
+qual = "the_per_series_files_and_the_combined_file_are_the_same_numbers"
+hash = "sha256:fa73171ad8b1be8edd7942bac32d21614dd6729595060fddd424545185d90976"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."bsaf_cs137_release_rates.rs".function]]
+id = "fn:91a8a2562c9e0c16"
+name = "the_published_quality_table_matches_the_committed_data"
+qual = "the_published_quality_table_matches_the_committed_data"
+hash = "sha256:810b8b1e829fac3f3fc08c79e7e372ad1c3e8742e618b79660f9fde06df7faa5"
+doc_hash = "sha256:6a72a3c68c9872e80ea7ec5845d2226d3a13ed15b56a62a771643be47ecb883a"
+test = true
+
 [module."citeproc_intermediate.rs"]
 path = "test:citeproc_intermediate"
 
@@ -1294,7 +1439,7 @@ test = true
 id = "fn:fc82f44bedc108b6"
 name = "apa_matches_citeproc_js_except_the_recorded_differences"
 qual = "apa_matches_citeproc_js_except_the_recorded_differences"
-hash = "sha256:e21e521b852c67166f1888016852a104e543b8d9e6ed995e5b468bc63c3951f6"
+hash = "sha256:b148209cc4d9b5145aea6a215fa03e539953eb59e84e3566fa40913ade22bb2a"
 doc_hash = "sha256:aad5e7986c4d2b8c8949ed5a89f60fd9ef865a623c07b3cb1f99c89095761b48"
 test = true
 
@@ -1342,7 +1487,7 @@ test = true
 id = "fn:aab717ff35406f4c"
 name = "other_styles_match_citeproc_js_except_the_recorded_differences"
 qual = "other_styles_match_citeproc_js_except_the_recorded_differences"
-hash = "sha256:7aaa52c0488f0f8efa705ce52306dbece5c41b49ba7679c874950da78a95f4aa"
+hash = "sha256:e92201fb52421d5566435254a243e1868c123fb979f9625c6bfadb4243069b66"
 doc_hash = "sha256:615a9f3c1b3840e6a104d2461b29ff9b843220ed0b0ace8547dae84f53bf56aa"
 test = true
 
@@ -1541,6 +1686,16 @@ test = true
 path = "test:zotero_search"
 
 [[module."zotero_search.rs".function]]
+id = "fn:9ed906f351995ac6"
+name = "CASES"
+qual = "CASES"
+item = "const"
+shape = "const"
+hash = "sha256:d3d65acc3f2dce3ef995e7e99f5d5f5afb476c111121d4b4241ee88e117d72e1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
 id = "fn:358e9a1015b35f2c"
 name = "NOW"
 qual = "NOW"
@@ -1585,10 +1740,42 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."zotero_search.rs".function]]
+id = "fn:57d63f14e1f135e0"
+name = "arxiv_new"
+qual = "arxiv_new"
+hash = "sha256:287ee22b5bdef6d9475d1cd0031210410ca9c456d9196895764ad98255c01226"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:6e683d0923d1974a"
+name = "arxiv_old"
+qual = "arxiv_old"
+hash = "sha256:58305cfa480fb405c35c61c1aff32b8caddbb0131c75f55c9ebec44ec18a14f6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:7c2b788f7bc23c78"
+name = "arxiv_with_doi"
+qual = "arxiv_with_doi"
+hash = "sha256:902c9622d687ca85de054119ace820c82e2e23ef33a34574aa5cac65bc3578c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
 id = "fn:db14750e14423621"
 name = "base64"
 qual = "base64"
 hash = "sha256:47afad121bc6949493ac6735a1bc335bdd342d571bebef29f5def1f3efed23b8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:9c36ce46ab19b70b"
+name = "bnf_isbn"
+qual = "bnf_isbn"
+hash = "sha256:b2e0489316842604f4b140b17a18ed214fbf5064db009cf00b5c503f502fd893"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1601,10 +1788,82 @@ doc_hash = "sha256:b76d3191397798cb0e2d9bffe9d8abf671630a00d251b29f50d5f0afdf4bf
 test = true
 
 [[module."zotero_search.rs".function]]
+id = "fn:a787fd6c27fca1a7"
+name = "crossref_rest_article"
+qual = "crossref_rest_article"
+hash = "sha256:577480b1751817d099bfe4fdb6d54c9c4ce7e108bf247fb6c16d09c3bd18fe33"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:9ee97b967859aaab"
+name = "crossref_rest_book"
+qual = "crossref_rest_book"
+hash = "sha256:be6927f1d4f9744b50190986db3013002bbbc69b847502316453a9d8242efd2b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:5b08f78bd67cb1ff"
+name = "crossref_rest_preprint"
+qual = "crossref_rest_preprint"
+hash = "sha256:53f0aa9c4ce4fe49c1159e90d1ef351e4b12c4e4ca7ad99d869cdfb91069c843"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
 id = "fn:3195d93984ec24ce"
 name = "dir"
 qual = "dir"
 hash = "sha256:c8593fc8d3e815b8ed0ea82e537f03292ebe46a0d3e20ee5628b64ed62ad604b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:6082cf37b338f62f"
+name = "doi_crossref"
+qual = "doi_crossref"
+hash = "sha256:b4f88c198cfb35f651c4b702e3e467e0b6f35afa9df8b5a36f7f3716294830ce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:2a9ac7eeaeaf5376"
+name = "doi_datacite"
+qual = "doi_datacite"
+hash = "sha256:623b38ec940ae67e2149d9f54cea607a773899221523ba728c9d85cf01a03ecd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:464fc58b4a0187b7"
+name = "doi_other_ra"
+qual = "doi_other_ra"
+hash = "sha256:6bac6d72680393cc33a77cfb84c7e3a34041ad167108da5052c930aa6eb7e2ba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:23a30ecbfb5ef517"
+name = "eidr"
+qual = "eidr"
+hash = "sha256:b13c44284abe4c2d35e7d1743d8ae2a154acc894dbc4c9cbc56b91fb0971e00d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:8030f5dc1c0570fd"
+name = "eric_journal"
+qual = "eric_journal"
+hash = "sha256:753ac715c47eb921ca7f83f67d53cc64dc860fe5c92e5604e16ec9c8bfed2c08"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:f7c4d70a0b46c61d"
+name = "eric_report"
+qual = "eric_report"
+hash = "sha256:f0888498216d0a19f394aaea934c265227743cfb9138bfee9bce0163fa17772e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1625,10 +1884,50 @@ doc_hash = "sha256:c21474960a19fbd75031a3346a65c1e7bacafa24cceabfc1c9bea672345e7
 test = true
 
 [[module."zotero_search.rs".function]]
+id = "fn:80333b573c7dc2f7"
+name = "isbn_loc"
+qual = "isbn_loc"
+hash = "sha256:069b2f9b76c16eaacc7fc07fe56bb4b37a8d3108c002b6a843d48419f1217489"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
 id = "fn:d888f759e13d697c"
 name = "iso"
 qual = "iso"
 hash = "sha256:e757c793468f1c1105732f7b93f1053d5f2404c72a2249b00b0d2b8865ce9467"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:ace46c56e97b49b6"
+name = "k10plus_isbn"
+qual = "k10plus_isbn"
+hash = "sha256:6a6f1e496e65dd6c0c1f62bb4f63d22eb4149202185a7495b93e47b0ea0ed788"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:d887157376be984f"
+name = "libris_isbn"
+qual = "libris_isbn"
+hash = "sha256:e795ce1ce3748b66e9a7bb63949e70716997cc6a3bb4707694137a1adca72664"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:5a8b4865c92e14d0"
+name = "nlp_isbn"
+qual = "nlp_isbn"
+hash = "sha256:ccb36fca5a1a33e2f7391ee64cf678d8da20d38d7ec6b4e34cbb2de1452c6924"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:d73822543aa3e41e"
+name = "openalex"
+qual = "openalex"
+hash = "sha256:17dcbbe91294b5ecfacf86c5b6aea1b81e95081b26697dfec7d1dbf7906ea829"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1641,10 +1940,82 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."zotero_search.rs".function]]
+id = "fn:9b1d3e7ef0891fbb"
+name = "pmid"
+qual = "pmid"
+hash = "sha256:3f04c95413eac10d707ef73672b1d637034cf75cdd87ff9090d2f445858b38de"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
 id = "fn:5ea61ee50c3cc9df"
 name = "read_json"
 qual = "read_json"
 hash = "sha256:3af101eab6f2f3262c8c511ef3c7b99edecef0d3188a747cd7bff658b414a2a1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:d8685f267ef506ec"
+name = "synthetic_ads_bibcode"
+qual = "synthetic_ads_bibcode"
+hash = "sha256:a0a9236045b41f303753f2bc085e2ee5e11d3c9fb47f1abfa31b47e9649d54b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:611c41f680a2724e"
+name = "synthetic_camara_isbn"
+qual = "synthetic_camara_isbn"
+hash = "sha256:732623586d3c73c9597748eb026b1e0bbf681b6fae3fe0db4b30d666482ae93a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:8047d11e52effecb"
+name = "synthetic_libris_isbn"
+qual = "synthetic_libris_isbn"
+hash = "sha256:862842602b69f91c85c604121320927cd218461edc9d9a38308d1c14b3392392"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:685d0b9ea123b824"
+name = "synthetic_lulu"
+qual = "synthetic_lulu"
+hash = "sha256:4849f75afe7fa394730827116daf3abdca1cdf295fcce621284d7d0b2f26bc13"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:1388dd526cdabef1"
+name = "synthetic_medra"
+qual = "synthetic_medra"
+hash = "sha256:a6dc123fb12e7c5de1918369ff3ca494713c42fa00e4efc2bf69ac79b1f40cd9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:610faffc80bfd25f"
+name = "synthetic_open_worldcat"
+qual = "synthetic_open_worldcat"
+hash = "sha256:9d066061027d55956d75c82708e2676596e3d584a1fb0c3ce62106f741c82f41"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:a2881a44c226dce2"
+name = "synthetic_who_isbn"
+qual = "synthetic_who_isbn"
+hash = "sha256:d39d0152f81c8414e9954578d84351dba05e7d4426af8fb0d814616aadc674d3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."zotero_search.rs".function]]
+id = "fn:09de31f8afde7662"
+name = "who_isbn"
+qual = "who_isbn"
+hash = "sha256:e968a6edbf779a087ec0a9836b42fc68c3fd3d70bcf2973193963bf4c8a6c495"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

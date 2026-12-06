@@ -1,37 +1,7 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-park-digital-twin-engine"
-dir = "crates/outram-park-digital-twin-engine/src/app_scaffold"
-test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::dlofc_atws_against_liu_and_cao_table_8",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::dlofc_atws_conserves_energy_and_vents_the_published_mass",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::dlofc_with_air_ingress_indicative_30_min",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::kinetics_fuel_node_tracks_the_bed_node_after_a_scram",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::lofc_atws_at_the_published_test_condition",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::lofc_atws_reactor_shuts_itself_down",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::lofc_atws_with_and_without_xenon",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::no_corner_of_the_command_envelope_crosses_or_clamps",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::report_the_rod_position_that_holds_three_megawatts",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::report_the_steady_state_bed_temperature_at_the_opening_condition",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::reproduce_issue_22_scram_cooldown_energy_balance",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_core_side_energy_chain_conserves_energy",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_exchanger_holds_its_courant_margin_at_maximum_circulator_flow",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_gh351_excursion_runs_through_2000_k_with_a_resolved_fuel_stack",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_helium_never_leaves_the_core_hotter_than_the_bed",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_kernel_doppler_channel_is_ablated_on_the_lofc_transient",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_passive_path_conserves_energy_through_a_full_plant_step",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_plant_outer_correctors_converge",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_snapshot_publishes_each_runs_own_transit_time",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_conserves_energy_from_fission_to_the_steam_generator",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_steps_at_the_gui_timestep",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::water_ingress_against_gao_shi_and_liu_cao",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::water_ingress_conserves_energy_and_follows_the_published_sequence",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::where_the_plant_step_spends_its_time",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/tede_accumulator.rs::the_plant_publishes_a_deterministic_integral",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
-]
+crate = "bugis"
+dir = "crates/bugis/src/app_scaffold"
 
 [module."crash.rs"]
 path = "crate::app_scaffold::crash"
@@ -85,7 +55,7 @@ hash = "sha256:592655ebef76cb313004d96e9f4f11090062d0facb76ee2a2c2dbe4564250c06"
 doc_hash = "sha256:d4e70100594edadf3bee2004a91ecfee5994cd9d6905206708afe01c4e557abd"
 
 [[module."crash.rs".function]]
-id = "fn:073b422820990a7c"
+id = "fn:e66a2ef1160428b2"
 name = "default"
 qual = "ThreadHealth::default"
 hash = "sha256:75eba7766f42238c60949e319b31a28091e84de874ab63687993afa0dae336e6"
@@ -124,7 +94,7 @@ id = "fn:3f77eafc0dd2778c"
 name = "retire"
 qual = "ThreadHealth::retire"
 hash = "sha256:6cd7734d0a05679bdb0dafbe94b0d32363334be0293a0ba57f10f751ab0f3e25"
-doc_hash = "sha256:66df49694e2fa1b1d45b72a54fa85f5a0e77defcfa980ff94be590d345c4497f"
+doc_hash = "sha256:36a41679fa3701474e517f8bb9a26d5337e6c5fba2fd9bf2325ea3de82b6c4c5"
 
 [[module."crash.rs".function]]
 id = "fn:f4084761f6f9c736"
@@ -367,7 +337,7 @@ hash = "sha256:4b7b330d2b06ebe1d25a9b702b41525cde70d8ab01d76148b1a987cf41df86d7"
 doc_hash = "sha256:fa1bf29ff74628f529badd33a8c6983536c1b5268d10c6d7eacfe034b83c709e"
 
 [[module."csv_display.rs".function]]
-id = "fn:87474c5c5108c577"
+id = "fn:a9088e561d88e474"
 name = "new"
 qual = "CsvSnapshotPanel::new"
 hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
@@ -381,7 +351,7 @@ hash = "sha256:a2a28f557eaacb5b458e6985e2c731fede299c17e33cc8ecb57cdcaf1ea109f9"
 doc_hash = "sha256:20244ee705eadbd9854e5dfaebd6cdecf55de7bbe7c16b4a199a415d0f8cf51c"
 
 [[module."csv_display.rs".function]]
-id = "fn:db854d4b7e7e7a12"
+id = "fn:82be5fca04833dfc"
 name = "DEFAULT_CSV_DISPLAY_INTERVAL_SECONDS"
 qual = "DEFAULT_CSV_DISPLAY_INTERVAL_SECONDS"
 item = "const"
@@ -727,7 +697,7 @@ hash = "sha256:33bc7a7efb953aa46389dab6d691081d6facd9fb799ced0507a81979ed904ce1"
 doc_hash = "sha256:6b309a9dce42d3cb58c11391ee0ba4ad73cdfaa43ee258d61b6f21fb222c18e5"
 
 [[module."mod.rs".function]]
-id = "fn:b59693b0d982f19a"
+id = "fn:7c657a64303099c8"
 name = "label"
 qual = "PanelSet::label"
 hash = "sha256:148e3d9fa1e272a069a6475ecf83fe1c9898ce64bb7c02d810bf0d17b18da85a"
@@ -786,10 +756,25 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:69aad0578ed95a3a"
+id = "fn:dc0e9734ba6ea66b"
+name = "panel_selector_compact"
+qual = "panel_selector_compact"
+hash = "sha256:e926ceb17b5437110c12eeafd01b96c518d74a28d4abbc7f664a749c27eced3b"
+doc_hash = "sha256:74fa7e2fc17a565d9cbd8e099f762d5b236cd670c825ebbf0b6e3cf58b0852fa"
+
+[[module."mod.rs".function]]
+id = "fn:619a41020f0a4bff"
+name = "panel_selector_compact_renders_without_panicking"
+qual = "panel_selector_compact_renders_without_panicking"
+hash = "sha256:914c5928296864187f3ff343ab5ec9567857b5b78847c28bbf29a9d22858b60a"
+doc_hash = "sha256:26d6a009d28cdfeeb7b987f47d5f926ec7b3df534b7d476b1e8ab4d3973cda8e"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:441944dfbef66a25"
 name = "panel_selector_ui"
 qual = "panel_selector_ui"
-hash = "sha256:d77a8ed9e509a86db0b05e0db184f55451b23ff290115cae6d25f5c7129e395e"
+hash = "sha256:71b2a5b3f2a559dad1c04573f108a8001192694cd591a835b05e363e5ce43edd"
 doc_hash = "sha256:16f6a347e00010f089a56361713dc89e172dd5d7061515557310a9c3664d8fc1"
 
 [[module."mod.rs".function]]
@@ -849,7 +834,7 @@ qual = "PlotHistory"
 item = "type"
 shape = "struct"
 hash = "sha256:e2def3d102399827cead9cb012630693b659003bdeb037d2447ec4f1c6fe9d15"
-doc_hash = "sha256:684a04b4b2a6de0e96bbaf6d71ea7b8d20378e91978b17c7b0e5c9d139500ce9"
+doc_hash = "sha256:03a4ad2d845f4b1c280177b65fce6ee5d6c369833ba53fca8efe50081e80feeb"
 
 [[module."plot_history.rs".function]]
 id = "fn:df5a8715f32e3c78"
@@ -866,7 +851,7 @@ hash = "sha256:cc610edb87baa6ea6f8186e1bcc74a0b402725276c2d4aabd7311dca55fd2c34"
 doc_hash = "sha256:72d8bf748a5d182f314862efce2efbd67cd03b0388a1e4ed13a8b8bb3cb5922f"
 
 [[module."plot_history.rs".function]]
-id = "fn:e4cd5eda4e801710"
+id = "fn:4d90e6801eaaf84e"
 name = "default"
 qual = "PlotHistory::default"
 hash = "sha256:75eba7766f42238c60949e319b31a28091e84de874ab63687993afa0dae336e6"
@@ -1022,7 +1007,7 @@ qual = "RealTimePacer"
 item = "type"
 shape = "struct"
 hash = "sha256:44e6cc47001a7e88dc466a89a26a4cc714244cb4ee90ab5ede82bd9b4b37f52a"
-doc_hash = "sha256:6aeeb0aa0f772237bec721c7c779bc09a7c83d4d7113d314e8b6a80dcbeed486"
+doc_hash = "sha256:38e7f52f9731fa7f5af2dff64646f819c9d0205007b6a25794493050d7b677ac"
 
 [[module."real_time_pacing.rs".function]]
 id = "fn:dfab0add5c8e935b"
@@ -1175,47 +1160,3 @@ qual = "the_budget_boundary_does_not_wrap"
 hash = "sha256:12283f2334bec4a2483111caa72551f2545db38093f2265f7a1a9efa25c71539"
 doc_hash = "sha256:2c15595996f3a058777492c134cd198e15954a2a3ce36317399ddbb519d8d199"
 test = true
-
-[test_run]
-commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
-suite = "full"
-passed = []
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []
-targets = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-]

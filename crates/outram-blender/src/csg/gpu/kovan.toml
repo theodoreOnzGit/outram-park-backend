@@ -87,14 +87,14 @@ name = "FlattenError"
 qual = "FlattenError"
 item = "type"
 shape = "enum"
-hash = "sha256:f8a907db6e54bd3c452bd57c15470abd9c86b8aad72af8f12f89f5265dd9fe5f"
+hash = "sha256:187d2782b449cdc683dca2702c4ffcd02950e26a2e547458875a19f416ec47ed"
 doc_hash = "sha256:f66c41222238806393e02bc1a492df2cbd45506e557cdbe39fa0d7ae4a759052"
 
 [[module."flat.rs".function]]
 id = "fn:68c9e41802d03218"
 name = "fmt"
 qual = "FlattenError::fmt"
-hash = "sha256:b0a00a1ee8a915cd10abb4191e170bbddd44f5f55399e920b9016a20b873fc7c"
+hash = "sha256:bca0fd759c85dec788aaf87664de999546dcc411d4e60c7c538d1aafdb891c54"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."flat.rs".function]]
@@ -440,7 +440,7 @@ doc_hash = "sha256:21f04e1e3a9a1971ff70281d7b69f3d77c563915f084aecff5e760d8d9cf2
 id = "fn:d4a13df2fbeb1d04"
 name = "flatten_with"
 qual = "flatten_with"
-hash = "sha256:c3a8bfffb3be908011f504f1e0cc02ea14ec681229aca34add8367a6e234421c"
+hash = "sha256:59106ee320a667a4e9b61eac3316cc8e147ccb59cce57f25c32da3e3086f45be"
 doc_hash = "sha256:6f870f44666a3e8b540c591a4a5031f0387de5920fbb39f58e8a5dd0a2976c3e"
 
 [[module."flat.rs".function]]
@@ -469,7 +469,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:ef2d39a2f4cf125c"
 name = "universe_depth"
 qual = "universe_depth"
-hash = "sha256:9d80c2bc6b33456ad7f1d85d889808a8bc0bb3d06062edfc2da41ccab8e6925e"
+hash = "sha256:e5eac347fecf7053ea34a314107bd3dcb2973d4e3e7c3f8de47763b0e52fd0ad"
 doc_hash = "sha256:551dbefb38ca0d927319b283e1480503d0e2f5c6a894f62ca59bda1cae7a81b5"
 
 [module."index.rs"]
@@ -616,7 +616,7 @@ test = true
 id = "fn:50d777ed0942e908"
 name = "build"
 qual = "build"
-hash = "sha256:a009dc150776e4c487b98d61d1b78f2bd8de7146ed13000eb1d6fe18f4212e8f"
+hash = "sha256:a43d3454c5cd01553981a4b860f8bb494689ee6a6c6bfab7f65af65432d93088"
 doc_hash = "sha256:e6375df9f03d83e235049b41c67a5ce89da6f1989e858229363830541658335b"
 
 [[module."index.rs".function]]
@@ -731,7 +731,7 @@ doc_hash = "sha256:0505e06fd41e463412a153329a1067d54a3a5f4f5381817551725dd1f7b50
 id = "fn:501579dc6dd805a7"
 name = "unbounded_openmc_boxes_are_tightened"
 qual = "unbounded_openmc_boxes_are_tightened"
-hash = "sha256:4e8bfd04614448940f00d19f5a10d2b032a7d1e087a8e500ea8781c168cefdd1"
+hash = "sha256:4fa0c864044d39b1360d2f6a9b74b3beee465cd4f0d7b3e10c7d78e095d0a7a8"
 doc_hash = "sha256:dda7e599efe25cb7fbe465f6a9ebbd88dc266b8ada6d7ca100fcbc819fa591c4"
 test = true
 
@@ -754,7 +754,7 @@ name = "CsgGpuRenderer"
 qual = "CsgGpuRenderer"
 item = "type"
 shape = "struct"
-hash = "sha256:fc2b282e5fdb906f76c5e74ac7ba575fd96ae9df8a3c88f4b5d0ecca8f912775"
+hash = "sha256:bbf763f20d4ab5e5de187350c273e9cc521969b145a6a42cb6b0e0b74a607a33"
 doc_hash = "sha256:1eff7cafafaadce137cf7713fe9823a11b2f99ceb2392ac8cd6a8826ceb6be70"
 
 [[module."render.rs".function]]
@@ -789,7 +789,7 @@ doc_hash = "sha256:6063a9fceacf2330d55a47d130f67069bc1fcd44635ea7e5cdc7faf166c60
 id = "fn:75cab9a8c59505de"
 name = "params_for"
 qual = "CsgGpuRenderer::params_for"
-hash = "sha256:3df9eceba43f377139e5c9471b7b7f1b22b88528b79489bbde7e7f7d89d394e8"
+hash = "sha256:785bda9a1a006aa66d833cba162145153b2df68a21fb3d4921178fc05623883b"
 doc_hash = "sha256:5aaf16d3411163b5b111c3342b73e626532ec316fc234a5bbd5cd6afe67c6ca2"
 
 [[module."render.rs".function]]
@@ -810,7 +810,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:f451806d3d718040"
 name = "read_ids_async"
 qual = "CsgGpuRenderer::read_ids_async"
-hash = "sha256:57ca3dd93328abf7d646f817dc6647f658819490870ef33c35d2309d495b9c03"
+hash = "sha256:4f943b7c571887edda58123fcac8ccf0a4195c7845a9514a0111bfbe425bf421"
 doc_hash = "sha256:04ad24902a3af7cf701554e9d9c11212a8417866ef97914ddeabcac25bd302da"
 
 [[module."render.rs".function]]
@@ -879,14 +879,14 @@ name = "GpuRenderError"
 qual = "GpuRenderError"
 item = "type"
 shape = "enum"
-hash = "sha256:84949d884ab83122d0ce0b9eae93faf821d8571d6ee7a3420689950da13b1001"
+hash = "sha256:1ca6ce75e91c5015563bfdbcd79fcadaa28b43230ae84c99869877aa9127e1dc"
 doc_hash = "sha256:c426e17ec8a76a77cd9c7d5fa11faafdd01b10cf38a28e72976c72c675a9baf1"
 
 [[module."render.rs".function]]
 id = "fn:55e497033c63cdd2"
 name = "fmt"
 qual = "GpuRenderError::fmt"
-hash = "sha256:92114f1882b51ea4f5606ffeaeda08475826a58f547d83d407f417303e7566ff"
+hash = "sha256:32f0cd0e7b22413a0da1e40c7c60cd74da77d2415de37a2b62b567030a7db12d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."render.rs".function]]
@@ -931,7 +931,7 @@ name = "PendingIds"
 qual = "PendingIds"
 item = "type"
 shape = "struct"
-hash = "sha256:f3a551399a5839e8306b99b3dfbe6be194a13f0a3b8c6df0b7279627e4840a83"
+hash = "sha256:1865ad6114f8ec18d5e2e5868931f6010cfd4758ee5dc12aff2aaac8916d2a2f"
 doc_hash = "sha256:48b9800062adfeb6eab857cab4920e1ee91a971bff665c252d916bf5bddbd71b"
 
 [[module."render.rs".function]]

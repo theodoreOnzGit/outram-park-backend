@@ -50,14 +50,14 @@ name = "AnalogController"
 qual = "AnalogController"
 item = "type"
 shape = "enum"
-hash = "sha256:09315dae77905ae1b33e91ac84017ebe676c867285702bfeefe9755717a07592"
+hash = "sha256:47e26d4fd2f87a59c256d2080cc1df5afbe721d16c3c8f00a6981ba6b622f19f"
 doc_hash = "sha256:cbdf18fa80cf47947d4df8cde0a0a21c1d4ad75ab585ea51b14cf51af5d47d73"
 
 [[module."mod.rs".function]]
 id = "fn:bdb260d2504b30a2"
 name = "csv_write_values"
 qual = "AnalogController::csv_write_values"
-hash = "sha256:f57eb88dd5c5504fbf7daca7c9030a89696466051dcad42aa7e5d8b9bf1f12e2"
+hash = "sha256:632722d5a4cc308fec8d20be39182c6e675e10e25f168c241ab3985b6fb44949"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -105,7 +105,7 @@ physical_interface = true
 id = "fn:6fb1b83f76280f00"
 name = "spawn_writer"
 qual = "AnalogController::spawn_writer"
-hash = "sha256:64a7fbc6cea7a988680632f51f53b804ff157b760c35f1cacfba976d18818a58"
+hash = "sha256:7266cbab2192fe67fe6ad8c5cf2a4dc8cd6f61b5f8a16a20f352067fed486ee1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]

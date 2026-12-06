@@ -1,0 +1,254 @@
+schema_version = 1
+kind = "code_folder"
+crate = "tampines"
+dir = "crates/tampines/src/flow_path"
+
+[module."mod.rs"]
+path = "crate::flow_path"
+
+[[module."mod.rs".function]]
+id = "fn:f9bb33d7a89e3151"
+name = "FlowPath"
+qual = "FlowPath"
+item = "type"
+shape = "struct"
+hash = "sha256:97284f2c112114f593a0baeb824a104a2ad35b1afeea20a93a5e7a9c1b4e7203"
+doc_hash = "sha256:3afa438ebef17ff4098839cc4c35d6a1c3646c92d3c5fd1f8ed47140ebbc6812"
+
+[[module."mod.rs".function]]
+id = "fn:3c1398c084a102b8"
+name = "geometry"
+qual = "FlowPath::geometry"
+hash = "sha256:08611c2e9172fabf5e1711eb4682fdb02cb02e8678ec21a87c418de04799e86e"
+doc_hash = "sha256:4759815d58d43cb73204fcfda921f18a8c0547afef41dd0752c6a449db44777d"
+
+[[module."mod.rs".function]]
+id = "fn:6135bd841ce277d3"
+name = "hold_open"
+qual = "FlowPath::hold_open"
+hash = "sha256:5e6fbac23e7dbcae2c4566c0456a2f275c156b65d573d202717af68faaa9fcc9"
+doc_hash = "sha256:02c2c0d64476d1ff67cbe1c7152a15864d949f1ef6d11fa8f3d9f49b92d9c214"
+
+[[module."mod.rs".function]]
+id = "fn:6e71c1cfdede9e64"
+name = "mechanisms"
+qual = "FlowPath::mechanisms"
+hash = "sha256:a488e5743b9767d4a26341138493fbca912379ca92d45c3c4dead60d605e4cfd"
+doc_hash = "sha256:4f9c84f62cbfb5386fca381ebe8daa5854188bc924daaf4054adf5613d0b8274"
+
+[[module."mod.rs".function]]
+id = "fn:88fa4192bc0fc8e4"
+name = "new"
+qual = "FlowPath::new"
+hash = "sha256:854dbd3bdbce45b6c63233e37c2457b1ccb9b6d2995ebfb9221eda9f4820a74d"
+doc_hash = "sha256:c0406469e9eaab2afa88362b9f870790633061f810839cabc57aacc8a99e34a4"
+
+[[module."mod.rs".function]]
+id = "fn:7fcd5cdd9d6cb415"
+name = "open_fraction"
+qual = "FlowPath::open_fraction"
+hash = "sha256:30282442ce47d382ddfab7cf6ddbff9f33688063a720c98dd320349e9d22cd4f"
+doc_hash = "sha256:8bd888a1a86cb4a7ecb37699dd9bd1e8cd90afbf52b271c94521d706dba1be51"
+
+[[module."mod.rs".function]]
+id = "fn:b855100533d30f09"
+name = "opening_pressure_difference"
+qual = "FlowPath::opening_pressure_difference"
+hash = "sha256:825b7b5e4a974465d10eb3d83e01d522fe3554b0d4d5ce75a2e2a908af4f4292"
+doc_hash = "sha256:0ccdf536d6e308607a2bbfaf849287ab92efbd1bd9aee8c0db0c4cf6f7cade67"
+
+[[module."mod.rs".function]]
+id = "fn:b880e2d944caa31a"
+name = "scale_gas_velocity"
+qual = "FlowPath::scale_gas_velocity"
+hash = "sha256:0dded963cc0522c4ccee5e6dce2dbaf1de608cafd5d1f10f045d720daa30e026"
+doc_hash = "sha256:90d5ff5ae4d789bd4017339d2feae48bb70290a32a8e78cb36fc49a15205860d"
+
+[[module."mod.rs".function]]
+id = "fn:aeff220bb64474a5"
+name = "set_open_fraction"
+qual = "FlowPath::set_open_fraction"
+hash = "sha256:22544f99b0c01477411678c689dc07c1055ccd1af6ccfa84201137d45775fc6b"
+doc_hash = "sha256:d462f474e0a604b8697c31721aa2e5144c131cf8ce226bbb25af430e601c6ef1"
+
+[[module."mod.rs".function]]
+id = "fn:3847d6b6c85ee13b"
+name = "step"
+qual = "FlowPath::step"
+hash = "sha256:4e32bf58c95aa4e87fcff8ecd434532ab1717959d134da4c96db79b8e0d1241f"
+doc_hash = "sha256:f8b6d1b2926e7a77b71e19d7be2f23a570a0717ea2fe41c8c1bbad32660dbbfe"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:4cabf349e86a1e10"
+name = "submerged_fraction"
+qual = "FlowPath::submerged_fraction"
+hash = "sha256:37ea79795042ebb3a22b968bee9c7430b4fb4d8c356d58fa9de0fdc5040747e1"
+doc_hash = "sha256:00a12b126b650f8ed9a3fff1ca2d21c7586d835eaa89f7b4554391b75b44db3d"
+
+[[module."mod.rs".function]]
+id = "fn:cdc3412ebb1e4d79"
+name = "velocities"
+qual = "FlowPath::velocities"
+hash = "sha256:43ce9207966954a21cbd5b9b2d9638037333d4ca773ae9ac29b1fd7d4f9e2f3f"
+doc_hash = "sha256:7cd355f81b6b14f73b67eaed36aaaefeb53f0573848e1417e758778c1aa086e2"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:45279a04489840a3"
+name = "without_choking"
+qual = "FlowPath::without_choking"
+hash = "sha256:b63b7e399098c952f90cd5d35778aa4e2415d4b7be5137ac97e7470ce29efe84"
+doc_hash = "sha256:9867f7f6f32e6f353aab77afc2059904a79ff7bcf2b1b197de7f8efaf4e73681"
+
+[[module."mod.rs".function]]
+id = "fn:2ab79d9856813588"
+name = "FlowPathGeometry"
+qual = "FlowPathGeometry"
+item = "type"
+shape = "struct"
+hash = "sha256:8e966bb0cbf6015b00affa9b6b36a9d7a137417139ec4ff5c88fe4982594dd43"
+doc_hash = "sha256:28b1f580b42ec571de64144f89efa91d7c0a85141b57b7dc6c2c8795c244d278"
+
+[[module."mod.rs".function]]
+id = "fn:49af9ffe0c887a71"
+name = "FlowPathKind"
+qual = "FlowPathKind"
+item = "type"
+shape = "enum"
+hash = "sha256:3b8074cb255a2c4fd4574663c5476ed00f7fe207f42c93367852117b0d209174"
+doc_hash = "sha256:2cb4d672a18a47ab682fb6efad2a098f9de64faeaae4cbf5a53bf08be901b42c"
+
+[[module."mod.rs".function]]
+id = "fn:072929384dce752a"
+name = "FlowPathMechanisms"
+qual = "FlowPathMechanisms"
+item = "type"
+shape = "struct"
+hash = "sha256:8815f9d45df04b949b38300b9148af7b2df1e89033c0fbc6aede9ad99f4dbacf"
+doc_hash = "sha256:51a67cd2429df722ed4eaf144b64e22726cdb000cd42ab1eaa431b32a95b67b3"
+
+[[module."mod.rs".function]]
+id = "fn:e0953b2e90fba866"
+name = "default"
+qual = "FlowPathMechanisms::default"
+hash = "sha256:43776cb2df7829d22d9a62b0d7ce87f44cba72da8ff3dd15b14ec1f6eb6c742a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:659f3f91f00c0e94"
+name = "FlowTransfer"
+qual = "FlowTransfer"
+item = "type"
+shape = "struct"
+hash = "sha256:2a36bdcb3b6e99ce3753504b0b3ae324f2db8515f5be8a19a9a560e67446cb6d"
+doc_hash = "sha256:71f2cca0ae97e35aa4b0b1b3937100e12b16d6120697e72377acc6cc4316f57f"
+
+[[module."mod.rs".function]]
+id = "fn:02c5c439a6836c4a"
+name = "zero"
+qual = "FlowTransfer::zero"
+hash = "sha256:96c391137d5df74f3fb552a4c7eb34340b22372e9bc907ca9eaec6cf13810f6c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:c064f4e00ee5ee39"
+name = "G"
+qual = "G"
+item = "const"
+shape = "const"
+hash = "sha256:9b4710f1fcd7075916a9228c05ee941518c398a7a27c48a1ea05f2a0aecd7471"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:b1c6578f3d55d5f7"
+name = "PathEnd"
+qual = "PathEnd"
+item = "type"
+shape = "struct"
+hash = "sha256:d4ba2bd5e3ffccf6085c5b110493e6bbf950e96b64aa10a94b0e2409c50349fe"
+doc_hash = "sha256:3e0999ad37800aa118846cc9507ed0684a418cfb281df78769c8023f5ce86618"
+
+[[module."mod.rs".function]]
+id = "fn:85fff6591e32eabc"
+name = "critical_moles"
+qual = "critical_moles"
+hash = "sha256:7a001a854d9120a322366164d51a6ae2e2062c461aee94679278a178601b1b10"
+doc_hash = "sha256:c7d85e82e12764a19099d4250af2cf99f8847778e096808a0eb3d939e91b788f"
+
+[module."tests.rs"]
+path = "crate::flow_path::tests"
+
+[[module."tests.rs".function]]
+id = "fn:784c2cd79677a52c"
+name = "check_valve_and_vacuum_breaker"
+qual = "check_valve_and_vacuum_breaker"
+hash = "sha256:84ae6d2ba7b6da3c58f3726a407073436531d32944f7cc37ce54bbcc90e00702"
+doc_hash = "sha256:b9900137e5c2a40fc8a4e2c08fdac0466222f8c175f22c687e1b4519120cb298"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:1e4ccaeb874728d1"
+name = "end"
+qual = "end"
+hash = "sha256:0d27b12dcda5bf6fb81ba890f58c3afd781bb52601415ea6918b22ad68ca2224"
+doc_hash = "sha256:616869a7d659f4ab24d8ccfd7702c089badb6aa17469d358192a182ba802a62f"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:848bba38d0b0e054"
+name = "gas_and_liquid_choking"
+qual = "gas_and_liquid_choking"
+hash = "sha256:891bb84889bb3b649a7344eed3ca1ffc8f9bc8a74de73c9732dcae701a8a599f"
+doc_hash = "sha256:da5a7493b1d1a6b12b71f8830d3ecf5c11b9a733ccba19d8122b88b93c762c87"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:8a7cc3cf66014080"
+name = "geo"
+qual = "geo"
+hash = "sha256:1249e9c18f61c97c4859d2f0d1c1766581f11fa0bd7428b5fc933ed292398edf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:4c4e04166db0463d"
+name = "gravity_and_phase_selection"
+qual = "gravity_and_phase_selection"
+hash = "sha256:60c91976db8900fd39c222d0bd77c01f6517b7c78a5ffef3b72e5d93fdaa2728"
+doc_hash = "sha256:f38c434c7f8eb8ab7dbc2cdb6dcc9c03e8045037eb9983eb1011c58fca104a56"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:af340370d40cd6ca"
+name = "inertia_steady_loss_and_first_order_transient"
+qual = "inertia_steady_loss_and_first_order_transient"
+hash = "sha256:7d80a7acd7b7f2dc4a0cda9932715fa4d4ff7ff838a35fdab46069bedbf6cc60"
+doc_hash = "sha256:ba70c6347772a0a91abf9350262587d055384bde0576e3a674a0bca9ecb9eec1"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:8c93e2631b2b9d00"
+name = "len"
+qual = "len"
+hash = "sha256:12d93f4cfa558480f631aebdd46bbae812f955d45a9aa5faf81fcd390aacd21c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:1797e7fb0845bb36"
+name = "s"
+qual = "s"
+hash = "sha256:f14c909ae4b26f730573a5a8701a704cea33afbce669d3294b4abfc5d18e4bc3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:87f6d6e1a8db498c"
+name = "transient_second_order_is_a_tanh_addition_identity"
+qual = "transient_second_order_is_a_tanh_addition_identity"
+hash = "sha256:411aadd3e5d4cf18a3856465497c4605ab48abbc46a9969eb01accd1876bb075"
+doc_hash = "sha256:83b3621b17c1ede5fa8d18f1008586638fb040d24b07e5de3de6f11875b4bf8d"
+test = true

@@ -1,7 +1,7 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-park-digital-twin-engine"
-dir = "crates/outram-park-digital-twin-engine/src/components/pebble_bed_texture"
+crate = "bugis"
+dir = "crates/bugis/src/components/pebble_bed_texture"
 
 [module."tests.rs"]
 path = "crate::components::pebble_bed_texture::tests"
@@ -133,17 +133,3 @@ qual = "the_strategy_switches_on_speckle_and_texture_limits"
 hash = "sha256:4a1374acc4ff5b89951554fa741716106cb47cbb3043e84abb7f5ef704a334b0"
 doc_hash = "sha256:7f04b6beafcbaf89a5cf11ad129843b41ac3c756542a01d275cf5350c3cd7437"
 test = true
-
-[test_run]
-commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
-suite = "full"
-passed = []
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

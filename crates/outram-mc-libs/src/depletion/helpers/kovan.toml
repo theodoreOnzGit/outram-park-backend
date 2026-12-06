@@ -1,0 +1,63 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/depletion/helpers"
+
+[module."tests.rs"]
+path = "crate::depletion::helpers::tests"
+
+[[module."tests.rs".function]]
+id = "fn:8c37b9d9329cdead"
+name = "averaged_helper_interpolates"
+qual = "averaged_helper_interpolates"
+hash = "sha256:cb105a24ca86bfc41cfb0ea677ab6f20751cc3c52066ebfcae11c34cef8c7956"
+doc_hash = "sha256:ac1a8049875d4b706882022158d217f46203a29ab15d64fcbaf7074f40ec3c64"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:aad834c93a2e253e"
+name = "chain_fission_q"
+qual = "chain_fission_q"
+hash = "sha256:3a7ca2730fe1d9ae61a4cec3f1d12f83752de65d5a7e622f906a0294c562d8c8"
+doc_hash = "sha256:2623a0831371b90c182ca3f0f2cf7375cc97aafed29000d240f1679525fd6bf0"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:58f5ccbabd1ff40b"
+name = "constant_yields_pick_exact_then_nearest"
+qual = "constant_yields_pick_exact_then_nearest"
+hash = "sha256:fae0972956c2f824e1e3301e2cb22a27ff90f9b47db3d059ebcb536f1b3cd6d7"
+doc_hash = "sha256:bc8a79c72955419d8b47aaef4b08d6fff318c221ef975b0dd1fc9d8f2fdd85e7"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f5c6b3edbc2c2fa6"
+name = "cutoff_helper"
+qual = "cutoff_helper"
+hash = "sha256:23ed8d15e2a67d84339f2a8f93bd38c8e1e92844c71ae27f90de5f621d57ad66"
+doc_hash = "sha256:a171d352fbbd9b2bca15d8e7bb382d7bef63dc534664d45d83b6f2accbd639bb"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3c987d4248e14d38"
+name = "energy_normalisation"
+qual = "energy_normalisation"
+hash = "sha256:3d7242a29fa111471fc577688b11167c3291e0ea23a00090e5fda716e7983adf"
+doc_hash = "sha256:80a260f36e741784c81aea16b404f46d202ad580fee7fe8c1a69ef5fad70dc64"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:94015505872cb935"
+name = "set"
+qual = "set"
+hash = "sha256:0984b2e314219ec765e5d08fdff7fbcdb19676c64591fbe95ebdf56d2e350be1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:1d004c71e24f8981"
+name = "table"
+qual = "table"
+hash = "sha256:09c00cd132b3ba9bf5e2c7e45b34a4848a2563472a116738e1fc3468b653d9dc"
+doc_hash = "sha256:fbf4f372bea70b7f8d8013c597a1c220c749f73a2685695216972af5d37b5093"
+test = true

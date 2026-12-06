@@ -25,6 +25,220 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::newton_t_min_clamp_returns_err",
 ]
 
+[module."e_const.rs"]
+path = "crate::thermophysics::thermo::e_const"
+
+[[module."e_const.rs".function]]
+id = "fn:2fb77018d0ab5e23"
+name = "EConstThermo"
+qual = "EConstThermo"
+item = "type"
+shape = "struct"
+hash = "sha256:002b023675525173dbfd0caccb087d06eedd731b401f4bdf6bcd505997ed609d"
+doc_hash = "sha256:db1e29945f37ee5a19881726166ec7ff2baca49269724c7882adf6548c2bcf97"
+
+[[module."e_const.rs".function]]
+id = "fn:ece09d04ed58a07b"
+name = "cp"
+qual = "EConstThermo::cp"
+hash = "sha256:eb0bcff55309dc1e4d5ba1c0dc16f5548c1e8b8954bb6608ca6cbd9909ed24a6"
+doc_hash = "sha256:3597e9a68da3f8c8e4bd8faebc1dbca28df337f7cc43d2f40e4667abe6a3a791"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:3e7a581ab433c620"
+name = "cp_eos"
+qual = "EConstThermo::cp_eos"
+hash = "sha256:68b9c3ccd476f552ca9ed19b25d11ce8187705b393c6213e4ed7395c721cf4a6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:af1f31c264942e77"
+name = "cp_m_cv"
+qual = "EConstThermo::cp_m_cv"
+hash = "sha256:456e20252cbe7480c1ab922793d3d77fed89876634fef14c1cfbff76a346ef86"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:87706fedde5d4192"
+name = "cv"
+qual = "EConstThermo::cv"
+hash = "sha256:8f9f27375ae00a97f2b7e66865d89295aefbc31691ae240b666cb1cd98d78ac8"
+doc_hash = "sha256:48052b93f977c8adb16d92fd72ad283f42efac48fbbd6f7a8d2377d06a699a17"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:a91dd2a9e3e5d2df"
+name = "cv_eos"
+qual = "EConstThermo::cv_eos"
+hash = "sha256:6107edbe4979b2e6803b7a3274ac144742a36f1d7592357e5fbd9ae1e4233101"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:11c48985b2f18df0"
+name = "e_eos"
+qual = "EConstThermo::e_eos"
+hash = "sha256:8d0c38a9807b099aee38cc0c920e9da6cba6d04d22deac74324372abada29cc1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:cc4012488b2bcba8"
+name = "ea"
+qual = "EConstThermo::ea"
+hash = "sha256:181b54fbeb85de1bb6b4884f3822d6b7eb41c2f2808ca7d96ca38b8c1363d35c"
+doc_hash = "sha256:c3c1cf4c240d5a620a744df54e2fa4567d0cf59e1b1f92ebf926cf26d5364e27"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:b321af3124b0b5ed"
+name = "es"
+qual = "EConstThermo::es"
+hash = "sha256:dac705b4fe203354b5a9fdf17d03bb72c76be7df909c2df3a708bd3224e4dfc0"
+doc_hash = "sha256:ac045caa4a993ef128e48c6ce27822af3ce434bbf7f5688c8079bfcf610a9791"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:50fe00dfc06e6045"
+name = "h_eos"
+qual = "EConstThermo::h_eos"
+hash = "sha256:51341ff69c2f00ebe4c186590503262b40d671625489ce3ea78be0bbf5c15aa0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:c4b17f3e27a899b5"
+name = "ha"
+qual = "EConstThermo::ha"
+hash = "sha256:ac343b4cc5363232a217942fe9d61d1050c3efbeb57c39feb28c3c7429f77ec9"
+doc_hash = "sha256:44f0a4334830d455d856a4be1dca2429ddb2973e6f0b9c639bc0d281a60e1600"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:ab65268e6249f3c8"
+name = "hc"
+qual = "EConstThermo::hc"
+hash = "sha256:0d4a9fe001087850f9a629ffebb88fd864e9959380e81eea3de231bf225cdae3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:918b21b3681369e7"
+name = "hs"
+qual = "EConstThermo::hs"
+hash = "sha256:af6005ba265cb39162a92be90c9946dd55a9494bff98011dbcd4c067b369efe8"
+doc_hash = "sha256:4b28f2af65b2575bc673d26012b68e6af4c594109a69d9743e40dc0c86f140cd"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:e9427cfd49ab47d8"
+name = "mol_weight"
+qual = "EConstThermo::mol_weight"
+hash = "sha256:83450d616aa7664b545de0cb60e6bf630ec235087ee7449714c3dd757caca35b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:c351f79e557061b8"
+name = "new"
+qual = "EConstThermo::new"
+hash = "sha256:4988a6f04500ea7624307cfb2c65f4b9b871a69fbbadb999e9089ef7fe8c4f1f"
+doc_hash = "sha256:34d4f7f93c17fb8e19a24afbd3b980adb4d755a29a0d1746d5957ad4fc4ac16d"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:985bd22f96da9434"
+name = "psi"
+qual = "EConstThermo::psi"
+hash = "sha256:2b6a724e2b040716144688c7fe98b43e01d3f3736d931ea45860d595fc4e52d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:cf300f8d3ce64513"
+name = "r"
+qual = "EConstThermo::r"
+hash = "sha256:071ece29e031841f5e5e7c5731b84b5f92ec49f527b35e169ed4ab028033a114"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:082bd1ab90cf417e"
+name = "rho"
+qual = "EConstThermo::rho"
+hash = "sha256:24a9e4d50144e7740d40f6bf85b3c08cbb3ee820f344065f07f59685fb4bde19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:36cddea24c881f24"
+name = "s"
+qual = "EConstThermo::s"
+hash = "sha256:43c79c8f8b47ca8b31b101f040b64dfaf5e1cf5b9b25566bcab9420205ba1b83"
+doc_hash = "sha256:d90826a492d3620e37b284326993639e8d5b64783dc14eed5dab48c4e4c72665"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:ef80c8c5a429261d"
+name = "s_eos"
+qual = "EConstThermo::s_eos"
+hash = "sha256:f4e2b74b39c476e5bf085084c3a00ab5baf72f4cea0dee00b5e9650116183b56"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:4cc8373f672f19c8"
+name = "z"
+qual = "EConstThermo::z"
+hash = "sha256:a1baebf9f1f337e794dadfed6363ffcee1974eace0b51f196609b2dbf93c05fc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:b6f7852025ecdf61"
+name = "es_is_cv_integral_and_gas_cp_is_cv_plus_r"
+qual = "es_is_cv_integral_and_gas_cp_is_cv_plus_r"
+hash = "sha256:4a27c8108aa7b86fd437beadb8185425a745047725d9aa379967aa57ed3c0075"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."e_const.rs".function]]
+id = "fn:a736f50a494ae495"
+name = "liquid_cv_has_no_departure"
+qual = "liquid_cv_has_no_departure"
+hash = "sha256:093c12ee85118b726248e63d65bb8c76ad006a17a38bbc994064c00b0fe6c1c7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."e_const.rs".function]]
+id = "fn:398b9a780560aff6"
+name = "p"
+qual = "p"
+hash = "sha256:f06276aac7f67702ddc1e0036a0af0ff5f7196078ac503ffcded777a125ffcd2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:cec2dacd30b8772e"
+name = "t"
+qual = "t"
+hash = "sha256:21fd6248e17a1bd2ad6deca6587d6b55f58805d7d74c600f1f2681a4a8b48390"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."e_const.rs".function]]
+id = "fn:da78400ecd823833"
+name = "th"
+qual = "th"
+hash = "sha256:e8cb3b2f52b5c099e38a4a98f2ed2277bccf043b62e8ae50b3b37423e8280943"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."h_const.rs"]
 path = "crate::thermophysics::thermo::h_const"
 
@@ -34,7 +248,7 @@ name = "HConstThermo"
 qual = "HConstThermo"
 item = "type"
 shape = "struct"
-hash = "sha256:86179d66bfdba5784215d4db40a6dbc62077c8bc13eba1473b390e2996146827"
+hash = "sha256:2d7c0c492ffd78468c3e7fa594e0d28c236ea943632a0733045063319367487d"
 doc_hash = "sha256:13fd3b062cda24973d91ffe2708d037a596cde9c9a90fdfe890dfbe1eb9e3b86"
 
 [[module."h_const.rs".function]]
@@ -102,6 +316,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 physical_interface = true
 
 [[module."h_const.rs".function]]
+id = "fn:2a66a1246968c95b"
+name = "mix_params"
+qual = "HConstThermo::mix_params"
+hash = "sha256:4ba453c9246204d8c77487e7f2abcb28531b7e1621528b972235aa0eeb74fd56"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."h_const.rs".function]]
 id = "fn:c256a028a505580a"
 name = "mol_weight"
 qual = "HConstThermo::mol_weight"
@@ -145,7 +366,7 @@ physical_interface = true
 id = "fn:a7f45ef60a9363e5"
 name = "s"
 qual = "HConstThermo::s"
-hash = "sha256:875501cde83f7eeea00be6a905c76799c09710e012cf9e69d9d5256969fdf979"
+hash = "sha256:2987affde78abc5aaecbed6fdd7bfae3924b83415cbe6cd020ff6dcf242c81da"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -156,6 +377,21 @@ qual = "HConstThermo::s_eos"
 hash = "sha256:f4e2b74b39c476e5bf085084c3a00ab5baf72f4cea0dee00b5e9650116183b56"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
+
+[[module."h_const.rs".function]]
+id = "fn:3d41596adaaf6feb"
+name = "set_mol_weight"
+qual = "HConstThermo::set_mol_weight"
+hash = "sha256:e3ae0873aecbf92affab478ed4ebfdca1d1500e046ca3c787b4d7da6b85f78ad"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_const.rs".function]]
+id = "fn:7c23fbdbb8d0479b"
+name = "with_gas_constant"
+qual = "HConstThermo::with_gas_constant"
+hash = "sha256:bd4d78db025e4e11bd1063faac35e5086266fb3e7594ba38f69b551d9cbdb8f0"
+doc_hash = "sha256:e14203b1b8b8f04d16f3acf3ba3cca0f2aab148ed411a8f82eb04eb5b8d746a7"
 
 [[module."h_const.rs".function]]
 id = "fn:0fca8bfb46f7f8ca"
@@ -201,13 +437,22 @@ test = true
 path = "crate::thermophysics::thermo::h_polynomial"
 
 [[module."h_polynomial.rs".function]]
+id = "fn:ac51a1d4929b9b53"
+name = "EsiOffsets"
+qual = "EsiOffsets"
+item = "type"
+shape = "struct"
+hash = "sha256:4ee864b125c59dd587651252ebe2d1a28d3287657bd00fbf6a3f896f69b2e934"
+doc_hash = "sha256:5208fe3096c341edfdffbf4c6fa164aad53b2ead4467469be0860d1b7ba67ab4"
+
+[[module."h_polynomial.rs".function]]
 id = "fn:3ea74e0a5e413494"
 name = "HPolynomialThermo"
 qual = "HPolynomialThermo"
 item = "type"
 shape = "struct"
-hash = "sha256:f4348c446caf9143f36a6cd65a540ea11f2625df1378a395665581eeac72cf14"
-doc_hash = "sha256:43738adb85cd1b6aac8de027823ed7eb32d7ebb366ec047caa4da2ddc5cae42e"
+hash = "sha256:9c2a414d5fbdcc0851aaf58fba9fb26b11dc23e49c286e01e95d1db773628ce8"
+doc_hash = "sha256:cc1acca6d247b0b11e62dbfcbee961b119231d88f0c69d43f68ce0bcec1a0f8c"
 
 [[module."h_polynomial.rs".function]]
 id = "fn:9a09e155b082e808"
@@ -253,7 +498,7 @@ physical_interface = true
 id = "fn:41424c437f3620ea"
 name = "ha"
 qual = "HPolynomialThermo::ha"
-hash = "sha256:088571dafbd0092f3a5a11ef2c0ce920ea53f5d585e4535f2fe2165a7bda1f3a"
+hash = "sha256:ca40f138d346246d65f54d0d679e2adaae5b2ad15c88f5811a10b9f3d6e3431d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -274,6 +519,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 physical_interface = true
 
 [[module."h_polynomial.rs".function]]
+id = "fn:131a080d05d8eb98"
+name = "int_poly_value"
+qual = "HPolynomialThermo::int_poly_value"
+hash = "sha256:ccfd137fc3b2f3b1570f11a7da58af63140af0aead6d6e44e4e926057487db5b"
+doc_hash = "sha256:2a766f3c1ae74b67bd1a3b4691c997beaabc1172636c537433c446c9f29068e2"
+
+[[module."h_polynomial.rs".function]]
 id = "fn:da2c4c6b8289d0d1"
 name = "mol_weight"
 qual = "HPolynomialThermo::mol_weight"
@@ -285,8 +537,16 @@ physical_interface = true
 id = "fn:c6a72da62417a669"
 name = "new"
 qual = "HPolynomialThermo::new"
-hash = "sha256:9365c6c1d3afaf2ad2372dbc63b2bbe84687b84c21808bc92891467df051393b"
+hash = "sha256:f35d51cb8778635f89d1a70e770931180dc9ad47d17c912972c23e5c10e3a61f"
 doc_hash = "sha256:f70beae66cb0a6f61e6732bd6aceb0b8973de42ffecb76cd352122ecb3d32b8e"
+physical_interface = true
+
+[[module."h_polynomial.rs".function]]
+id = "fn:6393fcdb3ac37569"
+name = "new_esi_v2506"
+qual = "HPolynomialThermo::new_esi_v2506"
+hash = "sha256:99e967f4c425b0b98084d6bb34dd9f7d0e8e030813bce991d3afc8bdeeb54a42"
+doc_hash = "sha256:f0d470a28e251f86a5dd981fdee48355e238ab530c36d90443fc90d1ab213d99"
 physical_interface = true
 
 [[module."h_polynomial.rs".function]]
@@ -317,7 +577,7 @@ physical_interface = true
 id = "fn:58e706800a6bf4eb"
 name = "s"
 qual = "HPolynomialThermo::s"
-hash = "sha256:b3350e30209728b55f88467347bfe0faf5242ae251da3cbb605b537283074941"
+hash = "sha256:c65a7d1fae39624ae151af6c1fc385b41bf2974effdd22917ad4ef90fb5c79f4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -370,6 +630,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."h_polynomial.rs".function]]
+id = "fn:1239f30443f1d43e"
+name = "esi_form_offsets_to_href_and_leaves_hf_out_of_ha"
+qual = "esi_form_offsets_to_href_and_leaves_hf_out_of_ha"
+hash = "sha256:519606d57666ac702bfc72a3245e54425d129cac6a75bf42a6419ab9c42bb059"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."h_polynomial.rs".function]]
 id = "fn:ed0f0d0289c2bced"
 name = "ha_roundtrip"
 qual = "ha_roundtrip"
@@ -390,6 +658,176 @@ id = "fn:8e5a5fdb58053792"
 name = "linear_poly_cp"
 qual = "linear_poly_cp"
 hash = "sha256:41ffd713c14101f283851273b7eea9bb64e1dab7e3aee908667e9da63eae13de"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."h_power.rs"]
+path = "crate::thermophysics::thermo::h_power"
+
+[[module."h_power.rs".function]]
+id = "fn:c3a5ebc75ffb9eb4"
+name = "HPowerThermo"
+qual = "HPowerThermo"
+item = "type"
+shape = "struct"
+hash = "sha256:be66b99d376d1e3a51efb265c88402f8ecc696bacc0d922d522cb900fb8f9f03"
+doc_hash = "sha256:92929682c9d96112b4e9154c919cbb12eb16768a46ca801091b944b953b88ac6"
+
+[[module."h_power.rs".function]]
+id = "fn:bf3fa6e29924e57f"
+name = "cp"
+qual = "HPowerThermo::cp"
+hash = "sha256:3b2410de79c8d3edfa126fa746e13b4e6c46b416ce1fa489ddd53c76bf1353bd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:d247a2ddd2901295"
+name = "cp_eos"
+qual = "HPowerThermo::cp_eos"
+hash = "sha256:68b9c3ccd476f552ca9ed19b25d11ce8187705b393c6213e4ed7395c721cf4a6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:d9f2f0deed9986b7"
+name = "cp_m_cv"
+qual = "HPowerThermo::cp_m_cv"
+hash = "sha256:456e20252cbe7480c1ab922793d3d77fed89876634fef14c1cfbff76a346ef86"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:1c534b0912b78e5b"
+name = "cv_eos"
+qual = "HPowerThermo::cv_eos"
+hash = "sha256:6107edbe4979b2e6803b7a3274ac144742a36f1d7592357e5fbd9ae1e4233101"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:83a4d9f973b834d2"
+name = "e_eos"
+qual = "HPowerThermo::e_eos"
+hash = "sha256:8d0c38a9807b099aee38cc0c920e9da6cba6d04d22deac74324372abada29cc1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:bbc86e2c3611d16d"
+name = "h_eos"
+qual = "HPowerThermo::h_eos"
+hash = "sha256:51341ff69c2f00ebe4c186590503262b40d671625489ce3ea78be0bbf5c15aa0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:5114662dc1527bc4"
+name = "ha"
+qual = "HPowerThermo::ha"
+hash = "sha256:ac343b4cc5363232a217942fe9d61d1050c3efbeb57c39feb28c3c7429f77ec9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:10e2fc72ed6f868f"
+name = "hc"
+qual = "HPowerThermo::hc"
+hash = "sha256:0d4a9fe001087850f9a629ffebb88fd864e9959380e81eea3de231bf225cdae3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:4a3c9326a088f986"
+name = "hs"
+qual = "HPowerThermo::hs"
+hash = "sha256:19b662e851569f85f26e95974b5d039f446911251d5eaa2dde801a162becb171"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:c8d54f1f42358cfa"
+name = "hs_power"
+qual = "HPowerThermo::hs_power"
+hash = "sha256:5c27d5d6176a8521fcc2278f3b7f32d98ea8cf6b2494e98cee97590f61dfda5f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."h_power.rs".function]]
+id = "fn:b6f0f7dde4080eff"
+name = "mol_weight"
+qual = "HPowerThermo::mol_weight"
+hash = "sha256:83450d616aa7664b545de0cb60e6bf630ec235087ee7449714c3dd757caca35b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:adc51f4dd890d786"
+name = "new"
+qual = "HPowerThermo::new"
+hash = "sha256:a7f9843a0bda894c0fbd791220f2a1f037de5494b35926d16645361f1601ae38"
+doc_hash = "sha256:d03f43f54512f5363f26faccd42d3224f040a979038f1c6d71121d4d89a2c83c"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:7e73e3e386af2cd6"
+name = "psi"
+qual = "HPowerThermo::psi"
+hash = "sha256:2b6a724e2b040716144688c7fe98b43e01d3f3736d931ea45860d595fc4e52d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:290bb705605f87fa"
+name = "r"
+qual = "HPowerThermo::r"
+hash = "sha256:071ece29e031841f5e5e7c5731b84b5f92ec49f527b35e169ed4ab028033a114"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:b9fab42452f42519"
+name = "rho"
+qual = "HPowerThermo::rho"
+hash = "sha256:24a9e4d50144e7740d40f6bf85b3c08cbb3ee820f344065f07f59685fb4bde19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:45987a4a63f92acc"
+name = "s"
+qual = "HPowerThermo::s"
+hash = "sha256:bfa3fece9a4cbaee3e1749e08a460e57534aedc3a8c14aaf3845a543124f5bcf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:be4d9f2c6dafd23e"
+name = "s_eos"
+qual = "HPowerThermo::s_eos"
+hash = "sha256:f4e2b74b39c476e5bf085084c3a00ab5baf72f4cea0dee00b5e9650116183b56"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:788e89f9e9983e88"
+name = "s_power"
+qual = "HPowerThermo::s_power"
+hash = "sha256:539d34e7bc7c3804d5d768b06409c99ec3dcfa4d64b83147866d991272d3b557"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."h_power.rs".function]]
+id = "fn:86b44d3813f46cb0"
+name = "z"
+qual = "HPowerThermo::z"
+hash = "sha256:a1baebf9f1f337e794dadfed6363ffcee1974eace0b51f196609b2dbf93c05fc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_power.rs".function]]
+id = "fn:c534100b3154c5e8"
+name = "power_law_integrates_to_hs_and_s"
+qual = "power_law_integrates_to_hs_and_s"
+hash = "sha256:b04958398573cbea3c60636c6f31fdec169f5a320c36ce1f417f125ac5ccb16d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -537,7 +975,7 @@ physical_interface = true
 id = "fn:267e2db05606af6a"
 name = "air_tabulated"
 qual = "air_tabulated"
-hash = "sha256:6a226f50237ca525a81d0ee6c7e88b102852f0f35081d28221b67f0910f249fc"
+hash = "sha256:d602603f218b64e31b94e938845a7fdb04bf487a2bc1e04eaf0c7be4bb0e5094"
 doc_hash = "sha256:bc7594bc8837f3d400893ab0f7e03e959a4841d9d61244b80388fd5bc3e5ebf1"
 test = true
 
@@ -581,6 +1019,162 @@ hash = "sha256:eb9b3af116b58b40b5e0567ddfae1d7c8fc2abdafe4d6ece8c8ca713a9e9b556"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[module."h_tabulated_esi.rs"]
+path = "crate::thermophysics::thermo::h_tabulated_esi"
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:96af2c1d36a406de"
+name = "HTabulatedEsiThermo"
+qual = "HTabulatedEsiThermo"
+item = "type"
+shape = "struct"
+hash = "sha256:84b692fa0497a4fc461e31b6e4a93d2bcb51c52c9b700572fb6a2cafdb4674cf"
+doc_hash = "sha256:55fa2903de0b442bc118489919a713adf0af75aa62ae7f58aa627d9e0e92f4f4"
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:d1c59b0e806208e9"
+name = "cp"
+qual = "HTabulatedEsiThermo::cp"
+hash = "sha256:1dbecc8f5a404ad92e5602b0a91e1a86f89927a35f1b49723a2ecfa5bd523d2f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:2745c519550c804c"
+name = "cp_eos"
+qual = "HTabulatedEsiThermo::cp_eos"
+hash = "sha256:68b9c3ccd476f552ca9ed19b25d11ce8187705b393c6213e4ed7395c721cf4a6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:26cee80819abd58b"
+name = "cp_m_cv"
+qual = "HTabulatedEsiThermo::cp_m_cv"
+hash = "sha256:456e20252cbe7480c1ab922793d3d77fed89876634fef14c1cfbff76a346ef86"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:067c6cf7265ddd3b"
+name = "e_eos"
+qual = "HTabulatedEsiThermo::e_eos"
+hash = "sha256:8d0c38a9807b099aee38cc0c920e9da6cba6d04d22deac74324372abada29cc1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:865acd5b46d83ae9"
+name = "h_eos"
+qual = "HTabulatedEsiThermo::h_eos"
+hash = "sha256:51341ff69c2f00ebe4c186590503262b40d671625489ce3ea78be0bbf5c15aa0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:834e3037e3b52b3e"
+name = "ha"
+qual = "HTabulatedEsiThermo::ha"
+hash = "sha256:ac343b4cc5363232a217942fe9d61d1050c3efbeb57c39feb28c3c7429f77ec9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:03d8263206f09d46"
+name = "hc"
+qual = "HTabulatedEsiThermo::hc"
+hash = "sha256:0d4a9fe001087850f9a629ffebb88fd864e9959380e81eea3de231bf225cdae3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:672668b481f0245a"
+name = "hs"
+qual = "HTabulatedEsiThermo::hs"
+hash = "sha256:2878c3f1ff41e8bdc3d3b496ad282d484cfb5711ce50d07d55f88984dcc3b788"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:a312fa22f34507bc"
+name = "mol_weight"
+qual = "HTabulatedEsiThermo::mol_weight"
+hash = "sha256:83450d616aa7664b545de0cb60e6bf630ec235087ee7449714c3dd757caca35b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:9004aecd5e5e0619"
+name = "new"
+qual = "HTabulatedEsiThermo::new"
+hash = "sha256:b773f7c189e21229b3481b7477c972800903195cbe3326677bcd253111840680"
+doc_hash = "sha256:a5ecfc56585a0a3b1ac08b202583464ff3413cde0f02dd1cb6a5a4a77419cadf"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:51dc46cb2458f0e6"
+name = "psi"
+qual = "HTabulatedEsiThermo::psi"
+hash = "sha256:2b6a724e2b040716144688c7fe98b43e01d3f3736d931ea45860d595fc4e52d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:009f60efc9793966"
+name = "r"
+qual = "HTabulatedEsiThermo::r"
+hash = "sha256:071ece29e031841f5e5e7c5731b84b5f92ec49f527b35e169ed4ab028033a114"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:99340e5ce1f5a3cd"
+name = "rho"
+qual = "HTabulatedEsiThermo::rho"
+hash = "sha256:24a9e4d50144e7740d40f6bf85b3c08cbb3ee820f344065f07f59685fb4bde19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:f75f1870b2052290"
+name = "s"
+qual = "HTabulatedEsiThermo::s"
+hash = "sha256:ba80437e9f7ab3e4fe53f1015b803bd7bd7f9b3d9c6142e484d33a8e7f6564bd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:f8b7353914cb03a1"
+name = "s_eos"
+qual = "HTabulatedEsiThermo::s_eos"
+hash = "sha256:f4e2b74b39c476e5bf085084c3a00ab5baf72f4cea0dee00b5e9650116183b56"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:84c63859565ee992"
+name = "z"
+qual = "HTabulatedEsiThermo::z"
+hash = "sha256:a1baebf9f1f337e794dadfed6363ffcee1974eace0b51f196609b2dbf93c05fc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:f9415837bbe78790"
+name = "cp_hs_ha_consistent"
+qual = "cp_hs_ha_consistent"
+hash = "sha256:0a05e1037995119b05a4367ef3599b17bf3898aeb1eaae2aa63f5ca7baff435a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."h_tabulated_esi.rs".function]]
+id = "fn:98d93ad9117b7c62"
+name = "model"
+qual = "model"
+hash = "sha256:3e0d4a3cf66beb1b177d950cdcfb2bc4db1a5f1a0c8527869abbdf192b2d4985"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."janaf.rs"]
 path = "crate::thermophysics::thermo::janaf"
 
@@ -590,7 +1184,7 @@ name = "JanafThermo"
 qual = "JanafThermo"
 item = "type"
 shape = "struct"
-hash = "sha256:59f3761336e9b66a1f66223d65e02340e4624219b349b6ea147ed651d7c916a1"
+hash = "sha256:4dc54aa9699d916f5724a2e2c06e56855115fa380a02fc9575c97617f03c76df"
 doc_hash = "sha256:c84548725a82311ebf8cef905a18d479bc516cb82c9b0310017b3bedda33e391"
 
 [[module."janaf.rs".function]]
@@ -604,7 +1198,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:0d7914e0b3bdaa71"
 name = "cp"
 qual = "JanafThermo::cp"
-hash = "sha256:2b15aa75653ac384fbdc10bc88cc15dfffd16b45d2ad0ab6785b0be8a344338f"
+hash = "sha256:64cd64ebfa77912868903eb4348b63a40ee99941f38c930c763414926fb07fec"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -644,7 +1238,7 @@ physical_interface = true
 id = "fn:0ec4b47704748a43"
 name = "ha"
 qual = "JanafThermo::ha"
-hash = "sha256:64c12e69f245d12abdcaedea771a4183d62eaeb334ff0e2c565af81a6b7f1360"
+hash = "sha256:aabb26b4f24a593dcc5b0e464cc14421eed7f49b82581d3913fca40ed0901071"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -665,6 +1259,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 physical_interface = true
 
 [[module."janaf.rs".function]]
+id = "fn:db03272e2653c5d3"
+name = "limit"
+qual = "JanafThermo::limit"
+hash = "sha256:898dc545ae358d15af4f3e1112a46a1ef03b07290048c105482fe8082cada750"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."janaf.rs".function]]
 id = "fn:3b4c279e1d2d7cfe"
 name = "mol_weight"
 qual = "JanafThermo::mol_weight"
@@ -676,7 +1277,7 @@ physical_interface = true
 id = "fn:4af7ea4d9885140c"
 name = "new"
 qual = "JanafThermo::new"
-hash = "sha256:daccd190f09293ea82d4406f1a17a8742d43dc38c8721484bde9c838b9399944"
+hash = "sha256:a4e0a6c3d0bb3b9b5a07ca6e0f839a02df75ae839294e3b496469d96268ea25c"
 doc_hash = "sha256:0a239d0f646985a7d385bef9c5ffcb188983da1a479f68efa676b7d84a867df7"
 
 [[module."janaf.rs".function]]
@@ -707,7 +1308,7 @@ physical_interface = true
 id = "fn:89b6ddf4bbb64a90"
 name = "s"
 qual = "JanafThermo::s"
-hash = "sha256:11eadbb87c21a3b786e0d26eb6ba227eebf4545ccd630aaf793717986d448ddc"
+hash = "sha256:18c9f0ed89453a7eedb4e48a3ee4fd9e0275573d479fc527661ffd08cb5bb2d8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -718,6 +1319,13 @@ qual = "JanafThermo::s_eos"
 hash = "sha256:f4e2b74b39c476e5bf085084c3a00ab5baf72f4cea0dee00b5e9650116183b56"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
+
+[[module."janaf.rs".function]]
+id = "fn:7e360de03db0f15d"
+name = "with_temperature_clamp"
+qual = "JanafThermo::with_temperature_clamp"
+hash = "sha256:4a9189e31d18e4a18d8b10114badb0d07e8e28c9d97e538b1acd59aa73911c7f"
+doc_hash = "sha256:1872fd4c6af6aa333aada1b40d382ab3f456f0541be1a6e9afe90e010dd47731"
 
 [[module."janaf.rs".function]]
 id = "fn:65340a429dcdf559"
@@ -796,6 +1404,14 @@ id = "fn:096a71b4a65c72c1"
 name = "newton_t_min_clamp_returns_err"
 qual = "newton_t_min_clamp_returns_err"
 hash = "sha256:44371372ed49f0726e5f78b591b60eba5d8d510bb3cfc0379caf8b2ff3b0137d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."janaf.rs".function]]
+id = "fn:69d3286aed05d499"
+name = "temperature_clamp_option"
+qual = "temperature_clamp_option"
+hash = "sha256:e46cfbf964f97c4588b130916268c4b5d649b80d190ce1a9b5e2e6b10ce0ca0a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

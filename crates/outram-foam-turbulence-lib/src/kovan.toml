@@ -16,11 +16,295 @@ shape = "enum"
 hash = "sha256:ecf5d027cd4dffaa65755687a3458d4dd9c33325d81ddce8bcabb944e3394649"
 doc_hash = "sha256:1bb6d13ede6a4cd6d00e54f2bb16e553220743e56cf2cea0787c307235add3eb"
 
+[module."k_epsilon_step.rs"]
+path = "crate::k_epsilon_step"
+
+[[module."k_epsilon_step.rs".function]]
+id = "fn:35961c6f82067dd0"
+name = "EpsilonSources"
+qual = "EpsilonSources"
+item = "type"
+shape = "struct"
+hash = "sha256:8034468fd19838c518a5ceac553eea0956a0af0e321e3c4c9e591e5e9e3b1b4a"
+doc_hash = "sha256:319970208f016e8bf1002814329a0783aa3e5579c1eef9086e24fcf61625832a"
+
+[[module."k_epsilon_step.rs".function]]
+id = "fn:e85e2b3f49dcece5"
+name = "StepInputs"
+qual = "StepInputs"
+item = "type"
+shape = "struct"
+hash = "sha256:9cad20dda9c85cdf5fb1c0f4a41f90bf1f94acacb8a86ae27674cbf68c736f19"
+doc_hash = "sha256:10fc1b14ef287347e74877dca50dfc46e04cc9399693c10e5c2c0967a2765dae"
+
+[[module."k_epsilon_step.rs".function]]
+id = "fn:052d598fa28c3010"
+name = "U_SMALL"
+qual = "U_SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:d38301fb836f3c99d1f38bb297cc2f14ae640ff5f5c53d0b3070577f3af98209"
+doc_hash = "sha256:cc809ec44819d5b448fadfae90e206c9e86cf024397f992e7db559458b594bbd"
+
+[[module."k_epsilon_step.rs".function]]
+id = "fn:b17adf0799f1a1cc"
+name = "scalar_field"
+qual = "scalar_field"
+hash = "sha256:6db4f9c8b18258d823cdca5c5e69151aa53a985ca5b864fc0bacf7f85cb7442f"
+doc_hash = "sha256:27b5edaa19615553aab0e982d7b02f1f73a2f20a81072012532ffe0ffdf955fa"
+
+[[module."k_epsilon_step.rs".function]]
+id = "fn:4e59b990962590f7"
+name = "step"
+qual = "step"
+hash = "sha256:f69374126793b71f35ff8810390afb3b5902a348a6e7176f2652ef3dd39a2309"
+doc_hash = "sha256:fb2d73cf128d3f6727ecf88f50dc7329d6f0c60f64060bfe76d90c13fa7c004b"
+
 [module."lib.rs"]
 path = "crate"
 
 [module."prelude.rs"]
 path = "crate::prelude"
+
+[module."source_terms.rs"]
+path = "crate::source_terms"
+
+[[module."source_terms.rs".function]]
+id = "fn:2151b5539c0ccdd3"
+name = "FrozenState"
+qual = "FrozenState"
+item = "type"
+shape = "struct"
+hash = "sha256:a4a9a4fa4c85ab5ac70cd153137a2db5d7fac751fbd7befdfe16c68741a6f97c"
+doc_hash = "sha256:2f07e22acd07715320c5b466a0e8f76a012414e61b222e31681e6a5df706614d"
+
+[[module."source_terms.rs".function]]
+id = "fn:3e710b131b36ea7b"
+name = "SourceForm"
+qual = "SourceForm"
+item = "type"
+shape = "enum"
+hash = "sha256:466f786e537ab46c051c9c446956d6592e035912084da51e0ed50cd91ee0808e"
+doc_hash = "sha256:7fb23c9108fbb3ae3e3863c89caf0478cda93ac3af14aafbfd06086ce9b317fd"
+
+[[module."source_terms.rs".function]]
+id = "fn:a6df2eca789c342c"
+name = "SourceTerms"
+qual = "SourceTerms"
+item = "type"
+shape = "struct"
+hash = "sha256:ee9cd6fa4c0c7d3abe05e23ef8a8b5de9ae9523052dcfd6ff508dde824bfd195"
+doc_hash = "sha256:97149ad875a41a0579c7a23265aa3ede7615a9264f98edeb902fe765186c38c7"
+
+[[module."source_terms.rs".function]]
+id = "fn:7efdb9cd3983705d"
+name = "get"
+qual = "SourceTerms::get"
+hash = "sha256:e31391cd3247e16932995397c186e0ed79bb770efae2cee280f2589ebf035c0f"
+doc_hash = "sha256:b39376d5631f112c0feda8dc5fc909af09724805637d92e4466f8934db313ac3"
+
+[[module."source_terms.rs".function]]
+id = "fn:347e4a0e229dbfa4"
+name = "push"
+qual = "SourceTerms::push"
+hash = "sha256:556db64c86176c034f493822586258aa63f7ceaa1099ddaf9d350082ced9150d"
+doc_hash = "sha256:2a7fae9457a2739f45adb241cbe762639b5246f1257960ca8e193159b70895f0"
+
+[[module."source_terms.rs".function]]
+id = "fn:b9267f86b1e989e1"
+name = "Symm6"
+qual = "Symm6"
+item = "type"
+shape = "alias"
+hash = "sha256:7c8964822961b7f09c2b40d489fc4c69e04943a996570f3f311cf0c766e27092"
+doc_hash = "sha256:1f83cac9a10a41b0c1b0d957a474a77077da5deb955f4fa37ba857d2b21e2d35"
+
+[[module."source_terms.rs".function]]
+id = "fn:135ebb74464e52cf"
+name = "dev_symm"
+qual = "dev_symm"
+hash = "sha256:6fe12390289fd9ec34551f126c013945205e339ea602304a35dff7005300cb22"
+doc_hash = "sha256:b6377dfaffe5f62dd1e8a9f737f08caa5da42d7e0b89edc202b5bf319f66cbb3"
+
+[[module."source_terms.rs".function]]
+id = "fn:b4982760c939acdd"
+name = "div_phi"
+qual = "div_phi"
+hash = "sha256:1b9796aed8f6fe78b31b9b7e02c1c3bddf5406081f63f1b5ac30d21486636d86"
+doc_hash = "sha256:76fecbda205a4ddec202a210ec192492063b2f41b3291736dcc1078210138b83"
+
+[[module."source_terms.rs".function]]
+id = "fn:5f33eed1f13afdc5"
+name = "dot"
+qual = "dot"
+hash = "sha256:c08a4717282c7613d849289baeb83e3363db367be2c52f2246eabe7fa518e339"
+doc_hash = "sha256:13b99e8327935dc8589f9f6b4fa921961c9a38aca8d8d1e8c23bd51211cb3db1"
+
+[[module."source_terms.rs".function]]
+id = "fn:225e56cd73e115db"
+name = "g_by_nu"
+qual = "g_by_nu"
+hash = "sha256:601faacaaace57a77be2d6def53126c867fb7562218daab8086ba66416f0587c"
+doc_hash = "sha256:b91c9bda3b80a72597feff60c64bf6f441af94a919cebbd7e85c04c99369f10d"
+
+[[module."source_terms.rs".function]]
+id = "fn:fe46fee0b3464385"
+name = "g_by_nu_is_two_s_double_inner_s_minus_two_thirds_trace_squared"
+qual = "g_by_nu_is_two_s_double_inner_s_minus_two_thirds_trace_squared"
+hash = "sha256:a3615c2aaefe0e120ff988f353e0a28995e8cbb1aed78c75d32d9fbf355917dc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."source_terms.rs".function]]
+id = "fn:6bf53f84416ddb86"
+name = "gauss_grad_u"
+qual = "gauss_grad_u"
+hash = "sha256:c947b9d85fa2f0fc15f9eab03f3042f6cc76a8fd2c0af6d709f22198c3907a40"
+doc_hash = "sha256:feb57d4e18af911871e263f4a819897f7988cde75168ef1d6e184b7c489f5a5a"
+
+[[module."source_terms.rs".function]]
+id = "fn:9a36ed4a2534a8f7"
+name = "lerp"
+qual = "lerp"
+hash = "sha256:9c6196ec1e2e177ab982d9209e268594c89d60757911252b217b3ff38b7f2c4f"
+doc_hash = "sha256:b040667ed1c35f73bbd81a8beeec95c9464d3ea24adf2c9601080df2e76ce2ba"
+
+[[module."source_terms.rs".function]]
+id = "fn:42e20f2ed70c2bdb"
+name = "mag_skew"
+qual = "mag_skew"
+hash = "sha256:3a46cbbe973b5bc0fdf05ffeb6122b615219b2f8082366a9b206a025a25a3519"
+doc_hash = "sha256:fb9d02355c2acdd218c27f53699b2339406319ecf5dd302b7f6e7bb2a0ba9d1a"
+
+[[module."source_terms.rs".function]]
+id = "fn:f003bec7615576d9"
+name = "mag_skew_matches_frobenius_norm_of_antisymmetric_part"
+qual = "mag_skew_matches_frobenius_norm_of_antisymmetric_part"
+hash = "sha256:a0fe842b9627234602603ddb2e64ed25def5c8525f60a90eaad166b1884e6b9d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."source_terms.rs".function]]
+id = "fn:6acb047e59c0d338"
+name = "mag_sqr"
+qual = "mag_sqr"
+hash = "sha256:37acd7b785555f9f56199077fe6d46fe06e281b6c748e3bae5ea58b78583d628"
+doc_hash = "sha256:61c466014fe3b22234f395dcad0686a5a262170f96d5203f7012d02ca2d4b0ed"
+
+[[module."source_terms.rs".function]]
+id = "fn:9db80edb5a75aa96"
+name = "mag_sqr_skew"
+qual = "mag_sqr_skew"
+hash = "sha256:8f3310fa44316d2f251e5a2ef8fc7e183ac95652743c7ec75323ab5f9f9cc02a"
+doc_hash = "sha256:c51e6a4374b038ee3549750aff4c2b4110fcf0a24faecbcc535235d9e7dcfb66"
+
+[[module."source_terms.rs".function]]
+id = "fn:63cb1b6f8227aa84"
+name = "mag_sqr_symm6"
+qual = "mag_sqr_symm6"
+hash = "sha256:beb8fb8ad36a2ea5de0209b5a015c08f2ca41b69cc0d89590af172e219027837"
+doc_hash = "sha256:f0b247bea78ae4679aca84cfc6b87fca0c5831a93da48b691fec2182246d6899"
+
+[[module."source_terms.rs".function]]
+id = "fn:b0095ed6a4d10735"
+name = "mag_tensor"
+qual = "mag_tensor"
+hash = "sha256:0384ef7631b3594db6b818aba6be9c6e97f8377e81442985ac19f7a8fb042ee1"
+doc_hash = "sha256:34051af31a19f7f151c3faa8cae21bd2583174e1431b71021161ca2345e0a85c"
+
+[[module."source_terms.rs".function]]
+id = "fn:94fc0aa766f40b2c"
+name = "neg"
+qual = "neg"
+hash = "sha256:f4176d97f49d945ec49283e454922e68d0c62840a9beab055880aa30bb8ee937"
+doc_hash = "sha256:c24cc8ef8e3a02b4ca8c1f5d3226ea12828940f2f4bec8391c05e7fdd857e608"
+
+[[module."source_terms.rs".function]]
+id = "fn:68eb41a94845664b"
+name = "pos0"
+qual = "pos0"
+hash = "sha256:b7d85b3b7ffdfeea9218c6520ec5dbd781c369b61e3a72bf437b4e5391f4bacb"
+doc_hash = "sha256:0113a6c9d8287f3905bb513f04510b76dca450ac4acdb01295fdd27a2ac798b5"
+
+[[module."source_terms.rs".function]]
+id = "fn:9f2490527b1ee62e"
+name = "sample"
+qual = "sample"
+hash = "sha256:4f3ce1e2aa26dbb199e4e93f54039540e3b8529614913d9446969af9a2996752"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."source_terms.rs".function]]
+id = "fn:1b749fc01dc512e6"
+name = "source_terms_lookup_and_scalar_helpers"
+qual = "source_terms_lookup_and_scalar_helpers"
+hash = "sha256:56f5f0c419d99f96f4e345fb55ef370290949f7161c9299d42563b385688da34"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."source_terms.rs".function]]
+id = "fn:17e496f3f5c52773"
+name = "symm6"
+qual = "symm6"
+hash = "sha256:a3854253cbe7fbca46941b5c782d8bcbfc82eb1bbf0c9ce0f3a5b5efcb5dea87"
+doc_hash = "sha256:c8023ee836df640fa6db3a73d2e85ccd78013925049c60f91609c11f464ce6d1"
+
+[[module."source_terms.rs".function]]
+id = "fn:0353823e25650fcd"
+name = "symm_inner_symm"
+qual = "symm_inner_symm"
+hash = "sha256:59a011870060c4af65569464bdef673b213147c3d26727f6fca9c4348bea0d69"
+doc_hash = "sha256:7fc185ea82cc92c5f2ea94833b0f2f820d01ba31e8c05daef95924bb09a187c4"
+
+[[module."source_terms.rs".function]]
+id = "fn:93e994098420625a"
+name = "symmetric_tensor_helpers_agree_with_full_tensor_forms"
+qual = "symmetric_tensor_helpers_agree_with_full_tensor_forms"
+hash = "sha256:127bcd852ab27a56b2e13239436e5265e9088ac556e3281ad954cdbf8615a36f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."source_terms.rs".function]]
+id = "fn:27825e8a732fe7ee"
+name = "tensor_ddot_symm"
+qual = "tensor_ddot_symm"
+hash = "sha256:8b41217b09201cf3da1f839c4ec35f9c8f75274dbd04c9255fcaaac9c13e9c1c"
+doc_hash = "sha256:7d44edbfb840ec27ff0d6ff8e4816a3415ffb5cbb8e86c13041c1d927fcddb71"
+
+[[module."source_terms.rs".function]]
+id = "fn:30710892e85ee142"
+name = "tensor_inner"
+qual = "tensor_inner"
+hash = "sha256:9c1946b33ad4eeebe3b4255191b2194126245ac18a4a78b9bc41754b44a758fd"
+doc_hash = "sha256:32b09a18b13afd1745074f769af556fe52a16eb49f1684979dcb48d334ddd3b2"
+
+[[module."source_terms.rs".function]]
+id = "fn:ad61c6d2f295ed82"
+name = "tr"
+qual = "tr"
+hash = "sha256:3f03ef380159474783e36026ae26c0125f8c13cd022ef12544c7d40a1c809338"
+doc_hash = "sha256:2c8c30db7c4a0bbd21c7b1eff7f4ccd2557ff9b55eb33ae255a43e82de052a12"
+
+[[module."source_terms.rs".function]]
+id = "fn:2558085d6bde0158"
+name = "two_mag_sqr_symm"
+qual = "two_mag_sqr_symm"
+hash = "sha256:e73a0dbeba2978591301fc1bcae8e27948a84b942984510cfd71ded33c008bce"
+doc_hash = "sha256:49dbd3148727dd59c086cde94b1bd79ec5b486a985a8b33d143eef08af20b0e9"
+
+[[module."source_terms.rs".function]]
+id = "fn:a6e9841bccff5efb"
+name = "umax"
+qual = "umax"
+hash = "sha256:368513b97d7962bd98af2e4e9ec4993bc4ac049b665a2b4f414738e8cc01a813"
+doc_hash = "sha256:50eefcf9c72939f1ed89387b8d52b9facd3ec5511d51d23343b0d162f6672c55"
+
+[[module."source_terms.rs".function]]
+id = "fn:819fa8e57d499be8"
+name = "umin"
+qual = "umin"
+hash = "sha256:d5ce3406541dded41d0b4f9cf6da8bc6fc48e0bfddb1388ce9bbf5c053a7b415"
+doc_hash = "sha256:5db8ed2a30430931724d874e0967449aae8dc8bba8e49f0239288f5f25790260"
 
 [module."traits.rs"]
 path = "crate::traits"

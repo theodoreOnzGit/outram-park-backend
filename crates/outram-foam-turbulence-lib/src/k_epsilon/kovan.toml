@@ -17,7 +17,7 @@ name = "KEpsilon"
 qual = "KEpsilon"
 item = "type"
 shape = "struct"
-hash = "sha256:dad68c46ffb5545a141dfeaf5dc8e7aa39b81e418efc516806cefeedf3450e5e"
+hash = "sha256:bb2696dadaca26f85ec0750d33b752753c349f507318eab4300263eb5ea2970e"
 doc_hash = "sha256:6c9694da79f21b35240d4a604152a895a42044e0e66b2bb6a110a93d79de06db"
 
 [[module."mod.rs".function]]
@@ -82,6 +82,13 @@ name = "nu_t"
 qual = "KEpsilon::nu_t"
 hash = "sha256:4fad43b12788a6266e45d749dff6137cdef05e86509d8f0ba5263ca9d109e1a0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:14a5172d84e6bd70"
+name = "source_terms"
+qual = "KEpsilon::source_terms"
+hash = "sha256:6c76adb2cb4a54d58e17c8499912c2ecd17e8845b857834923fca3f5a37748b7"
+doc_hash = "sha256:695b0d96c0fbed28607b8ec3c2a4bab2679de3d0fe3e6d96a24c2fa9851a0bff"
 
 [[module."mod.rs".function]]
 id = "fn:862415b3592feef6"

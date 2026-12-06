@@ -12,7 +12,7 @@ name = "ControlDict"
 qual = "ControlDict"
 item = "type"
 shape = "struct"
-hash = "sha256:30fa0fcde751b2e3a7f32bf714215991cea6fb0cd6db4ee47c8202267f1cad24"
+hash = "sha256:c40ab2ac7ad3a93367297273967c5be481bfd875e93d571b72140a3550d00f48"
 doc_hash = "sha256:77ee6df4f2054156d065afc8d9b3c10b3467f58f9d3d5a3b8c98257595cb4d8c"
 
 [[module."mod.rs".function]]
@@ -26,7 +26,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:40c3879156834611"
 name = "read"
 qual = "ControlDict::read"
-hash = "sha256:883ac93a8d555a83191e83d3020ae25a9a8f16774814481c46a228332aaf387c"
+hash = "sha256:e6ac450e281e04fbacfc742c7ce36f58303c1cf5bf8a7412a8f781b301bbba79"
 doc_hash = "sha256:2703757fa71f656e060eea8aced8399bd89978b634983b72614f7649bbc6f755"
 
 [[module."mod.rs".function]]

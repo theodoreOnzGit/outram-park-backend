@@ -12,15 +12,22 @@ name = "PimpleFoam"
 qual = "PimpleFoam"
 item = "type"
 shape = "struct"
-hash = "sha256:80da4bebb5565486c90d0571c7231c96ad55a4b01726fba7239715e799a05c78"
+hash = "sha256:a1683bc4e79af3de4fadeee282d9f4c70c489a555717fbcd71f88c32ab37c1c2"
 doc_hash = "sha256:a8b4b19bbfe29a8bf5f2a28c4c9ef7fee975d3cbcb8ee9fe0a98bbbe7bde9cfd"
+
+[[module."mod.rs".function]]
+id = "fn:ea185f6e4358653e"
+name = "log_solve"
+qual = "PimpleFoam::log_solve"
+hash = "sha256:c0132d109b7c9915c6d6b567adea4bd2d3e2ce66e60113fdf32f1e14ab08da32"
+doc_hash = "sha256:a86b8b8e80ff81328ce742abe9dd0e9da34323f969dbdb4bd062cab841cf3610"
 
 [[module."mod.rs".function]]
 id = "fn:eb3004f5a8770077"
 name = "new"
 qual = "PimpleFoam::new"
-hash = "sha256:f27528e68dece05316fc39581a573487096779d4f71c8bce061fd91860bb08f3"
-doc_hash = "sha256:64b0b1afabc8f0b8b70eeaf468197fad38be6dfa9f872f0e302b8ea130498f4d"
+hash = "sha256:da9190dacceb18af0f305bc840ccf1c6df1ab79dc364b95fca06502500286da5"
+doc_hash = "sha256:4562c647e5fade920cb869972bdcfca5e5609f39f091476eb40fa29dec997168"
 
 [[module."mod.rs".function]]
 id = "fn:3c22792b6629d904"
@@ -30,11 +37,46 @@ hash = "sha256:2b4d85517947749a446e89ad8c217c688eb66b871e18435691d1a3ba806bfcec"
 doc_hash = "sha256:103fdcdbe6a65b00e86f9b7916b6c721de5e913f95b3d347b2564b090a82a20a"
 
 [[module."mod.rs".function]]
+id = "fn:f90a569418d1a68c"
+name = "solve_energy"
+qual = "PimpleFoam::solve_energy"
+hash = "sha256:d7a2861799a975173f77ae2c9fbd1186a85736cd5dfe35d30afb91541ce8504d"
+doc_hash = "sha256:85718e9d6674224c0d84a3fc58ad7d2c00f1bbfd30b83972ee445a6489a4c62c"
+
+[[module."mod.rs".function]]
 id = "fn:ec433d6c632e41b5"
 name = "step"
 qual = "PimpleFoam::step"
-hash = "sha256:e5c4abbc3f348101e9b3440d80c4a10a2a8b1f4c72fa8c101decdae93678ca88"
-doc_hash = "sha256:dd56389e352c6b5905c1c6a3e4b659a856b019ec623e4a584f0d2d5fe66b92b1"
+hash = "sha256:9d688b160c245eaeb1e3cc6a0bb3db8c851c00b4a8a9a31b14b31da77843f70f"
+doc_hash = "sha256:6a219da2d5e0d71865604b49b26b406153f216e298080a6d24c96b96ad4a63ac"
+
+[[module."mod.rs".function]]
+id = "fn:2ae6a625ccd91102"
+name = "step_flow"
+qual = "PimpleFoam::step_flow"
+hash = "sha256:fde05c2bf860f885dfe28326012f4e33bb84b09f4391bbc648465df00b6a8ee8"
+doc_hash = "sha256:7d4d687e078572c3fa50cd429c932f0f87380ffbc46e5a654512f66f86337404"
+
+[[module."mod.rs".function]]
+id = "fn:fe2418e5f7c89b77"
+name = "with_linear_solver_settings"
+qual = "PimpleFoam::with_linear_solver_settings"
+hash = "sha256:e959b8d0cccdfffa88268284808777e242083418fe8f113e9b03a926a635e5d9"
+doc_hash = "sha256:9bf060346d3dc36044aeaf0979c36b6626ebfa70615eddede92342d15455f075"
+
+[[module."mod.rs".function]]
+id = "fn:fa3a68ecdb4a32b7"
+name = "with_solve_log"
+qual = "PimpleFoam::with_solve_log"
+hash = "sha256:e6b47e7afd65e2f810b1b6717396a0e67038e6524711eacfc5b3032b3cc9015d"
+doc_hash = "sha256:875279f0acbb774704b5ee1627f9dc9c22b18c134072ad3a3f2fa259aac8f315"
+
+[[module."mod.rs".function]]
+id = "fn:65960c97131c298a"
+name = "without_non_orthogonal_correction"
+qual = "PimpleFoam::without_non_orthogonal_correction"
+hash = "sha256:430ecd8686a12b267b41df5b36388d52f5e3861b8578b663354b22f98f88bc7f"
+doc_hash = "sha256:4e31007daace0ddc960fd7c8839565ac969ff7dfbf5bb3ef3998f9b9b502e5fc"
 
 [[module."mod.rs".function]]
 id = "fn:244ef81f7a6b4900"
@@ -44,6 +86,29 @@ item = "type"
 shape = "enum"
 hash = "sha256:0a486bc873703c26b4caf3e7eb8139e01c9287befb24b691c45764c605116a86"
 doc_hash = "sha256:81a9a2009ad8b12d35241eab316722d1c36a834a7190016e381b174648d88ea8"
+
+[[module."mod.rs".function]]
+id = "fn:c649c267055ce301"
+name = "SolveRecord"
+qual = "SolveRecord"
+item = "type"
+shape = "struct"
+hash = "sha256:5985b19e2c02c3f048259f19592cbe79caedbb8a99bb075f26792cd03f9a4e22"
+doc_hash = "sha256:92e1ed08bdd3f8f2ccd12384378d8ecc53baebb806a2ad068278ad508d11eba2"
+
+[[module."mod.rs".function]]
+id = "fn:028eff23fd5d3dd9"
+name = "add_fixed_pressure_boundary_flux"
+qual = "add_fixed_pressure_boundary_flux"
+hash = "sha256:9f727ebbc5126a9b70a8eaea181a5db10776c0e39bc6f4d061df5716ddb00f4b"
+doc_hash = "sha256:1c7da62467504973f2d1f7a409cb1b67c85f8185925b27720f20e00df035b3fd"
+
+[[module."mod.rs".function]]
+id = "fn:671d50ef02295043"
+name = "constrain_hbya_boundary_flux"
+qual = "constrain_hbya_boundary_flux"
+hash = "sha256:082930897f8fbdc2ba2a4e4fc26d1cdb75ed943e0eeebab863c4452b69fe587e"
+doc_hash = "sha256:e7fcfc3d550fd037318167fd2dbcf7b695bdaeff2f9671c600feac3d53718924"
 
 [[module."mod.rs".function]]
 id = "fn:d6573297a12e81f5"

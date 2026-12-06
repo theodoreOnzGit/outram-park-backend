@@ -1,27 +1,27 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-park-digital-twin-engine"
-dir = "crates/outram-park-digital-twin-engine/src/color_maps"
+crate = "bugis"
+dir = "crates/bugis/src/colour_maps"
 
 [module."mod.rs"]
-path = "crate::color_maps"
+path = "crate::colour_maps"
 
 [[module."mod.rs".function]]
-id = "fn:3e96a3fcf8280ce3"
+id = "fn:a2395bd7ebabe9b9"
 name = "hot_to_cold_colour_mark_1"
 qual = "hot_to_cold_colour_mark_1"
-hash = "sha256:dfe9dcb56afd83a93307224dc57b2c5c08ecb9a9a3fbd855a2732ac7f3794cb2"
+hash = "sha256:f4822c784736b62a1e9b6ad8b28634c83cabe89f355c12c13552cae046cf009d"
 doc_hash = "sha256:04a63e3c034126f2789d3231495f58a6f8e99a5bd4db51d6676da4c92c0533d2"
 
 [[module."mod.rs".function]]
-id = "fn:84010b43f7b9a186"
+id = "fn:f8b08daa55bfc491"
 name = "hot_to_cold_colour_mark_2"
 qual = "hot_to_cold_colour_mark_2"
-hash = "sha256:aa215377d0b7d9887bf2dfed059b114043e53716ab059e4947a1115f7b6cca18"
+hash = "sha256:3a0fee27dcc46cac3bd9be31f7c62bfc8f336134bb13bd92bd5e1b1e0a614b8a"
 doc_hash = "sha256:ce9a3b06f6b7fce992900e182921912af7f33a587d08fd9713204286aeb61b86"
 
 [[module."mod.rs".function]]
-id = "fn:c2b1e4872487e7f0"
+id = "fn:f7312bddd2e1d872"
 name = "hot_to_cold_mark_1_clamps_out_of_range"
 qual = "hot_to_cold_mark_1_clamps_out_of_range"
 hash = "sha256:72a0cbffb54bf672e9d16b2d77476e28ffe2f803edc48cc5bf7290a17f662d7b"
@@ -29,30 +29,45 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:143c6b20b236dde6"
+id = "fn:bae8e30e40cef16e"
 name = "hot_to_cold_mark_1_endpoints"
 qual = "hot_to_cold_mark_1_endpoints"
-hash = "sha256:10a689485f4732c63683ae37c0acd7b7aa8ddfd4bed46b9cc9a4a58cf83a9a1f"
+hash = "sha256:3df43dda59c2d929a2f2c4dd565af39351ffc39d3dfbf7e271c17140acd74368"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:26d48672fe0a41c4"
+id = "fn:af9ef8a1ae7f79c2"
 name = "hot_to_cold_mark_2_endpoints"
 qual = "hot_to_cold_mark_2_endpoints"
-hash = "sha256:5100db098a4b18bfb8d94c62fa220f011eb144a69861010ba6dadae130dcfeba"
+hash = "sha256:157336ef2c978c2f97700a3956b314e907e246d7b14507fb1c4c365d0f927986"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:bd19e321612fab89"
+id = "fn:1912b953b2449d92"
+name = "hotness"
+qual = "hotness"
+hash = "sha256:6f88413080440e3beede8c8047149f8b54fff4ff7538e6c6a234e24c0f6b1d50"
+doc_hash = "sha256:2c9af671bdf2e8fa9bbb067c02f2f3de631f10a046dabdacf6c1be7e0b073679"
+
+[[module."mod.rs".function]]
+id = "fn:b4d226289889be15"
+name = "hotness_clamps_onto_the_unit_interval"
+qual = "hotness_clamps_onto_the_unit_interval"
+hash = "sha256:46cdfeb30719fdba7c370aa1a74e293fe0a896f31a0961f642ea1b12d68fa000"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:562fd9f8bfa16d62"
 name = "steam_quality_colour_mark_1"
 qual = "steam_quality_colour_mark_1"
-hash = "sha256:02ab19e5d68567feeaeacb72f2ee6c034c74e0492ef16e19463b191c2e2e7fbf"
+hash = "sha256:f19fd021b2f5db5b760a4ea63f103efdb668674f710de395d361dd914cc50ff8"
 doc_hash = "sha256:5660375773772174ff037a2269b01e0f4e71a7f535f57ef468c58489987163b8"
 
 [[module."mod.rs".function]]
-id = "fn:41bd538309e08c50"
+id = "fn:316fa35750c02cbd"
 name = "steam_quality_mark_1_clamps_out_of_range"
 qual = "steam_quality_mark_1_clamps_out_of_range"
 hash = "sha256:495780ed9e0297ed8c8151722203af0deea176eac1ea31afabf23ad85bbe5ae9"
@@ -60,23 +75,9 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:b0242c4f7a9b508f"
+id = "fn:11db13a1f52cd542"
 name = "steam_quality_mark_1_endpoints"
 qual = "steam_quality_mark_1_endpoints"
-hash = "sha256:c3d0c9e4303e952edb495d6e7fa4335b96418ba0e299528910605ddcb55a4caa"
+hash = "sha256:99a083f65826baebc9cac68b7d152f76da9562efef33d3fea55a3ee1b575011b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
-
-[test_run]
-commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
-suite = "full"
-passed = []
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

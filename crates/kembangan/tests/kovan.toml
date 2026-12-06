@@ -1,0 +1,149 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kembangan"
+dir = "crates/kembangan/tests"
+
+[module."rustbca_upstream_differential.rs"]
+path = "test:rustbca_upstream_differential"
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:2c2f86e3dfa0b72a"
+name = "REFERENCE_GZ"
+qual = "REFERENCE_GZ"
+item = "const"
+shape = "const"
+hash = "sha256:decda3d93cd34cbdbea97139c156e0b5780aee82c7b951a9c6e41b89a3c2bda1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:27e26323986e27d8"
+name = "Rng8"
+qual = "Rng8"
+item = "type"
+shape = "alias"
+hash = "sha256:d67597536b452349a2cb9d59e5ab354e25f0960eb8b5c2753cc226cc89bba982"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:0eb7ce5045f5d8d9"
+name = "Stats"
+qual = "Stats"
+item = "type"
+shape = "struct"
+hash = "sha256:eea79641c8941b6fa08a532d3f71336e7d3c5347ce4767088e41a041a25103ec"
+doc_hash = "sha256:a7b26de458ac80dd7957053128390ac5ad1cd7edda6245fc0a96ed5a473cde24"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:7b79b5a8efd6ebf8"
+name = "cascades_against_upstream"
+qual = "cascades_against_upstream"
+hash = "sha256:f05476d1ad25bb8d762ad227871bc8587895ed44c6a6f1c03bd98267a3d7f36e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:e5b9c9c061f9f453"
+name = "compare"
+qual = "compare"
+hash = "sha256:08a6d830fd679135ebbacc8d540f522cf1a3fbbc38ab29bf7f309156e0121d96"
+doc_hash = "sha256:2f161567772753a17b9759341986c3b2a06073eb1402f87b96bce1154a985f94"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:4af4026716309808"
+name = "dump_full_output_when_asked"
+qual = "dump_full_output_when_asked"
+hash = "sha256:c0d657df57af93a007be373d8b52f19eccdbbb3a2d2e5a365bab0bb53c1b9765"
+doc_hash = "sha256:7277c0ca45ea7db2c9799c8cdcec875c6e40969f96338cc9fa97b488e18afafb"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:0ddcff1b6d648fb5"
+name = "ions_identical"
+qual = "ions_identical"
+hash = "sha256:11f4872d57c2db7c6c1675e3aa3a6d7e6ed038f2c9606a2165aac7a64f1473f4"
+doc_hash = "sha256:ee0e25179138e97feba0fc3c5f572f10b92a3887fd438d00c9072d695982c2d5"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:aa64204bbaa76ea1"
+name = "is_bits"
+qual = "is_bits"
+hash = "sha256:7e673f4387ab030f8249d09112a9581c28c935070ce393f80f3bffcf80033c7c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:4da30d786769e5e9"
+name = "kernel_and_functions_against_upstream"
+qual = "kernel_and_functions_against_upstream"
+hash = "sha256:791b9422a49e96e4b426171940adfeb078093576b6f9efa9a78ff11937218e5d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:c35dac8174bba278"
+name = "make_rng"
+qual = "make_rng"
+hash = "sha256:f1956a745ae8661957aff3ab1ea66f107b3eb2aa34072a4f8e03406ec60e179f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:07415c8f0482d1ab"
+name = "print"
+qual = "print"
+hash = "sha256:0825969d0905db6b5ce0dfbdb44ab5fb0dc0d3b8c3cd5ae92760cdcd91fbad6a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:cb3378c2cd58ded1"
+name = "quiet_panics"
+qual = "quiet_panics"
+hash = "sha256:41d5de86b808bfe6825a4c782b2d3b24dee30bef3dd7d803c6056622a723dccf"
+doc_hash = "sha256:1b4b760babe20166a7935446f43cd77bd551024ddb0fc3d4bf1665635a54fdf3"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:3b85434b48b5dee9"
+name = "reference_has_the_expected_shape"
+qual = "reference_has_the_expected_shape"
+hash = "sha256:1ed4efb158d3ddb03947e8bf6b75376b621f14889d615446ef29c5cfc051a4f2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:d85a74a876093475"
+name = "reference_lines"
+qual = "reference_lines"
+hash = "sha256:439ccc51c4277d93e98c056da896af312c5cb1d21bb7bda24de3653950284d7d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:ca3bebf49ad7c83c"
+name = "rel"
+qual = "rel"
+hash = "sha256:353bec45d09bd26c119e46916c196f5e405cc7ad4d43cc09baaf70d71393abda"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:1f89111c874db6de"
+name = "split"
+qual = "split"
+hash = "sha256:eccbaa12fa44755206d5dec03061716c75c1b3884061eb14f025c435244ba5fc"
+doc_hash = "sha256:6443c35db37a66da339a2ecfb7748f8154b899fe0d6046e975254edde6b24f0c"
+test = true
+
+[[module."rustbca_upstream_differential.rs".function]]
+id = "fn:05316a96a9ec206f"
+name = "ulps"
+qual = "ulps"
+hash = "sha256:e422ba744d30b2ff50d5a88ed80d640d9aaa0a42b94966f69171a90da33f7b1b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

@@ -453,7 +453,7 @@ name = "DhUniverse"
 qual = "DhUniverse"
 item = "type"
 shape = "struct"
-hash = "sha256:9998d91378d0d1644ded047c8c5a373ecdf180716e2d8fe0fd0d775895260183"
+hash = "sha256:8028ef1dab5fc6b0b4a01b70064623b6beff97220d88947eb215786620100c68"
 doc_hash = "sha256:b1698b97da9eb44fd769734d2ec1ecab9e02f467391b28ea113578224721a419"
 
 [[module."dh_universe.rs".function]]
@@ -467,7 +467,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:20d3c1b360181a67"
 name = "dispersed"
 qual = "DhUniverse::dispersed"
-hash = "sha256:eddfebfbcf340f82683bceed71275c37252d197bbc8545d6a8f441c90d9ba0fc"
+hash = "sha256:0da292cd9200576c2576e158b8bfb97ab12ea707faa59819999ea32f71f84f58"
 doc_hash = "sha256:aa7f0641874df5a692e2ddfc4bb5d9a994446f9542a6f2c2aec99fd2f98ed1f4"
 
 [[module."dh_universe.rs".function]]
@@ -537,7 +537,7 @@ doc_hash = "sha256:7df50a5d0b40148d901b6a9b1bbeca4709199ba07012798c690c0c67899db
 id = "fn:beeb0becb5512b4f"
 name = "pebble"
 qual = "DhUniverse::pebble"
-hash = "sha256:13cd9f18f61fa77821e11b82d44bc895ce29341e4708ae007601c2ebe658fbfe"
+hash = "sha256:0a8d6bd2b15accb7d140d5db17eaaa941329e15baa2ba7a2590cb1f0d5269579"
 doc_hash = "sha256:1b09603cdba4054d5e71434c9f6cfbc6ae444c7397fd4824eff254265a5c5b75"
 
 [[module."dh_universe.rs".function]]
@@ -732,7 +732,7 @@ test = true
 id = "fn:5d8cfcbf7d8434ba"
 name = "build_kernel_level_cls"
 qual = "build_kernel_level_cls"
-hash = "sha256:fb1d1e7ac070ce7b9f5f4a4e6cdfd956a236c00dc7ded7ac4ed6fd55e2c5678b"
+hash = "sha256:959f4149ab598fce9d6e63dc159fe0f0fc1426f43fa2d97c5c9863fc5e44e26e"
 doc_hash = "sha256:92421c0a1010e14f85ebbb659931b3f9a6fe2a6b2112c3b10116f648930182f0"
 
 [[module."dh_universe.rs".function]]
@@ -771,7 +771,7 @@ test = true
 id = "fn:34b167a09c334f68"
 name = "dummy_materials"
 qual = "dummy_materials"
-hash = "sha256:f5f5fb438ba6e948bc87a1af3e344ff86b459203474bd32a49163fc9f8411282"
+hash = "sha256:31e158cd0b6dc28f022a88b0b014a5f98052f5aeae84403f21c2d2eaeba8b73e"
 doc_hash = "sha256:0e851df4f8ead3e56cd56293ef73142488e9b676bda1b351b06b1ede9e214a8a"
 test = true
 
@@ -818,7 +818,7 @@ test = true
 id = "fn:a59bfadc23de03d0"
 name = "homogenise_particle"
 qual = "homogenise_particle"
-hash = "sha256:97b2d3d42083655fa8b9b2fb72463826eb7958cff427abd627c44ed28f7d9183"
+hash = "sha256:8d69509ba8df225acb0bb2eea69b6dbda80cde713d5835d8c3b0065b56bc8004"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."dh_universe.rs".function]]
@@ -902,7 +902,7 @@ test = true
 id = "fn:97c2c7d4c1c39674"
 name = "power_iteration_steps_keff_bit_for_bit"
 qual = "power_iteration_steps_keff_bit_for_bit"
-hash = "sha256:319aeefa46515100671f931275735baf4d595ea5a34b4d729fe4349c8b39c084"
+hash = "sha256:c3f19f17bf38b00b39ac6fc1e46db4e822cc8c4fc5aac92523381ca0c5f9ec44"
 doc_hash = "sha256:89e43db53865109f5c5c74b9eeb43538906650a0cd75a1a6ebb14fe4538ede9a"
 test = true
 
@@ -1267,7 +1267,7 @@ hash = "sha256:8d93e298211970fdf77b3b0e0f2207e38a03ea27a2a3eb45c046dea377c03bb2"
 doc_hash = "sha256:2131f838ea7352e45076f56ade29ad75f14c95824c69c3cf5002dacf762c108c"
 
 [[module."run_diagnostics.rs".function]]
-id = "fn:a76aa0a8dc7b1249"
+id = "fn:506f69084d271541"
 name = "RunDiagnostics"
 qual = "RunDiagnostics"
 item = "type"
@@ -1332,7 +1332,7 @@ hash = "sha256:8a504ff99b2e629832cb63116a213b7c44cb824d84bf85d686762d956c095971"
 doc_hash = "sha256:39f78123a9f7ee9f5e5797fa1dec6f518a05b91540856e49010af38aaed57fd1"
 
 [[module."run_diagnostics.rs".function]]
-id = "fn:fabbfafa1d782ad1"
+id = "fn:3cc0dd8878cfb3d5"
 name = "print_summary"
 qual = "RunDiagnostics::print_summary"
 hash = "sha256:a1a9a451fb90e288619acb9e68ee8c905ab7d37e9eea4010555f3d2a2fe953d3"
@@ -1374,7 +1374,7 @@ hash = "sha256:efb792be424b9acf99093bf353012548e81f77159fc6ce2eefaac576dab9cabd"
 doc_hash = "sha256:c28671e24abda097486700b00e5a575c0736e434857c650be6ff67b487e44750"
 
 [[module."run_diagnostics.rs".function]]
-id = "fn:a0ade86c3ebd834b"
+id = "fn:d94c02f429042553"
 name = "write_and_report"
 qual = "RunDiagnostics::write_and_report"
 hash = "sha256:48ad39246bdb9ec52f422b991498b6162d0886417ade078e4058dcab1adc49de"
@@ -1702,7 +1702,7 @@ hash = "sha256:4be97ee29fea90f7bb7fd3bc0bd392244b665cc8d1b10309c0367694fb5e6852"
 doc_hash = "sha256:3301bd9d4173c94549ae60206ad4b100c319729720556e1ea4faedb1768b5699"
 
 [[module."vv.rs".function]]
-id = "fn:b577f89733eb3af5"
+id = "fn:024919fe3feb19bd"
 name = "bench_seeds"
 qual = "bench_seeds"
 hash = "sha256:0dc4039e3f9b09b9444ebde3d738cb873da64dfdac202e9445701585b05ffc97"
@@ -1749,7 +1749,7 @@ test = true
 id = "fn:caf436e2773a7e92"
 name = "material"
 qual = "material"
-hash = "sha256:f39672f98f9a98d11b330f7002f9685ab8ccf80ddde957a4f0199f986cbf6165"
+hash = "sha256:98e1c515de4380a81bdd9a261ecce0400975b959c52a52e6bb34c29a1d6773dc"
 doc_hash = "sha256:6820be4d7d414cb959e722931dbd54a84ea81605b70b83c15387e70cfcdc412a"
 
 [[module."vv.rs".function]]
@@ -1778,7 +1778,7 @@ doc_hash = "sha256:5fa2e504db8131d065e1d649fabec40f8634fbf1adaf9d582cb63c8c52e6a
 id = "fn:5aab314cc299eb55"
 name = "materials_from"
 qual = "materials_from"
-hash = "sha256:d777aae0256db71b4538b09b56489e252e829c0885ae2d1c1284ef6827bc8b66"
+hash = "sha256:666dfd04bbe05523b2844328018aae53515b2ce1b4b93ced0b578e959606f745"
 doc_hash = "sha256:5ffc5b89bc6a274257467713ea0f17b993baf29942b9e9baaa4e2dab3b2ca41a"
 
 [[module."vv.rs".function]]
@@ -1941,6 +1941,282 @@ name = "par_iter_mut"
 qual = "[T]::par_iter_mut"
 hash = "sha256:307b1344577f83fa826aa60b84568e11e5906b67a2c6544b38549ba2895b4715"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."waste.rs"]
+path = "crate::waste"
+
+[[module."waste.rs".function]]
+id = "fn:1eca552c48811782"
+name = "BECQUEREL_PER_CURIE"
+qual = "BECQUEREL_PER_CURIE"
+item = "const"
+shape = "const"
+hash = "sha256:7cdec66678905becb105d95cc0922974e31363d078e8e18357228304ad8bce5f"
+doc_hash = "sha256:38931fa8e47bd263f7db2165b8274452078db250cde3c0f931325d78a712503b"
+
+[[module."waste.rs".function]]
+id = "fn:a248e6b3d51f25ef"
+name = "FETTER_LIMITS_CI_PER_M3"
+qual = "FETTER_LIMITS_CI_PER_M3"
+item = "const"
+shape = "const"
+hash = "sha256:bda07df63906e8da388a1874baf4c59701554dc595ce0436eb5667369c9172ca"
+doc_hash = "sha256:899cc48454788698c0408c6728f7a5f3014fe086de6b1a015e875d299d21fb77"
+
+[[module."waste.rs".function]]
+id = "fn:6f0ab26c17ad62f8"
+name = "FIVE_YEARS_SECONDS"
+qual = "FIVE_YEARS_SECONDS"
+item = "const"
+shape = "const"
+hash = "sha256:6ac3760ad4b242fc092372fe009095e15fc20293c08bd0296d847351a165b4bb"
+doc_hash = "sha256:ad5eaee4c430d90c66adfc383afc2af9686aab6d56610f8e0295bcb6475d2fd2"
+
+[[module."waste.rs".function]]
+id = "fn:861d1e0260dcf169"
+name = "HalfLifeTable"
+qual = "HalfLifeTable"
+item = "type"
+shape = "struct"
+hash = "sha256:ab65c45d2e0dfe2b4a6496af91136b291959bba22d23ed3e5bc65fdc5369fcac"
+doc_hash = "sha256:1bfc95389e6066e39efcff792f75c4ed0e30cb7f4affe837bd0e3adf27ac8b2a"
+
+[[module."waste.rs".function]]
+id = "fn:434812a83038a87f"
+name = "empty"
+qual = "HalfLifeTable::empty"
+hash = "sha256:2064b2b67750abeeaa8a6697c2016cdb79cb79e9d76cf1bcf4d974387dfe881c"
+doc_hash = "sha256:ce8321eff061d9441a05ef1b1cdde3a445df59adefcae7e8968f60e4592aa28e"
+
+[[module."waste.rs".function]]
+id = "fn:1019eb392519004d"
+name = "from_chain"
+qual = "HalfLifeTable::from_chain"
+hash = "sha256:7474c1dd0566dc1da158de5b4ea83758e4b13f0852ecacaaeafd24806ecf0567"
+doc_hash = "sha256:69b41a052e41b3abab788048a69c858eda18ab65c76c1182037f926c5ee9a378"
+
+[[module."waste.rs".function]]
+id = "fn:9446a56a2a181b17"
+name = "from_openmc_json"
+qual = "HalfLifeTable::from_openmc_json"
+hash = "sha256:14e37a8d4f4140e2e6178d634163a287662879a26af7120323d70271453fc1c9"
+doc_hash = "sha256:7f095ca970bca047c768d1f905be2eff88d3f9f8db706fe4f8647d09d39055da"
+
+[[module."waste.rs".function]]
+id = "fn:d5c4eabfc012a1f7"
+name = "half_life"
+qual = "HalfLifeTable::half_life"
+hash = "sha256:96d0100208c35d26415ed6a3de6658ccfca88e5d74cd4a426fb9543d36ef017c"
+doc_hash = "sha256:687dca9dd438a55dd700bf0b01ec2e179a4551b7f5488a318baecbd299d56fdd"
+
+[[module."waste.rs".function]]
+id = "fn:22d706bb819fd796"
+name = "is_empty"
+qual = "HalfLifeTable::is_empty"
+hash = "sha256:fc75e0b52679637d92cf578a46d905f7e7abd0ca7cb9761d3202cbe464124fad"
+doc_hash = "sha256:1de9a3de1206e0b58bfd2fb38745cc130041ef07824f5906d0e3c66b8b191a43"
+
+[[module."waste.rs".function]]
+id = "fn:50b1d13ae375df94"
+name = "len"
+qual = "HalfLifeTable::len"
+hash = "sha256:6318d26c773f8426c487da3f526e4c56740da198120fe9113c4974cd7c87d61c"
+doc_hash = "sha256:5c27ea84e2b6802456b4d64aa50b812fd427b24b7aa3dd0903b91b684ecaf9d3"
+
+[[module."waste.rs".function]]
+id = "fn:6e78604a526fcd07"
+name = "overlaid_with"
+qual = "HalfLifeTable::overlaid_with"
+hash = "sha256:e1f00048190140ed2cbea09e41b2ee0eaeaf1ba3631bd111025ac767aedb45f1"
+doc_hash = "sha256:b2ea572a6d4d2840d3f93ea52efcf4cee5dea007be57339a129ca7bbaae87c5c"
+
+[[module."waste.rs".function]]
+id = "fn:dd322f3615ad5606"
+name = "NRC_LONG_100_NCI_PER_G"
+qual = "NRC_LONG_100_NCI_PER_G"
+item = "const"
+shape = "const"
+hash = "sha256:b21784dd6dced190d8f68ef2a7e979068349fe125a8336ae0cbd064305776f9f"
+doc_hash = "sha256:7bd5819b5e64d192fcf0499d798b245d4e2ecfcaa3377fe7c55fab68939ebfe0"
+
+[[module."waste.rs".function]]
+id = "fn:0d70db831b5a30e4"
+name = "WasteClass"
+qual = "WasteClass"
+item = "type"
+shape = "enum"
+hash = "sha256:33390c116ed8e4585cd16423f2dae29c43407754b22f9ce55c24b98441fbc3b3"
+doc_hash = "sha256:f1f1b0bbd5e5f4bce8e3df8f143ac094533cd862c6d93ea075bd50f46ebb81bf"
+
+[[module."waste.rs".function]]
+id = "fn:f5a429cfc2e9327c"
+name = "as_str"
+qual = "WasteClass::as_str"
+hash = "sha256:feaaab4a6d0495a059fd5a55d008d4f766561b954b2853b81d587b09ad8c1baf"
+doc_hash = "sha256:7eaa5bdaf97a22e5d7f203c98bdffabab8d5ee4e5d5ebb95829e0ffea8536635"
+
+[[module."waste.rs".function]]
+id = "fn:48538056a8b6b8f8"
+name = "WasteError"
+qual = "WasteError"
+item = "type"
+shape = "enum"
+hash = "sha256:3b11c59e727f9a525f8e5199acc85e815feca3fa39d0dbe646ce5b7357e2321c"
+doc_hash = "sha256:45537e100f2d47d0f9c2fa00362816b3190319ee8045a6abd30af90072740f89"
+
+[[module."waste.rs".function]]
+id = "fn:e51c655c4ac0635f"
+name = "WasteInventory"
+qual = "WasteInventory"
+item = "type"
+shape = "struct"
+hash = "sha256:f06d56fb77e51748d163ad68010223cc4fd9b3598f9d930e96dabb3ed7f0cafa"
+doc_hash = "sha256:73cfc339c12433ddceac36c76708f91b1c6fc953f6133df3a23ffc0b1abf3245"
+
+[[module."waste.rs".function]]
+id = "fn:333736985c20b4b7"
+name = "activities_ci_per_m3"
+qual = "WasteInventory::activities_ci_per_m3"
+hash = "sha256:becf37c72fff39dd0a3e8cc55150c3e2e227df6d3804e8eb55a9f60057f8772f"
+doc_hash = "sha256:1016c4ce2e42df57f323630231dbf2d6c19fd3a3a3b950d8996dc0dd10bcac90"
+
+[[module."waste.rs".function]]
+id = "fn:f8b9428384cf20aa"
+name = "from_inventory"
+qual = "WasteInventory::from_inventory"
+hash = "sha256:2ce570bac3eb526fdcb84d1a4c4a9be9cd9b7924f4d178b82ae68239c0fd1027"
+doc_hash = "sha256:9f90d346255ab4f3d97545edfc5fff0ac9fe118f811944cda91edd207462c7e2"
+physical_interface = true
+
+[[module."waste.rs".function]]
+id = "fn:54b3275e3919d624"
+name = "mass_density_g_cm3"
+qual = "WasteInventory::mass_density_g_cm3"
+hash = "sha256:8b4c2cb0bd5dbe99715d5dfcaa407fe4912e0909b1a219d22b6570dadc24f4a2"
+doc_hash = "sha256:4a4441dec203d11afa07fb5cdbd7eb95f0966e1df758e43ab95a92b83e640a4c"
+
+[[module."waste.rs".function]]
+id = "fn:0f49742588e59f7d"
+name = "new"
+qual = "WasteInventory::new"
+hash = "sha256:45440c59aca74297a8e434f6cb0c6b81bb4c3d95fda590d3ee0aa05de9e50e32"
+doc_hash = "sha256:891f5bee60c9a92cb0558adda4e9b8f7337ed85d371c0c50c97ef1b0ec8abbea"
+
+[[module."waste.rs".function]]
+id = "fn:b497ddbf4187dee7"
+name = "WasteLimits"
+qual = "WasteLimits"
+item = "type"
+shape = "enum"
+hash = "sha256:9f8048c96f832daf289101e24c9b4a7fff794c190cdbaf83f5752df86711fccf"
+doc_hash = "sha256:a84ef3108b60d4f0a3cd39fb493c509f7f6f128be98f1cd02b0a65df979b6a79"
+
+[[module."waste.rs".function]]
+id = "fn:0523b102c193b1b4"
+name = "chain_half_lives_overlay_the_table"
+qual = "chain_half_lives_overlay_the_table"
+hash = "sha256:523403f522823ad1976557435dc5dddfdbd40125105b92dc9ff706d4e23226cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:d3d60920d9073b51"
+name = "classification_walks_every_branch"
+qual = "classification_walks_every_branch"
+hash = "sha256:1207a7901ad829974fc78212d540e0a6bf68813b519ef739bb91aa083a7e48c9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:b5186149b408539f"
+name = "fetter_table_is_upstreams_and_rates_by_ratio"
+qual = "fetter_table_is_upstreams_and_rates_by_ratio"
+hash = "sha256:7d02a04ea281be59e380e841d8517ba4fe7b8b305d67a282768877aaf12a25da"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:412c507c82aa29e1"
+name = "half_life_json_and_lookup"
+qual = "half_life_json_and_lookup"
+hash = "sha256:51233c2222660d2dfd75bb71cd01b95ac29bbec76e089c6526695f57b36c1ca5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:7e8f4102d1a013e8"
+name = "hl"
+qual = "hl"
+hash = "sha256:05b0383548851eeebf129aab96243e9730e4643536f53bf21b1b3bddc3c97c58"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:86dcd2355ed52c09"
+name = "inv"
+qual = "inv"
+hash = "sha256:1b63dca377dabadafe2e425d8cb06baaffbbdc0ea488f7b6e6119d6050feb949"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:9af459d2f2fc8294"
+name = "inventory_adapter_converts_bq_to_ci_per_m3"
+qual = "inventory_adapter_converts_bq_to_ci_per_m3"
+hash = "sha256:6513767a6218a27a8e2a1b8a7927fc0b49847c73ffdac922bb06cdfe1843268a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:781b60174016057e"
+name = "limit_table"
+qual = "limit_table"
+hash = "sha256:6d06448164495708dc94a6098e929c0460644f83e0518b4e5ca8220627c8c1fb"
+doc_hash = "sha256:5516445ed0a89ebedc001bf8bf53ba33a9172e14f4fda04b6d20cff2a4b26b38"
+
+[[module."waste.rs".function]]
+id = "fn:4abcbc1e8c7af6c0"
+name = "nrc_long_limits_depend_on_metal_and_density"
+qual = "nrc_long_limits_depend_on_metal_and_density"
+hash = "sha256:412955b0cc9a66eff10917e1203c922d445ec3213565c5f72258e92c44364f7c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:0936f9013b25f68c"
+name = "nrc_short_class_a_adds_short_lived_nuclides_at_700"
+qual = "nrc_short_class_a_adds_short_lived_nuclides_at_700"
+hash = "sha256:0c0d5f29ac043f97783969e5b73bf9abf8ed48cb890bcf8882b6e73b172623d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."waste.rs".function]]
+id = "fn:a073de4fe9f60a20"
+name = "set_limit"
+qual = "set_limit"
+hash = "sha256:e2034507fb200d52435b7ee41659b12c8bef5e50c921dd6025a7d37e92a4a809"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."waste.rs".function]]
+id = "fn:f796e75c300a2a43"
+name = "waste_classification"
+qual = "waste_classification"
+hash = "sha256:d272651a9083d7f535ce2f279e2509626ea20ae02eefac2d313745ca392aa778"
+doc_hash = "sha256:9e3b28ad2cb9953b9cf4ca5807b28228d3a2757b3611ee163d33b187318343a2"
+
+[[module."waste.rs".function]]
+id = "fn:efb140244e875960"
+name = "waste_disposal_rating"
+qual = "waste_disposal_rating"
+hash = "sha256:5ec97f6acd0cc0b6c283b46054fd836ed415843f829c228ed9a5a6d3e8db54ad"
+doc_hash = "sha256:c4b815da4404928351c1b0a696fd03c8544c9bde416be30800d008547a9ffd73"
+
+[[module."waste.rs".function]]
+id = "fn:627afa6a804d270c"
+name = "waste_disposal_rating_by_nuclide"
+qual = "waste_disposal_rating_by_nuclide"
+hash = "sha256:af5850b17bbcf1d55700578ac017c6f29b23efd2138ef022c1c9d9a999d3b237"
+doc_hash = "sha256:0bb9e30b728b662ada8f8f180890312f84cf278ad3b7dd109ee0826f0ff17103"
 
 [test_run]
 commit = "13e891e5b491e162abaf022ef19097f07222b12e"

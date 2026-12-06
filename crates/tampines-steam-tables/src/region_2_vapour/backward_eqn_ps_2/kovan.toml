@@ -81,8 +81,24 @@ name = "SUBREGION_2B_BACK_COEFFS_PS"
 qual = "SUBREGION_2B_BACK_COEFFS_PS"
 item = "const"
 shape = "const"
-hash = "sha256:c829e293da4f60620cb2579925da37af35dae0d198b0c4fd2a9651147fe4955d"
+hash = "sha256:0913c65cd022cbbb56f3dfdedd69034aaf073f000390bfb2248ecc844588e031"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."subregion_2b.rs".function]]
+id = "fn:f644b3e35d3ec451"
+name = "coeff"
+qual = "coeff"
+hash = "sha256:89a12b1b5ab3b1fe121517acde623f1e4bd62428ad7fbaea013cf9d254b11df1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."subregion_2b.rs".function]]
+id = "fn:af6c85abdb484b94"
+name = "corrected_coefficients_match_the_published_digits"
+qual = "corrected_coefficients_match_the_published_digits"
+hash = "sha256:2f0c7167a269fb5600dd1125f2cfb1581e85348bd2d529fbf4e2e09895e73bc5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."subregion_2b.rs".function]]
 id = "fn:031b713cedee126c"

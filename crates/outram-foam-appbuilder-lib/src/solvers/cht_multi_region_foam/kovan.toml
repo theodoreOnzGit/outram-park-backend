@@ -1,0 +1,314 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-appbuilder-lib"
+dir = "crates/outram-foam-appbuilder-lib/src/solvers/cht_multi_region_foam"
+
+[module."mod.rs"]
+path = "crate::solvers::cht_multi_region_foam"
+
+[[module."mod.rs".function]]
+id = "fn:3813d0ab0b7a2a40"
+name = "ChtMultiRegionFoam"
+qual = "ChtMultiRegionFoam"
+item = "type"
+shape = "struct"
+hash = "sha256:749cd2e6a495a4dfc9dbdb36bc58d064fb545df03bf575979e1dd88f7ac77366"
+doc_hash = "sha256:a6661852e7e46995dc8c43baa4465ff7d233b28b74dc78da15829b650c95c1f0"
+
+[[module."mod.rs".function]]
+id = "fn:2fa749587645188f"
+name = "check_radiative_fluxes"
+qual = "ChtMultiRegionFoam::check_radiative_fluxes"
+hash = "sha256:62493474d7a2d0cb746858ed906e0e8059784f36ed7fe439a5f639ca2932d3c7"
+doc_hash = "sha256:3fc0ff80bffb84617d33c7b925ce9b84115c59ec64da329133033b71299ac48b"
+
+[[module."mod.rs".function]]
+id = "fn:a749ac9d45209784"
+name = "has_radiative_flux"
+qual = "ChtMultiRegionFoam::has_radiative_flux"
+hash = "sha256:df6a94189190a78f8ba539010f93cd9959d4e910e513f6de8608a696c9048a5b"
+doc_hash = "sha256:f93fa6e1610b5072137f10c04e6d09765389001cc7c1a8b4afb2ce7c28a47085"
+
+[[module."mod.rs".function]]
+id = "fn:d6372e25adde95f4"
+name = "interface_heat_in"
+qual = "ChtMultiRegionFoam::interface_heat_in"
+hash = "sha256:f79dc247167e9c0371f50dd506988e316bc766a6c2276d548487bf22eac350a8"
+doc_hash = "sha256:e8d37b27b3eaa5dc637233dbd0465053d74cd2e9f72f64916c8898687fce2194"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:ded14f94fdb1aeb1"
+name = "kappa_and_mode"
+qual = "ChtMultiRegionFoam::kappa_and_mode"
+hash = "sha256:de9bf59cbf2c2dd190ce1f7dd6f9d845743155eb053938a22a15ad624811d99a"
+doc_hash = "sha256:2df8d7b33ec58bbac20cf8d112de6388e5cda42c18912bb0d6ba67b25aba8ad2"
+
+[[module."mod.rs".function]]
+id = "fn:4a2dad6478a605dd"
+name = "new"
+qual = "ChtMultiRegionFoam::new"
+hash = "sha256:7ccac38ff8524d5959ff2204d76b298a07afdfedd8d29b20d23edc1c5b58d4bc"
+doc_hash = "sha256:d96cc72b825819be50e305d9668a48e25abd65b9a67100c03d792398002e66a3"
+
+[[module."mod.rs".function]]
+id = "fn:6a85658f12f61e61"
+name = "radiative_flux_on"
+qual = "ChtMultiRegionFoam::radiative_flux_on"
+hash = "sha256:3746030a46e30ca2026e56598177c39375a0557effc816aada97423d2ce7a92a"
+doc_hash = "sha256:7e8fd9ac0268d9f168922df21cf2a2a7d89a53cfca5000759d15cb0e227ffa1c"
+
+[[module."mod.rs".function]]
+id = "fn:481e68b60b7aa334"
+name = "radiative_terms"
+qual = "ChtMultiRegionFoam::radiative_terms"
+hash = "sha256:a21f0b64012642df6fffb1df22a4ec6a0a3a3f7659abb7f05f5e470fc0988e22"
+doc_hash = "sha256:0a273ec2ce6b5968ac6c3498651343d84d60105b84bc294a934ba84772f1c0af"
+
+[[module."mod.rs".function]]
+id = "fn:65394ec433af9a88"
+name = "step"
+qual = "ChtMultiRegionFoam::step"
+hash = "sha256:74521abbadbf958b7f803ef697f0fe5bef628755baa466d14c3ac0a9ae80b561"
+doc_hash = "sha256:d90116397451712efff0ce3082accab22bde4f6b9d7939573bf247c2f397a822"
+
+[[module."mod.rs".function]]
+id = "fn:47e0b7138abc443b"
+name = "temperature"
+qual = "ChtMultiRegionFoam::temperature"
+hash = "sha256:124fe76ce9297c47115063f8d1f4dae5047df3694cffbb01eb85340126bc1881"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:8e6c7b70307442f0"
+name = "temperature_mut"
+qual = "ChtMultiRegionFoam::temperature_mut"
+hash = "sha256:4c29bf57e783058b84388ab79d82c4eea835930ea30799ac56d1bca6c8cc8fb7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:efa2b9830f5a907e"
+name = "update_interfaces_of"
+qual = "ChtMultiRegionFoam::update_interfaces_of"
+hash = "sha256:3b42e8b9162256cb8b925cb0036901d0b6da31491eab5f04844906bee5baaac3"
+doc_hash = "sha256:157867f1d327a970ae12fb4a483372be2d10231694b8f0e73f6374a5d04a8973"
+
+[[module."mod.rs".function]]
+id = "fn:1a04ecbc4dfc46d3"
+name = "without_interface_coupling"
+qual = "ChtMultiRegionFoam::without_interface_coupling"
+hash = "sha256:aa0ee9ecdee0c8c2d03084508524cf6d6a459b8addf28525971876a2a6d88401"
+doc_hash = "sha256:7cb06d330b9a53637f1b4367e4b2fdf9d5deeb179e3bf5f83a1b3601020121f2"
+
+[[module."mod.rs".function]]
+id = "fn:11cb43cbe2562881"
+name = "without_radiative_flux_coupling"
+qual = "ChtMultiRegionFoam::without_radiative_flux_coupling"
+hash = "sha256:e068ef37549b3461ee87dd61657ae358b9d8d086ab7fab200acafea0968f45d2"
+doc_hash = "sha256:59d380871371f27c73d75af49d2bd423d183a53b0d5927d4ba61bf5131b10cd6"
+
+[[module."mod.rs".function]]
+id = "fn:66644aef2f997fd8"
+name = "ChtStep"
+qual = "ChtStep"
+item = "type"
+shape = "struct"
+hash = "sha256:c06df6e55432ff437e6add902eac68fba3fdb0ac4d4e3deaf5b58c0ca45f5f21"
+doc_hash = "sha256:3c16fdee2d4b339162e511a8831da29c97b235845353a4f564ec18f5616add90"
+
+[[module."mod.rs".function]]
+id = "fn:90e1f1140ef0dba9"
+name = "CoupledTemperature"
+qual = "CoupledTemperature"
+item = "type"
+shape = "struct"
+hash = "sha256:5cdd82b0db8416316318381d48c5dae1c0150dee369f93da9c959a3d70357497"
+doc_hash = "sha256:936e0833e8e1fb702745b5b01b07fef68bf5f9b8c57e80364ad352160e7a5326"
+
+[[module."mod.rs".function]]
+id = "fn:cb8c7760fe3616a3"
+name = "max_pairing_gap"
+qual = "CoupledTemperature::max_pairing_gap"
+hash = "sha256:dfc626da46ae49dc6442ddbc54bae82f988bb68e1e379df86c101c968752a29d"
+doc_hash = "sha256:ecd7311fc8b3984715ec2c05ab4addde249bcf09f82fa75d15fb0982e4542dd9"
+
+[[module."mod.rs".function]]
+id = "fn:f14ae515ac31aa83"
+name = "new"
+qual = "CoupledTemperature::new"
+hash = "sha256:003db10e0a488d0a6a147f883c2dbfadcaf8c549961c8c51ffad391f8c7f8871"
+doc_hash = "sha256:70966187d491504b93cbde12fc086b90090aad8b6ce1a3a9158b5b2523dbc16f"
+
+[[module."mod.rs".function]]
+id = "fn:74b4bbce5b4c2610"
+name = "update_coeffs"
+qual = "CoupledTemperature::update_coeffs"
+hash = "sha256:4066420d5eead083cdc58fcd41e1bc89a2126ff051a99d0248b7c950231c1748"
+doc_hash = "sha256:4da66bc67e73856c36b8b0eb184f705debc796908d1382a21b1a1ee8717cbee8"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:0f8815da94bf584c"
+name = "update_coeffs_with_flux"
+qual = "CoupledTemperature::update_coeffs_with_flux"
+hash = "sha256:2222d29e6efaaecd3d3a66a473913c84f31852f3c4a660dea731c34f5c4e77a6"
+doc_hash = "sha256:f0276cd31342b08ab21e65d021cafb138357aaad3bdb474c74f143ff55f759ff"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:5422d23db9f8ae94"
+name = "with_layers"
+qual = "CoupledTemperature::with_layers"
+hash = "sha256:b3afd1e788201809cdb4ddceb54c09a6e9eb43005834e96db574dca45bb6b329"
+doc_hash = "sha256:93546e7c279e310450e9f479b5b11518c5d3f35aafe0ac1cb8a5273c862534d5"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:fcd5f8931f1aac3f"
+name = "with_radiative_flux"
+qual = "CoupledTemperature::with_radiative_flux"
+hash = "sha256:4ee7b5c28966a808345e278d12f500fb080f6b1627be277713ff72be1101afbb"
+doc_hash = "sha256:02d4b8a8e305b2652c1da959cd6bd162167abaeca7d95ac94f2976a70a1bb6dc"
+
+[[module."mod.rs".function]]
+id = "fn:b056c8ae9daeb2be"
+name = "without_radiative_flux"
+qual = "CoupledTemperature::without_radiative_flux"
+hash = "sha256:86968acab03e0af0c51728981310384927adcb4d4d8bd8f75388140a4b5ae8fa"
+doc_hash = "sha256:63cb344259a96d254a849d54fcfd032e1e7a41126514fe4dafd37d682db88798"
+
+[[module."mod.rs".function]]
+id = "fn:d1baf65ac14d9652"
+name = "InterfaceMode"
+qual = "InterfaceMode"
+item = "type"
+shape = "enum"
+hash = "sha256:b1cb37e3bc385b9c1cf0c5f0871c4f35bc772995139db2a39777ec77d7b23592"
+doc_hash = "sha256:5df8cb400fa5d4a1b02c8a1544beeb074724e6c99adc4c9821b3ccb780e24374"
+
+[[module."mod.rs".function]]
+id = "fn:7db05c28a9a8e86d"
+name = "InterfaceRadiation"
+qual = "InterfaceRadiation"
+item = "type"
+shape = "enum"
+hash = "sha256:faae0a51a92d1a5106d015788b6c319f010da77d067fc8bb1fc5d2228d923ca3"
+doc_hash = "sha256:f372e658b5505eb6be93b4044e8af81300cdd6fdcd01855a4c173c4b37207f01"
+
+[[module."mod.rs".function]]
+id = "fn:819e81e6d95be2db"
+name = "InterfaceSide"
+qual = "InterfaceSide"
+item = "type"
+shape = "struct"
+hash = "sha256:6dc7be32ac70eabc94a8bbb3297344688014164aa4c20eddb4903e96f40d4fea"
+doc_hash = "sha256:54aff94202a36a28b2546db20436c862528a3bc3c86ba7ed8b569f0dfd14e8e3"
+
+[[module."mod.rs".function]]
+id = "fn:f18ad6183b761cc7"
+name = "RadiativeFluxTerms"
+qual = "RadiativeFluxTerms"
+item = "type"
+shape = "struct"
+hash = "sha256:3f101e17565b7d77369343def2d3cd954f55d166b52a21d73f407e69f8a3ae2e"
+doc_hash = "sha256:08f8e7694405ec8eee3ea4b57e7fd662a494c95f5c2bbad634f573f85acb3cc6"
+
+[[module."mod.rs".function]]
+id = "fn:6bba2fa296c74c0b"
+name = "RegionId"
+qual = "RegionId"
+item = "type"
+shape = "enum"
+hash = "sha256:b78fbaa32d56477106e090fdbb7a2cd758064620d9d8f06e4d36a6c4d7e23d81"
+doc_hash = "sha256:828f35510d0c61943fb4ae162390186c9867688a34c3b43c6c93f5933bc87359"
+
+[[module."mod.rs".function]]
+id = "fn:fe68c51611de5879"
+name = "SolidRegion"
+qual = "SolidRegion"
+item = "type"
+shape = "struct"
+hash = "sha256:74d805593c6147f1ae4abf4ba581df75ad12d6137a9547d9177e658b44ec0533"
+doc_hash = "sha256:94fa4e73b1cd899ac3dc7a377974c9af5627e92c2cad8bbb20ca9fbc2d5a9089"
+
+[[module."mod.rs".function]]
+id = "fn:535bfab8fbf0a568"
+name = "new"
+qual = "SolidRegion::new"
+hash = "sha256:1371cd2ef5e3b46ec955f4e88729c7ef4b6d12c64263e161fdfb69a12caa78f4"
+doc_hash = "sha256:c5ec472b0bbd509af21d70b0d52df4a77bc26d0bdf44b6ee873e8bbff440d18d"
+
+[[module."mod.rs".function]]
+id = "fn:decdea65fc23a18b"
+name = "config_error"
+qual = "config_error"
+hash = "sha256:077d3cfc01a177f6844ccc16eb993d2ea3722c91e5140d21e9100aa791bb51c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:58370d7a5e73d905"
+name = "line_mesh"
+qual = "line_mesh"
+hash = "sha256:4f2d4c9c05f9d3ec6bc25e39543f774df8d6eee28c8390c55a0f9cfedd8ee3da"
+doc_hash = "sha256:898f68bd95e30e47b00ebadd8ea0799020de4d8ec7b02dcfe1347d2342ed6c92"
+physical_interface = true
+
+[module."tests.rs"]
+path = "crate::solvers::cht_multi_region_foam::tests"
+
+[[module."tests.rs".function]]
+id = "fn:b2e4916ce2b3adde"
+name = "configuration_errors_are_reported"
+qual = "configuration_errors_are_reported"
+hash = "sha256:898b627a587c7f6c496506382c7aa163f5fda5c6138ceeb5071c95e68a55223b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:dbcbaf113898b38a"
+name = "fluid_at_rest_couples_to_a_solid"
+qual = "fluid_at_rest_couples_to_a_solid"
+hash = "sha256:abde879bfb5da58a3e83648da432b377a27a97e239d0d809ee1b431e405ae6ee"
+doc_hash = "sha256:697aa9f169051a811be7ac1bcfce347797eaec69670b8322e06ca59ad48b89f6"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:50981a9a1684f363"
+name = "interface_coupling_is_on_by_default"
+qual = "interface_coupling_is_on_by_default"
+hash = "sha256:18ba227317fa8045c20f6faed7d406a506c291a1d5171dfcae780f0d58fa2b87"
+doc_hash = "sha256:291300d5e32ed747de77a3c997605718b59ef710183cf9ec44d0f51225b81355"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:e34f20dcd6861771"
+name = "layers_set_the_contact_conductance_and_pairing_is_checked"
+qual = "layers_set_the_contact_conductance_and_pairing_is_checked"
+hash = "sha256:099bee4a1992df6d933aaa7bfa3efd781218691aa0f1bc99bd1889b9464ae1da"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3835b4f2731bfca1"
+name = "metres"
+qual = "metres"
+hash = "sha256:f83d70a686986f6e17bfa437ef3c5d3b750b27891b9b09c5ec646178fa7540b6"
+doc_hash = "sha256:661bb2d6f7009dc2d8f839e24d62f177fe2a7ca3c0e78fdf1fa0d9edffa9485d"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:9614e6a09c5b894d"
+name = "radiative_flux_enters_ref_grad_only"
+qual = "radiative_flux_enters_ref_grad_only"
+hash = "sha256:7443dbbf4ca24d676bb956bbb680320866aad7310abde56c14811eb9fac52bef"
+doc_hash = "sha256:b0a74b5d8a8008d4574fd195b58420d8531dc10cf0b3193163f1c7dc0df1f0cb"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d0cb986e04ee261d"
+name = "two_slabs"
+qual = "two_slabs"
+hash = "sha256:6d5f08c21d9ab4aa58b039b7a2ca4220999b33bdebb89a421a58521e9b964066"
+doc_hash = "sha256:4550f4b4e40647a78f3dab44b07772505ac390f12a95c39b49df3c7e4356e3d8"
+test = true

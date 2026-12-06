@@ -1,0 +1,358 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kaki-bukit"
+dir = "crates/kaki-bukit/tests/common"
+
+[module."cycamore_diff.rs"]
+path = "test:cycamore_differential_conversion::common::cycamore_diff"
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:23e5c3fe7f1e2880"
+name = "Outcome"
+qual = "Outcome"
+item = "type"
+shape = "struct"
+hash = "sha256:0e27606f172f24882fa78c632ea42f29b1f7b12dc05024e45586cfbd07b7789f"
+doc_hash = "sha256:3447c51ec8ddb2ad504d16321c62d95507adf576d1aa7ae86b97887a55aac57a"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:39e598443c40ca0d"
+name = "Row"
+qual = "Row"
+item = "type"
+shape = "struct"
+hash = "sha256:f69a60c04745eef738f9f1e324105595ab2d12c332a394a22119332208902244"
+doc_hash = "sha256:f41d5ebbc7a4192982fbc6ed7bbafd2d9bf35e55bce8b3e32cae7f11b5034ae1"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:faf82507a7204738"
+name = "assert_identical"
+qual = "assert_identical"
+hash = "sha256:55e89abe303da275c87998a5e1442cf8a5a5449ae7f14053bd9aa7b6c264e3bc"
+doc_hash = "sha256:4feebed319fe3940bf50af2d116e12f783e8af8e20c59566bae2bf97a8bc3f43"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:d2eb6a2e68d97b08"
+name = "compare"
+qual = "compare"
+hash = "sha256:281d29281c2284673dbe42c314ab344a5f67a68ac6478483fcd3cb5320985250"
+doc_hash = "sha256:752d9b414b4b35d267034accebf9a28e5258191caecf6f9641dcf3c446a8f5a3"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:8acf4502d61aae0d"
+name = "key"
+qual = "key"
+hash = "sha256:2e23120ef603797cd38d864eb68cd59b67e9d6330661036899288df16b864230"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:8f8baf1b6df32b33"
+name = "ok"
+qual = "ok"
+hash = "sha256:8a225f210cd2f623a4790c1d83411d564ee7a208f92cf2cef54fc15a1eaca2fa"
+doc_hash = "sha256:b16789090358f6cbee1f86c1cb001dad03dba197b0b2365f35917510311d173d"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:a0b28b72704c1aa8"
+name = "parse"
+qual = "parse"
+hash = "sha256:23b8b31ef873acb8d7e195246e51a422f129058afdf571c61a0329ad2e354885"
+doc_hash = "sha256:872d79c5634ec587ca2b8cded0bd4bc1cd73e64b71f54720fa8298dcec78c608"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:21561ea33c130307"
+name = "parse_f64"
+qual = "parse_f64"
+hash = "sha256:fdc3a55b2bcdb2347b6f53a72cf9b1d59622829c99d0f31ad259b5079b94cf4f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:2e21f6239ea2e562"
+name = "parse_i32"
+qual = "parse_i32"
+hash = "sha256:ed448977af6da4d878a85f02f9e9e40b13a5baa4228b90705bc88bc5f815d0c1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:c8c1793846c83ac6"
+name = "port_rows"
+qual = "port_rows"
+hash = "sha256:a2455577ba7712b8b3e25ea9e4ef4b9501c73839764d8be89d28df6959cab235"
+doc_hash = "sha256:810892cadd07e3cd5a1ac487d81784a40fd3d817db41c9080141bd5c03786f88"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:b7319227c4c74e6f"
+name = "port_rows_recorded"
+qual = "port_rows_recorded"
+hash = "sha256:85527a113b974552f398ad7b0b774df1a7163b975683e3281e830ee99530b9f6"
+doc_hash = "sha256:d15dd74779ffdc0928bd933cf458446da6bbda7c987f200b7c55f812445cf8d0"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:cb7b13e101885975"
+name = "prototype"
+qual = "prototype"
+hash = "sha256:685866bcfb648be81b554ebc15ffbfc7bd2b7b4f1174e9cdbb8b22dc53e597d5"
+doc_hash = "sha256:219ed886204631b270a7781b432b2586eb6d09924524e34c733bd16b86a86bec"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:894395d7aac5cfc4"
+name = "rel"
+qual = "rel"
+hash = "sha256:e6fb9ff1d522736f248b80a0dd9d463f69faf679289391bddb7d0c3497095dba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:2b3b44ac5041950e"
+name = "report"
+qual = "report"
+hash = "sha256:bbcef8a7f71cf2b2c6dc02f2d0211d29e44be0c696be54e4f21e6c43398c6bb6"
+doc_hash = "sha256:f1d845c4998642d9bf238467cf3e0bc0b9b4ac4e6117a18929cd20aaa5ae6d5e"
+test = true
+
+[[module."cycamore_diff.rs".function]]
+id = "fn:a97250c434fb0668"
+name = "sort"
+qual = "sort"
+hash = "sha256:cd085ffa979f6e778f6aacdaca7a2d82ee455c0834bb43dd260d5a5ef8da96f6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."hierarchy_deck.rs"]
+path = "test:cycamore_differential_deployinst::hierarchy_deck"
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:373ba2188124a3bb"
+name = "AgentRow"
+qual = "AgentRow"
+item = "type"
+shape = "alias"
+hash = "sha256:21df4d1203bb7515bcead859b9838a6166ddca25fbfd739d87a58a3572be8691"
+doc_hash = "sha256:6c10a928abf3075a0ca57185f40ef8e0487e0e6e8690fc2c0697d2ff34ebe243"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:a132ca79ad588f19"
+name = "assert_agents"
+qual = "assert_agents"
+hash = "sha256:2d3653b19facffa065af4805d9727a8bd5f719eef51ee900c3ad04d1c0c9f753"
+doc_hash = "sha256:0150e704ac12611ddc24624645c1c81c10ab0393be6f791886e624f56ed5ea86"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:999e702f43672a80"
+name = "assert_same_failure"
+qual = "assert_same_failure"
+hash = "sha256:19baf826dcadf7d6e7b1ed83256f9c0e9287013febfc5f890780d6ea9803ce50"
+doc_hash = "sha256:92c0be9615b76f4923c86f91f397961995cdb18b773243a9cf357d3f87392bf6"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:ad53f027bdccfd8f"
+name = "check"
+qual = "check"
+hash = "sha256:9249ff39da8d3164f9dadc5d7bd6a618365bed0d9bdeadc243a1636f4024304d"
+doc_hash = "sha256:501ecdb5207505fc29550b27b407427aaa74c3f0573abe5d89c2550bff863e80"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:934541b613376bd5"
+name = "hier"
+qual = "hier"
+hash = "sha256:bec971198491cfaf6819c9b7c8190b0607a84c1a1d46dd2d62b5b825ef012566"
+doc_hash = "sha256:d6dce3509407682737adbaf570e1b14b1fe65a3e6b9aa19bda963fb2eff3965c"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:1a2871c446cfec74"
+name = "initial"
+qual = "initial"
+hash = "sha256:f80a808052f1e44df009749026dcc453dd2dd9e98fd1b9c1db9d4d8e447c43eb"
+doc_hash = "sha256:8951be3b36000b0c7d679d7b5540110ba38de38aeedfcb824458f9a3a9796436"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:c605d0cbf2e3c83c"
+name = "null_inst"
+qual = "null_inst"
+hash = "sha256:feeb615ec9183f8901f3a5577b483ef4bfcb0dcf31a25ef9421b4f6600edb510"
+doc_hash = "sha256:516d7f2464d2e87bb0562b9f44ce808a591836d7cb2e4fc5a28430e6e326251d"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:26df210da5be8b52"
+name = "null_region"
+qual = "null_region"
+hash = "sha256:883d92ceb60fb1395dff4aa582012a49ba7bc91f3aa55eb25046bf5fe2038920"
+doc_hash = "sha256:9ff66d7fb6c8978e369598d10e3f0e9e2db521be6bfdb3c1de32c2c1bc7ed60a"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:a927766eac4aeef2"
+name = "parse_agents"
+qual = "parse_agents"
+hash = "sha256:d1efcc611631219f227432b8441aaac3bfe2d08f8b3e11664c3974b770db412f"
+doc_hash = "sha256:c553f689e88c0bbff7b1555912ef965de3dc2f606e125dc38a844124fc90bf43"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:43e1d919e3dcfa44"
+name = "port_agents"
+qual = "port_agents"
+hash = "sha256:474042a56ed1f2f008a3105f4cae672667b47cec18e2eed29af53611f7cf684d"
+doc_hash = "sha256:28c8257facd467e4fb9c7356fdc9af3051adbd8a2022fc7c39ca5eb175dff704"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:32da5df1ff42ee61"
+name = "proto"
+qual = "proto"
+hash = "sha256:4e8d97d5abbdfd6999f980f9bbe9e82509a49ceaf86485371e5a3498abddf512"
+doc_hash = "sha256:244a92422ac6403475580d5e949fa23e763080f8abcc0b0c55296275d567005d"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:c8a0acc0ec59b38f"
+name = "sim"
+qual = "sim"
+hash = "sha256:0b11c61323dac1042b0bba586b1d75a6d99739913e25d4c0ccf7fefaac514710"
+doc_hash = "sha256:a5c013294df8c182fdbce632a30fa76cb8d48a56715576d9aedf3ecdf9df6bb1"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:cdc18e33175f7532"
+name = "sink"
+qual = "sink"
+hash = "sha256:8975123eb75d83640b27b0b0c7458680505d07dc40fffd26dc0ad37adfb86dc6"
+doc_hash = "sha256:3016d39ad4d59eccc312c4ebacd03a50715074ef54d49d50bf428d3e6eb76af6"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:de6481f9a15feb7c"
+name = "sorted"
+qual = "sorted"
+hash = "sha256:65c8206447eb424c13f4dbf237f59b78d2f3b7ddd91cc168e231fad28813b6c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:99e4c47e6e46fe92"
+name = "source"
+qual = "source"
+hash = "sha256:2d95b42cba1fd72b3964c26b35ceea6b0e93e397846e7f63d02092cbc6ebd6c9"
+doc_hash = "sha256:52f4b62f95f03a8aa4d6e31ca0c2ee8a14fa5741fbd0ffe7373244098d9bc458"
+test = true
+
+[[module."hierarchy_deck.rs".function]]
+id = "fn:3f9af68ff4be6373"
+name = "source_inv"
+qual = "source_inv"
+hash = "sha256:b9e75b883eafbccbfd7c2778a826b3d4f6561bb81c40869b41d963c1b0f85af2"
+doc_hash = "sha256:bb6c8202e868f34aea49bb6070be39193523560c4bd6feab91bda23e5adb3eb5"
+test = true
+
+[module."mod.rs"]
+path = "test:cycamore_differential_conversion::common"
+
+[module."storage_family.rs"]
+path = "test:cycamore_differential_conversion::storage_family"
+
+[[module."storage_family.rs".function]]
+id = "fn:23d6dea9db88f7be"
+name = "case"
+qual = "case"
+hash = "sha256:82f771e4d974a0299e47af9da5b6df2c82d21436bb4e0ba533ade6244ae02978"
+doc_hash = "sha256:9c238f57dc681aea24833b2e31276615ae9efaed65fad1173a44e72a7b62427e"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:0acf5904d65e139d"
+name = "conv"
+qual = "conv"
+hash = "sha256:d3f30a75b6a392ae747e850017bcb65a9ec59980665cba977694b59ed4b7f804"
+doc_hash = "sha256:e1da50a55fe502157cfbbf179f715a1defe154ff2bdd1a780066e7e508c38b22"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:c73ca401d8ccf960"
+name = "delivery_order"
+qual = "delivery_order"
+hash = "sha256:8c9d4965f052bf32aaebcf8cc7974cc2e8fd74865c7e719dabf9256027acf954"
+doc_hash = "sha256:e3fd5e05682b43230d6aac55ac902232f115be3d0ef30142d73f338598db7f30"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:bf086515510c4a28"
+name = "mix"
+qual = "mix"
+hash = "sha256:59b625978c8f5bcd3054b176c936c7a42e43fccb6519d0f378a8f1a4093d6b1c"
+doc_hash = "sha256:3bbb69cc5416b30a7d6afd77137aaf5ca25288e7988225cb14c6360163d42211"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:51feedbded8ec5cb"
+name = "ordered"
+qual = "ordered"
+hash = "sha256:d83354c01b73cbeed5172694199f562687bbad1849da01ecc08f5163c6034f23"
+doc_hash = "sha256:47cb73ad6f7a3d881ce3aba0c687322329d3ae85a65c5a6c83543b96ae20b021"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:e06fb1e210135842"
+name = "recipe"
+qual = "recipe"
+hash = "sha256:a9dff95c10ef68c23b9ca2abad396d77e812e9b149da97ff0a7c986b7c5f37f5"
+doc_hash = "sha256:96940a17dc3c6fee95162e90f17facf943cf824edd6796819490c041e387a639"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:48dfb6361b8356ba"
+name = "snk"
+qual = "snk"
+hash = "sha256:ae02e0a285af921542a14d8a0220410b05035cbf186964b0e129b9d86ab8a1ba"
+doc_hash = "sha256:9dd317d1f609b7947fc805152065c0c7248582f0ff30ce052c5f530db79a256b"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:f3b07bbcad8a52c3"
+name = "src"
+qual = "src"
+hash = "sha256:0755117681b87460f0219af9f10a233485bb382f6811b4b7e99d1e5e8c420c1c"
+doc_hash = "sha256:65de764c272c6807d701d13e698ebf14d1e8a72ff6685002003f8447eb6cd872"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:e3c66cf254ae0f12"
+name = "sto"
+qual = "sto"
+hash = "sha256:74f32cc89fbf9f9690048805eff7c58747dd819721156f6ca50ef054fde5900f"
+doc_hash = "sha256:d9943037568f7b0b44dc52b558a20a74e3990251a48a66942aeead71906f1d74"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:c3031004284bcaa6"
+name = "stream"
+qual = "stream"
+hash = "sha256:4fca06641985132773775257a282e175749fe73ea34a3a80940c131029f51535"
+doc_hash = "sha256:1bca11452eef427dcc88fb6837a9a652062465486385f30a511905c13ea2ddda"
+test = true
+
+[[module."storage_family.rs".function]]
+id = "fn:77e6c2a63a6ff09e"
+name = "try_run"
+qual = "try_run"
+hash = "sha256:15a7e57ea11e11cf6a941f04c7dba0e07fd688ab2933495dfdcf10601961bb77"
+doc_hash = "sha256:d51902b1d98ab60f7aabc52fa5145bec0da93da0bbcc6dfd418d27ee7f2a4f04"
+test = true

@@ -182,7 +182,7 @@ name = "PI"
 qual = "PI"
 item = "const"
 shape = "const"
-hash = "sha256:57a3bb38e6ed19d0e2d98d95e46ed89fbae7a7c1b1342bc6c3f277153c55935e"
+hash = "sha256:f7a6b0fbde3133626dd73b378d02adbb54a510d5a7bee37917ccd2bf11f87361"
 doc_hash = "sha256:dc1f8235dff0be98fd9eeaa3e68ea75f0397abb7008bce7631fd90295f5e0afc"
 
 [[module."phys.rs".function]]

@@ -893,7 +893,7 @@ test = true
 id = "fn:4f122a1994dd320c"
 name = "message_passing_reach_helps_until_optimisation_becomes_the_limit"
 qual = "message_passing_reach_helps_until_optimisation_becomes_the_limit"
-hash = "sha256:471303d15de2384911a33d792f629eca19eb6c24f857e409c78aaf073753e125"
+hash = "sha256:1e8d8b6c5eb03adfef6909a4499d439ef53730bb86d29ffbdafd1a481a4dd148"
 doc_hash = "sha256:c6100e6e4a1a29d525c754220e67fba2e16687fed4ede5c83182b1cf344cd2ec"
 test = true
 
@@ -917,7 +917,7 @@ test = true
 id = "fn:0ad55f8e0437e7c1"
 name = "poisson_dataset"
 qual = "poisson_dataset"
-hash = "sha256:9cdaf6c1e8f68e3efbaaa3934527ee2d96a01cbf00a2a3809474820a39b33a9e"
+hash = "sha256:15ef7c14da7d9fceb258a45e780ea0a49ce59d484fef7f19c96ddfed807d148c"
 doc_hash = "sha256:19ad902f31043e4d9efe7ddb5d044377f04b2c8c6fb046425cad527e3133e4ea"
 test = true
 

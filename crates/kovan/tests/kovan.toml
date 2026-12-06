@@ -166,7 +166,7 @@ test = true
 id = "fn:49c8abdbff7ae0ce"
 name = "call_graph_against_a_real_rust_analyzer"
 qual = "call_graph_against_a_real_rust_analyzer"
-hash = "sha256:f7d28629628e07885af42ac2aad90ef814d495becb02fb8bd90e0fd60b0160b8"
+hash = "sha256:7a084a8f3397be9020ce0638d69554f9ff4016c637e205c6e47e2d4aceb862a2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -259,7 +259,7 @@ test = true
 id = "fn:1e88187cfc21fd28"
 name = "scip_backend_agrees_with_lsp_and_adds_operators"
 qual = "scip_backend_agrees_with_lsp_and_adds_operators"
-hash = "sha256:f9fa21835dfb481284c9f0d354f4ea9656be48877636459fd9b3079c89ae33cf"
+hash = "sha256:77269495d8b4b1921865a434b9178ff4495fa93a25ea46478f544b6192f169ee"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -294,7 +294,7 @@ test = true
 id = "fn:f50104fb763be8a3"
 name = "discover_lists_source_files_under_root"
 qual = "discover_lists_source_files_under_root"
-hash = "sha256:19179d511cc779080240ca6b944fa592ac18b8cf4474ca770e0f677305b32c23"
+hash = "sha256:e7c57b28b33ac142e38bd1bf0f5781a1834f71c3aa0b91dc92622659a6e0b827"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -543,7 +543,7 @@ test = true
 id = "fn:5f531d78f510e4e3"
 name = "index_builds_heals_and_refreshes_without_rust_analyzer"
 qual = "index_builds_heals_and_refreshes_without_rust_analyzer"
-hash = "sha256:7e8ddf4fd5bab9e00916384d4d51bbd03ed5f1f49a6f5b413ce192d81f113078"
+hash = "sha256:c537c283425996bf2babdbd45d174dc5b51b0033d1cfafcaf89c12acff939344"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -586,8 +586,8 @@ path = "test:code_map_tags"
 id = "fn:eb701cc2a4617065"
 name = "every_backronym_spells_its_crate_name"
 qual = "every_backronym_spells_its_crate_name"
-hash = "sha256:1b131d32d5c4cc2d135000198e57f2f5faf096e827179dffa15d03b8672a379d"
-doc_hash = "sha256:4a2b51ef9f72abac0f0c66cd358e2f7480a6ce7951f62b720b3e36cb8c36ac13"
+hash = "sha256:4b903b232a963058aa1abd9791e0d4b1e8ce888150ab2beb40df1e7620f74cf1"
+doc_hash = "sha256:939a07235cbdf8b7485a7fb56485fbdd93697b99abd6c1749b4f96f1aa545b03"
 test = true
 
 [[module."code_map_tags.rs".function]]
@@ -666,7 +666,7 @@ physical_interface = true
 id = "fn:de7916d561a86d15"
 name = "code_walk_against_a_real_rust_analyzer"
 qual = "code_walk_against_a_real_rust_analyzer"
-hash = "sha256:a943b7083a888011040642e4291bafcbf235d213e1a74df4aef81cc622576386"
+hash = "sha256:19d8d114bbe66bf36138ec60f765c8cfc52aed7b4f2268d14f5f96bd2e2fc50c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -711,7 +711,7 @@ test = true
 id = "fn:b8b79f05dfaf47c5"
 name = "interp_loglog"
 qual = "interp_loglog"
-hash = "sha256:2047d9a8d72070cc1cf1396269074d94b6529577ea248bcd39b6a302c79c18cf"
+hash = "sha256:e827d5b7405be8213c76b8cb09e6eee879dba626a090c645ee151987039405dc"
 doc_hash = "sha256:1a13a01120f4353b71c1dd2b2d2bc76683f9837191c049467cdb12efe0275d11"
 test = true
 
@@ -727,7 +727,7 @@ test = true
 id = "fn:4b32a25d8d57fbe9"
 name = "log_line"
 qual = "log_line"
-hash = "sha256:959587e06f1207df1bc677f49d7dcf986bea0b38c74ef14dbfabbc05d1291ed6"
+hash = "sha256:c5e6d2a0e0a0ed85b8f1ebd3eb0e123d9aa4f6d8e6d03a423c35df6657c85571"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -743,7 +743,7 @@ test = true
 id = "fn:d17a0a667d3ca16a"
 name = "log_log_power_law_recovered_within_pixel_scale_decades"
 qual = "log_log_power_law_recovered_within_pixel_scale_decades"
-hash = "sha256:1005833d435291baa74ccf8eae1818626e02326ee37cab6c1f1c589d7be3f898"
+hash = "sha256:3548b0d19dc52ac936f3b12d80a90f304ebce9b42feca41b1135017a592c82db"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -759,7 +759,7 @@ test = true
 id = "fn:00177b127ad1a0f8"
 name = "oracle_comparison_shape"
 qual = "oracle_comparison_shape"
-hash = "sha256:1d1e9f31ad7908a4a40b6c924c8f58b7ae430cab11c966238f1f37fa9ffdb29b"
+hash = "sha256:aa272058909fe1c5d1feaf1ff2b2d3045e1a7e40cc665c8af949868c66bf93be"
 doc_hash = "sha256:87dfe88c788736bd1881ae69b0246d7f40947d83e3d9f714e617e0d63fde5a8f"
 test = true
 
@@ -783,7 +783,7 @@ test = true
 id = "fn:2f62684cb83638b7"
 name = "power_law"
 qual = "power_law"
-hash = "sha256:f6facdd073726192929d40d018a0a4cd735e8e6f2ef3382597a41973352891a7"
+hash = "sha256:e5fbfbae6439e4affdfe036114062f32bbfffeec3f14a60b1e53319cd11dcb95"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -866,7 +866,7 @@ test = true
 id = "fn:a3fdb811059078ec"
 name = "index_fresh_on_a_single_crate_and_a_workspace"
 qual = "index_fresh_on_a_single_crate_and_a_workspace"
-hash = "sha256:3a664ca507ab7c3d850cad2b1fae4121da11f2d584c7bfd9901e7a003599ce03"
+hash = "sha256:904f3fc92f151d762a8338f36a2010c940808b24e827432a66e5b4541edbaebf"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -880,6 +880,53 @@ test = true
 
 [[module."index_fresh_cli.rs".function]]
 id = "fn:07e68564516514ee"
+name = "write"
+qual = "write"
+hash = "sha256:19e76396db45add0ddabb76f3193ed507bdcf282a61597571ab885a85380028c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."index_partition_cli.rs"]
+path = "test:index_partition_cli"
+
+[[module."index_partition_cli.rs".function]]
+id = "fn:d2c37dcf6f7a0824"
+name = "APP"
+qual = "APP"
+item = "const"
+shape = "const"
+hash = "sha256:3abbff6c5477574fdbe1879043fb151cc91404fb64cab6883d9dc1505f018b1b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."index_partition_cli.rs".function]]
+id = "fn:523a8d9e46e0dec1"
+name = "KERN"
+qual = "KERN"
+item = "const"
+shape = "const"
+hash = "sha256:b50705ebf20efac968d3ba0e8b81c1ea82d9eb126b596d21a0d2cd87fa0fb432"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."index_partition_cli.rs".function]]
+id = "fn:2a196f5f31006cd6"
+name = "kovan"
+qual = "kovan"
+hash = "sha256:593710b83a035eda2d6b0d9142e7a40032e6c7d6a9faa2a17dcbdd28b3f31c47"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."index_partition_cli.rs".function]]
+id = "fn:faa8e91c3d250a25"
+name = "partitions_merge_into_the_same_call_graph_as_the_monolithic_index"
+qual = "partitions_merge_into_the_same_call_graph_as_the_monolithic_index"
+hash = "sha256:1192ff265c46b26f68c80dd9b74cfc90234783c732b65a79ffdaee548b2d8729"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."index_partition_cli.rs".function]]
+id = "fn:b029052cf416e346"
 name = "write"
 qual = "write"
 hash = "sha256:19e76396db45add0ddabb76f3193ed507bdcf282a61597571ab885a85380028c"
@@ -910,6 +957,49 @@ id = "fn:eea6aebe6e3ce565"
 name = "walk"
 qual = "walk"
 hash = "sha256:c7567ca8b908ccb875d92c6d871429d73c2de1fe69fef7bc575a018070efaa24"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."no_macro_declared_modules.rs"]
+path = "test:no_macro_declared_modules"
+
+[[module."no_macro_declared_modules.rs".function]]
+id = "fn:53d3628c19a48e2c"
+name = "macro_declared_mods"
+qual = "macro_declared_mods"
+hash = "sha256:7b60045947597a9ec658cf01c2e35a5cdf163e70b914dfcc773995733cf5693a"
+doc_hash = "sha256:299825513667fe38b8dc8011584718c2b850e53dedf781e85985867ce31b0d21"
+test = true
+
+[[module."no_macro_declared_modules.rs".function]]
+id = "fn:1d29d23af507f72c"
+name = "no_module_in_the_workspace_is_declared_by_a_macro"
+qual = "no_module_in_the_workspace_is_declared_by_a_macro"
+hash = "sha256:79626eae14a2b9a7ad32e09c11d6c6ac5d0faf3f18f4e5bb298a2ef184ece72c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."no_macro_declared_modules.rs".function]]
+id = "fn:7347ba204e5f4cbf"
+name = "rust_files"
+qual = "rust_files"
+hash = "sha256:2d0efa7b897d1ff8245c6b280b7822d050182728601d553f8a59e0b48834a9d6"
+doc_hash = "sha256:4aa31af6fbcd38a0404c03fd78ff21bea93f8a955aa733cb431697510a56a079"
+test = true
+
+[[module."no_macro_declared_modules.rs".function]]
+id = "fn:388a741417b9b9da"
+name = "the_scanner_sees_a_macro_declared_module_and_nothing_else"
+qual = "the_scanner_sees_a_macro_declared_module_and_nothing_else"
+hash = "sha256:e5c3a598f3d7c348939b41a71463ff32be5e151be2d47ce4da3239a17270340c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."no_macro_declared_modules.rs".function]]
+id = "fn:c2d93caabb9e42a9"
+name = "workspace_root"
+qual = "workspace_root"
+hash = "sha256:f5125f0b40e7aee31f4404a7fc7d5bca6e443bb8e32c8c818ddcca26b304ab75"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

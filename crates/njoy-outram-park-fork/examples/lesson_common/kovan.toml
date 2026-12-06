@@ -1,0 +1,41 @@
+schema_version = 1
+kind = "code_folder"
+crate = "njoy-outram-park-fork"
+dir = "crates/njoy-outram-park-fork/examples/lesson_common"
+
+[module."thin.rs"]
+path = "example:lesson_reactions::thin"
+
+[[module."thin.rs".function]]
+id = "fn:2b921858a65ad43f"
+name = "BINS"
+qual = "BINS"
+item = "const"
+shape = "const"
+hash = "sha256:66882ef92122e0249eecf1b0c8f23aa3557efb2187930b773944b93ba423a302"
+doc_hash = "sha256:6a942b3d7c0771a1780fa51d4fc6ef61507d7765eea2b396617a2f9649ed5468"
+
+[[module."thin.rs".function]]
+id = "fn:030c40ea65c57f4d"
+name = "E_HI"
+qual = "E_HI"
+item = "const"
+shape = "const"
+hash = "sha256:72b27a5560fc36867f1d26faa73f27efdf0248d4af4b9884eac314f5b27ef8f1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."thin.rs".function]]
+id = "fn:7c8f25d5421f26e4"
+name = "E_LO"
+qual = "E_LO"
+item = "const"
+shape = "const"
+hash = "sha256:b1e1b36fddba01fbfd856de121e22beb508d144d894b1b40c5e52724032ce6ef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."thin.rs".function]]
+id = "fn:c4098e557e53ace0"
+name = "thin"
+qual = "thin"
+hash = "sha256:cbf5d7999795fd5fbdb787ce7637e06edc0548aee60cd758fc445901d7f589b9"
+doc_hash = "sha256:b01d6cdfc66886c50ef3f8c4539a60579541435f66ffc88175da66ea45aaab9d"

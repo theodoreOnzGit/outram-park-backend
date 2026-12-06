@@ -238,7 +238,7 @@ qual = "STEFAN_BOLTZMANN"
 item = "const"
 shape = "const"
 hash = "sha256:cb8e9a4a49513cc82551eacdb616d8c621def265dc3593d0c9ace55257686434"
-doc_hash = "sha256:6faea70ea2b7205bee85e07e4272d5af1e4b89a895d68545f4a51086555be77f"
+doc_hash = "sha256:40c7f39d962f8e5880cc77c9f39cde1f48a2646a2af70cfd6d3146f67fdadafb"
 
 [[module."conductance.rs".function]]
 id = "fn:c589906e86324688"
@@ -292,7 +292,7 @@ test = true
 id = "fn:f2778cd1316b77d7"
 name = "contact_conductance"
 qual = "contact_conductance"
-hash = "sha256:59ff9e9289fbbd3d9322897a2c27cfa93bcabddb1a289c3dfc9348d21d627b0c"
+hash = "sha256:fd67c142508910246be3d51c36b0d97384cb24317339201fc2b60b3b74094b07"
 doc_hash = "sha256:4b6fa7d7191db8ab6bf088804a4b65072086e65d5318517cce2d0793f8d1f8d0"
 
 [[module."conductance.rs".function]]
@@ -307,7 +307,7 @@ test = true
 id = "fn:84c10e8a5c601837"
 name = "effective_roughness_distance"
 qual = "effective_roughness_distance"
-hash = "sha256:d0deb0523579330e3d823efbcd49b01991289c4cf7712644ecacc38461bc63a2"
+hash = "sha256:c22d11330711e9d73879b55ff857176c4c1649c54029f03676aedaa968477868"
 doc_hash = "sha256:2287113932834f75cc304954cd9415041e530b880abd59eaae8991e5bbc7a8de"
 
 [[module."conductance.rs".function]]
@@ -377,7 +377,7 @@ doc_hash = "sha256:7355e874992ae946c69f800b92a23a1184c84d2b6b86e93ab84e26cfeed59
 id = "fn:2b8af29fe21990a8"
 name = "radiative_conductance_is_the_exact_fourth_power_linearisation"
 qual = "radiative_conductance_is_the_exact_fourth_power_linearisation"
-hash = "sha256:26619904d0478b3d2ab371535c2490d85f35506a4d2268746b48019e49982c38"
+hash = "sha256:b143448017ca526212b19ffa0e83d434dc0041448cf0f14afc823eaa5a0b7193"
 doc_hash = "sha256:ef0cd71c1440c3396748c7a08817970f76bfc1099beba6591eb770fe2aeb1fb7"
 test = true
 
@@ -965,7 +965,7 @@ name = "GapGasMixture"
 qual = "GapGasMixture"
 item = "type"
 shape = "struct"
-hash = "sha256:7ccfed6783084fcbd4ea3611263424562d582f1e1ba4938a152edae861294862"
+hash = "sha256:c3888969dd81c1174d850d909ff63d642102dd198b35b3ccc673501b4095d280"
 doc_hash = "sha256:8aead4d310b3d88006a0d957a4b78db94a1279912ceaa6dd918132e1d967e127"
 
 [[module."gas.rs".function]]
@@ -986,7 +986,7 @@ doc_hash = "sha256:ac698725c3e82db9c34b0d2f9c1b9dbe81ccaad13640b26382be21674cbab
 id = "fn:e712fc30dec1223d"
 name = "conductivity"
 qual = "GapGasMixture::conductivity"
-hash = "sha256:2c5bfe5fbd6df9bfc3831ef129ff9df934a688dffc0079ddc7ef470c1dcee695"
+hash = "sha256:4e80bef0bd80b6f247a5ff8657c48d2c3d0c81344204d319349c96ad15be450c"
 doc_hash = "sha256:01a0c011965e6214b8622eb6508a6e9e4f93c68a79184fc55dbc42ca6bc5f5f8"
 
 [[module."gas.rs".function]]
@@ -995,6 +995,13 @@ name = "conductivity_checked"
 qual = "GapGasMixture::conductivity_checked"
 hash = "sha256:5335bc50ce4218fbd384484adf2ab4afa881009036041d24c74939a70ef4795f"
 doc_hash = "sha256:38c58a6ff04360c825dc3b00fe2925527249b11c4c7c664d593dfe2257e4a308"
+
+[[module."gas.rs".function]]
+id = "fn:93dbda8b8d29c815"
+name = "conductivity_with_fit"
+qual = "GapGasMixture::conductivity_with_fit"
+hash = "sha256:78cce1718972e879e48779204c45c1412c14689b829174bb7e35a9a62d4746a6"
+doc_hash = "sha256:15ce03cef2a2b7d2bfbba7fe0bf65bb269ca04c8f6c4e017c2483dfd413ac073"
 
 [[module."gas.rs".function]]
 id = "fn:d0df9999f4f30bfe"
@@ -1009,6 +1016,13 @@ name = "from_mass_fractions"
 qual = "GapGasMixture::from_mass_fractions"
 hash = "sha256:6353b646ee538310b81b9b2e7261c83f1a4ba88ca76fa596580e2fd84d3e9e40"
 doc_hash = "sha256:693b8ef1ed77c3bb2af45eecfa23e02e414360599c15fee3d77212ee2172acc0"
+
+[[module."gas.rs".function]]
+id = "fn:37e5a1aeffea8a43"
+name = "from_mole_fractions"
+qual = "GapGasMixture::from_mole_fractions"
+hash = "sha256:00ac04a9cb8f78200ea05267a756cfdb2ad8fe46146809bd3f3bc4994aca776d"
+doc_hash = "sha256:1af31480fd79dad764094310abc26bec35b39a0d788ac76b17ae09f8b89857e1"
 
 [[module."gas.rs".function]]
 id = "fn:34c99151e9ef0202"
@@ -1030,6 +1044,13 @@ name = "mass_fractions"
 qual = "GapGasMixture::mass_fractions"
 hash = "sha256:b5d3fba4f26bf722942056b5f3aa3f0c77d011617a222528aef171a511afb3e3"
 doc_hash = "sha256:b6610b41b5a8682de56dfe30801844ce30b438d14246e8a4f77a35df1208a9aa"
+
+[[module."gas.rs".function]]
+id = "fn:877825e6ed3bf685"
+name = "mix_conductivities"
+qual = "GapGasMixture::mix_conductivities"
+hash = "sha256:c95431f35d0a2c79ac14db2f8348faeb02033163d66fe1d4263a579e5247e1fc"
+doc_hash = "sha256:53c3de959fedc673b09688dc50992297b2ff592f1fdedbc4a287be3106f62b2b"
 
 [[module."gas.rs".function]]
 id = "fn:82bf05b54e6fad95"
@@ -1067,19 +1088,26 @@ hash = "sha256:1f5d01aa0feeec48792ae98653e7c07161b6d0263646a7ce64034858854da09c"
 doc_hash = "sha256:f435c8d0ede06e8f3ed9bad9ec43850e7b7be70932b205d85b0bdae10dd47cd9"
 
 [[module."gas.rs".function]]
+id = "fn:467ebcf6174555d4"
+name = "specific_heat_capacity"
+qual = "GapGasMixture::specific_heat_capacity"
+hash = "sha256:a190f3089a402b3d67132a99669bded663e22aa61c643c6649a351fe65ce2958"
+doc_hash = "sha256:8cc680eca61cd23510ec18a06f2805ad5e24173351d64ea9e704abb8c3b35c3f"
+
+[[module."gas.rs".function]]
 id = "fn:04332b3e3f1c67a5"
 name = "GapGasSpecies"
 qual = "GapGasSpecies"
 item = "type"
 shape = "enum"
-hash = "sha256:21f5b56d68d97fca6d6e44d44a1932db8e2fb8692f232f63bf133156c30ebfec"
+hash = "sha256:b55cc226d32de11e0bb281f9933ad38f3925b517a718cacfaf3bcebee48f2a54"
 doc_hash = "sha256:50157f9c84e57915c5960f4ff68b74a4c82aa6f6e1058ce3954f96972143e89e"
 
 [[module."gas.rs".function]]
 id = "fn:fc78558e72072347"
 name = "conductivity"
 qual = "GapGasSpecies::conductivity"
-hash = "sha256:895b0c91360bb5a7216881e0a56cf356c7ec6a02ac14749b56c9e4c06bdfdefa"
+hash = "sha256:fea4ba0f5e58c7af9a50db71188a85a27383a617706ca288efe07d14ff64275d"
 doc_hash = "sha256:7bde5d64d683d296a55129de24d589bb893f17e80a7ff81ec72412cd85db53d7"
 
 [[module."gas.rs".function]]
@@ -1088,6 +1116,13 @@ name = "conductivity_coefficients"
 qual = "GapGasSpecies::conductivity_coefficients"
 hash = "sha256:acd9ff150943cd9601e3363454500cc9b8e6c776da14f803f0accb2edbbd9c0d"
 doc_hash = "sha256:52bbcf060308ee9a4e54a4fd2f3ebc9ac8ccdd6992516b54d586660eb132d3cd"
+
+[[module."gas.rs".function]]
+id = "fn:3df904a675472ce3"
+name = "conductivity_coefficients_for"
+qual = "GapGasSpecies::conductivity_coefficients_for"
+hash = "sha256:ac33acab069762c512d64bf257266a21c7c9d00794112955269ba7d7840f4b19"
+doc_hash = "sha256:1fe21c1e5c7ad55a5f013a0c21b25552e284e557ac48ce92d3d45edc3467cd76"
 
 [[module."gas.rs".function]]
 id = "fn:ef9485ee62dedabb"
@@ -1102,6 +1137,13 @@ name = "index"
 qual = "GapGasSpecies::index"
 hash = "sha256:d1b6cc17602489afe5f3c5b291959cd56aa6a9eee77f3b68ffba8dbd91a77d68"
 doc_hash = "sha256:465bae1f35442764d250a6e77a14593b8cc63a4d8f1b59f7ed353e3cd0260eeb"
+
+[[module."gas.rs".function]]
+id = "fn:1fc57846ea7d7e8b"
+name = "matpro_conductivity_coefficients"
+qual = "GapGasSpecies::matpro_conductivity_coefficients"
+hash = "sha256:9131ae779ea282db33cc8bedfdcd8c9b5f7017516f7e33adc8cc553434c54cbf"
+doc_hash = "sha256:95d69a491b8237e1d7ab3ef6df7206ac536b9a13aa8e8b471189c59241c6c500"
 
 [[module."gas.rs".function]]
 id = "fn:3cb2a58fc250691e"
@@ -1123,6 +1165,15 @@ name = "symbol"
 qual = "GapGasSpecies::symbol"
 hash = "sha256:9b2908a69150db513a510b17f487ddd63deaed1bd31e2be331666c7bbb2e7603"
 doc_hash = "sha256:ea1f2ff4bf85f49bc716d3d608f98439e9c58bc705c72f80adedcafba0556dd1"
+
+[[module."gas.rs".function]]
+id = "fn:71006d1673535856"
+name = "GasConductivityFit"
+qual = "GasConductivityFit"
+item = "type"
+shape = "enum"
+hash = "sha256:4305517f62b06442e3f025db95d6b93348d0ef362b37368903596cbbb8587f3c"
+doc_hash = "sha256:30f2ef1134acdd95d24a280c5c64b44824a2a6bf76882146116d142037ab5755"
 
 [[module."gas.rs".function]]
 id = "fn:309f5c0d13facca5"
@@ -1190,6 +1241,22 @@ doc_hash = "sha256:b7a29312c45a1f1b0620f5bf94dd073fcddb01e5b5246fd09245b855a09a6
 test = true
 
 [[module."gas.rs".function]]
+id = "fn:2ac309c5a55094d9"
+name = "matpro_fit_refuses_unfitted_species_and_cp_is_monatomic"
+qual = "matpro_fit_refuses_unfitted_species_and_cp_is_monatomic"
+hash = "sha256:372248e43054501bf52a3332e6d506d58a598d3d53207c357fdb62670191948f"
+doc_hash = "sha256:d03dc3630bd8651d428c8a9cffc536f754d3af197a81b8cfd7b9e6af11d986b0"
+test = true
+
+[[module."gas.rs".function]]
+id = "fn:64c2e0460db1201d"
+name = "matpro_pure_gas_fits_match_hand_values"
+qual = "matpro_pure_gas_fits_match_hand_values"
+hash = "sha256:29df8e77c48c87a561aee9587e4a0867b7c7d102ee8ba281261bb3554086a034"
+doc_hash = "sha256:c9b303eb3c66e2e16e6d4fc4efe5d3710fc495671d0cbc54fac9f07abcc75ac1"
+test = true
+
+[[module."gas.rs".function]]
 id = "fn:0428bb545c9849ae"
 name = "mixture_rule_reduces_exactly_to_the_pure_gas_value"
 qual = "mixture_rule_reduces_exactly_to_the_pure_gas_value"
@@ -1203,6 +1270,22 @@ name = "moles_follow_from_mass_and_molar_mass"
 qual = "moles_follow_from_mass_and_molar_mass"
 hash = "sha256:6a1fdce2707da61cef8ff1869b5415a97fc9b3cda4e8794eeef43dd13c46fde1"
 doc_hash = "sha256:f19c167f38374148913b3784edce88fd1ab7e75eb10191aae7ac544471326ea1"
+test = true
+
+[[module."gas.rs".function]]
+id = "fn:fafda5b2b7ff8aa9"
+name = "relap7_gap_gas_mixture_matches_hand_values"
+qual = "relap7_gap_gas_mixture_matches_hand_values"
+hash = "sha256:301d869aa07d7588e861d17b296d449f2e39a04955ec4e3734d3c35a07740018"
+doc_hash = "sha256:b2b5c0b4e2b044e032e658a8334270d8ba81b98854946139944094dbbf2f2d24"
+test = true
+
+[[module."gas.rs".function]]
+id = "fn:9bc7a25ce0280ede"
+name = "relap7_mixture"
+qual = "relap7_mixture"
+hash = "sha256:2ed46a4c5ec8d2e2fe29814e9bf78276a01c89d0dbc457792b00dcc7a1ae90c2"
+doc_hash = "sha256:15c9f6480894d215a4c64bcded39c4a18483e99c27afe20593ecfb378ae90957"
 test = true
 
 [[module."gas.rs".function]]
@@ -1401,7 +1484,7 @@ doc_hash = "sha256:499d575d6951a2f3b79d9d7a315157995bbb895fcc269030559e8c1ce2d8f
 id = "fn:45cc5824f0fc36ce"
 name = "axial_projection_is_a_dot_product"
 qual = "axial_projection_is_a_dot_product"
-hash = "sha256:d1ddd5604442ebf5e8d7202009d8381f1277e8f106896b94ff891c79d706525d"
+hash = "sha256:549f6a982d40bad532d2497ecfcbf701d74375cf2cb6055616515338932fa84d"
 doc_hash = "sha256:192c7fee83b428926169df68050a8e2cadc5a5d95f15d4f1e7b1f90d27fca6a9"
 test = true
 

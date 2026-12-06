@@ -1,0 +1,25 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kembangan"
+dir = "crates/kembangan/src"
+crate_root = true
+
+[module."lib.rs"]
+path = "crate"
+
+[[module."lib.rs".function]]
+id = "fn:c96d2c2836cbae3a"
+name = "SCOPE"
+qual = "SCOPE"
+item = "const"
+shape = "const"
+hash = "sha256:074201f0d1bbbe5c8fcb1290aac84f5a6e27e845c2198cb9abca16816ef4c850"
+doc_hash = "sha256:3787a0d678bb020254000799006eaa37922591c4e6586e80e59e5c37696ca1a7"
+
+[[module."lib.rs".function]]
+id = "fn:f96d2c19878ff0fc"
+name = "scope_names_materials_damage"
+qual = "scope_names_materials_damage"
+hash = "sha256:bb52249934fd267e3fe6cfcaa9ad649c48ce66ca6b9322e3027e0786b1f6735e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

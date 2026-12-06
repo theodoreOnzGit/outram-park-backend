@@ -1,0 +1,998 @@
+schema_version = 1
+kind = "code_folder"
+crate = "bugis"
+dir = "crates/bugis/src"
+crate_root = true
+
+[module."colour.rs"]
+path = "crate::colour"
+
+[[module."colour.rs".function]]
+id = "fn:9586fd73c046d2ea"
+name = "Rgb"
+qual = "Rgb"
+item = "type"
+shape = "struct"
+hash = "sha256:882c36136d137d3241429577705de85dad64d40e27e16042ba52e6c1ecb03433"
+doc_hash = "sha256:dae33099393454aecae5442e59479aeed9fde146cd80924731bf043d3041faf0"
+
+[[module."colour.rs".function]]
+id = "fn:bba33cc631a315d2"
+name = "hex"
+qual = "Rgb::hex"
+hash = "sha256:adcb886e6b2a24baa3e17c74d1614206bc7cd2a660427a8003328a4115eee7e4"
+doc_hash = "sha256:c6e2684c97ad1a035af0c87ddea915cc725a6e54daaec3bdf7e37a66c8230c93"
+
+[[module."colour.rs".function]]
+id = "fn:d3e9430d2b4232ca"
+name = "mix"
+qual = "Rgb::mix"
+hash = "sha256:d03b6ffa9cfeaf9884440dc2172aa6579ba2c37858d51ceea7531eb2871f2116"
+doc_hash = "sha256:93d47bbab0e0893100d55a4eaf03ada7d43dab6ad4f6fed58dc65f16f2f575c0"
+
+[[module."colour.rs".function]]
+id = "fn:39caf9d15a79c241"
+name = "new"
+qual = "Rgb::new"
+hash = "sha256:eea64b23b14a01048f9d8f744a52884b59406f1e3b252e11684e9a45f73c7482"
+doc_hash = "sha256:d63de0a8468998cf3343fa4fe3a5bb2424c8eb33de76eb496ebf51637c270ea2"
+
+[[module."colour.rs".function]]
+id = "fn:59dec669b63c37fa"
+name = "to_hex"
+qual = "Rgb::to_hex"
+hash = "sha256:3cecbdff18d9f458a86d0c5df1a8945641f672b070563a818f2d70ce81cf273b"
+doc_hash = "sha256:892558fe74304ed45b9b8e9b7516c1060ad9f8bcb0cb68edea488129073b5858"
+
+[[module."colour.rs".function]]
+id = "fn:85ca991e61cfd2cb"
+name = "hex_round_trips_and_mix_hits_its_ends"
+qual = "hex_round_trips_and_mix_hits_its_ends"
+hash = "sha256:861bd2a4abef39ae4534c0cb211b8c2a28eab7e1aa35010aec00d7abeadcebd3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."gruvbox.rs"]
+path = "crate::gruvbox"
+
+[[module."gruvbox.rs".function]]
+id = "fn:aa3de261eb8afdcb"
+name = "BRIGHT_AQUA"
+qual = "BRIGHT_AQUA"
+item = "const"
+shape = "const"
+hash = "sha256:fdb85cd53398cab0f43684a2d360c0df093ad0a1b23e665a2d033e8251a982cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:6e946d880bc7a4c6"
+name = "BRIGHT_BLUE"
+qual = "BRIGHT_BLUE"
+item = "const"
+shape = "const"
+hash = "sha256:8cd50669426aa428a877afd2e21d2156163a8f957607ceabb47a777d2fc711fe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:1dc917d4434ba8e6"
+name = "BRIGHT_GREEN"
+qual = "BRIGHT_GREEN"
+item = "const"
+shape = "const"
+hash = "sha256:e7bf1bde63527c15e1f8ed58d003c6cf42d98ec3257b16b247523c363582f944"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:66d929300b5ef935"
+name = "BRIGHT_ORANGE"
+qual = "BRIGHT_ORANGE"
+item = "const"
+shape = "const"
+hash = "sha256:bd2ea0e126a96de592014bc8956dc9ea3869fbfe67eebd974d301008156f460e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:fc2257adcb9cfc1a"
+name = "BRIGHT_PURPLE"
+qual = "BRIGHT_PURPLE"
+item = "const"
+shape = "const"
+hash = "sha256:0d7daab71fe13cdd0eb86f655c1d4c4c3b9fe4ba0d4ad9db9eb4767e0a1c56e6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:5a9a338fb4d4c30a"
+name = "BRIGHT_RED"
+qual = "BRIGHT_RED"
+item = "const"
+shape = "const"
+hash = "sha256:971498cd8c48e375fcdc1d95fe561ad56de6e97c043919bf70625fae3b39954e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:497507bc6b3295a8"
+name = "BRIGHT_YELLOW"
+qual = "BRIGHT_YELLOW"
+item = "const"
+shape = "const"
+hash = "sha256:9f88b6ff0a7d0b628b4ee653c03a29f78a055f1055afbe33f6ee13ca867ab5de"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:4cfa5fbd1c506ac6"
+name = "DARK0"
+qual = "DARK0"
+item = "const"
+shape = "const"
+hash = "sha256:fbcc564c786d58a8e8bdfe4f5da77d22b76708084fe55e3ca302ee387da45c1e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:2e7f644b2fe366f0"
+name = "DARK0_HARD"
+qual = "DARK0_HARD"
+item = "const"
+shape = "const"
+hash = "sha256:007b43896aecb43241fcf83d1482d7519cf0d542a7bbd65088f54e1a0d39667d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:5fa0bd8e0bbff4de"
+name = "DARK0_SOFT"
+qual = "DARK0_SOFT"
+item = "const"
+shape = "const"
+hash = "sha256:37d3d7efba595724ea0341591e1c969d1479ef653a74e9a2b2acfa870b7b9e61"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:724d020d11759e82"
+name = "DARK1"
+qual = "DARK1"
+item = "const"
+shape = "const"
+hash = "sha256:7891895e198d64ea7ad0abcafc0009c56f73cd622930e4b553bd47edcfb279b0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:85002912b743504a"
+name = "DARK2"
+qual = "DARK2"
+item = "const"
+shape = "const"
+hash = "sha256:e8a1952dfd5cfb7c3c5829dab6b396cd3c4f3aa71eef65aed8b62ec7f86c3490"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:7ca25e76bd0b1bd9"
+name = "DARK3"
+qual = "DARK3"
+item = "const"
+shape = "const"
+hash = "sha256:8387cf1acd43619c48cc9eaade95e4c19554b50e3deb6af975a3e3490a8c402e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:6639da385c532d74"
+name = "DARK4"
+qual = "DARK4"
+item = "const"
+shape = "const"
+hash = "sha256:8a5c274596fb1a9f30e72cd9e37ae9a1305fb289ff876630537d46e83cb28e6a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:0a4a286243528c29"
+name = "FADED_AQUA"
+qual = "FADED_AQUA"
+item = "const"
+shape = "const"
+hash = "sha256:e7832bad017f34208bcd2b54e8338cd7f45bde043de1e29252e5f037ba3258b5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:6d993c04b003f79c"
+name = "FADED_BLUE"
+qual = "FADED_BLUE"
+item = "const"
+shape = "const"
+hash = "sha256:05fcc908384951c7c07fd3530411767b90170b035cdbe4f3cf2e927e346e271b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:e926beea7a142572"
+name = "FADED_GREEN"
+qual = "FADED_GREEN"
+item = "const"
+shape = "const"
+hash = "sha256:2aabab91a2dcfc128cb5b6518f26128df9d0b228777c94189a14c274c6383637"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:377d4b7ade3728dc"
+name = "FADED_ORANGE"
+qual = "FADED_ORANGE"
+item = "const"
+shape = "const"
+hash = "sha256:fa4c5aa9eccc6a138e34400587dba6b09b8062cff6b759ec8f8e749de6ff3a75"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:ac1b9d76831534f5"
+name = "FADED_PURPLE"
+qual = "FADED_PURPLE"
+item = "const"
+shape = "const"
+hash = "sha256:5fc2dff723963c91e1b617c29679116bc14b226385f86f0dec92823a22114035"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:2ebd09899dd94f56"
+name = "FADED_RED"
+qual = "FADED_RED"
+item = "const"
+shape = "const"
+hash = "sha256:011b157f9fd63bb1c3cc0f1d196ec2eff2be80d243295eb14a59dd3a0bfeb123"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:9332b71786e6a43e"
+name = "FADED_YELLOW"
+qual = "FADED_YELLOW"
+item = "const"
+shape = "const"
+hash = "sha256:21f4132f5f7fb9e4c1f39d36a3e398a188284ef192716776fb587c58038a916f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:399ecf0bc1230abe"
+name = "GRAY"
+qual = "GRAY"
+item = "const"
+shape = "const"
+hash = "sha256:45e9d2dbeec6243c2594c3480b409a2d429751b2d7050e8831f90de06b5a0adf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:bcea03edbb2de2bb"
+name = "LIGHT0"
+qual = "LIGHT0"
+item = "const"
+shape = "const"
+hash = "sha256:66a332268a9deb1b2f0279154eac0bf44846b6106b4b3a9b45c4628d4d68c782"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:3478d49a278348fa"
+name = "LIGHT0_HARD"
+qual = "LIGHT0_HARD"
+item = "const"
+shape = "const"
+hash = "sha256:5cb374bd59362b7724e0b72220e534c43817458ba459434e9d7497a9d272a3ba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:efd9d1ddc6a6b4cf"
+name = "LIGHT0_SOFT"
+qual = "LIGHT0_SOFT"
+item = "const"
+shape = "const"
+hash = "sha256:8ae5a86e36262288cfd3caf36331b58ecf28c5d1410c721c450b7707e743fac0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:40b8e37d90c58c66"
+name = "LIGHT1"
+qual = "LIGHT1"
+item = "const"
+shape = "const"
+hash = "sha256:950b4c87689c31a502abf08f25f9ecc22666c9d912e59f876520a32d39a875f9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:d8b37857fc0f0acc"
+name = "LIGHT2"
+qual = "LIGHT2"
+item = "const"
+shape = "const"
+hash = "sha256:327faf656b4c51fc862c8762cc10988d68b0f1cefd3ad09d87cac49d4864d27c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:fc9c303072f6c56a"
+name = "LIGHT3"
+qual = "LIGHT3"
+item = "const"
+shape = "const"
+hash = "sha256:8781a551b563759896560b76c8640815fb9c4ab6b76755abdb6b9d83b0575839"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:5eebd4fa117621a0"
+name = "LIGHT4"
+qual = "LIGHT4"
+item = "const"
+shape = "const"
+hash = "sha256:036e5ecde8dff28e50423185b96bb3faa3d4860611dbd97ce708d59190d692c7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:6e739a2b0b1d4686"
+name = "NEUTRAL_AQUA"
+qual = "NEUTRAL_AQUA"
+item = "const"
+shape = "const"
+hash = "sha256:e718a37ac22d1d7af61515d3dc4440af6b99093fb856264a4216b49a757d0df9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:c5cfe45b81a51b99"
+name = "NEUTRAL_BLUE"
+qual = "NEUTRAL_BLUE"
+item = "const"
+shape = "const"
+hash = "sha256:5833ef043908797b3c2f3cf5366b213c5cfb69a1d2aa49dd9f6f189025914ee6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:66edb6511b5e9053"
+name = "NEUTRAL_GREEN"
+qual = "NEUTRAL_GREEN"
+item = "const"
+shape = "const"
+hash = "sha256:788c268a0c482e0c27a5925d47b85d5bccfce87ddbefaa3a8e71a3cf270d492d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:b004399872ef798d"
+name = "NEUTRAL_ORANGE"
+qual = "NEUTRAL_ORANGE"
+item = "const"
+shape = "const"
+hash = "sha256:f9daa7885650822f96592464b136930b6c7f429bc9119e403c69eb2356186e86"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:d4702200880b98ad"
+name = "NEUTRAL_PURPLE"
+qual = "NEUTRAL_PURPLE"
+item = "const"
+shape = "const"
+hash = "sha256:a4bfeb045e314e041726704be9e0da9cbc01d7e9f498a0f0eeaca80150932f54"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:626cb1c5f5ada8e0"
+name = "NEUTRAL_RED"
+qual = "NEUTRAL_RED"
+item = "const"
+shape = "const"
+hash = "sha256:8b4aefa21837ee1c7a4a91f1a3bc4c858632e9c983aea0c91b9ea650c8295710"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:facc1c466e870ce9"
+name = "NEUTRAL_YELLOW"
+qual = "NEUTRAL_YELLOW"
+item = "const"
+shape = "const"
+hash = "sha256:9713eb25d92d8574cad1e919388d3415f67a9ded70ce10d496d650192d67507b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gruvbox.rs".function]]
+id = "fn:77f92baff7469508"
+name = "Roles"
+qual = "Roles"
+item = "type"
+shape = "struct"
+hash = "sha256:baa6e94e94f79442846a85221b45a9be58b141189aaa77b970b35a57dd6013c7"
+doc_hash = "sha256:013d738d8afa49963f12b8040ca52504612bb55b5979feb8432d76aed2c510cb"
+
+[[module."gruvbox.rs".function]]
+id = "fn:d3ca5e77840ead79"
+name = "of"
+qual = "Roles::of"
+hash = "sha256:6e86af539a9b237cd7ec97a88225ba0bd7b6026f8f6206465a447cf2c371094a"
+doc_hash = "sha256:eb1e0248adacc54b6e8c9c276006cc09f8071cde536625aac9c2351a00a98961"
+
+[[module."gruvbox.rs".function]]
+id = "fn:d7628fa6d16b5016"
+name = "the_dark_roles_are_auras_gruvbox_dark"
+qual = "the_dark_roles_are_auras_gruvbox_dark"
+hash = "sha256:1956371aae68bc5d5dad4d6704033f21f6e19466f34a254e47bc9202205af926"
+doc_hash = "sha256:0e207cff42d36b11bae95671911e0b10171b711e8a79a01ab4da8f7aeb43fd63"
+test = true
+
+[module."gui.rs"]
+path = "crate::gui"
+
+[[module."gui.rs".function]]
+id = "fn:c4aea575adf5815d"
+name = "BRIGHT_AQUA"
+qual = "BRIGHT_AQUA"
+item = "const"
+shape = "const"
+hash = "sha256:b8987322fe838aa7b069879b50a7835b8aa6c938cd6d47ed5c158686c0af752d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:909b3da750b2cd50"
+name = "BRIGHT_BLUE"
+qual = "BRIGHT_BLUE"
+item = "const"
+shape = "const"
+hash = "sha256:80b123f59fd20d0371e6d841cdc639b9f471c2c9e29fc95c7d3e1171ae41bb0c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:4f284d683c9afa63"
+name = "BRIGHT_GREEN"
+qual = "BRIGHT_GREEN"
+item = "const"
+shape = "const"
+hash = "sha256:81e76e0613434d3f2122150c83b9cec7fad16a872a91d0803023990511521491"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:a4b0c07439d6df36"
+name = "BRIGHT_ORANGE"
+qual = "BRIGHT_ORANGE"
+item = "const"
+shape = "const"
+hash = "sha256:e7cb1f3dbfd3026d539b5ad6885cc8b5936b81a6f8a4aca04521b0bfebb5a27f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:d0525858b2589032"
+name = "BRIGHT_PURPLE"
+qual = "BRIGHT_PURPLE"
+item = "const"
+shape = "const"
+hash = "sha256:e9b59a6857f06f488af4a0442bf39effda9f75cbc58a2c5d69cfb8de9f82f75e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:f41c3fc0819055f2"
+name = "BRIGHT_RED"
+qual = "BRIGHT_RED"
+item = "const"
+shape = "const"
+hash = "sha256:aa2abaacfb9183627a649a291325e90e07d0bcf8cff9ab47b9f5084785ca64e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:ef80c25a14a18a18"
+name = "BRIGHT_YELLOW"
+qual = "BRIGHT_YELLOW"
+item = "const"
+shape = "const"
+hash = "sha256:1e181d9db7a266a584e8ade7adcb7de47822c21cf2f6e938e10a95440be43e2f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:f7da0b8574d662fd"
+name = "from"
+qual = "Color32::from"
+hash = "sha256:14c05013c1db0af56d5484931ca9bc3cc8562f1e0b2fa12d7cdee327596119fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:95e2e0e436ff3157"
+name = "DARK0"
+qual = "DARK0"
+item = "const"
+shape = "const"
+hash = "sha256:7b6bdc35867b45ec246f6363af91cd7b42d47a5a21c1be1ddd6e7daa2e5affa8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:c98715f5be72b3e4"
+name = "DARK0_HARD"
+qual = "DARK0_HARD"
+item = "const"
+shape = "const"
+hash = "sha256:82b54a3c00f8e1859ccb700b69f840dcbc3603bad95fab99681ca173b62a72c3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:8dc3cbc4bf8b85d8"
+name = "DARK1"
+qual = "DARK1"
+item = "const"
+shape = "const"
+hash = "sha256:89d8ae712eb9d6f2c8847025f848f1766f121495833ed29e2463f8def9e1b588"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:0d5d15382d2a6d0a"
+name = "DARK2"
+qual = "DARK2"
+item = "const"
+shape = "const"
+hash = "sha256:43795d6df26f5254f9e7969aec601f060fb52ac96a65ff8d0285440db0e44f4a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:13581c4657649808"
+name = "DARK3"
+qual = "DARK3"
+item = "const"
+shape = "const"
+hash = "sha256:bc67b60d95ca46f0b488c48b93c2a2a490e5737cdd1029ee8ce51b62dd9118ad"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:5cc0930829bb74f4"
+name = "DARK4"
+qual = "DARK4"
+item = "const"
+shape = "const"
+hash = "sha256:550b022238b6c0096b07b6475010580bba53cd23537990fc2910943eadf3f65e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:e9133e516afea7ae"
+name = "FADED_AQUA"
+qual = "FADED_AQUA"
+item = "const"
+shape = "const"
+hash = "sha256:d1c1f4e3be6257a6f0b26eb52dbbf0375fd77010bcf87a174026fcef3b02cc34"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:de98992a71e9b0a9"
+name = "FADED_BLUE"
+qual = "FADED_BLUE"
+item = "const"
+shape = "const"
+hash = "sha256:aae46e2fdfe67deafe949d63e44f3a410df42dced305beb59176dd1e64aead6b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:b7b1082c46a00d1c"
+name = "FADED_GREEN"
+qual = "FADED_GREEN"
+item = "const"
+shape = "const"
+hash = "sha256:f7c0f46ecc304f0d87883e63f1f2213b10864f2676a97382ad45d57614dd6997"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:581e9997d6e82776"
+name = "FADED_ORANGE"
+qual = "FADED_ORANGE"
+item = "const"
+shape = "const"
+hash = "sha256:7b145a7420dabf990fdd16c0dd0d440dce7d0cbf095b2115e54642d2f17e4d69"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:42bb5a93525b92a1"
+name = "FADED_PURPLE"
+qual = "FADED_PURPLE"
+item = "const"
+shape = "const"
+hash = "sha256:776525fa273bafb8ca29c88716c2ab6d84720aa0c3e4c6fc6e2f6b4a1d90d8c5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:aa51479e7ea4b4f9"
+name = "FADED_RED"
+qual = "FADED_RED"
+item = "const"
+shape = "const"
+hash = "sha256:fd7147595ef23f71711f09d9571621ceff7cbbc8ca2ce9c223078fc07ada007b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:a2eb177a4f6754b9"
+name = "FADED_YELLOW"
+qual = "FADED_YELLOW"
+item = "const"
+shape = "const"
+hash = "sha256:3c8d0baeef57564b668194ebe2b13455c7b6e2a1fb5599cc18d3918188b5b77e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:53193be0ef9ba039"
+name = "GRAY"
+qual = "GRAY"
+item = "const"
+shape = "const"
+hash = "sha256:1bcb5cab6da35d069c46019508c18f285039f3c3316eb346d523e52e0fac735d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:63f15549196fbff4"
+name = "Ink"
+qual = "Ink"
+item = "type"
+shape = "struct"
+hash = "sha256:bf684a01519e5d939b868e8d86bc28a711f3b5476505e72c3156c6f3fd3c3d60"
+doc_hash = "sha256:ead5d8a1eb683480fc35ac4711d15c0fe2a337449c2ddb729aab0c0423fbcc9d"
+
+[[module."gui.rs".function]]
+id = "fn:d5e6cd4a53cfb376"
+name = "accent"
+qual = "Ink::accent"
+hash = "sha256:d40d1604831c6997f3b01e0433fc353752c866fe6ea53319f44bc2325484bf53"
+doc_hash = "sha256:8a7623a32cefe502ea444829b2344cb2435f3900b775c05ddac1529579c86fa3"
+
+[[module."gui.rs".function]]
+id = "fn:a5c04640e5c18697"
+name = "of"
+qual = "Ink::of"
+hash = "sha256:b7451e30bef131a8f9ce48c14424776a889118a22017dbf778a94085a88949a9"
+doc_hash = "sha256:060fc3c1e157ea71e9926bf0cad01f78c2d6b07799acf5e5a69aab088274c75a"
+
+[[module."gui.rs".function]]
+id = "fn:22cf234bb4692a46"
+name = "of_ctx"
+qual = "Ink::of_ctx"
+hash = "sha256:bb2472a62395ae64e234f1b1f83dcf49eb138620d65f19435565fff8064492ef"
+doc_hash = "sha256:d50b0a91948e23ccd2f72f7fa9b46c4b1f1570ed82c5f8f3dfdef1e4cf98f365"
+
+[[module."gui.rs".function]]
+id = "fn:3e56419e7c9fedc8"
+name = "of_ui"
+qual = "Ink::of_ui"
+hash = "sha256:f43010e90cf479b148fbb3ba9933ee63464b9303ed37e284b0e76e40c8ffa2c4"
+doc_hash = "sha256:21bdca2d4c7fb5d715831a9c5cc97092e6e581b6d93500b957ff0fa56797e075"
+
+[[module."gui.rs".function]]
+id = "fn:c811934095498841"
+name = "LIGHT0"
+qual = "LIGHT0"
+item = "const"
+shape = "const"
+hash = "sha256:dc7b2d9b316987c7f98e89391e9a359dbace5cc7c6829120f35e51f515f27bb6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:6e977249a9af3fc7"
+name = "LIGHT0_HARD"
+qual = "LIGHT0_HARD"
+item = "const"
+shape = "const"
+hash = "sha256:0505e4ea16600077c7190864a1538126ff130b5516641415a7145bc438db9867"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:c5a13e9ce893acde"
+name = "LIGHT1"
+qual = "LIGHT1"
+item = "const"
+shape = "const"
+hash = "sha256:1a322aada494350b021c791e86b681598bf1229bbb92c458f34dcbe24ac44792"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:1a8e3b4d7f08595d"
+name = "LIGHT2"
+qual = "LIGHT2"
+item = "const"
+shape = "const"
+hash = "sha256:d0ef44960a2f71c6e091afc921674c789fb2470f87f6c4d83e575eb6004d99b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:a8bbabed2fa9efd4"
+name = "LIGHT3"
+qual = "LIGHT3"
+item = "const"
+shape = "const"
+hash = "sha256:a317c64fe97b5cff19b2d30dd49dbaff2c29eee578559b0b48682ecb5a36e084"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:3934757caebfebe7"
+name = "LIGHT4"
+qual = "LIGHT4"
+item = "const"
+shape = "const"
+hash = "sha256:93799be77b58aa4b20950aedc8dd2a30b2ef1b22659c9128456afa8a4041213b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:7eb9d9bd01c99123"
+name = "LIGHT_FG"
+qual = "LIGHT_FG"
+item = "const"
+shape = "const"
+hash = "sha256:fcafc6927967c50c8358fda86d406b7b84e7f5c60001d1bd946991175cb39743"
+doc_hash = "sha256:7d1cfab02ec10e0cbedd9614592e8ff169df15954d0b8021d17e914fab2f2b72"
+
+[[module."gui.rs".function]]
+id = "fn:68c51ad01777e1d3"
+name = "NEUTRAL_AQUA"
+qual = "NEUTRAL_AQUA"
+item = "const"
+shape = "const"
+hash = "sha256:12c80f4917aa49adc198a6f2192cd6922b50354438f2f34267b53efd6d7bfe48"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:dd03635ddafd64ed"
+name = "NEUTRAL_BLUE"
+qual = "NEUTRAL_BLUE"
+item = "const"
+shape = "const"
+hash = "sha256:69dfa6e171c855c5f28dbfca21fa8348bcbee81d264614613b61f048edaa8f39"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:827e3f33c5966b8f"
+name = "NEUTRAL_GREEN"
+qual = "NEUTRAL_GREEN"
+item = "const"
+shape = "const"
+hash = "sha256:6c1aa8a976576d7599ab381ce261820497a88fd409921aed83ca181abc02d678"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:80787c287160c2ce"
+name = "NEUTRAL_ORANGE"
+qual = "NEUTRAL_ORANGE"
+item = "const"
+shape = "const"
+hash = "sha256:1b511ff52078a9662ff62292b9f77e202bd22afdcb4f91c1b6cf95dc5d979afc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:28c4aea2cac0d11b"
+name = "NEUTRAL_PURPLE"
+qual = "NEUTRAL_PURPLE"
+item = "const"
+shape = "const"
+hash = "sha256:9cce3fde8e67f1e45cd29bea67294e0c77d6b79f543fcb0043e0db3b1d608505"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:70caa71d120849de"
+name = "NEUTRAL_RED"
+qual = "NEUTRAL_RED"
+item = "const"
+shape = "const"
+hash = "sha256:eca518da76e00c7ddb3bd3012d2789abcc5e8f5d22b1b68f16cb83986d568c48"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:bf4a90ab415ba17f"
+name = "NEUTRAL_YELLOW"
+qual = "NEUTRAL_YELLOW"
+item = "const"
+shape = "const"
+hash = "sha256:42da7fbac2e2593c7ce16589d40adabcabc7274ec3037e77890988b6abbbb0aa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:72a0ae4a19b1d48d"
+name = "Theme"
+qual = "Theme"
+item = "type"
+shape = "enum"
+hash = "sha256:7cefbfb14b1bbb77504039ccbfa69a89b5091bf286d616991c9a74db4d1a575e"
+doc_hash = "sha256:3aa43957bdcc36371a7f17ab70c022ac998a485dba35fcce48aee0145af54bda"
+
+[[module."gui.rs".function]]
+id = "fn:22ea62285bb5b99c"
+name = "accent"
+qual = "Theme::accent"
+hash = "sha256:204807762a843b2ef3f63f3c124dbe2f051cfbbe58f79523d3d421723067ca2b"
+doc_hash = "sha256:a6b3e4155d9d0c4db07b836babbcf7b4b3f2c81b254fef3fb59ba3ac121cde86"
+
+[[module."gui.rs".function]]
+id = "fn:bf0bee3d5c212b59"
+name = "apply"
+qual = "Theme::apply"
+hash = "sha256:0ba5dd9a0541cda425a683310db4f0e74ffdba4e9b10697f3055b420ebca3f76"
+doc_hash = "sha256:fd40e53d42ead74c6bac3fce80b2d8661843de12631812c2003b6cac5bbd4ae1"
+
+[[module."gui.rs".function]]
+id = "fn:1114817f64034a6f"
+name = "current"
+qual = "Theme::current"
+hash = "sha256:c81eb38ccf21269405867050b2132379bbcffe723bcb4290923b00590ccb4bb2"
+doc_hash = "sha256:b59603668ec4955f26dbd17d890bff59ef060d4073890e71af6f46bf96380d6b"
+
+[[module."gui.rs".function]]
+id = "fn:60f8b9499e241d95"
+name = "is_dark"
+qual = "Theme::is_dark"
+hash = "sha256:3ee9508424b802d4f895b5d1e6e001c85a870697b8a52a386b603ff821cc47e0"
+doc_hash = "sha256:ba016992fca45f173789387c41280f0d23fa95e2a25911d199606109340c2bfe"
+
+[[module."gui.rs".function]]
+id = "fn:280c3dec51112b11"
+name = "label"
+qual = "Theme::label"
+hash = "sha256:392be3744af1d9f9a2355094b22179197f9fea90cb1fcf55db469f9ca6c8752a"
+doc_hash = "sha256:788bbf3112ae39c26a471654f20075c5e84615464294a8e4ee63965ffb508741"
+
+[[module."gui.rs".function]]
+id = "fn:9f8a373f80a89a55"
+name = "visuals"
+qual = "Theme::visuals"
+hash = "sha256:4e5841165e144eef5e49fc31ff541326c8dd729436d0e397e7da948a14f5ee54"
+doc_hash = "sha256:0eeb6dae6100da808b1393c968fb6a4ede6681493899046013fe6d1e1cd6fc76"
+
+[[module."gui.rs".function]]
+id = "fn:e045c556c9a02bfe"
+name = "accents_follow_the_theme"
+qual = "accents_follow_the_theme"
+hash = "sha256:d984862a344e0ca65bfc5dc764b4da002d8781c654363ba538db0bc3202656c4"
+doc_hash = "sha256:d5e3de8013726f17b9074be02af01a9fb921ad652a4e520b6907c208be7d5487"
+test = true
+
+[[module."gui.rs".function]]
+id = "fn:2d10564125fda2fc"
+name = "apply_sets_the_context_visuals"
+qual = "apply_sets_the_context_visuals"
+hash = "sha256:1d122309412878f74aa83223a8a740f503055f66d0f9f01dfc7950788aeb5db8"
+doc_hash = "sha256:c2a68f12adb51bc0c805e2692203a9664af4bf4801f16a9e27a452b8c7a58def"
+test = true
+
+[[module."gui.rs".function]]
+id = "fn:3f153df33c54b318"
+name = "c"
+qual = "c"
+hash = "sha256:0b99490e979d077e7642246c5f86a69da1438dff5d8089a0e3579930b9816c8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gui.rs".function]]
+id = "fn:baf20f22a65b12f6"
+name = "dark_is_the_default_and_each_theme_round_trips"
+qual = "dark_is_the_default_and_each_theme_round_trips"
+hash = "sha256:230e3576ca9331533b4935a9e910ffc9c4ed7a744f784500f39aaa236885bd5a"
+doc_hash = "sha256:2954c92c798576e38f78faceedd05b5cb30378357c554ad79822a9bea549d294"
+test = true
+
+[[module."gui.rs".function]]
+id = "fn:9feb7b3d801a5fd5"
+name = "gruvbox_visuals"
+qual = "gruvbox_visuals"
+hash = "sha256:06323c2f4c83e0470ee13c311895b1936ed1f303b7787dbd5bf4b9e3cbf44772"
+doc_hash = "sha256:5a76fb252ea6e4bb886545f29028fad9d819c20e2e7cad3e9edd028899ec9d2a"
+
+[[module."gui.rs".function]]
+id = "fn:2339dedf9cd0e8cf"
+name = "ink_follows_the_theme"
+qual = "ink_follows_the_theme"
+hash = "sha256:f768441fbc950d9186d14b1c2274c5e53532351bb1c478201b57708a951f6d65"
+doc_hash = "sha256:de3d2023adaeffabfd736b00cf665a4559ace4f1b03351e75a28b663e4257828"
+test = true
+
+[[module."gui.rs".function]]
+id = "fn:b98399a72fbf0a03"
+name = "selector"
+qual = "selector"
+hash = "sha256:907ed044e3b18a077eb045764357fbee9444106efe6a78a2ecafed0182754d6c"
+doc_hash = "sha256:29af2618fb3d48fc7bbca7f9ef92cb179436a131244469f0871eb1bdadf256c4"
+
+[module."lib.rs"]
+path = "crate"
+
+[module."tab_bar.rs"]
+path = "crate::tab_bar"
+
+[[module."tab_bar.rs".function]]
+id = "fn:6d478d6cf29925cd"
+name = "BAR_H"
+qual = "BAR_H"
+item = "const"
+shape = "const"
+hash = "sha256:430d5ade02515ae6ac1783f89fb91b0ce3251ea8e648f706acfb3237c9ae6794"
+doc_hash = "sha256:aca9859c2b64ce8aa6f294a5901e21babfa97afd4291cee627106242124918a1"
+
+[[module."tab_bar.rs".function]]
+id = "fn:7ca219a5e08d36e6"
+name = "GAP_PX"
+qual = "GAP_PX"
+item = "const"
+shape = "const"
+hash = "sha256:92a70e7ce0be9a0ae5e2a18eec216241668d9e8beed47c064d6ac8385c56f4a6"
+doc_hash = "sha256:27fff5b0b853b8bf206d81b4de22dfa619436153f523d5e7fa1bf941f1b21c47"
+
+[[module."tab_bar.rs".function]]
+id = "fn:87309fcad3eae2ea"
+name = "MARGIN_PX"
+qual = "MARGIN_PX"
+item = "const"
+shape = "const"
+hash = "sha256:92a70e7ce0be9a0ae5e2a18eec216241668d9e8beed47c064d6ac8385c56f4a6"
+doc_hash = "sha256:10f9ecd9ec2f9b0b7c9bcc8651a67e91495e665a06e3d25490f77017ce842ec3"
+
+[[module."tab_bar.rs".function]]
+id = "fn:d5e3d2aac87b7b6f"
+name = "MAX_TAB_W"
+qual = "MAX_TAB_W"
+item = "const"
+shape = "const"
+hash = "sha256:4177f27e241a64ccb33ea07b755911ff088f1e0face93edad99930503141f662"
+doc_hash = "sha256:9145eb73c871869838edd7cbf84a0f8b583632a6da9ee610aba69a4d68b2abdc"
+
+[[module."tab_bar.rs".function]]
+id = "fn:e316e2ee51570ef1"
+name = "TAB_H"
+qual = "TAB_H"
+item = "const"
+shape = "const"
+hash = "sha256:793d12ee9593f51416ae6c6024dcc522cbf890a2f1427d5fbc9a91267e36b2f1"
+doc_hash = "sha256:20f911d632b352f251e4630687033b8740644f084bf79a6f076eff6326d09c2f"
+
+[[module."tab_bar.rs".function]]
+id = "fn:11ec04496052a61e"
+name = "TabBarLayout"
+qual = "TabBarLayout"
+item = "type"
+shape = "struct"
+hash = "sha256:4d2ff449e5f8a74f59dfa0c81df626e4b3d87c40a9c10aab2c61adf221076221"
+doc_hash = "sha256:fef06da93bc8635d0d080cadaf491eee11f11588788a0b61f5ce4a389d009310"
+
+[[module."tab_bar.rs".function]]
+id = "fn:46c3daeab44987f3"
+name = "degenerate_inputs_stay_well_formed"
+qual = "degenerate_inputs_stay_well_formed"
+hash = "sha256:1ae8c01ff49fc56460a99dbdbd85ea6d1b31c7cf787f909a03384de3c45b0f94"
+doc_hash = "sha256:9fe53f6008a08a1e44a7157dbaa96225d7c6b3bfa5404dbd5161f9c79db57f59"
+test = true
+
+[[module."tab_bar.rs".function]]
+id = "fn:47058990a11a6716"
+name = "fitted_text_px"
+qual = "fitted_text_px"
+hash = "sha256:79dabcee754665dcb156f84ca1babb6ed65ee195b6583f7da416cbdd4a9ff9fc"
+doc_hash = "sha256:d7a749f0f355cf704305f7f10164fa4d0dd2738a32aa6e6e9d5f109561d6e762"
+
+[[module."tab_bar.rs".function]]
+id = "fn:bed2af7b212563d4"
+name = "five_tabs_shrink_to_fit_and_wide_tabs_are_capped_and_centred"
+qual = "five_tabs_shrink_to_fit_and_wide_tabs_are_capped_and_centred"
+hash = "sha256:c6fe51f948358cda31869a432a79fde4a1a792a5a49eaec9268744e75528730a"
+doc_hash = "sha256:100fa2e6ce1eb4e601c9d7d5a6bffc8b3b1e10083dd927cb6caf09ca8b464141"
+test = true
+
+[[module."tab_bar.rs".function]]
+id = "fn:cdcab78a5b6fdc2c"
+name = "layout"
+qual = "layout"
+hash = "sha256:749b6f2c69f8cc942140b305425d5ea62aafc8541127dbf6d68d7d5407d1ab8f"
+doc_hash = "sha256:a4d58f902343e780808fc3f9bc02e76519a26b0f9d7b9c5aa618bc16fc2facf2"
+
+[[module."tab_bar.rs".function]]
+id = "fn:3993b7161e1958ac"
+name = "rect"
+qual = "rect"
+hash = "sha256:ff652a5eadf68d4cf86310aa90e44628fbd53f949d6d755fea55e2fc67fec6da"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tab_bar.rs".function]]
+id = "fn:41278e195e7be741"
+name = "seven_tabs_fit_a_phone_with_fitted_labels"
+qual = "seven_tabs_fit_a_phone_with_fitted_labels"
+hash = "sha256:9163a50af7a74f05a7dd5d991e6dcb05ac553a803ce706f0ce8ee3ee8e1ee6d9"
+doc_hash = "sha256:61c43c03297686a5d6f195f853f0c1f73883e8b2e4f84a9ee32bc86c7c16fe5c"
+test = true
+
+[[module."tab_bar.rs".function]]
+id = "fn:ded3d3807117937c"
+name = "tab_bar"
+qual = "tab_bar"
+hash = "sha256:ff82f402ecd60c5f2542e2fa3c51cb4fb8f0f9ba093fd83bbe58c8e245060a91"
+doc_hash = "sha256:dd859b1d57fd9f3078eb1bdfd409a5df89be0cb9ab2732bbee64234aba9123c0"
+
+[[module."tab_bar.rs".function]]
+id = "fn:82becf6f98b1dba2"
+name = "tab_bar_greyed"
+qual = "tab_bar_greyed"
+hash = "sha256:3c9928431d6180ff22bad5166019404e2fecc3018a678cf7bdb7e4315cac399b"
+doc_hash = "sha256:cfa1e2b426e8a23cc71e15d1c62e82a41279dffdaa65acd4df2d9511a768a8bc"
+
+[[module."tab_bar.rs".function]]
+id = "fn:5a90e62c99f52f12"
+name = "three_tabs_fit_a_phone_and_tile_the_screen"
+qual = "three_tabs_fit_a_phone_and_tile_the_screen"
+hash = "sha256:a0b7548ce17c0df8c26483601162187ceebfc9be896b1ce750271e6787505173"
+doc_hash = "sha256:922d5a276d3e135818899cd671edb37aa2cf6555dfe8aab1edf57438a628d5fb"
+test = true

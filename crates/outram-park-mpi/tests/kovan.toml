@@ -1,0 +1,299 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-mpi"
+dir = "crates/outram-park-mpi/tests"
+
+[module."mpich_differential.rs"]
+path = "test:mpich_differential"
+
+[[module."mpich_differential.rs".function]]
+id = "fn:a55002a3a4869775"
+name = "REF_NARROW"
+qual = "REF_NARROW"
+item = "const"
+shape = "const"
+hash = "sha256:578573e2e9c62a8815d8d2fcbced5d66b220f2844b66a58e5b96889b16c56ae6"
+doc_hash = "sha256:743397d645a1c77b03bce4a89263b68de47b893ab25a35f76904d6371f143ecb"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:59bdcf955b7a1e8d"
+name = "REF_NARROW_FORCED_BINOMIAL"
+qual = "REF_NARROW_FORCED_BINOMIAL"
+item = "const"
+shape = "const"
+hash = "sha256:d2d5d6b108ee9a69df2c82cc20891b08c4cfb5f337127c3bfe1fb42904c7355d"
+doc_hash = "sha256:fddf0c69e34983e3b68d5c686fff6be5c0e0f987f1707da23d38833383f1b08a"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:d1d75a2521533004"
+name = "REF_NARROW_FORCED_RD"
+qual = "REF_NARROW_FORCED_RD"
+item = "const"
+shape = "const"
+hash = "sha256:6fb75b911bce8bff06ca19274310fdd4ddaf420aec2ebc2388df0fbe38e787f6"
+doc_hash = "sha256:2eb52b646db91b088d537f7a9ba3c6ed05ed93500f1ff96129a5c62c1a812d21"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:ffb01d14e891e319"
+name = "REF_NARROW_FORCED_RSAG"
+qual = "REF_NARROW_FORCED_RSAG"
+item = "const"
+shape = "const"
+hash = "sha256:aa68fe8752a21fc257dfda606d47e9e2ee3b5eeb054b783e605d3cbcf79b72e6"
+doc_hash = "sha256:775bdfdb84fbc5b2d7d4e8f6446df28c37b40f4f1977be1c7d27775fa7af927d"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:b9814232dd89797f"
+name = "REF_WIDE"
+qual = "REF_WIDE"
+item = "const"
+shape = "const"
+hash = "sha256:4a4b5aa494987f06b0a5084a532fd17af84983ac960b9b505ef6e53545e9a63d"
+doc_hash = "sha256:746def62518f7f1425908c06c2f39ed08f19c41a69eb03101a39c73fcc06460f"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:d1e3e4a2e7a8c0a2"
+name = "Slots"
+qual = "Slots"
+item = "type"
+shape = "alias"
+hash = "sha256:38c03b2adc851e12e90be32a4a610f5d381a5bd7b11ddee79ed31d3f6c12111d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:04cbd8853bad8317"
+name = "assert_port_matches"
+qual = "assert_port_matches"
+hash = "sha256:232ef51396b7a81dec49c2e00eada0bc61d7a10f415fd6ab4933144607815fbe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:9ee2794147765574"
+name = "case_allreduce"
+qual = "case_allreduce"
+hash = "sha256:424bd777345a19fcacc93027b82b1de5706d614f6d94df0369c09a48d5ba08ac"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:e387fd99035554bc"
+name = "case_cart"
+qual = "case_cart"
+hash = "sha256:3fcdea87d6ef1458ec833e093d3d1f6e53c97a4302f82fac1dba3d21447c2cb0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:afc2e88b1444e850"
+name = "case_group"
+qual = "case_group"
+hash = "sha256:a308cc6ccbbf8fdbcac6874e787726e0d996d6df5cb7fda4495bdc4b7efcb70d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:45746573956d74f8"
+name = "case_movement"
+qual = "case_movement"
+hash = "sha256:74904256aa725ed50acc959abac4935b5670d1e3616fe1b23406cc2533ee63e4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:b7ce9bed8366992b"
+name = "case_of"
+qual = "case_of"
+hash = "sha256:7248efceca52bccff6c3f8074bf224f511335900053902a10d0e0af28ed03948"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:e7a58f2294413ba4"
+name = "case_p2p"
+qual = "case_p2p"
+hash = "sha256:92861a07fe9ea2d03ddc69f284d1482298a32c200a18b96bf1d8098459de088a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:6ee5a5930dd4b580"
+name = "case_reduce"
+qual = "case_reduce"
+hash = "sha256:540ca6db1c7d164d457f92cb3be2db44f49e5d02d52c90bf89b044b269cd2a9d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:12ee1aab7bff9969"
+name = "case_special"
+qual = "case_special"
+hash = "sha256:3467d7ffcfe35f828c817f40b448aa0b075943a68bb1ce03f8e63bf4ad7b8718"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:96a3799ce6758984"
+name = "case_split"
+qual = "case_split"
+hash = "sha256:aac19756af10ed7af85f04e1062094894068d47dad4d83ec3b1ed364f93dce54"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:d8242bc35ec039af"
+name = "compare"
+qual = "compare"
+hash = "sha256:0bf4edcaa7582f49f49ed88680e52d9dffa7687292f86e4a58c42eda1e192bba"
+doc_hash = "sha256:976dfa90003680b9a1ce08a66373b4ffdc6af31d1052095b117e3f59dec09523"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:c490a31d65227023"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:2fc1d06963427254a5aad0414ebcb8b061b2e8826f2bed92f12cd49d0dd6ba0e"
+doc_hash = "sha256:33bafcf72c9f54f813e72672cae25d4387bdd1fd32e2231829bc10695341f6d5"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:6e92619d8c6ecec4"
+name = "forced_mpich_algorithms_identify_the_default_ones"
+qual = "forced_mpich_algorithms_identify_the_default_ones"
+hash = "sha256:95f046dba4be95d94e14e824be0b19f1baa815414f1bc165ce96d0032835bb16"
+doc_hash = "sha256:9ba223fed9c5e364f914d39f9355598355838b17c328affd58400e544d22c31f"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:1157eef7af961b50"
+name = "hex64"
+qual = "hex64"
+hash = "sha256:e2d1f41c22ab3456ee8862c1986942f91be2672d971b903ec2f89f6905da8d1d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:490736e227dd8ecc"
+name = "join"
+qual = "join"
+hash = "sha256:82891dbde752c5cfa827f340fdd793981373add2a9d7ae071b7401fe39872f8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:80e5c79d597204f7"
+name = "lines_of_case"
+qual = "lines_of_case"
+hash = "sha256:07a79dfe93046dae7780ed94ba54d79b94b587eee51550e3be8123c7a33e6d2f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:b822340255b11ff8"
+name = "mk"
+qual = "mk"
+hash = "sha256:fa78878a6e7e3cc6a9a999d694fa94195ea319533c4273a66b40d86b9c77cdbe"
+doc_hash = "sha256:b9034cc2c38fc95b96b2e0b097d08eeb8bc40526f7b2d46339e41d907a195165"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:55f788fbec864c98"
+name = "model_binomial_sum"
+qual = "model_binomial_sum"
+hash = "sha256:74c2d52515a4dabada9372f8f43695eb00cc5683a17a692edc7a3c58cd2bd0b7"
+doc_hash = "sha256:b85a4185fb03fff12a87db1868e41ffd223a62107ee48a860fa0a616d68f1460"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:1d2fc255318b1f7e"
+name = "model_recursive_doubling_sum"
+qual = "model_recursive_doubling_sum"
+hash = "sha256:7a33849cf213856463a708f24388dccc5df3f852a464099691b3c18c7d0181b1"
+doc_hash = "sha256:ce25ca1192aac679ef28c43e24f6784372137cba750cdfcf54b4b2fc2e5fd332"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:d832f0e9f2350e63"
+name = "opt"
+qual = "opt"
+hash = "sha256:5156ddec5fe90814c093017337e93b9ea69e2277d025c27e0a9af5a4adaaf5dd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:1a5f1f47e6cb72ec"
+name = "port_lines"
+qual = "port_lines"
+hash = "sha256:d1b831d7e05e943b819579984896ff1c5074773aaf88cf581a2830e2e687bd5d"
+doc_hash = "sha256:d71a05b066cef70c1f63e3bc07d0e4f3db74507abe8deca0820dd3d997938b58"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:4dd8095cf48a125a"
+name = "port_matches_mpich_4_2_0_narrow_values"
+qual = "port_matches_mpich_4_2_0_narrow_values"
+hash = "sha256:2279128ae8ef60fc05953e6eb20f762d9ad2da23290ab0ccdb78d7dad926c4bf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:df534a54d144556b"
+name = "port_matches_mpich_4_2_0_wide_values"
+qual = "port_matches_mpich_4_2_0_wide_values"
+hash = "sha256:368c84cfdba44c85670a0ffc83530b34b31666df269cefb8a8f7e5dcbe21ba2e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:589a85705afe8faf"
+name = "pow2"
+qual = "pow2"
+hash = "sha256:f3f6d3dfcb6cfda71e8460cc8426c2feaa88af7a697d838d480b21ac30aa4957"
+doc_hash = "sha256:261d77fbfce4bb8f65ef3498ff7e67b53abee76a8719116c2a7af7c3ca6fbccf"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:6e7e11eebd74ebf2"
+name = "recursive_doubling_model_reproduces_mpich_40_lane_hash_and_orders_differ"
+qual = "recursive_doubling_model_reproduces_mpich_40_lane_hash_and_orders_differ"
+hash = "sha256:0336e73e6dd0cd137000c94058f0e50ad8afb79a75fb3a1b2e7fb21347ab77c3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:162c712da7409d4a"
+name = "recursive_doubling_model_reproduces_mpich_allreduce_bits"
+qual = "recursive_doubling_model_reproduces_mpich_allreduce_bits"
+hash = "sha256:5229b68610d83726d6cdb7986cad91e3d758823d3962d03f7644d93524b287d4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:6da28323941c56ad"
+name = "ref_lines"
+qual = "ref_lines"
+hash = "sha256:c95a0f38f49abadf1f3cf3ca4613899604415998f42ce7701674893d481de67b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:327c3763acd8f83d"
+name = "special_line"
+qual = "special_line"
+hash = "sha256:bc83317ec2f4cd758a876dbab893a14446e89dad796272d9216669ec54b5bff1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mpich_differential.rs".function]]
+id = "fn:dd0c9be4fa83e455"
+name = "wl"
+qual = "wl"
+hash = "sha256:b9e3f8e33dac98048a213df03f834693b796b46f00adb4cd4ce5a35b47067a15"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

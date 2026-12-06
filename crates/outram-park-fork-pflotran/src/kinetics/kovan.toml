@@ -28,14 +28,14 @@ name = "KineticOde"
 qual = "KineticOde"
 item = "type"
 shape = "struct"
-hash = "sha256:1320d0d205a64db62e552232c3a179eee77373b15fdc2d39d6b6ddd4e4faf8cd"
+hash = "sha256:33c575109cd6e2cc70a7b3e674f5b30aa32ced5c1fae90b4fcc16dbb05db7987"
 doc_hash = "sha256:91ca11c27689d3e332765284a807f749b1b6466e47b0192c7e44a30412f4013c"
 
 [[module."mod.rs".function]]
 id = "fn:bc5a8f1784647d01"
 name = "derivatives"
 qual = "KineticOde::derivatives"
-hash = "sha256:cd1c331f3aa73d5ee87390198fbcf4a05a215a6b4e81289a61501e861076bc1a"
+hash = "sha256:531beeebcc8c8d895e75b4942d2ed27f3faf8c206d678c5e038016d99de6f693"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -51,7 +51,7 @@ name = "KineticSystem"
 qual = "KineticSystem"
 item = "type"
 shape = "struct"
-hash = "sha256:9d532cb94d6c4ac66db3a8da819baed80b863a469588ccf86264e42f20973374"
+hash = "sha256:9019f363d985bdb38c75df78181a42206bdafca5037cdbfe2c2e0d5c43eb8e08"
 doc_hash = "sha256:cf5e1d0a682f6b32bef50fa57d9e42028b9721298cb6c0331d05479988ffecd2"
 
 [[module."mod.rs".function]]
@@ -100,7 +100,7 @@ doc_hash = "sha256:0500cceca35891fd198f954f6d20407b2a15ec04ed9ee32cebe55351fcf14
 id = "fn:f639d81eb7322a95"
 name = "saturation_index"
 qual = "KineticSystem::saturation_index"
-hash = "sha256:4bba38674ea59d22a3ad9e619ace630a2a5b7bcea653cbaf6b5e958700dd2521"
+hash = "sha256:9886ea2806fe0753989d495310d47f216b63b34b6382531aa0fdb912d4d2ddbd"
 doc_hash = "sha256:0173bda8afa668f6949b15676944f5aeb63a586139c702a5d5321f6744e44550"
 
 [[module."mod.rs".function]]

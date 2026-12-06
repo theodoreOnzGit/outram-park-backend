@@ -287,7 +287,7 @@ test = true
 id = "fn:11699bfbda8b4360"
 name = "godiva_keff_high_tier_local_endf"
 qual = "godiva_keff_high_tier_local_endf"
-hash = "sha256:4c3cbf4864d298bad55916bb90547591487ef6a2a642fe04140808ca0f0b4868"
+hash = "sha256:c7af3025afa3c947c161ccfa8a30b2dc26c536b10c7636226e08459b46d544b2"
 doc_hash = "sha256:cc50a161bba2fc5c506e717759f6f3249519a984776094392db916859a6a8c25"
 test = true
 

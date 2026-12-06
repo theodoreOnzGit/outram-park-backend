@@ -21,7 +21,7 @@ path = "crate::pre_built_components::insulated_pipes_and_fluid_components::tutor
 id = "fn:c824cb0adb35e164"
 name = "fluid_mechanics_basics"
 qual = "fluid_mechanics_basics"
-hash = "sha256:48c7ce09d2378c480dd1e898968930d4023e0fd4b32d4d7f76fae8a3bc095783"
+hash = "sha256:ba497ccffeafa801f9f91972d862170c785529024e6a7ecaa8ec3c2c0d14fe6c"
 doc_hash = "sha256:33e67cbcc1321631d9af79a2cfcba47fbc42c2ee1531c1a77e4c4b86f5159f33"
 test = true
 
@@ -76,7 +76,7 @@ path = "crate::pre_built_components::insulated_pipes_and_fluid_components::tutor
 id = "fn:e3d42df6c712628e"
 name = "gfhr_pipe_with_custom_graphite_material"
 qual = "gfhr_pipe_with_custom_graphite_material"
-hash = "sha256:724c0019d55ffafb348cf8776d97e1f6c2ef370d19fa3d1bf37274ba1a715994"
+hash = "sha256:a9fdb7fca0ec5284ec0ca32d8da36a50f8b87d7d74554fea667dfa435cd8365a"
 doc_hash = "sha256:2ae14c8dd137878fbcf389d07aa696a16182022646f3c224b22c8dde57864f17"
 test = true
 

@@ -1,0 +1,652 @@
+schema_version = 1
+kind = "code_folder"
+crate = "punggol"
+dir = "crates/punggol/src"
+crate_root = true
+
+[module."decay_spectrum.rs"]
+path = "crate::decay_spectrum"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:9a74f9cb64e4d2a6"
+name = "ClipWarning"
+qual = "ClipWarning"
+item = "type"
+shape = "alias"
+hash = "sha256:f77cf985f7416667058ea1848b42f0658ee9297e9ee43f801c8d6d5712a4a88c"
+doc_hash = "sha256:a191fa01606308998e667fdf6d069ff693006c5fae3b44e5526a1a55b6a8d606"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:80c0aa947544c927"
+name = "DecayPhotonOptions"
+qual = "DecayPhotonOptions"
+item = "type"
+shape = "struct"
+hash = "sha256:45e894c546e19431d308971bf1cc4236285f46ebc7d8595319c4019030807f7d"
+doc_hash = "sha256:3c70ed359d2ed31f7575463e378399bebea70c685a24d658929368f3711fcc47"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:3462db3e799ff598"
+name = "default"
+qual = "DecayPhotonOptions::default"
+hash = "sha256:6deadb51e3d0878bbc4bdeb4aa6f1aeeb1a3879f2a05195ce663ce7a8741b2dd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:9567c9437af24751"
+name = "DecayPhotonUnits"
+qual = "DecayPhotonUnits"
+item = "type"
+shape = "enum"
+hash = "sha256:1031ea2893415c1320f0a31fc8733de8ac0540212357ecfd278c40d2bf736e6d"
+doc_hash = "sha256:b79f0aba357f0b9fdab9d808d50c4dbb4a7c1d678ec4594daf9f9894912aeb8a"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:4904110a4681f960"
+name = "DecaySample"
+qual = "DecaySample"
+item = "type"
+shape = "struct"
+hash = "sha256:37d54a546f716c4582ebd0b731c47a5ab6051375874f2360200568f51bf177c4"
+doc_hash = "sha256:68c867bd6fa359f6ce419f03e11f43f200a20219d79ad3c850862b898f4db7cd"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:d6aea19a78c0ee02"
+name = "DecaySpectrum"
+qual = "DecaySpectrum"
+item = "type"
+shape = "struct"
+hash = "sha256:1c911a8aba8eae1e6ab79de23dcaf7f158118aebaa9d71a1f8f46d7ab3f77cff"
+doc_hash = "sha256:e26d4c35a863bbebb6501ffea3bbc773a87c1c3c1f2860aee734026a768ff603"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:211169ee72ae2902"
+name = "clip"
+qual = "DecaySpectrum::clip"
+hash = "sha256:e5cbb7cade1c033f73b2a378132c2151b0102baff29efceb5667a6e7ae920ece"
+doc_hash = "sha256:a01c525eaa1e1f22a96337a18db2edf4fca7637db6b15fdf37d7f2f26421ae06"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:2c1eaf6fb9384089"
+name = "integral"
+qual = "DecaySpectrum::integral"
+hash = "sha256:2a00d3a79e7496374ebaebec3397d7c2e5c08a5f9775d44010d3bbff0cf6464f"
+doc_hash = "sha256:15f1eee1adcbbaa9c2a188be62c0a439bfb308474031a39945f268abe2124b61"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:b17681fd8d25c2c4"
+name = "mean"
+qual = "DecaySpectrum::mean"
+hash = "sha256:00de0795e70e9b619a4ad1049d704af8082d748cefc211b450c0674ce86a6a54"
+doc_hash = "sha256:d2f9249f004efa1d5fdcca3c791a434e9ae2728ae5980b4f3f9dacf3d99a7e5d"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:2d33ecadcdd54992"
+name = "new"
+qual = "DecaySpectrum::new"
+hash = "sha256:0f0d0ac3ccc5300067163533b293c23bb77ec2891b42f6d6c27ade52eb33b6d2"
+doc_hash = "sha256:e59c7ab2d1e3d87efc2710357bf90e95ba0cca10749062b57a000355679f5a75"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:863cc375b2cc1daf"
+name = "nuclides"
+qual = "DecaySpectrum::nuclides"
+hash = "sha256:6cbc0e2f7ee2d09aaf4d39f36333400009bfda026ec630dcbfa8576de14c0ae2"
+doc_hash = "sha256:58420a62ba19a7cd3ea8b47f0ba684dc1a1e77f8cc42d903b4cc5d72b18d6a6a"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:6d3a91044d6249ee"
+name = "to_spectrum"
+qual = "DecaySpectrum::to_spectrum"
+hash = "sha256:db3974c6abe2c40312b8b99080f840ab200c7495b2619238ba26c3b351d8fd41"
+doc_hash = "sha256:39604cc14cee140130cf8b852063734fdabd9641ebd96c94e74b65621aac2506"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:2f1f9284288d45da"
+name = "volume_cm3"
+qual = "DecaySpectrum::volume_cm3"
+hash = "sha256:7ae5332a3cc40ef12e96aecea8a151b65a3c20bd277701013f0a406c8ad6ee46"
+doc_hash = "sha256:5070f7d6523135f2dcf590fc70ad0a4f5b57c48932836d85aef425e11d7e0ccc"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:568f6cd3ad714620"
+name = "DecaySpectrumError"
+qual = "DecaySpectrumError"
+item = "type"
+shape = "enum"
+hash = "sha256:954bdd96eabb215849c70f145a36874f98341037136c1087fa14f6df95c69d1d"
+doc_hash = "sha256:7da7842a54a6e92061138ed45f5a327eddaac70095ffa5d35f5f38405d6d571f"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:1fdb007809428367"
+name = "DiscreteSpectrum"
+qual = "DiscreteSpectrum"
+item = "type"
+shape = "struct"
+hash = "sha256:16e3d15139ccb15142a209b104ed178f9940ba91e0505286d44f624dd41211d6"
+doc_hash = "sha256:577fba01e1a498c9a34e85c05db21a55a5c243515e1c631b38b9fc651558b5f6"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:48b3e702c57974e5"
+name = "clip"
+qual = "DiscreteSpectrum::clip"
+hash = "sha256:5ee5076764547540680a0ed1c04365f5676f501ecf0d7ea71fca9995f798e295"
+doc_hash = "sha256:2fe69dbe0d91703499ee38992071d7ccedd56d2cb2c94f5848528fa830d9d913"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:0e62443d5afe88aa"
+name = "integral"
+qual = "DiscreteSpectrum::integral"
+hash = "sha256:563b6dcdb77ddecc1ce1dc36d953fc342b250139eaf2e28c1f6e57d66c5d7ab2"
+doc_hash = "sha256:af92fb2d17794ae47f2290ff9fe128df5e28a0aad9703a23703eaf0234b73794"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:bee0af2d7551ffc5"
+name = "mean"
+qual = "DiscreteSpectrum::mean"
+hash = "sha256:95bf60f1961be5c9001e93322a2d6a5c4905fbb9e3b62a376997a00fdb0f7015"
+doc_hash = "sha256:a6e897b25bff633919870deb694ebc92cfe27f37a2ffb8a1b4e19e6e409c6a21"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:e28f2392ecc6b953"
+name = "merge"
+qual = "DiscreteSpectrum::merge"
+hash = "sha256:9b16a2d55aa72d4dd35aa2e41f47cf5cc90ca4caafa924e9d4de975d6877e599"
+doc_hash = "sha256:8f869d56675823910ea2095cf8063214bb70c28111e86bfcca7a5197073656b6"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:21b64e1a5433c503"
+name = "new"
+qual = "DiscreteSpectrum::new"
+hash = "sha256:9b4261b42cc6097cea92d9c85a08dd3c5e49165b8054fe67238d22a08c1ad2db"
+doc_hash = "sha256:8c479297df1c5b61ceac625c8ca3a22b3a30fcce47d759697e58251f95d822d3"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:d880ad4c5bb0a0f3"
+name = "p"
+qual = "DiscreteSpectrum::p"
+hash = "sha256:bd1a12818fd8aaf5a18e4c2c25a21cd6899a216b789b2ecd278f8796f40a46f0"
+doc_hash = "sha256:ee193a5017943cd53732d541867fabfb3e00d136b452219fcaaa88ef5757a472"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:cbf143a3abb54ed5"
+name = "x"
+qual = "DiscreteSpectrum::x"
+hash = "sha256:252b110e877cce245c4b87569d97e98b2576477b306958781f11d1372becdc2b"
+doc_hash = "sha256:c0d2c8e3b386b1c13bcfc3a7dd2184756961feb24eb8a21d2d0ad0a78c5b708a"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:90133c9676f5a68e"
+name = "IgnoredNuclide"
+qual = "IgnoredNuclide"
+item = "type"
+shape = "struct"
+hash = "sha256:c05d429d6991ca584e8b153fe4a4388909c2555d4b3ab0edbb3b3d2412623fd1"
+doc_hash = "sha256:7b1718865eca792c8f622fecfe89c59f0b150381a11f7e7d7255dca18273d8b2"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:47be5c763154342f"
+name = "IgnoredReason"
+qual = "IgnoredReason"
+item = "type"
+shape = "enum"
+hash = "sha256:98e56e0b68865f7676ff3532809d9a669c90d82ab4cf13c461c0c8606c204c05"
+doc_hash = "sha256:1f88debe32dde5136a9c8d2f0d369655ad55c0c58f2c95643d6a02263d8d160b"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:453683bc78b5c419"
+name = "MaterialDecayPhotons"
+qual = "MaterialDecayPhotons"
+item = "type"
+shape = "struct"
+hash = "sha256:41254c29a9e57453d8ce5d55db1732be5b61f674938410145643c573b071b1f4"
+doc_hash = "sha256:d99952398857717afb0c1dd6b0d96b1c594dfa78de109bef1493d4514a91354d"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:f843fcdec9f8af21"
+name = "MixtureSpectrum"
+qual = "MixtureSpectrum"
+item = "type"
+shape = "struct"
+hash = "sha256:4cdf3856e53942d9eb46d82978305554ac629ac992b5680f62104157cb5761b3"
+doc_hash = "sha256:9188156d3da8d43d790904dbe6f7f2f237246a1b5eeabbb6da5a556757027428"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:95ce912ea329a347"
+name = "clip"
+qual = "MixtureSpectrum::clip"
+hash = "sha256:f88350e2ce2034d0ed588bb2039c5d8f24512676cd133c1cb8166bd70e16e0a2"
+doc_hash = "sha256:345421f95c299eab3c13b70971058dc424578c4ef39f22c4a3f24000b62e115f"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:4ec2f0646ed2923a"
+name = "components"
+qual = "MixtureSpectrum::components"
+hash = "sha256:2ecbea040a636a46d83c305faf7833c2a3a7c05a6ae1241d4e4ae8ab78ff3792"
+doc_hash = "sha256:dc935df2c5aabc0683bc3f089186bc594ab8a16a218847aba151d4e858ee50ae"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:fcf2839232a14a92"
+name = "integral"
+qual = "MixtureSpectrum::integral"
+hash = "sha256:085653c2776233799ef0df3e425047885228a3ebda73e17135d8e550f3b470f6"
+doc_hash = "sha256:072d3ab1526a135cfe53ec1640a583eb21dab961b263bfe43b2dbf9b1a23f612"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:f7d4679a8e38ece4"
+name = "mean"
+qual = "MixtureSpectrum::mean"
+hash = "sha256:7ed92fd8127a231f3a5fb7f70b95974ba78af96320b482b41a082df763274f25"
+doc_hash = "sha256:49d57572eb2310ef29f66265facf1f3b05e6103d0f0a9d137a862b895bde3b90"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:64f7db1fe1e0e372"
+name = "probability"
+qual = "MixtureSpectrum::probability"
+hash = "sha256:6738341ac88d657aede7242164aee87b80bae46e82f0a6ac79e602d08bffb5af"
+doc_hash = "sha256:2df1ba337e30d56843a403883ac947a9c7939bd5a485b69f3c267c6cf89704d6"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:1ee8e7a1fe582b54"
+name = "PhotonSpectrum"
+qual = "PhotonSpectrum"
+item = "type"
+shape = "enum"
+hash = "sha256:e2ec54a21ec778202ebc519acc5b72d30553b83ef9249f1c9fabfc9e33b89937"
+doc_hash = "sha256:6213c04cb4b9a18372b84ab973d835d774e1cd0edcdc5b2f91cbf0488002ad00"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:6064960bf9959626"
+name = "clip"
+qual = "PhotonSpectrum::clip"
+hash = "sha256:009d5d05ccabab30c2b7f0179a0c1a169ec19e52fc164ff73f05b3dc8aad695f"
+doc_hash = "sha256:781c3701ab677cc5e1be8bda41027c37bdfe1c4d7bea738098eedd6403174245"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:419b668a29879981"
+name = "integral"
+qual = "PhotonSpectrum::integral"
+hash = "sha256:2061378db8636294d51c806ff6d9679fa73bb604b925fa2c9378f7120f2654b4"
+doc_hash = "sha256:29b191f04a0ad5080b154181abb5b60be6689b9c98a4a5a065b782bbd33fcf95"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:e5ac80625eb3c9a5"
+name = "mean"
+qual = "PhotonSpectrum::mean"
+hash = "sha256:14cb956e439b69efa26bb65915c899685901f6dda6d3f6b871c07bd67962e266"
+doc_hash = "sha256:2e4d3c4b036294d366e339b9aa8c46244a662f55dfc5ecfe35152e0caabe9449"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:60dede767270f2ce"
+name = "to_distribution"
+qual = "PhotonSpectrum::to_distribution"
+hash = "sha256:9db39ab93ec2fa3ba94b6bf860dc7a91528b10041017066289317969d40e7f9c"
+doc_hash = "sha256:2348a4e32985d80edc0c19cdd8790e2884bd01323124519e9411246a16bb5400"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:13bfd0b38a3ea1a7"
+name = "ResolvedDecaySpectrum"
+qual = "ResolvedDecaySpectrum"
+item = "type"
+shape = "struct"
+hash = "sha256:28823f887506c9629dcc25d0469f193efe9e1f608b76eadc3b7ddebcbf6db249"
+doc_hash = "sha256:2c164da5ef8c17a89067a0db1a810aac42afb1a09a41f689ebc7bed11067f10f"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:6caca818fd7ebea4"
+name = "ignored"
+qual = "ResolvedDecaySpectrum::ignored"
+hash = "sha256:6609ab3b736e6ac39b35dfbe15224be599329c211ee00b350d4f52c68ff47b9d"
+doc_hash = "sha256:c16bdba69daedc6df3cb66fabb28e5a987fcf13902818a701d94a52c44650314"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:9c9224c908d4400d"
+name = "integral"
+qual = "ResolvedDecaySpectrum::integral"
+hash = "sha256:81dc729de4e933a518f8e0f15b82cb53d32913caff51262becd9527b8169a8e2"
+doc_hash = "sha256:4e8d4b297753d3af489923ce8b6b551e95e2ca5ecae94372340f77a951184611"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:7b8a8936f4103064"
+name = "parents"
+qual = "ResolvedDecaySpectrum::parents"
+hash = "sha256:5ce38b0bf5dec18a12623994ad3b9348dec5434c2c0893e74d30d038a982d06e"
+doc_hash = "sha256:9e3f0175ad2ef3c1037c522edee5a1b52a688a3391a79a85a2ca9c7150eb27cc"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:1b475d25c618bfc8"
+name = "resolve"
+qual = "ResolvedDecaySpectrum::resolve"
+hash = "sha256:afd3a99462689c92607fd7e3d5258ce3ebe0947cd16b63d514f08fef9ac0e412"
+doc_hash = "sha256:874113e1300d27f12172374c407b7f010670262661b6f85288fb4cbe89b0a333"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:019a6a07b1168e4f"
+name = "sample"
+qual = "ResolvedDecaySpectrum::sample"
+hash = "sha256:77ffc670370ca628250367fa85a3372d853cb938063263c6c91b7a51fadd5f6f"
+doc_hash = "sha256:1c7d2652bf71975c3f2e5a84551d98c022c2d6854bd96503ab9472e715381390"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:0d87d2b40fb2cc79"
+name = "sample_with_parent"
+qual = "ResolvedDecaySpectrum::sample_with_parent"
+hash = "sha256:2d5e0c6911922168daae81ecd9170579f5199f191c7ea6a626d51250a7e88e3d"
+doc_hash = "sha256:2d94bbd62f451b7e28d9038de61cd4224cef581afccbaa40eb29e40be0defecc"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:c8540174d2a49780"
+name = "SpectrumComponent"
+qual = "SpectrumComponent"
+item = "type"
+shape = "enum"
+hash = "sha256:c27526f207ee7dd991a444e6a78b72311ea07034e8d91e36b96ffd13b832da07"
+doc_hash = "sha256:72c6017d5ba1ef11e94ef152cc3a8445b031e9a3ba37031d9f2f012bc5a0ec73"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:816e5dae6efdf6f7"
+name = "integral"
+qual = "SpectrumComponent::integral"
+hash = "sha256:92594d83dc6ebf4d18a13e28306e64e0f0d00a2b6efce746776901bc1d4eb80c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:58cb948daff56ddb"
+name = "mean"
+qual = "SpectrumComponent::mean"
+hash = "sha256:ed02fb4af43049c065856a59173ceed325ae483bb76124c9eed3cbcdddc9db2a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:96c5a99f14bfcb5a"
+name = "to_distribution"
+qual = "SpectrumComponent::to_distribution"
+hash = "sha256:50c6fe6f96c223c8a30f9f6d4dfe236a6fb0261f3fb6548b3dee6e4fa9c72ba5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:c7b064afd635c679"
+name = "TabularSpectrum"
+qual = "TabularSpectrum"
+item = "type"
+shape = "struct"
+hash = "sha256:b093b5d26819b4a531f00e657ce25289e321e4739f3867ddef29aabe322c0459"
+doc_hash = "sha256:0aa11a1aa0cbeaad9ed788c6bba2aef83828fbf56b18167dc90acc28070116b8"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:b6bf434b99a43376"
+name = "cdf_max"
+qual = "TabularSpectrum::cdf_max"
+hash = "sha256:4e7bbff21135b674d1985667a9b73ffaba860572456aa9e87839118d11998675"
+doc_hash = "sha256:159818390cc96329f96fab51d94482eada1aa0218d3fc6f6c73bbce98ce66ceb"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:388eccd0a4cd7c6e"
+name = "integral"
+qual = "TabularSpectrum::integral"
+hash = "sha256:8f9863f4576c8a496d9386ea8216e9506583902e313f916b08186abadd568a00"
+doc_hash = "sha256:c8b3fe1b1a2372e229951e8917b016c17891553422432b38cde20105c59e1b14"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:82411e99cc9f4b32"
+name = "interpolation"
+qual = "TabularSpectrum::interpolation"
+hash = "sha256:d11df5b875b50966c167042bbb993c207dcbd1beef8d1447d97abcf0803f8671"
+doc_hash = "sha256:492552558d0be4d816f2aff12516e58c195cb4c4f5a2d47fcff7b8ce96d2e51a"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:bac386d9cff39832"
+name = "mean"
+qual = "TabularSpectrum::mean"
+hash = "sha256:7bc8273b3998cd42ab04cb3d93865df989b733865885ef592554c98954649781"
+doc_hash = "sha256:429820231e25c4282c8abbd9dab70a50041e2f09b68b1f54141078d7bde4a12c"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:1fca44735a0b5fab"
+name = "new"
+qual = "TabularSpectrum::new"
+hash = "sha256:9b2695315d75c25bb7f199711042c48a1cf205706fe2de9bbc35c9ab74efd0d8"
+doc_hash = "sha256:a55549f58453c89246e8cc49022839a9f49032a045294730d4d26b6500d38af7"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:2dc3497b493b2834"
+name = "p"
+qual = "TabularSpectrum::p"
+hash = "sha256:bd1a12818fd8aaf5a18e4c2c25a21cd6899a216b789b2ecd278f8796f40a46f0"
+doc_hash = "sha256:9223bc3b1501ad3af336e592d93e52c915e3c4fa3536ecfc829b8a3a3f0883ce"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:8cd75f32bbb124e5"
+name = "padded_p"
+qual = "TabularSpectrum::padded_p"
+hash = "sha256:542b41b2829d7e35dc67b8f8520f91adfb93ed58a0783358bb261b4f3e434586"
+doc_hash = "sha256:dc2dee01f1e763d52a6278b3d212f9a3368b5703144f4f8a55ece23648e8224d"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:aa7a45c8cac8339b"
+name = "unsupported"
+qual = "TabularSpectrum::unsupported"
+hash = "sha256:20198a028e57290c98449f6965d2ce2245ea46f24bf11ae90260818aeb229cff"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:67d3046638a097b2"
+name = "x"
+qual = "TabularSpectrum::x"
+hash = "sha256:252b110e877cce245c4b87569d97e98b2576477b306958781f11d1372becdc2b"
+doc_hash = "sha256:204a1d9ab690f35ef55c5d26282020ab284746c09a1c35c6921442ff6e2d8d4f"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:be375df861d235fd"
+name = "chain"
+qual = "chain"
+hash = "sha256:933827dd7520f4416ef1286d519b1b7bd0345d9b27db6b7ec72723bd2a6a8cfc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:5e19de2ed5cb3ef0"
+name = "chain_sources_become_spectra"
+qual = "chain_sources_become_spectra"
+hash = "sha256:f54c50ce9d694b275886e4a9898b3fc721896318a0740b9744852fd09119f99d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:43eeee8ce32c124c"
+name = "check_probabilities"
+qual = "check_probabilities"
+hash = "sha256:d6faea622388a06ad24037a13f15daaf3a395a1b0e3d97b9c613db958ec939a5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:1f0db1e2762ad77f"
+name = "check_tolerance"
+qual = "check_tolerance"
+hash = "sha256:c550f025ae22142a4dea776e5e0be70b9694c0edf639d39928ecf8f3de6ef6d3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:9b0c0c4e3d2a2f74"
+name = "combine_covers_all_branches"
+qual = "combine_covers_all_branches"
+hash = "sha256:91761e3e3a967f689f7154b2a70983680c37818ac76b560ee5af3698108f84ba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:41e22f281fc2083d"
+name = "combine_distributions"
+qual = "combine_distributions"
+hash = "sha256:1855e8e9ffdb52006775d23e9a3aef5e8886b577babcef20a0e3d56b32adb0db"
+doc_hash = "sha256:215b25d4d53d70da728c98ce3852cea1780d2a7e37a298e7134f072b6e210467"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:aebb092e043509d5"
+name = "cpp_distribution"
+qual = "cpp_distribution"
+hash = "sha256:7103f80220ed23ea3f8be704b2bc9bce4aceacc8333064b4a2be29cfc8efda75"
+doc_hash = "sha256:7a4936533c680c41be4f243284107f047250486c9a0b6f2b4320f323368c64aa"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:f791b3c0cb389ff3"
+name = "decay_photon_energy"
+qual = "decay_photon_energy"
+hash = "sha256:e5bff7d43b4e2a9b9aa81aff00700648dfd86d68bf23f6a3c521cff134ca322e"
+doc_hash = "sha256:7705c9d2ed151c241f0d941c13b1f296248972a9c755904384dcd3857257d64f"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:50d1692b2b1a739b"
+name = "decay_spectrum_python_class"
+qual = "decay_spectrum_python_class"
+hash = "sha256:1877d4c0134f3832833bb5fb378f5535edd659229fc333b032c8725f5cb3c763"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:a91146550530f063"
+name = "discrete_mean_integral_and_clip"
+qual = "discrete_mean_integral_and_clip"
+hash = "sha256:30849f33137de710ce17480cd06ae02e5960da9caf9a58621e0c01616218676e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:8d620dc24cd5cf3b"
+name = "get_decay_photon_energy"
+qual = "get_decay_photon_energy"
+hash = "sha256:240f98d8a8b4d7022d98349e9b074a9bd8e2ea1a203066ecde026b3e18b86dae"
+doc_hash = "sha256:852ce440b6269a3584a4cd665dbb6ebb7bf7056fac8c83da3f188c08c3550dd4"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:8413672a40950566"
+name = "intensity_clip"
+qual = "intensity_clip"
+hash = "sha256:7e65fe009ddab2c75295c1a3230c5ced1022906a3b56114f0f02f426110d524a"
+doc_hash = "sha256:76070d2e1f72fc5ff02c5d4f2d390cbb587a4a4b70deed80d05bbe038fb02ccc"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:ddf5a2f913a974c5"
+name = "intensity_clip_keeps_the_largest_until_tolerance"
+qual = "intensity_clip_keeps_the_largest_until_tolerance"
+hash = "sha256:08eca13adcb4fdb277bf7efbc6a3fa5d857ba879922561741c90ba9ec43ac0be"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:c48f28a3774f0c08"
+name = "interp_name"
+qual = "interp_name"
+hash = "sha256:76f5ebbe5120d1e093b6a218567ec695605b0c859df62e25dbed30639db2eb5e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:3c1efcae558b7671"
+name = "material_photons_units_filters_and_single_component_pick"
+qual = "material_photons_units_filters_and_single_component_pick"
+hash = "sha256:735b13460a6bd73ae8ab408849d3d16c9664d3268ef226e0827c2d0b0ec13435"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:e505bf03dc0be654"
+name = "merge_sums_equal_lines_and_sorts"
+qual = "merge_sums_equal_lines_and_sorts"
+hash = "sha256:e1d268f8a41c8db47efa6921a4db49a41e149fe632cc4347876e47b7c5a3dac4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:07fbaa9e2f30e475"
+name = "mixture_clip_drops_negligible_continuum_and_returns_the_lone_component"
+qual = "mixture_clip_drops_negligible_continuum_and_returns_the_lone_component"
+hash = "sha256:a4d6e6f70769ec14d7744f67c8850c16d914451a0241cc5f7a9a7eff8cbda399"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:50947f7d7dafbd73"
+name = "np_diff"
+qual = "np_diff"
+hash = "sha256:ed46119a2fb6ae6c8640f83d231cfcc8ace4ef991408298d9be60d0b77217532"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:b2737d9da0915ca5"
+name = "np_sum"
+qual = "np_sum"
+hash = "sha256:2c28dde4e7ac3d6c72b70abf933e6b24435edee3c59df126ef5bc7c9733c6f8a"
+doc_hash = "sha256:32e774f016f51f3702b4df86b807fb224d4b886145399b9a06d58a9a1f604bb8"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:110f75083f99f6df"
+name = "np_sum_matches_hand_pairwise_blocks"
+qual = "np_sum_matches_hand_pairwise_blocks"
+hash = "sha256:a9ed6efb2bcc0f29552426963ef30be7d84193da28ac543544a3778593f58a65"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:70b7b9f4b45434c9"
+name = "parse_interp"
+qual = "parse_interp"
+hash = "sha256:eeaf6a88847d25baa3f3bfc813f763c64fe3d74145684fc3d6189d5177de4319"
+doc_hash = "sha256:0aa0753c6f28527f2e0a33080e8d2b4b471c8c0497121e694ae8db51e9ed6df5"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:573ff74228e54280"
+name = "py_sum"
+qual = "py_sum"
+hash = "sha256:6d83841132ef4bebde693517b6532117b011e2e9f4eb65317856a4c6cdaa7b9b"
+doc_hash = "sha256:801886229bb1918c115214dbe9aeb247ba25351397e6c8ccd9cedba2f8e76280"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:27004d3d9b124db7"
+name = "resolved_spectrum_integral_ignores_and_sampling"
+qual = "resolved_spectrum_integral_ignores_and_sampling"
+hash = "sha256:abdfc306c9f4caf68d13291eba7e5c8e0cb2b6a91069486f29722b3112fcfdce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:099407285a216703"
+name = "spectrum_from_chain_source"
+qual = "spectrum_from_chain_source"
+hash = "sha256:79744b61f606b2bd13a8300e3ba819b15707fbd23872850f4b664239a0930ed8"
+doc_hash = "sha256:03d6df66f4877eb65c545f0ba203508a94d691da8fef37099ed9534848a12e4f"
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:363ee1a18ba37d3a"
+name = "spectrum_to_distribution_has_the_same_integral"
+qual = "spectrum_to_distribution_has_the_same_integral"
+hash = "sha256:841ed5fff6ac02f6c2b0b1fc98dc0a727f3c250ed02b15b59edc4ed87631e141"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_spectrum.rs".function]]
+id = "fn:93290e421f8939d9"
+name = "tabular_histogram_and_linlin_integral_and_mean"
+qual = "tabular_histogram_and_linlin_integral_and_mean"
+hash = "sha256:4b6c2bd03c19b57eedb6457b8689a3a38a417fd9b1e3d3bda63738ba25cc5e69"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."lib.rs"]
+path = "crate"
+
+[[module."lib.rs".function]]
+id = "fn:1db989a79199362b"
+name = "SCOPE"
+qual = "SCOPE"
+item = "const"
+shape = "const"
+hash = "sha256:b3917e3f5e85915f76e9677160f36c25089054b4b209467c22a243a121bec02b"
+doc_hash = "sha256:4e125bdb18ecda46611bd54967afa226e79f060376e73dcc753633ae5fb698a6"
+
+[[module."lib.rs".function]]
+id = "fn:bf093ec958f8e77c"
+name = "the_scope_is_recorded"
+qual = "the_scope_is_recorded"
+hash = "sha256:4f9ff7679689693144fa171b172dd1344f020b93896c77c9d870d233b078c775"
+doc_hash = "sha256:d30a9fef6efd08dd57a03e2dc728f7e1c376a47b4006df1ab196844b5e0d599d"
+test = true

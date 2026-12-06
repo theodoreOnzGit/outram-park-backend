@@ -34,7 +34,7 @@ name = "HrmFoam"
 qual = "HrmFoam"
 item = "type"
 shape = "struct"
-hash = "sha256:06d12550fd1d772ff654961e45ff3add7600b1d67de3ea1422badfd59c7ab879"
+hash = "sha256:ec8df38a1e31e8c4c554241e646208f7134b51829981ebdcfc03392f726c07ca"
 doc_hash = "sha256:879506042df35f697cffec8a2e60228e120428b1bbf8bb9b2e166b47f208c66c"
 
 [[module."mod.rs".function]]
@@ -90,14 +90,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:8bf26f26a4d29701"
 name = "solve_gas_fraction_eqn"
 qual = "HrmFoam::solve_gas_fraction_eqn"
-hash = "sha256:8954f4306687eb7b446eadd30fea56826daa06e52154b9b2a3c02cf34e1b8dd0"
+hash = "sha256:a45a00df706d7f018d2e8ff23bb2000b358feb58ea121a27512ce623a9a973e5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:88d7d71483aa4238"
 name = "step"
 qual = "HrmFoam::step"
-hash = "sha256:ef646be694d8f16256af01a30d8c2b39f967b5cc928bd99d3f1bcff05fca20f8"
+hash = "sha256:279c68a03ef109f97c6f373ab24acb4c8c60cf95b4d87c76066cfdb5a12b767a"
 doc_hash = "sha256:4e37b5f4c0cc1f580f6353fd33301fd55d68ad1d68a5e640cf53239bd226f351"
 
 [[module."mod.rs".function]]
@@ -120,7 +120,7 @@ name = "HrmModelConfig"
 qual = "HrmModelConfig"
 item = "type"
 shape = "struct"
-hash = "sha256:9ed1ce40f40bba788b2fb73528acce3838098d40bae6446342d7f112f4e27f8d"
+hash = "sha256:71a7aec43bc8fd27aef8e79367cd0c9c701104dd39215d336ad45f794978174a"
 doc_hash = "sha256:8bc4bc4673f5a863673ac7fb703b870b92a72fa13baa530ecd3dbfe1e63f5a1b"
 
 [[module."mod.rs".function]]
@@ -134,8 +134,38 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:cf92022dc6c2ee5f"
 name = "relaxation_time"
 qual = "HrmModelConfig::relaxation_time"
-hash = "sha256:892f15228b929eb56ce506021ddb64112ed262c4d61c58b432dcb1f952e77441"
+hash = "sha256:130d1a6745c13cc4fdfcbd86cdadab66a6dc87091422bbae5d8c981affb8744b"
 doc_hash = "sha256:8f8a6e173a8bbc2382971faf1074866dd685527e84cf881e2d69005160ff7f1e"
+
+[[module."mod.rs".function]]
+id = "fn:83546658f28f5091"
+name = "MODE"
+qual = "MODE"
+item = "const"
+shape = "const"
+hash = "sha256:716fa36a178d4ac76b0df7020150c2a7c95c9c562a3f4686d06da5de31192c91"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:39f75d0504fd8ab1"
+name = "N"
+qual = "N"
+item = "const"
+shape = "const"
+hash = "sha256:58dfdf89180652100634d2e57efcfd8861c71765a6bcd3bcaf871ac0e36c223c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:d12c787045ebfdcf"
+name = "RATIO"
+qual = "RATIO"
+item = "const"
+shape = "const"
+hash = "sha256:2bbe7d48224f8cd3740453af3c78d55fc6fa33584513319d4a73ba3d8b672cc9"
+doc_hash = "sha256:22ff60d02795bb21743ec42c16524a67f11dda189f6f31725fa51945d280ec2e"
+test = true
 
 [[module."mod.rs".function]]
 id = "fn:e6c5ba134f1c4216"
@@ -147,10 +177,58 @@ hash = "sha256:dc6864a61a6d102f892ad42d6bb7bb2809ee920924a4968438ce14adafde2374"
 doc_hash = "sha256:c0af0aa8cc5d57239885d2baa11d2c3f4a5a9ca2323c3a868ee0b54985cb42b1"
 
 [[module."mod.rs".function]]
+id = "fn:8ed9ad47ea9914a3"
+name = "amplitude"
+qual = "amplitude"
+hash = "sha256:c091045635dcf8a4ff813717a14cdc8ede03546ad08dd4c80ef8d9eeb3fedb7a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
 id = "fn:3764fc594432a178"
 name = "default_relaxation_time_matches_downar_zapolski_constants"
 qual = "default_relaxation_time_matches_downar_zapolski_constants"
-hash = "sha256:dba1de8baca0a3f7979de3d78d2de2a7ddb3732aacd5c3dc3fab18fe05fe79c6"
+hash = "sha256:b8f08f2512cb6eb554f83607ae664663877651290f4e9ae4ec7a1c640ac286d4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:d85bbe64dc9d8d72"
+name = "enthalpy_diffusion_decays_at_the_analytic_rate"
+qual = "enthalpy_diffusion_decays_at_the_analytic_rate"
+hash = "sha256:3e804ea76fcd8f1c811ef66a843f65d464947c9c65c492b3f94fe6338893ceca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:f53b7e77f9ec1372"
+name = "gas_fraction_diffusion_decays_at_the_analytic_rate"
+qual = "gas_fraction_diffusion_decays_at_the_analytic_rate"
+hash = "sha256:b5846dc88b5f564393982f1927c82a7bf0c18f24ef3dfb1311df9f6d14201f80"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:f1b3fbb53da5ed82"
+name = "mode"
+qual = "mode"
+hash = "sha256:477835186dfd8cd46072df0c6381588a31550b6fb1f177734d305d8f018723c2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:c162ed67fe33995c"
+name = "momentum_diffusion_follows_the_hbya_closed_form"
+qual = "momentum_diffusion_follows_the_hbya_closed_form"
+hash = "sha256:5616520f34b42ff9dcae0adf66270a1b6a5a6cab9732b98433577f1e59ca16f3"
+doc_hash = "sha256:ed3dc8c53250565d9e1dee8116fd7a60015f8380bec8c97f5413dc3211adf5c7"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:7d060e89e77a0e44"
+name = "mu_m"
+qual = "mu_m"
+hash = "sha256:5c914b10c3351dbc63b88ce137f3507dd0a3e0a70c995cf7fe9e6e2e3a905813"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -159,6 +237,14 @@ id = "fn:da184f227b0b21aa"
 name = "relaxation_time_respects_configured_floor"
 qual = "relaxation_time_respects_configured_floor"
 hash = "sha256:654eadcac211497408174ef37b3b51036d6a7fe566a1d6f72c74d4b58b2ed4bb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:607b1186a14f229a"
+name = "solver"
+qual = "solver"
+hash = "sha256:9030cfdef39130a36422e90dea853de1922f1a54f15cd26742791d9464f4cf10"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

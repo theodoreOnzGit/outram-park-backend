@@ -12,21 +12,21 @@ name = "FHRSimulatorApp"
 qual = "FHRSimulatorApp"
 item = "type"
 shape = "struct"
-hash = "sha256:dbb485fe54b428d17aba69d4491cd9b64ac05f7efcc624187421234d5d453240"
+hash = "sha256:df646d0099ea1568ef7cec8d161a35d70c337a48d55fcf7c3e9563f908b9da8f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."main.rs".function]]
 id = "fn:6a3b14c2f6811704"
 name = "default"
 qual = "FHRSimulatorApp::default"
-hash = "sha256:34876cbe1ff3119957a97303b2df40e62a418f146f22860f0eceeb3ea08f69b1"
+hash = "sha256:af2eee7c8bc5d0c42af402caee8d6f5b7d347455b87c1ea1940173e77ae0fc01"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."main.rs".function]]
 id = "fn:aed6600850fa8d62"
 name = "new"
 qual = "FHRSimulatorApp::new"
-hash = "sha256:15a4c38a85c4468cd30f5877e8a8fd6af22789e45f4db64164cfd31cfb5ff948"
+hash = "sha256:2fd725bce64974c7be16ff5f7e7da5064c1cd44ed465450f9b833c6169a412b1"
 doc_hash = "sha256:70d0e5349f6d492e8f3b4c3173fe8e05f0b3f501bba7dbfe9cd6e130c61388de"
 
 [[module."main.rs".function]]

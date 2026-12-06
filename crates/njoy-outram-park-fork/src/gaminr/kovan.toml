@@ -115,8 +115,8 @@ name = "EPAIR"
 qual = "EPAIR"
 item = "const"
 shape = "const"
-hash = "sha256:de46f86d0c02624f448ed95dc627b60e3ea22d8a92199c3c6e625a8de9204ef9"
-doc_hash = "sha256:4995df744267203547db1ceeeab1efdf3fec55cc60ee20610b8a9c904c920b45"
+hash = "sha256:38273f89fda4635f000f8d2ef79f2ce860073b34a922dccca2a104c30d8ac31c"
+doc_hash = "sha256:dbc9620714bd5ddb3e36510d1192d6bed0eade14f2060a6622b2db753bc145e8"
 
 [[module."gtff.rs".function]]
 id = "fn:6e19306f41eaaa72"
@@ -201,7 +201,7 @@ doc_hash = "sha256:da1cb132e910fd3ea264ee223abc033ae60ba43b9c00204e405efb5bd9fd6
 id = "fn:1e32bae4e5497a31"
 name = "coherent_low_energy_is_rayleigh"
 qual = "coherent_low_energy_is_rayleigh"
-hash = "sha256:266a92286e5bc589f45c177e3328363c88dfc5e47310d2e71f932c812ac63927"
+hash = "sha256:a9f79bc2d32545e4cf6ab522ed22b1499d53619dfe9ef30bcaac26af329dbd89"
 doc_hash = "sha256:de8a547d01dc5b6c613d4040319ba08d7ce2220d67f165c102e422e051f0cc32"
 test = true
 
@@ -209,7 +209,7 @@ test = true
 id = "fn:026dd4ce3632c01a"
 name = "form_factor"
 qual = "form_factor"
-hash = "sha256:d26aca5b3314ba854ccf06a7cb836365b1e9c61cca16416ae86d87d64f60f186"
+hash = "sha256:0f9bd6d2fe6aacd932dd19acd441abb286c444610b224d75b37f46b807fd744b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -224,14 +224,14 @@ doc_hash = "sha256:3ddbccbf1e510f1b2c88ff6557858d8b27274505905e82e936faafab5976f
 id = "fn:fcdc75379a5a159e"
 name = "gtff_coherent"
 qual = "gtff_coherent"
-hash = "sha256:0e3336016cd6f6168313ae0da469e7a0e85816ef04828dc9b12f262944fd06fe"
+hash = "sha256:1cdc208342f4091bddd3d14bd01a4b96cb5f5a20a5f68365094233dc23230143"
 doc_hash = "sha256:0b7cf0752d6e4082c6b074c183b6e2b95b6cc216b2a702210e91ce1b77d922c0"
 
 [[module."gtff.rs".function]]
 id = "fn:858950f0d6e2408f"
 name = "gtff_incoherent"
 qual = "gtff_incoherent"
-hash = "sha256:0f42b7db6a98544ce56f5254c668f6a5905006e7dd8585402f6a73fc317812e9"
+hash = "sha256:110017789134e24f83b4fda6d72d403086512c45a1f12073709a9f5e38968de0"
 doc_hash = "sha256:9b791f67fee90c1bd235eb18ae9672a94177cb5c757c0c1be60085c150e0bd5d"
 
 [[module."gtff.rs".function]]
@@ -422,13 +422,22 @@ doc_hash = "sha256:e1f50cc49ed79d9cac7e33c0d613f110a65b5fdd68871f0e593dc87ba42ab
 path = "crate::gaminr::matrix"
 
 [[module."matrix.rs".function]]
+id = "fn:d156e40ec443721a"
+name = "AknCache"
+qual = "AknCache"
+item = "type"
+shape = "struct"
+hash = "sha256:1ad2eeffeaced1d0db994c2ec6698d3e70c0fcf5ae080f6dafbf373f9f10e6a9"
+doc_hash = "sha256:288af4509952412c7a41ae988eee40e699305550c7410af23b59a9375d22af11"
+
+[[module."matrix.rs".function]]
 id = "fn:75ad5837cacf14c6"
 name = "Ans"
 qual = "Ans"
 item = "type"
 shape = "alias"
-hash = "sha256:45355e45a4514871ff23abdcb3d431909994c508bbd2db3ea606912131b794fa"
-doc_hash = "sha256:9d0a9cbe0e735447dd639518e3bdf7be5df173c28cc7411524c9232217a74413"
+hash = "sha256:99e0aa3e5818d257785259da7dd65ac5cbf705f0cc4bb8c384f25e966769f93b"
+doc_hash = "sha256:51713d59d733668c4075d4ca6079f9cd133bf105a43802b10edcc29019cad8a6"
 
 [[module."matrix.rs".function]]
 id = "fn:8f1cff11f8633620"
@@ -454,8 +463,15 @@ name = "PanelState"
 qual = "PanelState"
 item = "type"
 shape = "struct"
-hash = "sha256:6a023df7784d8db9c33b7d97e3a55a009e1f08b923630a989642970663817c0d"
-doc_hash = "sha256:35571f1a4a4c20a3c7e08dc5d50a3bf617e8fa79242e8ae720e65070c04faa81"
+hash = "sha256:c690ababd6556a895ba89580682c408ab99a7dcd3b1cb883197c0fe279b4812f"
+doc_hash = "sha256:61b93cea37b4726c8bc23eabd7379f6d1a3536834c3c810c5edf8ad223c77b5c"
+
+[[module."matrix.rs".function]]
+id = "fn:7020af70415f7e7a"
+name = "new"
+qual = "PanelState::new"
+hash = "sha256:00b6f45e65c0559de967846fb34a13ea8bfbadf46d18fb9f035741d30f5a6b1d"
+doc_hash = "sha256:c061a60fbdbe7e8114113ed1ac68bc7144555d21cf1e916c08fbf8ebdbb31396"
 
 [[module."matrix.rs".function]]
 id = "fn:31a1aba089757462"
@@ -567,6 +583,15 @@ hash = "sha256:c69113e8ecf972acd8a43f2c52b0d2071bce8de97ed81b84143a2f9f821c2903"
 doc_hash = "sha256:a3fa24fdd4f1f01beba49597ab3485c47df07079de7ae6357a89fab5d787aaa7"
 
 [[module."matrix.rs".function]]
+id = "fn:66bad21e5164e460"
+name = "ReactionRun"
+qual = "ReactionRun"
+item = "type"
+shape = "struct"
+hash = "sha256:123553c1e782373ae3afe55b2c1349985d1800b407bd6aab994a267cc9ea44c3"
+doc_hash = "sha256:fce279c51995fd1df930ace98b68665dac033dc888807d3bb362f0c0a52a7a0a"
+
+[[module."matrix.rs".function]]
 id = "fn:ddd737a9cba62a73"
 name = "SMALL"
 qual = "SMALL"
@@ -602,28 +627,28 @@ doc_hash = "sha256:4c2dff25ba116f5901a467bdf2d4dfe655b1f09c24501e3c01d5b98bbd468
 id = "fn:52d16c46d4ffb7fb"
 name = "dspla"
 qual = "dspla"
-hash = "sha256:9bad61081ac3d7f74b1054b34f6409eb747630794faf338858aa638524ba3acc"
+hash = "sha256:005e892299c3cedd2455f26eddeeb8e4a2c0c11852567f86ed97820125a2d305"
 doc_hash = "sha256:985a34a5b041a4a8339f7885077ad26693f15973b8888304f190f01877075ae0"
 
 [[module."matrix.rs".function]]
 id = "fn:c3187b87dc1599ec"
 name = "gaminr_reaction"
 qual = "gaminr_reaction"
-hash = "sha256:7b4195b002d7c9c8d0658834a3ca078e2e87b7e639923bb12ae0b48c5d513c18"
+hash = "sha256:91ab880c2de5127c3a76fef3ae5c8c6bc80559c5843c16f7a73e9772cde60615"
 doc_hash = "sha256:798973fe733c8d3d13074781b4974e0d2e671a3fcffe8f2c3902465a4f05eedf"
 
 [[module."matrix.rs".function]]
 id = "fn:0596add6ac214d2d"
 name = "gety1"
 qual = "gety1"
-hash = "sha256:0793e571eb11f0cdd5ae7c49db3ecc54961b35423f843ff297fd0a07a30b82cd"
-doc_hash = "sha256:28c383d05cfa6221d867db5514c79ea70444684db0a02ec9c115c3f7451cc166"
+hash = "sha256:37d3f47043dce9cfef6f0aedc92b5ab83cc708f7d2f4e51efab133ff351c7801"
+doc_hash = "sha256:a8032ad93aa176ca868e80ebc0fec2da562163b00281c781336a5c699239e254"
 
 [[module."matrix.rs".function]]
 id = "fn:39053ef31c04ac1f"
 name = "gpanel"
 qual = "gpanel"
-hash = "sha256:6ca94cb7912305b43b91477dba7a88241ad61fc7a8c9f9098cb4e7741337c4dd"
+hash = "sha256:7f7f3730c2ea1a417295b3d5acff975e8457a4e6d4281d8e0ad89c8f9306f95e"
 doc_hash = "sha256:f1f3c2158b0eb1f5ef0240f25c11a039912ea5327f067fd0969486dc2370bac3"
 
 [[module."matrix.rs".function]]
@@ -632,6 +657,13 @@ name = "merge"
 qual = "merge"
 hash = "sha256:2ac68e9dcba8d51f9eeb24eb47037c3862e2b4abd1255309540e9f99ef6442b9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matrix.rs".function]]
+id = "fn:98bd7d15aed77e1c"
+name = "reaction_groups"
+qual = "reaction_groups"
+hash = "sha256:e0ac41b9448e56dd225b2e42659edf7af85e3fab0fc7a6ca830d96948ec357a4"
+doc_hash = "sha256:4aa0c278b0f6ff6deaed720b956722b2133c4b7ede00101bb47de936af4e1bda"
 
 [module."mod.rs"]
 path = "crate::gaminr"
@@ -841,6 +873,53 @@ hash = "sha256:aa0cb2a06767494896eb9172bbf163388806be74af59b70be6ef056e501e3e10"
 doc_hash = "sha256:2fffd45a63004183a24a9d0b8223becab8481a49449475a9a277e61b4557eee7"
 test = true
 
+[module."tape.rs"]
+path = "crate::gaminr::tape"
+
+[[module."tape.rs".function]]
+id = "fn:9620f3c87fd06c19"
+name = "GaminrCards"
+qual = "GaminrCards"
+item = "type"
+shape = "struct"
+hash = "sha256:3652bffca6ca84a7d1953d9cb40c067d2fe758d2936ea4c7ec5cad62778d50e8"
+doc_hash = "sha256:2b097ce0dfe0b87704e8a7c6a88908b10c35a196f8309949a4b3fdf773fce767"
+
+[[module."tape.rs".function]]
+id = "fn:d0020d2ff9d303d9"
+name = "run_gaminr_tape"
+qual = "run_gaminr_tape"
+hash = "sha256:5cb2954ad013f913c7f26855f6909e2eefe0ebd422bebfe37daec52f49e6498c"
+doc_hash = "sha256:9f2cce0405a8494cc0af8a2f715025881db369163d599eae4d0e508991712bfe"
+
+[[module."tape.rs".function]]
+id = "fn:95d251771de32198"
+name = "standard"
+qual = "standard"
+hash = "sha256:8ee4621bdbfe5dafdfeddd9b18046f959afcc596a5a3aa62a2d1d2120bfb9586"
+doc_hash = "sha256:1ed44ebf530096be2c1a4989acd25fcc92ec2e3c69acfc22181d6b412ef1abe8"
+
+[[module."tape.rs".function]]
+id = "fn:e2bd82883a6b9d88"
+name = "tab1_of"
+qual = "tab1_of"
+hash = "sha256:3a499beb7c635df5d1b14a96924ea2eea893552e4b15681182243da91570efae"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."tape.rs".function]]
+id = "fn:7c62dd8fea63a88c"
+name = "title_word"
+qual = "title_word"
+hash = "sha256:011bd49e26c859a2684e624f3f8178d85c3158034e1908afb2f7dec65d4b5f02"
+doc_hash = "sha256:88cefe32479272d03c4f72519081ee455ec1dff4e86c9b369dadf5b60cd492a8"
+
+[[module."tape.rs".function]]
+id = "fn:6003605367645da7"
+name = "write_section"
+qual = "write_section"
+hash = "sha256:a56bf2e799151349f9a59b3873225c1e57db4dbf4e22b3e8f3394ec214528f81"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
 [module."weights.rs"]
 path = "crate::gaminr::weights"
 
@@ -896,14 +975,14 @@ name = "WeightTab1"
 qual = "WeightTab1"
 item = "type"
 shape = "struct"
-hash = "sha256:a48b440d3549c419d4d6c7f2b2f8b02de00b45ffbd3ce31600f809f8bb0a4164"
+hash = "sha256:b959bbbbf71ed65be68b11184d15a37f8cf2806679954742a87cbf1b790afc0d"
 doc_hash = "sha256:71a516735d9324e464e50223f3cc732879a2e447c6c702b66abb680bf33f553e"
 
 [[module."weights.rs".function]]
 id = "fn:88d7b5628c6eea79"
 name = "interpolate_loglog"
 qual = "WeightTab1::interpolate_loglog"
-hash = "sha256:7f9fe4780ac6861184d75559507cabf228d5c7457f4a0fa511adad991e0029b1"
+hash = "sha256:f503e83e11fa17478e164c04ef6b738d5bcc77deb51fde02c3a5dc62a8c89d9d"
 doc_hash = "sha256:eb7bede7d402a1cb2b1419650d6b4155e7231ee80f07e76a3e7090a8c80e3259"
 
 [[module."weights.rs".function]]

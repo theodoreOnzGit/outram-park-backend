@@ -24,14 +24,14 @@ name = "CaseRun"
 qual = "CaseRun"
 item = "type"
 shape = "struct"
-hash = "sha256:92dee432d11c26eeec9a0e6412751b1f01a3153699e8fc97a8f38fbccc6efeae"
+hash = "sha256:b6c20786d36be97c4897eb484799d2cf2aa110aa05e88aa2ee223292ad3a6643"
 doc_hash = "sha256:c907e003b3379798470fafde2f92e127af295d7be982229b914a5f89e7493160"
 
 [[module."case_runner.rs".function]]
 id = "fn:69952068c0a4ae32"
 name = "from_case"
 qual = "CaseRun::from_case"
-hash = "sha256:1f011af2bfcbb9f87fbd9edf365731f4424e451d31021219d93e92e2ec00c010"
+hash = "sha256:830323dcec51e393d57c8f1f46d00cdac8e5d064ef453d7ede477b1ff08972b0"
 doc_hash = "sha256:7d3fa6067142284c163272cd2880e7447295824bd39f5631cf27fecdb7c907e2"
 
 [[module."case_runner.rs".function]]
@@ -66,8 +66,22 @@ doc_hash = "sha256:b83c6d2bb61e5e3d71ce6dab55c60b0f56860bc094d3360d85bd031ec600a
 id = "fn:45e13236c766c7d7"
 name = "write_fields"
 qual = "CaseRun::write_fields"
-hash = "sha256:3a784486e10cabd7f96de7fa15f7d43fb987bf32d9ac485e2fd6ec2f5a19263c"
+hash = "sha256:2576c6e3e3a148ff2502c2cb1c0808a7acf752f0bd7288dac48165ae2a3a35b3"
 doc_hash = "sha256:09cc11b6b6386451388fcb481d6985d0a7249168aba76eb9c54c9b46601ef913"
+
+[[module."case_runner.rs".function]]
+id = "fn:4863cf24b56b4da8"
+name = "write_fields_esi"
+qual = "CaseRun::write_fields_esi"
+hash = "sha256:8a02eaf1892ca3e049809d67b06b7497d71391b6d4609dc11bfc545f45d79380"
+doc_hash = "sha256:a5042bfa4f8b7f87d3d1869ab9902e43faba7255f137c82308628a140f3d0eae"
+
+[[module."case_runner.rs".function]]
+id = "fn:33030143f1a3b9e2"
+name = "write_fields_styled"
+qual = "CaseRun::write_fields_styled"
+hash = "sha256:16771ef3c4f2d0fba7d03296c984330bb5e6dd84ceeda6b877ea7ffbc180f83f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."case_runner.rs".function]]
 id = "fn:c0df451d6aa5cad7"
@@ -85,6 +99,15 @@ qual = "E_DIMS"
 item = "const"
 shape = "const"
 hash = "sha256:49c76ab1c1f220b8080d0d8680e6477454b0e6caa40e2c200b499033c0d22beb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."case_runner.rs".function]]
+id = "fn:58b43a76ee49de34"
+name = "PHI_DIMS"
+qual = "PHI_DIMS"
+item = "const"
+shape = "const"
+hash = "sha256:ddb566fe2bf37976f59731de65968c70b34c50459be01f3121191bf9835e1c8f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."case_runner.rs".function]]
@@ -198,6 +221,34 @@ hash = "sha256:70dddc6ed622c3e20183558cfabf1bb36d11574805bb4977aede5cdabfc7b45d"
 doc_hash = "sha256:17015b7e38e2907f12ec6ab4a82eb6c1d74e82f94d68aa4f317f89de49506b08"
 
 [[module."case_runner.rs".function]]
+id = "fn:4641f6b5f9d8ddbe"
+name = "dir_name"
+qual = "dir_name"
+hash = "sha256:88468f0894b24d0770398afd8c7ff7a70dd242ecf42099a95b6c7a153d107803"
+doc_hash = "sha256:eb4bf8928bd23bcbbbbdf5af9ae4ec368a7b1a06d72b2d8cf68d12ead26ca747"
+
+[[module."case_runner.rs".function]]
+id = "fn:4d794aa069288b4c"
+name = "div_scheme_from_case"
+qual = "div_scheme_from_case"
+hash = "sha256:76f17fc232d4ae5afcc2a3e293148ad7912d809a9cf333afabbed13f0383cf59"
+doc_hash = "sha256:634cfaee9e486770d77e098ae92b4a9d391ac3c958992ce381fb5a4ffd174fa1"
+
+[[module."case_runner.rs".function]]
+id = "fn:2f565e30951175ab"
+name = "entry_words"
+qual = "entry_words"
+hash = "sha256:d14bb3637ac4977d700181ef37028d30efec74e10e5fa69f682e3427601de399"
+doc_hash = "sha256:1857cd841b7369e2132c9a265bc6797c0a6a876eb9d708f5cf4ee66aae8345e4"
+
+[[module."case_runner.rs".function]]
+id = "fn:4b207de5e0a1cfb1"
+name = "final_solver_tolerance"
+qual = "final_solver_tolerance"
+hash = "sha256:d27c85cf368fe7e18690c3b7da32aea5e625ee69de4e410ec303a07770b1c1ce"
+doc_hash = "sha256:9dab1d6df3fb92740db81bb228f554d11f465aa118306b13a1762339229de56d"
+
+[[module."case_runner.rs".function]]
 id = "fn:05c4557fe2e506f3"
 name = "find_scalar"
 qual = "find_scalar"
@@ -225,6 +276,13 @@ qual = "missing_case_directory_is_an_io_error"
 hash = "sha256:17bb85d427017af648a4b4b0044d78bb6f44767fa8589af03af040b7453b8598"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[[module."case_runner.rs".function]]
+id = "fn:0ea61a6f44b2b0fd"
+name = "newtonian_nu"
+qual = "newtonian_nu"
+hash = "sha256:e55e4c242938add35079315a8be9f6a182cbcef491ddade9dc898fc9ed93fddb"
+doc_hash = "sha256:83c15f16d2e7380403924b63f6b7b86d3b9c6c3370f827a738c3266a159eaaf4"
 
 [[module."case_runner.rs".function]]
 id = "fn:fb1c30a2720df09d"
@@ -308,15 +366,15 @@ test = true
 id = "fn:e56a8ef1d8053bad"
 name = "write_scalar"
 qual = "write_scalar"
-hash = "sha256:dfa0366b1561f482b9c473f09727cff23bbcb75f34be961a38e1f860eb92d929"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:d1ce686b0ee609a9936b9595e1d00a1dc53cdd769e8ad2e00ce481179e3e5315"
+doc_hash = "sha256:d406b5b1cb14027b752b5b39b3f57c37944f104c4488536bf1c01967adfe4d36"
 
 [[module."case_runner.rs".function]]
 id = "fn:5acc64d25f0acc28"
 name = "write_vector"
 qual = "write_vector"
-hash = "sha256:10fdb873b84fdbefa0d396ebfa394fb646854c8b110bca6dc2bbe58edd159b6d"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:d8ad0aaaccd9f1fc06e4c94622344648efdb4f107d277145caa4ac013ecb8da9"
+doc_hash = "sha256:711901bd6b8ab77b364aeb15553fcf92a2448ba82c6fe5638c0a491b6c95dbad"
 
 [module."error.rs"]
 path = "crate::error"
@@ -327,11 +385,20 @@ name = "AppBuilderError"
 qual = "AppBuilderError"
 item = "type"
 shape = "enum"
-hash = "sha256:f36ab115b172bdf3b5c5b53fb3d3d0ac16720afe2afc0c9882d09cc8655719fa"
+hash = "sha256:be562cf6e5f4401d5ec11bebeed57db745636f60983e59cb751b3d117e392bc6"
 doc_hash = "sha256:6aa156eebbed2a1fa5e7a6d7a4fb791d8337afdf3706cae8efbe4bb5f9aff6b6"
 
 [module."lib.rs"]
 path = "crate"
+
+[[module."lib.rs".function]]
+id = "fn:126dc2aa9318e159"
+name = "PathBuf"
+qual = "PathBuf"
+item = "type"
+shape = "alias"
+hash = "sha256:34fc7ab9303b6dc331fc17cab3bacb2ac57bb42379d499fa6668f1856ce0123f"
+doc_hash = "sha256:ef32e772855da25e2ad488e3c42c33c7605fc89925017ab742cf1d118a3785f6"
 
 [module."prelude.rs"]
 path = "crate::prelude"

@@ -19,15 +19,22 @@ doc_hash = "sha256:788d0ac922988cc7a4eacea843a10b537d2fe496d930a2d52d50e37f2f0c5
 id = "fn:98f7dc6506a0a438"
 name = "compute_cell_geometry"
 qual = "compute_cell_geometry"
-hash = "sha256:4dc0d34a84a7362e1f66abf5b573051eefd7039c3f5befc86f979b575f2a5f0e"
-doc_hash = "sha256:4b6e6ed2115ca843ae62c7617f3ac07b5b2811e35e1fff0d67321da749f8693f"
+hash = "sha256:bedede54b406012b60378e96c029efb7f95c8fa01d269eca752ab74cabac1207"
+doc_hash = "sha256:d103edb1a605018b22806b1b7ace262b7f1ca12e81684d6286943b4d7beaa121"
 
 [[module."mod.rs".function]]
 id = "fn:0f041f9b619d7740"
 name = "compute_face_geometry"
 qual = "compute_face_geometry"
-hash = "sha256:2f77a49af3d204b5f8e490a8e5889edcbc7d4e923d7c9c822b0605d2395759b5"
+hash = "sha256:f27efa430d69191d501944b60c4c363ae07f5696741e7670a50466df47bedb0f"
 doc_hash = "sha256:24d56498068d1f84a986ecf4e4d4507acf1ff938991f2b10b8b1ffa0056add8a"
+
+[[module."mod.rs".function]]
+id = "fn:62090dc655226c9b"
+name = "cyclic_ami_couplings"
+qual = "cyclic_ami_couplings"
+hash = "sha256:8fca5b92d560f093d5cceec19af0f3e9c4b8f468d31dd815fc2aebadd21e3a6c"
+doc_hash = "sha256:6fcd6fbe12c9b5a0e381baccf8af05526970ac56d659b484e8a0165fee0499cc"
 
 [[module."mod.rs".function]]
 id = "fn:9351e10c678b5ff4"
@@ -93,10 +100,17 @@ hash = "sha256:bbb0a7ca95c91ea30dc741c567f613b30c0e17b74d139517a55c15bfadb4bbb2"
 doc_hash = "sha256:f6b823b7f098a7a27bcdb1a4c969b6b092c6979dcf26421892a9ea6c54307dac"
 
 [[module."mod.rs".function]]
+id = "fn:7a1934a07809e96d"
+name = "parse_neighbour_patches"
+qual = "parse_neighbour_patches"
+hash = "sha256:5a1bd63f54302f2acd583c364978c2b50f8fd1d51d3135138f66acaef56d05ca"
+doc_hash = "sha256:376f6974d85cb7607f78331f1943bd0f5e4f1623e8f3753ec7a1d8cbbcb19d45"
+
+[[module."mod.rs".function]]
 id = "fn:34b22ac07bd7bb61"
 name = "parse_patch_kind"
 qual = "parse_patch_kind"
-hash = "sha256:5f6107ee7c7f0b5a4311c1bb23e5467b928c0737e635eb392f927349c12291d2"
+hash = "sha256:8e859bfdb9d35e0c2a21cddd790c48d9ae764fdad5712dd5265ba774a5e42c2b"
 doc_hash = "sha256:36eb626eef329fd0eb96c97d1e2699987baebbe8fbd2f73843ee9981f513391a"
 
 [[module."mod.rs".function]]
@@ -107,24 +121,17 @@ hash = "sha256:cbce73173b8abd47bebcbf58d942f13cc1fdef1a2309f0abf0cdcb224e41bdc3"
 doc_hash = "sha256:547bbf5f20831f34621a40fc384036e0ed58b05043543fffb2e8cde24c854083"
 
 [[module."mod.rs".function]]
-id = "fn:9eabe77eaca383cf"
-name = "pt"
-qual = "pt"
-hash = "sha256:ad4ceb8622fd6f142761ee5170227737c63f383a9b54834d3e49e8431a8ac7b5"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."mod.rs".function]]
 id = "fn:e57060f634ddcb43"
 name = "read_cell_zones"
 qual = "read_cell_zones"
-hash = "sha256:92005f8ba72b4d568c310482d31ab984c9e0674732633c50e94f827a76b9d2d8"
+hash = "sha256:231456fc9f04926c1595297e89b11a35dfc3b3cd59e07efa5a130f7471c60b24"
 doc_hash = "sha256:d929674dcd8df9a3a36e9e3738b4b4920ab325a2372f84ba1c1f52c0a6424824"
 
 [[module."mod.rs".function]]
 id = "fn:abf4b590a1b83263"
 name = "read_poly_mesh"
 qual = "read_poly_mesh"
-hash = "sha256:b48a11412cdd8b258b15b845c31afbf85349f18a48e6c33be9c3fa937a89fe4d"
+hash = "sha256:ec1b57e1ec34cb3ae778bce6587c9d65750ce78410aa1706640dcf49eafde275"
 doc_hash = "sha256:337372c1af277c955a10aad791485cb2ca5838506f2213a105eede197dfa163b"
 
 [[module."mod.rs".function]]

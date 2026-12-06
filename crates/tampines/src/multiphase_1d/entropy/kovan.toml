@@ -1,0 +1,57 @@
+schema_version = 1
+kind = "code_folder"
+crate = "tampines"
+dir = "crates/tampines/src/multiphase_1d/entropy"
+
+[module."tests.rs"]
+path = "crate::multiphase_1d::entropy::tests"
+
+[[module."tests.rs".function]]
+id = "fn:9f8d3b1ed155ddbb"
+name = "Minima"
+qual = "Minima"
+item = "type"
+shape = "struct"
+hash = "sha256:ed2b597383bb17a34b7bfbcc08d25f252cfb53f1082096c55ce3641416395259"
+doc_hash = "sha256:4ab28b667f051590c468dd46a81240d460c9f410331b4e49b9b098c0bc089bb4"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:610c66472eac8928"
+name = "add"
+qual = "Minima::add"
+hash = "sha256:2bb628070729ae76d937745a632fc17d90d9fd4f2242973953d89765ae86982d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:2b4e77423458932c"
+name = "new"
+qual = "Minima::new"
+hash = "sha256:328f7708fcd15264f10c90fc56d7bc58dc128efde7c460a24bf7f0a4c94fd952"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3b5fa2fd8ea37005"
+name = "every_interfacial_closure_produces_non_negative_entropy_over_a_sweep"
+qual = "every_interfacial_closure_produces_non_negative_entropy_over_a_sweep"
+hash = "sha256:d745e024748cdd41708169bfb9405f962b337cae6515c09d01ea2a21a3897dfa"
+doc_hash = "sha256:4be9abfebd912b8f70be05abb510b7fe377b60966b05ef63f99a56d62e3f8e09"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:cd63b474bf859c14"
+name = "h_liquid"
+qual = "h_liquid"
+hash = "sha256:69361ee2170adc59c7842925b84f1d1fb725a5ca8edfadb27417d10fb8d9f9e9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:263da3abe9dbab96"
+name = "h_vapour"
+qual = "h_vapour"
+hash = "sha256:1193f82ad55fa70280d83a4d21a32f4d7e804b2621e4461600284aa8c57e318f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

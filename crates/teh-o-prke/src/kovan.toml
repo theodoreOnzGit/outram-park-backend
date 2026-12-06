@@ -68,6 +68,287 @@ test_ids = [
     "crates/teh-o-prke/src/nordheim_fuchs.rs::rejects_non_negative_feedback_coefficient",
 ]
 
+[module."ans_decay_heat.rs"]
+path = "crate::ans_decay_heat"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:51166b73c93ea4c8"
+name = "AnsDecayHeat"
+qual = "AnsDecayHeat"
+item = "type"
+shape = "struct"
+hash = "sha256:f48882955bec3b16791b79c80a22ec5e41def7e05a44b7405c08590595ea71a9"
+doc_hash = "sha256:1c5d9c5a33ce742c84b0c44b07f93802d504f3e87c628dd6a73858b1c9536cb3"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:bb5d9d620a47889a"
+name = "advance"
+qual = "AnsDecayHeat::advance"
+hash = "sha256:eef73e348942b660e00d153ee6d5ee3d099efad8cd6be0185afa19f61cc42e38"
+doc_hash = "sha256:cc3a8b32f914982891f059896d4dbb593fc3af421a15fe7adafbf11f85083f6b"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:48eb4f7f2111b009"
+name = "check_fractions"
+qual = "AnsDecayHeat::check_fractions"
+hash = "sha256:a08d7fbd322ff922426457e3d1f5506b6de80466812def499eb3312cf6465ab3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:d80084f382142dfc"
+name = "conservatism_factor"
+qual = "AnsDecayHeat::conservatism_factor"
+hash = "sha256:9ceed7176298e9f09ba7132782b9afee891e5efe1c86d5bd220b3ff0a9c83526"
+doc_hash = "sha256:ca6ee0a8a76adb6002186e8dd82061127ceffa1ba92ac8ca4a964a1eb358f978"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:ad0d9088c2bf18cf"
+name = "default"
+qual = "AnsDecayHeat::default"
+hash = "sha256:62910f61c048962ef39a47add3ccbffa617913ce5b965e4d8d1035409efca04d"
+doc_hash = "sha256:a098f0ffae06356041fe291a34658019c998f591e749801e58dda5386bd7babf"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:02f72b5622146336"
+name = "isotope_decay_power"
+qual = "AnsDecayHeat::isotope_decay_power"
+hash = "sha256:cc86dc6e6af2238a0218868644425864d95c58951c06545cbb8e86e718cfbbda"
+doc_hash = "sha256:98e7083be8f68def4961d4f49e38abfdc70d3533a9ab8d68d0a7fa69c5e8f7f2"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:093049c61d5460d0"
+name = "new"
+qual = "AnsDecayHeat::new"
+hash = "sha256:6e666f1cb54d224f5d8addb6988d274c9741c0de3d4c0fd900b381f84071e366"
+doc_hash = "sha256:7563895401f4c77175d20807fe68930ca3484be1ea8dfd95344c3b195f728c6c"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:a60bef7f56605b00"
+name = "saturate"
+qual = "AnsDecayHeat::saturate"
+hash = "sha256:f1ca3892dde8776e6c5e84a595b867d92d5c6c4a9a24eb41ef293f3ecc42b2a3"
+doc_hash = "sha256:ccad1d4ea89939158c8fafe661ad563642e4378aa253c14e15b3d12704c44b6e"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:b2bfcc4b4e4aab6f"
+name = "standard"
+qual = "AnsDecayHeat::standard"
+hash = "sha256:d489f8fb7d933b411f653625072a5ab34e4cf56122843a76340487750fd20339"
+doc_hash = "sha256:03cebf9c1b2c578f66f229e4e3926e4b301f29ef8571c449831973b74a3e3df0"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:5d4bd1aa791dbff6"
+name = "total_decay_power"
+qual = "AnsDecayHeat::total_decay_power"
+hash = "sha256:d5aa73b57dceab5e9d006b14a34ff421502542094567dad99b36c193f729b40f"
+doc_hash = "sha256:10bc7d808d328b926301c79ffdd04655d1ddac2beee69cdce478b0ce8ac5f939"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:41981b9269245072"
+name = "total_fission_fraction"
+qual = "AnsDecayHeat::total_fission_fraction"
+hash = "sha256:b7d4a03052188e0ff6b1d265110083156e1b873a909175b880246fd8a6d7d406"
+doc_hash = "sha256:5fc4a407bfa39e97e61ce343d49cc21d5fc7846ed8fcaf7f5b12f46294d98ffb"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:9f0e481a1a5c3c8e"
+name = "with_built_in_isotope"
+qual = "AnsDecayHeat::with_built_in_isotope"
+hash = "sha256:72842b04a0dde86b4053c0b9a1fc8a0da02012e693db22e032eda010d0796443"
+doc_hash = "sha256:c3988ae4a53a5476900dd268d7b9aa0c9cfc271d94d1587ca3e884059d03e917"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:449a35d0bf6b8c55"
+name = "with_conservatism_factor"
+qual = "AnsDecayHeat::with_conservatism_factor"
+hash = "sha256:2bec0e6822939dd727650ff20800b7ead07e924e198cd0cd9efdd69c87292cef"
+doc_hash = "sha256:2c9d720d02d8d0c7d52fed88095d326aa176e7f263e5f1479e0ac198a51ad434"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:1a068ba69c4adbfd"
+name = "with_user_coefficients"
+qual = "AnsDecayHeat::with_user_coefficients"
+hash = "sha256:9340eb3276711fd95abd03f030fd823c13fff1846ceac6b12122a10a29de1319"
+doc_hash = "sha256:605f11318ef0691bd8e22e8227af6bd23ecb86e3cb36c1a6971cdd16603d4616"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:bb84824cdf132726"
+name = "AnsStandard"
+qual = "AnsStandard"
+item = "type"
+shape = "enum"
+hash = "sha256:89b70bb0a16a620c586afe449fd13eca7b403b822172e7bdcbdf532887981a91"
+doc_hash = "sha256:f19b02dd65036a71938b0841636d8b700cef68b283cef500ec17c1e5fde766d6"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:c1ac21a71018057c"
+name = "built_in_group_set"
+qual = "AnsStandard::built_in_group_set"
+hash = "sha256:22626edffb212df96df0e42285e42a6c3cfd42f2be042a4a61424d7bab86c301"
+doc_hash = "sha256:9048290d82e91462e23ae9806aaf93e4617bf50e385a54d69333061ca928c690"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:f1c529faa43d8ac4"
+name = "includes"
+qual = "AnsStandard::includes"
+hash = "sha256:4731b573a25e45b05eeed573eaa0abf062710c5dc68e56878cbb0a8b3fb61327"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:c7f712386df8f69c"
+name = "isotopes"
+qual = "AnsStandard::isotopes"
+hash = "sha256:86ada0fc77b08c2cd7d8bfe8cc856a7e07656185832cff2454206b6b13b76379"
+doc_hash = "sha256:d57ab70f741a63d034a1466626a69eb461440f36b77827476aa1b6ddf0958b1a"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:61306a5da3bd12d4"
+name = "DecayHeatGroupSet"
+qual = "DecayHeatGroupSet"
+item = "type"
+shape = "struct"
+hash = "sha256:619bf01e224efa3779e9e277165a7b5e0f8c01d35473e719b8e5e8ad7f748d27"
+doc_hash = "sha256:3cd5e97ea6f188ecfd6753e3880f9d1b8fff043b09cb8a6e6533b217cf17973f"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:db7fb8fe2718a536"
+name = "from_tabulated"
+qual = "DecayHeatGroupSet::from_tabulated"
+hash = "sha256:07a506e7edfee8e2893b7e0e4d833f92395e79a06e255ca6080ae24373d0d27a"
+doc_hash = "sha256:84c6efe9e9647eb98836cdfb0134b72d609edae61889e63208d2145b5fbeb84f"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:f40e6eb945ea4014"
+name = "new"
+qual = "DecayHeatGroupSet::new"
+hash = "sha256:a81c325c396b9aeedb26603732a955bd8cc3d666129e45e5b4f6d582925f3f47"
+doc_hash = "sha256:75803e8a3688c791427a044c75045f3d9cb1cd13d4ca46e3d6ac57b9cd396dd0"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:bf4e353d673daa3d"
+name = "tabulated"
+qual = "DecayHeatGroupSet::tabulated"
+hash = "sha256:e8b969d30b6a37817807b61648ecf99830ea63d76c898ea29fcd9d986de91454"
+doc_hash = "sha256:860257bcba7d877669c367818f80f8b2c6795a80a1448d32315dd850edba5e7e"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:fd5c207d4d929bdd"
+name = "total_decay_energy_per_fission"
+qual = "DecayHeatGroupSet::total_decay_energy_per_fission"
+hash = "sha256:9b3e85bd139c20ebc8c88309354b73f13724814a2444ce9e7fd2c149bd8e1eee"
+doc_hash = "sha256:e69631e752e17bfbe324f431f5309da5ace551048e57540006f9a80ba4fb5403"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:a9c0ee02a068e405"
+name = "DecayHeatIsotope"
+qual = "DecayHeatIsotope"
+item = "type"
+shape = "enum"
+hash = "sha256:5f5d08b2ca489da2b0ca5f3cfad68c7d77f95534edc8c8adffb05732496a7961"
+doc_hash = "sha256:e30a69eb89fb0a2eaf91c378b4bee2f8734fcb859d6530cd08850a7e06ff177f"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:a0fc493732f26cc6"
+name = "index"
+qual = "DecayHeatIsotope::index"
+hash = "sha256:fed3012a768d6b36be469e5870d39443740146710b8a87e68c14a001774375d4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:bc6be4501b52c2d8"
+name = "FOUR"
+qual = "FOUR"
+item = "const"
+shape = "const"
+hash = "sha256:d4b898d7a92270e20c3692f699701bea57931e8f64d4d63d8e06a3a8492e8866"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:8c910d9dbf6b7bf6"
+name = "IsotopeSlot"
+qual = "IsotopeSlot"
+item = "type"
+shape = "struct"
+hash = "sha256:977c9fe7ce91df1066131e75d436aecea03e3daeeeb6da088d7ca19df6e32f22"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:8a0773c9556f3455"
+name = "THREE"
+qual = "THREE"
+item = "const"
+shape = "const"
+hash = "sha256:d4e4c39507aaf1270f622a6998d0a421e1342da47c3a9991953027fb6777887c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:3f855aeef1a6a100"
+name = "conservatism_factor_and_mix_hand_evaluation"
+qual = "conservatism_factor_and_mix_hand_evaluation"
+hash = "sha256:ee3faf5397dd2b7174bcae47a9694bff6c12665c2557864253e6663a741476c2"
+doc_hash = "sha256:f866aa038fef151410c277ad91ba0b98d722e3496d7076d0e4b28968a69c3a71"
+test = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:79cd567d5ae6cfb7"
+name = "draft1978_single_isotope_matches_decay_heat_bitwise"
+qual = "draft1978_single_isotope_matches_decay_heat_bitwise"
+hash = "sha256:4b6391872f427eff91116379fdfdc6d7ff913ac179a951654a89571ea45aa002"
+doc_hash = "sha256:4a674dbfc5b21c01b732557d6d1e02dfae654249374f84a854410459da3b9dcd"
+test = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:3d61feb5ccb650bf"
+name = "neutron_capture_correction"
+qual = "neutron_capture_correction"
+hash = "sha256:ce4a01b46086e0589b333b8e24deb88e5db83cba2be62452e51838e648114b79"
+doc_hash = "sha256:08d842ed8c8e0f6b88cce65116bf4adec8193cb28626c3aeb6c33a0bae86e370"
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:c6a4ff7d614a42ec"
+name = "neutron_capture_correction_hand_evaluation"
+qual = "neutron_capture_correction_hand_evaluation"
+hash = "sha256:e56498e7fe2f92bd7c979f8b2fd417d54c65080d50d29c5c6aa846173c068669"
+doc_hash = "sha256:93c454c02aa7deb3ea724146ad7938c2cc58b666fc5328bdf59c3ff57256abae"
+test = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:7a0e27cd972ec818"
+name = "r"
+qual = "r"
+hash = "sha256:9bb56ece697b32dd6d0373ce1e67c1856393bb9beb2f89f281498f2a8764cc19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:9de629d105bd69c8"
+name = "standards_have_the_right_isotope_slots_and_data"
+qual = "standards_have_the_right_isotope_slots_and_data"
+hash = "sha256:eae874e23d1d10075d6dae7770e7cdcf7e1ef6379593719683aa7c49d0776727"
+doc_hash = "sha256:bdd6bb529073edb63115cfd7c480459f03a5c5cc1763f4a24ef51728da30558e"
+test = true
+
+[[module."ans_decay_heat.rs".function]]
+id = "fn:6639b9551cafa13f"
+name = "user_coefficients_round_trip"
+qual = "user_coefficients_round_trip"
+hash = "sha256:8aedf2c26cbae0e53d448555cbb82b081d793ac3545716a71a3c10158e488a14"
+doc_hash = "sha256:95e78747677c9171175ebd7458fb9f0e8d7eb763aea8579f065956541cb63874"
+test = true
+
 [module."control_rod_feedback.rs"]
 path = "crate::control_rod_feedback"
 
@@ -75,7 +356,7 @@ path = "crate::control_rod_feedback"
 id = "fn:731df1bb1d4a5b49"
 name = "obtain_rod_worth_cylinder"
 qual = "obtain_rod_worth_cylinder"
-hash = "sha256:f63b8b34e9da33301a836c8aec927b67b86846dd2da68f1517de67458f33e67e"
+hash = "sha256:8cb486ef3d876a76dc4b74617eb122c1f70c987607d2a05379a2b72ac6cbcb0c"
 doc_hash = "sha256:1195f88a43241b97f31d45c3562d8341db529a9b073155f45936e071f4f984c9"
 physical_interface = true
 
@@ -105,14 +386,14 @@ name = "DecayHeat"
 qual = "DecayHeat"
 item = "type"
 shape = "struct"
-hash = "sha256:267b661160482c43d292d8ab84ef179a3a1f81579914558a187868440ae23b8b"
+hash = "sha256:f38d56c818aba0a40fa758ab0bc8214433c81d2813a3c0d34a12c4b210a5114d"
 doc_hash = "sha256:73a6153f154bb5d4b1ab47f6b2bf31b32daccb4435f1a49a0bc730c199a4759e"
 
 [[module."decay_heat.rs".function]]
 id = "fn:51f88657b29e96b9"
 name = "advance_timestep"
 qual = "DecayHeat::advance_timestep"
-hash = "sha256:31f54141a59b0d774e54bbea7e1c76a24a2b009db354e809b3f46bc3b9b31280"
+hash = "sha256:4321560915a5bf3ccdcdfbabf63bb0af6f9f62ce5e752746177b533b2825ba41"
 doc_hash = "sha256:5c9e3ba221ea38d9097509e36162848fa2596b677e40dd5b28abc9793f6015f6"
 physical_interface = true
 
@@ -192,7 +473,7 @@ qual = "FissioningNuclide"
 item = "type"
 shape = "enum"
 hash = "sha256:5619569bf660a6f635d1fd4735751d03f1f18392657cde98484ab5003de163b1"
-doc_hash = "sha256:c881494fb070c3179311a1c326ccd01ed3db17129c51c5356550ba35f31cfbfe"
+doc_hash = "sha256:91bba0fa9e03dcfd5ce007e8520633aa1cb5bb58b314133d75b4c81966ace0cf"
 
 [[module."decay_heat.rs".function]]
 id = "fn:457a6a6cab0914fa"
@@ -215,7 +496,7 @@ name = "JOULE_PER_MEV"
 qual = "JOULE_PER_MEV"
 item = "const"
 shape = "const"
-hash = "sha256:43d0bd280d0f829f764fab4247ba0749f0726c8dc72ffc0fa1ab0578da954c03"
+hash = "sha256:7d8ab7ac208701270528abe6f44a07a257d8cd0ccd20f1e86793270623d078f8"
 doc_hash = "sha256:d34f0f0e9a43479721d95e4f2abb810a81c33b8504222d8d3b38999418121485"
 
 [[module."decay_heat.rs".function]]
@@ -255,10 +536,18 @@ hash = "sha256:b75745f839b715bb22153d509ef17df9e3641a519d41c1e6145b020ac3ee55b1"
 doc_hash = "sha256:f112c5f7e4ad2fa42427eae9a48756f3ad543d8da063c149519844765c0a1eea"
 
 [[module."decay_heat.rs".function]]
+id = "fn:9733edc664243d3b"
+name = "advance_group_power"
+qual = "advance_group_power"
+hash = "sha256:f60963e3b9e9d93df794ccecb6be29257e0b992fddcf3dc6fc113adab37101b9"
+doc_hash = "sha256:0fc635791b96d96c24e39dc4f2b9fdba40471be012d9c91ab894b5988198bde8"
+physical_interface = true
+
+[[module."decay_heat.rs".function]]
 id = "fn:6110a95462ca0420"
 name = "burst_function_decreases_monotonically"
 qual = "burst_function_decreases_monotonically"
-hash = "sha256:814499531fce8726bee594a18dcb90f4d7aa9ae2e30eef59ef45c8949f858c81"
+hash = "sha256:7c6897927d6f6363f3f52ea2972047b954ff44e862913763bbc90108de4f8dbd"
 doc_hash = "sha256:fdd8fe183df5f862a9863d7c0c6f13a55132d17209e5a8d1fc622f01d7b3acc7"
 test = true
 
@@ -274,7 +563,7 @@ test = true
 id = "fn:8797969002ca2dc9"
 name = "constant_irradiation_matches_published_integral_equation"
 qual = "constant_irradiation_matches_published_integral_equation"
-hash = "sha256:0fa0f253b30f45a6626adf6a76b4653cf11d776120d42fce8499c4439d43f8b4"
+hash = "sha256:30ba7718325f03d7de0e854e0d9e542274fd5607fb4ac76a23f6272980f0ff49"
 doc_hash = "sha256:595b060531c809c91641641804a446456c0a51e7471f0f1ee617c1d7431577db"
 test = true
 
@@ -472,7 +761,7 @@ test = true
 id = "fn:4a45455b9bb50159"
 name = "precursor_update_is_o1_per_step"
 qual = "precursor_update_is_o1_per_step"
-hash = "sha256:ebff697d55d63762b6dbd7f816a7fb324b92955b4f47d844adf8be3d2f31c91e"
+hash = "sha256:748d865c22f996de0be7abc0010641f9379a037c646bf4d4f0440ac62bbf60d3"
 doc_hash = "sha256:dde03cb26649eeb42feb83db74d3c43d8661a50cb1d1793853a2d7a093331782"
 test = true
 
@@ -603,14 +892,14 @@ name = "MatrixError"
 qual = "MatrixError"
 item = "type"
 shape = "enum"
-hash = "sha256:042b9f36ba5770b020581994e9d1d459698a669b93d4e852e134c4bc436178ec"
+hash = "sha256:11f1453091dd91bdc97960dd51707dbb4574bd5626e29573f8cc6bae704185cc"
 doc_hash = "sha256:19b7afc19d30b992e8d511cde1e0abd619f0eede2e827c65b9cc87a8394483f4"
 
 [[module."matrix.rs".function]]
 id = "fn:87c6119fe09c0713"
 name = "fmt"
 qual = "MatrixError::fmt"
-hash = "sha256:9d42493350c2bfa32f6ca97b3494dfb8a1f51303dd1631d9385698a912127ed4"
+hash = "sha256:8faad970e0d0c1c3360201814f7d52ef828de1d0c052e4eff169c99b9d0c9c00"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."matrix.rs".function]]
@@ -619,7 +908,7 @@ name = "SquareMatrix"
 qual = "SquareMatrix"
 item = "type"
 shape = "struct"
-hash = "sha256:b3b14a85d75dddae71405bdd035fdc3dcece1d767f00f54a699aaa13be1b4a05"
+hash = "sha256:016bf8692d28f2d15b2e1e044a680b494375abe7df9ee381df4e2b43c3ef2b6a"
 doc_hash = "sha256:e5b8a384c789db8433f1f841f1a80c9e30a47dc55b94bb99c223290c8a3bd7c5"
 
 [[module."matrix.rs".function]]
@@ -693,6 +982,13 @@ hash = "sha256:7e599e2636ad38a670fd0c1c07b4aa27ad40d317e098a084f5d75225793cafa8"
 doc_hash = "sha256:ffab407f568e4db4cffcedb29813e1f19ad75fd0db22ce8d6cd74ee0167cad06"
 
 [[module."matrix.rs".function]]
+id = "fn:c7dbfaca1254bd10"
+name = "solve_gaussian_openfoam"
+qual = "SquareMatrix::solve_gaussian_openfoam"
+hash = "sha256:e8a6b9dcdb90bb0b1eec94fe1f1164ceebf5ac08f49593713ba7dc726f8baad1"
+doc_hash = "sha256:277890a95e7d048ff3e0964ea4b4122ce6574318bf4a427a8842f752293aed0c"
+
+[[module."matrix.rs".function]]
 id = "fn:464a8210c95d3917"
 name = "swap_entries"
 qual = "SquareMatrix::swap_entries"
@@ -724,6 +1020,22 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."matrix.rs".function]]
+id = "fn:542f1c120b817ae6"
+name = "openfoam_elimination_reports_singular_and_short_rhs"
+qual = "openfoam_elimination_reports_singular_and_short_rhs"
+hash = "sha256:9b8f7973f96518e4746268f9ff6317efd47052e1229492186f4f4cb9feaf9e17"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matrix.rs".function]]
+id = "fn:546d55364828c8cb"
+name = "openfoam_elimination_solves_3x3_and_pivots"
+qual = "openfoam_elimination_solves_3x3_and_pivots"
+hash = "sha256:71044e3ebe553372495e7adbfa9bf0115c9d5981fe4e5f7d8e2d8f88572801a8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matrix.rs".function]]
 id = "fn:6acc0e09b70640fd"
 name = "scaled_pivoting_large_row_contrast"
 qual = "scaled_pivoting_large_row_contrast"
@@ -748,7 +1060,7 @@ name = "NordheimFuchsExactTimestepper"
 qual = "NordheimFuchsExactTimestepper"
 item = "type"
 shape = "struct"
-hash = "sha256:fb61163924304e086efed606cc618fa7d3820d6d331a86a2c3a358594f1f6fe0"
+hash = "sha256:52ccd1241d68db55149ddcf10921f154663718b0f81c7cd70151944555a2cfd1"
 doc_hash = "sha256:03743e47ced5373db55996d4024dad2d1a8d5aaae726a00a6e39b2f0ca0bb11d"
 
 [[module."nordheim_fuchs.rs".function]]
@@ -794,7 +1106,7 @@ physical_interface = true
 id = "fn:190dfaa61d21fe2f"
 name = "step"
 qual = "NordheimFuchsExactTimestepper::step"
-hash = "sha256:fe9a0988c3c7235ba1d561c87dc38bdac983fe8f9ec2f72917b66f8e7ab4887b"
+hash = "sha256:b9b0ffa40e9dc903dc75cc69301b9b39e1d32313efbfca2395b93fc7a461cf96"
 doc_hash = "sha256:9fea6049240ea8e5560a139ca186119155f2e4bbb764fd9d1ba2b85f80313f04"
 physical_interface = true
 
@@ -830,6 +1142,283 @@ hash = "sha256:4ed415b42cb9633631a7a57b01c172f9e84e312c14990518390c03ebf2aafea1"
 doc_hash = "sha256:51c3c511b3e20ea281f7f3d194b78456a1b6bee238362656e4bae3a3e39a1d8b"
 test = true
 
+[module."point_reactor.rs"]
+path = "crate::point_reactor"
+
+[[module."point_reactor.rs".function]]
+id = "fn:470894601a50036e"
+name = "ActinideChain"
+qual = "ActinideChain"
+item = "type"
+shape = "struct"
+hash = "sha256:ab36221fe7f369358f1c2cd1b4263bcb94b6d8fcd7b5e1ad79813a9da7d3417a"
+doc_hash = "sha256:8c4cadd66c3642c28046ae01204de5e5b7d751ccfe3d081a41cd6f03d940cca6"
+
+[[module."point_reactor.rs".function]]
+id = "fn:5046ab14c2a691f5"
+name = "advance"
+qual = "ActinideChain::advance"
+hash = "sha256:6fc045d80bb2a558bbe237d7f0cae1b560dcf6ed5dc7504f66801a986f139d07"
+doc_hash = "sha256:993c21f0876d8e36a67c0805bf024035069fd118486cc5196dd9c9bcc58d9f8d"
+
+[[module."point_reactor.rs".function]]
+id = "fn:50103b320bbf7de9"
+name = "empty"
+qual = "ActinideChain::empty"
+hash = "sha256:347ef53123451e588deb04fb86bb230f61c3217bc6338923806cf89cee87c894"
+doc_hash = "sha256:28d32df0c6fe2838ab66259d545ac5918cf28ec351564aedbc9af378a38fb32c"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:4597e0ab6ca37736"
+name = "power"
+qual = "ActinideChain::power"
+hash = "sha256:ef617de3a43888f242d35771b457420bacb4a5bf88a4b7ea8f9d7dc3048e1a6d"
+doc_hash = "sha256:28aa66133bd56aa3ce9f3d003fa17a5d8ab184cbe75d0f08de6302d54bffc5fc"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:fa51159037d74235"
+name = "saturated"
+qual = "ActinideChain::saturated"
+hash = "sha256:98f571beb3e94be428837d70151404610fe1ba6f404461c5482b714e2b7da73f"
+doc_hash = "sha256:d7880a60ec9a6f4313d810d643ceeb9ccbb573b84cf246a0ee00cf365c9bd86b"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:ee5afb250bd778be"
+name = "ActinideDecayModel"
+qual = "ActinideDecayModel"
+item = "type"
+shape = "enum"
+hash = "sha256:ed9926a75242b996c2a7b15a2330d7bb4aeaf8dc3a5adad244945ccb6e390208"
+doc_hash = "sha256:73c367c5efaeed056266928fc1ffd12c08e3ae0f54dbe0f6f17e2407b5dbbf03"
+
+[[module."point_reactor.rs".function]]
+id = "fn:506bfa3f6b4391cb"
+name = "advance"
+qual = "ActinideDecayModel::advance"
+hash = "sha256:232063bd6b2272fa2e24c319f89a03b39b16f4f547af52c4d05cf09dcbc9ad96"
+doc_hash = "sha256:36b187dd10751987ab7f5d9362038977c776545f24a3da3b56adc9fc9fe7eaad"
+
+[[module."point_reactor.rs".function]]
+id = "fn:fe16579b2522b378"
+name = "power"
+qual = "ActinideDecayModel::power"
+hash = "sha256:e957620424b96914abcbffc9f1a36b3eff9249b38f3b91e20ca89c7126c5c839"
+doc_hash = "sha256:57e13d453042fc017eb53d4924075a4921cd1207a477aa312ac1fa3abb1eb38c"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:589af981901d96b3"
+name = "FissionPowerConversion"
+qual = "FissionPowerConversion"
+item = "type"
+shape = "struct"
+hash = "sha256:ac5a1f3424c2b45388eba3e640c3ea80047bb254eadbc33ccc3b4f8220b3c0dd"
+doc_hash = "sha256:51c29ca1c1b02bf6be40182ba8a2948aa5e493978423975254521a277efd1bec"
+
+[[module."point_reactor.rs".function]]
+id = "fn:7b9e246731a9bf01"
+name = "fission_rate"
+qual = "FissionPowerConversion::fission_rate"
+hash = "sha256:bce4216bf149515ddae470f2f7db8c13ae76a93fc1f4702d27b46908dafc6ce0"
+doc_hash = "sha256:fbfbd2afaad2005f43242fc25444d6ca9d9dbe8f94474df202b67b5c7205116f"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:17f85516757fa206"
+name = "flux"
+qual = "FissionPowerConversion::flux"
+hash = "sha256:2428ac7e84567a66ec993749d2b6bb54628095516212657d1ffe8985db028ecf"
+doc_hash = "sha256:f5fcb5a7c5da904bd5f6854bd30bb823551bb0680f9c022dab1ae78f8bc047a1"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:56e68bcb34418096"
+name = "immediate_power"
+qual = "FissionPowerConversion::immediate_power"
+hash = "sha256:f1146b976a4191dab0b0bb1ae424ddc1bb84dfac53d633be177227c260e093d4"
+doc_hash = "sha256:003df86b683eb965fb7c228c2106274e484a93182d78d4e36bed3794529b2628"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:f05cb673b8b11266"
+name = "neutron_density_for_power"
+qual = "FissionPowerConversion::neutron_density_for_power"
+hash = "sha256:6329e62fa2c2b8c6ac6e717f7a3e92449b83ebf38a2f2e4e85699596a7f63536"
+doc_hash = "sha256:b6e060a0d1894bc33c4c30871c3d83a8392ecd26087c5c64d13288f448c6596a"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:2712b8ad81e126dd"
+name = "PointReactor"
+qual = "PointReactor"
+item = "type"
+shape = "struct"
+hash = "sha256:1ab24dbad2d74d851a1b72b5ed15a8891eefdeb439558f5848f04849defe0997"
+doc_hash = "sha256:507710127098ee22c1d37b832fcee4d73d8bdebde48e2db54ce6e504baf38246"
+
+[[module."point_reactor.rs".function]]
+id = "fn:820e4695f0a7cd96"
+name = "actinides"
+qual = "PointReactor::actinides"
+hash = "sha256:3589b3f861e60b4dc04967f4712e0cfdc5ea303130036c748710357dfa08a1ea"
+doc_hash = "sha256:93710c1413740cd9b9c925a9583fe291d021820e5bd78bdd92691a82498a48b5"
+
+[[module."point_reactor.rs".function]]
+id = "fn:6afafe2e241fa89a"
+name = "conversion"
+qual = "PointReactor::conversion"
+hash = "sha256:6eff33107285ea4c40702e59cd16e56f47904f6e198d3cd2d5e4cd69e99eb937"
+doc_hash = "sha256:e4bf9c22f76df7705a0a3f874624b40e2d99964456e4f395db64f25c64aced26"
+
+[[module."point_reactor.rs".function]]
+id = "fn:e934eae790fb2b1f"
+name = "decay_heat"
+qual = "PointReactor::decay_heat"
+hash = "sha256:2230c55b20a3a42d5298ef89cc8373d79d041899534bc6dd91dbb81aeec8e00c"
+doc_hash = "sha256:3c20efcf36e38424e77ed2e705b4db07bbf8557ac52f368a3e4442eb77e419fc"
+
+[[module."point_reactor.rs".function]]
+id = "fn:3ef2a29dc7d5861e"
+name = "decay_power"
+qual = "PointReactor::decay_power"
+hash = "sha256:717099ff7f4a1af3d12f13a6d49b5d89ba6866d1aa65dd43f6b40b0e27dec103"
+doc_hash = "sha256:86b8a91e30e108c53105471548f30be4604744ca4e85954b761cf8916c175366"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:546072cd46555302"
+name = "fission_rate"
+qual = "PointReactor::fission_rate"
+hash = "sha256:adc520d38d6c043011098381ffad80d2487d3b78f5d7c4744f42585e8d9ff780"
+doc_hash = "sha256:45c2eecc7dd8a502661121cfdf36e119c6bcbb38271db3bc9bf2ec8216c14252"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:b5f8f9b9e4fa3734"
+name = "immediate_fission_power"
+qual = "PointReactor::immediate_fission_power"
+hash = "sha256:d1988fd111b53660b3061335bdfac0f100f142cacf25cefcfd8ce943c8a3d40b"
+doc_hash = "sha256:fef0a15932ace86610c1e2b21d1a59961ac3ce2116435c45db60d88b1aef9de1"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:898230c5a8cad565"
+name = "kinetics"
+qual = "PointReactor::kinetics"
+hash = "sha256:6ee98425f9ec3e0ed40ff51c8af6b9d209658a486cbb6ffc7aed5be3a7acab6a"
+doc_hash = "sha256:5dc2ad2f3a51c7a72b6c84b5c4cd4951f2fd9c2f8ca140d85b2f92a8e9fb8a47"
+
+[[module."point_reactor.rs".function]]
+id = "fn:50b991e51265cf64"
+name = "new"
+qual = "PointReactor::new"
+hash = "sha256:581e487cad6b02ac26e805c5b0494c83c3c81b1166ea343083fb735e0125a282"
+doc_hash = "sha256:857615b463e1739adbbb8d538c7c1fd5c1b83827f493d3294cf9f459b680e287"
+
+[[module."point_reactor.rs".function]]
+id = "fn:c9d85029649bdc33"
+name = "saturate_decay_heat"
+qual = "PointReactor::saturate_decay_heat"
+hash = "sha256:f65271049926e3cb52a55f2824ea9f700f6ea19743a0dcdc8129e03e4f54a7aa"
+doc_hash = "sha256:b499f35b57dc2327ae1e1bf0b4cc4c867ef095703c32a408f77af1436bb1c7c7"
+
+[[module."point_reactor.rs".function]]
+id = "fn:c6d6656f430768b8"
+name = "set_actinides"
+qual = "PointReactor::set_actinides"
+hash = "sha256:6f162294132e51132af3401610879ebe7e627996433f8781dfee126424d8a224"
+doc_hash = "sha256:6dcf459d65c205c275ae0dc65fe917d0d77878ab186b45a878ed0b1a5ddf5d78"
+
+[[module."point_reactor.rs".function]]
+id = "fn:8d4c148b99ac8f51"
+name = "set_capture_correction"
+qual = "PointReactor::set_capture_correction"
+hash = "sha256:3274931b45259e5a6ca6b815338eaeb28ed562cd38503d0ab70959f9ce50940b"
+doc_hash = "sha256:7293b8da3ec6b4d8388beb2cfdaa00929e81cada3ca40c9ac0f71bc83417f8ea"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:b794e2763812cd19"
+name = "set_critical_equilibrium"
+qual = "PointReactor::set_critical_equilibrium"
+hash = "sha256:33cfc1b29151183d5e0e4bbccc522f13c5945767901d623366308d9a2edcce88"
+doc_hash = "sha256:35c09a532e54a0d928f12e4a0bb38645d3eb2c789078b6980152b8c6db02f892"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:37ad12b4b21c5675"
+name = "step"
+qual = "PointReactor::step"
+hash = "sha256:1fa00b0d464476e8f4070e2df7c8553debe49425cdc7c35160f7ef0929bbc0ab"
+doc_hash = "sha256:b6d48f1d7135b91c7312cc0d500e17f67399fc4014dba8dfdfc43f08854b2295"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:212b5b30ebb855f9"
+name = "total_power"
+qual = "PointReactor::total_power"
+hash = "sha256:5435e2c089332b22cf5161d67899bd6775406a442fbc0c54c194ef63616e1a4a"
+doc_hash = "sha256:fba09f6302ff02cceaca5713668302fd4902bff20189c6c09b02f5bfe2375f20"
+physical_interface = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:9b84b52972c2f45e"
+name = "actinide_chain_reproduces_the_closed_form"
+qual = "actinide_chain_reproduces_the_closed_form"
+hash = "sha256:aedaf39d322e9e62068d096ed19f9fa615f02a62242cbb9ca3f98c045bc6c3d4"
+doc_hash = "sha256:e2c853b6cd83ee0bb60145e0117e3fd389c30bfde2e2f0b0b53755cac59e57fe"
+test = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:312108403a572f56"
+name = "actinide_decay_power_after_constant_irradiation"
+qual = "actinide_decay_power_after_constant_irradiation"
+hash = "sha256:6a06d7a7600599d12d798846a9e14e6ef4bfa7d964f9f19b76468956c9da3ec7"
+doc_hash = "sha256:bac2e206c66b29fc7920344c48bb68e46f6c07cb0202d0a51d4f954b2cf43848"
+
+[[module."point_reactor.rs".function]]
+id = "fn:a3a6d1581330e5f7"
+name = "conv"
+qual = "conv"
+hash = "sha256:8d79daec854e65497fa1be273a2205fe8eb1d0c1577e6e6d9e90c4bad32a53b5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:3bc0483f623b773b"
+name = "density_to_fission_rate_to_power_by_hand"
+qual = "density_to_fission_rate_to_power_by_hand"
+hash = "sha256:3327a3788509392f9056226df695f4f3384ce7b3726fb8b3dab45f91823e5dac"
+doc_hash = "sha256:c6b98fa2b61fbfeff63729e995341cbbb3c01300d3a990a8447b4f06451483ef"
+test = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:5193846137ca3917"
+name = "nordheim_fuchs_prompt_excursion"
+qual = "nordheim_fuchs_prompt_excursion"
+hash = "sha256:01148571fe0a24cb33a97a6a4aebd7dd9885818723ad5bd3f6903206f73b8d31"
+doc_hash = "sha256:5e433b3783c7378e431962f0ac0c10a69ac0f11ea4165c059109b5cff2a546ea"
+test = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:50b55ff98e16d536"
+name = "nordheim_fuchs_run"
+qual = "nordheim_fuchs_run"
+hash = "sha256:344f3a88c8d050532373390713e56c1009411be07e82f4b3ee7a9332516be660"
+doc_hash = "sha256:6eab1db508438419a0d6cb755f75c5f4e47f1a53645f90042e73385973dae815"
+test = true
+
+[[module."point_reactor.rs".function]]
+id = "fn:c68cdd6ff639762e"
+name = "total_power_at_equilibrium_by_hand"
+qual = "total_power_at_equilibrium_by_hand"
+hash = "sha256:fbc1cb36732f576b60b36feb249b62be31ef2151b6e2346e9c80675fc120bf90"
+doc_hash = "sha256:22a57b517312b949fac22f4f6aa74facbe3cd3593b0acf3ce8464fa08f213ee9"
+test = true
+
 [module."prelude.rs"]
 path = "crate::prelude"
 
@@ -842,7 +1431,7 @@ name = "TehOPrkeError"
 qual = "TehOPrkeError"
 item = "type"
 shape = "enum"
-hash = "sha256:c0fad6412b89fe6fc41f86cfb6d36bc0b0e323c61149e1c74fd01abd95ee6fc3"
+hash = "sha256:ef08be8fa44ed96d0a5442b3188d016412933ac0ac4584265017c311f1e5063b"
 doc_hash = "sha256:f36742855213afd5fea619f66de19a6cd9c15ad8d104ebc9c7af67c79cddf480"
 
 [[module."teh_o_prke_error.rs".function]]
@@ -856,7 +1445,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:34356707c694f577"
 name = "into"
 qual = "TehOPrkeError::into"
-hash = "sha256:4925649acd399257d4b11e1fd210e10efbda4162539f3887fd34b88434ac1ba2"
+hash = "sha256:90be34e231303548a71a360a81e5f75b2ab2129c5bfa96ce73cc87f5708145a3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]

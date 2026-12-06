@@ -12,6 +12,322 @@ test_ids = [
     "crates/outram-park-fork-onix/tests/vv_bateman.rs::total_atom_conservation",
 ]
 
+[module."cram16_move_fingerprints.rs"]
+path = "test:cram16_move_fingerprints"
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:07c215bb1f5d2fc7"
+name = "FNV_OFFSET"
+qual = "FNV_OFFSET"
+item = "const"
+shape = "const"
+hash = "sha256:c5d3c99230bf2e5b3c6a75aedc580661ac5611de3f45f0d9e5e8189b9d9e8251"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:e070a7c0897d87a9"
+name = "PINS"
+qual = "PINS"
+item = "const"
+shape = "const"
+hash = "sha256:a56836d3899f236961f437ca7ffc1dd511822a64ae4a5c071afbcea2f0c73474"
+doc_hash = "sha256:1078a652a8897689e77a218fcb7b6070ceeba1141839c9df7cecb7b6e8d14d00"
+test = true
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:01399ad819870518"
+name = "abc_system"
+qual = "abc_system"
+hash = "sha256:1c9960f9d70f58bfc0c867c59f9f5899626c4ceb22f5c3e6a45cebc8f5dd28cb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:8e94da8c1161db5e"
+name = "cases"
+qual = "cases"
+hash = "sha256:73d52baaf995c7aad1251b556ed44533f6f97a8447feae366cf76b0c04063d39"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:a327dcf5b6048556"
+name = "cram16_move_is_bit_identical"
+qual = "cram16_move_is_bit_identical"
+hash = "sha256:2737298a4409cbb412b8eca7e6b20f7c49d8c02da63f194b4e89f763aae4cd27"
+doc_hash = "sha256:c6fbcadf1a9a029e73e3762717189586225769000101f6690f7802f32b08e6da"
+test = true
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:c95c2032788a1d56"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:db0c602338e5aefdabc32e8e0ec6299643a4735c57fdbfb9cb4d59c574a9b1fa"
+doc_hash = "sha256:b03e339034a0e40f50e3eceed08b21e6f6739cec66519c86ece858458805ec63"
+test = true
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:9acf372287a57976"
+name = "fp"
+qual = "fp"
+hash = "sha256:d4b133998545354a984c9efaa33813f38af311e47aac512dc46d4723afba8ccd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cram16_move_fingerprints.rs".function]]
+id = "fn:4caaeab6b27d971f"
+name = "stiff_matrix"
+qual = "stiff_matrix"
+hash = "sha256:bce302174acb5fd8367f85b504ea6820af1d02fff99ea81837162548adee3b2b"
+doc_hash = "sha256:9dd6bb5bc0febb960219cb3489b6e9315ab754775a683fc95ef28ff2cbc16b59"
+test = true
+
+[module."onix_differential.rs"]
+path = "test:onix_differential"
+
+[[module."onix_differential.rs".function]]
+id = "fn:36263f2d9e67cc49"
+name = "CASE2_INPUTS"
+qual = "CASE2_INPUTS"
+item = "const"
+shape = "const"
+hash = "sha256:ef73f80ae6d8a1291f6fc1cfb426223be7eff1269f5bd60adbc105ce595f2899"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:e3580d45056b16e8"
+name = "CASE2_MATRIX"
+qual = "CASE2_MATRIX"
+item = "const"
+shape = "const"
+hash = "sha256:1357da34387fda2d3428e24c2903896ecf540bd62124b6b3a6a47d6bc423d1ad"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:b4b17e2fafb584f1"
+name = "CASE3_BURN"
+qual = "CASE3_BURN"
+item = "const"
+shape = "const"
+hash = "sha256:305ebded8d3110cf420713e62e7351e744c4c78de2920c872a40e524ea05ae1e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:2b0b48ca8efc1f5d"
+name = "CRAM_CASES"
+qual = "CRAM_CASES"
+item = "const"
+shape = "const"
+hash = "sha256:06dda986c1a94c3382d0804d405fd8064e5fc4f2b3e69db816ff41ee0d1f22be"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:a3cba6d5cdd20de3"
+name = "CramCase"
+qual = "CramCase"
+item = "type"
+shape = "struct"
+hash = "sha256:eda4e727d871b90f3b06859425e2eae399250c7fb9e8f12062a439266639ec2e"
+doc_hash = "sha256:bac0a4d16de810467a6712b070e13167673fd947fa383237c4e512567ad4a027"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:52295c92a9a18ddd"
+name = "Inputs"
+qual = "Inputs"
+item = "type"
+shape = "struct"
+hash = "sha256:6ec2c8e74a58341bd9e03815b9c97dcfc3205d7c3e5de080eabb01368ab7b51f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:bd3431f5214d56f1"
+name = "MatStat"
+qual = "MatStat"
+item = "type"
+shape = "struct"
+hash = "sha256:e1b64f3b6d4134c93fb95f49bd3b582e9721c1ca0c5b391d1280c859008d68b4"
+doc_hash = "sha256:6fabc27a9c4a38949e915be668af3590bb7a0942b1f755447a8367bf780f8871"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:a01a6f497d13419f"
+name = "UpstreamNuclide"
+qual = "UpstreamNuclide"
+item = "type"
+shape = "struct"
+hash = "sha256:22dd88a416eb30138e9105f20529b87b5c8cdb73210079309753c781679159fb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:7093ad702d37a1a7"
+name = "VecStat"
+qual = "VecStat"
+item = "type"
+shape = "struct"
+hash = "sha256:551d891b8e5218b5dd8dc417b9134a64608f252d40cce6c2b9866ffb4964daa1"
+doc_hash = "sha256:7b80c3de70072968f8f11529a2b056f71f6c7990f300af96b818c8cf2e485798"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:1d3971a8e3002ea5"
+name = "build_system"
+qual = "build_system"
+hash = "sha256:45678ff6f824a9819eae83490ed4bdb382c5d2f95690a746f6a37bfc01867441"
+doc_hash = "sha256:adfb0c2f8902d4b8a118f3414e926ad80e8d303916ed1ed97d49ef4c254b9757"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:79c5729b7d29b850"
+name = "case1_cram16_vs_onix_cram16"
+qual = "case1_cram16_vs_onix_cram16"
+hash = "sha256:f5984febf8d194ef3ca17d1affb0530bc7f2229eed2b428ba6738e365c2ea6d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:3d41419448a55f8d"
+name = "case1_scalar_underflow_cases_return_only_rounding_noise"
+qual = "case1_scalar_underflow_cases_return_only_rounding_noise"
+hash = "sha256:0d275b30b81d4292392e0918cf78ff73fbfe2e2c320f5442a6e06930fda66181"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:8e2cea7446290949"
+name = "case1_stats"
+qual = "case1_stats"
+hash = "sha256:0c0fa76f57623273933ae0c09f3d536dd390e5aa46e14458c4583f56648deb10"
+doc_hash = "sha256:fb924f33de6da45da7ca754acc862bf2b52dedc4b23668acb5674fbe6c1b3a45"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:fddba1422a6e604e"
+name = "case2_burnup_matrix_vs_onix_mat_builder"
+qual = "case2_burnup_matrix_vs_onix_mat_builder"
+hash = "sha256:24638838c5cc3d966f91a63edafe4a8e5dc087fab58eb2a2f1668498dbfc2b77"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:23dc2f2e14c2b4aa"
+name = "case3_stats"
+qual = "case3_stats"
+hash = "sha256:d2cd48ab61f63518eabb906db7403b03d4c64daddd3e2b2d5e1e71eea30a6fc8"
+doc_hash = "sha256:2c8f2ef78ea4462a6269b135b671eecad8628d7d3ce36863c896932a68859b94"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:9e19184974232382"
+name = "case3_ten_step_burn_vs_onix"
+qual = "case3_ten_step_burn_vs_onix"
+hash = "sha256:71576b550509330ba243cfb57188551a10ead8ca2943b9ddc14ec810a7200771"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:0a59b8c853f1355a"
+name = "decay_mode"
+qual = "decay_mode"
+hash = "sha256:af776c31c598fa0dd2b6eff8a8c5a7fe924f401ecaba6b51c94934fde94a9979"
+doc_hash = "sha256:1314406a19a11a48e96855758351558e9d0d8e3abaad80c7239711b697fc19c7"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:a3761d5f59f46216"
+name = "is_isomer"
+qual = "is_isomer"
+hash = "sha256:ac0d25aac311ded662c85aa71381c447b69723105fa15f09c37166fa4975ff94"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:95fa8c4bcc451a42"
+name = "load_cram_cases"
+qual = "load_cram_cases"
+hash = "sha256:92c72ab9dd3e513906abefbd7ec25096793d40b3964c1fd888aa30e54ff4c1ce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:435731b2e720083d"
+name = "load_inputs"
+qual = "load_inputs"
+hash = "sha256:14aa2a72cd1772799ea29ea376c02e928b100afb561e7e1ed966c813f402261a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:a7fafa6f7b1b0bbe"
+name = "load_matrix"
+qual = "load_matrix"
+hash = "sha256:52627e67cb1b82c832f9d076c11a511645d09ac567ba1d332fe31b12d0e28dbf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:6b5308cdf4efd127"
+name = "matrix_stat"
+qual = "matrix_stat"
+hash = "sha256:b09664f587c54dd064159b9922f3233e3119808ce98f8cfe098320557f051109"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:da147ad91739296b"
+name = "p"
+qual = "p"
+hash = "sha256:fe5733a07c41249e3eb050ed299f302c9853065eb22a71ab344236afa260df45"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:f56c0a209d4f532a"
+name = "print_enabled"
+qual = "print_enabled"
+hash = "sha256:6db84ce212e1831f95f6c301885a7228054eb21cc2ccf0a9f7b211d364cd6efb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:03c4f089938327c7"
+name = "reaction_channel"
+qual = "reaction_channel"
+hash = "sha256:792e5a1af07656c51818c7de2efc55710b4daf2fad93337085b2e4e46d2d6bd5"
+doc_hash = "sha256:4f4933442aaa967ec10ca9f9f3a61f84c9cbbb8ef50dee96f5d9ee8a12fc5d4a"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:9607d3f29bf5d9b5"
+name = "real_libraries_burnup_matrix_vs_onix"
+qual = "real_libraries_burnup_matrix_vs_onix"
+hash = "sha256:32e44091e6d52a8394152db2d3682850fa4763709fa7aa5b9e468de1039a9c65"
+doc_hash = "sha256:4fe0af6b88fe50eda2ccf2ff3e38662b823f2173251226c739286b920e9e2598"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:99237b4a1f95475d"
+name = "ulps"
+qual = "ulps"
+hash = "sha256:13f484ef400403fc5d646e72ca100c6dd33319e9fc758a4ddcb6cc28a1b63f3e"
+doc_hash = "sha256:850bfb7f62a40b57bb5d58b43ea461a7629c0d95053e10476ece5c6ee50dc5d8"
+test = true
+
+[[module."onix_differential.rs".function]]
+id = "fn:6a8243d7312ebfab"
+name = "vec_stat"
+qual = "vec_stat"
+hash = "sha256:5effb7243442f4c165923a3291b00cd339d312e4f3054039b762d6a790e76728"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."vv_bateman.rs"]
 path = "test:vv_bateman"
 
@@ -27,7 +343,7 @@ test = true
 id = "fn:57acddb94497b068"
 name = "bateman_abc"
 qual = "bateman_abc"
-hash = "sha256:b9e8ebbdaffd593131ba2bdb344fb466a090269d835f6418524b4ed20c6751eb"
+hash = "sha256:56230dcb3a1ec4aa1969982f967823f5f035cf9309a8d3e350c9dd482388b2f7"
 doc_hash = "sha256:a8051e7d6a366c8cca96c0891987bbb5c9628f6ade5c3cbedc4dce138db9b36b"
 test = true
 
@@ -35,7 +351,7 @@ test = true
 id = "fn:64982dd3fd4ee3ab"
 name = "burnup_step_transmutation"
 qual = "burnup_step_transmutation"
-hash = "sha256:26070a16093ed4c2164a1fce0ec301c55fede15e002ab5051dfc7c67f211d236"
+hash = "sha256:d4e428bbe74b0362cac0dfbe04c395acb816b8e38c062b6d0eae166527b865b4"
 doc_hash = "sha256:05f4b0b12b0667ceac52176ee387fe274e07469081f1eb74b098e19826b8e56e"
 test = true
 
@@ -43,7 +359,7 @@ test = true
 id = "fn:e5e2d46bf7bccf05"
 name = "cram16_stiff_diagonal"
 qual = "cram16_stiff_diagonal"
-hash = "sha256:5bb618bf009ac1a027bbb0610febfc07b098c79ce5d62c299a473491e9fffe71"
+hash = "sha256:f5a9ed461ec9a98638943d685afd2fe21728ad1948d0b9e4ef8e436032175f03"
 doc_hash = "sha256:b04044c903ff329f46b2134c43c11a6600dd9004beec54ad5788c350258eea3f"
 test = true
 

@@ -1,0 +1,55 @@
+schema_version = 1
+kind = "code_folder"
+crate = "njoy-outram-park-fork"
+dir = "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_from_endf"
+
+[module."tests.rs"]
+path = "crate::hdf5::depletion_chain_from_endf::tests"
+
+[[module."tests.rs".function]]
+id = "fn:e0d760c398c4362c"
+name = "chain_from_the_full_sublibraries"
+qual = "chain_from_the_full_sublibraries"
+hash = "sha256:8b27854e89cb3bbdfc5eaaca2fb480409a99e76c80b7b211db30ada9623aef7c"
+doc_hash = "sha256:3832089ab646387ce6fb6e2e8909e6fdd5d3e79a8b4ed6ea0373c454de57a465"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:0c9976c0fabdaaeb"
+name = "cs137_decay_record"
+qual = "cs137_decay_record"
+hash = "sha256:a34f629056020b227096995a3590bec613d35263e225acfa58c2f94857551de5"
+doc_hash = "sha256:a012cde0524df2e0f79491b50fcd529f96321a11bd5b7473a7d50cedf4324da4"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f238feedc8290005"
+name = "data_dir"
+qual = "data_dir"
+hash = "sha256:b4ee83b05ca51cdce7635c09690f7c6996ff8be38c74b71e2c8b7ef250f78ad3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:c61377bcf948fdcd"
+name = "decay_mode_codes_read_like_python"
+qual = "decay_mode_codes_read_like_python"
+hash = "sha256:eb5e6359852f094b4410a8ce5f2c3a265a3d8fc5c45bcba32d6cb1238ab36027"
+doc_hash = "sha256:ee9c6459fb4f93efe18fd6445dd38c7e4b835cef8dd6d71debc4d199bf4cd67d"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:9999a6163db0598e"
+name = "tape"
+qual = "tape"
+hash = "sha256:b22341951ab4619d1f6532115fa13509e3eba5a6808138ace538623f44930b1c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:8f6100b12c62a127"
+name = "tapes_in"
+qual = "tapes_in"
+hash = "sha256:16d9aae150cae40f9e8f33daa2cccf035e2eb5a4af9b85bbf89cc91bc5856320"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

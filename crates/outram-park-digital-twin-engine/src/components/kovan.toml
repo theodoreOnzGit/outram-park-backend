@@ -1183,6 +1183,162 @@ hash = "sha256:7eee8d9ea993a881a20e6464e1073ffcab83b89a3799fa29b54e4cd2e49edaac"
 doc_hash = "sha256:92d3a6d7fad3d37db330dfa381a09b2f93199f7053e48de39e993d43fcfdab69"
 test = true
 
+[module."peak_fuel_corner.rs"]
+path = "crate::components::peak_fuel_corner"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:ca9b13fe17d5782e"
+name = "COMPACT"
+qual = "COMPACT"
+item = "const"
+shape = "const"
+hash = "sha256:ef780f9d7dc7724f2c0819295f497ddbba8b328463459f0a47b382bcc43f719c"
+doc_hash = "sha256:d1d41d8af7502a4b79e8d775c86eaa31a324e1bd65649eae5e18482c239d97a6"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:3b8edf91d6e3b02c"
+name = "CORNER_MARGIN"
+qual = "CORNER_MARGIN"
+item = "const"
+shape = "const"
+hash = "sha256:388a5108b37ae9857e276d34e3d2a7662acf535c70702828063b0d6eebe08b39"
+doc_hash = "sha256:1bb35c477d3db399f2ac3415aca48d7ea7d4f00d5f6ee0c1bec655e15f673881"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:e8802682c1801d15"
+name = "Corner"
+qual = "Corner"
+item = "type"
+shape = "enum"
+hash = "sha256:f6061bd146557075af09fb5d8b3e467732848ede6ccbf1708d89f40dbdc9de84"
+doc_hash = "sha256:aeb311e2b1bb0cf303a984665475e456c74d72e3690bcd12f66780c31ca169e5"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:555936f6d1e9a0f8"
+name = "CornerFit"
+qual = "CornerFit"
+item = "type"
+shape = "struct"
+hash = "sha256:c33b28c95a8215921ecce4a45b1e9a05b407858f2db991540f1281249973033f"
+doc_hash = "sha256:708b5ff691f4c0131ddeec4df0824255f09555a3666914c012c55883af618072"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:5c66a3b4be7b11c5"
+name = "GRAPH_MIN"
+qual = "GRAPH_MIN"
+item = "const"
+shape = "const"
+hash = "sha256:26867754d4ddbb0602630c2c082214b9854a3252552e5d5b39649fde05405783"
+doc_hash = "sha256:7bd782c41b87519d3b473c38c5c05d30b21c2c0fa1e6b4d23b73e211631d48f4"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:516f3d94458ee5b0"
+name = "PeakFuelCornerContent"
+qual = "PeakFuelCornerContent"
+item = "type"
+shape = "struct"
+hash = "sha256:a6d76b403eced9315b1dd5baf662bc6416f1b4c71b12b5fb38bc6f3e407bcb7e"
+doc_hash = "sha256:cce0db8327de84e6645afe451d1b29614be840a6f9bd1e42d9621b04725c0eee"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:f7c52b03e7bcb427"
+name = "SHRINK_STEPS"
+qual = "SHRINK_STEPS"
+item = "const"
+shape = "const"
+hash = "sha256:d00aba94c6cfb510246368e25f68f0d23db79fe99622dd79fbae39367659ab19"
+doc_hash = "sha256:63964aae6097f22b5f76e3f7d69bed4367b753642373a9841646c53895fb3126"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:fecc24b8e9aedd54"
+name = "a_clear_corner_keeps_the_full_size"
+qual = "a_clear_corner_keeps_the_full_size"
+hash = "sha256:a302d4d5ab6f5ce6345e269031c80a9a856e95a4bd607188a66f272c47813c95"
+doc_hash = "sha256:39a574d90c94a235bffe8ec51b4cb8ea6d8e7d65006d51827ea8ef9e9474d3b3"
+test = true
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:5c3e88804c6a767d"
+name = "choose_corner"
+qual = "choose_corner"
+hash = "sha256:a85d3e5fd30845e85b25bdca13c2d3978edf378b0c7a2679fc54d93847633d37"
+doc_hash = "sha256:9b3b31690691652cfa7b1ce5ee1df9a2d428bc10e464c06fb597bd13c72ccee2"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:bc43dc247c81921e"
+name = "corner_rect"
+qual = "corner_rect"
+hash = "sha256:0c4bedbca7f1b4df44335617e3341198b276b1fde2575153733b83fe21980def"
+doc_hash = "sha256:8f75b2437ae7d21e4c77a7d72c9ab9d88cf27c156eb7c6d2af54d8f540513674"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:75cd73a28322310e"
+name = "corner_size"
+qual = "corner_size"
+hash = "sha256:7e4083d40b9a6334954df004dd87edd572d5a454e2182323581a693e917f99fd"
+doc_hash = "sha256:d60c087d66d0d92281652b7c075e4adf1054f5a834ac2b4e29a50628ef240076"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:df193d922b5969de"
+name = "draw_peak_fuel_corner"
+qual = "draw_peak_fuel_corner"
+hash = "sha256:7397bc3f5e7ad60acf3fcd50f8c9127c332472a892780a8ec3f39e09e5cd1347"
+doc_hash = "sha256:3bd16a6feb32e828f95875b9f2617e7d0a1abe1f2d50705c09a98cdc824918e3"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:6e7d6d9af83f529f"
+name = "fit_corner"
+qual = "fit_corner"
+hash = "sha256:e3d08728e18e908ad759dcd75123846139f888a4276ff00554e79862bdc7beb9"
+doc_hash = "sha256:1ff2200317280748296e89a183fe1fc7dc8084110d0ccd6019a5495b28c66e6a"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:49dc056789795926"
+name = "overlap_area"
+qual = "overlap_area"
+hash = "sha256:e3c61bea4833c8b50280a8f661b5128390fd93d61d0d3599aaede4e50166a811"
+doc_hash = "sha256:e490fb0875d520fd27d7bc80d6014c9d60e2866a54613446edff1fc578f4c335"
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:b124b0152e7b60ea"
+name = "the_corner_keeps_clear_of_the_steam_generator"
+qual = "the_corner_keeps_clear_of_the_steam_generator"
+hash = "sha256:790bd826e35ced60a0c365e432f04a6ee10ed698b76c45d82fa87a9cd7e4f581"
+doc_hash = "sha256:3c86784a3fe3e70d2b0ac3c6eb2c543f9d8866539c999542767c9c14807e9adb"
+test = true
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:91c959782173b5d0"
+name = "the_corner_shrinks_clear_of_a_steam_generator_under_both_corners"
+qual = "the_corner_shrinks_clear_of_a_steam_generator_under_both_corners"
+hash = "sha256:85dc8ed41f1a9910c673be73363954034332b19e6e54e65171e59f60f0f212d3"
+doc_hash = "sha256:cb7b86aa7e0d6cffd46515f9a1d585e4eab7c42ec452f5ac219844e2ce1a96e1"
+test = true
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:a0505ca4ed0a03eb"
+name = "the_corner_size_is_the_maintainers_and_fits_a_phone"
+qual = "the_corner_size_is_the_maintainers_and_fits_a_phone"
+hash = "sha256:ddfedec25355131c9d19d3361a84fb5a0f919baf6f7fd58a919f58e770f8ae6a"
+doc_hash = "sha256:dc0b3d2f63e432d72c05f31e7d6ed1a9785afdf26dcc846d16871666cba0f239"
+test = true
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:2143f9f50d786bac"
+name = "view"
+qual = "view"
+hash = "sha256:575798667d95a50f5ebcefd2c083175ba659d01119df9450d6fd41d4fe931bf6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."peak_fuel_corner.rs".function]]
+id = "fn:92a2eaed60060514"
+name = "with_no_room_the_compact_card_takes_the_lesser_overlap"
+qual = "with_no_room_the_compact_card_takes_the_lesser_overlap"
+hash = "sha256:20616d1d8be8a082e43f517f70cf660552378a4183d6a85e0301f40a12e0cbb5"
+doc_hash = "sha256:83039101954235b151585a050fcaf99970fd344ed7448053974647b00d73b2c1"
+test = true
+
 [module."pipe.rs"]
 path = "crate::components::pipe"
 
