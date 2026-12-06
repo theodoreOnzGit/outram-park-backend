@@ -620,6 +620,20 @@ enum Command {
         #[arg(long)]
         key_only: bool,
     },
+    /// Writes a portable, machine-local `rust-project.json` containing only
+    /// the named crate(s) and their dependency closure, so editors such as
+    /// Neovim (`rust-analyzer` via `linkedProjects`) can work on one crate
+    /// without loading the entire workspace.
+    RustProject {
+        /// Comma-separated workspace crate name(s), e.g. `outram-mc-libs`.
+        crates: String,
+        /// Workspace root; found from the current directory when omitted.
+        #[arg(long)]
+        workspace: Option<PathBuf>,
+        /// Output path (default: `<workspace>/target/kovan-scip/rust-project-<crate>.json`).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Merges partition indexes (GitHub #1670) into one SCIP file that
     /// `call-graph --scip` and `index --scip` read as before. Refuses mixed
     /// rust-analyzer versions, overlapping partitions and (unless
@@ -1154,6 +1168,14 @@ fn run(command: Command) -> Result<(), String> {
             } else {
                 Err(format!("partition {} incomplete; see {}", r.members.join(","), out.join("partition.json").display()))
             }
+        }
+        Command::RustProject { crates, workspace, out } => {
+            let (root, _) = commands::workspace::resolve(workspace.as_deref())
+                .map_err(|error| error.to_string())?;
+            let members = commands::call_graph::parse_crates(&crates);
+            let path = commands::index_partition::write_editor_rust_project(&root, &members, out.as_deref())?;
+            println!("{}", path.display());
+            Ok(())
         }
         Command::ScipMerge { workspace, plan, out, allow_incomplete, dirs } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())

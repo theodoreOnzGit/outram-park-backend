@@ -417,6 +417,66 @@ pub fn run_plan(root: &Path, max_closure: usize, max_members: usize) -> Result<P
     Ok(PlanFile { host, max_closure, max_members, partitions })
 }
 
+/// Write a single-crate (or small-set) `rust-project.json` with real
+/// workspace paths for editor LSPs (`rust-analyzer` via `linkedProjects`),
+/// without running `rust-analyzer scip` or loading the rest of the workspace.
+/// Defaults to `<root>/target/kovan-scip/rust-project-<crate>.json` (or
+/// `rust-project.json` when multiple crates are given).
+pub fn write_editor_rust_project(
+    root: &Path,
+    members: &[String],
+    out: Option<&Path>,
+) -> Result<PathBuf, String> {
+    if members.is_empty() {
+        return Err("rust-project: specify at least one crate name".into());
+    }
+    let root = dunce::canonicalize(root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let host = host_triple(&root)?;
+    let meta = metadata(&root, &host)?;
+    let mut members = members.to_vec();
+    members.sort();
+    members.dedup();
+    let closure = kovan_common::code_index::partition::closure(&meta, &members)?.len();
+    eprintln!("rust-project: {} ({closure} packages in the closure)", members.join(", "));
+
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let cargo_jobs = std::env::var("KOVAN_CARGO_JOBS")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| "1".into());
+    let mut check = Command::new(&cargo);
+    check.current_dir(&root).args(["check", "--release", "-j", &cargo_jobs, "--message-format=json"]);
+    for m in &members {
+        check.args(["-p", m]);
+    }
+    let check_out = check.stderr(Stdio::inherit()).output().map_err(|e| format!("cargo check: {e}"))?;
+    let outputs = BuildOutputs::from_messages(&String::from_utf8_lossy(&check_out.stdout));
+    let sysroot = capture(&root, "rustc", &["--print", "sysroot"])?;
+    let external = external_path_folders(&meta, &members);
+    let project = rust_project(&meta, &outputs, &members, &sysroot, None, &external)?;
+
+    let dest = match out {
+        Some(p) => p.to_path_buf(),
+        None => {
+            let dir = root.join("target").join("kovan-scip");
+            std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            if members.len() == 1 {
+                dir.join(format!("rust-project-{}.json", members[0]))
+            } else {
+                dir.join("rust-project.json")
+            }
+        }
+    };
+    if let Some(parent) = dest.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+    }
+    std::fs::write(&dest, serde_json::to_string_pretty(&project).map_err(|e| e.to_string())?)
+        .map_err(|e| format!("{}: {e}", dest.display()))?;
+    Ok(dest)
+}
+
 /// Local partitioned indexing settings (GitHub #1672, Phase F), from the
 /// environment: `KOVAN_INDEX_JOBS` (concurrent workers, default 1: each
 /// loads up to ~12 GiB on this workspace), `KOVAN_INDEX_MAX_CLOSURE` (750),

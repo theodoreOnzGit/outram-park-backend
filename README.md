@@ -507,10 +507,17 @@ quickly exhaust CPU and RAM on a 16 GB machine. Things to watch out for:
 
 - **Work one crate at a time.** Opening `rust-analyzer` across the full
   workspace loads every crate's transitive dependency graph (10–15+ GiB RAM).
-  Launch your editor from inside the crate you are reviewing or editing (e.g.
-  `cd crates/outram-mc-libs && neovide`) with your LSP configured to pass
-  `linkedProjects = { "<cwd>/Cargo.toml" }` so `rust-analyzer` only loads that
-  crate and its dependencies.
+  Generate a machine-local single-crate `rust-project.json` on any machine with:
+
+  ```bash
+  kovan-cli rust-project outram-mc-libs
+  ```
+
+  This writes `target/kovan-scip/rust-project-outram-mc-libs.json` (git-ignored,
+  with your local sysroot and Cargo registry paths). Launching Neovim from
+  inside `crates/outram-mc-libs/` with `linkedProjects` pointed at that file
+  (or at `target/kovan-scip/parts/<id>/rust-project.json` after a `kovan` index)
+  loads only that crate and its dependencies.
 - **Keep [`rust-analyzer.toml`](rust-analyzer.toml) at the repo root, without
   `linkedProjects`.** The committed `rust-analyzer.toml` disables full-workspace
   flycheck and `allTargets` (`check.workspace = false`, `check.allTargets = false`,
