@@ -4924,11 +4924,15 @@ pub fn thin_energy_nodes(
                 // than tolerance
             }
             // otherwise, push the energy pt 
-            // note, there is a lack of a comma here, which means that 
-            // we don't exit early on a match arm
+            // note, there is a lack of a comma here, 
+            // but commas are optional,
+            //
+            // basically, if the last result isn't fulfilled, ie 
+            // energy difference is more than tolerance, then we push the energy 
+            // coord to union grid
             Some(_) => grid.push(e),
         }
-        // reviewed 13:41 06 dec 2026, Theodore ong
+        // reviewed 13:46 06 dec 2026, Theodore ong
     }
     // Sorted with e_min_ev present, so grid[0] == e_min_ev. Only e_max_ev can
     // have been thinned away; put it back in place of its near neighbour.
