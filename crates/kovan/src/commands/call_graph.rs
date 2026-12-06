@@ -284,11 +284,21 @@ pub fn generate_scip_controlled(root: &Path, ctl: &super::index_control::RunCont
     if let Some(note) = note {
         ctl.say(format!("call-graph: {note}"));
     }
+    let cargo_jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
+    let scip_threads = std::env::var("KOVAN_SCIP_THREADS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
     let mut cmd = super::index_control::command(
         program.as_os_str(),
-        &["scip".as_ref(), plain_root.as_os_str(), "--output".as_ref(), plain_out.as_os_str()],
+        &[
+            "scip".as_ref(),
+            plain_root.as_os_str(),
+            "--output".as_ref(),
+            plain_out.as_os_str(),
+            "--num-threads".as_ref(),
+            scip_threads.as_ref(),
+        ],
         ctl.nice,
     );
+    cmd.env("CARGO_BUILD_JOBS", &cargo_jobs);
     super::scip_stack::raise_child_stack_limit(&mut cmd);
     cmd.current_dir(&plain_root);
     let status = super::index_control::run_child(cmd, &log_path, "rust-analyzer scip", ctl)?;

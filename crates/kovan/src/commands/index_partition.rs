@@ -293,8 +293,10 @@ pub fn run_partition(
 
     eprintln!("index-partition: {} ({closure} packages in the closure)", members.join(", "));
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let cargo_jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
+    let scip_threads = std::env::var("KOVAN_SCIP_THREADS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
     let mut check = Command::new(&cargo);
-    check.current_dir(&root).args(["check", "--release", "--all-targets", "--message-format=json"]);
+    check.current_dir(&root).args(["check", "--release", "-j", &cargo_jobs, "--all-targets", "--message-format=json"]);
     for m in &members {
         check.args(["-p", m]);
     }
@@ -315,7 +317,12 @@ pub fn run_partition(
     let log = std::fs::File::create(out.join("rust-analyzer.log")).map_err(|e| e.to_string())?;
     let (program, _) = super::scip_stack::scip_program(&root);
     let mut cmd = Command::new(program);
-    cmd.arg("scip").arg(&view).arg("--output").arg(&scip).arg("--exclude-vendored-libraries");
+    cmd.arg("scip")
+        .arg(&view)
+        .arg("--output")
+        .arg(&scip)
+        .arg("--exclude-vendored-libraries")
+        .args(["--num-threads", &scip_threads]);
     cmd.current_dir(&view).stdout(log.try_clone().map_err(|e| e.to_string())?).stderr(log);
     super::scip_stack::raise_child_stack_limit(&mut cmd);
     let ra_started = Instant::now();
