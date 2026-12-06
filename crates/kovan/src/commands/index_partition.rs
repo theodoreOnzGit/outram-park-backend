@@ -311,6 +311,15 @@ pub fn run_partition(
     let project = rust_project(&meta, &outputs, &members, &sysroot, Some(&view.to_string_lossy()), &external)?;
     std::fs::write(view.join("rust-project.json"), serde_json::to_string_pretty(&project).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
+    // Also persist a workspace-path copy beside `partition.json` so editors
+    // (e.g. Neovim `rust-analyzer` via `linkedProjects`) can load only this
+    // partition's dependency closure instead of the full workspace.
+    let editor_project = rust_project(&meta, &outputs, &members, &sysroot, None, &external)?;
+    std::fs::write(
+        out.join("rust-project.json"),
+        serde_json::to_string_pretty(&editor_project).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
 
     let scip = out.join("partition.scip");
     let _ = std::fs::remove_file(&scip);
