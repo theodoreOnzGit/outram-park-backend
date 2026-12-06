@@ -125,7 +125,7 @@ fn heu_fuel() -> Material {
     Material {
         id: 1,
         name: "Godiva HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -298,7 +298,7 @@ fn post_processing_statepoint() {
     let moderator = Material {
         id: 2,
         name: "H moderator".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 3,
             atom_density: 6.6e-2,
@@ -503,7 +503,7 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
     let moderator = Material {
         id: 2,
         name: "H moderator".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent { nuclide_idx: 3, atom_density: 6.6e-2 }],
     };
     let materials = vec![heu_fuel(), moderator];

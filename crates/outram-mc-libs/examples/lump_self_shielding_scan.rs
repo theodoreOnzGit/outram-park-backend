@@ -185,19 +185,19 @@ fn main() {
     let fuel = Material {
         id: 1,
         name: "U-238 lump".into(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
         components: comp(&[(1, n_u8_avg / vfrac)]),
     };
     let moderator = Material {
         id: 2,
         name: "graphite".into(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
         components: comp(&[(0, n_c_avg / (1.0 - vfrac))]),
     };
     let homogeneous = Material {
         id: 3,
         name: "homogenised".into(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
         components: comp(&[(0, n_c_avg), (1, n_u8_avg)]),
     };
 

@@ -799,7 +799,7 @@ mod tests {
         Material {
             id: 1,
             name: "Godiva HEU".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -908,7 +908,7 @@ mod tests {
             Material {
                 id: 2,
                 name: "H moderator".into(),
-                temperature: 293.6,
+                temperature_kelvin: 293.6,
                 components: vec![NuclideComponent {
                     nuclide_idx: 3,
                     atom_density: 6.6e-2,
@@ -1132,7 +1132,7 @@ mod tests {
         let moderator = Material {
             id: 1,
             name: "graphite".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 8.0e-2,

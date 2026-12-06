@@ -392,7 +392,7 @@ pub fn build_materials(
             Material {
                 id: m.id,
                 name: m.name.clone(),
-                temperature: TEMP_K,
+                temperature_kelvin: TEMP_K,
                 components,
             }
         })

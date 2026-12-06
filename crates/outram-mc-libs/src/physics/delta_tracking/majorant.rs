@@ -734,7 +734,7 @@ mod tests {
         let fuel = Material {
             id: 1,
             name: "HEU kernel".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 crate::material::material::NuclideComponent {
                     nuclide_idx: 0,
@@ -749,7 +749,7 @@ mod tests {
         let matrix = Material {
             id: 2,
             name: "H matrix".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![crate::material::material::NuclideComponent {
                 nuclide_idx: 2,
                 atom_density: 4.0e-2,
@@ -793,7 +793,7 @@ mod tests {
         let fuel = Material {
             id: 1,
             name: "fuel".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 4.8e-2,
@@ -802,7 +802,7 @@ mod tests {
         let matrix = Material {
             id: 2,
             name: "matrix".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 1,
                 atom_density: 6.0e-2,

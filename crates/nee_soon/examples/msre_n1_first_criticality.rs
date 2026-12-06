@@ -490,7 +490,7 @@ fn main() {
         .map(|(i, (mname, comps))| Material {
             id: i as i32 + 1,
             name: (*mname).into(),
-            temperature: if i == m::GRAPHITE_IDX { t_g } else if i >= base_materials && i < first_rod_material { m::SHIELD_TEMPERATURE_K } else { t_k },
+            temperature_kelvin: if i == m::GRAPHITE_IDX { t_g } else if i >= base_materials && i < first_rod_material { m::SHIELD_TEMPERATURE_K } else { t_k },
             components: comps.iter().map(|(n, d)| NuclideComponent { nuclide_idx: idx(n), atom_density: *d }).collect(),
         })
         .collect();

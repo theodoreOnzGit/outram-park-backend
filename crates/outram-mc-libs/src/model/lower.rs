@@ -837,7 +837,7 @@ impl Lowering {
             .descriptions
             .iter()
             .zip(&self.materials)
-            .position(|(d, low)| d == m && low.temperature.to_bits() == t.to_bits())
+            .position(|(d, low)| d == m && low.temperature_kelvin.to_bits() == t.to_bits())
         {
             return Ok(i);
         }
@@ -865,7 +865,7 @@ impl Lowering {
             id: self.materials.len() as i32 + 1,
             name: r.name.clone(),
             components,
-            temperature: t,
+            temperature_kelvin: t,
         });
         self.descriptions.push(m.clone());
         self.resolved.push(r);

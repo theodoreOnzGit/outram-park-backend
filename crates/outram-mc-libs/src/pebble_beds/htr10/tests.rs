@@ -176,7 +176,7 @@ fn the_material_table_is_seven_entries_in_pebble_order() {
             "shell graphite"
         ]
     );
-    assert!(mats.iter().all(|m| (m.temperature - 300.15).abs() < 1e-12));
+    assert!(mats.iter().all(|m| (m.temperature_kelvin - 300.15).abs() < 1e-12));
 }
 
 /// 17 % read as weight gives 17.18 at%. The two readings are 1.06 % apart in

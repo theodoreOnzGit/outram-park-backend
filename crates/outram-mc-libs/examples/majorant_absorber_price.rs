@@ -202,7 +202,7 @@ fn b4c_rod(id: i32) -> Material {
         .into_iter()
         .chain(NUCLIDES.c_free.components(N_B4C))
         .collect(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
     }
 }
 

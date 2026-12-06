@@ -153,7 +153,7 @@ fn main() {
         .map(|(id, m)| Material {
             id: id as i32 + 1,
             name: m.clone(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: comps
                 .iter()
                 .filter(|c| &c.0 == m)

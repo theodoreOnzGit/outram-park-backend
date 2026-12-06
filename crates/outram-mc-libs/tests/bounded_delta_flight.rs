@@ -61,7 +61,7 @@ fn slab_material(atom_density: f64) -> Material {
             nuclide_idx: 0,
             atom_density,
         }],
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
     }
 }
 
@@ -289,7 +289,7 @@ fn a_void_region_is_crossed_not_lost() {
         id: 1,
         name: "void".into(),
         components: vec![],
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
     }];
     let maj = Majorant::from_materials(&mats, &nucs, &grid(), 0.3);
     let mut seed = 11_u64;

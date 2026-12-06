@@ -194,7 +194,7 @@ fn material(id: i32, name: &str, density_g_cc: f64, elements: &[(&str, f64)]) ->
         id,
         name: name.into(),
         components,
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
     }
 }
 

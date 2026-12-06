@@ -60,7 +60,7 @@ pub fn build_materials(l: &Layout, temperature: f64, f: f64) -> (Material, Mater
     let mk = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material {
         id,
         name: name.into(),
-        temperature,
+        temperature_kelvin: temperature,
         components: comps
             .into_iter()
             .map(|(nuclide_idx, atom_density)| NuclideComponent {

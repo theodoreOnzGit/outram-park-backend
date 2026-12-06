@@ -449,7 +449,7 @@ impl Study {
                 let i = NUCLIDES.iter().position(|(m, _)| *m == n).ok_or_else(|| format!("{n} is not in NUCLIDES"))?;
                 components.push(NuclideComponent { nuclide_idx: i, atom_density: d });
             }
-            out.push(Material { id: k as i32 + 1, name: MATERIALS[k].into(), temperature: self.temperature_k, components });
+            out.push(Material { id: k as i32 + 1, name: MATERIALS[k].into(), temperature_kelvin: self.temperature_k, components });
         }
         Ok(out)
     }

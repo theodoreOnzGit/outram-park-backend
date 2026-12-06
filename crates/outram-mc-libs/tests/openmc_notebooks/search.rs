@@ -121,7 +121,7 @@ fn godiva_material() -> Material {
     Material {
         id: 1,
         name: "Godiva HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,

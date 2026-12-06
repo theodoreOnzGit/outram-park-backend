@@ -305,7 +305,7 @@ fn godiva() -> (Material, Vec<Nuclide>) {
     let material = Material {
         id: 1,
         name: "Godiva".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -505,7 +505,7 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
     let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material {
         id,
         name: name.into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components,
     };
     let materials = vec![
@@ -990,7 +990,7 @@ fn csg_nested_lattice_keff_is_bit_identical() {
     let mat = |id: i32, components: Vec<NuclideComponent>| Material {
         id,
         name: format!("m{id}"),
-        temperature: 900.0,
+        temperature_kelvin: 900.0,
         components,
     };
     let materials = vec![

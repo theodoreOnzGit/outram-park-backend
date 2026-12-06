@@ -107,7 +107,7 @@ fn materials(list: &[(i32, &str)]) -> Vec<Material> {
             id,
             name: name.into(),
             components: vec![],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         })
         .collect()
 }

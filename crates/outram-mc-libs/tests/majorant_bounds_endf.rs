@@ -105,7 +105,7 @@ fn mat(id: i32, name: &str, temp: f64, comps: &[(usize, f64)]) -> Material {
     Material {
         id,
         name: name.into(),
-        temperature: temp,
+        temperature_kelvin: temp,
         components: comps
             .iter()
             .map(|&(nuclide_idx, atom_density)| NuclideComponent {

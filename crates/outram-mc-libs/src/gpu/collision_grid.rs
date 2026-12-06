@@ -146,7 +146,7 @@ impl CollisionTables {
         let macro_total = union.sigma_total;
         let g = grid.len();
         let n_nuclides = material.components.len();
-        let temp = material.temperature;
+        let temp = material.temperature_kelvin;
 
         let mut micro_total = Vec::with_capacity(n_nuclides * g);
         let mut micro_fission = Vec::with_capacity(n_nuclides * g);
@@ -212,7 +212,7 @@ mod tests {
         let material = Material {
             id: 1,
             name: "Godiva".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -252,7 +252,7 @@ mod tests {
         for (j, c) in material.components.iter().enumerate() {
             let nuc = &nuclides[c.nuclide_idx];
             for i in 0..g {
-                let x = nuc.xs_at_energy(t.grid[i], material.temperature);
+                let x = nuc.xs_at_energy(t.grid[i], material.temperature_kelvin);
                 let k = j * g + i;
                 assert_eq!(t.micro_total[k], x.total);
                 assert_eq!(t.micro_fission[k], x.fission);

@@ -586,7 +586,7 @@ enum Command {
         #[arg(long, default_value_t = 750)]
         max_closure: usize,
         /// Most members in one partition.
-        #[arg(long, default_value_t = 8)]
+        #[arg(long, default_value_t = 2)]
         max_members: usize,
         #[arg(long)]
         out: Option<PathBuf>,

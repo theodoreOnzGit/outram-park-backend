@@ -1115,7 +1115,7 @@ impl DhUniverse {
                     &[(&particle, pf), (&matrix, 1.0 - pf)],
                     900,
                     "naive-homogenised fuel zone (TRISO + matrix)",
-                    matrix.temperature,
+                    matrix.temperature_kelvin,
                 );
                 let mut materials = params.materials.clone();
                 materials.push(smeared);
@@ -1290,7 +1290,7 @@ impl DhUniverse {
                     ],
                     901,
                     "homogenised dispersed fuel",
-                    params.materials[MATRIX].temperature,
+                    params.materials[MATRIX].temperature_kelvin,
                 );
                 let mut materials = params.materials.clone();
                 materials.push(smeared);
@@ -2283,7 +2283,7 @@ fn build_kernel_level_cls(
         &refs,
         903,
         "homogenised coatings + graphite matrix",
-        materials[0].temperature,
+        materials[0].temperature_kelvin,
     );
 
     let mut out_materials = materials.to_vec();
@@ -2318,7 +2318,7 @@ fn homogenise_particle(materials: &[Material], spec: TrisoSpec) -> Result<Materi
         &refs,
         902,
         "homogenised TRISO particle",
-        materials[0].temperature,
+        materials[0].temperature_kelvin,
     ))
 }
 
@@ -2363,7 +2363,7 @@ mod tests {
             .map(|i| Material {
                 id: i as i32,
                 name: format!("m{i}"),
-                temperature: 293.6,
+                temperature_kelvin: 293.6,
                 components: vec![NuclideComponent {
                     nuclide_idx: 0,
                     atom_density: 8.0e-2,
@@ -3013,7 +3013,7 @@ mod tests {
         let mat = |id: i32, comps: &[(usize, f64)]| Material {
             id,
             name: format!("m{id}"),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: comps
                 .iter()
                 .map(|&(nuclide_idx, atom_density)| NuclideComponent {

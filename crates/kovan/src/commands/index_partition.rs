@@ -404,7 +404,7 @@ pub fn run_plan(root: &Path, max_closure: usize, max_members: usize) -> Result<P
 /// Local partitioned indexing settings (GitHub #1672, Phase F), from the
 /// environment: `KOVAN_INDEX_JOBS` (concurrent workers, default 1: each
 /// loads up to ~12 GiB on this workspace), `KOVAN_INDEX_MAX_CLOSURE` (750),
-/// `KOVAN_INDEX_MAX_MEMBERS` (8), `KOVAN_INDEX_MEMORY_MIB` (0: none),
+/// `KOVAN_INDEX_MAX_MEMBERS` (2), `KOVAN_INDEX_MEMORY_MIB` (0: none),
 /// `KOVAN_INDEX_TIMEOUT` (s, 0: none), `KOVAN_INDEX_RETRIES` (1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalSettings {
@@ -423,7 +423,7 @@ impl LocalSettings {
         LocalSettings {
             jobs: n("KOVAN_INDEX_JOBS", 1).max(1) as usize,
             max_closure: n("KOVAN_INDEX_MAX_CLOSURE", 750) as usize,
-            max_members: n("KOVAN_INDEX_MAX_MEMBERS", 8).max(1) as usize,
+            max_members: n("KOVAN_INDEX_MAX_MEMBERS", 2).max(1) as usize,
             memory_mib: n("KOVAN_INDEX_MEMORY_MIB", 0),
             timeout_s: n("KOVAN_INDEX_TIMEOUT", 0),
             retries: n("KOVAN_INDEX_RETRIES", 1) as usize,
@@ -674,7 +674,7 @@ mod tests {
     #[test]
     fn local_settings_and_indexer_choice() {
         let none = LocalSettings::from(|_| None);
-        assert_eq!(none, LocalSettings { jobs: 1, max_closure: 750, max_members: 8, memory_mib: 0, timeout_s: 0, retries: 1 });
+        assert_eq!(none, LocalSettings { jobs: 1, max_closure: 750, max_members: 2, memory_mib: 0, timeout_s: 0, retries: 1 });
         let set = LocalSettings::from(|k| match k {
             "KOVAN_INDEX_JOBS" => Some("0".into()),
             "KOVAN_INDEX_MEMORY_MIB" => Some(" 9000 ".into()),
