@@ -103,6 +103,17 @@ pub struct MicroXS {
     pub nu_fission: f64,
 }
 
+// reviewed at 2215 hrs 06 dec 2026, 
+// this is a convenient way to store microscopic cross sections in barns 
+// all the other neutron kind of XS meant for transport. 
+// Makes it super convenient 
+//
+// Energy is not given, however, it should be that at certain energy 
+// there are multiple cross sections and reaction probabilities,
+//
+// This is a convenient data struct to store them all
+// i only wonder where is the actual RECONR algorithms working
+
 /// A sampled inelastic scattering channel — the outcome of
 /// [`Nuclide::sample_inelastic`], telling the transport kernel which kinematics
 /// to apply.
@@ -4790,6 +4801,11 @@ impl Nuclide {
         }
         thin_energy_nodes(nodes, e_min_ev, e_max_ev, thin_tol)
     }
+    // reviewed 1012 hrs 06 dec 2026. SG Time,
+    // this is basically a dispatcher for high fidelity data (pointwise XS) 
+    // and low fidelity data (windowed muiltiple) 
+    //
+    // This is for majorant construction
 
     /// Every energy \[eV\] in `[e_min_ev, e_max_ev]` at which
     /// [`Self::total_upper_bound`] changes form, unsorted and possibly with

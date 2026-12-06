@@ -122,3 +122,12 @@ pub enum NjoyError {
     #[error("data download error: {0}")]
     Download(String),
 }
+
+// reviewed 2210 hrs, 06 dec 2026, (SG Time) 
+// that NJOY error is basically a data 
+// structure. It is meant to facilitate error handling and recovery. 
+// The exact means of error handling is meant to be within each function 
+// rather than in this struct 
+//
+// though it is possible for errors to be within this enum as impls are 
+// possible to...
