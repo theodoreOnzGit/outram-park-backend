@@ -960,9 +960,13 @@ fn authenticity_git(r: &ReviewEntry, git: &GitFacts, registry: &Registry) -> Opt
 }
 
 /// Judge every review and function (module doc). Pure and deterministic.
-pub fn evaluate(
+///
+/// `indexes` may hold the indexes or shared pointers to them
+/// (`Arc<FolderIndex>`, what desktop kovan's workspace cache keeps; GitHub
+/// #2060): any `Borrow<FolderIndex>`, so no caller copies them to call this.
+pub fn evaluate<I: core::borrow::Borrow<FolderIndex>>(
     reviews: &[FolderReviews],
-    indexes: &[FolderIndex],
+    indexes: &[I],
     root: &ReviewRoot,
     git: &GitFacts,
     concepts: &ConceptAreas,
@@ -970,6 +974,7 @@ pub fn evaluate(
 ) -> Evaluation {
     let mut current: BTreeMap<&str, Current> = BTreeMap::new();
     for idx in indexes {
+        let idx: &FolderIndex = idx.borrow();
         for (file, f) in idx.functions() {
             current.insert(
                 f.id.as_str(),
@@ -1729,11 +1734,11 @@ fn history_row(function: &str, entries: &[&ReviewEntry], git: &GitFacts) -> Dele
     }
 }
 
-fn placement(fr: &FolderReviews, indexes: &[FolderIndex]) -> HistoryPlacement {
-    if indexes.iter().any(|i| i.dir == fr.dir) {
+fn placement<I: core::borrow::Borrow<FolderIndex>>(fr: &FolderReviews, indexes: &[I]) -> HistoryPlacement {
+    if indexes.iter().any(|i| i.borrow().dir == fr.dir) {
         return HistoryPlacement::FolderReviewMd { dir: fr.dir.clone() };
     }
-    let crate_folders: Vec<&FolderIndex> = indexes.iter().filter(|i| i.krate == fr.krate).collect();
+    let crate_folders: Vec<&FolderIndex> = indexes.iter().map(|i| i.borrow()).filter(|i| i.krate == fr.krate).collect();
     let root = crate_folders
         .iter()
         .find(|i| i.crate_root)

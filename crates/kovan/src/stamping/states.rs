@@ -482,10 +482,11 @@ pub fn crates_needing_test(root: &Path) -> Result<Vec<String>, String> {
 }
 
 /// [`crates_needing_test`]'s decision over the indexes, sorted.
-pub(crate) fn needing_test(indexes: &[FolderIndex], git: &GitFacts) -> Vec<String> {
+pub(crate) fn needing_test<I: std::borrow::Borrow<FolderIndex>>(indexes: &[I], git: &GitFacts) -> Vec<String> {
     use kovan_common::review::index::Suite;
     let mut out: BTreeSet<String> = BTreeSet::new();
     for idx in indexes {
+        let idx: &FolderIndex = idx.borrow();
         let due = match &idx.test_run {
             None => true,
             Some(r) => r.suite != Suite::Full || !same_deps(&idx.krate, &r.cargo_lock, git),
@@ -555,6 +556,7 @@ pub(crate) fn git_facts_in(git: &mut GitBatch, ws: &Workspace) -> GitFacts {
         .indexes
         .iter()
         .flat_map(|i| {
+            let i: &FolderIndex = i;
             i.functions()
                 .map(move |(file, f)| (f.id.as_str(), (i, file)))
         })

@@ -653,6 +653,64 @@ fn the_cache_gives_what_a_full_load_gives() {
     assert_eq!(same_as_full("forgotten"), 2);
 }
 
+/// Methodology (GitHub #2060): load an unchanged workspace twice through
+/// the cache, then edit one file and load again. Pass: the two unchanged
+/// loads hand out the very same folder indexes and `review.md` files
+/// (`Arc::ptr_eq`: shared, not deep-copied, which is what grew kovan to
+/// 18 GB while stamping); after the edit the edited folder is a new one
+/// and the untouched folder is still shared.
+///
+/// Result (2026-12-06): passes.
+#[test]
+fn loads_share_the_cached_folders_instead_of_copying_them() {
+    let r = Repo::new();
+    let store = tempfile::tempdir().unwrap();
+    let key = founder_key(&r, store.path());
+    r.stamp(&key, "leaf", "");
+    // A second folder, indexed as `the_cache_gives_what_a_full_load_gives`
+    // indexes it.
+    let sub = format!("{DIR}/sub");
+    r.write(&format!("{sub}/a.rs"), "pub fn deep() -> u8 {\n    1\n}\n");
+    r.commit("a second folder");
+    let head = r.git(&["rev-parse", "HEAD"]).trim().to_string();
+    let files = BTreeMap::from([("a.rs".to_string(), r.read(&format!("{sub}/a.rs")))]);
+    let (mut idx, _) = refresh_folder("demo", &sub, None, &files, None, &[], &head);
+    for m in idx.modules.values_mut() {
+        m.path = "crate::sub::a".into();
+    }
+    let text = match idx.to_toml() {
+        Ok(t) => t,
+        Err(e) => panic!("a fresh index always serialises: {e}"),
+    };
+    r.write(&format!("{sub}/kovan.toml"), &text);
+    r.commit("index the second folder");
+    ws_cache::forget(r.path());
+    let load = |what: &str| -> Workspace {
+        match load_workspace(r.path()) {
+            Ok(ws) => ws,
+            Err(e) => panic!("{what}: the test workspace must load: {e}"),
+        }
+    };
+    let first = load("first");
+    let second = load("second");
+    assert!(first.indexes.len() >= 2 && first.indexes.len() == second.indexes.len());
+    for (a, b) in first.indexes.iter().zip(&second.indexes) {
+        assert!(std::sync::Arc::ptr_eq(a, b), "{} copied, not shared", a.dir);
+    }
+    assert!(!first.reviews.is_empty());
+    for (dir, a) in &first.reviews {
+        match second.reviews.get(dir) {
+            Some(b) => assert!(std::sync::Arc::ptr_eq(a, b), "{dir}/review.md copied, not shared"),
+            None => panic!("{dir}/review.md is in one load and not the other"),
+        }
+    }
+    r.write(&format!("{sub}/a.rs"), "pub fn deep() -> u8 {\n    2\n}\n");
+    let third = load("after an edit");
+    for (a, c) in first.indexes.iter().zip(&third.indexes) {
+        assert_eq!(std::sync::Arc::ptr_eq(a, c), a.dir != sub, "{}", a.dir);
+    }
+}
+
 /// Methodology: one `Cargo.lock` with LF and with CRLF line endings (a
 /// Linux and a Windows `core.autocrlf` checkout of one commit), written to
 /// two folders. Pass: both hash alike through [`cargo_lock_hash`], the LF
