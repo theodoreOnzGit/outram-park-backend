@@ -30,10 +30,10 @@
 //! | Quantity | Value | Source |
 //! |---|---|---|
 //! | break | DN65 fuel-loading tube, top of the RPV | Gao & Shi (2002) s.5.3.1; Jiang et al. (2002) |
-//! | initial discharge | **6.58 kg/s** | Gao & Shi s.5.3.1 |
+//! | initial discharge | ~~**6.58 kg/s**~~ an input of the ablation only since 2026-12-03 (gh:#1721); the modelled DN65 orifice opens at 6.905 kg/s, +4.9 % on it, uncalibrated | Gao & Shi s.5.3.1 |
 //! | ~~total discharge~~ | ~~**~150 kg**~~ | ~~Gao & Shi s.5.3.1 ("about 150 kg")~~ **CHANGED 2026-12-01 (gh:#2019, maintainer's option A):** no longer an input; see the next row |
-//! | end state, and so the total | **drained to the cavity**: the primary falls to [`POST_BLOWDOWN_PRESSURE_PA`], so the total is the inventory less its residue there, `m_0 (1 - p_cav / p_0)` = **202.9 kg** from the 210 kg inventory | Gao & Shi s.5.3.1: "The primary circuit system will be drained within 2 min." Their "about 150 kg" is kept as [`PUBLISHED_TOTAL_DISCHARGE_KG`], a **comparison, not an input**: the model drains **+35 %** more, because the 210 kg inventory (`fission_product_release::htr10_primary_helium_inventory_kg`, from the 5 %/h purification fraction) and Gao & Shi's 150 kg disagree. No second inventory source is held (searched TECDOC-1382 part 2, TECDOC-1694, JAERI-Conf 96-010; gh:#2019). The disagreement is recorded, nothing is fitted |
-//! | discharge **shape** | exponential to the cavity, `tau = 202.9 / 6.58 = 30.8 s` | **ASSUMED, labelled**: choked outflow goes as the pressure, so the excess over the cavity decays exponentially; the paper gives the initial rate and "drained within 2 min" (120 s = 3.9 tau: 98 % of the excess gone) |
+//! | end state, and so the total | **drained to the cavity**: the primary falls to [`POST_BLOWDOWN_PRESSURE_PA`], so the total is the inventory less its residue there, `m_0 (1 - p_cav / p_0)`, ~~= **202.9 kg** from the 210 kg inventory~~ (no plant path starts from 210 kg since 2026-12-03: see the end of the next cell) | Gao & Shi s.5.3.1: "The primary circuit system will be drained within 2 min." Their "about 150 kg" is kept as [`PUBLISHED_TOTAL_DISCHARGE_KG`], a **comparison, not an input**: the model ~~drains **+35 %** more~~ drained +35 % more until 2026-12-03, because the 210 kg inventory (`fission_product_release::htr10_primary_helium_inventory_kg`, from the 5 %/h purification fraction) and Gao & Shi's 150 kg disagree. ~~No second inventory source is held (searched TECDOC-1382 part 2, TECDOC-1694, JAERI-Conf 96-010; gh:#2019).~~ **CORRECTED 2026-12-03 (gh:#1721):** TECDOC-1694's in-RPV gas regions plus the plant's ex-vessel CVs imply 184.4 kg at the design point (`primary_helium::tecdoc_1694_in_rpv_helium`); the modelled-pressure path opens with that inventory, and this held-pressure ablation ~~keeps 210 kg~~ **since 2026-12-03 (gh:#1721 s.6)** drains the mass its own CVs hold at 3.0 MPa at the rupture (`HtgrPlant::rupture_helium_kg_and_pressure`): 176.98 kg after 30 s at the design commands (drainable 171.0 kg, +14 % on the 150 kg; was 202.9 kg, +35 %), ~201 kg (one-node) and ~208 kg (R-Z) after 60 s at the headless opening commands, where the loop has cooled (inferred from the drained totals, 193.4 and 200.3 kg by +3 min; gh:#1721 s.6.3). The disagreement is recorded, nothing is fitted |
+//! | discharge **shape** | exponential to the cavity, `tau = M / 6.58`: ~~`202.9 / 6.58 = 30.8 s`~~ 26.0 s at 171.0 kg (2026-12-03) | **ASSUMED, labelled**: choked outflow goes as the pressure, so the excess over the cavity decays exponentially; the paper gives the initial rate and "drained within 2 min" (120 s = 3.9 tau: 98 % of the excess gone) |
 //! | primary/secondary isolated | 28.06 s | Gao & Shi s.5.3.1 |
 //! | scram | **none** (ATWS) | the scenario; Gao & Shi scram at 7.06 s in their DBA |
 //! | scram, design-basis variant (`Scenario::DlofcScram`, 2026-11-26) | at **7.06 s**, the bank's `SCRAM_INSERTION_TIME_S` travel | Gao & Shi s.5.3.1 ([`DBA_SCRAM_AT_S`]) |
@@ -48,12 +48,17 @@
 //!
 //! # Not carried, stated
 //!
-//! - **The primary pressure is not a state of the thermal-hydraulic model**:
+//! - ~~**The primary pressure is not a state of the thermal-hydraulic model**:
 //!   the helium CVs keep their 3.0 MPa properties after the blowdown; only
 //!   the release channel sees the mass leave. With the circulator stopped the
 //!   helium's role is small, and the passive conduction-radiation path does
 //!   not depend on pressure; the stored helium energy it misplaces is < 0.1 %
-//!   of the graphite's.
+//!   of the graphite's.~~ **CHANGED 2026-12-03 (gh:#1721):** the pressure is
+//!   a state by default (`super::primary_helium`): the break is a DN65
+//!   orifice driven by it, and [`Depressurisation::step_with_discharge`]
+//!   takes the modelled discharge. The prescribed exponential below
+//!   ([`Depressurisation::step`], `discharged_by`, `drainable_kg`) is now
+//!   only the held-pressure ablation (`HtgrPlant::without_primary_pressure_state`).
 //! - **Release height:** Jiang et al. (2002) route a DN65 depressurisation
 //!   through a rupture disk and a **22.6 m** chimney without filtering; the
 //!   dispersion uses the 40 m stack. Stated, not modelled (gh:#420).
@@ -70,7 +75,11 @@ pub const INITIAL_DISCHARGE_KG_PER_S: f64 = 6.58;
 /// Gao & Shi's total discharge \[kg\] (s.5.3.1, "about 150 kg"). **A
 /// comparison, not an input** since gh:#2019 (2026-12-01): the blowdown drains
 /// the primary to the cavity ([`Depressurisation::drainable_kg`]), and with
-/// the 210 kg inventory that is 202.9 kg, +35 % on this figure.
+/// the 210 kg inventory that is 202.9 kg, +35 % on this figure. (Since
+/// 2026-12-03, gh:#1721, no plant path starts from 210 kg: the modelled break
+/// drains 160-168 kg by +2 min, the held-pressure ablation its own CVs'
+/// 3.0 MPa mass, 177-208 kg in the runs of gh:#1721 s.6.3; the 210 kg case
+/// is the unit test below.)
 pub const PUBLISHED_TOTAL_DISCHARGE_KG: f64 = 150.0;
 /// Primary and secondary isolated \[s\] (Gao & Shi s.5.3.1, 28.06 s).
 pub const ISOLATED_AT_S: f64 = 28.06;
@@ -279,6 +288,25 @@ impl Depressurisation {
         let t1 = self.elapsed_s + dt;
         let out = self.discharged_by(t1) - self.discharged_by(self.elapsed_s);
         let held = (self.initial_inventory_kg - self.discharged_kg).max(0.0);
+        self.step_with_discharge(dt, out, held, graphite_temperature, graphite_mass_kg, oxygen_supply_mol_per_s)
+    }
+
+    /// [`Self::step`] with the step's discharge `out_kg` \[kg\] supplied by
+    /// the caller instead of the prescribed exponential: since gh:#1721 the
+    /// plant's modelled break (`super::primary_helium`) sets it, from the
+    /// `held_kg` \[kg\] in the primary at the start of the step. The
+    /// prescribed [`Self::step`] is the explicit ablation
+    /// (`HtgrPlant::without_primary_pressure_state`).
+    pub fn step_with_discharge(
+        &mut self,
+        dt: f64,
+        out: f64,
+        held: f64,
+        graphite_temperature: ThermodynamicTemperature,
+        graphite_mass_kg: f64,
+        oxygen_supply_mol_per_s: f64,
+    ) -> DepressurisationStep {
+        let t1 = self.elapsed_s + dt;
         let vented = if held > 0.0 {
             (out / held).clamp(0.0, 1.0)
         } else {

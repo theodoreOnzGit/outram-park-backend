@@ -82,7 +82,8 @@ impl Default for HeadlessConfig {
 /// global energy balance can be computed **from the CSV**: the six `e_*_j`
 /// columns are cumulative since construction, and
 /// `e_source_j + e_circulator_work_j - e_stored_j - e_to_steam_generator_j -
-/// e_to_rccs_j = e_residual_j` holds row by row (see
+/// e_to_rccs_j - e_other_boundary_j = e_residual_j` holds row by row (the
+/// last term since gh:#1721, 2026-12-03) (see
 /// `crate::physics::PlantEnergyLedger` for the boundary: the steam
 /// generator is outside it, and the boundary on that side is the helium
 /// stream).
@@ -131,6 +132,10 @@ pub struct TraceRow {
     pub e_to_rccs_j: f64,
     /// Cumulative circulator work delivered to the helium \[J\].
     pub e_circulator_work_j: f64,
+    /// Cumulative net outflow through the ledger's other boundary terms
+    /// \[J\] (gh:#1721; chemistry, R-Z gas split, break and relief, minus the
+    /// SG shell gas in).
+    pub e_other_boundary_j: f64,
     /// Cumulative ledger residual \[J\].
     pub e_residual_j: f64,
 }
@@ -141,7 +146,7 @@ impl TraceRow {
         "step,sim_time_s,reactor_power_mw,prompt_power_mw,delayed_power_mw,fuel_temperature_k,bed_temperature_k,\
 helium_flow_kg_per_s,core_inlet_k,core_outlet_k,hot_duct_k,sg_helium_outlet_k,sg_helium_duty_mw,\
 sg_secondary_duty_mw,passive_loss_mw,circulator_work_mw,riser_heat_mw,reflector_k,rpv_k,e_source_j,e_stored_j,\
-e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_residual_j"
+e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_other_boundary_j,e_residual_j"
     }
 
     /// One CSV row.
@@ -153,7 +158,7 @@ e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_residual_j"
     pub fn to_csv(&self) -> String {
         format!(
             "{},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},{:.9},\
-             {:.9},{:.9},{:.9},{:.9},{:.9},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e}",
+             {:.9},{:.9},{:.9},{:.9},{:.9},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e},{:.12e}",
             self.step,
             self.sim_time_s,
             self.reactor_power_mw,
@@ -178,6 +183,7 @@ e_to_steam_generator_j,e_to_rccs_j,e_circulator_work_j,e_residual_j"
             self.e_to_steam_generator_j,
             self.e_to_rccs_j,
             self.e_circulator_work_j,
+            self.e_other_boundary_j,
             self.e_residual_j,
         )
     }
@@ -231,6 +237,15 @@ impl HtgrHeadless {
     /// # Errors
     /// The R-Z tier's opening error; a placeholder tier.
     pub fn with_tier(tier: ReactorModelKind) -> Result<Self, String> {
+        Self::with_tier_and_options(tier, PlantOptions::default())
+    }
+
+    /// [`Self::with_tier`] with the plant options `options` applied
+    /// (gh:#1721).
+    ///
+    /// # Errors
+    /// As [`Self::with_tier`].
+    pub fn with_tier_and_options(tier: ReactorModelKind, options: PlantOptions) -> Result<Self, String> {
         let plant = match tier {
             ReactorModelKind::OneNodePorousMedia => crate::physics::HtgrPlant::new_one_node(),
             ReactorModelKind::RzPorous => match crate::physics::HtgrPlant::new_rz_porous() {
@@ -241,10 +256,51 @@ impl HtgrHeadless {
                 return Err(format!("tier {tier} is a placeholder; use one-node or rz"))
             }
         };
+        let plant = options.apply(plant);
         Ok(Self {
             runtime: PlantRuntime::with_plant(plant),
             scratch: std::cell::RefCell::new(HtgrSnapshot::default()),
         })
+    }
+}
+
+/// Plant options a headless run can ask for (gh:#1721).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PlantOptions {
+    /// `--held-pressure`: the held-pressure ablation
+    /// ([`crate::physics::HtgrPlant::without_primary_pressure_state`]).
+    pub held_pressure: bool,
+    /// `--break-area-m2 <a>`: the area of the break a DLOFC opens \[m^2\]
+    /// (default: the DN65 tube). An illustration of the parameter only: no
+    /// SB-LOCA size is agreed (gh:#1716 child 3).
+    pub break_area_m2: Option<f64>,
+}
+
+impl PlantOptions {
+    /// Read `--held-pressure` and `--break-area-m2 <a>` from `args`.
+    ///
+    /// # Errors
+    /// `--break-area-m2` without a positive number.
+    pub fn from_args(args: &[String]) -> Result<Self, String> {
+        let break_area_m2 = match args.iter().position(|a| a == "--break-area-m2") {
+            None => None,
+            Some(i) => match args.get(i + 1).and_then(|v| v.parse::<f64>().ok()) {
+                Some(a) if a > 0.0 => Some(a),
+                _ => return Err("--break-area-m2 needs a positive area in m^2".into()),
+            },
+        };
+        Ok(Self { held_pressure: args.iter().any(|a| a == "--held-pressure"), break_area_m2 })
+    }
+
+    /// The plant with these options applied.
+    pub fn apply(self, mut plant: crate::physics::HtgrPlant) -> crate::physics::HtgrPlant {
+        if let Some(a) = self.break_area_m2 {
+            plant.set_break_area(uom::si::f64::Area::new::<uom::si::area::square_meter>(a));
+        }
+        match self.held_pressure {
+            true => plant.without_primary_pressure_state(),
+            false => plant,
+        }
     }
 }
 
@@ -313,6 +369,7 @@ impl HeadlessModel for HtgrHeadless {
             e_to_steam_generator_j: snap.energy_to_steam_generator_j,
             e_to_rccs_j: snap.energy_to_rccs_j,
             e_circulator_work_j: snap.energy_circulator_work_j,
+            e_other_boundary_j: snap.energy_other_boundary_j,
             e_residual_j: snap.energy_residual_j,
         }
     }
@@ -417,6 +474,75 @@ impl DlofcAt {
     }
 }
 
+/// The accident a headless run starts partway through (2026-12-03): the
+/// pressurised loss of forced cooling (`--lofc-at <s>`) or a DLOFC
+/// (`--dlofc-at <s>` / `--dlofc-scram-at <s>`, [`DlofcAt`]).
+///
+/// **`Lofc` is the HTR-10 15 October 2003 test's event**: the circulator
+/// trips, the primary stays pressurised (no break), the protection system
+/// isolates the secondary [`crate::physics::SECONDARY_ISOLATION_DELAY_S`]
+/// later ([`crate::physics::Scenario::Lofc`]), and the rods stay where they
+/// are: the headless controls leave the protection system disarmed
+/// (`rps_enabled: false`), so this is the ATWS the test ran.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TripAt {
+    /// The pressurised LOFC without scram, the circulator tripping at
+    /// `at_s` \[s\] of plant time.
+    Lofc {
+        /// Plant time of the circulator trip \[s\].
+        at_s: f64,
+    },
+    /// A DLOFC, ATWS or design-basis.
+    Dlofc(DlofcAt),
+}
+
+impl TripAt {
+    /// Read `--lofc-at <s>`, `--dlofc-at <s>` or `--dlofc-scram-at <s>`.
+    ///
+    /// # Errors
+    /// `--lofc-at` with no number after it, or `--lofc-at` together with a
+    /// DLOFC flag (one accident per run).
+    pub fn from_args(args: &[String]) -> Result<Option<Self>, String> {
+        let dlofc = DlofcAt::from_args(args);
+        match args.iter().position(|a| a == "--lofc-at") {
+            None => Ok(dlofc.map(TripAt::Dlofc)),
+            Some(i) => {
+                let at_s = match args.get(i + 1).map(|v| v.parse::<f64>()) {
+                    Some(Ok(v)) if v.is_finite() && v >= 0.0 => v,
+                    Some(_) | None => return Err("--lofc-at needs a plant time in seconds, >= 0".into()),
+                };
+                match dlofc {
+                    Some(_) => Err("--lofc-at and --dlofc-at / --dlofc-scram-at are exclusive: one accident per run".into()),
+                    None => Ok(Some(TripAt::Lofc { at_s })),
+                }
+            }
+        }
+    }
+
+    /// The step the trip is applied before.
+    fn step(self) -> usize {
+        match self {
+            TripAt::Lofc { at_s } => (at_s / PLANT_TIMESTEP_S).round().max(0.0) as usize,
+            TripAt::Dlofc(d) => d.step(),
+        }
+    }
+
+    /// The controls from the trip on: `base` with the accident's switches.
+    /// The rods and the protection system are `base`'s, untouched.
+    fn controls(self, base: &PlantControls) -> PlantControls {
+        let mut c = base.clone();
+        c.circulator_tripped = true;
+        match self {
+            TripAt::Lofc { .. } => {}
+            TripAt::Dlofc(d) => {
+                c.dlofc = true;
+                c.dlofc_scram = d.scram;
+            }
+        }
+        c
+    }
+}
+
 impl HtgrHeadless {
     /// The full snapshot now, for the trend log.
     fn snapshot(&self) -> HtgrSnapshot {
@@ -430,20 +556,21 @@ impl HtgrHeadless {
 /// `--headless` entry point ([`RunMode::Headless`](outram_park_digital_twin_engine::run_mode::RunMode)).
 ///
 /// The loop is [`run`]'s (submit, then tick and sample), so without a
-/// `dlofc` the trace is the same rows; each row is printed when it is
-/// taken, so a long run can be watched. `dlofc` starts a DLOFC at its
-/// time. `trend`, when given, gets one row of
+/// `trip` the trace is the same rows; each row is printed when it is
+/// taken, so a long run can be watched. `trip` starts a DLOFC or the
+/// pressurised LOFC ([`TripAt`]) at its time. `trend`, when given, gets one row of
 /// [`HtgrSnapshot::TREND_COLUMNS`] per plant second (the headless mode's
 /// live log, maintainer 2026-12-01; a write error stops the log, not the
 /// run). The peak-fuel record is printed on stderr at the end (not stdout,
 /// so the CSV stays clean for the committed-fixture consumers).
 pub fn run_and_print(
     cfg: &HeadlessConfig,
-    dlofc: Option<DlofcAt>,
+    trip: Option<TripAt>,
     mut trend: Option<outram_park_digital_twin_engine::trend_log::TrendLog>,
     tier: ReactorModelKind,
+    options: PlantOptions,
 ) {
-    let mut model = match HtgrHeadless::with_tier(tier) {
+    let mut model = match HtgrHeadless::with_tier_and_options(tier, options) {
         Ok(m) => m,
         // CLI glue: nothing to run without a plant, and the message says why.
         Err(e) => {
@@ -464,12 +591,8 @@ pub fn run_and_print(
     let every = cfg.sample_every.max(1);
     let log_every = (1.0 / PLANT_TIMESTEP_S).round().max(1.0) as usize;
     for step in 0..cfg.steps {
-        if let Some(d) = dlofc.filter(|d| d.step() == step) {
-            let mut c = controls.clone();
-            c.circulator_tripped = true;
-            c.dlofc = true;
-            c.dlofc_scram = d.scram;
-            model.submit(c);
+        if let Some(t) = trip.filter(|t| t.step() == step) {
+            model.submit(t.controls(&controls));
         }
         model.tick();
         if step % every == 0 || step + 1 == cfg.steps {
@@ -576,9 +699,10 @@ mod tests {
         let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
         run_and_print(
             &cfg,
-            Some(DlofcAt { at_s: 1.0, scram: false }),
+            Some(TripAt::Dlofc(DlofcAt { at_s: 1.0, scram: false })),
             Some(log),
             ReactorModelKind::OneNodePorousMedia,
+            PlantOptions::default(),
         );
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
@@ -615,7 +739,13 @@ mod tests {
             Err(e) => panic!("the temp dir must be writable in a test: {e}"),
         };
         let cfg = HeadlessConfig { steps: 30, sample_every: 10, ..Default::default() };
-        run_and_print(&cfg, Some(DlofcAt { at_s: 1.0, scram: true }), Some(log), ReactorModelKind::RzPorous);
+        run_and_print(
+            &cfg,
+            Some(TripAt::Dlofc(DlofcAt { at_s: 1.0, scram: true })),
+            Some(log),
+            ReactorModelKind::RzPorous,
+            PlantOptions::default(),
+        );
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
             Err(e) => panic!("{e}"),
@@ -629,6 +759,92 @@ mod tests {
     }
 
     use super::*;
+
+    /// The headless pressurised-LOFC switch (2026-12-03): `--lofc-at <s>`
+    /// parses (and refuses a missing value or a second accident), and a
+    /// short one-node run tripped at 1 s writes the trend log with the
+    /// circulator at its trip floor, the primary still sealed (no
+    /// discharge, inventory constant to 1e-9 kg), the rods where they were
+    /// (no scram), and the steam generator duty gone once the secondary
+    /// isolates 12 s after the trip. A harness check on the headless glue,
+    /// not physics V&V.
+    #[test]
+    fn a_headless_lofc_run_trips_the_circulator_and_keeps_the_rods_and_the_pressure() {
+        let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(TripAt::from_args(&args(&["x", "--lofc-at", "600"])), Ok(Some(TripAt::Lofc { at_s: 600.0 })));
+        assert_eq!(
+            TripAt::from_args(&args(&["x", "--dlofc-at", "60"])),
+            Ok(Some(TripAt::Dlofc(DlofcAt { at_s: 60.0, scram: false })))
+        );
+        assert_eq!(TripAt::from_args(&args(&["x", "--headless"])), Ok(None));
+        assert!(TripAt::from_args(&args(&["x", "--lofc-at"])).is_err());
+        assert!(TripAt::from_args(&args(&["x", "--lofc-at", "soon"])).is_err());
+        assert!(TripAt::from_args(&args(&["x", "--lofc-at", "5", "--dlofc-at", "6"])).is_err());
+        let base = PlantControls::default();
+        let c = TripAt::Lofc { at_s: 1.0 }.controls(&base);
+        assert!(c.circulator_tripped && !c.dlofc && !c.dlofc_scram && !c.water_ingress);
+        assert_eq!(c.control_rod_insertion_fraction, base.control_rod_insertion_fraction);
+        assert_eq!(c.rps_enabled, base.rps_enabled);
+
+        let path = std::env::temp_dir()
+            .join("outram-park-trend-log-test")
+            .join(format!("htgr_headless_lofc_{}.csv", std::process::id()));
+        let log = match outram_park_digital_twin_engine::trend_log::TrendLog::create(&path, &HtgrSnapshot::TREND_COLUMNS, 1.0) {
+            Ok(l) => l,
+            Err(e) => panic!("the temp dir must be writable in a test: {e}"),
+        };
+        let cfg = HeadlessConfig { steps: 160, sample_every: 40, ..Default::default() };
+        run_and_print(
+            &cfg,
+            Some(TripAt::Lofc { at_s: 1.0 }),
+            Some(log),
+            ReactorModelKind::OneNodePorousMedia,
+            PlantOptions::default(),
+        );
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => panic!("{e}"),
+        };
+        let _ = std::fs::remove_file(&path);
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 1 + 16, "rows at 0.1 ... 15.1 s: {text}");
+        let col = |name: &str| HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == name).expect("column") + 1;
+        let at = |row: usize, name: &str| -> f64 {
+            match lines[row].split(',').nth(col(name)).map(|v| v.parse::<f64>()) {
+                Some(Ok(v)) => v,
+                Some(Err(e)) => panic!("{name} in {}: {e}", lines[row]),
+                None => panic!("{name} missing in {}", lines[row]),
+            }
+        };
+        assert!(at(1, "helium_flow_kg_s") > 1.0, "rated-ish flow before the trip: {}", lines[1]);
+        let last = lines.len() - 1;
+        assert!(at(last, "helium_flow_kg_s") < 0.02, "trip floor after: {}", lines[last]);
+        assert!(at(last, "dlofc_discharged_kg").is_nan(), "no break in a pressurised LOFC: {}", lines[last]);
+        assert!(at(last, "break_flow_kg_s").is_nan(), "no break flow: {}", lines[last]);
+        assert!((at(last, "primary_helium_kg") - at(1, "primary_helium_kg")).abs() < 1e-9, "sealed inventory");
+        assert!(at(last, "primary_pressure_mpa") > 2.0, "still pressurised: {}", lines[last]);
+        assert_eq!(at(last, "scram_insertion"), at(1, "scram_insertion"), "no scram");
+        assert_eq!(at(last, "rod_insertion"), at(1, "rod_insertion"), "rods stay");
+        assert_eq!(at(last, "sg_secondary_duty_mw"), 0.0, "secondary isolated 12 s after the trip: {}", lines[last]);
+    }
+
+    /// `--held-pressure` and `--break-area-m2` (gh:#1721) parse and reach
+    /// the plant.
+    #[test]
+    fn the_plant_options_parse_and_apply() {
+        let args: Vec<String> = ["x", "--headless", "--held-pressure", "--break-area-m2", "3e-4"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let o = PlantOptions::from_args(&args).expect("parses");
+        assert!(o.held_pressure && o.break_area_m2 == Some(3e-4));
+        let plant = o.apply(crate::physics::HtgrPlant::new_one_node());
+        assert!(!plant.primary_pressure_is_modelled());
+        assert!((plant.break_orifice().area_m2 - 3e-4).abs() < 1e-18);
+        let bad: Vec<String> = ["--break-area-m2", "-1"].iter().map(|s| s.to_string()).collect();
+        assert!(PlantOptions::from_args(&bad).is_err());
+        assert_eq!(PlantOptions::from_args(&[]).expect("none"), PlantOptions::default());
+    }
 
     /// `--dump-cvs` (gh:#1718): deterministic like the trace, headed, and
     /// its live columns move when the plant steps.
@@ -763,6 +979,12 @@ mod tests {
     /// parallel execution lands and reduction order legitimately changes,
     /// *that* still wants its own separate, deliberately-tolerant comparison;
     /// this tolerance is far too tight to absorb it.
+    ///
+    /// **Not re-measured since gh:#1721 (2026-12-03, branch
+    /// `claude/helium-pressure-1721`); pending validation work.** That change
+    /// made the primary pressure a state (it moves the normal-operation
+    /// trace through the helium density) and added the `e_other_boundary_j`
+    /// column, so the committed fixture's header and rows are stale.
     #[test]
     #[ignore = "over the 1-minute headless budget (maintainer direction, 2026-09-27): settles or sweeps the WHOLE plant, which runs at ~4.5x real time, so this is minutes to tens of minutes. Run explicitly with --ignored when the transient itself is the subject."]
     fn matches_the_recorded_reference_baseline() {
@@ -837,7 +1059,9 @@ mod tests {
     ///
     /// Methodology: 60 s headless run from the default commands, sampled every
     /// 10 steps; re-parse each printed row and require `e_source +
-    /// e_circulator_work - e_stored - e_to_steam_generator - e_to_rccs` to
+    /// e_circulator_work - e_stored - e_to_steam_generator - e_to_rccs
+    /// - e_other_boundary` (the last since gh:#1721: the pressure step moves
+    /// shell gas across the SG boundary in normal operation too) to
     /// equal `e_residual` to the printing precision (13 significant figures
     /// of the largest term), and `|e_residual|` below 1e-9 of `e_source`. This
     /// checks that the columns are the ledger's, not merely that the plant
@@ -856,7 +1080,8 @@ mod tests {
                 .map(|f| f.parse().expect("numeric field"))
                 .collect();
             let n = fields.len();
-            let (src, stored, sg, rccs, work, res) = (
+            let (src, stored, sg, rccs, work, other, res) = (
+                fields[n - 7],
                 fields[n - 6],
                 fields[n - 5],
                 fields[n - 4],
@@ -864,9 +1089,9 @@ mod tests {
                 fields[n - 2],
                 fields[n - 1],
             );
-            let scale = src.abs().max(stored.abs()).max(sg.abs()).max(1.0);
+            let scale = src.abs().max(stored.abs()).max(sg.abs()).max(other.abs()).max(1.0);
             assert!(
-                (src + work - stored - sg - rccs - res).abs() <= 1e-11 * scale,
+                (src + work - stored - sg - rccs - other - res).abs() <= 1e-11 * scale,
                 "row {}: the printed ledger does not close",
                 row.step
             );

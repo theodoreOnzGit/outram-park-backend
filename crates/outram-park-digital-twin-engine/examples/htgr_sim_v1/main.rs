@@ -147,13 +147,14 @@ fn main() -> eframe::Result<()> {
     let mode = outram_park_digital_twin_engine::run_mode::RunMode::from_args(&args);
     if mode == outram_park_digital_twin_engine::run_mode::RunMode::Headless {
         // `--dlofc-at <s>` / `--dlofc-scram-at <s>` start a DLOFC partway
-        // through; their values are not step counts.
+        // through, `--lofc-at <s>` the pressurised LOFC without scram; their
+        // values are not step counts.
         let nums: Vec<usize> = args[1..]
             .iter()
             .enumerate()
             .filter(|(i, a)| {
                 !a.starts_with("--")
-                    && !matches!(args[*i].as_str(), "--dlofc-at" | "--dlofc-scram-at")
+                    && !matches!(args[*i].as_str(), "--dlofc-at" | "--dlofc-scram-at" | "--lofc-at" | "--break-area-m2")
             })
             .filter_map(|(_, a)| a.parse().ok())
             .collect();
@@ -182,7 +183,22 @@ fn main() -> eframe::Result<()> {
             }
         };
         eprintln!("htgr_sim_v1 headless: core tier {tier}");
-        headless::run_and_print(&cfg, headless::DlofcAt::from_args(&args), trend, tier);
+        // `--held-pressure` (the gh:#1721 ablation) and `--break-area-m2 <a>`.
+        let options = match headless::PlantOptions::from_args(&args) {
+            Ok(o) => o,
+            Err(e) => {
+                eprintln!("htgr_sim_v1 headless: {e}");
+                return Ok(());
+            }
+        };
+        let trip = match headless::TripAt::from_args(&args) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("htgr_sim_v1 headless: {e}");
+                return Ok(());
+            }
+        };
+        headless::run_and_print(&cfg, trip, trend, tier, options);
         return Ok(());
     }
 
