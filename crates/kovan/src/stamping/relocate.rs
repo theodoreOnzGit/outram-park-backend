@@ -30,7 +30,7 @@ use kovan_common::review::review_md::Entry;
 use kovan_common::review::review_md_relocate::{acknowledge_move, record_deletion};
 use kovan_common::review::signed_at::now_local;
 
-use super::{evaluate_loaded, join, load_workspace, Workspace, REVIEW_MD};
+use super::{evaluate_loaded_shared, join, load_workspace, Workspace, REVIEW_MD};
 
 /// What a batch did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -83,7 +83,7 @@ pub fn acknowledge_moves(root: &Path, ids: &[String]) -> Result<RelocateReport, 
     if ws.head.is_empty() {
         return Err("no commit: a move is acknowledged at a commit".into());
     }
-    let we = evaluate_loaded(root, &ws);
+    let we = evaluate_loaded_shared(root, &ws);
     let mut rep = RelocateReport::default();
     for id in ids {
         let skip = |rep: &mut RelocateReport, why: &str| {
@@ -164,7 +164,7 @@ pub fn acknowledge_moves(root: &Path, ids: &[String]) -> Result<RelocateReport, 
 /// Record the deletions of `ids` (module doc).
 pub fn record_deletions(root: &Path, ids: &[String]) -> Result<RelocateReport, String> {
     let ws = load_workspace(root)?;
-    let we = evaluate_loaded(root, &ws);
+    let we = evaluate_loaded_shared(root, &ws);
     let now = now_local();
     let mut rep = RelocateReport::default();
     for id in ids {
