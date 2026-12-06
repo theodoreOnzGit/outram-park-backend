@@ -696,7 +696,10 @@ pub(crate) fn side_by_side<T: Send + Sync, R: Send>(items: Vec<T>, f: impl Fn(&T
     if items.is_empty() {
         return Vec::new();
     }
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(2)).max(1);
+    // Cap at 2 worker threads (matching `MAX_REFRESH_THREADS` in `stamping/mod.rs`):
+    // on a 12-core 16 GB laptop, `cores - 2 = 10` threads spawned 10 glibc malloc
+    // arenas during `reached_by`/blame parsing and drove kovan GUI to 11 GB (#2063).
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(2)).clamp(1, 2);
     let per = items.len().div_ceil(threads).max(1);
     let f = &f;
     let results: Vec<R> = std::thread::scope(|scope| {

@@ -138,8 +138,9 @@ static GATE: GitGate = GitGate::new();
 
 /// How many `git` processes may run at once: all cores but two, at least one.
 pub(crate) fn git_slots() -> usize {
+    // Cap at 2 concurrent `git` processes on high-core/16 GB laptops (#2063).
     match std::thread::available_parallelism() {
-        Ok(n) => n.get().saturating_sub(2).max(1),
+        Ok(n) => n.get().saturating_sub(2).clamp(1, 2),
         Err(_) => 1,
     }
 }
