@@ -237,7 +237,7 @@ id = "review-thin-energy-nodes-theodoreonzgit-1efbfb85"
 kind = "review"
 origin = "human"
 created = "2026-12-06T13:25:43+08:00"
-modified = "2026-12-06T13:25:43+08:00"
+modified = "2026-12-06T21:43:28+08:00"
 target = "fn:1efbfb85eea78b6f"
 
 [review]
@@ -245,9 +245,9 @@ path = "crates/outram-mc-libs/src/material/nuclide.rs::thin_energy_nodes"
 by = "github:theodoreOnzGit"
 rung = 3
 date = "2026-12-06"
-signed_at = "2026-12-06T13:25:50+08:00"
-commit = "c714c1d0c34841d17ff4437cf3449b7300ec2445"
-hash = "sha256:90205f2df8b7b677562cd42f75ce35714b410fe6b1e060443bf3cd9a2cde478b"
+signed_at = "2026-12-06T21:43:29+08:00"
+commit = "55e810625c4941d5c7f3e2da65971187f8ed055d"
+hash = "sha256:1dd36123982ada9fb35c2bb3141cf4eae387dcdc5ac57490addca2317e6395d4"
 doc_hash = "sha256:5b195f36305780aeb2ed86fa5fa53c7c688a3479689f3938d9586b2fa02124bc"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 
@@ -268,12 +268,12 @@ vv_case_author = "agent_wrote_or_cowrote"
 vv_evidence = "unit_tests_only"
 
 [review.authorship]
-kind = "agent"
+kind = "human"
 
 [review.signature]
 key = "k1"
 alg = "ed25519"
-value = "CCZTwYT7rIX4Bjk5tng19l/BoZwyJ6Ui6C4cRREZfYKo3Zal2suEO+LfkfHUB2aseGN3gFypMnZgcjGMmRO/Dw=="
+value = "reRBToH2auWkHpXwzDwV1oV4o6w3DKT8Bkuxt3RlyzGyBvNLBBFbfDl4AiqGbswYAbFGbDnSvHjdyJnw9DsQCw=="
 
 [[relation]]
 target = "concept:02-nuclear-safety/nuclear-design/neutron-transport/delta-tracking/majorant"
@@ -297,4 +297,4 @@ the union grid si in the grid variable
 
 ## Sign-off
 
-Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-06, commit c714c1d0c3.
+Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-06, commit 55e810625c.
