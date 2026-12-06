@@ -49,24 +49,110 @@ fn main() {
 }
 
 #[cfg(not(target_os = "android"))]
+fn run_build_code_review_worker(
+    workspace: &str,
+    report_out: Option<&str>,
+) -> std::process::ExitCode {
+    let ctl = kovan::commands::index_control::RunControl::default();
+    match kovan::code_review_data::build(std::path::Path::new(workspace), &ctl) {
+        Ok(report) => {
+            if let Some(path) = report_out {
+                match serde_json::to_string(&report)
+                    .map_err(|e| e.to_string())
+                    .and_then(|json| std::fs::write(path, json).map_err(|e| e.to_string()))
+                {
+                    Ok(()) => {}
+                    Err(e) => {
+                        eprintln!("kovan: writing report {path}: {e}");
+                        return std::process::ExitCode::FAILURE;
+                    }
+                }
+            }
+            std::process::ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("kovan: code review data build failed: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn run_index_fresh_worker(
+    workspace: &str,
+    report_out: Option<&str>,
+    choices: kovan::index_fresh::FreshChoices,
+) -> std::process::ExitCode {
+    let ctl = kovan::commands::index_control::RunControl::default();
+    match kovan::index_fresh::run_fresh(std::path::Path::new(workspace), &choices, &ctl) {
+        Ok(report) => {
+            if let Some(path) = report_out {
+                match serde_json::to_string(&report.lines())
+                    .map_err(|e| e.to_string())
+                    .and_then(|json| std::fs::write(path, json).map_err(|e| e.to_string()))
+                {
+                    Ok(()) => {}
+                    Err(e) => {
+                        eprintln!("kovan: writing report {path}: {e}");
+                        return std::process::ExitCode::FAILURE;
+                    }
+                }
+            }
+            std::process::ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("kovan: index fresh failed: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(not(target_os = "android"))]
 fn main() -> std::process::ExitCode {
     // `kovan [image] [--root <dir>] [--paper <citekey>]`. The two flags open
     // the window directly on a library, and on one paper's PDF — the
     // scripted-startup path that makes this GUI reachable by a test or an
     // agent taking a screenshot, rather than only by hand.
+    //
+    // Internal short-lived worker modes (`--build-code-review-data` and
+    // `--index-fresh-worker`) run SCIP decoding and call-graph building in a
+    // subprocess so the OS reclaims all temporary heap immediately on exit.
     let mut image_arg = None;
     let mut startup = kovan::digitiser::gui::Startup::default();
+    let mut build_cr_ws: Option<String> = None;
+    let mut index_fresh_ws: Option<String> = None;
+    let mut report_out: Option<String> = None;
+    let mut fresh_choices = kovan::index_fresh::FreshChoices::default();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--root" => startup.root = args.next(),
             "--paper" => startup.paper = args.next(),
+            "--build-code-review-data" => build_cr_ws = args.next(),
+            "--index-fresh-worker" => index_fresh_ws = args.next(),
+            "--report-out" => report_out = args.next(),
+            "--founder" => fresh_choices.founder = args.next(),
+            "--corrupt-restore" => {
+                fresh_choices.corrupt = args
+                    .next()
+                    .map(|commit| kovan::index_fresh::CorruptAction::Restore { commit });
+            }
+            "--corrupt-fresh" => {
+                fresh_choices.corrupt = Some(kovan::index_fresh::CorruptAction::StartFresh);
+            }
+            "--scip" => fresh_choices.scip = args.next().map(std::path::PathBuf::from),
             other if other.starts_with("--") => {
                 eprintln!("kovan: unknown option {other}");
                 return std::process::ExitCode::FAILURE;
             }
             other => image_arg = Some(other.to_string()),
         }
+    }
+    if let Some(ws) = build_cr_ws {
+        return run_build_code_review_worker(&ws, report_out.as_deref());
+    }
+    if let Some(ws) = index_fresh_ws {
+        return run_index_fresh_worker(&ws, report_out.as_deref(), fresh_choices);
     }
     match kovan::digitiser::gui::run(image_arg, startup) {
         Ok(()) => std::process::ExitCode::SUCCESS,

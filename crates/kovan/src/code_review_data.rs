@@ -96,7 +96,7 @@ pub fn data_state(workspace: &Path) -> DataState {
 }
 
 /// What a build wrote.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct BuildReport {
     pub dir: PathBuf,
     /// Workspace crates in the code map.
@@ -185,6 +185,49 @@ pub fn build(workspace: &Path, ctl: &RunControl) -> Result<BuildReport, String> 
         crates: map.crates.len(),
         not_in_scip,
     })
+}
+
+/// Build the Code Review data folder in a short-lived worker subprocess
+/// (`kovan --build-code-review-data <workspace> --report-out <file>`) so the
+/// OS reclaims 100% of the SCIP decode and call-graph heap when the worker
+/// exits, rather than stranding multi-GB glibc arenas inside the long-lived
+/// GUI process. Falls back to in-process [`build`] under `cfg!(test)`.
+pub fn build_in_subprocess(workspace: &Path, ctl: &RunControl) -> Result<BuildReport, String> {
+    if cfg!(test) {
+        return build(workspace, ctl);
+    }
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let dir = data_dir(workspace);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
+    let log_path = dir.join("build-worker.log");
+    let report_path = dir.join(format!("build-report-{}.json", std::process::id()));
+    let _ = std::fs::remove_file(&report_path);
+
+    let ws_plain = crate::commands::index_control::plain_path(workspace);
+    let rep_plain = crate::commands::index_control::plain_path(&report_path);
+    let mut cmd = crate::commands::index_control::command(
+        exe.as_os_str(),
+        &[
+            "--build-code-review-data".as_ref(),
+            ws_plain.as_os_str(),
+            "--report-out".as_ref(),
+            rep_plain.as_os_str(),
+        ],
+        ctl.nice,
+    );
+    cmd.current_dir(&ws_plain);
+    let status = crate::commands::index_control::run_child(cmd, &log_path, "code review data", ctl)?;
+    if !status.success() {
+        let _ = std::fs::remove_file(&report_path);
+        return Err(format!(
+            "code review data worker failed ({status}); see {}",
+            log_path.display()
+        ));
+    }
+    let text = std::fs::read_to_string(&report_path)
+        .map_err(|e| format!("reading {}: {e}", report_path.display()))?;
+    let _ = std::fs::remove_file(&report_path);
+    serde_json::from_str(&text).map_err(|e| format!("parsing build report: {e}"))
 }
 
 fn write(path: &Path, text: &str) -> Result<(), String> {

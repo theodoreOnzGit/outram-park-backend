@@ -19,8 +19,7 @@ use std::sync::{Arc, RwLock};
 
 use crate::commands::index_control::{Progress, RunControl};
 use crate::index_fresh::{
-    plan_fresh, run_fresh, CorruptAction, FileAction, FreshChoices, FreshPlan, FreshReport,
-    RootState,
+    plan_fresh, run_fresh, CorruptAction, FileAction, FreshChoices, FreshPlan, RootState,
 };
 
 type Slot<T> = Arc<RwLock<Option<Result<T, String>>>>;
@@ -50,7 +49,7 @@ enum State {
     Running {
         dir: PathBuf,
         ctl: RunControl,
-        slot: Slot<FreshReport>,
+        slot: Slot<Vec<String>>,
         last: Progress,
     },
     Done {
@@ -163,10 +162,7 @@ impl FreshPanel {
                         if result.is_ok() {
                             event = Some(FreshEvent::Finished(dir.clone()));
                         }
-                        State::Done {
-                            dir,
-                            result: result.map(|r| r.lines()),
-                        }
+                        State::Done { dir, result }
                     }
                     None => {
                         running_strip(ui, &dir, &ctl, &last);
@@ -196,12 +192,70 @@ fn take<T>(slot: &Slot<T>) -> Option<Result<T, String>> {
     slot.try_write().ok().and_then(|mut s| s.take())
 }
 
+/// Run `run_fresh` in a short-lived worker subprocess (`kovan --index-fresh-worker`)
+/// so the OS reclaims 100% of the SCIP merge/decode heap on exit. Falls back to
+/// in-process `run_fresh` under `cfg!(test)`.
+fn run_fresh_in_subprocess(
+    dir: &std::path::Path,
+    choices: &FreshChoices,
+    ctl: &RunControl,
+) -> Result<Vec<String>, String> {
+    if cfg!(test) {
+        return run_fresh(dir, choices, ctl).map(|r| r.lines()).map_err(|e| e.to_string());
+    }
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let work_dir = dir.join("target").join("kovan-scip");
+    std::fs::create_dir_all(&work_dir).map_err(|e| format!("creating {}: {e}", work_dir.display()))?;
+    let log_path = work_dir.join("index-fresh-worker.log");
+    let report_path = work_dir.join(format!("index-fresh-report-{}.json", std::process::id()));
+    let _ = std::fs::remove_file(&report_path);
+
+    let ws_plain = crate::commands::index_control::plain_path(dir);
+    let rep_plain = crate::commands::index_control::plain_path(&report_path);
+    let mut args: Vec<std::ffi::OsString> = vec![
+        "--index-fresh-worker".into(),
+        ws_plain.as_os_str().to_os_string(),
+        "--report-out".into(),
+        rep_plain.as_os_str().to_os_string(),
+    ];
+    if let Some(founder) = &choices.founder {
+        args.push("--founder".into());
+        args.push(founder.into());
+    }
+    match &choices.corrupt {
+        Some(CorruptAction::Restore { commit }) => {
+            args.push("--corrupt-restore".into());
+            args.push(commit.into());
+        }
+        Some(CorruptAction::StartFresh) => {
+            args.push("--corrupt-fresh".into());
+        }
+        None => {}
+    }
+    if let Some(scip) = &choices.scip {
+        args.push("--scip".into());
+        args.push(crate::commands::index_control::plain_path(scip).into_os_string());
+    }
+    let arg_refs: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsString::as_os_str).collect();
+    let mut cmd = crate::commands::index_control::command(exe.as_os_str(), &arg_refs, ctl.nice);
+    cmd.current_dir(&ws_plain);
+    let status = crate::commands::index_control::run_child(cmd, &log_path, "index fresh", ctl)?;
+    if !status.success() {
+        let _ = std::fs::remove_file(&report_path);
+        return Err(format!("index fresh worker failed ({status}); see {}", log_path.display()));
+    }
+    let text = std::fs::read_to_string(&report_path)
+        .map_err(|e| format!("reading {}: {e}", report_path.display()))?;
+    let _ = std::fs::remove_file(&report_path);
+    serde_json::from_str(&text).map_err(|e| format!("parsing index fresh report: {e}"))
+}
+
 fn start_run(dir: PathBuf, choices: FreshChoices) -> State {
     let ctl = RunControl::for_background();
-    let slot: Slot<FreshReport> = Arc::new(RwLock::new(None));
+    let slot: Slot<Vec<String>> = Arc::new(RwLock::new(None));
     let (worker_ctl, worker_slot, d) = (ctl.clone(), slot.clone(), dir.clone());
     std::thread::spawn(move || {
-        let r = run_fresh(&d, &choices, &worker_ctl).map_err(|e| e.to_string());
+        let r = run_fresh_in_subprocess(&d, &choices, &worker_ctl);
         if let Ok(mut s) = worker_slot.write() {
             *s = Some(r);
         }

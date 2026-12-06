@@ -97,7 +97,7 @@ use kovan_common::review::signing::keystore::Keystore;
 use kovan_common::review::signing::session::{SessionStatus, SharedKeySession};
 use kovan_web::ui::HostRequest;
 
-use crate::code_review_data::{build, data_dir, data_state, BuildReport, DataState};
+use crate::code_review_data::{build_in_subprocess, data_dir, data_state, BuildReport, DataState};
 use crate::commands::index_control::{Progress, RunControl};
 use crate::stamping::commit_push::CommitPushJob;
 use super::review_mode_panel::PanelRequest;
@@ -235,7 +235,7 @@ fn start(workspace: PathBuf, force: bool) -> Job {
     std::thread::spawn(move || {
         let result = match data_state(&workspace) {
             DataState::Current if !force => Ok(None),
-            _ => build(&workspace, &worker_ctl).map(Some),
+            _ => build_in_subprocess(&workspace, &worker_ctl).map(Some),
         };
         if let Ok(mut s) = worker_slot.write() {
             *s = Some(result);
@@ -284,11 +284,13 @@ impl CodeReviewView {
         self.open_at = Some(entry.to_string());
     }
 
-    /// An "Index fresh" of `dir` finished: rebuild its data now, in the
-    /// background, so the view is ready when it is opened.
+    /// An "Index fresh" of `dir` finished: mark this view's data stale so it
+    /// rebuilds lazily the next time the user opens Code Review, rather than
+    /// eagerly decoding the full SCIP index in the background.
     pub(crate) fn index_finished(&mut self, dir: &Path) {
         self.set_workspace(Some(dir));
-        self.rebuild(true);
+        self.checked = false;
+        self.review = None;
     }
 
     /// Push fresh stamp states into the embedded UI (after the stamp dialog
