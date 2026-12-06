@@ -1840,8 +1840,17 @@ mod tests {
         let d = v.dialog.as_ref().unwrap();
         eprintln!("{}: during the first refresh: {took:.2?} to {:?} (slowest frame {slowest:.2?}) {:?}", targets[0].id, d.step, d.error);
         v.close_dialog();
-        let states = v.refresher.settle().expect("the first states");
-        v.set_stamps(states);
+        // The frames above may already have taken the refresh's states, as
+        // the app does: draw until it is idle, then settle what is left.
+        let wait = std::time::Instant::now();
+        while v.refresher.busy() {
+            assert!(wait.elapsed() < limit, "the refresh never ended");
+            let _ = ctx.run_ui(Default::default(), |ui| v.ui(ui));
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        if let Some(states) = v.refresher.settle() {
+            v.set_stamps(states);
+        }
         v.open(HostRequest::Stamp(targets[1].clone()));
         let (took, slowest) = frames_until_prepared(&mut v, &ctx, limit);
         let d = v.dialog.as_ref().unwrap();

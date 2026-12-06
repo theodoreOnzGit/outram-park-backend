@@ -112,3 +112,44 @@ How the "before" numbers were taken:
 **Quote the warm and after-commit rows.** The "no in-process store" row depends
 on the disk cache and on how many folders need refreshing. Times on the
 maintainer's desktop have not been measured.
+
+### The stamp dialog in the GUI
+
+`bench_stamp_dialog_on_a_real_workspace` (ignored; needs `KOVAN_BENCH_ROOT`)
+drives the Code Review tab headless, with the app's own background refresher.
+Frames are drawn as the app draws them, and the stamp dialog opens on a reviewed
+function. The clone was first indexed (`kovan-cli index --crates
+outram-mc-libs`) so the functions' entries are current; without that, the
+check refuses with "index out of date" before doing any work. Measured
+2026-12-06, same container:
+
+| Stamp dialog opened | Time to the wizard | Slowest UI frame |
+|---|---|---|
+| While the first refresh of a fresh process is still running (worst case) | 22.7 s | 9.5 ms |
+| After the refresh has settled (the usual case) | **0.42 s** | 3.0 ms |
+
+Before the reuse, the second case evaluated the whole workspace again: 7–9 s
+of all-core work (the warm refresh row above), on top of the load.
+
+In both cases every frame stays under 10 ms, so the window never freezes. The
+work is on worker threads.
+
+### Memory and CPU, against a weak desktop
+
+The maintainer's target (2026-12-06) is **4 cores and about 12 GB, shared with
+KDE Plasma and a web browser**, so 16 GB is never assumed. This container
+matches the cores (4 × Xeon at 2.3 GHz) and has 15 GB. Peak resident memory
+was measured from `/proc/<pid>/status` (`VmHWM`):
+
+| Process | Peak resident memory |
+|---|---|
+| Refresh benchmark, including two 91 MB text copies of the evaluation made only to compare them | 2.6 GB |
+| Stamp-dialog benchmark: the Code Review tab, refresher and dialog | 3.6 GB |
+| `kovan-cli index` of the clone, whole system (rust-analyzer included) | 6.25 GB first run, 4.2 GB when resumed |
+
+kovan runs git and its parallel work on all cores but two: two worker threads
+and two `git` processes at most on 4 cores, leaving two cores for the desktop
+(`git::GitGate`, `git_batch::side_by_side`).
+`kovan-cli index --crates <one crate>` still runs rust-analyzer over every
+partition of the workspace, because the tests reaching a function may be in
+any crate. On these 4 cores that took over an hour from nothing.
