@@ -2953,6 +2953,60 @@
    ]
   }
  },
+ "root_reconverged": {
+  "keys": [
+   "w_out_1",
+   "s_out_1",
+   "beta_out_1",
+   "w_crit_throat_1",
+   "s_crit_throat_1",
+   "w_out_2",
+   "s_out_2",
+   "beta_out_2",
+   "w_crit_throat_2",
+   "s_crit_throat_2",
+   "v_in"
+  ],
+  "max_abs_residual": 1.6191774310225782e-10,
+  "overall": {
+   "PR_ts": 2.999999999959522,
+   "PR_tt": 2.3076774045588317,
+   "angular_speed": 1627.0,
+   "blade_jet_ratio": 0.4134446764581297,
+   "blade_jet_ratio_hub": 0.3331769968996985,
+   "blade_jet_ratio_mean": 0.4134446764581297,
+   "blade_jet_ratio_tip": 0.49371235601656094,
+   "efficiency_ts": 72.55398723501423,
+   "efficiency_ts_drop_kinetic": 0.21561321884474755,
+   "efficiency_ts_drop_losses": -71.76960045385898,
+   "efficiency_tt": 92.49771793471074,
+   "exit_flow_angle": -36.65951538121592,
+   "exit_velocity": 185.6528190410314,
+   "h0_in": 421784.43108858954,
+   "h0_out": 363793.6442049598,
+   "h_out_s": 341856.65717343846,
+   "last_blade_velocity": 165.3032,
+   "mass_flow_rate": 2.7279455606369254,
+   "power": 158195.7096370398,
+   "specific_speed": 0.65575106895351,
+   "spouting_velocity": 399.81939401447477,
+   "torque": 97.23153634728938
+  },
+  "success": true,
+  "x": [
+   0.6587611093224238,
+   0.017454696963643476,
+   0.8647614351638369,
+   0.8528833142778058,
+   0.031432798824427,
+   0.7847265889380558,
+   0.06839213486514005,
+   0.1574361311411604,
+   0.7152272041225979,
+   0.060036595305135,
+   0.20071087652694944
+  ]
+ },
  "simulation_options": {
   "blockage_model": 0.0,
   "choking_criterion": "critical_mach_number",
