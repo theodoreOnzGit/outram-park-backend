@@ -205,6 +205,18 @@ pub fn load_workspace(root: &Path) -> Result<Workspace, String> {
     load_workspace_timed(root).map(|(ws, _)| ws)
 }
 
+/// Drop every answer this process keeps for `root`, as a new kovan run
+/// starts (tests: the brute-force reference, GitHub #2061). The on-disk
+/// stores are read again; they are keyed by content and commit.
+#[cfg(test)]
+pub(crate) fn forget_everything(root: &Path) {
+    ws_cache::forget(root);
+    git_batch::forget(root);
+    states::forget_kept(root);
+    hash_store::forget(root);
+    message_store::forget(root);
+}
+
 /// How long a [`load_workspace`] took, by phase (GitHub #1018).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LoadPhases {

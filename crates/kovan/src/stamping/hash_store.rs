@@ -123,7 +123,23 @@ pub(crate) fn items_at(git: &mut GitBatch, wanted: &BTreeSet<(String, String)>) 
     // (pair, blob id) to parse; the texts are read here, one `cat-file`.
     let mut todo: Vec<((String, String), Option<String>, String)> = Vec::new();
     for (rev, file) in wanted {
+        // The blob id of a file at a full commit never changes: when it is
+        // known and its items are kept, the text is not read (#2061).
+        if let Some(id) = git.kept_blob_id(rev, file) {
+            let kept = with(&root, |s| {
+                s.used.insert(id.clone());
+                s.blobs.get(&id).cloned()
+            })
+            .flatten();
+            if let Some(items) = kept {
+                out.insert((rev.clone(), file.clone()), items);
+                continue;
+            }
+        }
         let Some((id, text)) = git.show_with_id(rev, file) else { continue };
+        if let Some(id) = &id {
+            git.keep_blob_id(rev, file, id);
+        }
         let kept = id.as_ref().and_then(|id| {
             with(&root, |s| {
                 s.used.insert(id.clone());

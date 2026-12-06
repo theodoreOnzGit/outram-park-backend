@@ -59,7 +59,7 @@ use kovan_common::review::engine::{
     same_deps, SignaturePolicy, StampCommit, StampFacts, StampState, TestsAtReview,
     UnverifiedReason,
 };
-use kovan_common::review::hash::{hash_all, HashedFn};
+use kovan_common::review::hash::HashedFn;
 use kovan_common::review::index::FolderIndex;
 use kovan_common::review::ivv_view::summarise;
 use kovan_common::review::review_md::ReviewEntry;
@@ -91,12 +91,9 @@ fn split_qual(qual: &str) -> (String, Option<usize>) {
 /// The function, type or constant (#843) `qual` of `file` at `rev`, hashed as the index hashes it
 /// (the same `#k` rule as `kovan_common::call_graph::function_ids`).
 pub(crate) fn fn_at(git: &mut GitBatch, rev: &str, file: &str, qual: &str) -> Option<HashedFn> {
-    let key = (rev.to_string(), file.to_string());
-    if !git.files.contains_key(&key) {
-        let parsed = git.show(rev, file).and_then(|t| hash_all(&t).ok());
-        git.files.insert(key.clone(), parsed);
-    }
-    let fns = git.files.get(&key)?.as_ref()?;
+    // Parsed once per (commit, file) for the process when `rev` is a full
+    // commit id (#2061), once per batch otherwise.
+    let fns = git.parsed_at(rev, file)?;
     pick(fns.iter().map(|h| h.entry.qualname()), qual).map(|i| fns[i].clone())
 }
 
@@ -431,9 +428,26 @@ fn lock_fingerprints(
 ) -> BTreeMap<String, BTreeMap<String, String>> {
     use kovan_common::review::lock_scope::crate_fingerprints;
     let mut out = BTreeMap::new();
-    let now = std::fs::read(git.root().join("Cargo.lock")).ok();
-    if let Some(fp) = now.and_then(|b| crate_fingerprints(&String::from_utf8_lossy(&b))) {
-        out.insert(current.to_string(), fp);
+    // The working tree's lock, kept by its hash (#2061): a lock's
+    // fingerprints follow from its text, which its hash names.
+    let root = git.root().to_path_buf();
+    let now_key = (root.clone(), current.to_string(), String::new());
+    match (!current.is_empty()).then(|| kept_lock_fingerprints(&now_key)).flatten() {
+        Some(fp) => {
+            if let Some(fp) = fp {
+                out.insert(current.to_string(), (*fp).clone());
+            }
+        }
+        None => {
+            let now = std::fs::read(root.join("Cargo.lock")).ok();
+            let fp = now.and_then(|b| crate_fingerprints(&String::from_utf8_lossy(&b))).map(Arc::new);
+            if !current.is_empty() {
+                keep_lock_fingerprints(now_key, fp.clone());
+            }
+            if let Some(fp) = fp {
+                out.insert(current.to_string(), (*fp).clone());
+            }
+        }
     }
     // (recorded hash, commit) pairs, deduplicated.
     let mut wanted: BTreeSet<(String, String)> = BTreeSet::new();
@@ -453,15 +467,66 @@ fn lock_fingerprints(
         if out.contains_key(&lock) {
             continue;
         }
-        let Some(text) = git.show(&commit, "Cargo.lock") else { continue };
-        if super::lock_bytes_hash(text.as_bytes()) != lock {
-            continue;
+        // A full commit's lock never changes: its answer is kept (#2061).
+        let key = (root.clone(), lock.clone(), commit.clone());
+        let fixed = super::git_batch::is_full_id(&commit);
+        if fixed {
+            if let Some(fp) = kept_lock_fingerprints(&key) {
+                if let Some(fp) = fp {
+                    out.insert(lock, (*fp).clone());
+                }
+                continue;
+            }
         }
-        if let Some(fp) = crate_fingerprints(&text) {
-            out.insert(lock, fp);
+        let Some(text) = git.show(&commit, "Cargo.lock") else { continue };
+        let fp = if super::lock_bytes_hash(text.as_bytes()) != lock {
+            None
+        } else {
+            crate_fingerprints(&text).map(Arc::new)
+        };
+        if fixed {
+            keep_lock_fingerprints(key, fp.clone());
+        }
+        if let Some(fp) = fp {
+            out.insert(lock, (*fp).clone());
         }
     }
     out
+}
+
+/// (root, lock hash, full commit id or empty for the working tree's lock)
+/// -> that lock's crate fingerprints (`None`: none to be had).
+type LockKey = (PathBuf, String, String);
+type Fingerprints = Option<Arc<BTreeMap<String, String>>>;
+
+/// [`lock_fingerprints`]' answers that never change (GitHub #2061: the
+/// locks were re-read and re-parsed every refresh, 0.4-0.6 s of a warm one
+/// on this workspace, 2026-12-06).
+fn kept_locks() -> &'static Mutex<HashMap<LockKey, Fingerprints>> {
+    static KEPT: OnceLock<Mutex<HashMap<LockKey, Fingerprints>>> = OnceLock::new();
+    KEPT.get_or_init(Default::default)
+}
+
+/// Locks kept before the store starts again (a bound on memory).
+const KEPT_LOCKS: usize = 256;
+
+fn kept_lock_fingerprints(key: &LockKey) -> Option<Fingerprints> {
+    let kept = match kept_locks().lock() {
+        Ok(k) => k,
+        Err(p) => p.into_inner(),
+    };
+    kept.get(key).cloned()
+}
+
+fn keep_lock_fingerprints(key: LockKey, fp: Fingerprints) {
+    let mut kept = match kept_locks().lock() {
+        Ok(k) => k,
+        Err(p) => p.into_inner(),
+    };
+    if kept.len() >= KEPT_LOCKS {
+        kept.clear();
+    }
+    kept.insert(key, fp);
 }
 
 /// The crates a test run is due for (GitHub #1049, Code Review's "Test
@@ -736,6 +801,28 @@ const KEPT_EVALUATION_ROOTS: usize = 4;
 fn kept_evaluation() -> &'static Mutex<HashMap<PathBuf, KeptEvaluation>> {
     static KEPT: OnceLock<Mutex<HashMap<PathBuf, KeptEvaluation>>> = OnceLock::new();
     KEPT.get_or_init(Default::default)
+}
+
+/// Drop everything this module keeps for `root`: the kept evaluation, the
+/// lock fingerprints and the parsed `reached_by` (tests: a new kovan run).
+#[cfg(test)]
+pub(crate) fn forget_kept(root: &Path) {
+    match kept_evaluation().lock() {
+        Ok(mut k) => {
+            k.remove(root);
+        }
+        Err(p) => {
+            p.into_inner().remove(root);
+        }
+    }
+    match kept_locks().lock() {
+        Ok(mut k) => k.retain(|key, _| key.0 != root),
+        Err(p) => p.into_inner().retain(|key, _| key.0 != root),
+    }
+    match kept_reached_by().lock() {
+        Ok(mut k) => k.retain(|key, _| key.0 != root),
+        Err(p) => p.into_inner().retain(|key, _| key.0 != root),
+    }
 }
 
 /// The kept evaluation of `ws`, if the last one was made from it.

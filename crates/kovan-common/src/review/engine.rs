@@ -272,7 +272,46 @@ pub struct TestsAtReview {
 impl TestsAtReview {
     /// Git's view of who wrote these tests: human when every one has commit
     /// facts and none carries the agent trailer.
+    ///
+    /// The same answer as [`TestsAtReview::authorship_reference`], without
+    /// copying the messages (GitHub #2061): a function deep in the call
+    /// graph is reached by many tests, which share most of their commits,
+    /// so the reference copied and re-scanned the same messages many times
+    /// over (about 4.4 ms a review on this workspace, twice per review,
+    /// 2.2 s of a 3.0 s evaluation, 2026-12-06). Each distinct message is
+    /// scanned once, and the first agent trailer settles it.
     pub fn authorship(&self) -> TestAuthorship {
+        if self.reached_by.is_empty() {
+            return TestAuthorship::Unknown;
+        }
+        // Unknown when any reaching test has no messages, whatever the
+        // others say (as the reference, which returns at the first one).
+        for t in &self.reached_by {
+            match self.commit_messages.get(t) {
+                Some(m) if !m.is_empty() => {}
+                _ => return TestAuthorship::Unknown,
+            }
+        }
+        // Not empty and every test has messages: agent when any carries
+        // the trailer (agent or mixed in the reference), human when none.
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
+        for t in &self.reached_by {
+            let Some(messages) = self.commit_messages.get(t) else {
+                return TestAuthorship::Unknown;
+            };
+            for m in messages {
+                if seen.insert(m.as_str()) && super::types::agent_trailer(m).0 {
+                    return TestAuthorship::Agent;
+                }
+            }
+        }
+        TestAuthorship::Human
+    }
+
+    /// [`TestsAtReview::authorship`] as first written: every message
+    /// copied, then classified by [`TestAuthorship::from_messages`]. Kept as
+    /// the reference the faster form is tested against (GitHub #2061).
+    pub fn authorship_reference(&self) -> TestAuthorship {
         if self.reached_by.is_empty() {
             return TestAuthorship::Unknown;
         }
@@ -1075,10 +1114,10 @@ pub fn evaluate<I: core::borrow::Borrow<FolderIndex>>(
                 _ => ReviewedCommitTiming::NotLookedUp,
             };
             let at_review = stamp_facts.and_then(|f| f.tests_at_review.as_ref());
-            report.vv_case = super::ivv::vv_case_problems(
-                &b.checklist,
-                at_review.map(TestsAtReview::authorship).unwrap_or_default(),
-            );
+            // Once per review (#2061: it was worked out here and again in
+            // `judge`).
+            let tests_by = at_review.map(TestsAtReview::authorship).unwrap_or_default();
+            report.vv_case = super::ivv::vv_case_problems(&b.checklist, tests_by);
             // #783: flags only, judged once per review.
             let timing = plausibility(
                 b.signed_at.as_deref(),
@@ -1090,7 +1129,7 @@ pub fn evaluate<I: core::borrow::Borrow<FolderIndex>>(
                 let here = t.location();
                 let tests = test_verdict(&t.index.krate, t.f, t.index.test_run.as_ref(), git);
                 let mut rep = report.clone();
-                rep.state = judge(r, t, &here, &candidates, matched, tests, &current, git, &registry, policy, is_port);
+                rep.state = judge(r, t, &here, &candidates, matched, tests, tests_by, &current, git, &registry, policy, is_port);
                 if !candidates.is_empty() {
                     flags.entry(t.f.id.clone()).or_default().push(FunctionFlag::DuplicateCode {
                         copies: candidates.iter().filter(|c| **c != t.f.id).cloned().collect(),
@@ -1350,6 +1389,9 @@ fn judge(
     candidates: &[String],
     matched: bool,
     tests: TestVerdict,
+    // Who wrote the tests at the review commit, worked out once by the
+    // caller (#2061).
+    tests_by: TestAuthorship,
     current: &BTreeMap<&str, Current>,
     git: &GitFacts,
     registry: &Registry,
@@ -1382,12 +1424,6 @@ fn judge(
     // 3b. The derived rung (Leak Before Break): a recorded rung that the
     // answers and git do not give is invalid, shown and never counted.
     // The gate and the rung are judged as of the review commit.
-    let tests_by = git
-        .stamps
-        .get(&ReviewKey { function: r.function_id(), by: b.by.clone() })
-        .and_then(|f| f.tests_at_review.as_ref())
-        .map(TestsAtReview::authorship)
-        .unwrap_or_default();
     let ctx = Applicability {
         is_port,
         physical_interface: b.checklist.contains_key("units_documented"),

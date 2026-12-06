@@ -39,7 +39,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use kovan_common::review::engine::StampCommit;
-use kovan_common::review::hash::HashedFn;
+use kovan_common::review::hash::{hash_all, HashedFn};
 
 use super::git;
 
@@ -204,6 +204,71 @@ struct Kept {
     blame: BTreeMap<BlameKey, Arc<BTreeMap<[u32; 2], Vec<String>>>>,
 }
 
+/// The answers kept for `old.head` that still hold at `new` (GitHub #2061).
+///
+/// ~~A new `HEAD` started again from nothing~~ CHANGED 2026-12-06: kovan's
+/// own Save commits, so every stamp moved `HEAD` and the next refresh re-ran
+/// every `review.md` log and every blame. When `new` descends from the old
+/// `HEAD`, a file no commit in `old..new` touched has the same log, last
+/// change and blame, and a commit's time never changes, so those are kept.
+/// The touched files are every path `git log -m --no-renames --name-only
+/// old..new` names: both sides of a rename and the diffs of merges, so the
+/// set errs towards too many. A stamp's "added in" is kept only when its
+/// `review.md` is untouched and its certified commit was already in
+/// history (a descendant keeps every ancestor; one not in history before
+/// can be now). The history walk is redone. Anything else (a reset, a
+/// checkout of another branch, a failed `git`) starts again, as before.
+fn carry(root: &Path, old: Kept, new: &str) -> Kept {
+    let fresh = Kept { head: new.to_string(), ..Kept::default() };
+    if old.head.is_empty() || git::git(root, &["merge-base", "--is-ancestor", &old.head, new]).is_err() {
+        return fresh;
+    }
+    let range = format!("{}..{new}", old.head);
+    let touched: BTreeSet<String> = match git::git(root, &["log", "-m", "--no-renames", "--name-only", "--relative", "--format=", &range]) {
+        Ok(out) => out.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect(),
+        Err(_) => return fresh,
+    };
+    carry_untouched(old, new, &touched)
+}
+
+/// [`carry`]'s rule over the touched files, without git (tested alone).
+fn carry_untouched(old: Kept, new: &str, touched: &BTreeSet<String>) -> Kept {
+    let keep = |file: &str| !touched.contains(file);
+    Kept {
+        head: new.to_string(),
+        history: None,
+        logs: old.logs.into_iter().filter(|(f, _)| keep(f)).collect(),
+        added: old
+            .added
+            .into_iter()
+            .filter(|((f, _, _), v)| keep(f) && v.as_ref().is_none_or(|c| c.certified_in_history))
+            .collect(),
+        times: old.times,
+        last_change: old.last_change.into_iter().filter(|(f, _)| keep(f)).collect(),
+        blame: old.blame.into_iter().filter(|(k, _)| keep(&k.0)).collect(),
+    }
+}
+
+/// Drop the per-`HEAD` answers kept for `root` (tests: a new `HEAD` as it
+/// was handled before [`carry`]).
+#[cfg(test)]
+pub(crate) fn forget_head_answers(root: &Path) {
+    if let Ok(mut s) = store().lock() {
+        s.remove(root);
+    }
+}
+
+/// Drop everything this module keeps for `root` (tests: a new kovan run).
+#[cfg(test)]
+pub(crate) fn forget(root: &Path) {
+    forget_head_answers(root);
+    let mut f = match fixed().lock() {
+        Ok(f) => f,
+        Err(p) => p.into_inner(),
+    };
+    f.remove(root);
+}
+
 /// More roots than this and the store starts again (tests use many).
 const KEPT_ROOTS: usize = 8;
 
@@ -213,8 +278,57 @@ fn store() -> &'static Mutex<HashMap<PathBuf, Kept>> {
 }
 
 /// (revision, file) -> the file's hashed functions there (`None`: absent or
-/// not Rust that parses).
-pub(crate) type FileCache = BTreeMap<(String, String), Option<Vec<HashedFn>>>;
+/// not Rust that parses). Shared with [`Fixed`] (GitHub #2061).
+pub(crate) type FileCache = BTreeMap<(String, String), Option<Arc<Vec<HashedFn>>>>;
+
+/// Answers that can never change, kept per root for the life of the
+/// process (GitHub #2061): what a file holds at a commit named by its full
+/// id. Every refresh used to re-read and re-parse the reviewed files at
+/// their review commits (`fn_at`, 1.1 s of a warm refresh on this
+/// workspace, 2026-12-06) and re-read every test-run file's text only to
+/// learn its blob id ([`super::hash_store::items_at`], 1.0 s). Only
+/// answers git gave are kept: a file git could not show (absent, or a
+/// commit this clone does not hold yet) is asked again next time.
+#[derive(Debug, Default)]
+struct Fixed {
+    /// (full commit id, file) -> its hashed functions (`None`: not Rust
+    /// that parses).
+    parsed: HashMap<(String, String), Option<Arc<Vec<HashedFn>>>>,
+    /// (full commit id, file) -> its blob id.
+    blob_ids: HashMap<(String, String), String>,
+}
+
+/// Entries kept per root before [`Fixed`] starts again (a bound on memory
+/// over a long session; one refresh of this workspace needs about 3,000).
+const FIXED_ENTRIES: usize = 100_000;
+
+fn fixed() -> &'static Mutex<HashMap<PathBuf, Fixed>> {
+    static FIXED: OnceLock<Mutex<HashMap<PathBuf, Fixed>>> = OnceLock::new();
+    FIXED.get_or_init(Default::default)
+}
+
+/// Run `f` on `root`'s [`Fixed`] answers.
+fn with_fixed<T>(root: &Path, f: impl FnOnce(&mut Fixed) -> T) -> T {
+    let mut all = match fixed().lock() {
+        Ok(a) => a,
+        // A panic while holding it leaves whole entries: go on.
+        Err(p) => p.into_inner(),
+    };
+    if all.len() >= KEPT_ROOTS && !all.contains_key(root) {
+        all.clear();
+    }
+    let mine = all.entry(root.to_path_buf()).or_default();
+    if mine.parsed.len() + mine.blob_ids.len() > FIXED_ENTRIES {
+        *mine = Fixed::default();
+    }
+    f(mine)
+}
+
+/// Whether `rev` is a full commit id (SHA-1 or SHA-256 hex): what it names
+/// can never change, unlike a branch, `HEAD` or a short id.
+pub(crate) fn is_full_id(rev: &str) -> bool {
+    (rev.len() == 40 || rev.len() == 64) && rev.bytes().all(|b| b.is_ascii_hexdigit())
+}
 
 /// The git questions of one refresh (or one stamp, one command), answered
 /// with few processes (module doc). Not shared between threads; create one
@@ -292,6 +406,54 @@ impl GitBatch {
         text
     }
 
+    /// The hashed functions of `file` at `rev` (`None`: absent, or not
+    /// Rust that parses): kept for this batch, and across refreshes when
+    /// `rev` is a full commit id and git showed the file ([`Fixed`]).
+    pub(crate) fn parsed_at(&mut self, rev: &str, file: &str) -> Option<Arc<Vec<HashedFn>>> {
+        let key = (rev.to_string(), file.to_string());
+        if let Some(v) = self.files.get(&key) {
+            return v.clone();
+        }
+        let fixed = is_full_id(rev);
+        if fixed {
+            if let Some(v) = with_fixed(&self.root, |f| f.parsed.get(&key).cloned()) {
+                self.files.insert(key, v.clone());
+                return v;
+            }
+        }
+        let parsed = match self.show(rev, file) {
+            Some(text) => {
+                let v = match hash_all(&text) {
+                    Ok(fns) => Some(Arc::new(fns)),
+                    Err(_) => None,
+                };
+                if fixed {
+                    with_fixed(&self.root, |f| f.parsed.insert(key.clone(), v.clone()));
+                }
+                v
+            }
+            None => None,
+        };
+        self.files.insert(key, parsed.clone());
+        parsed
+    }
+
+    /// The blob id of `file` at the full commit `rev`, when an earlier
+    /// read kept it ([`Fixed`]).
+    pub(crate) fn kept_blob_id(&self, rev: &str, file: &str) -> Option<String> {
+        if !is_full_id(rev) {
+            return None;
+        }
+        with_fixed(&self.root, |f| f.blob_ids.get(&(rev.to_string(), file.to_string())).cloned())
+    }
+
+    /// Keep `id` as the blob id of `file` at the full commit `rev`.
+    pub(crate) fn keep_blob_id(&self, rev: &str, file: &str, id: &str) {
+        if is_full_id(rev) {
+            with_fixed(&self.root, |f| f.blob_ids.insert((rev.to_string(), file.to_string()), id.to_string()));
+        }
+    }
+
     /// [`Self::show`] with the blob's object id, when the batch read it
     /// (`None` when it fell back to `git show`). Not kept in the batch: the
     /// caller keeps what it derives (the test-run hashes,
@@ -333,8 +495,13 @@ impl GitBatch {
         }
         let h = self.resolve("HEAD");
         if let Some(id) = &h {
-            let kept = store().lock().ok().and_then(|s| s.get(&self.root).filter(|k| k.head == *id).cloned());
-            self.kept = kept.unwrap_or_else(|| Kept { head: id.clone(), ..Kept::default() });
+            let kept = store().lock().ok().and_then(|s| s.get(&self.root).cloned());
+            self.kept = match kept {
+                Some(k) if k.head == *id => k,
+                // A new HEAD (#2061): what still holds is carried over.
+                Some(k) => carry(&self.root, k, id),
+                None => Kept { head: id.clone(), ..Kept::default() },
+            };
         }
         self.head = Some(h.clone());
         h

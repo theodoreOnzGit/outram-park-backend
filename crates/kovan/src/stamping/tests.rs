@@ -671,6 +671,62 @@ fn the_cache_gives_what_a_full_load_gives() {
 /// changed `review.md`) must give a new evaluation that sees it.
 ///
 /// Result (2026-12-06): passes.
+/// Methodology (GitHub #2061): a refresh that carries answers across new
+/// commits (the per-`HEAD` git answers, the answers kept by full commit id,
+/// the kept lock fingerprints) must say exactly what a brute-force run
+/// says: one with every in-process store dropped ([`forget_everything`]),
+/// as a new kovan process starts. On the stamping fixture: stamp `leaf`
+/// and refresh; then three new `HEAD`s, each followed by a refresh through
+/// the carry path and compared with the brute force, both as the states
+/// Code Review shows and as the engine's whole evaluation (`Debug` text):
+/// a stamp of `twice` (Save's commit: `review.md` touched), a commit of an
+/// unrelated file (`review.md` untouched, so its log is carried), and an
+/// edit of `leaf`'s body (the code under a stamp changed).
+///
+/// Result (2026-12-06): all three agree.
+#[test]
+fn a_refresh_after_commits_says_what_a_fresh_run_says() {
+    let r = Repo::new();
+    let store = tempfile::tempdir().unwrap();
+    let key = founder_key(&r, store.path());
+    r.stamp(&key, "leaf", "");
+    forget_everything(r.path());
+    let refresh = |what: &str| -> (Vec<WebStamp>, String) {
+        let states = match stamp_states(r.path()) {
+            Ok(s) => s,
+            Err(e) => panic!("{what}: the refresh must run: {e}"),
+        };
+        let ws = match load_workspace(r.path()) {
+            Ok(ws) => ws,
+            Err(e) => panic!("{what}: the workspace must load: {e}"),
+        };
+        // The refresh's own evaluation, kept by it.
+        let we = evaluate_loaded_shared(r.path(), &ws);
+        (states, format!("{:?}", we.evaluation))
+    };
+    let first = refresh("first");
+    assert!(!first.0.is_empty());
+    let check = |what: &str| {
+        let carried = refresh(what);
+        forget_everything(r.path());
+        let fresh = refresh(&format!("{what}, brute force"));
+        assert_eq!(carried.0, fresh.0, "{what}: the states differ");
+        assert_eq!(carried.1, fresh.1, "{what}: the evaluations differ");
+        carried
+    };
+    r.stamp(&key, "twice", "Second.");
+    let after_stamp = check("after a stamp");
+    assert_eq!(after_stamp.0.len(), 2, "both stamps are listed");
+    r.write("README.md", "# demo\n");
+    r.commit("an unrelated file");
+    check("after an unrelated commit");
+    let lib = r.read(LIB);
+    assert!(lib.contains("x * 2.0"));
+    r.write(LIB, &lib.replacen("x * 2.0", "x + x", 1));
+    r.commit("edit under a stamp");
+    check("after an edit under a stamp");
+}
+
 #[test]
 fn the_stamp_check_reuses_the_evaluation_the_refresh_kept() {
     let r = Repo::new();
@@ -787,4 +843,88 @@ fn the_cargo_lock_hash_ignores_crlf_line_endings() {
     assert_ne!(ha, lock_bytes_hash(b"version = 3\n"));
     assert_eq!(lock_bytes_hash(&[0xff, b'\r', b'\n']), sha256_tagged(&[0xff, b'\r', b'\n']));
     assert_eq!(cargo_lock_hash(&a.path().join("missing")), None);
+}
+
+/// Methodology (GitHub #2061), a headless benchmark on a real workspace,
+/// ignored by default: `KOVAN_BENCH_ROOT` names a clone it may commit
+/// into (it makes two commits). It times a refresh with no in-process
+/// store (as kovan starts), a warm one, and the refresh after a commit of
+/// one signed `review.md` (what Save does) through the carry; then checks
+/// that refresh against the brute force (every in-process store dropped,
+/// [`forget_everything`]): the states and the engine's whole evaluation
+/// must be identical. Last, after a second such commit, it times the
+/// refresh as it was before the carry (the per-`HEAD` answers dropped).
+///
+/// Run: `KOVAN_BENCH_ROOT=<clone> cargo test --release -p
+/// knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --lib --
+/// --ignored bench_refresh_on_a_real_workspace --nocapture`.
+///
+/// Result (2026-12-06, a `git clone --shared` of this repository at
+/// `human-audit-and-coding-theodore`, 4-core cloud container, 93,491
+/// functions, 243 reviews): see `crates/kovan/docs/stamping-refresh-speed.md`.
+#[test]
+#[ignore]
+fn bench_refresh_on_a_real_workspace() {
+    let root = match std::env::var("KOVAN_BENCH_ROOT") {
+        Ok(r) => match dunce::canonicalize(&r) {
+            Ok(p) => p,
+            Err(e) => panic!("KOVAN_BENCH_ROOT={r}: {e}"),
+        },
+        Err(_) => {
+            eprintln!("KOVAN_BENCH_ROOT is not set: nothing to measure");
+            return;
+        }
+    };
+    let git = |args: &[&str]| match git::git(&root, args) {
+        Ok(out) => out,
+        Err(e) => panic!("git {args:?}: {e}"),
+    };
+    let refresh = |what: &str| -> (Vec<WebStamp>, String, RefreshTimings) {
+        let clock = std::time::Instant::now();
+        let (states, t) = match stamp_states_timed(&root) {
+            Ok(s) => s,
+            Err(e) => panic!("{what}: the refresh must run: {e}"),
+        };
+        let took = clock.elapsed();
+        let ws = match load_workspace(&root) {
+            Ok(ws) => ws,
+            Err(e) => panic!("{what}: the workspace must load: {e}"),
+        };
+        let we = evaluate_loaded_shared(&root, &ws);
+        eprintln!("{what}: {took:.2?} (load {:.2?}, git {:.2?}, engine {:.2?})", t.load.cache_check + t.load.folder_refresh + t.load.cache_copy, t.git, t.engine);
+        (states, format!("{:?}", we.evaluation), t)
+    };
+    // One signed review.md, touched and committed as Save commits it.
+    let touch = |n: u32| {
+        let ws = match load_workspace(&root) {
+            Ok(ws) => ws,
+            Err(e) => panic!("the workspace must load: {e}"),
+        };
+        let Some(dir) = ws.reviews.iter().find(|(_, m)| m.doc.reviews().next().is_some()).map(|(d, _)| d.clone()) else {
+            panic!("no signed review.md to touch");
+        };
+        let file = join(&dir, REVIEW_MD);
+        let path = root.join(&file);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => panic!("{file}: {e}"),
+        };
+        if let Err(e) = std::fs::write(&path, format!("{text}\n<!-- benchmark touch {n} -->\n")) {
+            panic!("{file}: {e}");
+        }
+        git(&["-c", "user.name=bench", "-c", "user.email=bench@example.org", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "benchmark touch", "--", &file]);
+    };
+    forget_everything(&root);
+    refresh("cold (no in-process store)");
+    refresh("warm");
+    touch(1);
+    let carried = refresh("after a review.md commit, carried");
+    forget_everything(&root);
+    let fresh = refresh("the same HEAD, brute force (no in-process store)");
+    assert_eq!(carried.0, fresh.0, "the states differ from the brute force");
+    assert!(carried.1 == fresh.1, "the evaluation differs from the brute force");
+    eprintln!("carried == brute force: {} states, {} bytes of evaluation", carried.0.len(), carried.1.len());
+    touch(2);
+    git_batch::forget_head_answers(&root);
+    refresh("after a review.md commit, not carried (as before #2061)");
 }
