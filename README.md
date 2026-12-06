@@ -499,6 +499,36 @@ cargo build --release --workspace
 cargo test  --release --workspace --lib --tests
 ```
 
+## Reviewing and editing code (16 GB machines)
+
+This workspace has 51 crates spanning physics, CFD, GUI, and tooling, so opening
+all of it at once in an IDE or running multiple Rust tools in parallel can
+quickly exhaust CPU and RAM on a 16 GB machine. Things to watch out for:
+
+- **Work one crate at a time.** Opening `rust-analyzer` across the full
+  workspace loads every crate's transitive dependency graph (10–15+ GiB RAM).
+  Launch your editor from inside the crate you are reviewing or editing (e.g.
+  `cd crates/outram-mc-libs && neovide`) with your LSP configured to pass
+  `linkedProjects = { "<cwd>/Cargo.toml" }` so `rust-analyzer` only loads that
+  crate and its dependencies.
+- **Keep [`rust-analyzer.toml`](rust-analyzer.toml) at the repo root, without
+  `linkedProjects`.** The committed `rust-analyzer.toml` disables full-workspace
+  flycheck and `allTargets` (`check.workspace = false`, `check.allTargets = false`,
+  `cargo.allTargets = false`) and caps `lru.capacity = 64`. Do **not** hardcode
+  `linkedProjects` in the root `rust-analyzer.toml`: `kovan`'s partitioned SCIP
+  indexer symlinks top-level entries into its `view/` folder, so a root
+  `linkedProjects` would override `view/rust-project.json`.
+- **Let `kovan`'s first index finish before heavy editing.** `kovan` defaults
+  to partitioned indexing with 1 worker at a time (`KOVAN_INDEX_JOBS=1`,
+  `KOVAN_INDEX_MAX_MEMBERS=2`) and 1 core for both `cargo check`
+  (`KOVAN_CARGO_JOBS=1`, `-j 1`) and `rust-analyzer scip`
+  (`KOVAN_SCIP_THREADS=1`, `--num-threads 1`). Increase those env vars on
+  larger machines or CI if needed.
+- **The first run is the only cold one.** `kovan` builds into `target/release/`
+  and caches each partition under `target/kovan-scip/parts/<id>/` by content
+  key (`partition.json`), so subsequent runs skip unchanged partitions and only
+  re-check crates you touched.
+
 ## Generated documentation (`kovan`)
 
 Documentation generation and repository accounting run through this workspace's
