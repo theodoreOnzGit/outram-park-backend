@@ -1260,6 +1260,11 @@ fn synthesise_lumped_particle_channels(sections: &mut Vec<ReconrSection>, final_
 /// tabulated discontinuity (two consecutive points at one energy).
 const SAME_ENERGY_REL: f64 = 1.0e-10;
 
+// reviewing at 1040 hrs 06 dec 2026 
+//
+// tolerance is 1e-10? this is much bigger than 1e-12 thinning tolerance 
+// for majorants in OutramMC!
+
 /// Lowest energy of any ENDF grid, `elow` in `rdfil2` (`reconr.f90`). A range
 /// boundary sitting *at* `elow` is not shaded (there is nothing below it).
 const ELOW: f64 = 1.0e-5;

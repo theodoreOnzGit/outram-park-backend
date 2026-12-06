@@ -1,0 +1,23 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/tests/human-coded"
+
+[module."godiva.rs"]
+path = "test:human_coded_godiva"
+
+[[module."godiva.rs".function]]
+id = "fn:d488cc2f30182c73"
+name = "godiva_1"
+qual = "godiva_1"
+hash = "sha256:a53ad8bb5d0e83b30627c51fd3b97c321dd3f9376da137c7e7d72d5547a6c0f3"
+doc_hash = "sha256:f7e8d603d44efcfb06fcad3a694f103d1308017a206ae43931b2904287d34821"
+test = true
+
+[[module."godiva.rs".function]]
+id = "fn:aaa732c4dad930e3"
+name = "godiva_material"
+qual = "godiva_material"
+hash = "sha256:5817a35edef91e0fcf9e6a7f072e6419de5b0612d42cd7bebb5b51635afc212b"
+doc_hash = "sha256:74c3aab7f234bc68e4bd3a49f450990f2b4f1df5b7ad0a6dc937ef723b52b8c8"
+test = true

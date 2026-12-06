@@ -404,3 +404,9 @@ pub fn lunion(
     }
     Ok(out)
 }
+
+// reviewing at 1042 hrs 06 dec 2026 
+//
+// so THIS is the union grid for RECONR
+//
+// This is worth comparing with upstream
