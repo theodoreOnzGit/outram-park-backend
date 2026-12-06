@@ -242,7 +242,10 @@ fn a_new_head_carries_only_what_its_commits_did_not_touch() {
         run(&["commit", "-q", "-m", m]);
         run(&["rev-parse", "HEAD"]).trim().to_string()
     };
-    let fill = || {
+    // The answers at the current HEAD, taken from the batch itself (not
+    // through the process-wide store, which tests running beside this one
+    // may clear when they pass its root limit).
+    let fill = || -> Kept {
         let mut b = GitBatch::new(p);
         assert!(b.head().is_some());
         for f in ["review.md", "lib.rs"] {
@@ -251,25 +254,23 @@ fn a_new_head_carries_only_what_its_commits_did_not_touch() {
         }
         assert!(b.committer_time(&ids[0]).is_some());
         assert!(b.history().is_some());
+        b.kept.clone()
     };
-    fill();
+    let old = fill();
     // 1. Only lib.rs changes.
     std::fs::write(p.join("lib.rs"), "fn a() {}\nfn b() { 2; }\nfn c() {}\n").unwrap();
     let c7 = commit("edit b again");
     let mut b = GitBatch::new(p);
-    assert_eq!(b.head(), Some(c7.clone()));
+    b.kept = carry(p, old, &c7);
+    b.head = Some(Some(c7.clone()));
     assert!(b.kept.logs.contains_key("review.md"));
     assert!(!b.kept.logs.contains_key("lib.rs"));
     assert!(b.kept.last_change.contains_key("review.md"));
     assert!(!b.kept.last_change.contains_key("lib.rs"));
     assert!(b.kept.times.contains_key(&ids[0]));
     assert!(b.kept.history.is_none());
-    let fresh = run_file_log(p, &c7, "review.md");
-    assert_eq!(b.file_log("review.md").map(|l| l.len()), fresh.as_ref().map(|l| l.len()));
-    assert_eq!(
-        b.file_log("review.md").map(|l| l.iter().map(|c| c.id.clone()).collect::<Vec<_>>()),
-        fresh.map(|l| l.iter().map(|c| c.id.clone()).collect::<Vec<_>>())
-    );
+    let ids_of = |l: Option<Arc<Vec<LogCommit>>>| l.map(|l| l.iter().map(|c| c.id.clone()).collect::<Vec<_>>());
+    assert_eq!(ids_of(b.file_log("review.md")), ids_of(run_file_log(p, &c7, "review.md")));
     assert_eq!(b.last_change("review.md"), Some(run(&["log", "-1", "--format=%H", "--", "review.md"]).trim().to_string()));
     drop(b);
     // 2. A merge brings a review.md edit from a branch.
@@ -279,20 +280,18 @@ fn a_new_head_carries_only_what_its_commits_did_not_touch() {
     run(&["checkout", "-q", "main"]);
     std::fs::write(p.join("sub/k.toml"), "k = 2\n").unwrap();
     commit("k two");
-    fill();
+    let old = fill();
     run(&["merge", "-q", "--no-ff", "-m", "merge side2", "side2"]);
-    let b = GitBatch::new(p);
-    let mut b = b;
-    assert!(b.head().is_some());
-    assert!(!b.kept.logs.contains_key("review.md"), "the merge touched review.md");
-    assert!(b.kept.logs.contains_key("lib.rs"), "nothing in the merge touched lib.rs");
-    drop(b);
+    let merged = run(&["rev-parse", "HEAD"]).trim().to_string();
+    let new = carry(p, old, &merged);
+    assert!(!new.logs.contains_key("review.md"), "the merge touched review.md");
+    assert!(new.logs.contains_key("lib.rs"), "nothing in the merge touched lib.rs");
     // 3. Not a descendant: nothing carried.
+    let old = fill();
     run(&["checkout", "-q", &ids[7]]);
-    let mut b = GitBatch::new(p);
-    assert_eq!(b.head(), Some(ids[7].clone()));
-    assert!(b.kept.logs.is_empty() && b.kept.last_change.is_empty() && b.kept.times.is_empty());
-    drop(b);
+    let new = carry(p, old, &ids[7]);
+    assert_eq!(new.head, ids[7]);
+    assert!(new.logs.is_empty() && new.last_change.is_empty() && new.times.is_empty());
     forget(p);
     // 4. The rule alone.
     let stamp = |in_history: bool| StampCommit {

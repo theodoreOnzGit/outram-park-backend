@@ -1774,7 +1774,12 @@ mod tests {
         let store = tempfile::tempdir().unwrap();
         let ks = Keystore::at(store.path());
         let today = crate::stamping::user_management::today();
-        let (kf, _) = match generate("github:kovan-bench", "k1", &today, "bench passphrase, not a real one") {
+        // A reviewer of its own per run, so a second run registers anew.
+        let secs = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+            Ok(d) => d.as_secs(),
+            Err(_) => 0,
+        };
+        let (kf, _) = match generate(&format!("github:kovan-bench-{secs}"), "k1", &today, "bench passphrase, not a real one") {
             Ok(k) => k,
             Err(e) => panic!("a key: {e}"),
         };
