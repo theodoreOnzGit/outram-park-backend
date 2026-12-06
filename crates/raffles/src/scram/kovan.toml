@@ -2025,7 +2025,7 @@ hash = "sha256:839bb4c3b958838f5d78a0305d285380e2649e8aff42543f6d11a07745ac8d58"
 doc_hash = "sha256:9b5ee0bb285e447c574f8a1e1fb4dd1b192ce9d9c21d1d0a31d02e6cc0b221f6"
 
 [test_run]
-commit = "38bcda68782fa008e245836b372511cdda81e8c9"
+commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
