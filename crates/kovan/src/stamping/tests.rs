@@ -661,6 +661,61 @@ fn the_cache_gives_what_a_full_load_gives() {
 /// and the untouched folder is still shared.
 ///
 /// Result (2026-12-06): passes.
+/// Methodology (GitHub #2061): the stamp dialog's "Checking the function
+/// at HEAD" must reuse the whole-workspace evaluation the state refresh
+/// kept instead of making its own. On the stamping fixture with one stamp:
+/// a refresh (`stamp_states`), then two shared evaluations of fresh loads
+/// must be the refresh's own (`Arc::ptr_eq`) and say what a fresh
+/// `evaluate_loaded` says; after `prepare_stamp` the kept evaluation must
+/// still be that one (a miss would have kept a new one); a new stamp (a
+/// changed `review.md`) must give a new evaluation that sees it.
+///
+/// Result (2026-12-06): passes.
+#[test]
+fn the_stamp_check_reuses_the_evaluation_the_refresh_kept() {
+    let r = Repo::new();
+    let store = tempfile::tempdir().unwrap();
+    let key = founder_key(&r, store.path());
+    r.stamp(&key, "leaf", "");
+    ws_cache::forget(r.path());
+    let load = |what: &str| -> Workspace {
+        match load_workspace(r.path()) {
+            Ok(ws) => ws,
+            Err(e) => panic!("{what}: the test workspace must load: {e}"),
+        }
+    };
+    match stamp_states(r.path()) {
+        Ok(states) => assert!(!states.is_empty(), "the stamp is listed"),
+        Err(e) => panic!("the refresh must run: {e}"),
+    }
+    let (ws, ws2) = (load("first"), load("second"));
+    let kept = evaluate_loaded_shared(r.path(), &ws);
+    let again = evaluate_loaded_shared(r.path(), &ws2);
+    assert!(std::sync::Arc::ptr_eq(&kept, &again), "the kept evaluation is reused");
+    let fresh = evaluate_loaded(r.path(), &ws);
+    assert_eq!(format!("{:?}", kept.evaluation), format!("{:?}", fresh.evaluation));
+    let mine = |we: &WorkspaceEvaluation| {
+        we.evaluation
+            .functions
+            .values()
+            .filter(|f| !f.reviews.is_empty())
+            .count()
+    };
+    assert_eq!(mine(&kept), 1);
+    // The dialog's check reuses it: a miss would evaluate afresh and keep
+    // a new one in its place.
+    match prepare_stamp(r.path(), &format!("{LIB}::twice"), BY) {
+        Ok(_) => {}
+        Err(e) => panic!("the check must pass: {e}"),
+    }
+    let still = evaluate_loaded_shared(r.path(), &load("after the check"));
+    assert!(std::sync::Arc::ptr_eq(&kept, &still), "the check reused the kept evaluation");
+    r.stamp(&key, "twice", "Second stamp.");
+    let after = evaluate_loaded_shared(r.path(), &load("after a stamp"));
+    assert!(!std::sync::Arc::ptr_eq(&kept, &after), "a changed review.md is evaluated afresh");
+    assert_eq!(mine(&after), 2);
+}
+
 #[test]
 fn loads_share_the_cached_folders_instead_of_copying_them() {
     let r = Repo::new();

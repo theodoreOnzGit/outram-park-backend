@@ -68,7 +68,7 @@ use super::review_mode::diff::{function_diff, FnDiff};
 use super::review_mode::section::{function_sections, SectionKind};
 use super::review_mode::Snapshot;
 use super::{
-    applicability_for, call_graph_id, draft_stamp, evaluate_loaded, join, load_workspace, locate,
+    applicability_for, call_graph_id, draft_stamp, join, load_workspace, locate,
     write_review, StampRequest, WrittenEntry, REVIEW_MD,
 };
 
@@ -106,7 +106,8 @@ pub struct ReconfirmContext {
 }
 
 /// Check that `by` may re-confirm `function` now and gather what the step
-/// shows (module doc). Reads git and runs the engine.
+/// shows (module doc). Reads git and runs the engine, or (#2061) reuses the evaluation the
+/// state refresh kept when the workspace is unchanged.
 pub fn prepare_reconfirm(
     root: &Path,
     function: &str,
@@ -119,7 +120,7 @@ pub fn prepare_reconfirm(
         return Err(DraftError::IndexOutOfDate { path }.to_string());
     }
     let (idx, file, f) = (idx.clone(), file.to_string(), f.clone());
-    let we = evaluate_loaded(root, &ws);
+    let we = super::evaluate_loaded_shared(root, &ws);
     let snap = Snapshot { ws, we };
     let mine = snap
         .we
