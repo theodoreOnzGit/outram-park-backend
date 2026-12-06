@@ -1933,7 +1933,7 @@ doc_hash = "sha256:83e4db5ee7740d6fec9ce2e92be15e4643d68cebd801a2dbf73912cee2760
 id = "fn:8e4baffa024b4cb3"
 name = "run_partition"
 qual = "run_partition"
-hash = "sha256:8d66f182361ea4b2e0e7c7f0a0900d220cc19504dcb22d9a970ec44418734e36"
+hash = "sha256:d5f267c15267e92167e71ed6ef6931a66e352b886dfa1fd0af24838701ab5f76"
 doc_hash = "sha256:793bea70e6f82050bea7056ef662ed06c924154aba52faf85f6c32775ec10fdf"
 
 [[module."index_partition.rs".function]]
@@ -1957,6 +1957,13 @@ qual = "the_partition_key_covers_every_input"
 hash = "sha256:6d07935fbed24fab4be7438f682efb1b6933dd1474adeb634d63d4a75776f3f7"
 doc_hash = "sha256:df605d72c8b6ebd967fc9952c1652b59e56f1b267311ebf29a9b1498d7b5a82e"
 test = true
+
+[[module."index_partition.rs".function]]
+id = "fn:9935fb343f57da26"
+name = "write_editor_rust_project"
+qual = "write_editor_rust_project"
+hash = "sha256:d1f86211e58890b329174ce021eb753b66d4fab9d0386fe1803f22002f788a04"
+doc_hash = "sha256:a2dd346e55ae0a88d8f37c2258d1dbcb3b18f832fea18ccffebfddd12415a3ba"
 
 [module."kloc.rs"]
 path = "crate::commands::kloc"

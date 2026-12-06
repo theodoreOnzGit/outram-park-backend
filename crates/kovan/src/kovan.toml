@@ -2830,7 +2830,7 @@ name = "BuildReport"
 qual = "BuildReport"
 item = "type"
 shape = "struct"
-hash = "sha256:7aefaf1596314b1c3b7070d9a29a3ddc883de911f0f52844659151f05f9195c7"
+hash = "sha256:dcf5f8ce95db2cb996268d9b7b5a4c56a60866cd1e3ce41a8b3ffc4ece51f1d3"
 doc_hash = "sha256:232f7ab161f7c4eddb814abc340695dbe935416be916dfa291c064f021a6e1d9"
 
 [[module."code_review_data.rs".function]]
@@ -2873,6 +2873,13 @@ name = "build"
 qual = "build"
 hash = "sha256:c40dd9ea57a05e5e2d694561f22c50fb783feb93c25b8c3567209c586bd5a3af"
 doc_hash = "sha256:8af0a581b81888c0eb4f196065bac475604318c458b7a33eed6dda09e5fbb1fa"
+
+[[module."code_review_data.rs".function]]
+id = "fn:382b89eaacb8e80d"
+name = "build_in_subprocess"
+qual = "build_in_subprocess"
+hash = "sha256:834997cc7ee787aa4771d2dce7836177a5fc6d4fc1a723d659780cc5bb21d2ee"
+doc_hash = "sha256:4b166617d524c50cc27fafdd73f1ee8f16ac6c6dc4007853a6dfef18aca4d524"
 
 [[module."code_review_data.rs".function]]
 id = "fn:c0bb206c541dddca"

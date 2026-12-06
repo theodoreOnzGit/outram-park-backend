@@ -96,6 +96,24 @@ hash = "sha256:ad2373ffb49b840d027e115571ae3f642e9f05db518a5a36a14ed473495a3fd4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."data.rs".function]]
+id = "fn:f6f3fd5b337feba2"
+name = "MAX_CACHED_CRATES"
+qual = "MAX_CACHED_CRATES"
+item = "const"
+shape = "const"
+hash = "sha256:59a5e8ce9a05349920ac13580febb3d2df80e6fac745f9b0053099aed23b0db3"
+doc_hash = "sha256:700c5bc7f23bc34db6106263f5a27a0bf45da2a1e217b58948850b6fe0f4e826"
+
+[[module."data.rs".function]]
+id = "fn:aa86c48367af8977"
+name = "MAX_CACHED_FILES"
+qual = "MAX_CACHED_FILES"
+item = "const"
+shape = "const"
+hash = "sha256:047dd340e58bbb54e0e8809d0adfeca94124884ce4dc729cc9411f9504ae79a5"
+doc_hash = "sha256:af0679a266a735b34efe1b4873264873f02aacf939ec3073e2ea9922d3b62a3f"
+
+[[module."data.rs".function]]
 id = "fn:4e4c7da08d34db48"
 name = "SITE_URL"
 qual = "SITE_URL"
@@ -110,7 +128,7 @@ name = "Shared"
 qual = "Shared"
 item = "type"
 shape = "struct"
-hash = "sha256:fd515e0d8c2fdf9a5a9ed96bf3d3bb3ba4a2006da1113e449202bd7c466dd0f5"
+hash = "sha256:737ff17e89e30d84f272345c64f3c0053edb657ccb302b047dfe7b781a9fc02c"
 doc_hash = "sha256:28a6b3a2fb0c82a7e12b1a0956635bfeb695331477375b579f48ad1345685b31"
 
 [[module."data.rs".function]]
@@ -135,7 +153,7 @@ name = "Store"
 qual = "Store"
 item = "type"
 shape = "struct"
-hash = "sha256:e32b99b8219b44e2517f8525bbc13b2e2fcb4f473c2042c7170f43058d101119"
+hash = "sha256:49e1d78f65e07aac23cc76f6d06734a3a09cbe4e5ca6176ef0bf91ea9b5d806f"
 doc_hash = "sha256:a09440395fee594801309d04ceb13c753ba4730bf2b0c28979d5a3805c5214a4"
 
 [[module."data.rs".function]]
@@ -177,14 +195,14 @@ doc_hash = "sha256:c1ab97d5750a0a9e1a97e252c6ee602288a2886fb923ecf00054c49e4911d
 id = "fn:d0fa1bb045725cb7"
 name = "want_crate"
 qual = "Store::want_crate"
-hash = "sha256:00c5af212a5020907a24fee5bdb08d387c944c631511511b36496cb610a9274f"
+hash = "sha256:c6adcf57ff6fbe18c95005b15d15d88826270cc2384faa76f28b3dd76e851cd5"
 doc_hash = "sha256:81d7d373e0f3080590bfc9e5dc0d144cfcf9c00c251b07f9da51d0e4293a743b"
 
 [[module."data.rs".function]]
 id = "fn:a227e17b3a0d458e"
 name = "want_file"
 qual = "Store::want_file"
-hash = "sha256:6c0cde72330cb5f1c8645aa88ee4874a70a9ad2b2b630025406e9060a195e20e"
+hash = "sha256:d89f1f6e644fe5c2cb1fcb26b16eef5037776cad6b649ac03c2f15416fde2022"
 doc_hash = "sha256:8eab0b83307098e96d2f28b1542e7784c1449ad0c17db1be0e41c26ba173f5d2"
 
 [[module."data.rs".function]]

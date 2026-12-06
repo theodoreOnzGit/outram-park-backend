@@ -1335,7 +1335,7 @@ name = "CodeReviewView"
 qual = "CodeReviewView"
 item = "type"
 shape = "struct"
-hash = "sha256:ae3ee465c49b301ae3cb8650f5a4a4efcec428e5fe6f26b436cd4359ee811767"
+hash = "sha256:389d1a262e6fad9ab2f0ef9712e1acaa2573067047cf693624e68bc50f0c35a9"
 doc_hash = "sha256:45b5ed31ef1998f4f5d65d689c3f27e6d61a71144287e7c9a6a319141814377f"
 
 [[module."code_review_view.rs".function]]
@@ -1349,8 +1349,8 @@ doc_hash = "sha256:cda629424fbc6e4cbb5ccf2a40459f782ea29fc191fb5debed84eae611762
 id = "fn:a72d13f2335abf20"
 name = "index_finished"
 qual = "CodeReviewView::index_finished"
-hash = "sha256:2f269eab50259ed161a62837ff13bcdcf81bc85fefb7ef9a425537346ece9b47"
-doc_hash = "sha256:3eec3f8c662eba831da59582383b7a8a7e64c3a93abe11af532ef0cc50b47930"
+hash = "sha256:f90bd6eb8c4c063e274c81e06c5ff9fe4ec60bb0ca74b5ab31803a76608d7627"
+doc_hash = "sha256:225d0fa87e0c8b3118e4aa247e0eaa1ca754febb1ec97717ed1bb20f262c6cc5"
 
 [[module."code_review_view.rs".function]]
 id = "fn:33e44a93248072f2"
@@ -1578,7 +1578,7 @@ test = true
 id = "fn:98a52af2432b843d"
 name = "start"
 qual = "start"
-hash = "sha256:c185cf5695f6e609c34eaf89cbf9693c3506f7693f6e3ac5e0ae3ac4e4609006"
+hash = "sha256:a74de6266fe8c27554016472190425d0e2a9cd845f6e61cb985d8ebb3b3f7f46"
 doc_hash = "sha256:d8a35301974482b91d7ea813c5f7a376809f27c03ad41eb50fd9bb2840a28e0f"
 
 [[module."code_review_view.rs".function]]
@@ -2195,7 +2195,7 @@ name = "FreshPanel"
 qual = "FreshPanel"
 item = "type"
 shape = "struct"
-hash = "sha256:7905f5808094c97cde08b50184874066895a8f59a41f741adb20d155e48e76ba"
+hash = "sha256:5ebd9a4dee422be84b04b694e9daa34cf692cc4b06becffe1fa1d8b4b66dd2c2"
 doc_hash = "sha256:9e8d1c1907186adc8bebe12b00ff7d6797a7f2ba3dc77bebbbe2ce4b224984df"
 
 [[module."index_fresh_view.rs".function]]
@@ -2230,7 +2230,7 @@ doc_hash = "sha256:a3a0ea4fe36cde69a2358c224e228033826d589acfd087fc779563a5f3af1
 id = "fn:dc9679fdaad9ad19"
 name = "ui"
 qual = "FreshPanel::ui"
-hash = "sha256:648a74305748966c737e8d9712875bd87e2ac904a135c7481b165b1fb3b6b310"
+hash = "sha256:e908d540f2601824761f99b5a678372409fc691b30558e44e87269c79c9adba8"
 doc_hash = "sha256:7ca655432804a7cecb44a54bca15133be9db4424348578176051f3770c746711"
 
 [[module."index_fresh_view.rs".function]]
@@ -2248,7 +2248,7 @@ name = "State"
 qual = "State"
 item = "type"
 shape = "enum"
-hash = "sha256:277c04dcf9c9d7a3499124f50af85dc77e82cce3b2da902557fe3e94d9e67d5c"
+hash = "sha256:7f5798e6eac516926ede231811f700047e49c482fac7058dcfb4dc15aee5a96e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."index_fresh_view.rs".function]]
@@ -2280,6 +2280,13 @@ hash = "sha256:dc752cac2f3cd34efe6eac49a3f461e59c14f8cc832d1ca6c31eea3a051f8c6f"
 doc_hash = "sha256:c1acd35a5271848209ca19f92283a08805cd3ed5aa15ab06245023983a2903cd"
 
 [[module."index_fresh_view.rs".function]]
+id = "fn:ec31b9711e4da265"
+name = "run_fresh_in_subprocess"
+qual = "run_fresh_in_subprocess"
+hash = "sha256:8879fcb64cdbff7b522c331116eec6da2beeff336b426bb578864d21725e1a76"
+doc_hash = "sha256:6277e7dc8a7f112dd4608a3c3ad438eb8dba9244c86e974d18b0838a814fc935"
+
+[[module."index_fresh_view.rs".function]]
 id = "fn:849490d4fe94b518"
 name = "running_strip"
 qual = "running_strip"
@@ -2290,7 +2297,7 @@ doc_hash = "sha256:72eb66323c074a10c844ee0b6f0e4b88c6e9443061d55339b8a625702462f
 id = "fn:3479ad54f640fe1d"
 name = "start_run"
 qual = "start_run"
-hash = "sha256:b9c495410c39ef9e56d5d9ee9f3c095e98a85fabbf7a85952478f5aca0c8ef2d"
+hash = "sha256:e84a53ea8c5ba93d72dbfed182f5aa645c35bf3b8f6d54d5336f55d04c55cc35"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."index_fresh_view.rs".function]]

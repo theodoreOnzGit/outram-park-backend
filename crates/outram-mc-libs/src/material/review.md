@@ -228,3 +228,73 @@ quite similar to RECONR reconstruction of Total XS from constituent XS
 ## Sign-off
 
 Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-06, commit e4a0d39442.
+
+# Review: thin_energy_nodes (github:theodoreOnzGit)
+
+```toml
+[kovan]
+id = "review-thin-energy-nodes-theodoreonzgit-1efbfb85"
+kind = "review"
+origin = "human"
+created = "2026-12-06T13:25:43+08:00"
+modified = "2026-12-06T13:25:43+08:00"
+target = "fn:1efbfb85eea78b6f"
+
+[review]
+path = "crates/outram-mc-libs/src/material/nuclide.rs::thin_energy_nodes"
+by = "github:theodoreOnzGit"
+rung = 3
+date = "2026-12-06"
+signed_at = "2026-12-06T13:25:50+08:00"
+commit = "c714c1d0c34841d17ff4437cf3449b7300ec2445"
+hash = "sha256:90205f2df8b7b677562cd42f75ce35714b410fe6b1e060443bf3cd9a2cde478b"
+doc_hash = "sha256:5b195f36305780aeb2ed86fa5fa53c7c688a3479689f3938d9586b2fa02124bc"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+
+[review.callees]
+"fn:fedfdbf7bfe57f84" = "sha256:085270c5e6ff8dd3656d0994629d583ace12e56d400f9c8595fdf9e153550ace"
+
+[review.checklist]
+coding_standards = "yes"
+doc_matches_behaviour = "yes"
+error_handling = "returns_result"
+independence = "someone_else"
+limits_and_guards = "guarded_returns_result"
+maintainability = "yes"
+numerical_hazards = "none_found"
+test_reach = "reached_and_checked"
+unintended_function = "no"
+vv_case_author = "agent_wrote_or_cowrote"
+vv_evidence = "unit_tests_only"
+
+[review.authorship]
+kind = "agent"
+
+[review.signature]
+key = "k1"
+alg = "ed25519"
+value = "CCZTwYT7rIX4Bjk5tng19l/BoZwyJ6Ui6C4cRREZfYKo3Zal2suEO+LfkfHUB2aseGN3gFypMnZgcjGMmRO/Dw=="
+
+[[relation]]
+target = "concept:02-nuclear-safety/nuclear-design/neutron-transport/delta-tracking/majorant"
+kind = "implements"
+```
+
+The thinning logic makes sense, one looks at a vector of energies (nodes)
+thereafter, there are guards to retain or discard energy points depending on the supplied energy bounds.
+
+The bounds themselves are included to ensure that the min and max energies themselves are included
+
+Therafter, i see that the grid is sorted
+
+the for loop does the actual thinning,
+so that if the difference between the present energy and last energy is less than the tolerance,
+we don't push the energy to the new union grid
+
+otherwise, we push it to the new grid
+
+the union grid si in the grid variable
+
+## Sign-off
+
+Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-06, commit c714c1d0c3.
