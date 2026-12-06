@@ -4911,9 +4911,24 @@ pub fn thin_energy_nodes(
     let mut grid: Vec<f64> = Vec::with_capacity(nodes.len());
     for e in nodes {
         match grid.last() {
-            Some(&last) if e == last || (e - last).abs() <= tol * last.abs().max(1.0) => {}
-            _ => grid.push(e),
+            // human read and comment:
+            // comparing current energy point in nodes with the latest 
+            // energy point in the union grid vector
+            //
+            // if there is nothing in the grid, push the energy pt first
+            None => grid.push(e),
+            // if there is something existing in the grid,
+            // then we compare with tolerance
+            Some(&last) if e == last || (e - last).abs() <= tol * last.abs().max(1.0) => {
+                // don't push to union grid if energy spacing is less 
+                // than tolerance
+            }
+            // otherwise, push the energy pt 
+            // note, there is a lack of a comma here, which means that 
+            // we don't exit early on a match arm
+            Some(_) => grid.push(e),
         }
+        // reviewed 13:41 06 dec 2026, Theodore ong
     }
     // Sorted with e_min_ev present, so grid[0] == e_min_ev. Only e_max_ev can
     // have been thinned away; put it back in place of its near neighbour.
