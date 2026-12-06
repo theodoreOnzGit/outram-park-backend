@@ -695,6 +695,96 @@ pub fn evaluate_loaded(root: &Path, ws: &Workspace) -> WorkspaceEvaluation {
     evaluate_loaded_with(root, ws, &super::concepts::concept_areas(ws))
 }
 
+/// The last whole-workspace evaluation, with the inputs it was made from
+/// (GitHub #2061). An evaluation is a function of `HEAD`, the folder
+/// indexes, the `review.md` files and `kovan_root.toml` only (git facts
+/// read `HEAD`'s history, the concept areas come from the reviews), so the
+/// same inputs give the same evaluation. The inputs are compared by
+/// identity: since #2060 an unchanged folder comes back from the workspace
+/// cache as the same `Arc`, and holding those `Arc`s here keeps their
+/// addresses from being reused while the entry lives.
+struct KeptEvaluation {
+    root: PathBuf,
+    head: String,
+    indexes: Vec<Arc<FolderIndex>>,
+    reviews: BTreeMap<String, Arc<super::ReviewMdFile>>,
+    review_root: ReviewRoot,
+    evaluation: Arc<WorkspaceEvaluation>,
+}
+
+impl KeptEvaluation {
+    /// Whether `ws` is the workspace this evaluation was made from.
+    fn made_from(&self, root: &Path, ws: &Workspace) -> bool {
+        self.root == root
+            && self.head == ws.head
+            && self.review_root == ws.review_root
+            && self.indexes.len() == ws.indexes.len()
+            && self.indexes.iter().zip(&ws.indexes).all(|(a, b)| Arc::ptr_eq(a, b))
+            && self.reviews.len() == ws.reviews.len()
+            && self
+                .reviews
+                .iter()
+                .zip(&ws.reviews)
+                .all(|((da, a), (db, b))| da == db && Arc::ptr_eq(a, b))
+    }
+}
+
+/// Roots kept at most; a new root beyond this clears them (one workspace
+/// is open at a time in the app, so this is never reached there).
+const KEPT_EVALUATION_ROOTS: usize = 4;
+
+fn kept_evaluation() -> &'static Mutex<HashMap<PathBuf, KeptEvaluation>> {
+    static KEPT: OnceLock<Mutex<HashMap<PathBuf, KeptEvaluation>>> = OnceLock::new();
+    KEPT.get_or_init(Default::default)
+}
+
+/// The kept evaluation of `ws`, if the last one was made from it.
+fn kept_evaluation_of(root: &Path, ws: &Workspace) -> Option<Arc<WorkspaceEvaluation>> {
+    let kept = match kept_evaluation().lock() {
+        Ok(k) => k,
+        // A panic elsewhere while holding it leaves a whole entry or none.
+        Err(p) => p.into_inner(),
+    };
+    kept.get(root)
+        .filter(|k| k.made_from(root, ws))
+        .map(|k| Arc::clone(&k.evaluation))
+}
+
+/// Keep `evaluation` as the evaluation of `ws` (one entry per root: the
+/// last; the one it replaces is dropped with the inputs it held).
+fn keep_evaluation(root: &Path, ws: &Workspace, evaluation: Arc<WorkspaceEvaluation>) {
+    let mut kept = match kept_evaluation().lock() {
+        Ok(k) => k,
+        Err(p) => p.into_inner(),
+    };
+    if kept.len() >= KEPT_EVALUATION_ROOTS && !kept.contains_key(root) {
+        kept.clear();
+    }
+    kept.insert(root.to_path_buf(), KeptEvaluation {
+        root: root.to_path_buf(),
+        head: ws.head.clone(),
+        indexes: ws.indexes.clone(),
+        reviews: ws.reviews.clone(),
+        review_root: ws.review_root.clone(),
+        evaluation,
+    });
+}
+
+/// [`evaluate_loaded`], shared: the last evaluation when `ws` is the
+/// workspace it was made from, otherwise a fresh one, which is kept
+/// (GitHub #2061). The stamp dialog's "Checking the function at HEAD"
+/// re-ran the whole-workspace evaluation the background state refresh had
+/// just made (every stamp's git facts and permalinks) to list one
+/// function's blockers, and the two running together lagged the desktop.
+pub fn evaluate_loaded_shared(root: &Path, ws: &Workspace) -> Arc<WorkspaceEvaluation> {
+    if let Some(we) = kept_evaluation_of(root, ws) {
+        return we;
+    }
+    let we = Arc::new(evaluate_loaded(root, ws));
+    keep_evaluation(root, ws, Arc::clone(&we));
+    we
+}
+
 /// [`evaluate_loaded`] with the function -> concept-area map given (#810).
 pub fn evaluate_loaded_with(root: &Path, ws: &Workspace, concepts: &ConceptAreas) -> WorkspaceEvaluation {
     evaluate_loaded_timed(root, ws, concepts).0
@@ -904,6 +994,10 @@ pub fn stamp_states_timed(root: &Path) -> Result<(Vec<WebStamp>, RefreshTimings)
     let (we, mut t) = evaluate_loaded_timed(root, &ws, &concepts);
     t.load = load;
     t.concepts = concepts_took;
+    // Always evaluated afresh (a refresh is the re-check), and kept, so
+    // the stamp dialog and review mode reuse it (#2061).
+    let we = Arc::new(we);
+    keep_evaluation(root, &ws, Arc::clone(&we));
     let clock = std::time::Instant::now();
     let mut out = Vec::new();
     for (id, fr) in &we.evaluation.functions {

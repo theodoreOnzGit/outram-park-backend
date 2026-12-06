@@ -116,7 +116,7 @@ mod states;
 pub mod ws_cache;
 
 pub use states::{
-    crates_needing_test, evaluate_loaded, evaluate_loaded_with, evaluate_workspace, evaluate_workspace_with, git_facts, stamp_states,
+    crates_needing_test, evaluate_loaded, evaluate_loaded_shared, evaluate_loaded_with, evaluate_workspace, evaluate_workspace_with, git_facts, stamp_states,
     stamp_states_timed, RefreshTimings, WorkspaceEvaluation,
 };
 
@@ -610,7 +610,10 @@ fn applicability_for(
 /// longer refuses the stamp; it is listed in
 /// [`StampContext::tentative_on`], and the stamp reads tentative until
 /// everything underneath is valid ([`review_mode::blockers_of`]).
-/// Reads git and runs the staleness engine; call it off the UI thread.
+/// Reads git and ~~runs the staleness engine~~ (CHANGED 2026-12-06,
+/// #2061) reuses the whole-workspace evaluation the state refresh kept
+/// ([`evaluate_loaded_shared`]), running the engine only when the
+/// workspace changed since; call it off the UI thread.
 pub fn prepare_stamp(root: &Path, function: &str, by: &str) -> Result<StampContext, String> {
     let ws = load_workspace(root)?;
     let (idx, file, f) = locate(root, &ws, function)?;
@@ -622,7 +625,14 @@ pub fn prepare_stamp(root: &Path, function: &str, by: &str) -> Result<StampConte
     if let Some(c) = f.depends_on().find(|c| !hashes.contains_key(*c)) {
         return Err(DraftError::MissingCalleeHash(c.clone()).to_string());
     }
-    let snap = review_mode::Snapshot::load(root)?;
+    // ~~`review_mode::Snapshot::load(root)`: a second workspace load and a
+    // whole-workspace evaluation for one function's blockers~~ CHANGED
+    // (#2061): the evaluation the state refresh kept, when the workspace
+    // is the one it was made from.
+    let snap = review_mode::Snapshot {
+        we: evaluate_loaded_shared(root, &ws),
+        ws: ws.clone(),
+    };
     let mut tentative_on: Vec<String> = review_mode::blockers_of(&snap, &f.id)
         .into_iter()
         .map(|(_, n)| n)
