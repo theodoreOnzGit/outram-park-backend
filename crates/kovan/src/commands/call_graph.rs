@@ -580,6 +580,29 @@ pub fn build_from_syn_controlled(
     scope: Option<&[String]>,
     ctl: &super::index_control::RunControl,
 ) -> Result<CallGraphDoc, String> {
+    build_from_source_controlled(root, scope, ctl, false)
+}
+
+/// The call graph of `scope` with each callee the compiler's (GitHub
+/// #2065): stable rustc's MIR (`super::mir_calls`, generated now into
+/// `target/kovan-mir`), call sites from the source; what `kovan-cli index
+/// --mir` builds. Functions no compilation covers keep the structural
+/// rules, counted in the generator line.
+pub fn build_from_mir_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    ctl: &super::index_control::RunControl,
+) -> Result<CallGraphDoc, String> {
+    build_from_source_controlled(root, scope, ctl, true)
+}
+
+/// [`build_from_syn_controlled`], or with `mir` [`build_from_mir_controlled`].
+fn build_from_source_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    ctl: &super::index_control::RunControl,
+    mir: bool,
+) -> Result<CallGraphDoc, String> {
     let started = Instant::now();
     let root =
         dunce::canonicalize(root).map_err(|e| format!("resolving {}: {e}", root.display()))?;
@@ -601,8 +624,13 @@ pub fn build_from_syn_controlled(
             v
         }
     };
-    ctl.phase("reading every function declaration (structural, syn)", 0);
-    let (mut ws, generator) = syn_workspace(&root, &all, &json)?;
+    let (mut ws, generator) = if mir {
+        ctl.phase("compiling with --emit=mir (stable rustc, cargo check) and placing its callees", 0);
+        mir_workspace(&root, &all, &json, None)?
+    } else {
+        ctl.phase("reading every function declaration (structural, syn)", 0);
+        syn_workspace(&root, &all, &json)?
+    };
     let result = build_with(&mut ws, &all, &selected, map.as_ref(), started, ctl);
     let generator = with_syn_counts(generator, &ws);
     ws.close();

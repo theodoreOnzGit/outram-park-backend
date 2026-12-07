@@ -734,6 +734,12 @@ enum Command {
         /// instead of the structural (syn) index (GitHub #2065).
         #[arg(long, conflicts_with = "refresh")]
         semantic: bool,
+        /// Compiler-verified callees without rust-analyzer: stable rustc's
+        /// MIR (`cargo check --emit=mir` with kovan-cli as the rustc
+        /// wrapper, about 2 GB, incremental), call sites from the source
+        /// (GitHub #2065; `crates/kovan/docs/mir-calls.md`).
+        #[arg(long, conflicts_with_all = ["refresh", "semantic", "scip"])]
+        mir: bool,
         /// No rust-analyzer: refresh the existing kovan.toml files from the
         /// source with the syn hasher.
         #[arg(long, conflicts_with = "scip")]
@@ -1316,6 +1322,7 @@ fn run(command: Command) -> Result<(), String> {
             crates,
             scip,
             semantic,
+            mir,
             refresh,
             check,
             draft_upstream,
@@ -1335,6 +1342,7 @@ fn run(command: Command) -> Result<(), String> {
                     .unwrap_or_default(),
                 scip,
                 semantic,
+                mir,
                 refresh,
                 check,
                 draft_upstream,

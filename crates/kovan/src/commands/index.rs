@@ -143,6 +143,11 @@ pub struct IndexOptions {
     /// #2065). Off by default: the structural index needs no rust-analyzer.
     /// `scip` (a file) implies it.
     pub semantic: bool,
+    /// Compiler-verified callees from stable rustc's MIR (GitHub #2065,
+    /// `kovan-cli index --mir`): `cargo check` with `--emit=mir` (about
+    /// 2 GB, incremental), call sites from the source. Ignored with
+    /// `semantic`.
+    pub mir: bool,
     pub refresh: bool,
     pub check: bool,
     pub draft_upstream: bool,
@@ -419,7 +424,8 @@ fn apply(root: &Path, changes: &[Change], ctl: &RunControl) -> Result<(), String
 pub const BACKEND_FILE: &str = "target/kovan/derived/index-backend.json";
 
 /// What built the derived cache (callees, uses, reaching tests): the
-/// structural index (`"syn"`, the default) or the semantic one (`"scip"`),
+/// structural index (`"syn"`, the default), the semantic one (`"scip"`) or
+/// the compiler's (`"mir"`, `--mir`, GitHub #2065),
 /// at which commit, and the call graph's generator line (for `syn`, how
 /// many calls were left unresolved). The GUI reads it to say whether the
 /// callees a review records were compiler-verified.
@@ -710,10 +716,16 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
     // The structural index (GitHub #2065, the default): the call graph
     // from the source by name and path, no rust-analyzer and no SCIP. The
     // link files come only from the semantic index and are left as they are.
+    let compiler = opts.mir && !semantic;
     let (doc, ra_used, not_in_scip) = if !semantic {
-        ctl.phase("building the call graph (structural, syn)", 0);
         let names: Vec<String> = scope.iter().map(|m| m.0.clone()).collect();
-        let doc = super::call_graph::build_from_syn_controlled(&root, Some(&names), ctl)?;
+        let doc = if compiler {
+            ctl.phase("building the call graph (compiler, rustc MIR)", 0);
+            super::call_graph::build_from_mir_controlled(&root, Some(&names), ctl)?
+        } else {
+            ctl.phase("building the call graph (structural, syn)", 0);
+            super::call_graph::build_from_syn_controlled(&root, Some(&names), ctl)?
+        };
         ctl.check()?;
         (doc, None, Vec::new())
     } else {
@@ -862,7 +874,8 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
         quantities,
     });
     // 5b. A structural run never replaces semantic evidence (GitHub #2065).
-    if !semantic {
+    // (A MIR run is compiler-verified: it replaces evidence like SCIP.)
+    if !semantic && !compiler {
         let kept = keep_semantic_evidence(&mut built.folders, &existing.previous, previous_semantic(&root));
         ctl.say(format!(
             "index: structural (syn): {kept} unchanged function(s) keep the callees, uses and reaching tests already recorded"
@@ -927,7 +940,14 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
     write_index_backend(
         &root,
         &IndexBackend {
-            backend: if semantic { "scip" } else { "syn" }.into(),
+            backend: if semantic {
+                "scip"
+            } else if compiler {
+                "mir"
+            } else {
+                "syn"
+            }
+            .into(),
             commit: crate::index_fresh::root_file::head_or_none(&root),
             generator: match &doc.generator {
                 Some(g) => format!("{:?}: {}", g.backend, g.rust_analyzer),
