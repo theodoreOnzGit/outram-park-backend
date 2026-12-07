@@ -18,8 +18,15 @@
 //! - `f(`: a free function `f` in the same file, else the one its `use`
 //!   names, else the only one in the crate, else the only one in the
 //!   workspace;
-//! - `.f(`: the only method `f` declared in the crate, else in the
-//!   workspace (the receiver's type is not known).
+//! - `self.f(`: the method `f` of the `impl` around the call; ~~`.f(`: the
+//!   only method `f` declared in the crate, else in the workspace~~ any
+//!   other `.f(` is left unresolved, since the receiver's type is not known
+//!   (CHANGED 2026-12-07, measured against SCIP);
+//! - only into the caller's own crate or the library of a crate it depends
+//!   on, and a test, example or bench target's functions only from that
+//!   target;
+//! - a bare name passed as a value (`.map(f)`) only to the same file's
+//!   function or an imported one (it is most often a variable).
 //!
 //! **A guess is never passed off as a resolution.** When more than one
 //! declaration fits, nothing is answered and the walk records the call as
@@ -188,6 +195,33 @@ fn is_method_call(line: &str, col: u32) -> bool {
         j -= 1;
     }
     j > 0 && chars[j - 1] == '.'
+}
+
+/// Whether the method call at `col` is on `self` (`self.name(`).
+fn on_self(line: &str, col: u32) -> bool {
+    let chars: Vec<char> = line.chars().collect();
+    let mut j = (col as usize).min(chars.len());
+    while j > 0 && chars[j - 1] == ' ' {
+        j -= 1;
+    }
+    if j == 0 || chars[j - 1] != '.' {
+        return false;
+    }
+    j -= 1;
+    while j > 0 && chars[j - 1] == ' ' {
+        j -= 1;
+    }
+    j >= 4
+        && chars[j - 4..j].iter().collect::<String>() == "self"
+        && (j == 4 || !(chars[j - 5] == '_' || chars[j - 5].is_alphanumeric()))
+}
+
+/// Whether the identifier at `col` is called (`name(` or `name::<T>(`),
+/// rather than named as a value (`.map(name)`, most often a variable).
+fn is_called(line: &str, col: u32) -> bool {
+    let rest: String = line.chars().skip(col as usize).skip_while(|c| *c == '_' || c.is_alphanumeric()).collect();
+    let rest = rest.trim_start();
+    rest.starts_with('(') || rest.starts_with("::")
 }
 
 /// Every name a file's `use` declarations bring into scope, with its full
@@ -500,8 +534,30 @@ impl SynResolver {
             if methods.is_empty() {
                 return self.outside();
             }
-            let p = Self::pick(&defs, &methods, krate);
-            return self.answer(p, &defs);
+            // ~~The only method of that name in the crate, else the
+            // workspace~~ CHANGED 2026-12-07 (measured against SCIP: `.find()`
+            // on an iterator was placed on a workspace `find`): the receiver's
+            // type is known structurally only for `self`, whose methods are
+            // its `impl`'s; any other receiver is left unresolved.
+            let ty = if on_self(&text, c) { self.enclosing_impl(l) } else { None };
+            let Some(ty) = ty else {
+                self.counts.ambiguous += 1;
+                return Vec::new();
+            };
+            let owned: Vec<usize> = methods
+                .iter()
+                .copied()
+                .filter(|&i| matches!(&defs[i].container, Container::Impl { self_ty, .. } if bare_type(self_ty) == ty))
+                .collect();
+            let p = Self::pick(&defs, &owned, krate);
+            return match p {
+                Pick::None => {
+                    // A trait's method, or one reached through `Deref`.
+                    self.counts.ambiguous += 1;
+                    Vec::new()
+                }
+                p => self.answer(p, &defs),
+            };
         }
         let qual = qualifier(&text, c);
         if let Some(last) = qual.last() {
@@ -552,6 +608,14 @@ impl SynResolver {
                 }
                 None => self.outside(),
             };
+        }
+        // A name passed as a value (`.map(name)`) is most often a variable:
+        // only the same file's function or an imported one is taken (both
+        // above); measured against SCIP (2026-12-07), the crate-wide rule
+        // placed variables such as `coeffs` on functions of that name.
+        if !is_called(&text, c) {
+            self.counts.unresolved += 1;
+            return Vec::new();
         }
         let p = Self::pick(&defs, &free, krate);
         self.answer(p, &defs)

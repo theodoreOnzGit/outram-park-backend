@@ -19,6 +19,9 @@ impl Grid {
     pub fn cells(&self) -> usize {
         Self::count()
     }
+    pub fn twice_cells(&self) -> usize {
+        self.cells() * 2
+    }
     fn count() -> usize {
         1
     }
@@ -45,6 +48,7 @@ pub fn caller() {
     undefined_here();
     gamma_only();
     tested_only();
+    let _ = Some(1).map(as_value);
 }
 ";
 
@@ -64,6 +68,10 @@ pub fn perimeter() -> f64 {
 }
 
 pub fn twin() {}
+
+pub fn as_value(x: i32) -> i32 {
+    x
+}
 ";
 
 const BETA_LIB: &str = "\
@@ -161,7 +169,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 15);
+    assert_eq!(r.declarations(), 17);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -172,7 +180,13 @@ fn each_rule_places_a_call_where_a_reader_would() {
     assert_eq!(ask(&mut r, root, "Self::count", "count"), Some((lib.clone(), line_of(ALPHA_LIB, "fn count"))));
     assert_eq!(ask(&mut r, root, "    resize();", "resize"), Some((shared.clone(), line_of(BETA_SHARED, "fn scale"))));
     assert_eq!(ask(&mut r, root, "beta::shared::scale", "scale"), Some((shared.clone(), line_of(BETA_SHARED, "fn scale"))));
-    assert_eq!(ask(&mut r, root, "g.cells()", "cells"), Some((lib.clone(), line_of(ALPHA_LIB, "fn cells"))));
+    // ~~A method whose name only one workspace type declares~~ CHANGED
+    // 2026-12-07: a method call resolves only on `self`, to its impl's.
+    assert_eq!(ask(&mut r, root, "g.cells()", "cells"), None);
+    assert_eq!(ask(&mut r, root, "self.cells()", "cells"), Some((lib.clone(), line_of(ALPHA_LIB, "fn cells"))));
+    // A name passed as a value from another file, not imported: left
+    // unresolved (most such names are variables).
+    assert_eq!(ask(&mut r, root, "map(as_value)", "as_value"), None);
     // `twin`: one in each crate; the caller's own crate's is the answer.
     assert_eq!(ask(&mut r, root, "    twin();", "twin"), Some((geo.clone(), line_of(ALPHA_GEO, "fn twin"))));
     // Two types in beta declare `render`, none in alpha: ambiguous.
@@ -192,8 +206,10 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let site = r.definitions(&file, &[[l, 4]]).pop().unwrap();
     assert_eq!(site.len(), 1);
     assert_eq!(site[0].1, 0);
-    assert_eq!(r.counts.ambiguous, 1);
-    // Nine calls of `caller`, and beta's own `tested_only()`.
+    // `.render()` and `g.cells()`.
+    assert_eq!(r.counts.ambiguous, 2);
+    // Nine calls (`g.cells()` no longer, `self.cells()` now), and beta's
+    // own `tested_only()`.
     assert_eq!(r.counts.resolved, 10);
 }
 

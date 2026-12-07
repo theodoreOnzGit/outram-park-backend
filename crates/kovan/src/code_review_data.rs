@@ -394,6 +394,11 @@ mod tests {
         let bytes =
             crate::scip::encode::index("1.97.1", &[("src\\lib.rs", &lib), ("src\\a.rs", &a)]);
         std::fs::create_dir_all(scip_path(p).parent().unwrap()).unwrap();
+        // The structural data was written before the index: dated a minute
+        // earlier, so the comparison does not depend on the clock ticking
+        // between the two writes.
+        let earlier = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        std::fs::File::options().write(true).open(data_dir(p).join("build.json")).unwrap().set_modified(earlier).unwrap();
         std::fs::write(scip_path(p), bytes).unwrap();
         // ~~`Missing`~~: the structural data is older than the new SCIP
         // index, so it is rebuilt from the index (#2065).
