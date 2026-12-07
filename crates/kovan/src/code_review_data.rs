@@ -80,6 +80,9 @@ pub enum DataState {
 /// time, and the call-graph layout the data was written in
 /// (`graph/index.json`'s `graph_schema`) with the one this build writes.
 pub fn data_state(workspace: &Path) -> DataState {
+    if mir_shards(workspace).is_some() {
+        return state_for_backend(workspace, "mir");
+    }
     let modified = |p: PathBuf| std::fs::metadata(p).and_then(|m| m.modified()).ok();
     let Some(scip) = modified(scip_path(workspace)) else {
         return structural_state(workspace);
@@ -105,6 +108,25 @@ pub fn data_state(workspace: &Path) -> DataState {
 /// "syn"`) built at the commit `HEAD` is now, in the current layout, is
 /// current; anything else is rebuilt.
 fn structural_state(workspace: &Path) -> DataState {
+    state_for_backend(workspace, "syn")
+}
+
+/// The MIR shards the last index left (GitHub #2065), when that index was
+/// a Compiler (`--mir`) run at the commit `HEAD` is now and the shards are
+/// there: the Code Review graph is then built from them, ahead of an older
+/// SCIP index. Shards of another commit are not used (today's call sites
+/// with yesterday's callees would mislead).
+pub fn mir_shards(workspace: &Path) -> Option<PathBuf> {
+    let b = index::read_index_backend(workspace)?;
+    let head = crate::index_fresh::root_file::head_or_none(workspace);
+    let dir = workspace.join("target").join("kovan-mir").join("shards");
+    (b.backend == "mir" && b.commit == head && dir.is_dir()).then_some(dir)
+}
+
+/// [`data_state`] for data built from the source (`"syn"`, or `"mir"`
+/// from shards): current when `build.json` names that backend and the
+/// commit `HEAD` is now, in the current layout.
+fn state_for_backend(workspace: &Path, backend: &str) -> DataState {
     let read = |rel: &str| -> Option<serde_json::Value> {
         let text = match std::fs::read_to_string(data_dir(workspace).join(rel)) {
             Ok(t) => t,
@@ -120,7 +142,7 @@ fn structural_state(workspace: &Path) -> DataState {
     };
     let head = crate::index_fresh::root_file::head_or_none(workspace);
     let schema = read("graph/index.json").and_then(|v| v["graph_schema"].as_u64());
-    let current = build["call_graph"]["backend"] == "syn"
+    let current = build["call_graph"]["backend"] == backend
         && build["commit"] == serde_json::json!(head)
         && schema == Some(u64::from(kovan_common::call_graph::SCHEMA_VERSION));
     if current {
@@ -144,15 +166,22 @@ pub struct BuildReport {
     /// line, with what was left unresolved; `None` for a SCIP build.
     #[serde(default)]
     pub structural: Option<String>,
+    /// Built from a Compiler index's MIR shards (GitHub #2065): the
+    /// generator's line; `None` otherwise.
+    #[serde(default)]
+    pub compiler: Option<String>,
 }
 
 impl BuildReport {
     /// One line for the view.
     pub fn describe(&self) -> String {
+        if let Some(g) = &self.compiler {
+            return format!("{} crate(s); call graph from the COMPILER (rustc MIR, compiler-verified callees): {g}", self.crates);
+        }
         if let Some(g) = &self.structural {
             return format!(
                 "{} crate(s); call graph STRUCTURAL (syn, not compiler-verified): {g}. \
-                 \"Validate semantically (SCIP)\" in the Code Map view gives the compiler-aware graph",
+                 \"Index fresh\" in the Code Map view with Compiler (rustc MIR) or Semantic (SCIP) gives the compiler-aware graph",
                 self.crates
             );
         }
@@ -192,6 +221,9 @@ pub fn build(workspace: &Path, ctl: &RunControl) -> Result<BuildReport, String> 
     write(&dir.join("code_map.json"), &text)?;
     ctl.check()?;
 
+    if let Some(shards) = mir_shards(workspace) {
+        return build_from_source(workspace, &dir, &graph, &marker, map.crates.len(), Some(&shards), ctl);
+    }
     if !scip.is_file() {
         return build_structural(workspace, &dir, &graph, &marker, map.crates.len(), ctl);
     }
@@ -228,6 +260,7 @@ pub fn build(workspace: &Path, ctl: &RunControl) -> Result<BuildReport, String> 
         crates: map.crates.len(),
         not_in_scip,
         structural: None,
+        compiler: None,
     })
 }
 
@@ -241,8 +274,30 @@ fn build_structural(
     crates: usize,
     ctl: &RunControl,
 ) -> Result<BuildReport, String> {
-    ctl.phase("code review data: building the call graph (structural, syn)", 0);
-    let doc = call_graph::build_from_syn_controlled(workspace, None, ctl)?;
+    build_from_source(workspace, dir, graph, marker, crates, None, ctl)
+}
+
+/// [`build_structural`], or with `shards` the compiler's callees from a
+/// Compiler index's MIR shards (`"backend": "mir"`, GitHub #2065).
+fn build_from_source(
+    workspace: &Path,
+    dir: &Path,
+    graph: &Path,
+    marker: &Path,
+    crates: usize,
+    shards: Option<&Path>,
+    ctl: &RunControl,
+) -> Result<BuildReport, String> {
+    let doc = match shards {
+        Some(sh) => {
+            ctl.phase("code review data: building the call graph (compiler, rustc MIR shards)", 0);
+            call_graph::build_from_mir_shards_controlled(workspace, None, sh, ctl)?
+        }
+        None => {
+            ctl.phase("code review data: building the call graph (structural, syn)", 0);
+            call_graph::build_from_syn_controlled(workspace, None, ctl)?
+        }
+    };
     ctl.check()?;
     ctl.phase("code review data: writing", 0);
     call_graph::write_split(workspace, &doc, graph)?;
@@ -253,7 +308,7 @@ fn build_structural(
     let build = serde_json::json!({
         "commit": crate::index_fresh::root_file::head_or_none(workspace),
         "call_graph": {
-            "backend": "syn",
+            "backend": if shards.is_some() { "mir" } else { "syn" },
             "rust_analyzer": generator,
             "stale": [],
             "missing": [],
@@ -270,7 +325,8 @@ fn build_structural(
         dir: dir.to_path_buf(),
         crates,
         not_in_scip: Vec::new(),
-        structural: Some(generator),
+        structural: if shards.is_some() { None } else { Some(generator.clone()) },
+        compiler: if shards.is_some() { Some(generator) } else { None },
     })
 }
 
@@ -330,6 +386,47 @@ mod tests {
         let p = root.join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, text).unwrap();
+    }
+
+    /// Methodology (GitHub #2065): the Code Review data after a Compiler
+    /// index. A throwaway crate (`f` calls `a::g`), a hand-written MIR shard
+    /// saying so, and the index marker saying the last index was `mir` at
+    /// this commit. Pass: `mir_shards` finds the shards, the state is
+    /// `Missing` then `Current` after a build, the build is marked `mir` and
+    /// described as the compiler's, and the slice holds `f -> a::g`. With
+    /// the marker naming another commit, the shards are not used.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn after_a_compiler_index_the_review_graph_is_the_compilers() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path();
+        put(p, "Cargo.toml", "[package]\nname = \"solo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+        put(p, "src/lib.rs", "pub mod a;\npub fn f(x: u32) -> u32 {\n    a::g(x) * 2\n}\n");
+        put(p, "src/a.rs", "pub fn g(x: u32) -> u32 {\n    x + 1\n}\n");
+        let shard = serde_json::json!({
+            "schema": 4, "adapter": "mir-text-v1", "rustc": "rustc test", "crate_name": "solo",
+            "src": "src/lib.rs", "cfg": [],
+            "functions": [{"header": "f", "calls": [["a::g", false]]}, {"header": "a::g", "calls": []}],
+        });
+        put(p, "target/kovan-mir/shards/solo-0.shard.json", &shard.to_string());
+        let head = crate::index_fresh::root_file::head_or_none(p);
+        let marker = |commit: &str| serde_json::json!({"backend": "mir", "commit": commit, "generator": "", "crates": ["solo"]}).to_string();
+        put(p, index::BACKEND_FILE, &marker("another-commit"));
+        assert_eq!(mir_shards(p), None);
+        put(p, index::BACKEND_FILE, &marker(&head));
+        assert!(mir_shards(p).is_some());
+        assert_eq!(data_state(p), DataState::Missing);
+        let report = build(p, &RunControl::default()).unwrap();
+        assert!(report.compiler.is_some() && report.structural.is_none(), "{report:?}");
+        assert!(report.describe().contains("COMPILER"), "{}", report.describe());
+        assert_eq!(data_state(p), DataState::Current);
+        let dir = data_dir(p);
+        let build_json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("build.json")).unwrap()).unwrap();
+        assert_eq!(build_json["call_graph"]["backend"], "mir");
+        let index: SplitIndex = serde_json::from_str(&std::fs::read_to_string(dir.join("graph/index.json")).unwrap()).unwrap();
+        let slice = std::fs::read_to_string(dir.join(format!("graph/{}", index.crates[0].file))).unwrap();
+        assert!(slice.contains("src/a.rs::g"), "the compiler's graph has f -> a::g:\n{slice}");
     }
 
     /// Methodology: a throwaway single crate (`f` in `src/lib.rs` calls `g`

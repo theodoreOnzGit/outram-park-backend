@@ -1333,7 +1333,7 @@ fn run(command: Command) -> Result<(), String> {
         } => {
             let root = kovan::index_fresh::resolve_index_root(workspace.as_deref())?;
             if fresh {
-                return kovan::index_fresh::run_cli(&root, founder, corrupt_root.as_deref(), scip, semantic);
+                return kovan::index_fresh::run_cli(&root, founder, corrupt_root.as_deref(), scip, semantic, mir);
             }
             let opts = commands::index::IndexOptions {
                 crates: crates

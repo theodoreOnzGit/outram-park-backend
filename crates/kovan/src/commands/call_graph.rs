@@ -580,7 +580,7 @@ pub fn build_from_syn_controlled(
     scope: Option<&[String]>,
     ctl: &super::index_control::RunControl,
 ) -> Result<CallGraphDoc, String> {
-    build_from_source_controlled(root, scope, ctl, false)
+    build_from_source_controlled(root, scope, ctl, None)
 }
 
 /// The call graph of `scope` with each callee the compiler's (GitHub
@@ -593,15 +593,29 @@ pub fn build_from_mir_controlled(
     scope: Option<&[String]>,
     ctl: &super::index_control::RunControl,
 ) -> Result<CallGraphDoc, String> {
-    build_from_source_controlled(root, scope, ctl, true)
+    build_from_source_controlled(root, scope, ctl, Some(None))
 }
 
-/// [`build_from_syn_controlled`], or with `mir` [`build_from_mir_controlled`].
+/// [`build_from_mir_controlled`] from shards already written (`shards`, a
+/// folder of `*.shard.json`), compiling nothing: the Code Review view's
+/// graph after a Compiler index.
+pub fn build_from_mir_shards_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    shards: &Path,
+    ctl: &super::index_control::RunControl,
+) -> Result<CallGraphDoc, String> {
+    build_from_source_controlled(root, scope, ctl, Some(Some(shards)))
+}
+
+/// [`build_from_syn_controlled`] (`mir` `None`), or with the compiler's
+/// callees: shards generated now (`Some(None)`) or read from a folder
+/// (`Some(Some(dir))`).
 fn build_from_source_controlled(
     root: &Path,
     scope: Option<&[String]>,
     ctl: &super::index_control::RunControl,
-    mir: bool,
+    mir: Option<Option<&Path>>,
 ) -> Result<CallGraphDoc, String> {
     let started = Instant::now();
     let root =
@@ -624,9 +638,9 @@ fn build_from_source_controlled(
             v
         }
     };
-    let (mut ws, generator) = if mir {
+    let (mut ws, generator) = if let Some(shards) = mir {
         ctl.phase("compiling with --emit=mir (stable rustc, cargo check) and placing its callees", 0);
-        mir_workspace(&root, &all, &json, None)?
+        mir_workspace(&root, &all, &json, shards)?
     } else {
         ctl.phase("reading every function declaration (structural, syn)", 0);
         syn_workspace(&root, &all, &json)?

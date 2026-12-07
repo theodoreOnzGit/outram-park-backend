@@ -117,6 +117,11 @@ fn main() -> std::process::ExitCode {
     // Internal short-lived worker modes (`--build-code-review-data` and
     // `--index-fresh-worker`) run SCIP decoding and call-graph building in a
     // subprocess so the OS reclaims all temporary heap immediately on exit.
+    // The index worker's `--mir` runs `cargo check` with this executable as
+    // the rustc wrapper (GitHub #2065): answer as rustc before anything else.
+    if let Some(code) = kovan::commands::mir_calls::wrapper_main() {
+        return std::process::ExitCode::from(code.clamp(0, 255) as u8);
+    }
     let mut image_arg = None;
     let mut startup = kovan::digitiser::gui::Startup::default();
     let mut build_cr_ws: Option<String> = None;
@@ -143,6 +148,7 @@ fn main() -> std::process::ExitCode {
             }
             "--scip" => fresh_choices.scip = args.next().map(std::path::PathBuf::from),
             "--semantic" => fresh_choices.semantic = true,
+            "--mir" => fresh_choices.mir = true,
             other if other.starts_with("--") => {
                 eprintln!("kovan: unknown option {other}");
                 return std::process::ExitCode::FAILURE;

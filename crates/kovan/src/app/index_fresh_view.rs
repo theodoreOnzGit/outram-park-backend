@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
 use crate::commands::index_control::{Progress, RunControl};
+use crate::index_fresh::IndexBackendKind;
 use crate::index_fresh::{
     plan_fresh, run_fresh, CorruptAction, FileAction, FreshChoices, FreshPlan, RootState,
 };
@@ -34,6 +35,8 @@ enum CorruptChoice {
 
 struct Confirm {
     plan: FreshPlan,
+    /// The backend chosen in the dropdown (structural by default).
+    backend: IndexBackendKind,
     founder: Option<String>,
     corrupt: CorruptChoice,
     fresh_confirmed: bool,
@@ -134,6 +137,7 @@ impl FreshPanel {
                         let founder = plan.founders.default_founder();
                         State::Confirm(Confirm {
                             plan,
+                            backend: IndexBackendKind::Structural,
                             founder,
                             corrupt: CorruptChoice::Undecided,
                             fresh_confirmed: false,
@@ -238,6 +242,9 @@ fn run_fresh_in_subprocess(
     }
     if choices.semantic {
         args.push("--semantic".into());
+    }
+    if choices.mir {
+        args.push("--mir".into());
     }
     let arg_refs: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsString::as_os_str).collect();
     let mut cmd = crate::commands::index_control::command(exe.as_os_str(), &arg_refs, ctl.nice);
@@ -354,7 +361,7 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
     egui::Modal::new(egui::Id::new("index-fresh-confirm")).show(ctx, |ui| {
         ui.set_max_width(560.0_f32.min(ctx.content_rect().width() - 32.0));
         ui.heading("Index fresh?");
-        ui.label("Index (structural) is the everyday index: no rust-analyzer, light on memory. Validate semantically (SCIP) is the expensive, compiler-aware check, run only when you ask for it.");
+        ui.label("Choose how each function's callees are found. Structural is the everyday index; Compiler and Semantic are compiler-aware and cost more.");
         ui.label(format!("{} \u{2014} {}", plan.dir.display(), plan.kind.label()));
         ui.add_space(4.0);
         egui::ScrollArea::vertical().max_height(ctx.content_rect().height() * 0.6).show(ui, |ui| {
@@ -405,21 +412,15 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
             (CorruptChoice::StartFresh, _) => Some(CorruptAction::StartFresh),
             _ => None,
         };
+        backend_picker(ui, c);
+        let unavailable = c.backend == IndexBackendKind::Semantic && c.plan.rust_analyzer.is_none();
         ui.horizontal_wrapped(|ui| {
             if ui
-                .add_enabled(!blocked, egui::Button::new("Index (structural)"))
-                .on_hover_text("syn: no rust-analyzer, light on memory. Ambiguous calls are left unresolved.")
+                .add_enabled(!blocked && !unavailable, egui::Button::new(format!("Index: {}", c.backend.label())))
+                .on_disabled_hover_text("Needs rust-analyzer (`rustup component add rust-analyzer`), or a decision on the corrupt kovan_root.toml above")
                 .clicked()
             {
-                answer = Answer::Go(FreshChoices { founder: c.founder.clone(), corrupt: corrupt.clone(), scip: None, semantic: false });
-            }
-            if ui
-                .add_enabled(!blocked && c.plan.rust_analyzer.is_some(), egui::Button::new("Validate semantically (SCIP)\u{2026}"))
-                .on_hover_text("rust-analyzer, one partition at a time: up to 10\u{2013}12 GB of memory and about an hour here. Close the browser and any editor's rust-analyzer first.")
-                .on_disabled_hover_text("Needs rust-analyzer: `rustup component add rust-analyzer`")
-                .clicked()
-            {
-                answer = Answer::Go(FreshChoices { founder: c.founder.clone(), corrupt: corrupt.clone(), scip: None, semantic: true });
+                answer = Answer::Go(c.backend.choices(c.founder.clone(), corrupt.clone()));
             }
             if ui.button("Cancel").clicked() {
                 answer = Answer::Cancel;
@@ -427,6 +428,37 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
         });
     });
     answer
+}
+
+/// The backend dropdown and the chosen backend's pros and cons (GitHub
+/// #2065). GUI drawing code (exempt); the texts and the choices it makes
+/// are `IndexBackendKind`'s, tested in `index_fresh::tests`.
+fn backend_picker(ui: &mut egui::Ui, c: &mut Confirm) {
+    ui.horizontal_wrapped(|ui| {
+        ui.strong("Callees from");
+        egui::ComboBox::from_id_salt("index-fresh-backend")
+            .selected_text(c.backend.label())
+            .show_ui(ui, |ui| {
+                for kind in IndexBackendKind::ALL {
+                    let disabled = kind == IndexBackendKind::Semantic && c.plan.rust_analyzer.is_none();
+                    let text = if disabled { format!("{} (rust-analyzer not installed)", kind.label()) } else { kind.label().to_string() };
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        ui.selectable_value(&mut c.backend, kind, text);
+                    });
+                }
+            });
+    });
+    ui.columns(2, |cols| {
+        cols[0].strong("Pros");
+        for p in c.backend.pros() {
+            cols[0].label(format!("\u{2022} {p}"));
+        }
+        cols[1].strong("Cons");
+        for p in c.backend.cons() {
+            cols[1].label(format!("\u{2022} {p}"));
+        }
+    });
+    ui.add_space(4.0);
 }
 
 /// The founder for a new root: the keystore identities, or UNSET. GUI

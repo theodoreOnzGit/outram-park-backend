@@ -367,7 +367,8 @@ fn wizard(ui: &mut egui::Ui, f: &mut StampFlow) {
         ui.colored_label(
             ui.visuals().warn_fg_color,
             "Callees found structurally (syn), not compiler-verified: this stamp is signed as usual; a later \
-             \"Validate semantically (SCIP)\" that resolves them differently will show it as changed.",
+             compiler-aware index (\"Index fresh\" with Compiler or Semantic) that resolves them differently will \
+             show it as changed.",
         )
         .on_hover_text(g);
     }
