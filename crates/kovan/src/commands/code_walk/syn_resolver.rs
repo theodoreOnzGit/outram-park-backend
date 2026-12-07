@@ -141,7 +141,7 @@ pub(crate) struct SynResolver {
     /// For a file mounted by `#[path = ".."] mod x;`, the file that mounts
     /// it: the mounted file belongs to that file's target
     /// ([`Self::target_of_file`]).
-    mounted_from: HashMap<String, String>,
+    mounted_from: HashMap<String, Vec<String>>,
     /// The host's cfg (`rustc --print cfg`: `unix`, `target_os="linux"`):
     /// a declaration whose `cfg` is false here was not compiled
     /// ([`Self::set_host_cfg`]). Empty: not known, every `cfg` holds.
@@ -1133,7 +1133,7 @@ impl SynResolver {
         let mut target_roots = std::collections::HashSet::new();
         let mut aliases: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
         let mut file_modules: HashMap<String, (usize, Vec<String>)> = HashMap::new();
-        let mut mounted_from: HashMap<String, String> = HashMap::new();
+        let mut mounted_from: HashMap<String, Vec<String>> = HashMap::new();
         for (k, m) in members.iter().enumerate() {
             let base = if m.dir.is_empty() { root.to_path_buf() } else { root.join(&m.dir) };
             let mut files = Vec::new();
@@ -1169,7 +1169,7 @@ impl SynResolver {
             }
             let mounted = path_modules(&texts, &m.dir, &m.roots);
             for (to, from) in mount_origins(&texts) {
-                mounted_from.insert(to, from);
+                mounted_from.entry(to).or_default().push(from);
             }
             // Visibility is a property of the library: its files only (a test
             // file's root-level `fn block_mesh` is no library module).
@@ -1278,7 +1278,7 @@ impl SynResolver {
             let shared = self
                 .shared_target_module(&d.rel, dir_of(k))
                 .is_some_and(|kind| mine.as_deref().is_some_and(|m| m.starts_with(&format!("{kind}/"))));
-            return theirs.is_none() || theirs == mine || shared;
+            return theirs.is_none() || self.share_target(rel, &d.rel, dir_of(k)) || shared;
         }
         theirs.is_none() && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
     }
@@ -1904,9 +1904,13 @@ impl SynResolver {
             None => return MirTarget::Outside,
         };
         let krate = self.krate_of(caller_rel);
+        let bare = p.self_ty.is_none() && p.segs.is_empty();
         let defs: Vec<&Def> = defs
             .into_iter()
             .filter(|d| self.reachable(caller_rel, krate, d))
+            // A bare name is the same compilation's or an exported item
+            // (see above), never another target's private one.
+            .filter(|d| !bare || self.same_compilation(caller_rel, d) || d.exported)
             .filter(|d| match &self.compiled {
                 Some(c) => !d.has_body || c.contains(&(d.rel.clone(), d.line + 1)),
                 None => true,
@@ -1934,6 +1938,20 @@ impl SynResolver {
                         _ => false,
                     })
                     .collect();
+                // `T::m` with no `as Trait`: the compiler prints a trait's
+                // method as `<T as Trait>::m`, so this is the inherent one
+                // when the type has one (`PropertyPackageModel::k_values`
+                // beside its `impl PropertyPackage`).
+                let in_impl: Vec<&Def> = if p.trait_name.is_none() {
+                    let inherent: Vec<&Def> = in_impl.iter().copied().filter(|d| matches!(&d.container, Container::Impl { trait_name: None, .. })).collect();
+                    if inherent.is_empty() {
+                        in_impl
+                    } else {
+                        inherent
+                    }
+                } else {
+                    in_impl
+                };
                 if !in_impl.is_empty() {
                     // `geo::Direction::new`: the segments before the type are
                     // its module; keep the impls in it when any are.
@@ -1991,7 +2009,13 @@ impl SynResolver {
                         // compiler named a module no declaration fits (a
                         // `#[path]` module mounting another crate's file):
                         // unresolved, never guessed.
-                        let in_module: Vec<&Def> = free.iter().copied().filter(|d| is_module(&d.rel, m)).collect();
+                        // ~~Else the free functions in a file or folder of that
+                        // name~~ CHANGED 2026-12-07: module paths are read
+                        // from the source, so a printed module no declaration
+                        // fits is a re-export or nothing (a folder fallback put
+                        // `..::triso::model::build_geometry` on lct008's).
+                        let _ = m;
+                        let in_module: Vec<&Def> = Vec::new();
                         if in_module.is_empty() {
                             // The printed module may re-export it (`pub use
                             // nee_soon::mc_rungs::uniform;`): follow that.
@@ -2026,14 +2050,37 @@ impl SynResolver {
     /// target (`tests/pydoseia_c2c/tranche2.rs`, mounted by
     /// `tests/pydoseia_code_to_code.rs`, is that test's).
     fn target_of_file(&self, rel: &str, dir: &str) -> Option<String> {
-        let mut at = rel;
-        for _ in 0..8 {
-            match self.mounted_from.get(at) {
-                Some(from) => at = from,
-                None => break,
+        self.targets_of_file(rel, dir).into_iter().next().unwrap_or(None)
+    }
+
+    /// Every target `rel` belongs to: its own, or, when `#[path]` mounts
+    /// it, each mounting file's (`examples/common/model.rs` mounted by an
+    /// example and by a test belongs to both).
+    fn targets_of_file(&self, rel: &str, dir: &str) -> Vec<Option<String>> {
+        let mut out = Vec::new();
+        let mut stack = vec![(rel.to_string(), 0u32)];
+        while let Some((at, depth)) = stack.pop() {
+            match self.mounted_from.get(&at) {
+                Some(froms) if depth < 8 => {
+                    for f in froms {
+                        stack.push((f.clone(), depth + 1));
+                    }
+                }
+                _ => {
+                    let t = target_of(&at, dir);
+                    if !out.contains(&t) {
+                        out.push(t);
+                    }
+                }
             }
         }
-        target_of(at, dir)
+        out
+    }
+
+    /// Whether `a` and `b` share a target (either may belong to several).
+    fn share_target(&self, a: &str, b: &str, dir: &str) -> bool {
+        let ta = self.targets_of_file(a, dir);
+        self.targets_of_file(b, dir).iter().any(|t| ta.contains(t))
     }
 
     /// `Some(kind)` ("tests", "examples", "benches") when `rel` is in a
@@ -2129,7 +2176,7 @@ impl SynResolver {
     fn same_compilation(&self, rel: &str, d: &Def) -> bool {
         let Some(k) = self.krate_of(rel) else { return true };
         let dir = self.members.get(k).map_or("", |m| m.dir.as_str());
-        d.krate == k && (self.target_of_file(rel, dir) == self.target_of_file(&d.rel, dir) || self.shared_target_module(&d.rel, dir).is_some())
+        d.krate == k && (self.share_target(rel, &d.rel, dir) || self.shared_target_module(&d.rel, dir).is_some())
     }
 
     /// Whether `seg`, the first segment of a compiler-printed path from a
@@ -2164,7 +2211,7 @@ impl SynResolver {
         let defs = self.by_name.get(name)?;
         let fits: Vec<&Def> = defs
             .iter()
-            .filter(|d| d.krate == krate && matches!(d.container, Container::Free) && d.module.ends_with(segs) && self.target_of_file(&d.rel, dir) == target)
+            .filter(|d| d.krate == krate && matches!(d.container, Container::Free) && d.module.ends_with(segs) && (self.target_of_file(&d.rel, dir) == target || self.share_target(rel, &d.rel, dir)))
             .collect();
         // The exact module path first; else the one whose path ends with the
         // printed (visible, possibly re-exported) one.
