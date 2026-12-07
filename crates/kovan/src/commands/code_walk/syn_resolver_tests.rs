@@ -334,6 +334,11 @@ fn the_readers_behind_compiler_placement() {
     assert_eq!(eval_cfg("feature = \"gui\"", &host), None);
     assert_eq!(eval_cfg("all(unix, feature = \"gui\")", &host), None);
     assert_eq!(eval_cfg("all(windows, feature = \"gui\")", &host), Some(false));
+    let mut with = host.clone();
+    with.insert("feature=\"std\"".to_string());
+    assert_eq!(eval_cfg_with_features("all(feature = \"std\", not(target_os = \"android\"))", &with), Some(true));
+    assert_eq!(eval_cfg_with_features("any(target_os = \"android\", not(feature = \"std\"))", &with), Some(false));
+    assert_eq!(eval_cfg_with_features("feature = \"gui\"", &with), Some(false));
     assert_eq!(type_aliases("pub type VolScalarField = VolField<f64>;\ntype X<T> = crate::a::Y<T>;\n"), vec![("VolScalarField".to_string(), "VolField".to_string()), ("X".to_string(), "Y".to_string())]);
     assert_eq!(glob_reexports("pub use nee_soon::mc_rungs::*;\nuse a::*;\n"), vec![vec!["nee_soon".to_string(), "mc_rungs".to_string()]]);
     assert_eq!(type_args("Div<f64>"), vec!["f64".to_string()]);

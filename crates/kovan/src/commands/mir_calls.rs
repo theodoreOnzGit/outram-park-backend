@@ -63,7 +63,8 @@ pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// The version of [`MirShard`]'s layout.
 /// 2 (2026-12-07): function-pointer coercions read as function values.
 /// 3 (2026-12-07): examples compiled with `--test`.
-pub const SHARD_SCHEMA: u32 = 3;
+/// 4 (2026-12-07): each compilation's `--cfg` values (features).
+pub const SHARD_SCHEMA: u32 = 4;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -111,6 +112,10 @@ pub struct MirShard {
     pub crate_name: String,
     /// The compilation's source root as cargo passed it.
     pub src: String,
+    /// The `--cfg` values rustc was given (features: `feature="std"`),
+    /// schema 4.
+    #[serde(default)]
+    pub cfg: Vec<String>,
     /// Its functions and their calls.
     pub functions: Vec<MirFn>,
 }
@@ -159,7 +164,7 @@ pub fn wrapper_main() -> Option<i32> {
                         use std::io::Write;
                         let _shown = std::io::stderr().write_all(&o.stderr);
                     }
-                    return Some(match write_shard(&mir, &name, &src) {
+                    return Some(match write_shard(&mir, &name, &src, &cfg_args(&rest)) {
                         Ok(()) => 0,
                         Err(e) => {
                             eprintln!("kovan-cli (rustc wrapper): {e}");
@@ -197,7 +202,7 @@ pub fn wrapper_main() -> Option<i32> {
         return Some(code);
     }
     if let Some((mir, name, src)) = shard_of {
-        match write_shard(&mir, &name, &src) {
+        match write_shard(&mir, &name, &src, &cfg_args(&rest)) {
             Ok(()) => {}
             Err(e) => {
                 eprintln!("kovan-cli (rustc wrapper): {e}");
@@ -210,7 +215,7 @@ pub fn wrapper_main() -> Option<i32> {
 
 /// Parse `mir` with the adapter the canary chose and write its shard
 /// beside it (`<key>.shard.json`), removing the MIR text.
-fn write_shard(mir: &Path, name: &str, src: &str) -> Result<(), String> {
+fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String]) -> Result<(), String> {
     let id = std::env::var(MIR_ADAPTER_ENV).unwrap_or_default();
     let adapter = match MirAdapter::from_id(&id) {
         Some(a) => a,
@@ -226,6 +231,7 @@ fn write_shard(mir: &Path, name: &str, src: &str) -> Result<(), String> {
         rustc: std::env::var(MIR_RUSTC_ENV).unwrap_or_default(),
         crate_name: name.into(),
         src: src.into(),
+        cfg: cfg.to_vec(),
         functions: adapter.parse(&text),
     };
     let json = match serde_json::to_string(&shard) {
@@ -238,6 +244,21 @@ fn write_shard(mir: &Path, name: &str, src: &str) -> Result<(), String> {
     }
     let _gone = std::fs::remove_file(mir);
     Ok(())
+}
+
+/// The values of a compilation's `--cfg` arguments (`feature="std"`).
+fn cfg_args(args: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, a) in args.iter().enumerate() {
+        if a == "--cfg" {
+            if let Some(v) = args.get(i + 1) {
+                out.push(v.clone());
+            }
+        } else if let Some(v) = a.strip_prefix("--cfg=") {
+            out.push(v.to_string());
+        }
+    }
+    out
 }
 
 /// Whether a compilation is an example's: a binary whose source is under
@@ -479,6 +500,10 @@ pub fn read_shards(dir: &Path) -> Result<BTreeMap<String, MirShard>, String> {
 /// Every workspace edge of `shards`, placed with `resolver`. The source
 /// root a shard records is made workspace-relative against `root`.
 pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a MirShard> + Clone, resolver: &mut SynResolver) -> MirReport {
+    // Each crate's features decide its declarations' `feature` cfgs.
+    for shard in shards.clone() {
+        resolver.set_crate_cfg(&relative_source(root, &shard.src), &shard.cfg);
+    }
     // First every compiled function's place: a callee must be one of them
     // (or bodiless), which rules out declarations configured out.
     let mut compiled = std::collections::HashSet::new();
@@ -1336,6 +1361,7 @@ fn caller::{closure#0}(_1: &mut {closure@lib.rs:10:26: 10:29}, _2: &u8) -> u8 {
         assert!(is_example(&s(&["--crate-type", "bin"]), "crates/a/examples/x.rs"));
         assert!(!is_example(&s(&["--crate-type", "lib"]), "crates/a/examples/x.rs"));
         assert!(!is_example(&s(&["--crate-type", "bin"]), "crates/a/src/main.rs"));
+        assert_eq!(cfg_args(&s(&["--cfg", "feature=\"std\"", "--cfg=test"])), vec!["feature=\"std\"".to_string(), "test".to_string()]);
         assert_eq!(compilation(&s(&["--crate-name", "build_script_build", "build.rs"])), None);
         assert_eq!(compilation(&s(&["-", "--print=cfg", "--crate-name", "___"])), None);
     }
@@ -1380,6 +1406,7 @@ not json"#;
             rustc,
             crate_name: "c".into(),
             src: "c.rs".into(),
+            cfg: vec!["feature=\"std\"".into()],
             functions: parse_mir_text_v1("fn f() -> () {\n    bb0: {\n        _0 = g() -> [return: bb1, unwind continue];\n    }\n}\n"),
         };
         let back: MirShard = serde_json::from_str(&serde_json::to_string(&shard).unwrap()).unwrap();

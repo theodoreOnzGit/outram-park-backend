@@ -146,6 +146,8 @@ pub(crate) struct SynResolver {
     /// a declaration whose `cfg` is false here was not compiled
     /// ([`Self::set_host_cfg`]). Empty: not known, every `cfg` holds.
     host_cfg: std::collections::HashSet<String>,
+    /// Per member, the `--cfg` values its compilations had (features).
+    crate_cfg: HashMap<usize, std::collections::HashSet<String>>,
     /// Type aliases (`type VolScalarField = VolField<f64>;`): alias name to
     /// the bare names of what it stands for. The compiler prints the real
     /// type, an `impl` may be written on the alias.
@@ -449,6 +451,34 @@ pub(crate) fn eval_cfg(pred: &str, host: &std::collections::HashSet<String>) -> 
         None => key.to_string(),
     };
     Some(host.contains(&spelled))
+}
+
+/// [`eval_cfg`] where `cfgs` also lists the crate's features
+/// (`feature="std"`): a `feature` predicate is then decided by it.
+pub(crate) fn eval_cfg_with_features(pred: &str, cfgs: &std::collections::HashSet<String>) -> Option<bool> {
+    let p = pred.trim();
+    for (op, all) in [("all(", true), ("any(", false)] {
+        if let Some(inner) = p.strip_prefix(op).and_then(|r| r.strip_suffix(')')) {
+            let mut unknown = false;
+            for part in split_top_commas(inner) {
+                match eval_cfg_with_features(&part, cfgs) {
+                    Some(v) if v != all => return Some(v),
+                    Some(_) => {}
+                    None => unknown = true,
+                }
+            }
+            return if unknown { None } else { Some(all) };
+        }
+    }
+    if let Some(inner) = p.strip_prefix("not(").and_then(|r| r.strip_suffix(')')) {
+        return eval_cfg_with_features(inner, cfgs).map(|v| !v);
+    }
+    if let Some((k, v)) = p.split_once('=') {
+        if k.trim() == "feature" {
+            return Some(cfgs.contains(&format!("feature=\"{}\"", v.trim().trim_matches('"'))));
+        }
+    }
+    eval_cfg(p, cfgs)
 }
 
 /// `s` split at its top-level commas.
@@ -1110,6 +1140,18 @@ impl SynResolver {
             for sub in ["src", "tests", "examples", "benches"] {
                 rust_files(&base.join(sub), &mut files);
             }
+            // Targets at custom paths (`tutorials/cavity.rs`,
+            // `verification_and_validation/x/main.rs`): their folders too.
+            for r in &m.roots {
+                let Some((folder, _)) = r.rsplit_once('/') else { continue };
+                let inner = if m.dir.is_empty() { folder } else { folder.strip_prefix(&format!("{}/", m.dir)).unwrap_or(folder) };
+                let first = inner.split('/').next().unwrap_or("");
+                if !matches!(first, "src" | "tests" | "examples" | "benches") && !inner.is_empty() {
+                    rust_files(&root.join(folder), &mut files);
+                }
+            }
+            files.sort();
+            files.dedup();
             files.sort();
             // Read every file first: a `#[path = ".."] mod name;` in one
             // sets the module path of another ([`path_modules`]).
@@ -1185,6 +1227,7 @@ impl SynResolver {
         SynResolver {
             mounted_from,
             host_cfg: std::collections::HashSet::new(),
+            crate_cfg: HashMap::new(),
             aliases,
             file_modules,
             target_roots,
@@ -1780,12 +1823,29 @@ impl SynResolver {
     }
 
     /// Whether `d` may be compiled on this host: no `cfg` above it that the
-    /// host decides false. (Unknown host: always.)
+    /// host decides false, its crate's features included when known
+    /// ([`Self::set_crate_cfg`]). (Unknown host: always.)
     fn host_compiles(&self, d: &Def) -> bool {
         if self.host_cfg.is_empty() {
             return !d.wasm_only;
         }
-        d.cfgs.iter().all(|c| eval_cfg(c, &self.host_cfg) != Some(false))
+        match self.crate_cfg.get(&d.krate) {
+            Some(features) => {
+                let mut all = self.host_cfg.clone();
+                all.extend(features.iter().cloned());
+                d.cfgs.iter().all(|c| eval_cfg_with_features(c, &all) != Some(false))
+            }
+            None => d.cfgs.iter().all(|c| eval_cfg(c, &self.host_cfg) != Some(false)),
+        }
+    }
+
+    /// The `--cfg` values a crate was compiled with (its features,
+    /// `feature="std"`), from the MIR shards: `feature` predicates of its
+    /// declarations are then decided.
+    pub(crate) fn set_crate_cfg(&mut self, src_rel: &str, cfgs: &[String]) {
+        if let Some(k) = self.krate_of(src_rel) {
+            self.crate_cfg.entry(k).or_default().extend(cfgs.iter().cloned());
+        }
     }
 
     /// The functions the compiler compiled ([`Self::compiled`]).
