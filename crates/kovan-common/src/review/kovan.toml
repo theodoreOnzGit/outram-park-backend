@@ -923,15 +923,22 @@ name = "TestsAtReview"
 qual = "TestsAtReview"
 item = "type"
 shape = "struct"
-hash = "sha256:a9b2bb2ceb532c2ee336f3bb59f2e0414657f8370e5f77d37feae7964d365291"
+hash = "sha256:f274ea5c3d97f99506cc075f4e37d476b8069c58f9f405526b1f7389205a9891"
 doc_hash = "sha256:95a731343cdb15dea8ac2fb16ae6aacf5d909fd8c51fd5533ad172af2638c579"
 
 [[module."engine.rs".function]]
 id = "fn:ade8c3f778a0eb06"
 name = "authorship"
 qual = "TestsAtReview::authorship"
+hash = "sha256:e6bf085c71dc59ca8a5a247564d5eca30f73ba400f52886c45542b37134cabb5"
+doc_hash = "sha256:29ce02f5f0f8d2cad24be261e8e70ceff252eccd08ddc90c8672fa9dd6e7f1b8"
+
+[[module."engine.rs".function]]
+id = "fn:e7234638d39f9d09"
+name = "authorship_reference"
+qual = "TestsAtReview::authorship_reference"
 hash = "sha256:45ff796ff5fa8f056e889488e6e7cd65fe913b463f74ffb35f6e58061f702964"
-doc_hash = "sha256:2f63f3691c75797f45920ca1b3caf632e143247a03fa77976df94e18cdd942e8"
+doc_hash = "sha256:f355df1944a431286ee469ab0555c44b79314d5a529dbbef98f3565c1871ab1d"
 
 [[module."engine.rs".function]]
 id = "fn:2fcf0fc9def54b53"
@@ -976,8 +983,8 @@ doc_hash = "sha256:3a9e339cc79d138f2de0586f04c88e5d6262d8e756808c58da5300710b4db
 id = "fn:3209204d9b9467e6"
 name = "evaluate"
 qual = "evaluate"
-hash = "sha256:c0f47eb98427efa2674828c85e664bc5da76424b343fce338eacb7ab7401e710"
-doc_hash = "sha256:f62640300e8848faaa04a45379fdf99cd1b5572a9b2f05ce9135fc7623b6bfdf"
+hash = "sha256:20d1246db7e2afcc33231e21dcf3d2f190a62a8b2f1e65c82e40d0ca2d371c1e"
+doc_hash = "sha256:6189b4f679d3c4c5a94b9e0d3bb60fb23269b67cf6ea1da32090d0ca4844190a"
 
 [[module."engine.rs".function]]
 id = "fn:c4e0658df96c486a"
@@ -1011,7 +1018,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:feec77b425beb09a"
 name = "judge"
 qual = "judge"
-hash = "sha256:3be7acaa9876e934858eee42d5cb833c70d01a7bb1ae0e15c13943266077bb86"
+hash = "sha256:d0357886c192810bc3f705538fa3747b5bf4bd9da0fd02cd1d57898446b95f7e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."engine.rs".function]]
@@ -1025,7 +1032,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:8b389a8a48dc0900"
 name = "placement"
 qual = "placement"
-hash = "sha256:4b623db1a1471071f2e74403b456abb6d679547e44dccb8d40897373cbb3e1f4"
+hash = "sha256:da24ea6f581c4cdd3623aad5c98131bae92d2b7637a8cde877204cc27c5b4da3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."engine.rs".function]]
@@ -1595,6 +1602,14 @@ name = "evaluation_is_order_independent"
 qual = "evaluation_is_order_independent"
 hash = "sha256:02c5b063525d8ce14e66fbf68ec072ae88488514b04a22ba03b564d4c171348a"
 doc_hash = "sha256:3593cca9dc48d130e880bd04e61774e10019cbc89b0ff9b1d20ffeab28df33d9"
+test = true
+
+[[module."engine_tests.rs".function]]
+id = "fn:5cd0b00b64ce286e"
+name = "fast_authorship_agrees_with_the_reference_on_every_combination"
+qual = "fast_authorship_agrees_with_the_reference_on_every_combination"
+hash = "sha256:ccdc9d1e203e44aed4026d5a88fc560cf6a1467e47a2f6408affc176801bfba2"
+doc_hash = "sha256:5239a6d8a201567d94dc2487d35376671cbfb22090db9385fe3184f59f5d2b27"
 test = true
 
 [[module."engine_tests.rs".function]]

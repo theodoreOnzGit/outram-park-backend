@@ -1551,6 +1551,22 @@ doc_hash = "sha256:b2a773e03a0a1650bcf9dc3b806c8c22e79565bc5f7be0f05ca38bbbe70d7
 test = true
 
 [[module."code_review_view.rs".function]]
+id = "fn:c601a91c90111ed8"
+name = "bench_stamp_dialog_on_a_real_workspace"
+qual = "bench_stamp_dialog_on_a_real_workspace"
+hash = "sha256:3b829cfd17d1d05a67353b3c432278743d3cb346441b9e6a0cc26720aa5ddc41"
+doc_hash = "sha256:cf9aeffa77d572b85a124c174ea0396a92ce3761f796d2782d357e6b57d82533"
+test = true
+
+[[module."code_review_view.rs".function]]
+id = "fn:af51f3f40cbe6230"
+name = "frames_until_prepared"
+qual = "frames_until_prepared"
+hash = "sha256:4144fd2bfe730b9fb62443eb960928a11f09b60416331117fb52f9580722e24d"
+doc_hash = "sha256:49e0d188934de938bf8b69998762d183509bf96f41294672328292c70f98feeb"
+test = true
+
+[[module."code_review_view.rs".function]]
 id = "fn:04199b65a3185255"
 name = "function"
 qual = "function"
@@ -1610,6 +1626,14 @@ name = "the_stamp_dialog_opens_and_draws_every_step_headless"
 qual = "the_stamp_dialog_opens_and_draws_every_step_headless"
 hash = "sha256:257e44e020f59b8cbd3a761227d7e03eb43c58ce39b8d734f9879ad1b574640e"
 doc_hash = "sha256:c44b5b4fe762e3b94b98bc57a985653c7297d81329d342db2e8a6c62082abd04"
+test = true
+
+[[module."code_review_view.rs".function]]
+id = "fn:18303b15a2919dbf"
+name = "the_stamp_dialog_reuses_the_refreshs_evaluation_headless"
+qual = "the_stamp_dialog_reuses_the_refreshs_evaluation_headless"
+hash = "sha256:072025d7b73cea9a927df9b6bb7c1de5401290a4ed01a1ef968827fa53388166"
+doc_hash = "sha256:c94a08821ff8111f12849421842ae65a4744bf7663100b624ee7d3e6ba6d610e"
 test = true
 
 [[module."code_review_view.rs".function]]

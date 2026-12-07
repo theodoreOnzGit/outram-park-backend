@@ -54,3 +54,8 @@ commit = "05f6face1691e3e86d948a799b4e7612774f247a"
 version = "1"
 date = "2026-12-06"
 commit = "0828130187005789e3d4be8655cf7aee1a4bde66"
+
+[[code_review.rust_analyzer_used]]
+version = "1.99.1"
+date = "2026-12-07"
+commit = "ccacb358ec10551b061c24ac52241f96e79de2bb"
