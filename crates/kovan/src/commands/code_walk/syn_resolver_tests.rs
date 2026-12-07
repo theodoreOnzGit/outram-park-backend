@@ -50,6 +50,15 @@ pub fn caller() {
     tested_only();
     let _ = Some(1).map(as_value);
 }
+
+pub fn shadows() {
+    let local_fn = |x: u8| x;
+    local_fn(1);
+}
+
+fn local_fn(x: u8) -> u8 {
+    x
+}
 ";
 
 /// A crate alpha does not depend on.
@@ -116,11 +125,16 @@ pub fn spread() {}
 pub use crate::View as Shown;
 
 fn shared() {}
+
+pub struct Pair;
+impl Pair {
+    pub fn mate(&self) {}
+}
 ";
 
 /// A crate alpha depends on but never names, exporting a function of a
 /// name beta exports too.
-const DELTA_LIB: &str = "pub fn spread() {}\n";
+const DELTA_LIB: &str = "pub fn spread() {}\npub struct Pair;\nimpl Pair {\n    pub fn mate(&self) {}\n}\n";
 
 const BETA_SHARED: &str = "\
 pub fn scale() -> f64 {
@@ -141,6 +155,11 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
         ("crates/delta/src/lib.rs", DELTA_LIB),
         ("crates/alpha/src/bin/tool.rs", ALPHA_BIN),
         ("crates/beta/extra/far.rs", BETA_FAR),
+        // A unit-test-only library function, a test folder no test target
+        // declares, and a function of delta's binary.
+        ("crates/beta/src/test_only.rs", "#[cfg(test)]\npub fn only_in_tests() {}\n"),
+        ("crates/beta/tests/helpers/extra.rs", "pub fn helper_extra() {}\n"),
+        ("crates/delta/src/bin/dtool.rs", "pub fn dtool_only() {}\nfn main() {}\n"),
     ] {
         std::fs::create_dir_all(p.join(f).parent().unwrap()).unwrap();
         std::fs::write(p.join(f), t).unwrap();
@@ -206,7 +225,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 26);
+    assert_eq!(r.declarations(), 34);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -221,6 +240,9 @@ fn each_rule_places_a_call_where_a_reader_would() {
     // 2026-12-07: a method call resolves only on `self`, to its impl's.
     assert_eq!(ask(&mut r, root, "g.cells()", "cells"), None);
     assert_eq!(ask(&mut r, root, "self.cells()", "cells"), Some((lib.clone(), line_of(ALPHA_LIB, "fn cells"))));
+    // A call of a `let`-bound closure is that binding, not the function of
+    // the same name.
+    assert_eq!(ask(&mut r, root, "    local_fn(1);", "local_fn"), Some((lib.clone(), line_of(ALPHA_LIB, "let local_fn"))));
     // A name passed as a value from another file, not imported: left
     // unresolved (most such names are variables).
     assert_eq!(ask(&mut r, root, "map(as_value)", "as_value"), None);
@@ -330,6 +352,14 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     assert_eq!(r.mir_callee(lib, "core::innermost"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "pub fn innermost"));
     assert_eq!(r.mir_callee(lib, "core::Bx::go"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "pub fn go"));
     assert_eq!(r.mir_callee(lib, "core::panicking::panic"), MirTarget::Outside);
+    // Never reachable: a library's `cfg(test)` item from an integration
+    // test, a test folder the test does not declare, another crate's binary.
+    assert_eq!(r.mir_callee("crates/beta/tests/t.rs", "only_in_tests"), MirTarget::Outside);
+    assert_eq!(r.mir_callee("crates/beta/tests/t.rs", "helper_extra"), MirTarget::Outside);
+    assert_eq!(r.mir_callee(lib, "dtool_only"), MirTarget::Outside);
+    // A type printed with no module that two dependencies declare: the
+    // one in the crate alpha's file names.
+    assert_eq!(r.mir_callee(lib, "Pair::mate"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn mate"));
     // A type re-exported under another name is printed by it.
     assert_eq!(r.mir_callee(lib, "beta::Shown::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
     // `fn shared` beside `pub mod shared;` does not hide the module: its

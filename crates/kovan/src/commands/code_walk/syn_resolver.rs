@@ -66,6 +66,8 @@ struct FileUses {
     /// of `boon_lay::triso::..`), and every `extern crate` name: the crates
     /// it names, which rustc therefore loads.
     path_heads: std::collections::HashSet<String>,
+    /// The names of its out-of-line module declarations (`mod common;`).
+    mod_decls: std::collections::HashSet<String>,
 }
 
 /// The `use` declarations of one inline module of a file
@@ -354,6 +356,54 @@ fn imports_of(text: &str) -> HashMap<String, Vec<String>> {
     for item in &file.items {
         if let syn::Item::Use(u) = item {
             use_tree(&u.tree, &mut Vec::new(), &mut out);
+        }
+    }
+    out
+}
+
+/// Where a `let` (or `let mut`) in the function around line `l` binds
+/// `name` on a line before `l`, as (line, column), 0-based; the nearest
+/// one. Comments are skipped. `None` when no such binding exists.
+fn let_binding_before(lines: &[String], fns: &[FnDecl], l: u32, name: &str) -> Option<(u32, u32)> {
+    if name.is_empty() {
+        return None;
+    }
+    let start = fns.iter().filter_map(|f| f.body.filter(|(a, b)| *a <= l && l <= *b).map(|(a, _)| a)).max()?;
+    for ln in (start..l).rev() {
+        let line = lines.get(ln as usize)?;
+        let code = line.split("//").next().unwrap_or("");
+        let mut from = 0usize;
+        while let Some(i) = code[from..].find("let ") {
+            let at = from + i;
+            from = at + 4;
+            if at > 0 && code[..at].chars().next_back().is_some_and(|c| c == '_' || c.is_alphanumeric()) {
+                continue;
+            }
+            let rest = &code[at + 4..];
+            let rest_trim = rest.trim_start();
+            let rest_trim = rest_trim.strip_prefix("mut ").map(str::trim_start).unwrap_or(rest_trim);
+            let bound: String = rest_trim.chars().take_while(|c| *c == '_' || c.is_alphanumeric()).collect();
+            if bound == name {
+                let col = code.len() - rest_trim.len();
+                return Some((ln, code[..col].chars().count() as u32));
+            }
+        }
+    }
+    None
+}
+
+/// The names of `text`'s out-of-line module declarations (`mod common;`,
+/// `pub mod x;`).
+fn mod_decls_of(text: &str) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    for line in text.lines() {
+        let t = line.trim();
+        let t = t.strip_prefix("pub(crate) ").or_else(|| t.strip_prefix("pub(super) ")).or_else(|| t.strip_prefix("pub ")).unwrap_or(t);
+        let Some(rest) = t.strip_prefix("mod ") else { continue };
+        let Some(name) = rest.strip_suffix(';') else { continue };
+        let name = name.trim();
+        if !name.is_empty() && name.chars().all(|c| c == '_' || c.is_alphanumeric()) {
+            out.insert(name.to_string());
         }
     }
     out
@@ -1545,7 +1595,10 @@ impl SynResolver {
                     // re-exported (`mod gui; pub use gui::*;`).
                     let chain_public = !module.iter().enumerate().any(|(i, seg)| private.contains(&(module[..i].to_vec(), seg.clone())));
                     let reexported = reexported_names.contains(&f.name) || reexported_modules.iter().any(|g| module.starts_with(g));
-                    let exported = f.signature.starts_with("pub ") && (chain_public || reexported);
+                    // Only a library's items are seen by other crates: a
+                    // binary's (`src/bin/..`), a test's or an example's never.
+                    let in_library = target_of(&rel, &m.dir).is_none() && binary_of(&rel).is_none();
+                    let exported = f.signature.starts_with("pub ") && (chain_public || reexported) && in_library;
                     let mut cfgs = cfgs_above(&ix.lines, f.line);
                     cfgs.extend(enclosing_block_cfgs(&ix, f.line));
                     for i in 0..module.len() {
@@ -1652,9 +1705,10 @@ impl SynResolver {
         let Some(k) = krate else { return true };
         let dir_of = |i: usize| self.members.get(i).map_or("", |m| m.dir.as_str());
         let theirs = self.target_of_file(&d.rel, dir_of(d.krate));
-        // A crate's own unit-test module (`#[cfg(test)] mod tests`) is
-        // compiled only into that crate's test build of the same target.
-        let unit_test = d.module.iter().any(|m| m == "tests") && theirs.is_none();
+        // A crate's own unit-test module (`#[cfg(test)] mod tests`), or any
+        // item under `cfg(test)`, is compiled only into that crate's test
+        // build of the same target.
+        let unit_test = (d.module.iter().any(|m| m == "tests") || d.cfgs.iter().any(|c| c.trim() == "test")) && theirs.is_none();
         if unit_test && (d.krate != k || self.target_of_file(rel, dir_of(k)).is_some()) {
             return false;
         }
@@ -1664,10 +1718,12 @@ impl SynResolver {
             // `tests/common/mod.rs`, which each includes with `mod common;`.
             let shared = self
                 .shared_target_module(&d.rel, dir_of(k))
-                .is_some_and(|kind| mine.as_deref().is_some_and(|m| m.starts_with(&format!("{kind}/"))));
+                .is_some_and(|kind| mine.as_deref().is_some_and(|m| m.starts_with(&format!("{kind}/"))))
+                && self.target_declares_folder(rel, &d.rel, dir_of(k));
             return theirs.is_none() || self.share_target(rel, &d.rel, dir_of(k)) || shared;
         }
-        theirs.is_none() && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
+        // Another crate's library, never its binaries (`src/bin/..`).
+        theirs.is_none() && binary_of(&d.rel).is_none() && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
     }
 
     fn krate_named(&self, name: &str) -> Option<usize> {
@@ -1847,6 +1903,15 @@ impl SynResolver {
         }
         let written = ident_at(&text, c);
         let bare = !is_method_call(&text, c) && qualifier(&text, c).is_empty();
+        // A bare call of a name a `let` bound earlier in the function
+        // (`let floats = |k| ..;` .. `floats("data")`) calls that local,
+        // which shadows any function of the name: answered with the
+        // binding, as rust-analyzer answers (a closure gap to the walk).
+        if bare {
+            if let Some((bl, bc)) = self.current.as_ref().and_then(|cur| let_binding_before(&cur.lines, &cur.fns, l, &written)) {
+                return vec![(self.root.join(rel), bl, bc)];
+            }
+        }
         let imported = match (bare, self.current.as_ref()) {
             (true, Some(cur)) => cur.imports.get(&written).and_then(|p| p.last().cloned()),
             _ => None,
@@ -1906,6 +1971,12 @@ impl SynResolver {
         // A bare name a `use` brings in is looked up by the imported item's
         // own name (`use a::scale as resize;` ... `resize()`).
         let bare = !is_method_call(&text, c) && qualifier(&text, c).is_empty();
+        // A local shadows a function of its name ([`Self::resolve`]).
+        if bare {
+            if let Some((bl, bc)) = self.current.as_ref().and_then(|cur| let_binding_before(&cur.lines, &cur.fns, l, &written)) {
+                return vec![(self.root.join(rel), bl, bc)];
+            }
+        }
         let imported = match (bare, self.current.as_ref()) {
             (true, Some(cur)) => cur.imports.get(&written).cloned(),
             _ => None,
@@ -2525,36 +2596,49 @@ impl SynResolver {
                         in_module
                     }
                     _ => match bare && free.len() > 1 {
-                        true => self.named_by_caller(caller_rel, krate, free),
+                        true => self.named_by_caller(caller_rel, free),
                         false => free,
                     },
                 }
             }
+        };
+        // A type printed with no module (`Matrix::get`) is a trimmed path,
+        // as a bare function name is: of several crates' types of that
+        // name, the one in the crate the caller's file names.
+        let bare_type_path = p.self_ty.is_none() && p.segs.len() == 1 && ty.is_some();
+        let fitting = match bare_type_path && one_place(&fitting) == MirTarget::Ambiguous {
+            true => self.named_by_caller(caller_rel, fitting),
+            false => fitting,
         };
         let local: Vec<&Def> = fitting.iter().copied().filter(|d| Some(d.krate) == krate).collect();
         let chosen = if local.len() == 1 { local } else { fitting };
         one_place(&chosen)
     }
 
-    /// Of several free functions a bare compiler name fits, the one rustc
-    /// meant when only one is in a crate the caller's file names. rustc
+    /// Of several free functions a bare compiler name fits (or several
+    /// methods of a type printed with no module), the one rustc meant when
+    /// only one is in a crate the caller's file names. rustc
     /// prints a bare name for an item of another crate only when no other
     /// visible item of a loaded crate has it, and a crate the file names is
     /// loaded (a dependency never named is not: `lesson_triso_kernel`
     /// names `boon_lay`, not `outram_foam_appbuilder_lib`, so its
-    /// `diffusion_coefficient` is boon-lay's). The caller crate's own
-    /// functions count as named. Otherwise all of them are kept.
-    fn named_by_caller<'a>(&self, caller_rel: &str, krate: Option<usize>, free: Vec<&'a Def>) -> Vec<&'a Def> {
+    /// `diffusion_coefficient` is boon-lay's). The caller's own
+    /// compilation counts as named; ~~its crate's~~ CORRECTED 2026-12-07:
+    /// not the rest of its crate (an integration test loads its crate's
+    /// library only if it names it: `dhoby-ghaut/tests/gpu_csg_parity.rs`
+    /// names `nee_soon`, not `dhoby_ghaut`, so its `palette` is
+    /// nee_soon's). Otherwise all of them are kept.
+    fn named_by_caller<'a>(&self, caller_rel: &str, free: Vec<&'a Def>) -> Vec<&'a Def> {
         let heads = self.uses_of(caller_rel);
         let named: Vec<&'a Def> = free
             .iter()
             .copied()
             .filter(|d| {
-                Some(d.krate) == krate
+                self.same_compilation(caller_rel, d)
                     || self.members.get(d.krate).is_some_and(|m| m.lib_names.iter().any(|n| heads.path_heads.contains(n)))
             })
             .collect();
-        match named.len() {
+        match by_place(named.clone()).len() {
             1 => named,
             _ => free,
         }
@@ -2600,6 +2684,23 @@ impl SynResolver {
     /// `Some(kind)` ("tests", "examples", "benches") when `rel` is in a
     /// folder of that kind that is no target of its own (no `main.rs`):
     /// a module the targets beside it share (`tests/common/mod.rs`).
+    /// Whether the target of `rel` declares the module folder `shared`
+    /// sits in (`tests/common/mod.rs` is in a test target whose root says
+    /// `mod common;`; `tests/std_shadowing/digest.rs`, mounted by one test
+    /// with `#[path]`, is in no other). A target whose root file is not
+    /// known declares it.
+    fn target_declares_folder(&self, rel: &str, shared: &str, dir: &str) -> bool {
+        let inner = if dir.is_empty() { shared } else { shared.strip_prefix(&format!("{dir}/")).unwrap_or(shared) };
+        let Some(sub) = inner.split('/').nth(1) else { return true };
+        let Some(target) = target_of(rel, dir) else { return true };
+        let prefix = if dir.is_empty() { String::new() } else { format!("{dir}/") };
+        let roots = [format!("{prefix}{target}/main.rs"), format!("{prefix}{target}.rs")];
+        match roots.iter().find(|r| self.file_modules.contains_key(r.as_str())) {
+            Some(root) => self.uses_of(root).mod_decls.contains(sub),
+            None => true,
+        }
+    }
+
     fn shared_target_module(&self, rel: &str, dir: &str) -> Option<String> {
         let inner = if dir.is_empty() { rel } else { rel.strip_prefix(&format!("{dir}/"))? };
         let mut parts = inner.split('/');
@@ -2744,6 +2845,7 @@ impl SynResolver {
             declares,
             inline: inline_uses_of(&text),
             path_heads: path_heads_of(&text),
+            mod_decls: mod_decls_of(&text),
         });
         if let Ok(mut cache) = self.file_uses.write() {
             cache.insert(rel.to_string(), u.clone());
