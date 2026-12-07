@@ -392,6 +392,20 @@ fn path_heads_of(text: &str) -> std::collections::HashSet<String> {
     out
 }
 
+/// `defs` with one declaration per place (the first): a file mounted from
+/// several places is declared once per module path.
+fn by_place(defs: Vec<&Def>) -> Vec<&Def> {
+    let mut seen: Vec<(&str, u32)> = Vec::new();
+    let mut out = Vec::new();
+    for d in defs {
+        if !seen.contains(&(d.rel.as_str(), d.line)) {
+            seen.push((d.rel.as_str(), d.line));
+            out.push(d);
+        }
+    }
+    out
+}
+
 /// The place the declarations `chosen` are at: outside for none, the
 /// place when they are all at one (a file `#[path]`-mounted by two crates
 /// is declared once in each), ambiguous otherwise.
@@ -868,6 +882,57 @@ fn module_of_file(rel: &str, dir: &str, roots: &[String]) -> Vec<String> {
 /// folder. Applied until nothing changes, so a mounted file's own mounts
 /// follow.
 fn path_modules(texts: &[(String, String)], dir: &str, roots: &[String]) -> HashMap<String, Vec<String>> {
+    let mounts = path_mounts(texts);
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    for _ in 0..8 {
+        let mut changed = false;
+        for (from, to, tail) in &mounts {
+            let mut m = out.get(from).cloned().unwrap_or_else(|| module_of_file(from, dir, roots));
+            m.extend(tail.iter().cloned());
+            if out.get(to) != Some(&m) {
+                out.insert(to.clone(), m);
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    out
+}
+
+/// Every module path `#[path]` mounts give a file, where one file is
+/// mounted from several places (`examples/common/seker_layer_model.rs`:
+/// `seker_layer_model` in its own example, `layer` inside
+/// `seker_bed_model.rs`, itself mounted by an example and a test).
+/// [`path_modules`] keeps one of them. A mounting file that is itself
+/// mounted gives one path per mount of its own; at most 8 per file.
+fn path_modules_all(texts: &[(String, String)], dir: &str, roots: &[String]) -> HashMap<String, Vec<Vec<String>>> {
+    let mounts = path_mounts(texts);
+    let mut out: HashMap<String, Vec<Vec<String>>> = HashMap::new();
+    for _ in 0..8 {
+        let mut next: HashMap<String, Vec<Vec<String>>> = HashMap::new();
+        for (from, to, tail) in &mounts {
+            let bases = out.get(from).cloned().unwrap_or_else(|| vec![module_of_file(from, dir, roots)]);
+            for mut m in bases {
+                m.extend(tail.iter().cloned());
+                let e = next.entry(to.clone()).or_default();
+                if !e.contains(&m) && e.len() < 8 {
+                    e.push(m);
+                }
+            }
+        }
+        if next == out {
+            break;
+        }
+        out = next;
+    }
+    out
+}
+
+/// (declaring file, mounted file, inline modules + name) for every
+/// `#[path = ".."] mod name;` of `texts`.
+fn path_mounts(texts: &[(String, String)]) -> Vec<(String, String, Vec<String>)> {
     // (declaring file, mounted file, inline modules + name).
     let mut mounts: Vec<(String, String, Vec<String>)> = Vec::new();
     for (rel, text) in texts {
@@ -912,22 +977,7 @@ fn path_modules(texts: &[(String, String)], dir: &str, roots: &[String]) -> Hash
             mounts.push((rel.clone(), joined.join("/"), tail));
         }
     }
-    let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    for _ in 0..8 {
-        let mut changed = false;
-        for (from, to, tail) in &mounts {
-            let mut m = out.get(from).cloned().unwrap_or_else(|| module_of_file(from, dir, roots));
-            m.extend(tail.iter().cloned());
-            if out.get(to) != Some(&m) {
-                out.insert(to.clone(), m);
-                changed = true;
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
-    out
+    mounts
 }
 
 /// The modules of one member not declared `pub mod` (plain `mod`,
@@ -1451,6 +1501,7 @@ impl SynResolver {
                 }
             }
             let mounted = path_modules(&texts, &m.dir, &m.roots);
+            let mounted_all = path_modules_all(&texts, &m.dir, &m.roots);
             for (to, from) in mount_origins(&texts) {
                 mounted_from.entry(to).or_default().push(from);
             }
@@ -1528,6 +1579,21 @@ impl SynResolver {
                         cfgs,
                         exported,
                     });
+                }
+                // A file `#[path]`-mounted from several places: its
+                // declarations again under each other module path (one place,
+                // [`one_place`]).
+                let alts: Vec<Vec<String>> = match mounted_all.get(&rel) {
+                    Some(all) => all.iter().filter(|b| **b != base).cloned().collect(),
+                    None => Vec::new(),
+                };
+                for alt in alts {
+                    for (f, module) in ix.fns.iter().zip(module_paths(&alt, &ix)) {
+                        let first = by_name.get(&f.name).and_then(|v| v.iter().find(|d| d.rel == rel && d.line == f.line && d.krate == k)).cloned();
+                        if let Some(first) = first {
+                            by_name.entry(f.name.clone()).or_default().push(Def { module, ..first });
+                        }
+                    }
                 }
             }
         }
@@ -2394,11 +2460,12 @@ impl SynResolver {
                     // one workspace impl of that trait has the method, the
                     // compiler's call is that impl's.
                     let concrete = !(t.len() == 1 && t.chars().all(|c| c.is_ascii_uppercase()));
-                    let impls_of_trait: Vec<&Def> = defs
-                        .iter()
-                        .copied()
-                        .filter(|d| p.trait_name.is_some() && d.impl_real.as_ref().is_some_and(|(_, tn)| tn.as_deref() == Some(tr.as_str())))
-                        .collect();
+                    let impls_of_trait: Vec<&Def> = by_place(
+                        defs.iter()
+                            .copied()
+                            .filter(|d| p.trait_name.is_some() && d.impl_real.as_ref().is_some_and(|(_, tn)| tn.as_deref() == Some(tr.as_str())))
+                            .collect(),
+                    );
                     // Only a trait the workspace declares (a std trait's one
                     // workspace impl is not where `String`'s `fmt` goes).
                     let workspace_trait = defs.iter().any(|d| matches!(&d.container, Container::Trait { name } if *name == tr));
@@ -2897,7 +2964,8 @@ impl SynResolver {
             }
             false => fits,
         };
-        let exact: Vec<&Def> = fits.iter().copied().filter(|d| d.module.as_slice() == segs).collect();
+        let exact: Vec<&Def> = by_place(fits.iter().copied().filter(|d| d.module.as_slice() == segs).collect());
+        let fits = by_place(fits);
         match (exact.as_slice(), fits.as_slice()) {
             ([d], _) => Some(*d),
             ([], [d]) => Some(*d),

@@ -432,6 +432,18 @@ fn the_readers_behind_compiler_placement() {
     ];
     let m = path_modules(&texts, "crates/a", &[]);
     assert_eq!(m.get("crates/a/src/stamping/org_tests.rs"), Some(&vec!["stamping".to_string(), "org".to_string(), "tests".to_string()]));
+    // One file mounted under two names (directly as `layer_model`, and as
+    // `layer` inside a mounted `bed`): both paths.
+    let texts = vec![
+        ("crates/a/examples/one.rs".to_string(), "#[path = \"common/layer.rs\"]\nmod layer_model;\n".to_string()),
+        ("crates/a/examples/two.rs".to_string(), "#[path = \"common/bed.rs\"]\nmod bed;\n".to_string()),
+        ("crates/a/examples/common/bed.rs".to_string(), "#[path = \"layer.rs\"]\npub mod layer;\n".to_string()),
+        ("crates/a/examples/common/layer.rs".to_string(), "pub fn tile() {}\n".to_string()),
+    ];
+    let all = path_modules_all(&texts, "crates/a", &[]);
+    let mut got = all.get("crates/a/examples/common/layer.rs").cloned().unwrap_or_default();
+    got.sort();
+    assert_eq!(got, vec![vec!["bed".to_string(), "layer".to_string()], vec!["layer_model".to_string()]]);
     let lines: Vec<String> = "/// doc\n#[cfg(target_arch = \"wasm32\")]\n#[inline]\nfn main() {}\n#[cfg(not(target_arch = \"wasm32\"))]\nfn main() {}\n".lines().map(str::to_string).collect();
     assert_eq!(cfgs_above(&lines, 3), vec!["target_arch = \"wasm32\"".to_string()]);
     assert!(wasm_only(&lines, 3));
