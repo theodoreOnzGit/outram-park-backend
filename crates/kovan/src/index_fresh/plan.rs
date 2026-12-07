@@ -60,20 +60,23 @@ pub struct CostEstimate {
     pub message: String,
 }
 
-/// The cost message (#780: scaled honestly or said to be unknown). The
-/// only measured reference is outram-park-backend's own runs: 4 to 7 min on
-/// a 16-core desktop (2026-10-07), and 8 to 23 min on a 15 GB laptop, where
-/// the long runs had a second rust-analyzer beside them (2026-10-10 and
-/// 2026-10-11, #821).
+/// The cost message (#780: scaled honestly or said to be unknown).
+/// ~~The only measured reference is outram-park-backend's own runs: 4 to 7
+/// min on a 16-core desktop (2026-10-07), and 8 to 23 min on a 15 GB
+/// laptop, with a 15–16 GB peak (#821).~~ CHANGED 2026-12-07 (GitHub
+/// #2065): the default index is structural (syn, no rust-analyzer), and the
+/// semantic one runs partition by partition since 2026-11-19 (#1668); the
+/// figures are `crates/kovan/docs/stamping-refresh-speed.md`'s and
+/// `partitioned-indexing.md`'s.
 pub fn cost_message(crates: usize, rs_files: usize, rs_lines: usize) -> String {
     format!(
-        "This target: {crates} crate(s), {rs_files} indexed .rs file(s), {rs_lines} lines. For scale, \
-         outram-park-backend (48 crates) took about 4\u{2013}7 minutes on a 16-core desktop and \
-         10\u{2013}20 minutes on a 15 GB laptop, with a \
-         15\u{2013}16 GB memory peak in rust-analyzer. The cost grows with the code AND its dependencies \
-         (rust-analyzer loads those too, and builds build scripts and proc macros first), so this \
-         target's time and memory are not known in advance; a small crate is usually far quicker. \
-         rust-analyzer runs at low priority (nice) and can be cancelled."
+        "This target: {crates} crate(s), {rs_files} indexed .rs file(s), {rs_lines} lines.\n\
+         Index (structural, the default): reads the source with syn, no rust-analyzer. Callees are found \
+         by name and path; a call that fits several functions is left unresolved, never guessed.\n\
+         Validate semantically (SCIP): runs rust-analyzer one partition at a time. On outram-park-backend a \
+         partition takes up to 10\u{2013}12 GB of memory and the whole run about an hour on 4 cores: close \
+         the browser and any editor's rust-analyzer first. It runs at low priority (nice), can be cancelled, \
+         and resumes from the partitions already finished."
     )
 }
 
@@ -195,6 +198,9 @@ pub struct FreshChoices {
     pub corrupt: Option<CorruptAction>,
     /// Use this SCIP index instead of running rust-analyzer (tests, CI).
     pub scip: Option<PathBuf>,
+    /// Semantic validation: run `rust-analyzer scip` instead of the
+    /// structural (syn) index, the default (GitHub #2065).
+    pub semantic: bool,
 }
 
 /// What a fresh index did.
@@ -308,6 +314,7 @@ pub fn run_fresh(
     }
     let opts = IndexOptions {
         scip: choices.scip.clone(),
+        semantic: choices.semantic,
         ..IndexOptions::default()
     };
     let summary = index::run_controlled(&dir, &opts, ctl).map_err(FreshError::Index)?;

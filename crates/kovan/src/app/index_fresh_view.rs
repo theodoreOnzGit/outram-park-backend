@@ -236,6 +236,9 @@ fn run_fresh_in_subprocess(
         args.push("--scip".into());
         args.push(crate::commands::index_control::plain_path(scip).into_os_string());
     }
+    if choices.semantic {
+        args.push("--semantic".into());
+    }
     let arg_refs: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsString::as_os_str).collect();
     let mut cmd = crate::commands::index_control::command(exe.as_os_str(), &arg_refs, ctl.nice);
     cmd.current_dir(&ws_plain);
@@ -351,14 +354,15 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
     egui::Modal::new(egui::Id::new("index-fresh-confirm")).show(ctx, |ui| {
         ui.set_max_width(560.0_f32.min(ctx.content_rect().width() - 32.0));
         ui.heading("Index fresh?");
+        ui.label("Index (structural) is the everyday index: no rust-analyzer, light on memory. Validate semantically (SCIP) is the expensive, compiler-aware check, run only when you ask for it.");
         ui.label(format!("{} \u{2014} {}", plan.dir.display(), plan.kind.label()));
         ui.add_space(4.0);
         egui::ScrollArea::vertical().max_height(ctx.content_rect().height() * 0.6).show(ui, |ui| {
             if plan.rust_analyzer.is_none() {
                 ui.colored_label(
-                    ui.visuals().error_fg_color,
-                    "rust-analyzer is not installed (not on PATH), so the index cannot be built. Install it \
-                     with `rustup component add rust-analyzer`. Nothing will be written.",
+                    ui.visuals().warn_fg_color,
+                    "rust-analyzer is not installed (not on PATH): the structural index works without it; semantic \
+                     validation needs it (`rustup component add rust-analyzer`).",
                 );
             }
             ui.strong("Cost");
@@ -394,17 +398,28 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
             }
         });
         ui.separator();
-        let blocked = c.plan.rust_analyzer.is_none()
-            || matches!(c.plan.root, RootState::Corrupt { .. })
-                && (c.corrupt == CorruptChoice::Undecided || c.corrupt == CorruptChoice::StartFresh && !c.fresh_confirmed);
+        let blocked = matches!(c.plan.root, RootState::Corrupt { .. })
+            && (c.corrupt == CorruptChoice::Undecided || c.corrupt == CorruptChoice::StartFresh && !c.fresh_confirmed);
+        let corrupt = match (c.corrupt, &c.plan.restore) {
+            (CorruptChoice::Restore, Ok(Some(r))) => Some(CorruptAction::Restore { commit: r.commit.clone() }),
+            (CorruptChoice::StartFresh, _) => Some(CorruptAction::StartFresh),
+            _ => None,
+        };
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(!blocked, egui::Button::new("Index fresh")).clicked() {
-                let corrupt = match (c.corrupt, &c.plan.restore) {
-                    (CorruptChoice::Restore, Ok(Some(r))) => Some(CorruptAction::Restore { commit: r.commit.clone() }),
-                    (CorruptChoice::StartFresh, _) => Some(CorruptAction::StartFresh),
-                    _ => None,
-                };
-                answer = Answer::Go(FreshChoices { founder: c.founder.clone(), corrupt, scip: None });
+            if ui
+                .add_enabled(!blocked, egui::Button::new("Index (structural)"))
+                .on_hover_text("syn: no rust-analyzer, light on memory. Ambiguous calls are left unresolved.")
+                .clicked()
+            {
+                answer = Answer::Go(FreshChoices { founder: c.founder.clone(), corrupt: corrupt.clone(), scip: None, semantic: false });
+            }
+            if ui
+                .add_enabled(!blocked && c.plan.rust_analyzer.is_some(), egui::Button::new("Validate semantically (SCIP)\u{2026}"))
+                .on_hover_text("rust-analyzer, one partition at a time: up to 10\u{2013}12 GB of memory and about an hour here. Close the browser and any editor's rust-analyzer first.")
+                .on_disabled_hover_text("Needs rust-analyzer: `rustup component add rust-analyzer`")
+                .clicked()
+            {
+                answer = Answer::Go(FreshChoices { founder: c.founder.clone(), corrupt: corrupt.clone(), scip: None, semantic: true });
             }
             if ui.button("Cancel").clicked() {
                 answer = Answer::Cancel;

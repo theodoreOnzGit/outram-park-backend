@@ -128,6 +128,7 @@ fn main() -> std::process::ExitCode {
         match arg.as_str() {
             "--root" => startup.root = args.next(),
             "--paper" => startup.paper = args.next(),
+            "--code" => startup.code = args.next(),
             "--build-code-review-data" => build_cr_ws = args.next(),
             "--index-fresh-worker" => index_fresh_ws = args.next(),
             "--report-out" => report_out = args.next(),
@@ -141,6 +142,7 @@ fn main() -> std::process::ExitCode {
                 fresh_choices.corrupt = Some(kovan::index_fresh::CorruptAction::StartFresh);
             }
             "--scip" => fresh_choices.scip = args.next().map(std::path::PathBuf::from),
+            "--semantic" => fresh_choices.semantic = true,
             other if other.starts_with("--") => {
                 eprintln!("kovan: unknown option {other}");
                 return std::process::ExitCode::FAILURE;

@@ -229,6 +229,9 @@ pub enum CallBackend {
     /// A SCIP index: this file, or (`None`) one generated now with
     /// `rust-analyzer scip` into `target/kovan-scip/index.scip`.
     Scip(Option<PathBuf>),
+    /// By name and path from the source, no rust-analyzer (GitHub #2065;
+    /// `code_walk::syn_resolver`): structural, not compiler-verified.
+    Syn,
 }
 
 /// `rust-analyzer --version`, or `rust-analyzer missing`.
@@ -374,6 +377,7 @@ pub fn build_using(
                 rust_analyzer: rust_analyzer_version(),
             },
         ),
+        CallBackend::Syn => syn_workspace(&root, &all)?,
         CallBackend::Scip(file) => {
             let path = match file {
                 Some(p) => p.clone(),
@@ -391,6 +395,86 @@ pub fn build_using(
         }
     };
     let result = build_with(&mut ws, &all, &selected, map.as_ref(), started, &super::index_control::RunControl::default());
+    let generator = with_syn_counts(generator, &ws);
+    ws.close();
+    let mut doc = result?;
+    doc.generator = Some(generator);
+    Ok(doc)
+}
+
+/// The member crates as the structural resolver needs them: folder and
+/// library names.
+fn syn_members(all: &[Member]) -> Vec<super::code_walk::syn_resolver::SynMember> {
+    all.iter()
+        .map(|m| super::code_walk::syn_resolver::SynMember {
+            dir: m.dir.clone(),
+            lib_names: m
+                .targets
+                .iter()
+                .filter(|(k, _, _)| *k == TargetKind::Lib)
+                .map(|(_, name, _)| name.replace('-', "_"))
+                .collect(),
+        })
+        .collect()
+}
+
+/// A workspace resolved structurally (GitHub #2065): no rust-analyzer.
+fn syn_workspace(root: &Path, all: &[Member]) -> Result<(Workspace, Generator), String> {
+    let ws = Workspace::open_syn(root, syn_members(all))?;
+    Ok((
+        ws,
+        Generator {
+            backend: Backend::Syn,
+            rust_analyzer: "none (structural, syn)".into(),
+        },
+    ))
+}
+
+/// The generator line, with the structural resolver's counts when that is
+/// the backend: a reader sees how much was left unresolved.
+fn with_syn_counts(mut g: Generator, ws: &Workspace) -> Generator {
+    if let Some(c) = ws.syn_counts() {
+        g.rust_analyzer = format!(
+            "none (structural, syn): {} calls resolved, {} ambiguous left unresolved, {} unresolved, {} outside the workspace",
+            c.resolved, c.ambiguous, c.unresolved, c.outside
+        );
+    }
+    g
+}
+
+/// The call graph of `scope` (every member when `None`), resolved
+/// structurally from the source (GitHub #2065): what `kovan-cli index`
+/// builds by default, with no rust-analyzer and no SCIP index.
+pub fn build_from_syn_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    ctl: &super::index_control::RunControl,
+) -> Result<CallGraphDoc, String> {
+    let started = Instant::now();
+    let root =
+        dunce::canonicalize(root).map_err(|e| format!("resolving {}: {e}", root.display()))?;
+    let json = crate::code_map::run_cargo_metadata(&root, false)?;
+    let all = members(&root, &json)?;
+    let map = CodeMap::from_cargo_metadata(&json).ok();
+    let selected: Vec<&Member> = match scope {
+        None => all.iter().collect(),
+        Some(names) => {
+            let mut v = Vec::new();
+            for n in names {
+                match all.iter().find(|m| &m.name == n) {
+                    Some(m) => v.push(m),
+                    None => return Err(format!("`{n}` is not a member of the workspace at {}", root.display())),
+                }
+            }
+            v.sort_by(|a, b| a.name.cmp(&b.name));
+            v.dedup_by(|a, b| a.name == b.name);
+            v
+        }
+    };
+    ctl.phase("reading every function declaration (structural, syn)", 0);
+    let (mut ws, generator) = syn_workspace(&root, &all)?;
+    let result = build_with(&mut ws, &all, &selected, map.as_ref(), started, ctl);
+    let generator = with_syn_counts(generator, &ws);
     ws.close();
     let mut doc = result?;
     doc.generator = Some(generator);
@@ -1258,6 +1342,8 @@ pub fn crate_keys(root: &Path, crates: Option<Vec<String>>) -> Result<Vec<(Strin
 pub enum BackendArg {
     Lsp,
     Scip,
+    /// Structural, from the source (GitHub #2065).
+    Syn,
 }
 
 /// `kovan-cli call-graph-diff <a> <b>`: prints the edge-by-edge comparison

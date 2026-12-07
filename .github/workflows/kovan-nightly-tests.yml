@@ -192,7 +192,7 @@ jobs:
           set -euo pipefail
           chmod +x "$RUNNER_TEMP/kovan-cli/kovan-cli"
           start=$(date +%s)
-          "$RUNNER_TEMP/kovan-cli/kovan-cli" index --workspace .
+          "$RUNNER_TEMP/kovan-cli/kovan-cli" index --workspace . --semantic
           "$RUNNER_TEMP/kovan-cli/kovan-cli" derived-cache-pack --workspace . --out kovan-derived.zip --commit "${{ needs.tests.outputs.sha }}"
           echo "derived cache built in $(( ($(date +%s) - start) / 60 )) min, $(du -h kovan-derived.zip | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

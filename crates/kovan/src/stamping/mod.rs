@@ -580,6 +580,14 @@ pub struct StampContext {
     /// standard tree with seeded ones marked, then the workspace's own
     /// topics and projects ([`concepts::candidates`]).
     pub concepts: Vec<concepts::ConceptChoice>,
+    /// Added 2026-12-07 (GitHub #2065): `Some(generator line)` when the
+    /// callees this stamp records were found STRUCTURALLY (the default
+    /// index: syn, by name and path) rather than by the semantic index. The
+    /// dialog says so; the stamp is signed the same way and a later semantic
+    /// validation that resolves them differently reads it as changed
+    /// ("callees resolve differently"), never silently. `None`: semantic,
+    /// or no provenance recorded.
+    pub callees_from: Option<String>,
 }
 
 /// The wizard's applicability for function `f` of folder `idx` at `HEAD`,
@@ -711,6 +719,10 @@ pub fn prepare_stamp(root: &Path, function: &str, by: &str) -> Result<StampConte
             .unwrap_or_default(),
         hash: f.hash.clone(),
         tentative_on,
+        callees_from: match crate::commands::index::read_index_backend(root) {
+            Some(b) if b.structural() => Some(b.generator),
+            _ => None,
+        },
         no_concept: review_mode::prefill::no_concept_prefill(
             previous.and_then(|r| r.review.no_concept.as_deref()),
             applicability.is_port,

@@ -50,6 +50,7 @@ pub(crate) mod graph;
 pub(crate) mod lesson;
 pub mod render;
 pub(crate) mod source;
+pub(crate) mod syn_resolver;
 
 use std::path::{Path, PathBuf};
 
