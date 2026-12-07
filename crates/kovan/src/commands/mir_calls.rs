@@ -62,7 +62,8 @@ pub const MIR_ADAPTER_ENV: &str = "KOVAN_MIR_ADAPTER";
 pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// The version of [`MirShard`]'s layout.
 /// 2 (2026-12-07): function-pointer coercions read as function values.
-pub const SHARD_SCHEMA: u32 = 2;
+/// 3 (2026-12-07): examples compiled with `--test`.
+pub const SHARD_SCHEMA: u32 = 3;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -141,6 +142,13 @@ pub fn wrapper_main() -> Option<i32> {
             let mir = dir.join(format!("{key}.mir"));
             rest.push(format!("--emit=mir={}", mir.display()));
             rest.push("-Copt-level=0".into());
+            // An example is no test target, so its `#[cfg(test)]` code is
+            // never compiled by `cargo check`; rust-analyzer indexes it.
+            // `--test` compiles it (its `main` too). No example in the
+            // workspace has `cfg(not(test))` code (checked 2026-12-07).
+            if is_example(&rest, &src) && !rest.iter().any(|a| a == "--test") {
+                rest.push("--test".into());
+            }
             shard_of = Some((mir, name, src));
         } else {
             let mir = dir.join(".deps").join(format!("{key}.mir"));
@@ -210,6 +218,13 @@ fn write_shard(mir: &Path, name: &str, src: &str) -> Result<(), String> {
     }
     let _gone = std::fs::remove_file(mir);
     Ok(())
+}
+
+/// Whether a compilation is an example's: a binary whose source is under
+/// an `examples` folder.
+fn is_example(args: &[String], src: &str) -> bool {
+    let bin = args.windows(2).any(|w| w[0] == "--crate-type" && w[1] == "bin");
+    bin && (src.contains("/examples/") || src.starts_with("examples/"))
 }
 
 /// Whether a compilation is `cargo check`'s (`--emit` with metadata and no
@@ -1298,6 +1313,9 @@ fn caller::{closure#0}(_1: &mut {closure@lib.rs:10:26: 10:29}, _2: &u8) -> u8 {
         assert_eq!(unit_suffix(&s(&["-Cmetadata=xyz"])), "-xyz");
         assert!(!is_check_mode(&s(&["--emit=dep-info,metadata,link"])));
         assert!(!is_check_mode(&s(&["--crate-name", "a", "a.rs"])));
+        assert!(is_example(&s(&["--crate-type", "bin"]), "crates/a/examples/x.rs"));
+        assert!(!is_example(&s(&["--crate-type", "lib"]), "crates/a/examples/x.rs"));
+        assert!(!is_example(&s(&["--crate-type", "bin"]), "crates/a/src/main.rs"));
         assert_eq!(compilation(&s(&["--crate-name", "build_script_build", "build.rs"])), None);
         assert_eq!(compilation(&s(&["-", "--print=cfg", "--crate-name", "___"])), None);
     }

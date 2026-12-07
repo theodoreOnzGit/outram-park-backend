@@ -115,6 +115,10 @@ pub(crate) struct SynMember {
     /// crate the compilation can name has another of that name, so a bare
     /// compiler-printed name is the caller's crate's or one of these.
     pub(crate) direct: Vec<usize>,
+    /// Its targets' root files, workspace-relative (`crates/a/src/lib.rs`,
+    /// `crates/a/tutorials/cavity.rs`): each is a crate root, and the files
+    /// under its folder its modules ([`module_of_file`]).
+    pub(crate) roots: Vec<String>,
 }
 
 /// The file whose calls are being resolved: read once per file.
@@ -529,6 +533,29 @@ fn wasm_only(lines: &[String], line: u32) -> bool {
     false
 }
 
+/// The module path of `rel` from the member's target roots (`roots`,
+/// [`SynMember::roots`]): `[]` for a root itself; else the path below the
+/// folder of the root whose folder is the deepest one containing `rel`
+/// (`tests/common/mod.rs` under `tests/t.rs` is `common`); [`file_module`]
+/// when no root's folder contains it.
+fn module_of_file(rel: &str, dir: &str, roots: &[String]) -> Vec<String> {
+    if roots.iter().any(|r| r == rel) {
+        return Vec::new();
+    }
+    let best = roots
+        .iter()
+        .filter_map(|r| r.rsplit_once('/').map(|(folder, _)| folder))
+        .filter(|folder| rel.starts_with(&format!("{folder}/")))
+        .max_by_key(|folder| folder.len());
+    let Some(folder) = best else { return file_module(rel, dir) };
+    let inner = &rel[folder.len() + 1..];
+    let mut out: Vec<String> = inner.split('/').map(|p| p.strip_suffix(".rs").unwrap_or(p).to_string()).collect();
+    if matches!(out.last().map(String::as_str), Some("mod")) {
+        out.pop();
+    }
+    out
+}
+
 /// The module paths `#[path = "file"] mod name;` declarations set, by
 /// workspace-relative file, for the files of the member at `dir` (`texts`:
 /// (file, text)). The mounted file's path is the declaring file's (its own
@@ -536,7 +563,7 @@ fn wasm_only(lines: &[String], line: u32) -> bool {
 /// declaration plus `name`; the path is relative to the declaring file's
 /// folder. Applied until nothing changes, so a mounted file's own mounts
 /// follow.
-fn path_modules(texts: &[(String, String)], dir: &str) -> HashMap<String, Vec<String>> {
+fn path_modules(texts: &[(String, String)], dir: &str, roots: &[String]) -> HashMap<String, Vec<String>> {
     // (declaring file, mounted file, inline modules + name).
     let mut mounts: Vec<(String, String, Vec<String>)> = Vec::new();
     for (rel, text) in texts {
@@ -585,7 +612,7 @@ fn path_modules(texts: &[(String, String)], dir: &str) -> HashMap<String, Vec<St
     for _ in 0..8 {
         let mut changed = false;
         for (from, to, tail) in &mounts {
-            let mut m = out.get(from).cloned().unwrap_or_else(|| file_module(from, dir));
+            let mut m = out.get(from).cloned().unwrap_or_else(|| module_of_file(from, dir, roots));
             m.extend(tail.iter().cloned());
             if out.get(to) != Some(&m) {
                 out.insert(to.clone(), m);
@@ -603,10 +630,10 @@ fn path_modules(texts: &[(String, String)], dir: &str) -> HashMap<String, Vec<St
 /// `pub(crate) mod`, ..), as (parent module path, name), and the names of
 /// functions (a nested function's items are never exported): every `mod`
 /// line of every file, with the inline modules around it.
-fn private_modules(texts: &[(String, String)], dir: &str, mounted: &HashMap<String, Vec<String>>) -> std::collections::HashSet<(Vec<String>, String)> {
+fn private_modules(texts: &[(String, String)], dir: &str, roots: &[String], mounted: &HashMap<String, Vec<String>>) -> std::collections::HashSet<(Vec<String>, String)> {
     let mut out = std::collections::HashSet::new();
     for (rel, text) in texts {
-        let base = mounted.get(rel).cloned().unwrap_or_else(|| file_module(rel, dir));
+        let base = mounted.get(rel).cloned().unwrap_or_else(|| module_of_file(rel, dir, roots));
         let ix = FileIndex::parse(text);
         // Functions: nothing nested in one is visible outside it.
         for (f, m) in ix.fns.iter().zip(module_paths(&base, &ix)) {
@@ -645,14 +672,14 @@ fn private_modules(texts: &[(String, String)], dir: &str, mounted: &HashMap<Stri
 /// original names), and the module paths a glob re-export opens
 /// (`pub use gui::*;` in the crate root is `gui`), resolved against the
 /// declaring file's module (`crate::`, `self::`, `super::`).
-fn reexports(texts: &[(String, String)], dir: &str, mounted: &HashMap<String, Vec<String>>) -> (std::collections::HashSet<String>, Vec<Vec<String>>) {
+fn reexports(texts: &[(String, String)], dir: &str, roots: &[String], mounted: &HashMap<String, Vec<String>>) -> (std::collections::HashSet<String>, Vec<Vec<String>>) {
     let mut names = std::collections::HashSet::new();
     let mut globs = Vec::new();
     for (rel, text) in texts {
         if !text.contains("pub use") {
             continue;
         }
-        let base = mounted.get(rel).cloned().unwrap_or_else(|| file_module(rel, dir));
+        let base = mounted.get(rel).cloned().unwrap_or_else(|| module_of_file(rel, dir, roots));
         // Whole `pub use ..;` statements, over several lines if need be;
         // `pub(crate) use` exports nothing.
         let mut uses = String::new();
@@ -1044,18 +1071,18 @@ impl SynResolver {
                 };
                 texts.push((rel, text));
             }
-            let mounted = path_modules(&texts, &m.dir);
+            let mounted = path_modules(&texts, &m.dir, &m.roots);
             for (to, from) in mount_origins(&texts) {
                 mounted_from.insert(to, from);
             }
-            let private = private_modules(&texts, &m.dir, &mounted);
-            let (reexported_names, reexported_modules) = reexports(&texts, &m.dir, &mounted);
+            let private = private_modules(&texts, &m.dir, &m.roots, &mounted);
+            let (reexported_names, reexported_modules) = reexports(&texts, &m.dir, &m.roots, &mounted);
             for (rel, text) in texts {
                 if rel.ends_with("/main.rs") && ["/tests/", "/examples/", "/benches/"].iter().any(|k| rel.contains(k)) {
                     target_roots.insert(rel.clone());
                 }
                 let ix = FileIndex::parse(&text);
-                let base = mounted.get(&rel).cloned().unwrap_or_else(|| file_module(&rel, &m.dir));
+                let base = mounted.get(&rel).cloned().unwrap_or_else(|| module_of_file(&rel, &m.dir, &m.roots));
                 file_modules.insert(rel.clone(), (k, base.clone()));
                 for (name, target) in type_aliases(&text) {
                     aliases.entry(name).or_default().insert(target);

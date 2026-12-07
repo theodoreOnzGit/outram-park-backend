@@ -111,9 +111,9 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
     }
     let members = vec![
         // alpha depends on beta; neither on gamma.
-        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1], direct: vec![1] },
-        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new(), direct: Vec::new() },
-        SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new(), direct: Vec::new() },
+        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1], direct: vec![1], roots: Vec::new() },
+        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new(), direct: Vec::new(), roots: Vec::new() },
+        SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new(), direct: Vec::new(), roots: Vec::new() },
     ];
     let r = SynResolver::new(p, members);
     (d, r)
@@ -353,7 +353,7 @@ fn the_readers_behind_compiler_placement() {
         ("crates/a/src/stamping/org.rs".to_string(), "pub fn f() {}\n#[cfg(test)]\n#[path = \"org_tests.rs\"]\nmod tests;\n".to_string()),
         ("crates/a/src/stamping/org_tests.rs".to_string(), "fn t() {}\n".to_string()),
     ];
-    let m = path_modules(&texts, "crates/a");
+    let m = path_modules(&texts, "crates/a", &[]);
     assert_eq!(m.get("crates/a/src/stamping/org_tests.rs"), Some(&vec!["stamping".to_string(), "org".to_string(), "tests".to_string()]));
     let lines: Vec<String> = "/// doc\n#[cfg(target_arch = \"wasm32\")]\n#[inline]\nfn main() {}\n#[cfg(not(target_arch = \"wasm32\"))]\nfn main() {}\n".lines().map(str::to_string).collect();
     assert_eq!(cfgs_above(&lines, 3), vec!["target_arch = \"wasm32\"".to_string()]);
@@ -383,11 +383,17 @@ fn visibility_and_mounts_are_read_from_the_source() {
         ("crates/a/tests/main_test.rs".to_string(), "#[path = \"helpers/rows.rs\"]\nmod rows;\n".to_string()),
     ];
     let mounted = HashMap::new();
-    let private = private_modules(&texts, "crates/a", &mounted);
+    let private = private_modules(&texts, "crates/a", &[], &mounted);
     assert!(private.contains(&(Vec::new(), "gui".to_string())));
     assert!(!private.contains(&(Vec::new(), "geo".to_string())));
     assert!(private.contains(&(Vec::new(), "top".to_string())));
-    let (names, globs) = reexports(&texts, "crates/a", &mounted);
+    let (names, globs) = reexports(&texts, "crates/a", &[], &mounted);
+    let roots = vec!["crates/a/src/lib.rs".to_string(), "crates/a/tests/t.rs".to_string(), "crates/a/tutorials/cavity.rs".to_string()];
+    assert!(module_of_file("crates/a/tutorials/cavity.rs", "crates/a", &roots).is_empty());
+    assert_eq!(module_of_file("crates/a/tutorials/mesh/mod.rs", "crates/a", &roots), vec!["mesh".to_string()]);
+    assert_eq!(module_of_file("crates/a/tests/common/mod.rs", "crates/a", &roots), vec!["common".to_string()]);
+    assert_eq!(module_of_file("crates/a/src/geo/shapes.rs", "crates/a", &roots), vec!["geo".to_string(), "shapes".to_string()]);
+    assert_eq!(module_of_file("crates/a/build.rs", "crates/a", &roots), file_module("crates/a/build.rs", "crates/a"));
     assert!(names.contains("selector") && names.contains("theme"));
     assert!(!names.contains("hidden"));
     assert_eq!(globs, vec![vec!["geo".to_string()]]);

@@ -437,6 +437,7 @@ fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver
                     .collect(),
                 deps,
                 direct,
+                roots: m.targets.iter().map(|(_, _, src)| src.clone()).collect(),
             }
         })
         .collect()
