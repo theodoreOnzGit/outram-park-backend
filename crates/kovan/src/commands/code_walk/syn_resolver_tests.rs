@@ -111,9 +111,9 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
     }
     let members = vec![
         // alpha depends on beta; neither on gamma.
-        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1], direct: vec![1], roots: Vec::new() },
-        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new(), direct: Vec::new(), roots: Vec::new() },
-        SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new(), direct: Vec::new(), roots: Vec::new() },
+        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1], roots: Vec::new() },
+        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new(), roots: Vec::new() },
+        SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new(), roots: Vec::new() },
     ];
     let r = SynResolver::new(p, members);
     (d, r)

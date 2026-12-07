@@ -418,7 +418,6 @@ pub fn build_using(
 /// ([`workspace_closures`]), which `--no-deps` does list.
 fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver::SynMember> {
     let closures = workspace_closures(json);
-    let named = workspace_direct(json);
     all.iter()
         .map(|m| {
             let names = closures.get(&m.name).cloned().unwrap_or_default();
@@ -426,7 +425,6 @@ fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver
                 all.iter().enumerate().filter(|(_, o)| o.name != m.name && set.contains(&o.name)).map(|(i, _)| i).collect()
             };
             let deps = index_of(&names);
-            let direct = index_of(&named.get(&m.name).cloned().unwrap_or_default());
             super::code_walk::syn_resolver::SynMember {
                 dir: m.dir.clone(),
                 lib_names: m
@@ -436,35 +434,8 @@ fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver
                     .map(|(_, name, _)| name.replace('-', "_"))
                     .collect(),
                 deps,
-                direct,
                 roots: m.targets.iter().map(|(_, _, src)| src.clone()).collect(),
             }
-        })
-        .collect()
-}
-
-/// Each workspace member's own (direct) normal and dev dependencies on
-/// other members, by package name, from `cargo metadata --no-deps`.
-fn workspace_direct(json: &str) -> BTreeMap<String, BTreeSet<String>> {
-    let v: serde_json::Value = match serde_json::from_str(json) {
-        Ok(v) => v,
-        Err(_) => return BTreeMap::new(),
-    };
-    let ids: BTreeSet<&str> = v["workspace_members"].as_array().into_iter().flatten().filter_map(|m| m.as_str()).collect();
-    let packages: Vec<&serde_json::Value> = v["packages"].as_array().into_iter().flatten().filter(|p| p["id"].as_str().is_some_and(|id| ids.contains(id))).collect();
-    let names: BTreeSet<String> = packages.iter().filter_map(|p| p["name"].as_str().map(str::to_string)).collect();
-    packages
-        .iter()
-        .map(|p| {
-            let own = p["dependencies"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|d| matches!(d["kind"].as_str(), None | Some("normal") | Some("dev")))
-                .filter_map(|d| d["name"].as_str().map(str::to_string))
-                .filter(|n| names.contains(n))
-                .collect();
-            (p["name"].as_str().unwrap_or_default().to_string(), own)
         })
         .collect()
 }
@@ -1602,9 +1573,6 @@ mod tests {
         assert_eq!(names("b"), vec!["a", "c"]);
         assert!(c["c"].is_empty());
         assert!(c["d"].is_empty());
-        let direct = super::workspace_direct(json);
-        assert_eq!(direct["a"].iter().cloned().collect::<Vec<_>>(), vec!["b", "d"]);
-        assert!(direct["c"].is_empty());
     }
 
     use super::*;

@@ -147,7 +147,27 @@ pub fn wrapper_main() -> Option<i32> {
             // `--test` compiles it (its `main` too). No example in the
             // workspace has `cfg(not(test))` code (checked 2026-12-07).
             if is_example(&rest, &src) && !rest.iter().any(|a| a == "--test") {
-                rest.push("--test".into());
+                // Its test code has never been compiled and may not compile
+                // (an example's test calling a trait method it does not
+                // import, found 2026-12-07): try with `--test` quietly, and
+                // on failure fall back to the ordinary compilation.
+                let mut with_test = rest.clone();
+                with_test.push("--test".into());
+                let tried = std::process::Command::new(&rustc).args(&with_test).output();
+                if tried.as_ref().is_ok_and(|o| o.status.success()) {
+                    if let Ok(o) = tried {
+                        use std::io::Write;
+                        let _shown = std::io::stderr().write_all(&o.stderr);
+                    }
+                    return Some(match write_shard(&mir, &name, &src) {
+                        Ok(()) => 0,
+                        Err(e) => {
+                            eprintln!("kovan-cli (rustc wrapper): {e}");
+                            1
+                        }
+                    });
+                }
+                eprintln!("kovan-cli (rustc wrapper): {name}: its test code does not compile; its shard leaves it out");
             }
             shard_of = Some((mir, name, src));
         } else {
@@ -421,7 +441,7 @@ pub struct MirReport {
     pub ambiguous_calls: Vec<(String, u32, String)>,
     /// With `KOVAN_MIR_DUMP`: every call of a placed caller, as printed,
     /// with where it was placed.
-    pub raw: Vec<(String, u32, String, MirTarget)>,
+    pub(crate) raw: Vec<(String, u32, String, MirTarget)>,
     /// Every function placed (file, 1-based line), with or without calls.
     pub callers: BTreeSet<(String, u32)>,
     pub edges: BTreeSet<MirEdge>,

@@ -110,11 +110,6 @@ pub(crate) struct SynMember {
     /// dependency closure, dev-dependencies included (`cargo metadata`).
     /// A call never resolves into a crate outside it.
     pub(crate) deps: Vec<usize>,
-    /// The members it names in its own `Cargo.toml` (normal and dev), a
-    /// subset of `deps`. rustc prints an item by its bare name only when no
-    /// crate the compilation can name has another of that name, so a bare
-    /// compiler-printed name is the caller's crate's or one of these.
-    pub(crate) direct: Vec<usize>,
     /// Its targets' root files, workspace-relative (`crates/a/src/lib.rs`,
     /// `crates/a/tutorials/cavity.rs`): each is a crate root, and the files
     /// under its folder its modules ([`module_of_file`]).
@@ -1976,15 +1971,6 @@ impl SynResolver {
             }
         }
         found
-    }
-
-    /// Whether member `krate` (the caller's) names member `other`: itself or
-    /// a direct dependency.
-    fn named_by(&self, krate: Option<usize>, other: usize) -> bool {
-        match krate {
-            Some(k) => k == other || self.members.get(k).is_some_and(|m| m.direct.contains(&other)),
-            None => true,
-        }
     }
 
     /// Whether `seg`, the first segment of a compiler-printed path from a
