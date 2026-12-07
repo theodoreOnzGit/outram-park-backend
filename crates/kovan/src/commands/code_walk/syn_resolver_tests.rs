@@ -399,3 +399,21 @@ fn visibility_and_mounts_are_read_from_the_source() {
     assert_eq!(globs, vec![vec!["geo".to_string()]]);
     assert_eq!(mount_origins(&texts), vec![("crates/a/tests/helpers/rows.rs".to_string(), "crates/a/tests/main_test.rs".to_string())]);
 }
+
+/// Methodology (GitHub #2065): a declaration's `cfg` includes its
+/// enclosing blocks' and its module's. `enclosing_block_cfgs` reads the
+/// `cfg` on an inline `mod wasm { .. }` and on an `impl` block around a
+/// function, and none outside them; `out_of_line_module_cfgs` reads
+/// `#[cfg(feature = "gpu")] mod gpu;`.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn enclosing_modules_configure_their_functions() {
+    let text = "#[cfg(target_arch = \"wasm32\")]\nmod wasm {\n    pub fn probe() {}\n}\n#[cfg(unix)]\nimpl Grid {\n    fn cells(&self) {}\n}\npub fn free() {}\n#[cfg(feature = \"gpu\")]\nmod gpu;\n";
+    let ix = FileIndex::parse(text);
+    assert_eq!(enclosing_block_cfgs(&ix, 2), vec!["target_arch = \"wasm32\"".to_string()]);
+    assert_eq!(enclosing_block_cfgs(&ix, 6), vec!["unix".to_string()]);
+    assert!(enclosing_block_cfgs(&ix, 8).is_empty());
+    let cfgs = out_of_line_module_cfgs(&[("crates/a/src/lib.rs".to_string(), text.to_string())], "crates/a", &["crates/a/src/lib.rs".to_string()], &HashMap::new());
+    assert_eq!(cfgs.get(&(Vec::new(), "gpu".to_string())), Some(&vec!["feature = \"gpu\"".to_string()]));
+}

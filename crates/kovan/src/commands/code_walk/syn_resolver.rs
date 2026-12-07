@@ -476,6 +476,65 @@ fn split_top_commas(s: &str) -> Vec<String> {
     out
 }
 
+/// The `cfg` predicates of the inline `mod name { .. }` and `impl .. { .. }`
+/// blocks around line `line` (0-based) of `ix`: a declaration inside
+/// `#[cfg(target_arch = "wasm32")] mod wasm { .. }` is configured by it.
+fn enclosing_block_cfgs(ix: &FileIndex, line: u32) -> Vec<String> {
+    let mut out = Vec::new();
+    for (ln, code) in ix.code.iter().enumerate() {
+        if ln as u32 >= line {
+            break;
+        }
+        let t = code.trim_start();
+        let t = t.strip_prefix("pub(crate) ").or_else(|| t.strip_prefix("pub(super) ")).or_else(|| t.strip_prefix("pub ")).unwrap_or(t);
+        let t = t.strip_prefix("unsafe ").unwrap_or(t);
+        let opens = (t.starts_with("mod ") && !t.trim_end().ends_with(';')) || t.starts_with("impl ") || t.starts_with("impl<");
+        if !opens {
+            continue;
+        }
+        let open = if code.contains('{') { ln } else if ix.code.get(ln + 1).is_some_and(|n| n.trim_start().starts_with('{')) { ln + 1 } else { continue };
+        if let Some(end) = block_end(&ix.code, open) {
+            if line <= end {
+                out.extend(cfgs_above(&ix.lines, ln as u32));
+            }
+        }
+    }
+    out
+}
+
+/// The `cfg` predicates on out-of-line module declarations
+/// (`#[cfg(feature = "gpu")] mod gpu;`) of one member, keyed by (parent
+/// module path, name): every file of that module is configured by them.
+fn out_of_line_module_cfgs(texts: &[(String, String)], dir: &str, roots: &[String], mounted: &HashMap<String, Vec<String>>) -> HashMap<(Vec<String>, String), Vec<String>> {
+    let mut out: HashMap<(Vec<String>, String), Vec<String>> = HashMap::new();
+    for (rel, text) in texts {
+        if !text.contains("#[cfg") {
+            continue;
+        }
+        let base = mounted.get(rel).cloned().unwrap_or_else(|| module_of_file(rel, dir, roots));
+        let ix = FileIndex::parse(text);
+        for (ln, code) in ix.code.iter().enumerate() {
+            let t = code.trim();
+            let t = t.strip_prefix("pub(crate) ").or_else(|| t.strip_prefix("pub(super) ")).or_else(|| t.strip_prefix("pub ")).unwrap_or(t);
+            let Some(rest) = t.strip_prefix("mod ") else { continue };
+            if !rest.ends_with(';') {
+                continue;
+            }
+            let name = rest.trim_end_matches(';').trim().to_string();
+            let cfgs = cfgs_above(&ix.lines, ln as u32);
+            if cfgs.is_empty() || name.is_empty() {
+                continue;
+            }
+            let probe = FnDecl { line: ln as u32, body: None, ..empty_decl() };
+            let mut fake = ix.clone();
+            fake.fns = vec![probe];
+            let parent = module_paths(&base, &fake).pop().unwrap_or_default();
+            out.entry((parent, name)).or_default().extend(cfgs);
+        }
+    }
+    out
+}
+
 /// The type aliases of a file (`pub type A<T> = path::B<T, f64>;`): (alias,
 /// bare name of the aliased type).
 fn type_aliases(text: &str) -> Vec<(String, String)> {
@@ -1070,8 +1129,12 @@ impl SynResolver {
             for (to, from) in mount_origins(&texts) {
                 mounted_from.insert(to, from);
             }
-            let private = private_modules(&texts, &m.dir, &m.roots, &mounted);
-            let (reexported_names, reexported_modules) = reexports(&texts, &m.dir, &m.roots, &mounted);
+            // Visibility is a property of the library: its files only (a test
+            // file's root-level `fn block_mesh` is no library module).
+            let lib_texts: Vec<(String, String)> = texts.iter().filter(|(r, _)| target_of(r, &m.dir).is_none() && !r.contains("/src/bin/")).cloned().collect();
+            let private = private_modules(&lib_texts, &m.dir, &m.roots, &mounted);
+            let (reexported_names, reexported_modules) = reexports(&lib_texts, &m.dir, &m.roots, &mounted);
+            let module_cfgs = out_of_line_module_cfgs(&texts, &m.dir, &m.roots, &mounted);
             for (rel, text) in texts {
                 if rel.ends_with("/main.rs") && ["/tests/", "/examples/", "/benches/"].iter().any(|k| rel.contains(k)) {
                     target_roots.insert(rel.clone());
@@ -1090,6 +1153,13 @@ impl SynResolver {
                     let chain_public = !module.iter().enumerate().any(|(i, seg)| private.contains(&(module[..i].to_vec(), seg.clone())));
                     let reexported = reexported_names.contains(&f.name) || reexported_modules.iter().any(|g| module.starts_with(g));
                     let exported = f.signature.starts_with("pub ") && (chain_public || reexported);
+                    let mut cfgs = cfgs_above(&ix.lines, f.line);
+                    cfgs.extend(enclosing_block_cfgs(&ix, f.line));
+                    for i in 0..module.len() {
+                        if let Some(more) = module_cfgs.get(&(module[..i].to_vec(), module[i].clone())) {
+                            cfgs.extend(more.iter().cloned());
+                        }
+                    }
                     by_name.entry(f.name.clone()).or_default().push(Def {
                         rel: rel.clone(),
                         line: f.line,
@@ -1100,7 +1170,7 @@ impl SynResolver {
                         impl_header,
                         has_body: f.body.is_some(),
                         wasm_only: wasm_only(&ix.lines, f.line),
-                        cfgs: cfgs_above(&ix.lines, f.line),
+                        cfgs,
                         exported,
                     });
                 }
@@ -1755,7 +1825,7 @@ impl SynResolver {
             // reached through another crate, printed bare): the caller's
             // crate's own, or an exported one.
             let defs: Vec<&Def> = match self.by_name.get(&p.name) {
-                Some(d) => d.iter().filter(|d| self.reachable(caller_rel, krate, d) && (Some(d.krate) == krate || d.exported)).collect(),
+                Some(d) => d.iter().filter(|d| self.reachable(caller_rel, krate, d) && (self.same_compilation(caller_rel, d) || d.exported)).collect(),
                 None => Vec::new(),
             };
             if defs.is_empty() {
@@ -1807,8 +1877,23 @@ impl SynResolver {
                 if !in_impl.is_empty() {
                     // `geo::Direction::new`: the segments before the type are
                     // its module; keep the impls in it when any are.
-                    let module: Vec<String> = if p.self_ty.is_none() && p.segs.len() > 1 { p.segs[..p.segs.len() - 1].to_vec() } else { Vec::new() };
-                    let in_module: Vec<&Def> = in_impl.iter().copied().filter(|d| !module.is_empty() && self.module_fits(&module, d)).collect();
+                    // The type's module: the path before it (`geo::Grid::new`),
+                    // or the qualified self type's (`<lct008::Demo as T>::m`).
+                    let module: Vec<String> = if p.self_ty.is_none() && p.segs.len() > 1 {
+                        p.segs[..p.segs.len() - 1].to_vec()
+                    } else if let Some(full) = p.self_full.as_deref() {
+                        let mut segs: Vec<String> = strip_generics(full.trim_start_matches('&').trim_start_matches("mut ")).split("::").filter(|x| !x.is_empty()).map(str::to_string).collect();
+                        segs.pop();
+                        segs
+                    } else {
+                        Vec::new()
+                    };
+                    let mut in_module: Vec<&Def> = in_impl.iter().copied().filter(|d| !module.is_empty() && self.module_fits(&module, d)).collect();
+                    if in_module.is_empty() && !module.is_empty() {
+                        // A re-exported type prints its visible module, an
+                        // ancestor of the one its impl is in.
+                        in_module = in_impl.iter().copied().filter(|d| self.module_under(&module, d)).collect();
+                    }
                     if in_module.is_empty() {
                         in_impl
                     } else {
@@ -1928,11 +2013,16 @@ impl SynResolver {
                 continue;
             }
             let lib = self.members.get(*k).map(|m| m.lib_names.as_slice()).unwrap_or(&[]);
-            let want: &[String] = match segs.first() {
-                Some(f) if f == "crate" || lib.contains(f) => &segs[1..],
-                _ => segs,
+            let crate_path = segs.first().is_some_and(|f| f == "crate" || lib.contains(f));
+            let want: &[String] = if crate_path { &segs[1..] } else { segs };
+            // `petir::scale`: re-exported at the crate root, the library's
+            // root file (module path empty) of that crate.
+            let fits = if want.is_empty() {
+                crate_path && module.is_empty() && target_of(rel, self.members.get(*k).map_or("", |m| m.dir.as_str())).is_none()
+            } else {
+                module.ends_with(want)
             };
-            if want.is_empty() || !module.ends_with(want) {
+            if !fits {
                 continue;
             }
             let text = match std::fs::read_to_string(self.root.join(rel)) {
@@ -1971,6 +2061,15 @@ impl SynResolver {
             }
         }
         found
+    }
+
+    /// Whether `d` is compiled in the same compilation as a call in `rel`:
+    /// the same crate and the same target (an integration test or example
+    /// is a crate of its own, which sees the library's exported items only).
+    fn same_compilation(&self, rel: &str, d: &Def) -> bool {
+        let Some(k) = self.krate_of(rel) else { return true };
+        let dir = self.members.get(k).map_or("", |m| m.dir.as_str());
+        d.krate == k && (self.target_of_file(rel, dir) == self.target_of_file(&d.rel, dir) || self.shared_target_module(&d.rel, dir).is_some())
     }
 
     /// Whether `seg`, the first segment of a compiler-printed path from a
@@ -2038,13 +2137,15 @@ impl SynResolver {
         let mut out = format!("caller crate {krate:?} ({deps} deps)");
         for d in self.by_name.get(name).into_iter().flatten() {
             out.push_str(&format!(
-                "\n        {}:{} crate {} module {:?} {:?} reachable {}",
+                "\n        {}:{} crate {} module {:?} {:?} reachable {} exported {} cfgs {:?}",
                 d.rel,
                 d.line + 1,
                 d.krate,
                 d.module,
                 d.container,
-                self.reachable(caller_rel, krate, d)
+                self.reachable(caller_rel, krate, d),
+                d.exported,
+                d.cfgs
             ));
         }
         out
@@ -2060,6 +2161,17 @@ impl SynResolver {
             _ => segs,
         };
         d.module.as_slice() == segs || (!segs.is_empty() && d.module.ends_with(segs))
+    }
+
+    /// Whether `d`'s module path starts with the printed module `segs`
+    /// (crate prefix dropped): `d` is in that module or one below it.
+    fn module_under(&self, segs: &[String], d: &Def) -> bool {
+        let lib = self.members.get(d.krate).map(|m| m.lib_names.as_slice()).unwrap_or(&[]);
+        let segs: &[String] = match segs.first() {
+            Some(first) if first == "crate" || lib.contains(first) => &segs[1..],
+            _ => segs,
+        };
+        !segs.is_empty() && d.module.starts_with(segs)
     }
 
     /// The workspace function a MIR function header names, in the
