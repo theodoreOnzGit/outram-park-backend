@@ -432,8 +432,11 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     let header = format!("<impl at {geo}:{win}:1: {win}:9>::open");
     let opens: Vec<u32> = ALPHA_GEO.lines().enumerate().filter(|(_, l)| l.trim() == "pub fn open(&self) {}").map(|(i, _)| i as u32 + 1).collect();
     assert_eq!(r.mir_caller(lib, &header), MirTarget::Here(geo.to_string(), opens[1]));
+    // A call of it likewise: the alternative its compilation builds.
+    assert_eq!(r.mir_callee(lib, "geo::Win::open"), MirTarget::Here(geo.to_string(), opens[1]));
     r.set_active_target("wasm32-unknown-unknown");
     assert_eq!(r.mir_caller(lib, &header), MirTarget::Here(geo.to_string(), opens[0]));
+    assert_eq!(r.mir_callee(lib, "geo::Win::open"), MirTarget::Here(geo.to_string(), opens[0]));
     r.set_active_target("");
     // A compilation that cannot load beta (its `--extern`s lack it, as a
     // wasm build lacks a host-only dependency) never places a call there.
@@ -613,7 +616,8 @@ fn visibility_and_mounts_are_read_from_the_source() {
 /// enclosing blocks' and its module's. `enclosing_block_cfgs` reads the
 /// `cfg` on an inline `mod wasm { .. }` and on an `impl` block around a
 /// function, and none outside them; `out_of_line_module_cfgs` reads
-/// `#[cfg(feature = "gpu")] mod gpu;`.
+/// `#[cfg(feature = "gpu")] mod gpu;`, per target (two examples' root
+/// `mod physics;` keep their own `cfg`).
 ///
 /// Result (2026-12-07): passes.
 #[test]
@@ -624,7 +628,14 @@ fn enclosing_modules_configure_their_functions() {
     assert_eq!(enclosing_block_cfgs(&ix, 6), vec!["unix".to_string()]);
     assert!(enclosing_block_cfgs(&ix, 8).is_empty());
     let cfgs = out_of_line_module_cfgs(&[("crates/a/src/lib.rs".to_string(), text.to_string())], "crates/a", &["crates/a/src/lib.rs".to_string()], &HashMap::new());
-    assert_eq!(cfgs.get(&(Vec::new(), "gpu".to_string())), Some(&vec!["feature = \"gpu\"".to_string()]));
+    assert_eq!(cfgs.get(&(None, Vec::new(), "gpu".to_string())), Some(&vec!["feature = \"gpu\"".to_string()]));
+    // Two examples' root `mod physics;`: each keeps its own `cfg`.
+    let texts = vec![
+        ("crates/a/examples/one/main.rs".to_string(), "#[cfg(not(target_arch = \"wasm32\"))]\nmod physics;\n".to_string()),
+        ("crates/a/examples/two/main.rs".to_string(), "#[cfg(unix)]\nmod physics;\n".to_string()),
+    ];
+    let cfgs = out_of_line_module_cfgs(&texts, "crates/a", &[], &HashMap::new());
+    assert_eq!(cfgs.get(&(Some("examples/two".to_string()), Vec::new(), "physics".to_string())), Some(&vec!["unix".to_string()]));
 }
 
 /// Methodology (GitHub #2065): the type arguments of a printed path tell

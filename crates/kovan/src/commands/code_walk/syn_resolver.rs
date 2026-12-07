@@ -762,10 +762,14 @@ fn enclosing_block_cfgs(ix: &FileIndex, line: u32) -> Vec<String> {
 }
 
 /// The `cfg` predicates on out-of-line module declarations
-/// (`#[cfg(feature = "gpu")] mod gpu;`) of one member, keyed by (parent
-/// module path, name): every file of that module is configured by them.
-fn out_of_line_module_cfgs(texts: &[(String, String)], dir: &str, roots: &[String], mounted: &HashMap<String, Vec<String>>) -> HashMap<(Vec<String>, String), Vec<String>> {
-    let mut out: HashMap<(Vec<String>, String), Vec<String>> = HashMap::new();
+/// (`#[cfg(feature = "gpu")] mod gpu;`) of one member, keyed by (the
+/// declaring file's target, parent module path, name): every file of that
+/// module is configured by them. ~~keyed by (parent module path, name)~~
+/// CORRECTED 2026-12-07: per target, since two examples' root `mod
+/// physics;` are different modules (one's `cfg` had been put on the
+/// other's).
+fn out_of_line_module_cfgs(texts: &[(String, String)], dir: &str, roots: &[String], mounted: &HashMap<String, Vec<String>>) -> HashMap<(Option<String>, Vec<String>, String), Vec<String>> {
+    let mut out: HashMap<(Option<String>, Vec<String>, String), Vec<String>> = HashMap::new();
     for (rel, text) in texts {
         if !text.contains("#[cfg") {
             continue;
@@ -788,7 +792,8 @@ fn out_of_line_module_cfgs(texts: &[(String, String)], dir: &str, roots: &[Strin
             let mut fake = ix.clone();
             fake.fns = vec![probe];
             let parent = module_paths(&base, &fake).pop().unwrap_or_default();
-            out.entry((parent, name)).or_default().extend(cfgs);
+            // Per target: two examples' root `mod physics;` are two modules.
+            out.entry((target_of(rel, dir), parent, name)).or_default().extend(cfgs);
         }
     }
     out
@@ -1684,7 +1689,7 @@ impl SynResolver {
                     let mut cfgs = cfgs_above(&ix.lines, f.line);
                     cfgs.extend(enclosing_block_cfgs(&ix, f.line));
                     for i in 0..module.len() {
-                        if let Some(more) = module_cfgs.get(&(module[..i].to_vec(), module[i].clone())) {
+                        if let Some(more) = module_cfgs.get(&(target_of(&rel, &m.dir), module[..i].to_vec(), module[i].clone())) {
                             cfgs.extend(more.iter().cloned());
                         }
                     }
@@ -2592,6 +2597,15 @@ impl SynResolver {
                 None => true,
             })
             .collect();
+        if defs.is_empty() {
+            return MirTarget::Outside;
+        }
+        // Only what this compilation's target and features compile: of
+        // `cfg` alternatives (a wasm and a native `save_file`) the one it
+        // builds, and never a stand-in configured out (the wasm-only
+        // `wasm_par::ThreadPoolBuilder` from a host compilation, which calls
+        // rayon's).
+        let defs: Vec<&Def> = defs.into_iter().filter(|d| self.host_compiles(d)).collect();
         if defs.is_empty() {
             return MirTarget::Outside;
         }
