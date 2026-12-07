@@ -533,8 +533,11 @@ fn mir_workspace(root: &Path, all: &[Member], json: &str, dir: Option<&Path>) ->
     for (a, b, _) in &rep.edges {
         table.entry(a.clone()).or_default().insert(b.clone());
     }
+    let mut values: std::collections::HashSet<((String, u32), (String, u32))> =
+        rep.edges.iter().filter(|e| e.2).map(|(a, b, _)| (a.clone(), b.clone())).collect();
+    super::mir_calls::merge_nested_callees(root, &mut table, &mut values);
     resolver.set_mir(table);
-    resolver.set_mir_values(rep.edges.iter().filter(|e| e.2).map(|(a, b, _)| (a.clone(), b.clone())).collect());
+    resolver.set_mir_values(values);
     let ws = Workspace::open_with(root, resolver)?;
     Ok((
         ws,

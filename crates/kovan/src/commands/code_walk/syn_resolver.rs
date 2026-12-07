@@ -152,6 +152,8 @@ pub(crate) struct SynResolver {
     /// the bare names of what it stands for. The compiler prints the real
     /// type, an `impl` may be written on the alias.
     aliases: HashMap<String, std::collections::HashSet<String>>,
+    /// The same aliases' full targets, type arguments kept (`VolField<f64>`).
+    alias_full: HashMap<String, Vec<String>>,
     /// Each file's module path within its crate, with the crate (index into
     /// `members`), for following re-exports ([`Self::follow_reexport`]).
     file_modules: HashMap<String, (usize, Vec<String>)>,
@@ -583,6 +585,23 @@ fn type_aliases(text: &str) -> Vec<(String, String)> {
     out
 }
 
+/// [`type_aliases`] with each target written in full (`VolField<f64>`).
+fn type_alias_targets(text: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let t = line.trim();
+        let t = t.strip_prefix("pub(crate) ").or_else(|| t.strip_prefix("pub(super) ")).or_else(|| t.strip_prefix("pub ")).unwrap_or(t);
+        let Some(rest) = t.strip_prefix("type ") else { continue };
+        let Some((lhs, rhs)) = rest.split_once('=') else { continue };
+        let name: String = lhs.trim().chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+        let full = rhs.trim().trim_end_matches(';').trim().to_string();
+        if !name.is_empty() && !full.is_empty() {
+            out.push((name, full));
+        }
+    }
+    out
+}
+
 /// The glob re-exports of a file (`pub use a::b::*;`), as paths.
 fn glob_reexports(text: &str) -> Vec<Vec<String>> {
     let mut out = Vec::new();
@@ -999,7 +1018,7 @@ fn type_args(text: &str) -> Vec<String> {
 /// arguments, the same ones (an impl's own generic parameter fits any).
 fn impl_fits(self_full: Option<&str>, trait_full: Option<&str>, header: &str) -> bool {
     let after = header.strip_prefix("impl").unwrap_or(header).trim_start();
-    let params: Vec<String> = if after.starts_with('<') { type_args(after) } else { Vec::new() };
+    let params: Vec<String> = generic_params(after);
     let rest = if after.starts_with('<') { skip_angle(after) } else { after };
     let (tr, ty) = match split_top_level_for(rest) {
         Some((tr, ty)) => (Some(tr.trim()), ty.trim()),
@@ -1042,6 +1061,23 @@ fn impl_fits(self_full: Option<&str>, trait_full: Option<&str>, header: &str) ->
 const DEFAULT_SELF_TRAITS: [&str; 15] = [
     "Add", "Sub", "Mul", "Div", "Rem", "BitAnd", "BitOr", "BitXor", "AddAssign", "SubAssign", "MulAssign", "DivAssign", "RemAssign", "PartialEq", "PartialOrd",
 ];
+
+/// The names of an impl's generic parameters (`<'a, T: Num + Copy, const
+/// N: usize>` -> `T`, `N`), lifetimes left out.
+fn generic_params(after_impl: &str) -> Vec<String> {
+    if !after_impl.starts_with('<') {
+        return Vec::new();
+    }
+    let inner_end = after_impl.len() - skip_angle(after_impl).len();
+    let inner = &after_impl[1..inner_end.saturating_sub(1)];
+    split_top_commas(inner)
+        .iter()
+        .map(|p| p.trim().trim_start_matches("const ").trim().to_string())
+        .filter(|p| !p.starts_with('\''))
+        .map(|p| p.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<String>())
+        .filter(|p| !p.is_empty())
+        .collect()
+}
 
 /// `s` after its leading `<..>`.
 fn skip_angle(s: &str) -> &str {
@@ -1132,6 +1168,7 @@ impl SynResolver {
         let mut by_name: HashMap<String, Vec<Def>> = HashMap::new();
         let mut target_roots = std::collections::HashSet::new();
         let mut aliases: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
+        let mut alias_full: HashMap<String, Vec<String>> = HashMap::new();
         let mut file_modules: HashMap<String, (usize, Vec<String>)> = HashMap::new();
         let mut mounted_from: HashMap<String, Vec<String>> = HashMap::new();
         for (k, m) in members.iter().enumerate() {
@@ -1187,6 +1224,9 @@ impl SynResolver {
                 for (name, target) in type_aliases(&text) {
                     aliases.entry(name).or_default().insert(target);
                 }
+                for (name, full) in type_alias_targets(&text) {
+                    alias_full.entry(name).or_default().push(full);
+                }
                 let modules = module_paths(&base, &ix);
                 let headers = impl_headers(&ix);
                 for ((f, module), impl_header) in ix.fns.iter().zip(modules).zip(headers) {
@@ -1226,6 +1266,7 @@ impl SynResolver {
         }
         SynResolver {
             mounted_from,
+            alias_full,
             host_cfg: std::collections::HashSet::new(),
             crate_cfg: HashMap::new(),
             aliases,
@@ -1728,6 +1769,45 @@ fn split_top_level_as(q: &str) -> Option<(&str, &str)> {
     None
 }
 
+/// `text` split at its top-level `::`, a turbofish kept with its segment
+/// (`a::VolField::<f64>::new` -> `a`, `VolField<f64>`, `new`).
+fn segments_with_generics(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut prev = ' ';
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '<' => depth += 1,
+            '>' if prev == '-' => {}
+            '>' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 && c == ':' && chars.get(i + 1) == Some(&':') {
+            if chars.get(i + 2) == Some(&'<') {
+                // A turbofish: the arguments belong to this segment.
+                i += 2;
+                prev = ':';
+                continue;
+            }
+            out.push(std::mem::take(&mut cur));
+            i += 2;
+            prev = ':';
+            continue;
+        }
+        cur.push(c);
+        prev = c;
+        i += 1;
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out.into_iter().filter(|s| !s.is_empty()).collect()
+}
+
 /// Split a compiler-printed path (module doc of [`MirPath`]). A
 /// dependency's impl is printed in the middle of the path
 /// (`a::b::<impl Quantity<..>>::new`, `slice::<impl [T]>::join`): its type
@@ -1809,6 +1889,15 @@ pub(crate) fn mir_path(text: &str) -> MirPath {
     let mut segs: Vec<String> = strip_generics(&rest).split("::").filter(|s| !s.is_empty()).map(str::to_string).collect();
     out.name = segs.pop().unwrap_or_default();
     out.segs = segs;
+    // `vol_field::VolField::<f64>::uniform`: keep the type's arguments
+    // (`VolField<f64>`) to tell `impl VolField<f64>` from `impl
+    // VolField<Vector3>`.
+    if out.self_full.is_none() && out.segs.last().is_some_and(|t| t.chars().next().is_some_and(char::is_uppercase)) {
+        let full = segments_with_generics(&rest);
+        if full.len() >= 2 {
+            out.self_full = Some(full[full.len() - 2].clone());
+        }
+    }
     out
 }
 
@@ -1934,6 +2023,7 @@ impl SynResolver {
                             (bare_type(self_ty) == t || self.aliases.get(bare_type(self_ty)).is_some_and(|a| a.contains(t.as_str())))
                                 && p.trait_name.as_ref().is_none_or(|tr| trait_name.as_deref().map(bare_type) == Some(tr.as_str()))
                                 && d.impl_header.as_deref().is_none_or(|h| impl_fits(p.self_full.as_deref(), p.trait_full.as_deref(), h))
+                                && d.impl_header.as_deref().is_none_or(|h| self.self_args_fit(p.self_full.as_deref(), h))
                         }
                         _ => false,
                     })
@@ -2268,6 +2358,38 @@ impl SynResolver {
             _ => segs,
         };
         d.module.as_slice() == segs || (!segs.is_empty() && d.module.ends_with(segs))
+    }
+
+    /// Whether the printed self type's arguments (`VolField<f64>`) fit an
+    /// impl's self type (`impl VolScalarField` with `type VolScalarField =
+    /// VolField<f64>`, or `impl<T> VolField<T>`): each argument the same
+    /// bare type, or one of the impl's own parameters. Without arguments on
+    /// either side, they fit.
+    fn self_args_fit(&self, self_full: Option<&str>, header: &str) -> bool {
+        let Some(printed) = self_full else { return true };
+        let mine = type_args(printed.trim_start_matches('&'));
+        if mine.is_empty() {
+            return true;
+        }
+        let after = header.strip_prefix("impl").unwrap_or(header).trim_start();
+        let params: Vec<String> = generic_params(after);
+        let rest = if after.starts_with('<') { skip_angle(after) } else { after };
+        let ty = match split_top_level_for(rest) {
+            Some((_, ty)) => ty.trim(),
+            None => rest.trim(),
+        };
+        let ty = ty.trim_start_matches('&').trim();
+        // An alias stands for its targets (`VolVectorField` is
+        // `VolField<Vector3>`), not for itself.
+        let candidates: Vec<String> = match self.alias_full.get(bare_type(&strip_generics(ty))) {
+            Some(full) if type_args(ty).is_empty() => full.clone(),
+            _ => vec![ty.to_string()],
+        };
+        candidates.iter().any(|c| {
+            let theirs = type_args(c);
+            theirs.is_empty()
+                || (theirs.len() == mine.len() && mine.iter().zip(theirs.iter()).all(|(x, y)| x == y || params.iter().any(|p| p == y)))
+        })
     }
 
     /// Whether `d`'s module path starts with the printed module `segs`

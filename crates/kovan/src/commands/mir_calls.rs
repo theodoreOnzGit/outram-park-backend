@@ -577,6 +577,58 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     rep
 }
 
+/// Give each function the compiler callees of the functions nested in its
+/// body too (`fn outer() { fn inner() { g() } .. }`): the compiler places
+/// `g` under `inner`, while a reader, and rust-analyzer's graph, sees the
+/// call in `outer`'s body (GitHub #2065: 438 of rust-analyzer's edges were
+/// these). `table` is caller (file, 1-based line) -> callees; `values`
+/// (caller, callee) pairs that were function values follow.
+pub(crate) fn merge_nested_callees(
+    root: &Path,
+    table: &mut std::collections::HashMap<(String, u32), BTreeSet<(String, u32)>>,
+    values: &mut std::collections::HashSet<((String, u32), (String, u32))>,
+) {
+    use super::code_walk::source::FileIndex;
+    let mut by_file: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+    for (f, l) in table.keys() {
+        by_file.entry(f.clone()).or_default().push(*l);
+    }
+    for (file, lines) in by_file {
+        let ix = match std::fs::read_to_string(root.join(&file)) {
+            Ok(t) => FileIndex::parse(&t),
+            Err(_) => continue,
+        };
+        // (name line 1-based, body) of this file's functions with entries.
+        let fns: Vec<(u32, (u32, u32))> = ix
+            .fns
+            .iter()
+            .filter_map(|d| d.body.map(|b| (d.line + 1, b)))
+            .filter(|(l, _)| lines.contains(l))
+            .collect();
+        for (inner, _) in &fns {
+            let outers: Vec<u32> = fns
+                .iter()
+                .filter(|(o, (a, z))| o != inner && *a <= inner - 1 && inner - 1 <= *z)
+                .map(|(o, _)| *o)
+                .collect();
+            if outers.is_empty() {
+                continue;
+            }
+            let inner_key = (file.clone(), *inner);
+            let callees: Vec<(String, u32)> = table.get(&inner_key).map(|c| c.iter().cloned().collect()).unwrap_or_default();
+            for o in outers {
+                let outer_key = (file.clone(), o);
+                for c in &callees {
+                    if values.contains(&(inner_key.clone(), c.clone())) {
+                        values.insert((outer_key.clone(), c.clone()));
+                    }
+                }
+                table.entry(outer_key).or_default().extend(callees.iter().cloned());
+            }
+        }
+    }
+}
+
 /// `src` (as cargo passed it: relative to the workspace or absolute)
 /// workspace-relative and `/`-separated.
 fn relative_source(root: &Path, src: &str) -> String {
@@ -1482,5 +1534,28 @@ not json"#;
         std::fs::create_dir_all(r.join("crates/a/examples/big")).unwrap();
         std::fs::write(r.join("crates/a/examples/big/main.rs"), "").unwrap();
         assert_eq!(own_target(r, "crates/a/examples/big/ui.rs"), Some("crates/a/examples/big".to_string()));
+    }
+
+    /// Methodology (GitHub #2065): a function nested in another gives the
+    /// outer one its compiler callees (a value stays a value), and a
+    /// sibling function gets nothing.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn nested_functions_lend_their_callees_to_the_function_around_them() {
+        let d = tempfile::tempdir().unwrap();
+        let file = "src/lib.rs";
+        std::fs::create_dir_all(d.path().join("src")).unwrap();
+        std::fs::write(d.path().join(file), "fn outer() {\n    fn inner() {\n        g();\n    }\n}\nfn g() {}\nfn sibling() {}\n").unwrap();
+        let at = |l: u32| (file.to_string(), l);
+        let mut table = std::collections::HashMap::new();
+        table.insert(at(1), BTreeSet::new());
+        table.insert(at(2), [at(6)].into_iter().collect());
+        table.insert(at(7), BTreeSet::new());
+        let mut values: std::collections::HashSet<_> = [(at(2), at(6))].into_iter().collect();
+        merge_nested_callees(d.path(), &mut table, &mut values);
+        assert!(table[&at(1)].contains(&at(6)));
+        assert!(values.contains(&(at(1), at(6))));
+        assert!(table[&at(7)].is_empty());
     }
 }

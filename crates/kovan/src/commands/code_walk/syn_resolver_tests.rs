@@ -422,3 +422,27 @@ fn enclosing_modules_configure_their_functions() {
     let cfgs = out_of_line_module_cfgs(&[("crates/a/src/lib.rs".to_string(), text.to_string())], "crates/a", &["crates/a/src/lib.rs".to_string()], &HashMap::new());
     assert_eq!(cfgs.get(&(Vec::new(), "gpu".to_string())), Some(&vec!["feature = \"gpu\"".to_string()]));
 }
+
+/// Methodology (GitHub #2065): the type arguments of a printed path tell
+/// two impls of one generic type apart. `segments_with_generics` keeps a
+/// turbofish with its segment; `mir_path` keeps `VolField<f64>` as the
+/// self type of `vol_field::VolField::<f64>::uniform`; `self_args_fit`
+/// takes `impl VolScalarField` (an alias of `VolField<f64>`) and `impl<T>
+/// VolField<T>`, and refuses `impl VolVectorField` (`VolField<Vector3>`).
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn type_arguments_tell_impls_of_one_generic_type_apart() {
+    assert_eq!(segments_with_generics("a::VolField::<f64>::new::<&str>"), vec!["a".to_string(), "VolField<f64>".to_string(), "new<&str>".to_string()]);
+    let p = mir_path("vol_field::VolField::<f64>::uniform::<&str>");
+    assert_eq!((p.self_full.as_deref(), p.name.as_str()), (Some("VolField<f64>"), "uniform"));
+    let (_d, mut r) = workspace();
+    r.alias_full.insert("VolScalarField".into(), vec!["VolField<f64>".into()]);
+    r.alias_full.insert("VolVectorField".into(), vec!["VolField<Vector3>".into()]);
+    assert!(r.self_args_fit(Some("VolField<f64>"), "impl VolScalarField"));
+    assert!(!r.self_args_fit(Some("VolField<f64>"), "impl VolVectorField"));
+    assert!(r.self_args_fit(Some("VolField<f64>"), "impl<T> VolField<T>"));
+    assert!(r.self_args_fit(None, "impl VolVectorField"));
+    assert!(r.self_args_fit(Some("Array2<f64>"), "impl<T: Num + Copy> Array2<T>"));
+    assert_eq!(generic_params("<'a, T: Num + Copy, const N: usize> X"), vec!["T".to_string(), "N".to_string()]);
+}
