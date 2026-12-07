@@ -254,6 +254,8 @@ fn path_and_import_readers() {
 fn compiler_paths_are_placed_where_the_compiler_meant() {
     let p = mir_path("<<A as IntoIterator>::IntoIter as Iterator>::zip::<B>");
     assert_eq!((p.self_ty.as_deref(), p.trait_name.as_deref(), p.name.as_str()), (Some("IntoIter"), Some("Iterator"), "zip"));
+    let p = mir_path("fv_matrix::FvMatrix::solve_gamg_inner::<impl Into<String>>");
+    assert_eq!((p.segs.clone(), p.name.as_str(), p.self_ty.clone()), (vec!["fv_matrix".to_string(), "FvMatrix".to_string()], "solve_gamg_inner", None));
     let p = mir_path("Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>");
     assert_eq!((p.segs.clone(), p.name.as_str()), (vec!["Option".to_string()], "map"));
     let p = mir_path("<geo::P as Tr>::go");

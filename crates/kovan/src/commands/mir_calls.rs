@@ -64,7 +64,8 @@ pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// 2 (2026-12-07): function-pointer coercions read as function values.
 /// 3 (2026-12-07): examples compiled with `--test`.
 /// 4 (2026-12-07): each compilation's `--cfg` values (features).
-pub const SHARD_SCHEMA: u32 = 4;
+/// 5 (2026-12-07): function items held in locals read as values.
+pub const SHARD_SCHEMA: u32 = 5;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -357,6 +358,32 @@ fn top_level(s: &str, from: usize, open: char) -> Option<usize> {
     None
 }
 
+/// The function items named in a MIR local's type (`&fn(f64) -> f64
+/// {target}` -> `target`): each `fn(..)` signature followed by `{path}`.
+/// Closure and coroutine types (`{closure@..}`) are not items.
+fn fn_items_in_type(decl: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut from = 0usize;
+    while let Some(i) = decl[from..].find("fn(") {
+        let at = from + i;
+        from = at + 3;
+        let Some(close) = top_level(decl, at + 3, ')') else { continue };
+        let after = &decl[close + 1..];
+        let Some(brace) = top_level(after, 0, '{') else { continue };
+        let between = after[..brace].trim();
+        if !(between.is_empty() || between.starts_with("->")) || between.contains(';') || between.contains('=') {
+            continue;
+        }
+        let body = &after[brace + 1..];
+        let Some(end) = top_level(body, 0, '}') else { continue };
+        let item = body[..end].trim();
+        if !item.is_empty() && !item.contains('@') {
+            out.push(item.to_string());
+        }
+    }
+    out
+}
+
 /// Every function of a MIR text dump and its calls (module doc, step 2):
 /// [`MirAdapter::TextV1`]. Reads only `fn` headers at column 0, call
 /// terminators and function-pointer coercions (a function item stored as a
@@ -381,6 +408,17 @@ pub fn parse_mir_text_v1(text: &str) -> Vec<MirFn> {
         }
         let Some(f) = current.as_mut() else { continue };
         let t = line.trim();
+        // A local whose type is a function item holds that function as a
+        // value (`&target`, `&mut target`, `let g = target;`):
+        // `let _3: &fn(f64) -> f64 {target};` (schema 5).
+        if t.starts_with("let ") {
+            for item in fn_items_in_type(t) {
+                if !f.calls.iter().any(|(c, v)| *v && *c == item) {
+                    f.calls.push((item, true));
+                }
+            }
+            continue;
+        }
         // A function item made a function pointer (stored in an array, a
         // field, a variable): `_2 = a as fn(f64) -> f64 (PointerCoercion(ReifyFnPointer(..), ..));`.
         if t.contains("(PointerCoercion(ReifyFnPointer") {
@@ -670,6 +708,8 @@ pub trait Area { fn area(&self) -> f64; }
 impl Area for Grid { fn area(&self) -> f64 { 2.0 } }
 pub fn helper(x: u8) -> u8 { x }
 pub fn stored(x: u8) -> u8 { x }
+pub fn referenced(x: u8) -> u8 { x }
+pub fn by_ref(f: &dyn Fn(u8) -> u8) -> u8 { f(1) }
 pub fn generic<T: Area>(t: &T) -> f64 { t.area() }
 pub mod geo { pub fn perimeter() -> f64 { 4.0 } }
 pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
@@ -680,6 +720,7 @@ pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
     let f: fn(u8) -> u8 = helper;
     let _e = f(1);
     let _t: [fn(u8) -> u8; 1] = [stored];
+    let _r = by_ref(&referenced);
     generic(g)
 }
 ";
@@ -687,7 +728,8 @@ pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
 /// (caller's name, callee's name, callee's type, callee's trait, passed as
 /// a value) that reading [`CANARY_SRC`]'s MIR must give, as
 /// [`canary_edges`] normalises them.
-pub const CANARY_EDGES: [(&str, &str, &str, &str, bool); 10] = [
+pub const CANARY_EDGES: [(&str, &str, &str, &str, bool); 11] = [
+    ("caller", "referenced", "", "", true),
     ("caller", "stored", "", "", true),
     ("twice", "cells", "Grid", "", false),
     ("generic", "area", "T", "Area", false),
@@ -1359,6 +1401,8 @@ fn <impl at lib.rs:2:1: 2:10>::twice(_1: &Grid) -> usize {
 }
 
 fn caller(_1: &Grid, _2: Vec<u8>) -> f64 {
+    let _13: &fn(u8) -> u8 {referenced};
+    let _14: {closure@lib.rs:10:26: 10:29};
     bb0: {
         _8 = Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>(move _9, helper) -> [return: bb5, unwind: bb9];
         _10 = <Grid as Area>::area(copy _1) -> [return: bb6, unwind: bb9];
@@ -1383,6 +1427,7 @@ fn caller::{closure#0}(_1: &mut {closure@lib.rs:10:26: 10:29}, _2: &u8) -> u8 {
         assert_eq!(
             fns[1].calls,
             vec![
+                ("referenced".to_string(), true),
                 ("Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>".to_string(), false),
                 ("helper".to_string(), true),
                 ("<Grid as Area>::area".to_string(), false),

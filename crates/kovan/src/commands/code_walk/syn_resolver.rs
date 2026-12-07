@@ -1855,7 +1855,16 @@ fn segments_with_generics(text: &str) -> Vec<String> {
 /// and trait become the path's, the segments before it its module.
 pub(crate) fn mir_path(text: &str) -> MirPath {
     let text = text.trim();
-    if let Some(at) = text.find("::<impl ") {
+    // A dependency's impl in the middle of a path (`a::<impl T>::m`), not
+    // a trailing turbofish whose argument is an `impl Trait`
+    // (`FvMatrix::solve_gamg_inner::<impl Into<String>>`, a generic
+    // function called with an argument-position `impl Trait`).
+    let impl_segment = text.find("::<impl ").filter(|&at| {
+        let inner = &text[at + 2..];
+        let end = inner.len() - skip_angle(inner).len();
+        inner[end..].starts_with("::")
+    });
+    if let Some(at) = impl_segment {
         let inner_start = at + "::<impl ".len();
         let mut depth = 1usize;
         let mut end = text.len();
