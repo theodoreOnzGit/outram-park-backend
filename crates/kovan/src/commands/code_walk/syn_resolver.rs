@@ -2791,6 +2791,23 @@ impl SynResolver {
         // as a bare function name is: of several crates' types of that
         // name, the one in the crate the caller's file names.
         let bare_type_path = p.self_ty.is_none() && p.segs.len() == 1 && ty.is_some();
+        // First through the caller file's own `use` of the type (`use
+        // crate::physics::wire::{Reader, ..};`), followed to the module that
+        // declares it; then by the crate the file names.
+        let fitting = match (bare_type_path && one_place(&fitting) == MirTarget::Ambiguous, &ty) {
+            (true, Some(t)) => match self.imported_type_module(caller_rel, t, depth) {
+                Some((k, m)) => {
+                    let there: Vec<&Def> = fitting.iter().copied().filter(|d| d.krate == k && d.module.starts_with(&m)).collect();
+                    if there.is_empty() {
+                        fitting
+                    } else {
+                        there
+                    }
+                }
+                None => fitting,
+            },
+            _ => fitting,
+        };
         let fitting = match bare_type_path && one_place(&fitting) == MirTarget::Ambiguous {
             true => self.named_by_caller(caller_rel, fitting),
             false => fitting,
@@ -2798,6 +2815,52 @@ impl SynResolver {
         let local: Vec<&Def> = fitting.iter().copied().filter(|d| Some(d.krate) == krate).collect();
         let chosen = if local.len() == 1 { local } else { fitting };
         one_place(&chosen)
+    }
+
+    /// The module (crate index, module path) declaring the type `name` as
+    /// the file `caller_rel` imports it (`use crate::physics::wire::Reader;`,
+    /// re-exports followed by [`Self::type_module`]); `None` when the file
+    /// does not import it or the import leads nowhere single.
+    fn imported_type_module(&self, caller_rel: &str, name: &str, depth: u32) -> Option<(usize, Vec<String>)> {
+        let uses = self.uses_of(caller_rel);
+        let path = uses.imports.get(name)?;
+        let mut segs: Vec<String> = path.clone();
+        let last = segs.pop()?;
+        // `crate::` paths are the caller's own target's modules, whose first
+        // may be an import of the target's root file (`use
+        // sembawang::bwr_mark1 as physics;` in an example's `main.rs`).
+        let segs: Vec<String> = match segs.first().map(String::as_str) {
+            Some("crate") => {
+                let rest = segs[1..].to_vec();
+                let via_root = self.target_root_file(caller_rel).and_then(|root| {
+                    let head = rest.first()?;
+                    let mut p = self.uses_of(&root).imports.get(head)?.clone();
+                    p.extend(rest[1..].iter().cloned());
+                    Some(p)
+                });
+                via_root.unwrap_or(rest)
+            }
+            Some("self") => segs[1..].to_vec(),
+            _ => segs,
+        };
+        if segs.is_empty() {
+            return None;
+        }
+        self.type_module(caller_rel, &segs, &last, depth + 1)
+    }
+
+    /// The root file of the compilation target `rel` belongs to: a test's,
+    /// example's or bench's `main.rs` or single file, else the library's
+    /// `src/lib.rs`; `None` when that file is not in the workspace's table.
+    fn target_root_file(&self, rel: &str) -> Option<String> {
+        let k = self.krate_of(rel)?;
+        let dir = self.members.get(k).map_or("", |m| m.dir.as_str());
+        let prefix = if dir.is_empty() { String::new() } else { format!("{dir}/") };
+        let candidates = match target_of(rel, dir) {
+            Some(t) => vec![format!("{prefix}{t}/main.rs"), format!("{prefix}{t}.rs")],
+            None => vec![format!("{prefix}src/lib.rs")],
+        };
+        candidates.into_iter().find(|c| self.file_modules.contains_key(c))
     }
 
     /// Of several free functions a bare compiler name fits (or several

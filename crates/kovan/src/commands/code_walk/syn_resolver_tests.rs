@@ -210,6 +210,11 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
         ("crates/delta/src/bin/dtool.rs", "pub fn dtool_only() {}\nfn main() {}\n"),
         // An example of alpha's with its own module named like the library's.
         ("crates/alpha/examples/ex.rs", "mod geo {\n    pub fn perimeter() {}\n}\nfn main() {}\n"),
+        // A file naming both beta and delta, importing delta's `Pair`; an
+        // example importing it through an alias its `main.rs` declares.
+        ("crates/alpha/src/imp.rs", "use delta::Pair;\nuse beta::spread;\npub fn f() {}\n"),
+        ("crates/alpha/examples/ex2/main.rs", "use delta as dd;\nmod inner;\nfn main() {}\n"),
+        ("crates/alpha/examples/ex2/inner.rs", "use crate::dd::Pair;\npub fn g() {}\n"),
     ] {
         std::fs::create_dir_all(p.join(f).parent().unwrap()).unwrap();
         std::fs::write(p.join(f), t).unwrap();
@@ -275,7 +280,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 46);
+    assert_eq!(r.declarations(), 49);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -357,7 +362,8 @@ fn path_and_import_readers() {
 /// caller's own crate first, below the root module the one of the
 /// caller's compilation (library or binary), a file another crate holds
 /// that the caller's `#[path]`-mounts, a type by a name it is
-/// re-exported under, then the one crate the
+/// re-exported under, a bare type through the caller file's own `use` of
+/// it, then the one crate the
 /// caller's file names among several exporting it), and answers outside
 /// for a type the
 /// workspace does not declare the method on, an unreachable crate, and a
@@ -407,6 +413,11 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     assert_eq!(r.mir_callee("crates/beta/tests/t.rs", "only_in_tests"), MirTarget::Outside);
     assert_eq!(r.mir_callee("crates/beta/tests/t.rs", "helper_extra"), MirTarget::Outside);
     assert_eq!(r.mir_callee(lib, "dtool_only"), MirTarget::Outside);
+    // A bare type the caller's file imports: the imported one, also
+    // through an alias the target's root declares (`use delta as dd;`).
+    let delta_mate = MirTarget::Here("crates/delta/src/lib.rs".to_string(), line_of(DELTA_LIB, "    pub fn mate") + 1);
+    assert_eq!(r.mir_callee("crates/alpha/src/imp.rs", "Pair::mate"), delta_mate);
+    assert_eq!(r.mir_callee("crates/alpha/examples/ex2/inner.rs", "Pair::mate"), delta_mate);
     // A type printed with no module that two dependencies declare: the
     // one in the crate alpha's file names.
     assert_eq!(r.mir_callee(lib, "Pair::mate"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn mate"));
