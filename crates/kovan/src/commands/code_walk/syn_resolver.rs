@@ -2240,15 +2240,19 @@ impl SynResolver {
         let p = mir_path(callee);
         // A path rooted in the standard library is never the workspace's
         // (`std::fs::write`, `core::slice::<impl [T]>::get`).
-        // (Unless the caller's crate has a function of that name in a
-        // module of that name: raffles' `surrogate::smt::core::maximise`,
-        // printed `core::maximise`.)
-        let own_module = |k: usize| {
-            self.by_name.get(&p.name).is_some_and(|ds| ds.iter().any(|d| d.krate == k && d.module.last() == p.segs.last() && matches!(d.container, Container::Free)))
+        // (Unless the caller's crate has a function of that name whose
+        // module path ends with the printed one: raffles'
+        // `surrogate::smt::core::maximise`, printed `core::maximise`, its
+        // `core::tests::..`, and a type's method there,
+        // `core::SmtStarts::smt_default`.)
+        let module_segs: &[String] = match p.segs.last() {
+            Some(last) if last.chars().next().is_some_and(char::is_uppercase) => &p.segs[..p.segs.len() - 1],
+            _ => &p.segs,
         };
+        let own_module = |k: usize| self.by_name.get(&p.name).is_some_and(|ds| ds.iter().any(|d| d.krate == k && d.module.ends_with(module_segs)));
         if p.self_ty.is_none()
             && matches!(p.segs.first().map(String::as_str), Some("std" | "core" | "alloc"))
-            && !(p.segs.len() == 1 && self.krate_of(caller_rel).is_some_and(own_module))
+            && !self.krate_of(caller_rel).is_some_and(own_module)
         {
             return MirTarget::Outside;
         }

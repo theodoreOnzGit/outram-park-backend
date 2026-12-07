@@ -77,6 +77,14 @@ pub(crate) fn solo() {}
 
 #[path = \"../../beta/extra/far.rs\"]
 mod far;
+
+pub mod core {
+    pub fn innermost() {}
+    pub struct Bx;
+    impl Bx {
+        pub fn go(&self) {}
+    }
+}
 ";
 
 /// A file of beta's, in a folder no target reads, that alpha mounts.
@@ -198,7 +206,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 24);
+    assert_eq!(r.declarations(), 26);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -317,6 +325,11 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     let far = MirTarget::Here("crates/beta/extra/far.rs".to_string(), 1);
     assert_eq!(r.mir_callee(lib, "geo::far::faraway"), far);
     assert_eq!(r.mir_callee(lib, "faraway"), far);
+    // A module of alpha's named `core` is alpha's, not std's, where alpha
+    // declares the function; std's `core::..` stays outside.
+    assert_eq!(r.mir_callee(lib, "core::innermost"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "pub fn innermost"));
+    assert_eq!(r.mir_callee(lib, "core::Bx::go"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "pub fn go"));
+    assert_eq!(r.mir_callee(lib, "core::panicking::panic"), MirTarget::Outside);
     // A type re-exported under another name is printed by it.
     assert_eq!(r.mir_callee(lib, "beta::Shown::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
     // `fn shared` beside `pub mod shared;` does not hide the module: its
@@ -551,3 +564,4 @@ fn renamed_traits_and_a_workspace_traits_only_impl_are_placed() {
     assert_eq!(r.mir_callee(file, "<Quantity<f64> as AngleMath>::r_tan"), at("fn r_tan(self) -> f64 { 0.0 }"));
     assert_ne!(r.mir_callee(file, "<String as std::fmt::Display>::fmt"), at("fn fmt"));
 }
+

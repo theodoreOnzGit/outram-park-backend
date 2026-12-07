@@ -346,10 +346,21 @@ pub(crate) fn blank_non_code(text: &str) -> String {
                 || (c.get(i + 1) == Some(&'!') && c.get(i + 2) == Some(&'[')))
         {
             // An attribute: `#[cfg(not(feature = "x"))]` holds no calls.
+            // A bracket inside one of its strings is not one of its own
+            // (`#[should_panic(expected = "outside [0, 1)")]`).
             let mut depth = 0i32;
             let mut j = i;
             while j < c.len() {
                 match c[j] {
+                    '"' => {
+                        j += 1;
+                        while j < c.len() && c[j] != '"' {
+                            if c[j] == '\\' {
+                                j += 1;
+                            }
+                            j += 1;
+                        }
+                    }
                     '[' => depth += 1,
                     ']' => {
                         depth -= 1;
@@ -1057,9 +1068,10 @@ pub trait Geometry {
     }
 
     /// Methodology: lifetimes must survive blanking (they are code), char
-    /// literals and raw strings must not.
+    /// literals and raw strings must not; an attribute is blanked to its
+    /// closing bracket, a bracket in one of its strings not counted.
     ///
-    /// Result (2026-10-04): passes.
+    /// Result (2026-10-04; the attribute string case 2026-12-07): passes.
     #[test]
     fn blanking_keeps_lifetimes_and_columns() {
         let src = "fn f<'a>(x: &'a str) { #[cfg(not(x))] let s = r#\"g(\"#; let c = '\\''; }";
@@ -1070,6 +1082,11 @@ pub trait Geometry {
         assert!(!b.contains("'\\''"));
         // Attributes hold no calls.
         assert!(!b.contains("cfg"));
+        // A bracket inside an attribute's string does not swallow the code
+        // after it (it did, to the end of the file, before 2026-12-07).
+        let src = "#[should_panic(expected = \"outside [0, 1)\")]\nfn g() { h(); }";
+        let b = blank_non_code(src);
+        assert!(b.contains("fn g() { h(); }"));
     }
 
     /// Methodology: a free fn whose rustfmt'd signature spans 60 lines (one

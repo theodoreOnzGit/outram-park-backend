@@ -608,7 +608,8 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     let mut memo: std::collections::HashMap<(String, String), MirTarget> = std::collections::HashMap::new();
     let keep = std::env::var_os("KOVAN_MIR_DUMP").is_some();
     // Diagnosis: `KOVAN_MIR_TRACE=<file>:<line>` prints that caller's calls
-    // as the compiler printed them and where each was placed.
+    // as the compiler printed them and where each was placed; any other
+    // text prints the unplaced headers containing it.
     let trace_of = std::env::var("KOVAN_MIR_TRACE").ok();
     for shard in shards {
         rep.shards += 1;
@@ -622,7 +623,13 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
             }
             let caller = match resolver.mir_caller(&src, &f.header) {
                 MirTarget::Here(file, line) => (file, line),
-                _ => {
+                other => {
+                    // Diagnosis: a header containing the traced text that
+                    // was not placed, with its compilation's root.
+                    if trace_of.as_ref().is_some_and(|t| f.header.contains(t.as_str())) {
+                        eprintln!("unplaced {} (compilation {src}) => {other:?}", f.header);
+                        eprintln!("      {}", resolver.explain(&src, &mir_path(&f.header).name));
+                    }
                     rep.unplaced_callers += 1;
                     if keep {
                         rep.unplaced.push(f.header.clone());
