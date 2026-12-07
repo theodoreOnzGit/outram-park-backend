@@ -4,7 +4,16 @@
 > operation, reactor control, licensing, safety-critical decisions or
 > emergency response. See the workspace `RESPONSIBLE_USE.md`.
 
-`kovan-cli index` builds the data the code review (#739, #740) runs on:
+`kovan-cli index` builds the data the code review (#739, #740) runs on.
+**CHANGED 2026-12-07 (#2065): it is STRUCTURAL by default** (callees found
+from the source with `syn`, by name and path; no rust-analyzer; calls that
+fit several functions left unresolved, never guessed). The semantic index,
+`rust-analyzer scip`, runs only when asked (`--semantic`, or `--scip
+<file>`, or the app's "Validate semantically (SCIP)…"). A structural run
+never replaces semantic evidence: a reviewed function whose hash is
+unchanged keeps the callees, uses and reaching tests on record.
+`target/kovan/derived/index-backend.json` says which backend built the
+derived cache.
 
 | File | Where | What | Owner |
 |---|---|---|---|
@@ -19,8 +28,10 @@ The code is `kovan_common::code_index` (pure, wasm-clean) and
 ## Running it
 
 ```text
-kovan-cli index                      # rust-analyzer scip (3-5 min), then everything
-kovan-cli index --scip <file>        # reuse an index written earlier
+kovan-cli index                      # STRUCTURAL (syn, no rust-analyzer; ~6 min, 2.4 GB here) — the default since #2065
+kovan-cli index --semantic           # semantic: partitioned rust-analyzer scip (~1-2 h on 4 cores; 13 partitions measured 2026-12-07: <= 9.0 GiB each),
+                                     # also writes kovan_links.json; ~~the default before #2065~~
+kovan-cli index --scip <file>        # reuse an index written earlier (semantic)
 kovan-cli index --crates a,b         # restrict (cross-crate callees then need the whole run)
 kovan-cli index --check              # write nothing; fail if any file would change (CI)
 kovan-cli index --draft-upstream     # also print proposed [upstream] review.md entries
@@ -88,8 +99,9 @@ wrote it (`generator`). The pin is set only by the user or
 
 **Versions used (maintainer, 2026-10-07: "just record the versions of rust
 analyzer that were used, never overwrite the comments based on the new
-versions").** Every run that uses rust-analyzer (`kovan-cli index`,
-`--scip`, `--fresh`, the app's "Index fresh"; not `--refresh` or
+versions").** Every run that uses rust-analyzer (`kovan-cli index
+--semantic`, `--scip`, `--fresh --semantic`, the app's "Validate
+semantically (SCIP)…"; not the structural default, `--refresh` or
 `--check`) appends to an existing, readable `kovan_root.toml`:
 
 ```toml
