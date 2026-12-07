@@ -465,3 +465,30 @@ fn use_paths_are_made_absolute_against_their_module() {
     assert_eq!(r.absolute_use_path("beta::shared::scale", &m, &lib), "beta::shared::scale");
     assert_eq!(r.absolute_use_path("std::fmt::format", &m, &lib), "std::fmt::format");
 }
+
+/// Methodology (GitHub #2065): impls written through `use` renames, and a
+/// workspace trait's only impl. In one crate: `impl RungTrait for Rung`
+/// with `use crate::lesson::Rung as RungTrait;` is found for the printed
+/// `<Rung as lesson::Rung>::name`; `<Quantity<f64> as AngleMath>::r_tan`
+/// (a concrete type the workspace writes as an alias) goes to the one
+/// `impl AngleMath for Angle`; a std trait's call (`<String as
+/// Display>::fmt`) is not put on the workspace's one `impl Display`.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn renamed_traits_and_a_workspace_traits_only_impl_are_placed() {
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path();
+    let lib = "pub mod lesson;\nuse crate::lesson::Rung as RungTrait;\npub enum Rung { A }\nimpl RungTrait for Rung {\n    fn name(&self) -> u8 { 1 }\n}\npub trait AngleMath {\n    fn r_tan(self) -> f64;\n}\npub struct Angle;\nimpl AngleMath for Angle {\n    fn r_tan(self) -> f64 { 0.0 }\n}\npub struct Shown;\nimpl std::fmt::Display for Shown {\n    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { Ok(()) }\n}\n";
+    let lesson = "pub trait Rung {\n    fn name(&self) -> u8;\n}\n";
+    std::fs::create_dir_all(p.join("crates/a/src")).unwrap();
+    std::fs::write(p.join("crates/a/src/lib.rs"), lib).unwrap();
+    std::fs::write(p.join("crates/a/src/lesson.rs"), lesson).unwrap();
+    let members = vec![SynMember { dir: "crates/a".into(), lib_names: vec!["a".into()], deps: Vec::new(), roots: vec!["crates/a/src/lib.rs".into()] }];
+    let r = SynResolver::new(p, members);
+    let file = "crates/a/src/lib.rs";
+    let at = |needle: &str| MirTarget::Here(file.to_string(), line_of(lib, needle) + 1);
+    assert_eq!(r.mir_callee(file, "<Rung as lesson::Rung>::name"), at("fn name"));
+    assert_eq!(r.mir_callee(file, "<Quantity<f64> as AngleMath>::r_tan"), at("fn r_tan(self) -> f64 { 0.0 }"));
+    assert_ne!(r.mir_callee(file, "<String as std::fmt::Display>::fmt"), at("fn fmt"));
+}

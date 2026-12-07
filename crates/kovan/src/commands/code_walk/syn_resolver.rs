@@ -82,6 +82,11 @@ struct Def {
     /// Whether it has a body (a trait's required method or an `extern`
     /// declaration has none, and is never compiled on its own).
     has_body: bool,
+    /// For a method, its impl's self type and trait as their real names,
+    /// through the file's `use` renames (`use lesson::Rung as RungTrait;
+    /// impl RungTrait for Rung` implements trait `Rung`): what the compiler
+    /// prints. `None` outside an impl.
+    impl_real: Option<(String, Option<String>)>,
     /// Declared under a positive `cfg(target_arch = "wasm32")` (or
     /// `target_family = "wasm"`) attribute: never compiled natively.
     wasm_only: bool,
@@ -1235,6 +1240,7 @@ impl SynResolver {
                     target_roots.insert(rel.clone());
                 }
                 let ix = FileIndex::parse(&text);
+                let file_imports = imports_of(&text);
                 let base = mounted.get(&rel).cloned().unwrap_or_else(|| module_of_file(&rel, &m.dir, &m.roots));
                 file_modules.insert(rel.clone(), (k, base.clone()));
                 for (name, target) in type_aliases(&text) {
@@ -1267,6 +1273,19 @@ impl SynResolver {
                         module,
                         impl_header,
                         has_body: f.body.is_some(),
+                        impl_real: match &f.container {
+                            Container::Impl { self_ty, trait_name } => {
+                                let real = |n: &str| -> String {
+                                    let b = bare_type(n).to_string();
+                                    match file_imports.get(&b).and_then(|p| p.last()) {
+                                        Some(r) => r.clone(),
+                                        None => b,
+                                    }
+                                };
+                                Some((real(self_ty), trait_name.as_deref().map(real)))
+                            }
+                            _ => None,
+                        },
                         wasm_only: wasm_only(&ix.lines, f.line),
                         cfgs,
                         exported,
@@ -2042,8 +2061,12 @@ impl SynResolver {
                     .copied()
                     .filter(|d| match &d.container {
                         Container::Impl { self_ty, trait_name } => {
-                            (bare_type(self_ty) == t || self.aliases.get(bare_type(self_ty)).is_some_and(|a| a.contains(t.as_str())))
-                                && p.trait_name.as_ref().is_none_or(|tr| trait_name.as_deref().map(bare_type) == Some(tr.as_str()))
+                            let (real_self, real_trait) = match &d.impl_real {
+                                Some((st, tn)) => (st.clone(), tn.clone()),
+                                None => (bare_type(self_ty).to_string(), trait_name.as_deref().map(|x| bare_type(x).to_string())),
+                            };
+                            (real_self == *t || bare_type(self_ty) == t || self.aliases.get(&real_self).is_some_and(|a| a.contains(t.as_str())))
+                                && p.trait_name.as_ref().is_none_or(|tr| real_trait.as_deref() == Some(tr.as_str()))
                                 && d.impl_header.as_deref().is_none_or(|h| impl_fits(p.self_full.as_deref(), p.trait_full.as_deref(), h))
                                 && d.impl_header.as_deref().is_none_or(|h| self.self_args_fit(p.self_full.as_deref(), h))
                         }
@@ -2100,9 +2123,27 @@ impl SynResolver {
                         in_module
                     }
                 } else {
-                    // `<T as Tr>::m` with T generic: the trait's method.
                     let tr = p.trait_name.clone().unwrap_or_else(|| t.clone());
-                    defs.iter().copied().filter(|d| matches!(&d.container, Container::Trait { name } if *name == tr)).collect()
+                    // `<Quantity<..> as AngleMath>::r_tan`: a concrete self
+                    // type (not one parameter letter) the workspace writes
+                    // another way (uom's alias `Angle<U, V>`). When exactly
+                    // one workspace impl of that trait has the method, the
+                    // compiler's call is that impl's.
+                    let concrete = !(t.len() == 1 && t.chars().all(|c| c.is_ascii_uppercase()));
+                    let impls_of_trait: Vec<&Def> = defs
+                        .iter()
+                        .copied()
+                        .filter(|d| p.trait_name.is_some() && d.impl_real.as_ref().is_some_and(|(_, tn)| tn.as_deref() == Some(tr.as_str())))
+                        .collect();
+                    // Only a trait the workspace declares (a std trait's one
+                    // workspace impl is not where `String`'s `fmt` goes).
+                    let workspace_trait = defs.iter().any(|d| matches!(&d.container, Container::Trait { name } if *name == tr));
+                    if concrete && workspace_trait && impls_of_trait.len() == 1 {
+                        impls_of_trait
+                    } else {
+                        // `<T as Tr>::m` with T generic: the trait's method.
+                        defs.iter().copied().filter(|d| matches!(&d.container, Container::Trait { name } if *name == tr)).collect()
+                    }
                 }
             }
             None => {
