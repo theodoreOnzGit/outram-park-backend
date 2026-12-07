@@ -124,9 +124,31 @@ receiver rust-analyzer could not type, at a fifth of the memory. **Quote the
 call-graph row**; the index row is the instrument used to sort the
 differences, not a second result.
 
-**Not yet measured:** the maintainer's desktop; a run of `kovan-cli index
---mir` writing the tracked `kovan.toml` files (checked here with `--check`
-only); the GUI, which still offers the structural index and SCIP validation.
+**Checked end to end (2026-12-07, same clone).** `kovan-cli index --mir
+--check`: 6 min 16 s, peak 3.0 GB, 916 folders unchanged and 23 whose
+recorded callees (from the earlier SCIP run) the compiler's differ from.
+In the GUI (under Xvfb), "Index fresh…" with **Callees from: Compiler (rustc
+MIR)** ran in the worker subprocess with progress and Cancel while the
+window stayed usable, wrote the provenance marker `"backend": "mir"`, left
+`kovan_root.toml`'s rust-analyzer history alone, and the Code Review view
+then rebuilt its graph from the shards ("call graph from the COMPILER").
+
+**Not yet measured:** the maintainer's desktop.
+
+## Choosing it
+
+"Index fresh…" in the Code Map view asks **Callees from** with one
+dropdown, and lists the chosen backend's pros and cons
+(`index_fresh::IndexBackendKind`):
+
+| Backend | For | Against |
+|---|---|---|
+| Structural (syn), the default | no compiler, no rust-analyzer; about 2.4 GB and 6 min here; never guesses | not compiler-verified (65.5 % of rust-analyzer's edges); blind to methods on values other than `self` and to trait dispatch |
+| Compiler (rustc MIR) | every callee the compiler's; 99 % of rust-analyzer's edges plus about 32,000 it cannot type; about 2 GB, incremental | the workspace must compile; first run about 20 min here; builds into `target/kovan-mir` |
+| Semantic (rust-analyzer SCIP) | rust-analyzer's own view; also writes `kovan_links.json` | up to 10–12 GB per partition and about an hour here; needs rust-analyzer |
+
+On the command line: `kovan-cli index` (structural), `kovan-cli index
+--mir`, `kovan-cli index --semantic`, each also with `--fresh`.
 
 ## Diagnosis
 
