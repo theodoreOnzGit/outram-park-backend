@@ -62,6 +62,10 @@ struct FileUses {
     /// The `use` declarations inside its inline `mod name { .. }` blocks,
     /// which `imports` and `globs` (the file's own module) leave out.
     inline: Vec<InlineUses>,
+    /// Every identifier the file writes directly before `::` (`boon_lay`
+    /// of `boon_lay::triso::..`), and every `extern crate` name: the crates
+    /// it names, which rustc therefore loads.
+    path_heads: std::collections::HashSet<String>,
 }
 
 /// The `use` declarations of one inline module of a file
@@ -348,6 +352,62 @@ fn imports_of(text: &str) -> HashMap<String, Vec<String>> {
         }
     }
     out
+}
+
+/// Every identifier written directly before `::` in `text`, and every
+/// `extern crate` name (comments included: a superset is harmless where it
+/// is used, [`SynResolver::named_by_caller`]).
+fn path_heads_of(text: &str) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    let b = text.as_bytes();
+    let ident = |c: u8| c == b'_' || c.is_ascii_alphanumeric();
+    let mut i = 0usize;
+    while i + 1 < b.len() {
+        if b[i] == b':' && b[i + 1] == b':' {
+            let mut j = i;
+            while j > 0 && ident(b[j - 1]) {
+                j -= 1;
+            }
+            if j < i && (j == 0 || b[j - 1] != b':') {
+                out.insert(text[j..i].to_string());
+            }
+            i += 2;
+            continue;
+        }
+        i += 1;
+    }
+    for line in text.lines() {
+        if let Some(rest) = line.trim_start().strip_prefix("extern crate ") {
+            let n: String = rest.chars().take_while(|c| *c == '_' || c.is_alphanumeric()).collect();
+            if !n.is_empty() {
+                out.insert(n);
+            }
+        }
+    }
+    out
+}
+
+/// The place the declarations `chosen` are at: outside for none, the
+/// place when they are all at one (a file `#[path]`-mounted by two crates
+/// is declared once in each), ambiguous otherwise.
+fn one_place(chosen: &[&Def]) -> MirTarget {
+    let mut places: Vec<(&str, u32)> = chosen.iter().map(|d| (d.rel.as_str(), d.line)).collect();
+    places.sort_unstable();
+    places.dedup();
+    match places.as_slice() {
+        [] => MirTarget::Outside,
+        [(rel, line)] => MirTarget::Here(rel.to_string(), line + 1),
+        _ => MirTarget::Ambiguous,
+    }
+}
+
+/// The binary a file of `src/bin/` belongs to (`src/bin/x.rs` and
+/// `src/bin/x/..` give `x`); `None` for any other file.
+fn binary_of(rel: &str) -> Option<&str> {
+    let at = rel.find("/src/bin/")?;
+    let rest = &rel[at + "/src/bin/".len()..];
+    let first = rest.split('/').next().unwrap_or(rest);
+    Some(first.strip_suffix(".rs").unwrap_or(first))
 }
 
 /// The `use` declarations of every inline `mod name { .. }` of a file,
@@ -1292,6 +1352,28 @@ impl SynResolver {
                 };
                 texts.push((rel, text));
             }
+            // A `#[path]` mount of a file outside the folders read above
+            // (another crate's `examples/common/htr10_fuel_zone.rs`, this
+            // crate's `verification_and_validation/../shared.rs`): that file
+            // is compiled as a module of this crate too, so its functions are
+            // declared here as well, under the mounting module path. Mounts
+            // of mounts follow, up to a few levels.
+            for _ in 0..4 {
+                let mut extra: Vec<String> = mount_origins(&texts).into_iter().map(|(to, _)| to).filter(|to| !texts.iter().any(|(r, _)| r == to)).collect();
+                extra.sort();
+                extra.dedup();
+                if extra.is_empty() {
+                    break;
+                }
+                for to in extra {
+                    match std::fs::read_to_string(root.join(&to)) {
+                        Ok(text) => texts.push((to, text)),
+                        // A mount whose file is missing (or a generated
+                        // one): nothing to declare.
+                        Err(_) => texts.push((to, String::new())),
+                    }
+                }
+            }
             let mounted = path_modules(&texts, &m.dir, &m.roots);
             for (to, from) in mount_origins(&texts) {
                 mounted_from.entry(to).or_default().push(from);
@@ -1309,7 +1391,17 @@ impl SynResolver {
                 let ix = FileIndex::parse(&text);
                 let file_imports = imports_of(&text);
                 let base = mounted.get(&rel).cloned().unwrap_or_else(|| module_of_file(&rel, &m.dir, &m.roots));
-                file_modules.insert(rel.clone(), (k, base.clone()));
+                // Another crate's file mounted here keeps its own crate's
+                // entry (it is that crate's file to [`Self::krate_of`]).
+                let foreign = !m.dir.is_empty() && !rel.starts_with(&format!("{}/", m.dir));
+                match foreign {
+                    true => {
+                        file_modules.entry(rel.clone()).or_insert((k, base.clone()));
+                    }
+                    false => {
+                        file_modules.insert(rel.clone(), (k, base.clone()));
+                    }
+                }
                 for (name, target) in type_aliases(&text) {
                     aliases.entry(name).or_default().insert(target);
                 }
@@ -2236,10 +2328,7 @@ impl SynResolver {
                 if !by_module.is_empty() {
                     let local: Vec<&Def> = by_module.iter().copied().filter(|d| Some(d.krate) == krate).collect();
                     let chosen = if local.len() == 1 { local } else { by_module };
-                    return match chosen.as_slice() {
-                        [d] => MirTarget::Here(d.rel.clone(), d.line + 1),
-                        _ => MirTarget::Ambiguous,
-                    };
+                    return one_place(&chosen);
                 }
                 match p.segs.last() {
                     Some(m) if !matches!(m.as_str(), "crate" | "self" | "super") && !p.segs.is_empty() => {
@@ -2272,16 +2361,39 @@ impl SynResolver {
                         }
                         in_module
                     }
-                    _ => free,
+                    _ => match bare && free.len() > 1 {
+                        true => self.named_by_caller(caller_rel, krate, free),
+                        false => free,
+                    },
                 }
             }
         };
         let local: Vec<&Def> = fitting.iter().copied().filter(|d| Some(d.krate) == krate).collect();
         let chosen = if local.len() == 1 { local } else { fitting };
-        match chosen.as_slice() {
-            [] => MirTarget::Outside,
-            [d] => MirTarget::Here(d.rel.clone(), d.line + 1),
-            _ => MirTarget::Ambiguous,
+        one_place(&chosen)
+    }
+
+    /// Of several free functions a bare compiler name fits, the one rustc
+    /// meant when only one is in a crate the caller's file names. rustc
+    /// prints a bare name for an item of another crate only when no other
+    /// visible item of a loaded crate has it, and a crate the file names is
+    /// loaded (a dependency never named is not: `lesson_triso_kernel`
+    /// names `boon_lay`, not `outram_foam_appbuilder_lib`, so its
+    /// `diffusion_coefficient` is boon-lay's). The caller crate's own
+    /// functions count as named. Otherwise all of them are kept.
+    fn named_by_caller<'a>(&self, caller_rel: &str, krate: Option<usize>, free: Vec<&'a Def>) -> Vec<&'a Def> {
+        let heads = self.uses_of(caller_rel);
+        let named: Vec<&'a Def> = free
+            .iter()
+            .copied()
+            .filter(|d| {
+                Some(d.krate) == krate
+                    || self.members.get(d.krate).is_some_and(|m| m.lib_names.iter().any(|n| heads.path_heads.contains(n)))
+            })
+            .collect();
+        match named.len() {
+            1 => named,
+            _ => free,
         }
     }
 
@@ -2463,7 +2575,13 @@ impl SynResolver {
                 }
             }
         }
-        let u = std::sync::Arc::new(FileUses { imports: imports_of(&text), globs: glob_reexports(&text), declares, inline: inline_uses_of(&text) });
+        let u = std::sync::Arc::new(FileUses {
+            imports: imports_of(&text),
+            globs: glob_reexports(&text),
+            declares,
+            inline: inline_uses_of(&text),
+            path_heads: path_heads_of(&text),
+        });
         if let Ok(mut cache) = self.file_uses.write() {
             cache.insert(rel.to_string(), u.clone());
         }
@@ -2666,6 +2784,23 @@ impl SynResolver {
                 return Some(*d);
             }
         }
+        // A bare name: rustc trims a local item's path when no other item
+        // of the compilation has the name, in any module (`fn
+        // log_energy_grid(` for `physics::reactor_physics::log_energy_grid`).
+        // The library and each `src/bin/<name>` binary are separate
+        // compilations, which [`target_of`] does not tell apart: keep the
+        // caller's.
+        let fits: Vec<&Def> = match segs.is_empty() {
+            true => {
+                let same: Vec<&Def> = fits.iter().copied().filter(|d| binary_of(&d.rel) == binary_of(rel)).collect();
+                if same.is_empty() {
+                    fits
+                } else {
+                    same
+                }
+            }
+            false => fits,
+        };
         let exact: Vec<&Def> = fits.iter().copied().filter(|d| d.module.as_slice() == segs).collect();
         match (exact.as_slice(), fits.as_slice()) {
             ([d], _) => Some(*d),

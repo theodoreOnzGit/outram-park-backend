@@ -72,7 +72,18 @@ pub fn twin() {}
 pub fn as_value(x: i32) -> i32 {
     x
 }
+
+pub(crate) fn solo() {}
+
+#[path = \"../../beta/extra/far.rs\"]
+mod far;
 ";
+
+/// A file of beta's, in a folder no target reads, that alpha mounts.
+const BETA_FAR: &str = "pub fn faraway() {}\n";
+
+/// A binary of alpha declaring a function of a name the library has too.
+const ALPHA_BIN: &str = "fn solo() {}\nfn main() {\n    solo();\n}\n";
 
 const BETA_LIB: &str = "\
 pub mod shared;
@@ -91,7 +102,13 @@ impl Other {
 pub mod prelude {
     pub use crate::shared::scale;
 }
+
+pub fn spread() {}
 ";
+
+/// A crate alpha depends on but never names, exporting a function of a
+/// name beta exports too.
+const DELTA_LIB: &str = "pub fn spread() {}\n";
 
 const BETA_SHARED: &str = "\
 pub fn scale() -> f64 {
@@ -109,15 +126,19 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
         ("crates/beta/src/shared.rs", BETA_SHARED),
         ("crates/beta/tests/t.rs", BETA_TEST),
         ("crates/gamma/src/lib.rs", GAMMA_LIB),
+        ("crates/delta/src/lib.rs", DELTA_LIB),
+        ("crates/alpha/src/bin/tool.rs", ALPHA_BIN),
+        ("crates/beta/extra/far.rs", BETA_FAR),
     ] {
         std::fs::create_dir_all(p.join(f).parent().unwrap()).unwrap();
         std::fs::write(p.join(f), t).unwrap();
     }
     let members = vec![
-        // alpha depends on beta; neither on gamma.
-        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1], roots: Vec::new() },
+        // alpha depends on beta and delta (naming only beta); neither on gamma.
+        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1, 3], roots: Vec::new() },
         SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new(), roots: Vec::new() },
         SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new(), roots: Vec::new() },
+        SynMember { dir: "crates/delta".into(), lib_names: vec!["delta".into()], deps: Vec::new(), roots: Vec::new() },
     ];
     let r = SynResolver::new(p, members);
     (d, r)
@@ -173,7 +194,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 17);
+    assert_eq!(r.declarations(), 23);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -247,8 +268,13 @@ fn path_and_import_readers() {
 /// `mir_path` keeps the type and trait of a qualified path (the outermost
 /// ` as `, nested qualifiers and `fn(..) -> ..` generics included) and
 /// drops generic arguments. `mir_callee` places an associated function by
-/// its type, a module path by its module, a bare name by uniqueness (the
-/// caller's own crate first), and answers outside for a type the
+/// its type, a module path by its module (a re-export inside an inline
+/// `pub mod prelude { .. }` followed), a bare name by uniqueness (the
+/// caller's own crate first, below the root module the one of the
+/// caller's compilation (library or binary), a file another crate holds
+/// that the caller's `#[path]`-mounts, then the one crate the
+/// caller's file names among several exporting it), and answers outside
+/// for a type the
 /// workspace does not declare the method on, an unreachable crate, and a
 /// std name. `mir_caller` places an impl's method by the `<impl at
 /// file:line>` header, a closure in its function, and a free function.
@@ -276,6 +302,19 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     assert_eq!(r.mir_callee(lib, "beta::View::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
     // Through the `use` inside an inline `pub mod prelude { .. }`.
     assert_eq!(r.mir_callee(lib, "beta::prelude::scale"), at("crates/beta/src/shared.rs", BETA_SHARED, "fn scale"));
+    // A bare name of a function below the root: the one of the caller's
+    // compilation (the library's, not the binary's), callee and header.
+    assert_eq!(r.mir_callee(lib, "solo"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn solo"));
+    assert_eq!(r.mir_caller(lib, "solo"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn solo"));
+    assert_eq!(r.mir_callee("crates/alpha/src/bin/tool.rs", "solo"), at("crates/alpha/src/bin/tool.rs", ALPHA_BIN, "fn solo"));
+    // A function of a file another crate's folder holds, mounted by
+    // alpha with `#[path]`: alpha's, by its module path or bare.
+    let far = MirTarget::Here("crates/beta/extra/far.rs".to_string(), 1);
+    assert_eq!(r.mir_callee(lib, "geo::far::faraway"), far);
+    assert_eq!(r.mir_callee(lib, "faraway"), far);
+    // A bare name two dependencies export: the crate alpha's file names
+    // is the one rustc loaded, so the one it meant.
+    assert_eq!(r.mir_callee(lib, "spread"), at("crates/beta/src/lib.rs", BETA_LIB, "pub fn spread"));
     assert_eq!(r.mir_callee(lib, "Vec::<u8>::new"), MirTarget::Outside);
     assert_eq!(r.mir_callee(lib, "gamma_only"), MirTarget::Outside);
     assert_eq!(r.mir_callee(lib, "Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>"), MirTarget::Outside);
