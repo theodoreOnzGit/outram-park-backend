@@ -29,7 +29,7 @@ The code is `kovan_common::code_index` (pure, wasm-clean) and
 
 ```text
 kovan-cli index                      # STRUCTURAL (syn, no rust-analyzer; ~6 min, 2.4 GB here) — the default since #2065
-kovan-cli index --semantic           # semantic: partitioned rust-analyzer scip (~1-2 h on 4 cores; 13 partitions measured 2026-12-07: <= 9.0 GiB each),
+kovan-cli index --semantic           # semantic: partitioned rust-analyzer scip (~1.5 h on 4 cores; all 26 partitions measured 2026-12-07: <= 9.0 GiB each),
                                      # also writes kovan_links.json; ~~the default before #2065~~
 kovan-cli index --scip <file>        # reuse an index written earlier (semantic)
 kovan-cli index --crates a,b         # restrict (cross-crate callees then need the whole run)
@@ -41,6 +41,48 @@ kovan-cli index --refresh            # NO rust-analyzer: hashes of edited files 
 kovan-cli index --fresh --workspace <dir> [--founder <id>] [--corrupt-root restore|fresh]
                                      # ANY Rust workspace or single crate (#780), below
 ```
+
+### Structural and semantic, measured (GitHub #2065, 2026-12-07)
+
+**Methodology.** One `git clone --shared` of this repository at
+`ccacb358e` (72,488 functions, 51 crates) in a 4-core, 15 GB cloud
+container, rust-analyzer 1.99.1. Memory is each process's peak resident
+set (`VmHWM`; for rust-analyzer, `ru_maxrss` as `partition.json` records
+it). The semantic run used the default plan (two members per partition, one
+partition at a time, `--num-threads 1`, `cargo check -j 1`) with a 12 GiB
+cap per partition (`KOVAN_INDEX_MEMORY_MIB=12288`). The structural call
+graph was compared edge by edge with the semantic one
+(`kovan-cli call-graph-diff`, SCIP as the reference).
+
+| | Structural (default) | Semantic (`--semantic`) |
+|---|---|---|
+| `kovan-cli index`, whole workspace | 351 s, peak **2.4 GB**; no rust-analyzer | 26 partitions, all complete; worst **9,178 MiB** (p00, the digital-twin engine, 818-package closure), next 8,726 MiB (dhoby-ghaut + kovan); about 82 min of rust-analyzer in total; then merge and call graph, kovan peak **2,531 MiB** |
+| Call graph (`kovan-cli call-graph`): calls (sites), unresolved, time, kovan peak | 109,816 (164,129), 183,115, 192 s, 1,513 MiB | 164,386 (244,029), 325,810, 305 s, 2,168 MiB |
+
+**The structural graph against the semantic one** (after the three
+resolver revisions it took, each measured):
+
+| Resolver | Recall of SCIP's edges | Edges SCIP has not | Precision |
+|---|---|---|---|
+| By name, workspace-wide fallback | 77.7 % | 61,105 | 67.6 % |
+| + only reachable crates and own test targets | 73.1 % | 39,303 | 75.3 % |
+| + methods only on `self`, values only same-file or imported (**current**) | **61.0 %** | **9,584** | **91.3 %** |
+
+**Interpretation.** A structural callee is right about nine times in ten.
+The precision is a lower bound: some of the 9,584 extra edges are calls SCIP
+did not see, such as calls in GUI examples (`self.random_point_in_triso()` in
+boon-lay's TRISO simulator). About 39 % of the semantic edges are not
+found structurally: they need type inference (methods on values other than
+`self`, trait dispatch). They are shown as unresolved, never guessed. Quote
+the current row. The other two record why the rules are what they are.
+
+**Covering by roots** (`KOVAN_INDEX_PLAN=roots`) writes every crate once by
+indexing the largest closures first, keeping all covered members. Its first
+partition (the engine and 38 crates under it) passed the 12 GiB cap at
+12,338 MiB after 717 s and was stopped. Writing documents for 38 crates
+costs far more than the predicted 1–2 GiB over the 9 GiB database. It is
+therefore not the default, and the Pages build keeps the closure-budget
+plan.
 
 ### `--fresh`: index any Rust workspace or crate into that repository (#780)
 
