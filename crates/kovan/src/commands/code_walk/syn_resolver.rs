@@ -52,6 +52,15 @@ type Site = (PathBuf, u32, u32);
 /// which [`super::builder::Workspace::expand`] counts as external.
 pub(crate) const OUTSIDE_SITE: &str = "<outside the workspace, by name>";
 
+/// What [`SynResolver::uses_of`] reads from a file.
+#[derive(Debug, Default)]
+struct FileUses {
+    imports: HashMap<String, Vec<String>>,
+    globs: Vec<Vec<String>>,
+    /// Names of the types, traits and functions it declares.
+    declares: std::collections::HashSet<String>,
+}
+
 /// One function declaration of the workspace.
 #[derive(Debug, Clone)]
 struct Def {
@@ -148,6 +157,10 @@ pub(crate) struct SynResolver {
     host_cfg: std::collections::HashSet<String>,
     /// Per member, the `--cfg` values its compilations had (features).
     crate_cfg: HashMap<usize, std::collections::HashSet<String>>,
+    /// Per file: its `use` names, glob re-exports and the items it declares
+    /// (`struct`, `enum`, `type`, `trait`, `fn` names), read once for
+    /// [`Self::follow_reexport`] and [`Self::type_module`].
+    file_uses: std::sync::RwLock<HashMap<String, std::sync::Arc<FileUses>>>,
     /// Type aliases (`type VolScalarField = VolField<f64>;`): alias name to
     /// the bare names of what it stands for. The compiler prints the real
     /// type, an `impl` may be written on the alias.
@@ -157,6 +170,9 @@ pub(crate) struct SynResolver {
     /// Each file's module path within its crate, with the crate (index into
     /// `members`), for following re-exports ([`Self::follow_reexport`]).
     file_modules: HashMap<String, (usize, Vec<String>)>,
+    /// The files of [`Self::file_modules`] by their module path's last
+    /// segment (crate roots under `""`), to find a module's files quickly.
+    files_by_last: HashMap<String, Vec<String>>,
     /// Files named `main.rs` in a folder of `tests`, `examples` or
     /// `benches` (a target with a folder of its own), workspace-relative.
     target_roots: std::collections::HashSet<String>,
@@ -1264,8 +1280,14 @@ impl SynResolver {
                 top_modules.entry(d.krate).or_default().insert(seg.clone());
             }
         }
+        let mut files_by_last: HashMap<String, Vec<String>> = HashMap::new();
+        for (rel, (_, module)) in &file_modules {
+            files_by_last.entry(module.last().cloned().unwrap_or_default()).or_default().push(rel.clone());
+        }
         SynResolver {
+            files_by_last,
             mounted_from,
+            file_uses: std::sync::RwLock::new(HashMap::new()),
             alias_full,
             host_cfg: std::collections::HashSet::new(),
             crate_cfg: HashMap::new(),
@@ -2062,6 +2084,16 @@ impl SynResolver {
                         // ancestor of the one its impl is in.
                         in_module = in_impl.iter().copied().filter(|d| self.module_under(&module, d)).collect();
                     }
+                    if in_module.len() != 1 && !module.is_empty() && in_impl.len() > 1 {
+                        // Re-exported from elsewhere (`outram_mc_libs::prelude::Rgb`
+                        // is outram-blender's): follow to the declaring module.
+                        if let Some((k, m)) = self.type_module(caller_rel, &module, t, depth) {
+                            let there: Vec<&Def> = in_impl.iter().copied().filter(|d| d.krate == k && d.module.starts_with(&m)).collect();
+                            if !there.is_empty() {
+                                in_module = there;
+                            }
+                        }
+                    }
                     if in_module.is_empty() {
                         in_impl
                     } else {
@@ -2194,10 +2226,16 @@ impl SynResolver {
     }
 
     /// Where a path whose module fits no declaration really leads, through
-    /// that module's re-exports: a `pub use ..::name` (renamed too) or a
-    /// glob `pub use ..::*` in a file whose module path ends with `segs`
-    /// (crate prefix dropped), in a crate the caller reaches. Up to four
-    /// hops; `None` when nothing leads anywhere.
+    /// re-exports, in a crate the caller reaches. Up to four hops; `None`
+    /// when nothing leads anywhere. For each file whose module path ends
+    /// with a prefix of the printed module (crate prefix dropped; the empty
+    /// prefix is the crate root):
+    ///
+    /// - at the whole module: a `pub use ..::name` (renamed too) or a glob
+    ///   `pub use ..::*` of the item;
+    /// - at a shorter prefix: a re-export of the next module
+    ///   (`pub use petir::rng::lcg;` makes `outram_mc_libs::rng::lcg::prn`
+    ///   petir's `rng::lcg::prn`), or a glob that brings that module in.
     fn follow_reexport(&self, caller_rel: &str, segs: &[String], name: &str, depth: u32) -> Option<MirTarget> {
         if depth > 4 {
             return None;
@@ -2205,48 +2243,56 @@ impl SynResolver {
         let krate = self.krate_of(caller_rel)?;
         let reach = |i: usize| i == krate || self.members.get(krate).is_some_and(|m| m.deps.contains(&i));
         let mut found: Option<MirTarget> = None;
-        for (rel, (k, module)) in &self.file_modules {
+        for (rel, (k, module)) in self.candidate_files(segs) {
             if !reach(*k) {
                 continue;
             }
-            let lib = self.members.get(*k).map(|m| m.lib_names.as_slice()).unwrap_or(&[]);
+            let member = match self.members.get(*k) {
+                Some(m) => m,
+                None => continue,
+            };
+            let lib = member.lib_names.as_slice();
             let crate_path = segs.first().is_some_and(|f| f == "crate" || lib.contains(f));
             let want: &[String] = if crate_path { &segs[1..] } else { segs };
-            // `petir::scale`: re-exported at the crate root, the library's
-            // root file (module path empty) of that crate.
-            let fits = if want.is_empty() {
-                crate_path && module.is_empty() && target_of(rel, self.members.get(*k).map_or("", |m| m.dir.as_str())).is_none()
-            } else {
-                module.ends_with(want)
-            };
-            if !fits {
-                continue;
-            }
-            let text = match std::fs::read_to_string(self.root.join(rel)) {
-                Ok(t) => t,
-                Err(_) => continue,
-            };
-            let mut paths: Vec<String> = Vec::new();
-            for (alias, path) in imports_of(&text) {
-                if alias == name {
-                    paths.push(path.join("::"));
+            let is_lib_root = module.is_empty() && target_of(rel, member.dir.as_str()).is_none();
+            // The prefixes of `want` this file's module is (longest first).
+            let mut cuts: Vec<usize> = Vec::new();
+            for cut in (0..=want.len()).rev() {
+                let prefix = &want[..cut];
+                let fits = if prefix.is_empty() { crate_path && is_lib_root } else { module.ends_with(prefix) };
+                if fits {
+                    cuts.push(cut);
                 }
             }
-            for mut g in glob_reexports(&text) {
-                g.push(name.to_string());
-                paths.push(g.join("::"));
+            if cuts.is_empty() {
+                continue;
+            }
+            let uses = self.uses_of(rel);
+            let imports = &uses.imports;
+            let globs = &uses.globs;
+            let mut paths: Vec<String> = Vec::new();
+            for cut in cuts {
+                // What the path continues with after this file's module.
+                let rest: Vec<String> = want[cut..].iter().cloned().chain(std::iter::once(name.to_string())).collect();
+                let head = &rest[0];
+                for (alias, path) in imports {
+                    if alias == head {
+                        let mut p = path.clone();
+                        p.extend(rest[1..].iter().cloned());
+                        paths.push(p.join("::"));
+                    }
+                }
+                for g in globs {
+                    let mut p = g.clone();
+                    p.extend(rest.iter().cloned());
+                    paths.push(p.join("::"));
+                }
             }
             for path in paths {
-                let path = if let Some(rest) = path.strip_prefix("crate::") {
-                    format!("{}::{rest}", lib.first().cloned().unwrap_or_default())
-                } else if let Some(rest) = path.strip_prefix("super::") {
-                    let mut up = module.clone();
-                    up.pop();
-                    up.push(rest.to_string());
-                    up.join("::")
-                } else {
-                    path
-                };
+                let path = self.absolute_use_path(&path, module, lib);
+                if path.split("::").collect::<Vec<_>>() == segs.iter().map(String::as_str).chain(std::iter::once(name)).collect::<Vec<_>>() {
+                    continue;
+                }
                 let t = match self.mir_callee_depth(caller_rel, &path, depth + 1) {
                     MirTarget::Here(f, l) => MirTarget::Here(f, l),
                     _ => continue,
@@ -2258,6 +2304,159 @@ impl SynResolver {
             }
         }
         found
+    }
+
+    /// The files whose module path could end with a prefix of `segs`
+    /// (their last segment is one of `segs`, or they are a crate root).
+    fn candidate_files(&self, segs: &[String]) -> Vec<(&String, &(usize, Vec<String>))> {
+        let mut names: Vec<&str> = segs.iter().map(String::as_str).collect();
+        names.push("");
+        names.sort_unstable();
+        names.dedup();
+        let mut out = Vec::new();
+        for n in names {
+            for rel in self.files_by_last.get(n).into_iter().flatten() {
+                if let Some(entry) = self.file_modules.get_key_value(rel) {
+                    out.push(entry);
+                }
+            }
+        }
+        out
+    }
+
+    /// [`FileUses`] of `rel`, read and kept on first use.
+    fn uses_of(&self, rel: &str) -> std::sync::Arc<FileUses> {
+        if let Ok(cache) = self.file_uses.read() {
+            if let Some(u) = cache.get(rel) {
+                return u.clone();
+            }
+        }
+        let text = std::fs::read_to_string(self.root.join(rel)).unwrap_or_default();
+        let mut declares = std::collections::HashSet::new();
+        for line in text.lines() {
+            let t = line.trim_start();
+            let t = t.strip_prefix("pub(crate) ").or_else(|| t.strip_prefix("pub(super) ")).or_else(|| t.strip_prefix("pub ")).unwrap_or(t);
+            for kw in ["struct ", "enum ", "type ", "trait ", "fn ", "union "] {
+                if let Some(rest) = t.strip_prefix(kw) {
+                    let n: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                    if !n.is_empty() {
+                        declares.insert(n);
+                    }
+                }
+            }
+        }
+        let u = std::sync::Arc::new(FileUses { imports: imports_of(&text), globs: glob_reexports(&text), declares });
+        if let Ok(mut cache) = self.file_uses.write() {
+            cache.insert(rel.to_string(), u.clone());
+        }
+        u
+    }
+
+    /// The module (crate index, module path) that declares the type
+    /// `name` printed with module `segs` (`outram_mc_libs::prelude` +
+    /// `Rgb`), following re-exports as [`Self::follow_reexport`] does; `None`
+    /// when no single one does.
+    fn type_module(&self, caller_rel: &str, segs: &[String], name: &str, depth: u32) -> Option<(usize, Vec<String>)> {
+        if depth > 4 {
+            return None;
+        }
+        let krate = self.krate_of(caller_rel)?;
+        let reach = |i: usize| i == krate || self.members.get(krate).is_some_and(|m| m.deps.contains(&i));
+        let mut found: Option<(usize, Vec<String>)> = None;
+        let mut settle = |hit: (usize, Vec<String>)| -> bool {
+            match &found {
+                Some(f) if *f != hit => false,
+                _ => {
+                    found = Some(hit);
+                    true
+                }
+            }
+        };
+        for (rel, (k, module)) in self.candidate_files(segs) {
+            if !reach(*k) {
+                continue;
+            }
+            let Some(member) = self.members.get(*k) else { continue };
+            let lib = member.lib_names.as_slice();
+            let crate_path = segs.first().is_some_and(|f| f == "crate" || lib.contains(f));
+            if !crate_path && segs.first().is_some_and(|f| self.members.iter().any(|m| m.lib_names.contains(f))) {
+                continue;
+            }
+            let want: &[String] = if crate_path { &segs[1..] } else { segs };
+            let is_lib_root = module.is_empty() && target_of(rel, member.dir.as_str()).is_none();
+            for cut in (0..=want.len()).rev() {
+                let prefix = &want[..cut];
+                let fits = if prefix.is_empty() { crate_path && is_lib_root } else { module.ends_with(prefix) };
+                if !fits {
+                    continue;
+                }
+                let uses = self.uses_of(rel);
+                let rest: Vec<String> = want[cut..].iter().cloned().chain(std::iter::once(name.to_string())).collect();
+                if rest.len() == 1 && uses.declares.contains(name) {
+                    if !settle((*k, module.clone())) {
+                        return None;
+                    }
+                    continue;
+                }
+                let mut paths: Vec<Vec<String>> = Vec::new();
+                for (alias, path) in &uses.imports {
+                    if *alias == rest[0] {
+                        let mut p = path.clone();
+                        p.extend(rest[1..].iter().cloned());
+                        paths.push(p);
+                    }
+                }
+                for g in &uses.globs {
+                    let mut p = g.clone();
+                    p.extend(rest.iter().cloned());
+                    paths.push(p);
+                }
+                for p in paths {
+                    let abs = self.absolute_use_path(&p.join("::"), module, lib);
+                    let mut parts: Vec<String> = abs.split("::").map(str::to_string).collect();
+                    let Some(n) = parts.pop() else { continue };
+                    if parts == segs && n == name {
+                        continue;
+                    }
+                    if let Some(hit) = self.type_module(caller_rel, &parts, &n, depth + 1) {
+                        if !settle(hit) {
+                            return None;
+                        }
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// A `use` path written in the file of module `module` of the crate
+    /// named `lib` made absolute (`crate::`, `self::`, `super::`, and a
+    /// 2018 relative path such as `run::run_deck` in `deck/mod.rs`, which
+    /// is `self::run::run_deck`); a path starting with a crate's name or
+    /// std's is left as it is.
+    fn absolute_use_path(&self, path: &str, module: &[String], lib: &[String]) -> String {
+        let own = lib.first().cloned().unwrap_or_default();
+        let first = path.split("::").next().unwrap_or("").to_string();
+        let is_crate_name = self.members.iter().any(|m| m.lib_names.contains(&first));
+        let join = |parts: Vec<String>| -> String { std::iter::once(own.clone()).chain(parts).collect::<Vec<_>>().join("::") };
+        if let Some(rest) = path.strip_prefix("crate::") {
+            format!("{own}::{rest}")
+        } else if let Some(rest) = path.strip_prefix("super::") {
+            let mut up = module.to_vec();
+            up.pop();
+            up.push(rest.to_string());
+            join(up)
+        } else if let Some(rest) = path.strip_prefix("self::") {
+            let mut here = module.to_vec();
+            here.push(rest.to_string());
+            join(here)
+        } else if !is_crate_name && !matches!(first.as_str(), "std" | "core" | "alloc") {
+            let mut here = module.to_vec();
+            here.push(path.to_string());
+            join(here)
+        } else {
+            path.to_string()
+        }
     }
 
     /// Whether `d` is compiled in the same compilation as a call in `rel`:

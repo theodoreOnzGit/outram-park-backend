@@ -446,3 +446,22 @@ fn type_arguments_tell_impls_of_one_generic_type_apart() {
     assert!(r.self_args_fit(Some("Array2<f64>"), "impl<T: Num + Copy> Array2<T>"));
     assert_eq!(generic_params("<'a, T: Num + Copy, const N: usize> X"), vec!["T".to_string(), "N".to_string()]);
 }
+
+/// Methodology (GitHub #2065): `use` paths made absolute. In module `deck`
+/// of crate `njoy`: `crate::a::f`, `self::run::f`, `super::x::f`, the
+/// relative `run::run_deck` (2018: `self::run::run_deck`), and a path
+/// starting with a workspace crate's name or std's, kept.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn use_paths_are_made_absolute_against_their_module() {
+    let (_d, r) = workspace();
+    let m = vec!["deck".to_string()];
+    let lib = vec!["njoy".to_string()];
+    assert_eq!(r.absolute_use_path("crate::a::f", &m, &lib), "njoy::a::f");
+    assert_eq!(r.absolute_use_path("self::run::f", &m, &lib), "njoy::deck::run::f");
+    assert_eq!(r.absolute_use_path("super::x::f", &m, &lib), "njoy::x::f");
+    assert_eq!(r.absolute_use_path("run::run_deck", &m, &lib), "njoy::deck::run::run_deck");
+    assert_eq!(r.absolute_use_path("beta::shared::scale", &m, &lib), "beta::shared::scale");
+    assert_eq!(r.absolute_use_path("std::fmt::format", &m, &lib), "std::fmt::format");
+}

@@ -518,6 +518,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     resolver.set_compiled(compiled);
     let resolver = &*resolver;
     let mut rep = MirReport::default();
+    let mut memo: std::collections::HashMap<(String, String), MirTarget> = std::collections::HashMap::new();
     let keep = std::env::var_os("KOVAN_MIR_DUMP").is_some();
     // Diagnosis: `KOVAN_MIR_TRACE=<file>:<line>` prints that caller's calls
     // as the compiler printed them and where each was placed.
@@ -556,10 +557,21 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
             }
             for (callee, value) in &f.calls {
                 rep.calls += 1;
+                // The same callee text from the same file places the same
+                // way: placed once.
+                let key = (caller.0.clone(), callee.clone());
+                let placed = match memo.get(&key) {
+                    Some(t) => t.clone(),
+                    None => {
+                        let t = resolver.mir_callee(&caller.0, callee);
+                        memo.insert(key, t.clone());
+                        t
+                    }
+                };
                 if keep {
-                    rep.raw.push((caller.0.clone(), caller.1, callee.clone(), resolver.mir_callee(&caller.0, callee)));
+                    rep.raw.push((caller.0.clone(), caller.1, callee.clone(), placed.clone()));
                 }
-                match resolver.mir_callee(&caller.0, callee) {
+                match placed {
                     MirTarget::Here(file, line) => {
                         rep.edges.insert((caller.clone(), (file, line), *value));
                     }
