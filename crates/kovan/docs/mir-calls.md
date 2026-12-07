@@ -22,9 +22,13 @@ adapter, comparisons) and `src/commands/code_walk/syn_resolver.rs`
    target's `required-features` are turned on, except the system-BLAS
    benchmark. No LLVM code is generated.
 2. **One adapter reads rustc's MIR text** (`MirAdapter::TextV1`) into kovan's
-   own per-compilation shard (`MirShard`, schema 4, in
+   own per-compilation shard (`MirShard`, schema ~~4~~ 6, in
    `target/kovan-mir/shards`). The adapter reads only function headers, call
-   terminators and function-pointer coercions.
+   terminators, function-pointer coercions, ~~and nothing else~~ the
+   function items named in a local's type (`let _3: &fn(u8) -> u8
+   {target};`, a function passed by reference) and the promoted constants
+   rustc prints after a body (`const caller::promoted[0]`, a function value
+   inside `&Spec { f: target }`), whose calls are the body's.
 3. **A canary checks the adapter before every run.** A built-in crate with
    known calls is compiled by the toolchain in use; if no adapter reads all of
    them, generation refuses and the structural index stands. A new MIR format
@@ -38,8 +42,31 @@ adapter, comparisons) and `src/commands/code_walk/syn_resolver.rs`
    module declaration's, decided by `rustc --print cfg` and the crate's
    features), its impl header (trait type arguments, reference-ness) and
    whether it is exported (`pub`, and its modules `pub` or the item
-   re-exported). Anything that does not fit exactly one declaration is left
-   unresolved, never guessed.
+   re-exported; only a library's items). Anything that does not fit exactly
+   one declaration is left unresolved, never guessed.
+
+   rustc prints paths the way its own printer does, and placing follows
+   that printer's rules (added 2026-12-07, each with a fixture test in
+   `syn_resolver_tests.rs`):
+   - **trimmed paths.** A name unique among a compilation's own items, or
+     among the visible items of the crates it loads, is printed bare
+     (`fn log_energy_grid(` for `physics::reactor_physics::log_energy_grid`;
+     `Matrix::get`). A crate is loaded only when the compilation names it, so
+     of several crates' items the one in a crate the caller's file names is
+     the one meant (`diffusion_coefficient` from a lesson naming `boon_lay`
+     but not `outram_foam_appbuilder_lib`). The library and each
+     `src/bin/<name>` binary are separate compilations;
+   - **visible paths.** A dependency's item is printed by its visible path:
+     through a `pub use` inside an inline module (`changi::prelude::..`),
+     and a type by the name it is re-exported under (`CompressibleFluidArray`
+     for `OPCPFluidArray`);
+   - **mounted files.** A file `#[path]`-mounted from another crate's folder,
+     from a folder no target reads, or under several names
+     (`seker_layer_model` and `layer`), is declared under each mount;
+   - **scope.** A `cfg(test)` item of a library is reachable only from its
+     own test build, another crate's binary never, a `tests/<folder>/` module
+     only from the targets declaring `mod <folder>;`, and a crate's own
+     module named `core` is not std's.
 5. **The graph.** The same builder as the structural index walks each
    function's call sites and answers each from that function's compiler
    callees. A site whose name fits several of them (`a.get()` and `b.get()`
@@ -69,16 +96,51 @@ Each edge one side has and the other lacks was then sorted by what the other
 side records at that call (`classify_against_index`, and for the graph a
 script over the raw placement dump, `KOVAN_MIR_DUMP`).
 
-**Results (2026-12-07).**
+**Results (2026-12-07, after the parity work; quote these).** Same clone, same
+reference, after the adapter and placement changes listed above (each
+measured on its own; MIR-only edges that each change added were read and
+found right, those it removed wrong).
 
 | | Edges in both | Reference only | MIR only | Recall of the reference |
 |---|---|---|---|---|
-| Call graph (`call-graph-diff`, SCIP graph as reference) | 162,784 | 1,390 | 31,783 | **99.15 %** |
+| Call graph (`call-graph-diff`, SCIP graph as reference) | 163,910 | 264 | 31,634 | **99.84 %** |
+| Function edges against the SCIP index | | | | 99.37 % |
+| Structural index (syn) against the SCIP graph, for comparison | 107,629 | 56,545 | 10,404 | 65.56 % |
+
+The structural row moved too: two defects found here were shared by every
+backend. An attribute holding a bracket in a string
+(`#[should_panic(expected = "outside [0, 1)")]`) blanked the rest of its file,
+hiding 6 functions; and a call of a `let`-bound closure
+(`let floats = |k| ..; floats(..)`) was placed on a free function of that
+name. The reference graph was built before both fixes, so it lacks those 6
+functions' edges.
+
+**The 264 edges only the SCIP graph has**, by what the compiler's output says
+about that call (`arbiter.py` over `KOVAN_MIR_DUMP`):
+
+| Verdict | Edges | Reading |
+|---|---|---|
+| The compiler has no call of that name in that function | 123 | 57 are function values: sampled ones are locals the reference took for functions (`k`, `m`, `jobs`) or `let _ = f;` statements MIR drops as dead. The 66 calls were not all read; earlier samples were dead branches MIR removes and rust-analyzer misreads |
+| The caller was not compiled on this host | 46 | MIR-side gap: wasm-only code (`js_sys`, `JsValue`), GPU and system-BLAS tests, feature-gated tests, example tests that do not compile |
+| The compiler resolved it outside the workspace | 46 | 40 rust-analyzer misreads (29 inherent `f64::sqrt` put on petir's trait, 11 `format!` taken for a workspace `format`); 6 MIR-side (4 operator impls whose trait argument is a type alias, one `cfg(test)` alternative, one wasm-only method) |
+| The compiler calls another workspace function of that name | 32 | sampled ones rust-analyzer's (12 are its four `RungBuilder` impls where the compiler calls `DataBuilder`'s) |
+| MIR left it ambiguous | 17 | MIR-side gap |
+
+So at most 69 edges (0.04 % of the reference) are calls the compiler compiled
+and this index does not place (17 ambiguous, 46 uncompiled callers, 6
+outside); the 123 "no call" edges are calls absent from the compiled code.
+
+**Results (2026-12-07, first measurement; superseded by the table above,
+kept as the record of where the work started).**
+
+| | Edges in both | Reference only | MIR only | Recall of the reference |
+|---|---|---|---|---|
+| Call graph (`call-graph-diff`, SCIP graph as reference) | 162,784 | 1,390 | 31,783 | 99.15 % |
 | Function edges against the SCIP index | | | | 98.85 % |
 | Structural index (syn) against the SCIP graph, for comparison | 107,486 | 56,688 | 11,596 | 65.5 % |
 
-**The 1,390 edges only the SCIP graph has**, by what the compiler's output says
-about that call:
+**The 1,390 edges only the SCIP graph had then**, by what the compiler's
+output says about that call:
 
 | Verdict | Edges | Reading |
 |---|---|---|
@@ -88,10 +150,16 @@ about that call:
 | The compiler resolved it outside the workspace | 77 | mostly MIR-side gaps; some are again rust-analyzer's (29 inherent `f64::sqrt` calls it puts on petir's trait) |
 | The caller was not compiled, or its MIR header not placed | 71 | MIR-side gap (feature-gated or uncompilable code, derive-generated callers) |
 
-So at most 321 edges (0.20 % of the reference) are calls rust-analyzer sees
-and this index misses.
+So at most 321 edges (0.20 % of the reference) were then calls rust-analyzer
+sees and this index misses. ~~The 941 "no call" edges were rust-analyzer's~~
+CORRECTED 2026-12-07: not all of them. Many were MIR's: a nested function's
+calls belong to the function around it in the reference (now merged), and
+functions passed by reference or inside a promoted constant were not read
+(now read); with the placement fixes the "no call" count fell to 123.
 
-**The 31,783 edges only MIR has.** Against the index, at the call token:
+**The 31,783 edges only MIR had then.** Against the index, at the call token
+(after the parity work, 31,634: 30,604 nothing, 64 another function, 895
+mixed, 251 attributed around, 186 no token):
 
 | What the SCIP index holds there | Edges |
 |---|---|
@@ -114,15 +182,17 @@ ones sampled were rust-analyzer's, or the index's own token was a definition.
 | Generation from nothing | 20 min (1,167 s of `cargo check`) | 3.1 GB | 6.2 GB (overlapping a test build of mine: an upper bound) |
 | Generation after a commit (incremental) | 189 s | 1.6 GB | 2.8 GB |
 | Every workspace crate recompiled, dependencies kept (a shard schema change) | 370 s | 2.2–2.3 GB | 3.9–4.1 GB |
-| Call graph from the shards (`call-graph --backend mir`) | 250–275 s | 1.76 GB | 2.2 GB |
+| Call graph from the shards (`call-graph --backend mir`) | 250–275 s (271 s after the parity work) | 1.76 GB | 2.2 GB |
 | For comparison, the semantic index (`--semantic`, 26 partitions) | about 82 min of rust-analyzer | 9.2 GB | |
 
-**Interpretation.** The compiler's callees reach 99.15 % of rust-analyzer's
-graph, and the edges they do not reach are mostly rust-analyzer's mistakes.
-They also find 31,783 edges rust-analyzer does not, almost all calls whose
+**Interpretation.** The compiler's callees reach ~~99.15 %~~ **99.84 %**
+of rust-analyzer's graph; of the 264 edges they do not reach, at most 69 are
+calls the compiler compiled that this index does not place, and the rest are
+rust-analyzer's mistakes or code that is not compiled. They also find
+~~31,783~~ 31,634 edges rust-analyzer does not, almost all calls whose
 receiver rust-analyzer could not type, at a fifth of the memory. **Quote the
-call-graph row**; the index row is the instrument used to sort the
-differences, not a second result.
+call-graph row of the first table**; the index row is the instrument used to
+sort the differences, not a second result.
 
 **Checked end to end (2026-12-07, same clone).** `kovan-cli index --mir
 --check`: 6 min 16 s, peak 3.0 GB, 916 folders unchanged and 23 whose
@@ -155,6 +225,8 @@ On the command line: `kovan-cli index` (structural), `kovan-cli index
 - `KOVAN_MIR_TRACE=<file>:<line>`: a caller's calls as the compiler printed
   them and where each was placed; `KOVAN_MIR_EXPLAIN=1` adds every
   declaration of the name with its module, cfg, reachability and export.
+  Any other text prints the unplaced headers containing it, with their
+  compilation.
 - `KOVAN_SCIP_AT=<file>:<line>`: the SCIP index's occurrences on a line.
 - `KOVAN_MIR_DUMP=<dir>`: the differing edges, the ambiguous calls, the
   unplaced headers and every placement (`raw.tsv`).
