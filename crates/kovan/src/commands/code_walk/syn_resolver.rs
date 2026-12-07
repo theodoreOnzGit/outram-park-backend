@@ -181,6 +181,12 @@ pub(crate) struct SynResolver {
     /// a declaration whose `cfg` is false here was not compiled
     /// ([`Self::set_host_cfg`]). Empty: not known, every `cfg` holds.
     host_cfg: std::collections::HashSet<String>,
+    /// Other targets' cfg (`rustc --print cfg --target <triple>`), by
+    /// triple ([`Self::set_target_cfg`]).
+    target_cfg: HashMap<String, std::collections::HashSet<String>>,
+    /// The target of the compilation being placed (a shard's `--target`);
+    /// empty for the host ([`Self::set_active_target`]).
+    active_target: std::sync::RwLock<String>,
     /// Per member, the `--cfg` values its compilations had (features).
     crate_cfg: HashMap<usize, std::collections::HashSet<String>>,
     /// Per file: its `use` names, glob re-exports and the items it declares
@@ -1738,6 +1744,8 @@ impl SynResolver {
             file_uses: std::sync::RwLock::new(HashMap::new()),
             alias_full,
             host_cfg: std::collections::HashSet::new(),
+            target_cfg: HashMap::new(),
+            active_target: std::sync::RwLock::new(String::new()),
             crate_cfg: HashMap::new(),
             aliases,
             renames,
@@ -2409,20 +2417,54 @@ impl SynResolver {
         self.host_cfg = lines.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
     }
 
-    /// Whether `d` may be compiled on this host: no `cfg` above it that the
-    /// host decides false, its crate's features included when known
-    /// ([`Self::set_crate_cfg`]). (Unknown host: always.)
+    /// Another target's cfg lines (`rustc --print cfg --target <triple>`),
+    /// for the shards compiled for it.
+    pub(crate) fn set_target_cfg(&mut self, triple: &str, lines: &str) {
+        let cfg = lines.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
+        self.target_cfg.insert(triple.to_string(), cfg);
+    }
+
+    /// The target of the compilation whose functions and calls are placed
+    /// next (a shard's `--target`; empty for the host).
+    pub(crate) fn set_active_target(&self, triple: &str) {
+        match self.active_target.write() {
+            Ok(mut t) => {
+                if *t != triple {
+                    *t = triple.to_string();
+                }
+            }
+            // A poisoned lock: a placing thread panicked; keep the host.
+            Err(_) => {}
+        }
+    }
+
+    /// Whether `d` may be compiled for the active target (the host unless
+    /// [`Self::set_active_target`] named another): no `cfg` above it that
+    /// the target decides false, its crate's features included when known
+    /// ([`Self::set_crate_cfg`]). (Unknown target: always, wasm-only
+    /// declarations aside.)
     fn host_compiles(&self, d: &Def) -> bool {
-        if self.host_cfg.is_empty() {
+        let active = match self.active_target.read() {
+            Ok(t) => t.clone(),
+            Err(_) => String::new(),
+        };
+        let cfg = match active.is_empty() {
+            true => &self.host_cfg,
+            false => match self.target_cfg.get(&active) {
+                Some(c) => c,
+                None => &self.host_cfg,
+            },
+        };
+        if cfg.is_empty() {
             return !d.wasm_only;
         }
         match self.crate_cfg.get(&d.krate) {
             Some(features) => {
-                let mut all = self.host_cfg.clone();
+                let mut all = cfg.clone();
                 all.extend(features.iter().cloned());
                 d.cfgs.iter().all(|c| eval_cfg_with_features(c, &all) != Some(false))
             }
-            None => d.cfgs.iter().all(|c| eval_cfg(c, &self.host_cfg) != Some(false)),
+            None => d.cfgs.iter().all(|c| eval_cfg(c, cfg) != Some(false)),
         }
     }
 

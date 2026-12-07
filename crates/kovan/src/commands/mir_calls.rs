@@ -65,7 +65,7 @@ pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// 3 (2026-12-07): examples compiled with `--test`.
 /// 4 (2026-12-07): each compilation's `--cfg` values (features).
 /// 5 (2026-12-07): function items held in locals read as values.
-pub const SHARD_SCHEMA: u32 = 6;
+pub const SHARD_SCHEMA: u32 = 7;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -117,6 +117,10 @@ pub struct MirShard {
     /// schema 4.
     #[serde(default)]
     pub cfg: Vec<String>,
+    /// The `--target` rustc was given (`wasm32-unknown-unknown`); empty for
+    /// the host. Its `cfg` decides which declarations it compiled (schema 7).
+    #[serde(default)]
+    pub target: String,
     /// Its functions and their calls.
     pub functions: Vec<MirFn>,
 }
@@ -152,7 +156,8 @@ pub fn wrapper_main() -> Option<i32> {
             // never compiled by `cargo check`; rust-analyzer indexes it.
             // `--test` compiles it (its `main` too). No example in the
             // workspace has `cfg(not(test))` code (checked 2026-12-07).
-            if is_example(&rest, &src) && !rest.iter().any(|a| a == "--test") {
+            // (On the host only: a wasm build has no test harness to run.)
+            if is_example(&rest, &src) && !rest.iter().any(|a| a == "--test") && target_arg(&rest).is_empty() {
                 // Its test code has never been compiled and may not compile
                 // (an example's test calling a trait method it does not
                 // import, found 2026-12-07): try with `--test` quietly, and
@@ -165,7 +170,7 @@ pub fn wrapper_main() -> Option<i32> {
                         use std::io::Write;
                         let _shown = std::io::stderr().write_all(&o.stderr);
                     }
-                    return Some(match write_shard(&mir, &name, &src, &cfg_args(&rest)) {
+                    return Some(match write_shard(&mir, &name, &src, &cfg_args(&rest), &target_arg(&rest)) {
                         Ok(()) => 0,
                         Err(e) => {
                             eprintln!("kovan-cli (rustc wrapper): {e}");
@@ -208,7 +213,7 @@ pub fn wrapper_main() -> Option<i32> {
         return Some(code);
     }
     if let Some((mir, name, src)) = shard_of {
-        match write_shard(&mir, &name, &src, &cfg_args(&rest)) {
+        match write_shard(&mir, &name, &src, &cfg_args(&rest), &target_arg(&rest)) {
             Ok(()) => {}
             Err(e) => {
                 eprintln!("kovan-cli (rustc wrapper): {e}");
@@ -221,7 +226,7 @@ pub fn wrapper_main() -> Option<i32> {
 
 /// Parse `mir` with the adapter the canary chose and write its shard
 /// beside it (`<key>.shard.json`), removing the MIR text.
-fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String]) -> Result<(), String> {
+fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String], target: &str) -> Result<(), String> {
     let id = std::env::var(MIR_ADAPTER_ENV).unwrap_or_default();
     let adapter = match MirAdapter::from_id(&id) {
         Some(a) => a,
@@ -238,6 +243,7 @@ fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String]) -> Result<(), 
         crate_name: name.into(),
         src: src.into(),
         cfg: cfg.to_vec(),
+        target: target.to_string(),
         functions: adapter.parse(&text),
     };
     let json = match serde_json::to_string(&shard) {
@@ -253,6 +259,20 @@ fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String]) -> Result<(), 
 }
 
 /// The values of a compilation's `--cfg` arguments (`feature="std"`).
+/// The `--target` of a rustc command line (`--target x` or `--target=x`);
+/// empty when there is none (the host).
+fn target_arg(args: &[String]) -> String {
+    for (i, a) in args.iter().enumerate() {
+        if a == "--target" {
+            return args.get(i + 1).cloned().unwrap_or_default();
+        }
+        if let Some(v) = a.strip_prefix("--target=") {
+            return v.to_string();
+        }
+    }
+    String::new()
+}
+
 fn cfg_args(args: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for (i, a) in args.iter().enumerate() {
@@ -617,10 +637,17 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     for shard in shards.clone() {
         resolver.set_crate_cfg(&relative_source(root, &shard.src), &shard.cfg);
     }
+    // A shard compiled for another target (wasm) is placed with that
+    // target's cfg.
+    let targets: BTreeSet<String> = shards.clone().map(|s| s.target.clone()).filter(|t| !t.is_empty()).collect();
+    for t in &targets {
+        resolver.set_target_cfg(t, &target_cfg(root, t));
+    }
     // First every compiled function's place: a callee must be one of them
     // (or bodiless), which rules out declarations configured out.
     let mut compiled = std::collections::HashSet::new();
     for shard in shards.clone() {
+        resolver.set_active_target(&shard.target);
         let src = relative_source(root, &shard.src);
         for f in &shard.functions {
             if let MirTarget::Here(file, line) = resolver.mir_caller(&src, &f.header) {
@@ -631,7 +658,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     resolver.set_compiled(compiled);
     let resolver = &*resolver;
     let mut rep = MirReport::default();
-    let mut memo: std::collections::HashMap<(String, String), MirTarget> = std::collections::HashMap::new();
+    let mut memo: std::collections::HashMap<(String, String, String), MirTarget> = std::collections::HashMap::new();
     let keep = std::env::var_os("KOVAN_MIR_DUMP").is_some();
     // Diagnosis: `KOVAN_MIR_TRACE=<file>:<line>` prints that caller's calls
     // as the compiler printed them and where each was placed; any other
@@ -639,6 +666,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     let trace_of = std::env::var("KOVAN_MIR_TRACE").ok();
     for shard in shards {
         rep.shards += 1;
+        resolver.set_active_target(&shard.target);
         let src = relative_source(root, &shard.src);
         for f in &shard.functions {
             rep.functions += 1;
@@ -679,7 +707,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
                 rep.calls += 1;
                 // The same callee text from the same file places the same
                 // way: placed once.
-                let key = (caller.0.clone(), callee.clone());
+                let key = (caller.0.clone(), callee.clone(), shard.target.clone());
                 let placed = match memo.get(&key) {
                     Some(t) => t.clone(),
                     None => {
@@ -706,6 +734,8 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
             }
         }
     }
+    // Later questions (the graph's own call sites) are the host's.
+    resolver.set_active_target("");
     rep
 }
 
@@ -942,38 +972,223 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
     let mut cleaned = false;
     loop {
         let units = cargo_check_units(root, &out, adapter, &rustc)?;
+        // The wasm-only code (web demos, `cfg(target_arch = "wasm32")`
+        // halves): compiled for wasm32 too when that target is installed.
+        let wasm = cargo_check_wasm_units(root, &out, adapter, &rustc);
         let shards = read_shards(&out)?;
-        let stale: BTreeSet<String> = units
-            .iter()
-            .filter(|(key, _)| match shards.get(*key) {
-                Some(s) => s.schema != SHARD_SCHEMA || s.adapter != adapter.id() || s.rustc != rustc,
-                None => true,
-            })
-            .map(|(_, pkg)| pkg.clone())
-            .collect();
-        for key in shards.keys().filter(|k| !units.contains_key(*k)) {
+        let stale_of = |units: &BTreeMap<String, String>| -> BTreeSet<String> {
+            units
+                .iter()
+                .filter(|(key, _)| match shards.get(*key) {
+                    Some(s) => s.schema != SHARD_SCHEMA || s.adapter != adapter.id() || s.rustc != rustc,
+                    None => true,
+                })
+                .map(|(_, pkg)| pkg.clone())
+                .collect()
+        };
+        let stale = stale_of(&units);
+        let stale_wasm = stale_of(&wasm);
+        for key in shards.keys().filter(|k| !units.contains_key(*k) && !wasm.contains_key(*k)) {
             let _gone = std::fs::remove_file(out.join(format!("{key}.shard.json")));
         }
-        if stale.is_empty() {
+        if stale.is_empty() && stale_wasm.is_empty() {
             return Ok((started.elapsed(), adapter, rustc));
         }
         if cleaned {
-            return Err(format!("{} workspace compilations still have no current shard after a clean: {:?}", stale.len(), stale));
+            return Err(format!(
+                "{} workspace compilations still have no current shard after a clean: {:?}",
+                stale.len() + stale_wasm.len(),
+                stale.iter().chain(stale_wasm.iter()).collect::<Vec<_>>()
+            ));
         }
         // cargo thinks these are fresh, but their shards are missing or were
         // written by another reader: compile them again.
-        let mut cmd = cargo_command(root);
-        cmd.args(["clean", "--release"]);
-        for pkg in &stale {
-            cmd.args(["-p", pkg]);
-        }
-        match cmd.status() {
-            Ok(s) if s.success() => {}
-            Ok(s) => return Err(format!("cargo clean of stale compilations failed ({s})")),
-            Err(e) => return Err(format!("cargo: {e}")),
+        for (pkgs, target) in [(&stale, None), (&stale_wasm, Some(WASM_TARGET))] {
+            if pkgs.is_empty() {
+                continue;
+            }
+            let mut cmd = cargo_command(root);
+            cmd.args(["clean", "--release"]);
+            if let Some(t) = target {
+                cmd.args(["--target", t]);
+            }
+            for pkg in pkgs {
+                cmd.args(["-p", pkg]);
+            }
+            match cmd.status() {
+                Ok(s) if s.success() => {}
+                Ok(s) => return Err(format!("cargo clean of stale compilations failed ({s})")),
+                Err(e) => return Err(format!("cargo: {e}")),
+            }
         }
         cleaned = true;
     }
+}
+
+/// The wasm target the web demos are built for.
+pub const WASM_TARGET: &str = "wasm32-unknown-unknown";
+
+/// One `cargo check --target wasm32-unknown-unknown` with the wrapper over
+/// the wasm side of the workspace, as its own wasm gates compile it: the
+/// library of every member with wasm-only code (`scripts/check-wasm.sh`)
+/// and every Pages demo example (`scripts/check-wasm-demos.sh`: the `-p`
+/// and `--example` of each `crates/*/web/*/build.sh`). `--keep-going`: a
+/// unit that does not build for wasm is left out, the others kept. Empty
+/// when the target's standard library is not installed (said once).
+fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) -> BTreeMap<String, String> {
+    if !wasm_target_installed(root) {
+        eprintln!("mir-calls: {WASM_TARGET} is not installed (rustup target add {WASM_TARGET}); wasm-only code keeps the structural rules");
+        return BTreeMap::new();
+    }
+    let packages = wasm_packages(root);
+    let demos = wasm_demos(root);
+    if packages.is_empty() && demos.is_empty() {
+        return BTreeMap::new();
+    }
+    let exe = match std::env::current_exe() {
+        Ok(e) => e,
+        Err(e) => {
+            eprintln!("mir-calls: current_exe: {e}");
+            return BTreeMap::new();
+        }
+    };
+    let jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
+    let mut cmd = cargo_command(root);
+    cmd.args(["check", "--release", "--target", WASM_TARGET, "--keep-going", "--message-format=json-render-diagnostics", "-j", &jobs]);
+    let mut selected: BTreeSet<&str> = packages.iter().map(String::as_str).collect();
+    selected.extend(demos.iter().map(|(p, _)| p.as_str()));
+    for p in &selected {
+        cmd.args(["-p", p]);
+    }
+    cmd.arg("--lib");
+    for (_, ex) in &demos {
+        cmd.args(["--example", ex]);
+    }
+    let output = cmd
+        .env("RUSTC_WRAPPER", &exe)
+        .env_remove("RUSTC_WORKSPACE_WRAPPER")
+        .env(MIR_DIR_ENV, out)
+        .env(MIR_ADAPTER_ENV, adapter.id())
+        .env(MIR_RUSTC_ENV, rustc)
+        .stderr(std::process::Stdio::inherit())
+        .output();
+    let output = match output {
+        Ok(o) => o,
+        Err(e) => {
+            eprintln!("mir-calls: cargo (wasm): {e}");
+            return BTreeMap::new();
+        }
+    };
+    if !output.status.success() {
+        eprintln!("mir-calls: some wasm32 compilations failed ({}); their code keeps the structural rules", output.status);
+    }
+    let members = match workspace_member_ids(root) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("mir-calls: {e}");
+            return BTreeMap::new();
+        }
+    };
+    units_of_messages(&String::from_utf8_lossy(&output.stdout), &members)
+}
+
+/// Whether the wasm target's standard library is installed: its
+/// `target-libdir` exists and holds files.
+fn wasm_target_installed(root: &Path) -> bool {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    match std::process::Command::new(rustc).current_dir(root).args(["--print", "target-libdir", "--target", WASM_TARGET]).output() {
+        Ok(o) if o.status.success() => {
+            let dir = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            std::fs::read_dir(&dir).is_ok_and(|mut d| d.next().is_some())
+        }
+        _ => false,
+    }
+}
+
+/// The workspace members whose `src` or `examples` hold wasm-only code
+/// (`target_arch = "wasm32"`, `target_family = "wasm"`), by package name.
+fn wasm_packages(root: &Path) -> Vec<String> {
+    let json = match crate::code_map::run_cargo_metadata(root, false) {
+        Ok(j) => j,
+        Err(_) => return Vec::new(),
+    };
+    let v: serde_json::Value = match serde_json::from_str(&json) {
+        Ok(v) => v,
+        Err(_) => return Vec::new(),
+    };
+    let mut out = Vec::new();
+    for p in v["packages"].as_array().into_iter().flatten() {
+        let (Some(name), Some(manifest)) = (p["name"].as_str(), p["manifest_path"].as_str()) else { continue };
+        let Some(dir) = Path::new(manifest).parent() else { continue };
+        let mut files = Vec::new();
+        for sub in ["src", "examples"] {
+            rs_files_under(&dir.join(sub), &mut files);
+        }
+        let wasm = files.iter().any(|f| std::fs::read_to_string(f).is_ok_and(|t| t.contains("target_arch = \"wasm32\"") || t.contains("target_family = \"wasm\"")));
+        if wasm {
+            out.push(name.to_string());
+        }
+    }
+    out.sort();
+    out
+}
+
+/// Every `.rs` file under `dir`.
+fn rs_files_under(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for e in entries.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            rs_files_under(&p, out);
+        } else if p.extension().is_some_and(|x| x == "rs") {
+            out.push(p);
+        }
+    }
+}
+
+/// (package, example) of every Pages demo: the `cargo build ... --target
+/// wasm32-unknown-unknown -p <package> --example <example>` of each
+/// `crates/*/web/*/build.sh` and `crates/*/web/build.sh`, as
+/// `scripts/check-wasm-demos.sh` reads them.
+fn wasm_demos(root: &Path) -> Vec<(String, String)> {
+    let mut scripts = Vec::new();
+    let Ok(crates) = std::fs::read_dir(root.join("crates")) else { return Vec::new() };
+    for c in crates.flatten() {
+        let web = c.path().join("web");
+        scripts.push(web.join("build.sh"));
+        if let Ok(demos) = std::fs::read_dir(&web) {
+            for d in demos.flatten() {
+                scripts.push(d.path().join("build.sh"));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for s in scripts {
+        let Ok(text) = std::fs::read_to_string(&s) else { continue };
+        out.extend(demos_in_script(&text));
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The (package, example) pairs of a build script's wasm `cargo build`
+/// lines (backslash continuations joined).
+fn demos_in_script(text: &str) -> Vec<(String, String)> {
+    let joined = text.replace("\\\n", " ");
+    let mut out = Vec::new();
+    for line in joined.lines() {
+        let t = line.trim();
+        if !(t.starts_with("cargo build") && t.contains(WASM_TARGET)) {
+            continue;
+        }
+        let words: Vec<&str> = t.split_whitespace().collect();
+        let after = |flag: &str| words.iter().position(|w| *w == flag).and_then(|i| words.get(i + 1)).map(|w| w.trim_matches('"').to_string());
+        if let (Some(p), Some(e)) = (after("-p"), after("--example")) {
+            out.push((p, e));
+        }
+    }
+    out
 }
 
 /// How the build folder's dependencies were compiled; a folder made
@@ -1325,6 +1540,16 @@ pub fn without_kind(edges: &BTreeSet<MirEdge>) -> BTreeSet<MirEdge> {
 
 /// `rustc --print cfg` of the toolchain cargo uses in `root` (empty on
 /// failure: every `cfg` then holds).
+/// `rustc --print cfg --target <triple>`: another target's cfg lines;
+/// empty when rustc cannot say (the target is not installed).
+pub fn target_cfg(root: &Path, triple: &str) -> String {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    match std::process::Command::new(rustc).current_dir(root).args(["--print", "cfg", "--target", triple]).output() {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).to_string(),
+        _ => String::new(),
+    }
+}
+
 pub fn host_cfg(root: &Path) -> String {
     let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
     match std::process::Command::new(rustc).current_dir(root).args(["--print", "cfg"]).output() {
@@ -1543,6 +1768,21 @@ const TABLE::promoted[0]: &[fn(u8) -> u8; 1] = {
         assert_eq!(fns[2].calls, vec![("helper".to_string(), false)]);
     }
 
+    /// Methodology: the Pages demos a build script compiles for wasm32, as
+    /// `scripts/check-wasm-demos.sh` reads them: the `-p` and `--example` of
+    /// each wasm `cargo build`, a backslash-continued line joined; native
+    /// builds ignored.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn the_wasm_demos_are_read_from_build_scripts() {
+        let script = "set -e\ncargo build --release --target wasm32-unknown-unknown -p dhoby-ghaut --example dem_web\ncargo build --release -p a --example native\ncargo build --release --target wasm32-unknown-unknown \\\n  -p kovan-web --example web\n";
+        assert_eq!(
+            demos_in_script(script),
+            vec![("dhoby-ghaut".to_string(), "dem_web".to_string()), ("kovan-web".to_string(), "web".to_string())]
+        );
+    }
+
     /// Methodology: the first error of a failed compilation, from cargo's
     /// JSON diagnostics or plain text; warnings are skipped.
     ///
@@ -1586,6 +1826,9 @@ const TABLE::promoted[0]: &[fn(u8) -> u8; 1] = {
         assert!(is_example(&s(&["--crate-type", "bin"]), "crates/a/examples/x.rs"));
         assert!(!is_example(&s(&["--crate-type", "lib"]), "crates/a/examples/x.rs"));
         assert!(!is_example(&s(&["--crate-type", "bin"]), "crates/a/src/main.rs"));
+        assert_eq!(target_arg(&s(&["--target", "wasm32-unknown-unknown"])), "wasm32-unknown-unknown");
+        assert_eq!(target_arg(&s(&["--target=wasm32-unknown-unknown"])), "wasm32-unknown-unknown");
+        assert_eq!(target_arg(&lib), "");
         assert_eq!(cfg_args(&s(&["--cfg", "feature=\"std\"", "--cfg=test"])), vec!["feature=\"std\"".to_string(), "test".to_string()]);
         assert_eq!(compilation(&s(&["--crate-name", "build_script_build", "build.rs"])), None);
         assert_eq!(compilation(&s(&["-", "--print=cfg", "--crate-name", "___"])), None);
@@ -1632,6 +1875,7 @@ not json"#;
             crate_name: "c".into(),
             src: "c.rs".into(),
             cfg: vec!["feature=\"std\"".into()],
+            target: "wasm32-unknown-unknown".into(),
             functions: parse_mir_text_v1("fn f() -> () {\n    bb0: {\n        _0 = g() -> [return: bb1, unwind continue];\n    }\n}\n"),
         };
         let back: MirShard = serde_json::from_str(&serde_json::to_string(&shard).unwrap()).unwrap();

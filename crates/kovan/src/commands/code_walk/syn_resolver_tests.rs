@@ -87,6 +87,14 @@ pub(crate) fn solo() {}
 #[path = \"../../beta/extra/far.rs\"]
 mod far;
 
+pub struct Win;
+impl Win {
+    #[cfg(target_arch = \"wasm32\")]
+    pub fn open(&self) {}
+    #[cfg(not(target_arch = \"wasm32\"))]
+    pub fn open(&self) {}
+}
+
 pub mod core {
     pub fn innermost() {}
     pub struct Bx;
@@ -267,7 +275,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 44);
+    assert_eq!(r.declarations(), 46);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -414,6 +422,19 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     // A method of a type a private module holds and the crate re-exports is
     // visible with it: beta's (named), not delta's.
     assert_eq!(r.mir_callee(lib, "Hid::make"), at("crates/beta/src/lib.rs", BETA_LIB, "        pub fn make"));
+    // A shard compiled for wasm is placed with wasm's cfg: of a method's
+    // two cfg alternatives, the one that target compiles.
+    let mut r = r;
+    r.set_host_cfg("target_arch=\"x86_64\"\nunix\n");
+    r.set_target_cfg("wasm32-unknown-unknown", "target_arch=\"wasm32\"\ntarget_family=\"wasm\"\n");
+    let geo = "crates/alpha/src/geo.rs";
+    let win = line_of(ALPHA_GEO, "impl Win") + 1;
+    let header = format!("<impl at {geo}:{win}:1: {win}:9>::open");
+    let opens: Vec<u32> = ALPHA_GEO.lines().enumerate().filter(|(_, l)| l.trim() == "pub fn open(&self) {}").map(|(i, _)| i as u32 + 1).collect();
+    assert_eq!(r.mir_caller(lib, &header), MirTarget::Here(geo.to_string(), opens[1]));
+    r.set_active_target("wasm32-unknown-unknown");
+    assert_eq!(r.mir_caller(lib, &header), MirTarget::Here(geo.to_string(), opens[0]));
+    r.set_active_target("");
     // A type re-exported under another name is printed by it.
     assert_eq!(r.mir_callee(lib, "beta::Shown::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
     // `fn shared` beside `pub mod shared;` does not hide the module: its
