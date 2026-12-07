@@ -1340,6 +1340,16 @@ fn type_args(text: &str) -> Vec<String> {
 /// reference-ness of the self type, and, where both name trait type
 /// arguments, the same ones (an impl's own generic parameter fits any).
 fn impl_fits(self_full: Option<&str>, trait_full: Option<&str>, header: &str) -> bool {
+    impl_fits_with(self_full, trait_full, header, |_, _| false)
+}
+
+/// [`impl_fits`] where `alias(printed, written)` says a type the impl
+/// writes (`SurfaceScalarField`) stands for the printed one
+/// (`SurfaceField`). One level of the arguments' own type arguments is
+/// compared too: `<Field<f64> as Mul>` (rustc leaves out an argument equal
+/// to its default, `Rhs = Self`) is not `impl Mul<Field<Vector3>> for
+/// Field<f64>`.
+fn impl_fits_with<F: Fn(&str, &str) -> bool>(self_full: Option<&str>, trait_full: Option<&str>, header: &str, alias: F) -> bool {
     let after = header.strip_prefix("impl").unwrap_or(header).trim_start();
     let params: Vec<String> = generic_params(after);
     let rest = if after.starts_with('<') { skip_angle(after) } else { after };
@@ -1355,29 +1365,85 @@ fn impl_fits(self_full: Option<&str>, trait_full: Option<&str>, header: &str) ->
     if let (Some(mine), Some(theirs)) = (trait_full, tr) {
         // An operator trait's type argument defaults to the self type
         // (`Mul` is `Mul<Self>`): an absent one is the self type's.
-        let self_arg = |t: &str| -> Vec<String> {
-            let r = if t.trim().starts_with('&') { "&" } else { "" };
-            vec![format!("{r}{}", bare_type(&strip_generics(t.trim_start_matches('&').trim())))]
-        };
-        let defaulted = |args: Vec<String>, trait_text: &str, self_text: Option<&str>| -> Vec<String> {
+        let defaulted = |trait_text: &str, self_text: Option<&str>| -> Vec<String> {
+            let args = raw_type_args(trait_text);
             let head = bare_type(&strip_generics(trait_text)).to_string();
             match (args.is_empty(), self_text) {
-                (true, Some(st)) if DEFAULT_SELF_TRAITS.contains(&head.as_str()) => self_arg(st),
+                (true, Some(st)) if DEFAULT_SELF_TRAITS.contains(&head.as_str()) => vec![st.trim().to_string()],
                 _ => args,
             }
         };
-        let a = defaulted(type_args(mine), mine, self_full);
-        let b = defaulted(type_args(theirs), theirs, Some(ty));
+        let a = defaulted(mine, self_full);
+        let b = defaulted(theirs, Some(ty));
         if !a.is_empty() && !b.is_empty() && a.len() == b.len() {
-            for (x, y) in a.iter().zip(b.iter()) {
+            for (xf, yf) in a.iter().zip(b.iter()) {
+                let head = |t: &str| -> String {
+                    let r = if t.trim().starts_with('&') { "&" } else { "" };
+                    let inner = t.trim().trim_start_matches('&').split_whitespace().filter(|w| !w.starts_with('\'') && *w != "mut").collect::<Vec<_>>().join(" ");
+                    format!("{r}{}", bare_type(&strip_generics(&inner)))
+                };
+                let (x, y) = (head(xf), head(yf));
                 let generic = params.iter().any(|p| p == y.trim_start_matches('&'));
-                if x != y && !generic {
+                if generic {
+                    continue;
+                }
+                if x != y && !alias(x.trim_start_matches('&'), y.trim_start_matches('&')) {
+                    return false;
+                }
+                // One level down: `Field<f64>` is not `Field<Vector3>`.
+                let (ix, iy) = (type_args(xf.trim_start_matches('&')), type_args(yf.trim_start_matches('&')));
+                if x == y && !ix.is_empty() && ix.len() == iy.len() && ix.iter().zip(iy.iter()).any(|(i, j)| i != j && !params.iter().any(|p| p == j.trim_start_matches('&'))) {
                     return false;
                 }
             }
         }
     }
     true
+}
+
+/// The type arguments of `text`'s first top-level `<..>`, as written
+/// (trimmed; lifetimes dropped): `Mul<Field<Vector3>>` gives
+/// `["Field<Vector3>"]`.
+fn raw_type_args(text: &str) -> Vec<String> {
+    let Some(open) = text.find('<') else { return Vec::new() };
+    let mut depth = 0i32;
+    let mut nest = 0i32;
+    let mut prev = ' ';
+    let mut args = Vec::new();
+    let mut cur = String::new();
+    for c in text[open..].chars() {
+        let arrow = prev == '-';
+        prev = c;
+        match c {
+            '(' | '[' | '{' => {
+                nest += 1;
+                cur.push(c);
+            }
+            ')' | ']' | '}' => {
+                nest -= 1;
+                cur.push(c);
+            }
+            ',' if nest > 0 => cur.push(c),
+            '<' => {
+                depth += 1;
+                if depth > 1 {
+                    cur.push(c);
+                }
+            }
+            '>' if arrow => cur.push(c),
+            '>' => {
+                depth -= 1;
+                if depth == 0 {
+                    args.push(std::mem::take(&mut cur));
+                    break;
+                }
+                cur.push(c);
+            }
+            ',' if depth == 1 => args.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    args.into_iter().map(|a| a.trim().to_string()).filter(|a| !a.is_empty() && !a.starts_with('\'')).collect()
 }
 
 /// Traits whose type argument defaults to `Self` (`Add<Rhs = Self>`).
@@ -2474,7 +2540,11 @@ impl SynResolver {
                                 || self.aliases.get(&real_self).is_some_and(|a| a.contains(t.as_str()))
                                 || self.renames.get(t).is_some_and(|o| o.contains(&real_self)))
                                 && p.trait_name.as_ref().is_none_or(|tr| real_trait.as_deref() == Some(tr.as_str()))
-                                && d.impl_header.as_deref().is_none_or(|h| impl_fits(p.self_full.as_deref(), p.trait_full.as_deref(), h))
+                                && d.impl_header.as_deref().is_none_or(|h| {
+                                    impl_fits_with(p.self_full.as_deref(), p.trait_full.as_deref(), h, |printed, written| {
+                                        self.aliases.get(written).is_some_and(|a| a.contains(printed)) || self.renames.get(printed).is_some_and(|o| o.contains(written))
+                                    })
+                                })
                                 && d.impl_header.as_deref().is_none_or(|h| self.self_args_fit(p.self_full.as_deref(), h))
                         }
                         _ => false,

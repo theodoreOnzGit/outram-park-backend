@@ -504,6 +504,12 @@ fn the_readers_behind_compiler_placement() {
     assert!(impl_fits(Some("&f64"), Some("Div<f64>"), "impl Div<f64> for &f64"));
     assert!(impl_fits(Some("Vec3"), Some("Mul<f64>"), "impl<T> Mul<T> for Vec3"));
     assert!(impl_fits(None, None, "impl Grid"));
+    // A left-out default argument is the self type, compared one level down.
+    assert!(impl_fits(Some("Field<f64>"), Some("std::ops::Mul"), "impl Mul for Field<f64>"));
+    assert!(!impl_fits(Some("Field<f64>"), Some("std::ops::Mul"), "impl Mul<Field<Vector3>> for Field<f64>"));
+    // An alias the impl writes, with the alias test.
+    assert!(!impl_fits(Some("SurfaceField<f64>"), Some("Mul"), "impl Mul for SurfaceScalarField"));
+    assert!(impl_fits_with(Some("SurfaceField<f64>"), Some("Mul"), "impl Mul for SurfaceScalarField", |p, w| p == "SurfaceField" && w == "SurfaceScalarField"));
     assert_eq!(file_module("crates/a/src/geo/shapes.rs", "crates/a"), vec!["geo".to_string(), "shapes".to_string()]);
     assert_eq!(file_module("crates/a/src/geo/mod.rs", "crates/a"), vec!["geo".to_string()]);
     assert!(file_module("crates/a/src/bin/tool.rs", "crates/a").is_empty());
