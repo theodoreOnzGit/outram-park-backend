@@ -99,13 +99,17 @@ script over the raw placement dump, `KOVAN_MIR_DUMP`).
 **Results (2026-12-07, after the parity work; quote these).** Same clone, same
 reference, after the adapter and placement changes listed above (each
 measured on its own; MIR-only edges that each change added were read and
-found right, those it removed wrong).
+found right, those it removed wrong). Final run: kovan at this branch's
+head after "methods of an impl inside a function".
 
 | | Edges in both | Reference only | MIR only | Recall of the reference |
 |---|---|---|---|---|
-| Call graph (`call-graph-diff`, SCIP graph as reference) | 163,910 | 264 | 31,634 | **99.84 %** |
-| Function edges against the SCIP index | | | | 99.37 % |
-| Structural index (syn) against the SCIP graph, for comparison | 107,629 | 56,545 | 10,404 | 65.56 % |
+| Call graph (`call-graph-diff`, SCIP graph as reference) | ~~163,910~~ 163,926 | ~~264~~ 248 | ~~31,634~~ 31,642 | ~~99.84 %~~ **99.85 %** |
+| Function edges against the SCIP index | | | | ~~99.37 %~~ 99.38 % |
+| Structural index (syn) against the SCIP graph, for comparison (measured at "a let-bound local shadows a function") | 107,629 | 56,545 | 10,404 | 65.56 % |
+
+(The struck values are this section's first version, published the same day
+before the last five placement fixes.)
 
 The structural row moved too: two defects found here were shared by every
 backend. An attribute holding a bracket in a string
@@ -115,20 +119,27 @@ hiding 6 functions; and a call of a `let`-bound closure
 name. The reference graph was built before both fixes, so it lacks those 6
 functions' edges.
 
-**The 264 edges only the SCIP graph has**, by what the compiler's output says
+**The 248 edges only the SCIP graph has**, by what the compiler's output says
 about that call (`arbiter.py` over `KOVAN_MIR_DUMP`):
 
 | Verdict | Edges | Reading |
 |---|---|---|
 | The compiler has no call of that name in that function | 123 | 57 are function values: sampled ones are locals the reference took for functions (`k`, `m`, `jobs`) or `let _ = f;` statements MIR drops as dead. The 66 calls were not all read; earlier samples were dead branches MIR removes and rust-analyzer misreads |
-| The caller was not compiled on this host | 46 | MIR-side gap: wasm-only code (`js_sys`, `JsValue`), GPU and system-BLAS tests, feature-gated tests, example tests that do not compile |
-| The compiler resolved it outside the workspace | 46 | 40 rust-analyzer misreads (29 inherent `f64::sqrt` put on petir's trait, 11 `format!` taken for a workspace `format`); 6 MIR-side (4 operator impls whose trait argument is a type alias, one `cfg(test)` alternative, one wasm-only method) |
-| The compiler calls another workspace function of that name | 32 | sampled ones rust-analyzer's (12 are its four `RungBuilder` impls where the compiler calls `DataBuilder`'s) |
-| MIR left it ambiguous | 17 | MIR-side gap |
+| The caller was not compiled on this host | 45 | MIR-side gap. 17 are example tests that do not compile (`delta_tracking_web/tests.rs:23` misses the field `urr_seed`; an `mc_studio` test calls `r_powi` without importing its trait), 14 wasm-only code (`js_sys`, `JsValue`), 14 GPU, system-BLAS or non-default-feature code (kembangan's `rustbca-std`) |
+| The compiler resolved it outside the workspace | 44 | 40 rust-analyzer misreads (29 inherent `f64::sqrt` put on petir's trait, 11 `format!` taken for a workspace `format`); 4 MIR-side (2 `Mul<Radioactivity>` impls, whose argument is uom's alias, which placing cannot see; one `cfg(test)` alternative; one wasm-only method) |
+| The compiler calls another workspace function of that name | 28 | sampled ones rust-analyzer's (12 are its four `RungBuilder` impls where the compiler calls `DataBuilder`'s) |
+| MIR left it ambiguous | 8 | MIR-side gap |
 
-So at most 69 edges (0.04 % of the reference) are calls the compiler compiled
-and this index does not place (17 ambiguous, 46 uncompiled callers, 6
-outside); the 123 "no call" edges are calls absent from the compiled code.
+So at most 57 edges (0.03 % of the reference) are calls the compiler compiled
+and this index does not place (8 ambiguous, 45 uncompiled callers, 4
+outside), and 17 of those are example tests that do not compile at all; the
+123 "no call" edges are calls absent from the compiled code.
+
+Against the index (`--compare`): 165,514 edges in both, 1,038 only in the
+index, 32,006 only in MIR, by what the index holds at the call: nothing
+30,611; another function 64; another function at some calls, nothing at
+others 895; the same function attributed to a function around it 249; no
+token of that name 187.
 
 **Results (2026-12-07, first measurement; superseded by the table above,
 kept as the record of where the work started).**
@@ -158,8 +169,7 @@ functions passed by reference or inside a promoted constant were not read
 (now read); with the placement fixes the "no call" count fell to 123.
 
 **The 31,783 edges only MIR had then.** Against the index, at the call token
-(after the parity work, 31,634: 30,604 nothing, 64 another function, 895
-mixed, 251 attributed around, 186 no token):
+(after the parity work: see above):
 
 | What the SCIP index holds there | Edges |
 |---|---|
@@ -183,13 +193,14 @@ ones sampled were rust-analyzer's, or the index's own token was a definition.
 | Generation after a commit (incremental) | 189 s | 1.6 GB | 2.8 GB |
 | Every workspace crate recompiled, dependencies kept (a shard schema change) | 370 s | 2.2–2.3 GB | 3.9–4.1 GB |
 | Call graph from the shards (`call-graph --backend mir`) | 250–275 s (271 s after the parity work) | 1.76 GB | 2.2 GB |
+| Placing the shards' calls (`mir-calls --compare`, after the parity work) | 30–40 s | | |
 | For comparison, the semantic index (`--semantic`, 26 partitions) | about 82 min of rust-analyzer | 9.2 GB | |
 
-**Interpretation.** The compiler's callees reach ~~99.15 %~~ **99.84 %**
-of rust-analyzer's graph; of the 264 edges they do not reach, at most 69 are
+**Interpretation.** The compiler's callees reach ~~99.15 %~~ **99.85 %**
+of rust-analyzer's graph; of the 248 edges they do not reach, at most 57 are
 calls the compiler compiled that this index does not place, and the rest are
 rust-analyzer's mistakes or code that is not compiled. They also find
-~~31,783~~ 31,634 edges rust-analyzer does not, almost all calls whose
+~~31,783~~ 31,642 edges rust-analyzer does not, almost all calls whose
 receiver rust-analyzer could not type, at a fifth of the memory. **Quote the
 call-graph row of the first table**; the index row is the instrument used to
 sort the differences, not a second result.
