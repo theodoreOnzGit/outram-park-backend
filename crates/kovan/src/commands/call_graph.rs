@@ -562,6 +562,7 @@ fn mir_workspace(root: &Path, all: &[Member], json: &str, dir: Option<&Path>) ->
         table.entry(a.clone()).or_default().insert(b.clone());
     }
     resolver.set_mir(table);
+    resolver.set_mir_values(rep.edges.iter().filter(|e| e.2).map(|(a, b, _)| (a.clone(), b.clone())).collect());
     let ws = Workspace::open_with(root, resolver)?;
     Ok((
         ws,
@@ -584,8 +585,8 @@ fn with_syn_counts(mut g: Generator, ws: &Workspace) -> Generator {
     if g.backend == Backend::Mir {
         if let (Some(c), Some((m, s))) = (ws.syn_counts(), ws.mir_counts()) {
             g.rust_analyzer = format!(
-                "{}; call sites: {m} answered from the compiler's callees, {s} by the structural rules; {} resolved, {} ambiguous left unresolved, {} outside the workspace",
-                g.rust_analyzer, c.resolved + c.unresolved, c.ambiguous, c.outside
+                "{}; call sites: {m} answered from the compiler's callees ({} of them shared by same-named callees), {s} by the structural rules; {} resolved, {} ambiguous left unresolved, {} outside the workspace",
+                g.rust_analyzer, ws.mir_shared(), c.resolved + c.unresolved, c.ambiguous, c.outside
             );
         }
         return g;

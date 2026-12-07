@@ -161,6 +161,14 @@ pub(crate) struct SynResolver {
     /// Call sites answered from the compiler's callees, and those left to
     /// the structural rules (their function had no compiler output).
     pub(crate) mir_counts: (usize, usize),
+    /// Call sites whose name fits several of the compiler's callees of the
+    /// function (`a.get()` and `b.get()` of two types) that no structural
+    /// rule split: answered with all of them (each is called there; which
+    /// line is which is not known).
+    pub(crate) mir_shared: usize,
+    /// (caller, callee) pairs the compiler saw as a function passed by
+    /// value, not called.
+    mir_values: std::collections::HashSet<((String, u32), (String, u32))>,
 }
 
 /// The `.rs` files under `dir`, recursively, skipping `target` and hidden
@@ -929,6 +937,8 @@ impl SynResolver {
             compiled: None,
             mir_caller: None,
             mir_counts: (0, 0),
+            mir_shared: 0,
+            mir_values: std::collections::HashSet::new(),
         }
     }
 
@@ -1087,6 +1097,24 @@ impl SynResolver {
         self.mir = Some(callees);
     }
 
+    /// The (caller, callee) pairs the compiler saw as a function value.
+    pub(crate) fn set_mir_values(&mut self, values: std::collections::HashSet<((String, u32), (String, u32))>) {
+        self.mir_values = values;
+    }
+
+    /// The compiler's callees of `caller` (file, 1-based line) not in
+    /// `covered`: calls no call-shaped token spells (an operator on a
+    /// workspace type, a function passed by path, a `?` conversion), with
+    /// whether each was a function value. Empty without compiler callees.
+    pub(crate) fn mir_uncovered(&self, caller: &(String, u32), covered: &std::collections::HashSet<(String, u32)>) -> Vec<((String, u32), bool)> {
+        let Some(callees) = self.mir.as_ref().and_then(|m| m.get(caller)) else { return Vec::new() };
+        callees
+            .iter()
+            .filter(|c| !covered.contains(*c))
+            .map(|c| (c.clone(), self.mir_values.contains(&(caller.clone(), c.clone()))))
+            .collect()
+    }
+
     /// The function whose calls the next queries are in (file, 1-based
     /// line of its name).
     pub(crate) fn set_mir_caller(&mut self, file: &str, line: u32) {
@@ -1157,8 +1185,12 @@ impl SynResolver {
                 if kept.len() == 1 {
                     kept
                 } else {
-                    self.counts.ambiguous += 1;
-                    Vec::new()
+                    // ~~unresolved~~ CHANGED 2026-12-07: the compiler says
+                    // the function calls each of them; this site is one of
+                    // them. Answered with all, counted apart.
+                    self.mir_shared += 1;
+                    self.counts.resolved += 1;
+                    fits.iter().map(|d| self.site(d)).collect()
                 }
             }
         }

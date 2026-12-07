@@ -61,7 +61,8 @@ pub const MIR_ADAPTER_ENV: &str = "KOVAN_MIR_ADAPTER";
 /// The `rustc -V` line the canary ran on, recorded in each shard.
 pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// The version of [`MirShard`]'s layout.
-pub const SHARD_SCHEMA: u32 = 1;
+/// 2 (2026-12-07): function-pointer coercions read as function values.
+pub const SHARD_SCHEMA: u32 = 2;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -301,8 +302,9 @@ fn top_level(s: &str, from: usize, open: char) -> Option<usize> {
 }
 
 /// Every function of a MIR text dump and its calls (module doc, step 2):
-/// [`MirAdapter::TextV1`]. Reads only `fn` headers at column 0 and call
-/// terminators; every other line is skipped.
+/// [`MirAdapter::TextV1`]. Reads only `fn` headers at column 0, call
+/// terminators and function-pointer coercions (a function item stored as a
+/// value, added 2026-12-07, shard schema 2); every other line is skipped.
 pub fn parse_mir_text_v1(text: &str) -> Vec<MirFn> {
     let mut out = Vec::new();
     let mut current: Option<MirFn> = None;
@@ -323,6 +325,19 @@ pub fn parse_mir_text_v1(text: &str) -> Vec<MirFn> {
         }
         let Some(f) = current.as_mut() else { continue };
         let t = line.trim();
+        // A function item made a function pointer (stored in an array, a
+        // field, a variable): `_2 = a as fn(f64) -> f64 (PointerCoercion(ReifyFnPointer(..), ..));`.
+        if t.contains("(PointerCoercion(ReifyFnPointer") {
+            if let Some((_, rhs)) = t.split_once(" = ") {
+                if let Some(at) = top_level(rhs, 0, ' ') {
+                    let item = rhs[..at].trim();
+                    if rhs[at..].starts_with(" as ") && !item.starts_with('_') && item.chars().next().is_some_and(|c| c.is_alphabetic() || c == '<') {
+                        f.calls.push((item.to_string(), true));
+                    }
+                }
+            }
+            continue;
+        }
         // `_3 = callee(args) -> [return: bb1, ...];` or `callee(args) -> ...`.
         let call = match t.split_once(" = ") {
             Some((lhs, rhs)) if lhs.starts_with('_') && lhs[1..].chars().all(|c| c.is_ascii_digit()) => rhs,
@@ -524,6 +539,7 @@ impl Grid {
 pub trait Area { fn area(&self) -> f64; }
 impl Area for Grid { fn area(&self) -> f64 { 2.0 } }
 pub fn helper(x: u8) -> u8 { x }
+pub fn stored(x: u8) -> u8 { x }
 pub fn generic<T: Area>(t: &T) -> f64 { t.area() }
 pub mod geo { pub fn perimeter() -> f64 { 4.0 } }
 pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
@@ -533,6 +549,7 @@ pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
     let _d = <Grid as Area>::area(g) + geo::perimeter();
     let f: fn(u8) -> u8 = helper;
     let _e = f(1);
+    let _t: [fn(u8) -> u8; 1] = [stored];
     generic(g)
 }
 ";
@@ -540,7 +557,8 @@ pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
 /// (caller's name, callee's name, callee's type, callee's trait, passed as
 /// a value) that reading [`CANARY_SRC`]'s MIR must give, as
 /// [`canary_edges`] normalises them.
-pub const CANARY_EDGES: [(&str, &str, &str, &str, bool); 9] = [
+pub const CANARY_EDGES: [(&str, &str, &str, &str, bool); 10] = [
+    ("caller", "stored", "", "", true),
     ("twice", "cells", "Grid", "", false),
     ("generic", "area", "T", "Area", false),
     ("caller", "helper", "", "", true),
@@ -1207,6 +1225,8 @@ fn caller(_1: &Grid, _2: Vec<u8>) -> f64 {
         _10 = <Grid as Area>::area(copy _1) -> [return: bb6, unwind: bb9];
         drop(_2) -> [return: bb7, unwind continue];
         _0 = generic::<geo::P>(copy _10) -> [return: bb8, unwind continue];
+        _11 = stored as fn(u8) -> u8 (PointerCoercion(ReifyFnPointer(Safe), Implicit));
+        _12 = copy _1 as &dyn Area (PointerCoercion(Unsize, Implicit));
     }
 }
 
@@ -1228,6 +1248,7 @@ fn caller::{closure#0}(_1: &mut {closure@lib.rs:10:26: 10:29}, _2: &u8) -> u8 {
                 ("helper".to_string(), true),
                 ("<Grid as Area>::area".to_string(), false),
                 ("generic::<geo::P>".to_string(), false),
+                ("stored".to_string(), true),
             ]
         );
         assert_eq!(fns[2].header, "caller::{closure#0}");

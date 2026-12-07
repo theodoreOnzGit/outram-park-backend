@@ -65,16 +65,29 @@ resolver revisions it took, each measured):
 | Resolver | Recall of SCIP's edges | Edges SCIP has not | Precision |
 |---|---|---|---|
 | By name, workspace-wide fallback | 77.7 % | 61,105 | 67.6 % |
-| + only reachable crates and own test targets | 73.1 % | 39,303 | 75.3 % |
-| + methods only on `self`, values only same-file or imported (**current**) | **61.0 %** | **9,584** | **91.3 %** |
+| + ~~only reachable crates~~ only the caller's own crate (see the correction below) and own test targets | 73.1 % | 39,303 | 75.3 % |
+| + methods only on `self`, values only same-file or imported, ~~(**current**)~~ still own crate only | ~~**61.0 %**~~ 61.0 % | ~~**9,584**~~ 9,584 | ~~**91.3 %**~~ 91.3 % |
+| + reachable crates read correctly (**current**, 2026-12-07, `ccacb358e` clone, `call-graph-diff`: 107,486 edges in both, 56,688 SCIP only, 11,596 structural only) | **65.5 %** | **11,596** | **90.3 %** |
+
+**CORRECTED 2026-12-07.** The second and third rows were measured with a
+defect: the resolver read each member's dependencies from `cargo
+metadata`'s resolve graph, but kovan runs `cargo metadata --no-deps`, which
+has none. Every member therefore had no dependencies, and every call into
+another crate counted as outside. "Only reachable crates" was in effect
+"only the caller's own crate". The closure is now read from each package's
+declared dependencies (`call_graph::workspace_closures`, pinned by
+`the_workspace_closure_is_read_without_a_resolve_graph`). Quote the last
+row.
 
 **Interpretation.** A structural callee is right about nine times in ten.
-The precision is a lower bound: some of the 9,584 extra edges are calls SCIP
+The precision is a lower bound: some of the ~~9,584~~ 11,596 extra edges are calls SCIP
 did not see, such as calls in GUI examples (`self.random_point_in_triso()` in
-boon-lay's TRISO simulator). About 39 % of the semantic edges are not
+boon-lay's TRISO simulator). About ~~39 %~~ 35 % of the semantic edges are not
 found structurally: they need type inference (methods on values other than
 `self`, trait dispatch). They are shown as unresolved, never guessed. Quote
-the current row. The other two record why the rules are what they are.
+the current row. The others record why the rules are what they are. For
+compiler-resolved callees without rust-analyzer, see
+[`mir-calls.md`](mir-calls.md).
 
 **Covering by roots** (`KOVAN_INDEX_PLAN=roots`) writes every crate once by
 indexing the largest closures first, keeping all covered members. Its first
