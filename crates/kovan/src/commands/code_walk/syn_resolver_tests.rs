@@ -104,6 +104,10 @@ pub mod prelude {
 }
 
 pub fn spread() {}
+
+pub use crate::View as Shown;
+
+fn shared() {}
 ";
 
 /// A crate alpha depends on but never names, exporting a function of a
@@ -194,7 +198,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 23);
+    assert_eq!(r.declarations(), 24);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -272,7 +276,8 @@ fn path_and_import_readers() {
 /// `pub mod prelude { .. }` followed), a bare name by uniqueness (the
 /// caller's own crate first, below the root module the one of the
 /// caller's compilation (library or binary), a file another crate holds
-/// that the caller's `#[path]`-mounts, then the one crate the
+/// that the caller's `#[path]`-mounts, a type by a name it is
+/// re-exported under, then the one crate the
 /// caller's file names among several exporting it), and answers outside
 /// for a type the
 /// workspace does not declare the method on, an unreachable crate, and a
@@ -312,6 +317,13 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     let far = MirTarget::Here("crates/beta/extra/far.rs".to_string(), 1);
     assert_eq!(r.mir_callee(lib, "geo::far::faraway"), far);
     assert_eq!(r.mir_callee(lib, "faraway"), far);
+    // A type re-exported under another name is printed by it.
+    assert_eq!(r.mir_callee(lib, "beta::Shown::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
+    // `fn shared` beside `pub mod shared;` does not hide the module: its
+    // `scale` is exported, so a bare `scale` is it.
+    assert_eq!(r.mir_callee(lib, "scale"), at("crates/beta/src/shared.rs", BETA_SHARED, "fn scale"));
+    // A generic argument holding a function pointer type is one argument.
+    assert_eq!(type_args("Op::<for<'a, 'b> fn(&'a [f64], &'b mut [f64]) {quadratic}>").len(), 1);
     // A bare name two dependencies export: the crate alpha's file names
     // is the one rustc loaded, so the one it meant.
     assert_eq!(r.mir_callee(lib, "spread"), at("crates/beta/src/lib.rs", BETA_LIB, "pub fn spread"));

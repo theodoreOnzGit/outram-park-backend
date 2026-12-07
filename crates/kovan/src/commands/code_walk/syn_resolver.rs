@@ -189,6 +189,11 @@ pub(crate) struct SynResolver {
     /// the bare names of what it stands for. The compiler prints the real
     /// type, an `impl` may be written on the alias.
     aliases: HashMap<String, std::collections::HashSet<String>>,
+    /// Types re-exported under another name (`pub use
+    /// tampines_steam_tables::prelude::TampinesSteamTableCV as HemSteamCv;`):
+    /// new name to the original names. The compiler prints a dependency's
+    /// type by its visible path, so by the new name.
+    renames: HashMap<String, std::collections::HashSet<String>>,
     /// The same aliases' full targets, type arguments kept (`VolField<f64>`).
     alias_full: HashMap<String, Vec<String>>,
     /// Each file's module path within its crate, with the crate (index into
@@ -733,6 +738,54 @@ fn type_aliases(text: &str) -> Vec<(String, String)> {
     out
 }
 
+/// The types a file re-exports under another name, as (new name,
+/// original name): `pub use a::TampinesSteamTableCV as HemSteamCv;`, in the
+/// file's own module or an inline one. Only capitalised names (types).
+fn pub_type_renames(text: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    if !text.contains(" as ") {
+        return out;
+    }
+    match syn::parse_file(text) {
+        Ok(file) => pub_renames_in(&file.items, &mut out),
+        Err(_) => {}
+    }
+    out
+}
+
+fn pub_renames_in(items: &[syn::Item], out: &mut Vec<(String, String)>) {
+    for item in items {
+        match item {
+            syn::Item::Use(u) if !matches!(u.vis, syn::Visibility::Inherited) => renames_in_tree(&u.tree, out),
+            syn::Item::Mod(m) => {
+                if let Some((_, content)) = &m.content {
+                    pub_renames_in(content, out);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn renames_in_tree(tree: &syn::UseTree, out: &mut Vec<(String, String)>) {
+    match tree {
+        syn::UseTree::Path(p) => renames_in_tree(&p.tree, out),
+        syn::UseTree::Group(g) => {
+            for t in &g.items {
+                renames_in_tree(t, out);
+            }
+        }
+        syn::UseTree::Rename(r) => {
+            let (original, new_name) = (r.ident.to_string(), r.rename.to_string());
+            let capital = |n: &str| n.chars().next().is_some_and(char::is_uppercase);
+            if capital(&original) && capital(&new_name) && original != new_name {
+                out.push((new_name, original));
+            }
+        }
+        syn::UseTree::Name(_) | syn::UseTree::Glob(_) => {}
+    }
+}
+
 /// [`type_aliases`] with each target written in full (`VolField<f64>`).
 fn type_alias_targets(text: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
@@ -883,6 +936,9 @@ fn path_modules(texts: &[(String, String)], dir: &str, roots: &[String]) -> Hash
 /// line of every file, with the inline modules around it.
 fn private_modules(texts: &[(String, String)], dir: &str, roots: &[String], mounted: &HashMap<String, Vec<String>>) -> std::collections::HashSet<(Vec<String>, String)> {
     let mut out = std::collections::HashSet::new();
+    // `pub mod` declarations: a function of the same name beside one (`fn
+    // items` beside `pub mod items;`) does not hide it.
+    let mut public_mods = std::collections::HashSet::new();
     for (rel, text) in texts {
         let base = mounted.get(rel).cloned().unwrap_or_else(|| module_of_file(rel, dir, roots));
         let ix = FileIndex::parse(text);
@@ -901,9 +957,6 @@ fn private_modules(texts: &[(String, String)], dir: &str, roots: &[String], moun
                     None => continue,
                 },
             };
-            if public {
-                continue;
-            }
             let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
             if name.is_empty() {
                 continue;
@@ -912,8 +965,18 @@ fn private_modules(texts: &[(String, String)], dir: &str, roots: &[String], moun
             let mut fake = ix.clone();
             fake.fns = vec![probe];
             let parent = module_paths(&base, &fake).pop().unwrap_or_default();
-            out.insert((parent, name));
+            match public {
+                true => {
+                    public_mods.insert((parent, name));
+                }
+                false => {
+                    out.insert((parent, name));
+                }
+            }
         }
+    }
+    for m in public_mods {
+        out.remove(&m);
     }
     out
 }
@@ -1118,10 +1181,13 @@ fn impl_headers(ix: &FileIndex) -> Vec<Option<String>> {
 }
 
 /// The type arguments of `text`'s first top-level `<..>` (`Mul<f64>` ->
-/// `["f64"]`), each reduced to its bare type head, lifetimes dropped.
+/// `["f64"]`), each reduced to its bare type head, lifetimes dropped. A
+/// comma inside brackets is not a separator (`fn(&[f64], &mut [f64])
+/// {quadratic}` is one argument).
 fn type_args(text: &str) -> Vec<String> {
     let Some(open) = text.find('<') else { return Vec::new() };
     let mut depth = 0i32;
+    let mut nest = 0i32;
     let mut prev = ' ';
     let mut args = Vec::new();
     let mut cur = String::new();
@@ -1129,6 +1195,15 @@ fn type_args(text: &str) -> Vec<String> {
         let arrow = prev == '-';
         prev = c;
         match c {
+            '(' | '[' | '{' => {
+                nest += 1;
+                cur.push(c);
+            }
+            ')' | ']' | '}' => {
+                nest -= 1;
+                cur.push(c);
+            }
+            ',' if nest > 0 => cur.push(c),
             '<' => {
                 depth += 1;
                 if depth > 1 {
@@ -1316,6 +1391,7 @@ impl SynResolver {
         let mut by_name: HashMap<String, Vec<Def>> = HashMap::new();
         let mut target_roots = std::collections::HashSet::new();
         let mut aliases: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
+        let mut renames: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
         let mut alias_full: HashMap<String, Vec<String>> = HashMap::new();
         let mut file_modules: HashMap<String, (usize, Vec<String>)> = HashMap::new();
         let mut mounted_from: HashMap<String, Vec<String>> = HashMap::new();
@@ -1405,6 +1481,9 @@ impl SynResolver {
                 for (name, target) in type_aliases(&text) {
                     aliases.entry(name).or_default().insert(target);
                 }
+                for (new_name, original) in pub_type_renames(&text) {
+                    renames.entry(new_name).or_default().insert(original);
+                }
                 for (name, full) in type_alias_targets(&text) {
                     alias_full.entry(name).or_default().push(full);
                 }
@@ -1470,6 +1549,7 @@ impl SynResolver {
             host_cfg: std::collections::HashSet::new(),
             crate_cfg: HashMap::new(),
             aliases,
+            renames,
             file_modules,
             target_roots,
             top_modules,
@@ -2160,7 +2240,16 @@ impl SynResolver {
         let p = mir_path(callee);
         // A path rooted in the standard library is never the workspace's
         // (`std::fs::write`, `core::slice::<impl [T]>::get`).
-        if p.self_ty.is_none() && matches!(p.segs.first().map(String::as_str), Some("std" | "core" | "alloc")) {
+        // (Unless the caller's crate has a function of that name in a
+        // module of that name: raffles' `surrogate::smt::core::maximise`,
+        // printed `core::maximise`.)
+        let own_module = |k: usize| {
+            self.by_name.get(&p.name).is_some_and(|ds| ds.iter().any(|d| d.krate == k && d.module.last() == p.segs.last() && matches!(d.container, Container::Free)))
+        };
+        if p.self_ty.is_none()
+            && matches!(p.segs.first().map(String::as_str), Some("std" | "core" | "alloc"))
+            && !(p.segs.len() == 1 && self.krate_of(caller_rel).is_some_and(own_module))
+        {
             return MirTarget::Outside;
         }
         // A path whose first segment is neither a workspace crate the
@@ -2233,7 +2322,10 @@ impl SynResolver {
                                 Some((st, tn)) => (st.clone(), tn.clone()),
                                 None => (bare_type(self_ty).to_string(), trait_name.as_deref().map(|x| bare_type(x).to_string())),
                             };
-                            (real_self == *t || bare_type(self_ty) == t || self.aliases.get(&real_self).is_some_and(|a| a.contains(t.as_str())))
+                            (real_self == *t
+                                || bare_type(self_ty) == t
+                                || self.aliases.get(&real_self).is_some_and(|a| a.contains(t.as_str()))
+                                || self.renames.get(t).is_some_and(|o| o.contains(&real_self)))
                                 && p.trait_name.as_ref().is_none_or(|tr| real_trait.as_deref() == Some(tr.as_str()))
                                 && d.impl_header.as_deref().is_none_or(|h| impl_fits(p.self_full.as_deref(), p.trait_full.as_deref(), h))
                                 && d.impl_header.as_deref().is_none_or(|h| self.self_args_fit(p.self_full.as_deref(), h))
