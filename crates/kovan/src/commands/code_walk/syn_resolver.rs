@@ -62,6 +62,23 @@ struct Def {
     container: Container,
     /// Index into [`SynResolver::members`].
     krate: usize,
+    /// Its module path within its crate, as rustc prints it: the file's
+    /// module, inline `mod` blocks and, for a nested `fn`, the functions
+    /// around it ([`module_paths`]).
+    module: Vec<String>,
+    /// For a method, its `impl` header as written, whitespace-collapsed
+    /// (`impl<T> Mul<f64> for &Vec3<T>`): the trait's type arguments and the
+    /// self type's reference, which the container drops ([`impl_headers`]).
+    impl_header: Option<String>,
+    /// Whether it has a body (a trait's required method or an `extern`
+    /// declaration has none, and is never compiled on its own).
+    has_body: bool,
+    /// Declared under a positive `cfg(target_arch = "wasm32")` (or
+    /// `target_family = "wasm"`) attribute: never compiled natively.
+    wasm_only: bool,
+    /// The predicates of the `#[cfg(..)]` attributes just above it, as
+    /// written (`all(not(target_os = "android"), unix)`).
+    cfgs: Vec<String>,
 }
 
 /// What a structural run resolved, for the report and the graph's generator
@@ -89,6 +106,11 @@ pub(crate) struct SynMember {
     /// dependency closure, dev-dependencies included (`cargo metadata`).
     /// A call never resolves into a crate outside it.
     pub(crate) deps: Vec<usize>,
+    /// The members it names in its own `Cargo.toml` (normal and dev), a
+    /// subset of `deps`. rustc prints an item by its bare name only when no
+    /// crate the compilation can name has another of that name, so a bare
+    /// compiler-printed name is the caller's crate's or one of these.
+    pub(crate) direct: Vec<usize>,
 }
 
 /// The file whose calls are being resolved: read once per file.
@@ -113,6 +135,29 @@ pub(crate) struct SynResolver {
     mir: Option<HashMap<(String, u32), BTreeSet<(String, u32)>>>,
     /// The function whose calls are being resolved, for [`Self::mir`].
     mir_caller: Option<(String, u32)>,
+    /// The host's cfg (`rustc --print cfg`: `unix`, `target_os="linux"`):
+    /// a declaration whose `cfg` is false here was not compiled
+    /// ([`Self::set_host_cfg`]). Empty: not known, every `cfg` holds.
+    host_cfg: std::collections::HashSet<String>,
+    /// Type aliases (`type VolScalarField = VolField<f64>;`): alias name to
+    /// the bare names of what it stands for. The compiler prints the real
+    /// type, an `impl` may be written on the alias.
+    aliases: HashMap<String, std::collections::HashSet<String>>,
+    /// Each file's module path within its crate, with the crate (index into
+    /// `members`), for following re-exports ([`Self::follow_reexport`]).
+    file_modules: HashMap<String, (usize, Vec<String>)>,
+    /// Files named `main.rs` in a folder of `tests`, `examples` or
+    /// `benches` (a target with a folder of its own), workspace-relative.
+    target_roots: std::collections::HashSet<String>,
+    /// Each member's module names (every segment of its declarations'
+    /// module paths: rustc prints a re-exported module by its visible path,
+    /// which can start at any depth), for [`Self::known_root`].
+    top_modules: HashMap<usize, std::collections::HashSet<String>>,
+    /// The functions the compiler compiled (file, 1-based line), once the
+    /// MIR shards' headers are placed: a callee with a body that is not
+    /// among them was configured out (`#[cfg(target_arch = "wasm32")]`)
+    /// and cannot be what a call reached.
+    compiled: Option<std::collections::HashSet<(String, u32)>>,
     /// Call sites answered from the compiler's callees, and those left to
     /// the structural rules (their function had no compiler output).
     pub(crate) mir_counts: (usize, usize),
@@ -289,6 +334,487 @@ fn is_module(rel: &str, m: &str) -> bool {
     stem == m || (stem == "mod" && parent == m) || parent == m
 }
 
+/// The module path of file `rel` of the member at `dir` within its crate
+/// root: `src/a/b.rs` and `src/a/b/mod.rs` are `a::b`; `src/lib.rs`,
+/// `src/main.rs`, `src/bin/x.rs`, `src/bin/x/main.rs` and a test, example
+/// or bench root (`tests/t.rs`, `tests/t/main.rs`) are the root; a file
+/// beside one of those is a module of it (`tests/common/mod.rs` is
+/// `common`). `#[path]` attributes are not followed.
+fn file_module(rel: &str, dir: &str) -> Vec<String> {
+    let inner = if dir.is_empty() { rel } else { rel.strip_prefix(&format!("{dir}/")).unwrap_or(rel) };
+    let mut parts: Vec<&str> = inner.split('/').collect();
+    // Drop the folder of the crate root: `src`, `src/bin`, `tests`, ...
+    let first = parts.first().copied().unwrap_or("");
+    if first == "src" && parts.get(1) == Some(&"bin") && parts.len() > 2 {
+        parts.drain(..2);
+        if parts.len() > 1 {
+            // `src/bin/x/main.rs`: `x` is the root's folder.
+            parts.remove(0);
+        } else {
+            return Vec::new();
+        }
+    } else if matches!(first, "src" | "tests" | "examples" | "benches") {
+        parts.remove(0);
+        if first != "src" {
+            match parts.as_slice() {
+                // `tests/t.rs`, `tests/t/main.rs`: a target's root.
+                [_] | [_, "main.rs"] => return Vec::new(),
+                // `tests/common/mod.rs`: module `common`, shared by `mod`.
+                [m, "mod.rs"] => return vec![m.to_string()],
+                // `tests/t/helpers.rs`: a module of `tests/t/main.rs`.
+                _ => {
+                    parts.remove(0);
+                }
+            }
+        }
+    }
+    let mut out: Vec<String> = parts.iter().map(|p| p.strip_suffix(".rs").unwrap_or(p).to_string()).collect();
+    if matches!(out.last().map(String::as_str), Some("mod")) || (out.len() == 1 && matches!(out[0].as_str(), "lib" | "main")) {
+        out.pop();
+    }
+    out
+}
+
+/// The predicates of the `#[cfg(..)]` attributes directly above line
+/// `line` (0-based), doc comments and other attributes skipped.
+fn cfgs_above(lines: &[String], line: u32) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut l = line as usize;
+    while l > 0 {
+        l -= 1;
+        let t = lines.get(l).map(|s| s.trim()).unwrap_or("");
+        if t.starts_with("//") || t.is_empty() {
+            continue;
+        }
+        if !t.starts_with("#[") {
+            break;
+        }
+        if let Some(rest) = t.strip_prefix("#[cfg(") {
+            if let Some(inner) = rest.strip_suffix(")]") {
+                out.push(inner.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// A `cfg` predicate evaluated against `host` (`rustc --print cfg` lines,
+/// `key` or `key="value"`): `Some(true/false)` when decided, `None` when
+/// it depends on something the host list does not say (a `feature`).
+/// Keys the host list does not have are false (`windows` on Linux), except
+/// `feature`, `test`, `debug_assertions` and `doc`, which depend on the
+/// build, not the host.
+pub(crate) fn eval_cfg(pred: &str, host: &std::collections::HashSet<String>) -> Option<bool> {
+    let p = pred.trim();
+    for (op, all) in [("all(", true), ("any(", false)] {
+        if let Some(inner) = p.strip_prefix(op).and_then(|r| r.strip_suffix(')')) {
+            let mut unknown = false;
+            for part in split_top_commas(inner) {
+                match eval_cfg(&part, host) {
+                    Some(v) if v != all => return Some(v),
+                    Some(_) => {}
+                    None => unknown = true,
+                }
+            }
+            return if unknown { None } else { Some(all) };
+        }
+    }
+    if let Some(inner) = p.strip_prefix("not(").and_then(|r| r.strip_suffix(')')) {
+        return eval_cfg(inner, host).map(|v| !v);
+    }
+    let (key, value) = match p.split_once('=') {
+        Some((k, v)) => (k.trim(), Some(v.trim().trim_matches('"'))),
+        None => (p, None),
+    };
+    if matches!(key, "feature" | "test" | "debug_assertions" | "doc" | "doctest" | "miri" | "docsrs") || key.is_empty() {
+        return None;
+    }
+    let spelled = match value {
+        Some(v) => format!("{key}=\"{v}\""),
+        None => key.to_string(),
+    };
+    Some(host.contains(&spelled))
+}
+
+/// `s` split at its top-level commas.
+fn split_top_commas(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut cur = String::new();
+    for c in s.chars() {
+        match c {
+            '(' => {
+                depth += 1;
+                cur.push(c);
+            }
+            ')' => {
+                depth -= 1;
+                cur.push(c);
+            }
+            ',' if depth == 0 => out.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// The type aliases of a file (`pub type A<T> = path::B<T, f64>;`): (alias,
+/// bare name of the aliased type).
+fn type_aliases(text: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let t = line.trim();
+        let t = t.strip_prefix("pub(crate) ").or_else(|| t.strip_prefix("pub(super) ")).or_else(|| t.strip_prefix("pub ")).unwrap_or(t);
+        let Some(rest) = t.strip_prefix("type ") else { continue };
+        let Some((lhs, rhs)) = rest.split_once('=') else { continue };
+        let name: String = lhs.trim().chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+        let target = bare_type(rhs.trim().trim_end_matches(';').trim()).to_string();
+        if !name.is_empty() && !target.is_empty() && target != name {
+            out.push((name, target));
+        }
+    }
+    out
+}
+
+/// The glob re-exports of a file (`pub use a::b::*;`), as paths.
+fn glob_reexports(text: &str) -> Vec<Vec<String>> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let t = line.trim();
+        let Some(rest) = t.strip_prefix("pub use ").or_else(|| t.strip_prefix("pub(crate) use ")) else { continue };
+        let Some(path) = rest.trim_end_matches(';').trim().strip_suffix("::*") else { continue };
+        out.push(path.split("::").map(str::to_string).collect());
+    }
+    out
+}
+
+/// Whether the attributes just above line `line` (0-based) of `lines`
+/// include a positive wasm-only `cfg` (`cfg(target_arch = "wasm32")`,
+/// `cfg(target_family = "wasm")`, not under a `not(..)`).
+fn wasm_only(lines: &[String], line: u32) -> bool {
+    let mut l = line as usize;
+    while l > 0 {
+        l -= 1;
+        let t = lines.get(l).map(|s| s.trim()).unwrap_or("");
+        if t.starts_with("///") || t.starts_with("//") || t.is_empty() {
+            continue;
+        }
+        if !t.starts_with("#[") {
+            return false;
+        }
+        let wasm = t.contains("target_arch = \"wasm32\"") || t.contains("target_family = \"wasm\"");
+        if t.starts_with("#[cfg(") && wasm && !t.contains("not(") {
+            return true;
+        }
+    }
+    false
+}
+
+/// The module paths `#[path = "file"] mod name;` declarations set, by
+/// workspace-relative file, for the files of the member at `dir` (`texts`:
+/// (file, text)). The mounted file's path is the declaring file's (its own
+/// mount, else [`file_module`]) plus the inline modules around the
+/// declaration plus `name`; the path is relative to the declaring file's
+/// folder. Applied until nothing changes, so a mounted file's own mounts
+/// follow.
+fn path_modules(texts: &[(String, String)], dir: &str) -> HashMap<String, Vec<String>> {
+    // (declaring file, mounted file, inline modules + name).
+    let mut mounts: Vec<(String, String, Vec<String>)> = Vec::new();
+    for (rel, text) in texts {
+        if !text.contains("#[path") {
+            continue;
+        }
+        let ix = FileIndex::parse(text);
+        let folder = rel.rsplit_once('/').map_or("", |(f, _)| f);
+        let lines: Vec<&str> = text.lines().collect();
+        for (ln, line) in lines.iter().enumerate() {
+            let t = line.trim();
+            let Some(rest) = t.strip_prefix("#[path") else { continue };
+            let Some(q1) = rest.find('"') else { continue };
+            let Some(q2) = rest[q1 + 1..].find('"') else { continue };
+            let target = &rest[q1 + 1..q1 + 1 + q2];
+            // The `mod name;` this attribute is on: the next line that is
+            // not another attribute or a comment.
+            let decl = lines[ln + 1..].iter().map(|l| l.trim()).find(|l| !l.starts_with("#[") && !l.starts_with("//"));
+            let Some(decl) = decl else { continue };
+            let decl = decl.strip_prefix("pub(crate) ").or_else(|| decl.strip_prefix("pub(super) ")).or_else(|| decl.strip_prefix("pub ")).unwrap_or(decl);
+            let Some(name) = decl.strip_prefix("mod ").map(|r| r.trim_end_matches(';').trim().to_string()) else { continue };
+            if name.is_empty() || name.contains(' ') || name.contains('{') {
+                continue;
+            }
+            // Inline modules around the declaration.
+            let probe = FnDecl { line: ln as u32, ..ix.fns.first().cloned().unwrap_or_else(|| empty_decl()) };
+            let mut fake = ix.clone();
+            fake.fns = vec![probe];
+            let inline = module_paths(&[], &fake).pop().unwrap_or_default();
+            let mut joined: Vec<&str> = if folder.is_empty() { Vec::new() } else { folder.split('/').collect() };
+            for part in target.split('/') {
+                match part {
+                    "." | "" => {}
+                    ".." => {
+                        joined.pop();
+                    }
+                    p => joined.push(p),
+                }
+            }
+            let mut tail = inline;
+            tail.push(name);
+            mounts.push((rel.clone(), joined.join("/"), tail));
+        }
+    }
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    for _ in 0..8 {
+        let mut changed = false;
+        for (from, to, tail) in &mounts {
+            let mut m = out.get(from).cloned().unwrap_or_else(|| file_module(from, dir));
+            m.extend(tail.iter().cloned());
+            if out.get(to) != Some(&m) {
+                out.insert(to.clone(), m);
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    out
+}
+
+/// A placeholder declaration (only its line is read).
+fn empty_decl() -> FnDecl {
+    FnDecl {
+        name: String::new(),
+        line: 0,
+        character: 0,
+        container: Container::Free,
+        body: None,
+        body_col: 0,
+        signature: String::new(),
+        doc: String::new(),
+    }
+}
+
+/// The module path of each of `ix`'s functions, given the file's own
+/// (`base`): the inline `mod name { .. }` blocks around it and, for a
+/// function nested in another, that function's name (rustc prints a
+/// nested `fn inner` of `fn outer` as `outer::inner`), outermost first.
+fn module_paths(base: &[String], ix: &FileIndex) -> Vec<Vec<String>> {
+    // (start line, end line, name) of every inline module and function body.
+    let mut scopes: Vec<(u32, u32, String)> = Vec::new();
+    for (ln, line) in ix.code.iter().enumerate() {
+        let mut rest = line.as_str();
+        let mut offset = 0usize;
+        while let Some(i) = rest.find("mod ") {
+            let at = offset + i;
+            let before_ok = at == 0 || !line[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_');
+            let after = &line[at + 4..];
+            let name: String = after.trim_start().chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            if before_ok && !name.is_empty() {
+                let tail = after.trim_start()[name.len()..].trim_start();
+                let opens_here = tail.starts_with('{');
+                let opens_next = tail.is_empty() && ix.code.get(ln + 1).is_some_and(|n| n.trim_start().starts_with('{'));
+                if opens_here || opens_next {
+                    let open_line = if opens_here { ln } else { ln + 1 };
+                    if let Some(end) = block_end(&ix.code, open_line) {
+                        scopes.push((ln as u32, end, name));
+                    }
+                }
+            }
+            offset = at + 4;
+            rest = &line[offset..];
+        }
+    }
+    for f in &ix.fns {
+        if let (Container::Free, Some((a, b))) = (&f.container, f.body) {
+            scopes.push((a, b, f.name.clone()));
+        }
+    }
+    scopes.sort_by_key(|s| (s.0, std::cmp::Reverse(s.1)));
+    ix.fns
+        .iter()
+        .map(|f| {
+            let mut m = base.to_vec();
+            for (a, b, name) in &scopes {
+                // A scope around the declaration, not the function's own body.
+                let own = f.body.is_some_and(|(x, y)| x == *a && y == *b);
+                if *a <= f.line && f.line <= *b && !own && !(*a == f.line && name == &f.name) {
+                    m.push(name.clone());
+                }
+            }
+            m
+        })
+        .collect()
+}
+
+/// The header of the innermost `impl` block around each of `ix`'s
+/// functions (`None` outside one), whitespace-collapsed, from `impl` to the
+/// `{` (a `where` clause dropped).
+fn impl_headers(ix: &FileIndex) -> Vec<Option<String>> {
+    let mut blocks: Vec<(u32, u32, String)> = Vec::new();
+    for (ln, line) in ix.code.iter().enumerate() {
+        let t = line.trim_start();
+        let t = t.strip_prefix("unsafe ").unwrap_or(t);
+        if !(t.starts_with("impl ") || t.starts_with("impl<")) {
+            continue;
+        }
+        // The header runs to the first `{`, possibly lines later.
+        let mut header = String::new();
+        let mut open = None;
+        for (k, l) in ix.code.iter().enumerate().skip(ln).take(12) {
+            match l.find('{') {
+                Some(i) => {
+                    header.push_str(&l[..i]);
+                    open = Some(k);
+                    break;
+                }
+                None => {
+                    header.push_str(l);
+                    header.push(' ');
+                }
+            }
+        }
+        let Some(open) = open else { continue };
+        let Some(end) = block_end(&ix.code, open) else { continue };
+        let header = header.split(" where ").next().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
+        blocks.push((ln as u32, end, header));
+    }
+    ix.fns
+        .iter()
+        .map(|f| {
+            blocks
+                .iter()
+                .filter(|(a, b, _)| *a <= f.line && f.line <= *b)
+                .max_by_key(|(a, _, _)| *a)
+                .map(|(_, _, h)| h.clone())
+        })
+        .collect()
+}
+
+/// The type arguments of `text`'s first top-level `<..>` (`Mul<f64>` ->
+/// `["f64"]`), each reduced to its bare type head, lifetimes dropped.
+fn type_args(text: &str) -> Vec<String> {
+    let Some(open) = text.find('<') else { return Vec::new() };
+    let mut depth = 0i32;
+    let mut prev = ' ';
+    let mut args = Vec::new();
+    let mut cur = String::new();
+    for c in text[open..].chars() {
+        let arrow = prev == '-';
+        prev = c;
+        match c {
+            '<' => {
+                depth += 1;
+                if depth > 1 {
+                    cur.push(c);
+                }
+            }
+            '>' if arrow => cur.push(c),
+            '>' => {
+                depth -= 1;
+                if depth == 0 {
+                    args.push(std::mem::take(&mut cur));
+                    break;
+                }
+                cur.push(c);
+            }
+            ',' if depth == 1 => args.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    args.iter()
+        .map(|a| a.trim().to_string())
+        .filter(|a| !a.is_empty() && !a.starts_with('\''))
+        .map(|a| {
+            let r = if a.starts_with('&') { "&" } else { "" };
+            let inner = a.trim_start_matches('&').trim_start_matches("mut ").trim();
+            let inner = inner.split_whitespace().filter(|w| !w.starts_with('\'')).collect::<Vec<_>>().join(" ");
+            format!("{r}{}", bare_type(&strip_generics(&inner)))
+        })
+        .collect()
+}
+
+/// Whether a compiler-printed `<self_full as trait_full>` fits an impl whose
+/// header is `header` (`impl<T> Mul<f64> for &Vec3<T>`): the same
+/// reference-ness of the self type, and, where both name trait type
+/// arguments, the same ones (an impl's own generic parameter fits any).
+fn impl_fits(self_full: Option<&str>, trait_full: Option<&str>, header: &str) -> bool {
+    let after = header.strip_prefix("impl").unwrap_or(header).trim_start();
+    let params: Vec<String> = if after.starts_with('<') { type_args(after) } else { Vec::new() };
+    let rest = if after.starts_with('<') { skip_angle(after) } else { after };
+    let (tr, ty) = match split_top_level_for(rest) {
+        Some((tr, ty)) => (Some(tr.trim()), ty.trim()),
+        None => (None, rest.trim()),
+    };
+    if let Some(s) = self_full {
+        if s.trim().starts_with('&') != ty.starts_with('&') {
+            return false;
+        }
+    }
+    if let (Some(mine), Some(theirs)) = (trait_full, tr) {
+        let a = type_args(mine);
+        let b = type_args(theirs);
+        if !a.is_empty() && !b.is_empty() && a.len() == b.len() {
+            for (x, y) in a.iter().zip(b.iter()) {
+                let generic = params.iter().any(|p| p == y.trim_start_matches('&'));
+                if x != y && !generic {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+/// `s` after its leading `<..>`.
+fn skip_angle(s: &str) -> &str {
+    let mut depth = 0i32;
+    let mut prev = ' ';
+    for (i, c) in s.char_indices() {
+        let arrow = prev == '-';
+        prev = c;
+        match c {
+            '<' => depth += 1,
+            '>' if arrow => {}
+            '>' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &s[i + 1..];
+                }
+            }
+            _ => {}
+        }
+    }
+    ""
+}
+
+/// The 0-based line of the `}` closing the first `{` on line `open` of the
+/// blanked code.
+fn block_end(code: &[String], open: usize) -> Option<u32> {
+    let mut depth = 0i64;
+    let mut started = false;
+    for (ln, line) in code.iter().enumerate().skip(open) {
+        for c in line.chars() {
+            match c {
+                '{' => {
+                    depth += 1;
+                    started = true;
+                }
+                '}' => {
+                    depth -= 1;
+                    if started && depth == 0 {
+                        return Some(ln as u32);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
 /// The target a file of the member at `dir` belongs to, when it is not the
 /// library: `tests/<name>`, `examples/<name>` or `benches/<name>` (a
 /// test, example or bench target, whose functions only that target can
@@ -329,6 +855,9 @@ impl SynResolver {
     /// `benches`). The file texts are not kept.
     pub(crate) fn new(root: &Path, members: Vec<SynMember>) -> SynResolver {
         let mut by_name: HashMap<String, Vec<Def>> = HashMap::new();
+        let mut target_roots = std::collections::HashSet::new();
+        let mut aliases: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
+        let mut file_modules: HashMap<String, (usize, Vec<String>)> = HashMap::new();
         for (k, m) in members.iter().enumerate() {
             let base = if m.dir.is_empty() { root.to_path_buf() } else { root.join(&m.dir) };
             let mut files = Vec::new();
@@ -336,6 +865,9 @@ impl SynResolver {
                 rust_files(&base.join(sub), &mut files);
             }
             files.sort();
+            // Read every file first: a `#[path = ".."] mod name;` in one
+            // sets the module path of another ([`path_modules`]).
+            let mut texts: Vec<(String, String)> = Vec::new();
             for path in files {
                 let text = match std::fs::read_to_string(&path) {
                     Ok(t) => t,
@@ -345,24 +877,56 @@ impl SynResolver {
                     Ok(r) => r.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"),
                     Err(_) => continue,
                 };
-                for f in FileIndex::parse(&text).fns {
+                texts.push((rel, text));
+            }
+            let mounted = path_modules(&texts, &m.dir);
+            for (rel, text) in texts {
+                if rel.ends_with("/main.rs") && ["/tests/", "/examples/", "/benches/"].iter().any(|k| rel.contains(k)) {
+                    target_roots.insert(rel.clone());
+                }
+                let ix = FileIndex::parse(&text);
+                let base = mounted.get(&rel).cloned().unwrap_or_else(|| file_module(&rel, &m.dir));
+                file_modules.insert(rel.clone(), (k, base.clone()));
+                for (name, target) in type_aliases(&text) {
+                    aliases.entry(name).or_default().insert(target);
+                }
+                let modules = module_paths(&base, &ix);
+                let headers = impl_headers(&ix);
+                for ((f, module), impl_header) in ix.fns.iter().zip(modules).zip(headers) {
                     by_name.entry(f.name.clone()).or_default().push(Def {
                         rel: rel.clone(),
                         line: f.line,
                         character: f.character,
                         container: f.container.clone(),
                         krate: k,
+                        module,
+                        impl_header,
+                        has_body: f.body.is_some(),
+                        wasm_only: wasm_only(&ix.lines, f.line),
+                        cfgs: cfgs_above(&ix.lines, f.line),
                     });
                 }
             }
         }
+        let mut top_modules: HashMap<usize, std::collections::HashSet<String>> = HashMap::new();
+        for d in by_name.values().flatten() {
+            for seg in &d.module {
+                top_modules.entry(d.krate).or_default().insert(seg.clone());
+            }
+        }
         SynResolver {
+            host_cfg: std::collections::HashSet::new(),
+            aliases,
+            file_modules,
+            target_roots,
+            top_modules,
             root: root.to_path_buf(),
             members,
             by_name,
             current: None,
             counts: SynCounts::default(),
             mir: None,
+            compiled: None,
             mir_caller: None,
             mir_counts: (0, 0),
         }
@@ -387,8 +951,20 @@ impl SynResolver {
         let Some(k) = krate else { return true };
         let dir_of = |i: usize| self.members.get(i).map_or("", |m| m.dir.as_str());
         let theirs = target_of(&d.rel, dir_of(d.krate));
+        // A crate's own unit-test module (`#[cfg(test)] mod tests`) is
+        // compiled only into that crate's test build of the same target.
+        let unit_test = d.module.iter().any(|m| m == "tests") && theirs.is_none();
+        if unit_test && (d.krate != k || target_of(rel, dir_of(k)).is_some()) {
+            return false;
+        }
         if d.krate == k {
-            return theirs.is_none() || theirs == target_of(rel, dir_of(k));
+            let mine = target_of(rel, dir_of(k));
+            // A shared module of test (example, bench) targets, such as
+            // `tests/common/mod.rs`, which each includes with `mod common;`.
+            let shared = self
+                .shared_target_module(&d.rel, dir_of(k))
+                .is_some_and(|kind| mine.as_deref().is_some_and(|m| m.starts_with(&format!("{kind}/"))));
+            return theirs.is_none() || theirs == mine || shared;
         }
         theirs.is_none() && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
     }
@@ -753,6 +1329,10 @@ pub(crate) enum MirTarget {
 pub(crate) struct MirPath {
     pub(crate) self_ty: Option<String>,
     pub(crate) trait_name: Option<String>,
+    /// The self type and trait as printed, generics kept (`&f64`,
+    /// `Div<f64>`), for [`impl_fits`].
+    pub(crate) self_full: Option<String>,
+    pub(crate) trait_full: Option<String>,
     pub(crate) segs: Vec<String>,
     pub(crate) name: String,
 }
@@ -777,6 +1357,23 @@ fn strip_generics(text: &str) -> String {
     out.replace("::::", "::").trim_end_matches("::").to_string()
 }
 
+/// `Trait for Ty` split at its outermost ` for `.
+fn split_top_level_for(q: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    let mut prev = ' ';
+    for (i, c) in q.char_indices() {
+        match c {
+            '<' | '(' | '[' => depth += 1,
+            '>' if prev == '-' => {}
+            '>' | ')' | ']' => depth -= 1,
+            ' ' if depth == 0 && q[i..].starts_with(" for ") => return Some((&q[..i], &q[i + 5..])),
+            _ => {}
+        }
+        prev = c;
+    }
+    None
+}
+
 /// `ty as Trait` split at its outermost ` as ` (`<A as I>::It as Iterator`
 /// splits before `Iterator`).
 fn split_top_level_as(q: &str) -> Option<(&str, &str)> {
@@ -795,9 +1392,45 @@ fn split_top_level_as(q: &str) -> Option<(&str, &str)> {
     None
 }
 
-/// Split a compiler-printed path (module doc of [`MirPath`]).
+/// Split a compiler-printed path (module doc of [`MirPath`]). A
+/// dependency's impl is printed in the middle of the path
+/// (`a::b::<impl Quantity<..>>::new`, `slice::<impl [T]>::join`): its type
+/// and trait become the path's, the segments before it its module.
 pub(crate) fn mir_path(text: &str) -> MirPath {
     let text = text.trim();
+    if let Some(at) = text.find("::<impl ") {
+        let inner_start = at + "::<impl ".len();
+        let mut depth = 1usize;
+        let mut end = text.len();
+        let mut prev = ' ';
+        for (i, c) in text[inner_start..].char_indices() {
+            let arrow = prev == '-';
+            prev = c;
+            match c {
+                '<' => depth += 1,
+                '>' if arrow => {}
+                '>' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = inner_start + i;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let inner = &text[inner_start..end];
+        let (tr, ty) = match split_top_level_for(inner) {
+            Some((tr, ty)) => (Some(bare_type(&strip_generics(tr)).to_string()), ty),
+            None => (None, inner),
+        };
+        let mut rest: Vec<String> = strip_generics(text.get(end + 1..).unwrap_or("")).split("::").filter(|s| !s.is_empty()).map(str::to_string).collect();
+        let name = rest.pop().unwrap_or_default();
+        let segs: Vec<String> = strip_generics(&text[..at]).split("::").filter(|s| !s.is_empty()).map(str::to_string).collect();
+        let ty = ty.trim();
+        let self_ty = if ty.starts_with('[') || ty.starts_with('(') || ty.starts_with('&') || ty.starts_with('*') { ty.to_string() } else { bare_type(&strip_generics(ty)).to_string() };
+        return MirPath { self_full: Some(ty.to_string()), trait_full: None, self_ty: Some(self_ty), trait_name: tr, segs, name };
+    }
     let mut out = MirPath::default();
     let rest = if let Some(inner) = text.strip_prefix('<') {
         // `<X as Tr>::m`: find the matching `>`.
@@ -825,8 +1458,13 @@ pub(crate) fn mir_path(text: &str) -> MirPath {
             Some((ty, tr)) => {
                 out.self_ty = Some(bare_type(&strip_generics(ty)).to_string());
                 out.trait_name = Some(bare_type(&strip_generics(tr)).to_string());
+                out.self_full = Some(ty.trim().to_string());
+                out.trait_full = Some(tr.trim().to_string());
             }
-            None => out.self_ty = Some(bare_type(&strip_generics(q)).to_string()),
+            None => {
+                out.self_ty = Some(bare_type(&strip_generics(q)).to_string());
+                out.self_full = Some(q.trim().to_string());
+            }
         }
         inner.get(end + 1..).unwrap_or("").trim_start_matches("::").to_string()
     } else {
@@ -843,14 +1481,79 @@ impl SynResolver {
     /// in file `caller_rel` (GitHub #2065: the compiler chose the type and
     /// the method; this places the declaration). rustc prints a name bare
     /// only when it is unique, so a bare name fits one declaration.
+    /// The host's cfg lines (`rustc --print cfg`), for [`eval_cfg`].
+    pub(crate) fn set_host_cfg(&mut self, lines: &str) {
+        self.host_cfg = lines.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
+    }
+
+    /// Whether `d` may be compiled on this host: no `cfg` above it that the
+    /// host decides false. (Unknown host: always.)
+    fn host_compiles(&self, d: &Def) -> bool {
+        if self.host_cfg.is_empty() {
+            return !d.wasm_only;
+        }
+        d.cfgs.iter().all(|c| eval_cfg(c, &self.host_cfg) != Some(false))
+    }
+
+    /// The functions the compiler compiled ([`Self::compiled`]).
+    pub(crate) fn set_compiled(&mut self, compiled: std::collections::HashSet<(String, u32)>) {
+        self.compiled = Some(compiled);
+    }
+
     pub(crate) fn mir_callee(&self, caller_rel: &str, callee: &str) -> MirTarget {
+        self.mir_callee_depth(caller_rel, callee, 0)
+    }
+
+    /// [`Self::mir_callee`], `depth` re-exports deep.
+    fn mir_callee_depth(&self, caller_rel: &str, callee: &str, depth: u32) -> MirTarget {
         let p = mir_path(callee);
+        // A path rooted in the standard library is never the workspace's
+        // (`std::fs::write`, `core::slice::<impl [T]>::get`).
+        if p.self_ty.is_none() && matches!(p.segs.first().map(String::as_str), Some("std" | "core" | "alloc")) {
+            return MirTarget::Outside;
+        }
+        // A path whose first segment is neither a workspace crate the
+        // caller reaches nor a top-level module of the caller's crate names
+        // a dependency's item (`thermodynamic_temperature::..` of uom).
+        // (A capitalised first segment is a type, `Grid::new`, not a module.)
+        if let Some(first) = p.segs.first().filter(|f| !f.chars().next().is_some_and(char::is_uppercase)) {
+            if !self.known_root(caller_rel, first) {
+                return MirTarget::Outside;
+            }
+        }
+        // A bare name (rustc prints one only when unique among the crates
+        // the compilation names) is the caller crate's or a direct
+        // dependency's, never a crate reached only through another.
+        if p.self_ty.is_none() && p.segs.is_empty() {
+            let krate = self.krate_of(caller_rel);
+            let defs: Vec<&Def> = match self.by_name.get(&p.name) {
+                Some(d) => d.iter().filter(|d| self.reachable(caller_rel, krate, d) && self.named_by(krate, d.krate)).collect(),
+                None => Vec::new(),
+            };
+            if defs.is_empty() {
+                return MirTarget::Outside;
+            }
+        }
+        // A free function of the caller's own compilation is printed with
+        // its whole module path (empty at the root): exact match first.
+        if p.self_ty.is_none() && !p.segs.last().is_some_and(|s| s.chars().next().is_some_and(char::is_uppercase)) {
+            if let Some(d) = self.own_free(caller_rel, &p.segs, &p.name) {
+                return MirTarget::Here(d.rel.clone(), d.line + 1);
+            }
+        }
         let defs: Vec<&Def> = match self.by_name.get(&p.name) {
             Some(d) => d.iter().collect(),
             None => return MirTarget::Outside,
         };
         let krate = self.krate_of(caller_rel);
-        let defs: Vec<&Def> = defs.into_iter().filter(|d| self.reachable(caller_rel, krate, d)).collect();
+        let defs: Vec<&Def> = defs
+            .into_iter()
+            .filter(|d| self.reachable(caller_rel, krate, d))
+            .filter(|d| match &self.compiled {
+                Some(c) => !d.has_body || c.contains(&(d.rel.clone(), d.line + 1)),
+                None => true,
+            })
+            .collect();
         if defs.is_empty() {
             return MirTarget::Outside;
         }
@@ -866,14 +1569,23 @@ impl SynResolver {
                     .copied()
                     .filter(|d| match &d.container {
                         Container::Impl { self_ty, trait_name } => {
-                            bare_type(self_ty) == t
+                            (bare_type(self_ty) == t || self.aliases.get(bare_type(self_ty)).is_some_and(|a| a.contains(t.as_str())))
                                 && p.trait_name.as_ref().is_none_or(|tr| trait_name.as_deref().map(bare_type) == Some(tr.as_str()))
+                                && d.impl_header.as_deref().is_none_or(|h| impl_fits(p.self_full.as_deref(), p.trait_full.as_deref(), h))
                         }
                         _ => false,
                     })
                     .collect();
                 if !in_impl.is_empty() {
-                    in_impl
+                    // `geo::Direction::new`: the segments before the type are
+                    // its module; keep the impls in it when any are.
+                    let module: Vec<String> = if p.self_ty.is_none() && p.segs.len() > 1 { p.segs[..p.segs.len() - 1].to_vec() } else { Vec::new() };
+                    let in_module: Vec<&Def> = in_impl.iter().copied().filter(|d| !module.is_empty() && self.module_fits(&module, d)).collect();
+                    if in_module.is_empty() {
+                        in_impl
+                    } else {
+                        in_module
+                    }
                 } else {
                     // `<T as Tr>::m` with T generic: the trait's method.
                     let tr = p.trait_name.clone().unwrap_or_else(|| t.clone());
@@ -882,14 +1594,40 @@ impl SynResolver {
             }
             None => {
                 let free: Vec<&Def> = defs.iter().copied().filter(|d| matches!(d.container, Container::Free)).collect();
+                // The compiler prints a local item's whole module path, an
+                // extern one's with its crate first: match it to the
+                // declaration's module path (a bare name, printed only when
+                // unique, fits any).
+                let by_module: Vec<&Def> = free
+                    .iter()
+                    .copied()
+                    .filter(|d| !p.segs.is_empty() && self.module_fits(&p.segs, d))
+                    .collect();
+                if !by_module.is_empty() {
+                    let local: Vec<&Def> = by_module.iter().copied().filter(|d| Some(d.krate) == krate).collect();
+                    let chosen = if local.len() == 1 { local } else { by_module };
+                    return match chosen.as_slice() {
+                        [d] => MirTarget::Here(d.rel.clone(), d.line + 1),
+                        _ => MirTarget::Ambiguous,
+                    };
+                }
                 match p.segs.last() {
                     Some(m) if !matches!(m.as_str(), "crate" | "self" | "super") && !p.segs.is_empty() => {
+                        // ~~No declaration in that module: any free
+                        // function of the name~~ CHANGED 2026-12-07: the
+                        // compiler named a module no declaration fits (a
+                        // `#[path]` module mounting another crate's file):
+                        // unresolved, never guessed.
                         let in_module: Vec<&Def> = free.iter().copied().filter(|d| is_module(&d.rel, m)).collect();
                         if in_module.is_empty() {
-                            free
-                        } else {
-                            in_module
+                            // The printed module may re-export it (`pub use
+                            // nee_soon::mc_rungs::uniform;`): follow that.
+                            return match self.follow_reexport(caller_rel, &p.segs, &p.name, depth) {
+                                Some(t) => t,
+                                None => MirTarget::Ambiguous,
+                            };
                         }
+                        in_module
                     }
                     _ => free,
                 }
@@ -902,6 +1640,183 @@ impl SynResolver {
             [d] => MirTarget::Here(d.rel.clone(), d.line + 1),
             _ => MirTarget::Ambiguous,
         }
+    }
+
+    /// `Some(kind)` ("tests", "examples", "benches") when `rel` is in a
+    /// folder of that kind that is no target of its own (no `main.rs`):
+    /// a module the targets beside it share (`tests/common/mod.rs`).
+    fn shared_target_module(&self, rel: &str, dir: &str) -> Option<String> {
+        let inner = if dir.is_empty() { rel } else { rel.strip_prefix(&format!("{dir}/"))? };
+        let mut parts = inner.split('/');
+        let kind = parts.next()?;
+        if !matches!(kind, "tests" | "examples" | "benches") {
+            return None;
+        }
+        let sub = parts.next()?;
+        parts.next()?;
+        let main = if dir.is_empty() { format!("{kind}/{sub}/main.rs") } else { format!("{dir}/{kind}/{sub}/main.rs") };
+        if self.target_roots.contains(&main) {
+            None
+        } else {
+            Some(kind.to_string())
+        }
+    }
+
+    /// Where a path whose module fits no declaration really leads, through
+    /// that module's re-exports: a `pub use ..::name` (renamed too) or a
+    /// glob `pub use ..::*` in a file whose module path ends with `segs`
+    /// (crate prefix dropped), in a crate the caller reaches. Up to four
+    /// hops; `None` when nothing leads anywhere.
+    fn follow_reexport(&self, caller_rel: &str, segs: &[String], name: &str, depth: u32) -> Option<MirTarget> {
+        if depth > 4 {
+            return None;
+        }
+        let krate = self.krate_of(caller_rel)?;
+        let reach = |i: usize| i == krate || self.members.get(krate).is_some_and(|m| m.deps.contains(&i));
+        let mut found: Option<MirTarget> = None;
+        for (rel, (k, module)) in &self.file_modules {
+            if !reach(*k) {
+                continue;
+            }
+            let lib = self.members.get(*k).map(|m| m.lib_names.as_slice()).unwrap_or(&[]);
+            let want: &[String] = match segs.first() {
+                Some(f) if f == "crate" || lib.contains(f) => &segs[1..],
+                _ => segs,
+            };
+            if want.is_empty() || !module.ends_with(want) {
+                continue;
+            }
+            let text = match std::fs::read_to_string(self.root.join(rel)) {
+                Ok(t) => t,
+                Err(_) => continue,
+            };
+            let mut paths: Vec<String> = Vec::new();
+            for (alias, path) in imports_of(&text) {
+                if alias == name {
+                    paths.push(path.join("::"));
+                }
+            }
+            for mut g in glob_reexports(&text) {
+                g.push(name.to_string());
+                paths.push(g.join("::"));
+            }
+            for path in paths {
+                let path = if let Some(rest) = path.strip_prefix("crate::") {
+                    format!("{}::{rest}", lib.first().cloned().unwrap_or_default())
+                } else if let Some(rest) = path.strip_prefix("super::") {
+                    let mut up = module.clone();
+                    up.pop();
+                    up.push(rest.to_string());
+                    up.join("::")
+                } else {
+                    path
+                };
+                let t = match self.mir_callee_depth(caller_rel, &path, depth + 1) {
+                    MirTarget::Here(f, l) => MirTarget::Here(f, l),
+                    _ => continue,
+                };
+                if found.as_ref().is_some_and(|f| *f != t) {
+                    return Some(MirTarget::Ambiguous);
+                }
+                found = Some(t);
+            }
+        }
+        found
+    }
+
+    /// Whether member `krate` (the caller's) names member `other`: itself or
+    /// a direct dependency.
+    fn named_by(&self, krate: Option<usize>, other: usize) -> bool {
+        match krate {
+            Some(k) => k == other || self.members.get(k).is_some_and(|m| m.direct.contains(&other)),
+            None => true,
+        }
+    }
+
+    /// Whether `seg`, the first segment of a compiler-printed path from a
+    /// call in `rel`, can start a workspace path: `crate`, the library name
+    /// of the caller's crate or of a member it reaches, or a top-level
+    /// module of the caller's crate. ~~top-level~~ CORRECTED 2026-12-07:
+    /// any module of the caller's crate (a `pub use` re-export makes a
+    /// nested module's visible path start with it).
+    fn known_root(&self, rel: &str, seg: &str) -> bool {
+        if seg == "crate" || seg == "self" || seg == "super" {
+            return true;
+        }
+        let Some(k) = self.krate_of(rel) else { return true };
+        let reach = |i: usize| i == k || self.members.get(k).is_some_and(|m| m.deps.contains(&i));
+        if self.members.iter().enumerate().any(|(i, m)| reach(i) && m.lib_names.iter().any(|l| l == seg)) {
+            return true;
+        }
+        self.top_modules.get(&k).is_some_and(|t| t.contains(seg))
+    }
+
+    /// The one free function `name` of the same compilation target as
+    /// `rel` (same crate, same test/example/bench target or the library and
+    /// binaries) whose module path is `segs`, or ends with it (rustc prints
+    /// the visible path, which a `pub use` re-export shortens).
+    fn own_free(&self, rel: &str, segs: &[String], name: &str) -> Option<&Def> {
+        let krate = self.krate_of(rel)?;
+        let dir = self.members.get(krate).map_or("", |m| m.dir.as_str());
+        let target = target_of(rel, dir);
+        let defs = self.by_name.get(name)?;
+        let fits: Vec<&Def> = defs
+            .iter()
+            .filter(|d| d.krate == krate && matches!(d.container, Container::Free) && d.module.ends_with(segs) && target_of(&d.rel, dir) == target)
+            .collect();
+        // The exact module path first; else the one whose path ends with the
+        // printed (visible, possibly re-exported) one.
+        // A host compilation never compiles a declaration whose `cfg` is
+        // false on this host (a wasm or Android alternative).
+        let native: Vec<&Def> = fits.iter().copied().filter(|d| self.host_compiles(d)).collect();
+        let fits = if native.is_empty() { fits } else { native };
+        // At the root module (`main`, a binary's helpers), the compilation's
+        // own root file: `src/main.rs` and each `src/bin/*.rs` are one target
+        // to [`target_of`] but separate compilations.
+        if segs.is_empty() {
+            let here: Vec<&Def> = fits.iter().copied().filter(|d| d.rel == rel && d.module.is_empty()).collect();
+            if let [d] = here.as_slice() {
+                return Some(*d);
+            }
+        }
+        let exact: Vec<&Def> = fits.iter().copied().filter(|d| d.module.as_slice() == segs).collect();
+        match (exact.as_slice(), fits.as_slice()) {
+            ([d], _) => Some(*d),
+            ([], [d]) => Some(*d),
+            _ => None,
+        }
+    }
+
+    /// Diagnosis (`KOVAN_MIR_TRACE`): every declaration named `name`, with
+    /// its crate, module path and whether `caller_rel` can reach it.
+    pub(crate) fn explain(&self, caller_rel: &str, name: &str) -> String {
+        let krate = self.krate_of(caller_rel);
+        let deps = krate.and_then(|k| self.members.get(k)).map(|m| m.deps.len()).unwrap_or(0);
+        let mut out = format!("caller crate {krate:?} ({deps} deps)");
+        for d in self.by_name.get(name).into_iter().flatten() {
+            out.push_str(&format!(
+                "\n        {}:{} crate {} module {:?} {:?} reachable {}",
+                d.rel,
+                d.line + 1,
+                d.krate,
+                d.module,
+                d.container,
+                self.reachable(caller_rel, krate, d)
+            ));
+        }
+        out
+    }
+
+    /// Whether the module segments the compiler printed (`a::b` of
+    /// `a::b::f`, or `krate::a::b` for another crate's) are `d`'s module
+    /// path.
+    fn module_fits(&self, segs: &[String], d: &Def) -> bool {
+        let lib = self.members.get(d.krate).map(|m| m.lib_names.as_slice()).unwrap_or(&[]);
+        let segs: &[String] = match segs.first() {
+            Some(first) if first == "crate" || lib.contains(first) => &segs[1..],
+            _ => segs,
+        };
+        d.module.as_slice() == segs || (!segs.is_empty() && d.module.ends_with(segs))
     }
 
     /// The workspace function a MIR function header names, in the

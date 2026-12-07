@@ -385,6 +385,10 @@ pub struct MirReport {
     pub outside: usize,
     pub ambiguous: usize,
     pub unplaced_callers: usize,
+    /// With `KOVAN_MIR_DUMP` set (diagnosis): the headers not placed, and
+    /// (caller, callee as printed) of each ambiguous call.
+    pub unplaced: Vec<String>,
+    pub ambiguous_calls: Vec<(String, u32, String)>,
     /// Every function placed (file, 1-based line), with or without calls.
     pub callers: BTreeSet<(String, u32)>,
     pub edges: BTreeSet<MirEdge>,
@@ -421,28 +425,69 @@ pub fn read_shards(dir: &Path) -> Result<BTreeMap<String, MirShard>, String> {
 
 /// Every workspace edge of `shards`, placed with `resolver`. The source
 /// root a shard records is made workspace-relative against `root`.
-pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a MirShard>, resolver: &SynResolver) -> MirReport {
+pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a MirShard> + Clone, resolver: &mut SynResolver) -> MirReport {
+    // First every compiled function's place: a callee must be one of them
+    // (or bodiless), which rules out declarations configured out.
+    let mut compiled = std::collections::HashSet::new();
+    for shard in shards.clone() {
+        let src = relative_source(root, &shard.src);
+        for f in &shard.functions {
+            if let MirTarget::Here(file, line) = resolver.mir_caller(&src, &f.header) {
+                compiled.insert((file, line));
+            }
+        }
+    }
+    resolver.set_compiled(compiled);
+    let resolver = &*resolver;
     let mut rep = MirReport::default();
+    let keep = std::env::var_os("KOVAN_MIR_DUMP").is_some();
+    // Diagnosis: `KOVAN_MIR_TRACE=<file>:<line>` prints that caller's calls
+    // as the compiler printed them and where each was placed.
+    let trace_of = std::env::var("KOVAN_MIR_TRACE").ok();
     for shard in shards {
         rep.shards += 1;
         let src = relative_source(root, &shard.src);
         for f in &shard.functions {
             rep.functions += 1;
+            // The `#[test]` harness's closure (`<test>::{closure#0}` calling
+            // the test and `assert_test_result`): not the test's own code.
+            if f.header.ends_with("::{closure#0}") && f.calls.iter().any(|(c, _)| c.starts_with("assert_test_result") || c.contains("::assert_test_result")) {
+                continue;
+            }
             let caller = match resolver.mir_caller(&src, &f.header) {
                 MirTarget::Here(file, line) => (file, line),
                 _ => {
                     rep.unplaced_callers += 1;
+                    if keep {
+                        rep.unplaced.push(f.header.clone());
+                    }
                     continue;
                 }
             };
             rep.callers.insert(caller.clone());
+            let trace = trace_of.as_ref().is_some_and(|t| *t == format!("{}:{}", caller.0, caller.1));
+            if trace {
+                eprintln!("trace {}:{} = {}", caller.0, caller.1, f.header);
+                for (callee, value) in &f.calls {
+                    let placed = resolver.mir_callee(&caller.0, callee);
+                    eprintln!("    {callee}{} => {:?}", if *value { " (value)" } else { "" }, placed);
+                    if placed != MirTarget::Here(String::new(), 0) && std::env::var_os("KOVAN_MIR_EXPLAIN").is_some() {
+                        eprintln!("      {}", resolver.explain(&caller.0, &mir_path(callee).name));
+                    }
+                }
+            }
             for (callee, value) in &f.calls {
                 rep.calls += 1;
                 match resolver.mir_callee(&caller.0, callee) {
                     MirTarget::Here(file, line) => {
                         rep.edges.insert((caller.clone(), (file, line), *value));
                     }
-                    MirTarget::Ambiguous => rep.ambiguous += 1,
+                    MirTarget::Ambiguous => {
+                        rep.ambiguous += 1;
+                        if keep {
+                            rep.ambiguous_calls.push((caller.0.clone(), caller.1, callee.clone()));
+                        }
+                    }
                     MirTarget::Outside => rep.outside += 1,
                 }
             }
@@ -463,7 +508,7 @@ fn relative_source(root: &Path, src: &str) -> String {
 }
 
 /// Every workspace edge in the shards of `dir`.
-pub(crate) fn edges_from_dir(root: &Path, dir: &Path, resolver: &SynResolver) -> Result<MirReport, String> {
+pub(crate) fn edges_from_dir(root: &Path, dir: &Path, resolver: &mut SynResolver) -> Result<MirReport, String> {
     let shards = read_shards(dir)?;
     Ok(edges_of_shards(root, shards.values(), resolver))
 }
@@ -700,8 +745,13 @@ fn cargo_check_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) 
         Err(e) => return Err(format!("current_exe: {e}")),
     };
     let jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
-    let output = cargo_command(root)
-        .args(["check", "--release", "--workspace", "--all-targets", "--message-format=json-render-diagnostics", "-j", &jobs])
+    let features = required_features(root)?;
+    let mut cmd = cargo_command(root);
+    cmd.args(["check", "--release", "--workspace", "--all-targets", "--message-format=json-render-diagnostics", "-j", &jobs]);
+    if !features.is_empty() {
+        cmd.arg("--features").arg(features.join(","));
+    }
+    let output = cmd
         .env("RUSTC_WRAPPER", &exe)
         .env_remove("RUSTC_WORKSPACE_WRAPPER")
         .env(MIR_DIR_ENV, out)
@@ -718,6 +768,40 @@ fn cargo_check_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) 
     }
     let members = workspace_member_ids(root)?;
     Ok(units_of_messages(&String::from_utf8_lossy(&output.stdout), &members))
+}
+
+/// Required features left off when generating (a system library this
+/// container need not have): the system-BLAS benchmark, the one documented
+/// system dependency of the workspace (root `CLAUDE.md`, "Build & test").
+pub const FEATURES_LEFT_OFF: [&str; 1] = ["outram-foam-basic-lib/blas-bench"];
+
+/// Every `required-features` entry of every workspace target, as
+/// `package/feature`, except [`FEATURES_LEFT_OFF`]: without them `cargo
+/// check --all-targets` skips those targets, and their calls would be
+/// missing (rust-analyzer indexes them regardless).
+fn required_features(root: &Path) -> Result<Vec<String>, String> {
+    let json = crate::code_map::run_cargo_metadata(root, false)?;
+    let v: serde_json::Value = match serde_json::from_str(&json) {
+        Ok(v) => v,
+        Err(e) => return Err(format!("cargo metadata: {e}")),
+    };
+    let ids: BTreeSet<&str> = v["workspace_members"].as_array().into_iter().flatten().filter_map(|m| m.as_str()).collect();
+    let mut out = BTreeSet::new();
+    for p in v["packages"].as_array().into_iter().flatten() {
+        if !p["id"].as_str().is_some_and(|id| ids.contains(id)) {
+            continue;
+        }
+        let name = p["name"].as_str().unwrap_or_default();
+        for t in p["targets"].as_array().into_iter().flatten() {
+            for f in t["required-features"].as_array().into_iter().flatten().filter_map(|f| f.as_str()) {
+                let spec = format!("{name}/{f}");
+                if !FEATURES_LEFT_OFF.contains(&spec.as_str()) {
+                    out.insert(spec);
+                }
+            }
+        }
+    }
+    Ok(out.into_iter().collect())
 }
 
 /// The package ids of the workspace members (`cargo metadata`).
@@ -759,8 +843,12 @@ fn units_of_messages(stdout: &str, members: &BTreeSet<String>) -> BTreeMap<Strin
 }
 
 /// Function-level edges of a call-graph document (the SCIP one), as
-/// (file, line) pairs; FnValue kept apart. Operator edges are left out (MIR
-/// lowers operators on primitive types to no call at all).
+/// (file, line) pairs; FnValue kept apart. ~~Operator edges are left out
+/// (MIR lowers operators on primitive types to no call at all).~~
+/// CORRECTED 2026-12-07: an operator edge in the document is one into a
+/// workspace operator impl (`a + b` on a workspace type), which MIR shows
+/// as a call (`<V as Add>::add`); primitive operators have no workspace
+/// edge in either. Operator edges count as calls.
 pub fn edges_of_doc(doc: &kovan_common::call_graph::CallGraphDoc) -> BTreeSet<MirEdge> {
     use kovan_common::call_graph::CallKind;
     let mut place: BTreeMap<String, (String, u32)> = BTreeMap::new();
@@ -776,15 +864,196 @@ pub fn edges_of_doc(doc: &kovan_common::call_graph::CallGraphDoc) -> BTreeSet<Mi
     let mut out = BTreeSet::new();
     for call in &doc.calls {
         let value = match call.kind {
-            CallKind::Call => false,
+            CallKind::Call | CallKind::Operator => false,
             CallKind::FnValue => true,
-            CallKind::Operator => continue,
         };
         if let (Some(a), Some(b)) = (place.get(&call.from), place.get(&call.to)) {
             out.insert((a.clone(), b.clone(), value));
         }
     }
     out
+}
+
+/// Function-level edges straight from a SCIP index (the arbiter for
+/// [`run`]'s `--compare <index.scip>`): every reference occurrence (not a
+/// definition) inside a function body whose symbol is defined on a
+/// workspace function's declaration line is an edge from the innermost
+/// function around it to that function. Kind is not told apart (all
+/// `false`): compare with [`without_kind`]. Unlike a call graph built from
+/// the index, nothing depends on which tokens look like calls.
+pub fn edges_of_scip_index(root: &Path, ix: &crate::scip::ScipIndex) -> BTreeSet<MirEdge> {
+    use super::code_walk::source::FileIndex;
+    // Each document's function declarations: (name line, body) by path.
+    let mut decls: Vec<Vec<(u32, Option<(u32, u32)>)>> = Vec::with_capacity(ix.documents.len());
+    for d in &ix.documents {
+        let fns = match std::fs::read_to_string(root.join(&d.path)) {
+            Ok(t) if d.path.ends_with(".rs") => FileIndex::parse(&t).fns.iter().map(|f| (f.line, f.body)).collect(),
+            _ => Vec::new(),
+        };
+        decls.push(fns);
+    }
+    let mut out = BTreeSet::new();
+    for (di, d) in ix.documents.iter().enumerate() {
+        let fns = &decls[di];
+        if fns.is_empty() {
+            continue;
+        }
+        for o in &d.occurrences {
+            if o.is_definition() {
+                continue;
+            }
+            // The innermost body around the occurrence.
+            let caller = fns
+                .iter()
+                .filter(|(_, b)| b.is_some_and(|(a, z)| a <= o.line && o.line <= z))
+                .min_by_key(|(_, b)| b.map_or(u32::MAX, |(a, z)| z - a));
+            let Some((caller_line, _)) = caller else { continue };
+            for site in ix.definitions(o.symbol) {
+                let Some(target) = decls.get(site.doc as usize) else { continue };
+                if target.iter().any(|(l, _)| *l == site.line) {
+                    let file = ix.documents[site.doc as usize].path.clone();
+                    // Two test (example, bench) targets are separate crates
+                    // whose same-named items share a SCIP symbol in a merged
+                    // index: an edge between them is that collision.
+                    if separate_targets(root, &d.path, &file) {
+                        continue;
+                    }
+                    out.insert(((d.path.clone(), caller_line + 1), (file, site.line + 1), false));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The test, example or bench target `rel` is in (`crates/x/tests/t`),
+/// `None` for the library (or a binary) and for a module shared by the
+/// targets of a folder (`tests/common/mod.rs`, no `main.rs` beside it).
+fn own_target(root: &Path, rel: &str) -> Option<String> {
+    let parts: Vec<&str> = rel.split('/').collect();
+    let k = parts.iter().position(|p| matches!(*p, "tests" | "examples" | "benches"))?;
+    parts.get(k + 1)?;
+    if parts.len() == k + 2 {
+        return Some(parts[..k + 2].join("/").trim_end_matches(".rs").to_string());
+    }
+    let folder = parts[..k + 2].join("/");
+    if root.join(&folder).join("main.rs").exists() {
+        Some(folder)
+    } else {
+        None
+    }
+}
+
+/// Whether `a` and `b` are in two different test, example or bench
+/// targets (neither the library nor a shared module).
+fn separate_targets(root: &Path, a: &str, b: &str) -> bool {
+    match (own_target(root, a), own_target(root, b)) {
+        (Some(x), Some(y)) => x != y,
+        (None, Some(_)) => true,
+        _ => false,
+    }
+}
+
+/// What a SCIP index holds at each call of a MIR-only edge (an edge the
+/// index has no reference for): for each, the tokens spelling the callee's
+/// name in the caller's body, and what the index records at them.
+/// Returned as counts by verdict, and with `KOVAN_MIR_DUMP` the disagreeing
+/// edges themselves:
+///
+/// - `index has nothing at the call`: rust-analyzer resolved no symbol
+///   there (its type inference gave up), so the index cannot judge the
+///   edge; the compiler's is the only answer.
+/// - `index points elsewhere`: a real disagreement.
+/// - `name not written in the body`: an operator, a `?`, a derive or a
+///   macro's expansion; the compiler's call has no token of that name.
+/// - `index points to it`: the index has the reference, attributed to
+///   another function around it (a nested function or closure body).
+pub fn classify_against_index(root: &Path, ix: &crate::scip::ScipIndex, only_mine: &[&MirEdge]) -> (BTreeMap<&'static str, usize>, Vec<String>) {
+    use super::code_walk::source::FileIndex;
+    let mut files: BTreeMap<String, Option<FileIndex>> = BTreeMap::new();
+    let mut load = |f: &str| -> Option<FileIndex> {
+        files
+            .entry(f.to_string())
+            .or_insert_with(|| std::fs::read_to_string(root.join(f)).ok().map(|t| FileIndex::parse(&t)))
+            .clone()
+    };
+    let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut disagree = Vec::new();
+    for e in only_mine {
+        let ((cf, cl), (tf, tl), _) = e;
+        let name = match load(tf).and_then(|f| f.fns.iter().find(|d| d.line + 1 == *tl).map(|d| d.name.clone())) {
+            Some(n) => n,
+            None => continue,
+        };
+        let Some(caller) = load(cf) else { continue };
+        let Some(body) = caller.fns.iter().find(|d| d.line + 1 == *cl).and_then(|d| d.body) else { continue };
+        let doc = ix.document(cf);
+        let mut tokens = 0usize;
+        let mut nothing = 0usize;
+        let mut to_it = 0usize;
+        let mut elsewhere = 0usize;
+        for l in body.0..=body.1 {
+            let text = caller.code.get(l as usize).cloned().unwrap_or_default();
+            let mut from = 0usize;
+            while let Some(i) = text[from..].find(name.as_str()) {
+                let at = from + i;
+                from = at + name.len();
+                let before = text[..at].chars().next_back();
+                let after = text[at + name.len()..].chars().next();
+                if before.is_some_and(|c| c.is_alphanumeric() || c == '_') || after.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                    continue;
+                }
+                tokens += 1;
+                let col = text[..at].chars().count() as u32;
+                // An occurrence whose symbol has no definition in the index
+                // (unresolved, or local) says nothing about the callee.
+                let occ: Vec<crate::scip::Occurrence> = match doc {
+                    Some(d) => d.at(l, col).copied().filter(|o| !ix.definitions(o.symbol).is_empty()).collect(),
+                    None => Vec::new(),
+                };
+                if occ.is_empty() {
+                    nothing += 1;
+                    continue;
+                }
+                let hits = occ.iter().any(|o| ix.definitions(o.symbol).iter().any(|s| ix.documents[s.doc as usize].path == *tf && s.line + 1 == *tl));
+                if hits {
+                    to_it += 1;
+                } else {
+                    elsewhere += 1;
+                }
+            }
+        }
+        let verdict = if tokens == 0 {
+            "name not written in the body"
+        } else if to_it > 0 {
+            "index points to it"
+        } else if elsewhere > 0 && nothing == 0 {
+            disagree.push(format!("{cf}:{cl} -> {tf}:{tl}"));
+            "index points elsewhere"
+        } else if elsewhere > 0 {
+            "index points elsewhere at some calls, nothing at others"
+        } else {
+            "index has nothing at the call"
+        };
+        *counts.entry(verdict).or_default() += 1;
+    }
+    (counts, disagree)
+}
+
+/// `edges` with every kind flag cleared (comparing with the SCIP index,
+/// which does not tell a call from a function value).
+pub fn without_kind(edges: &BTreeSet<MirEdge>) -> BTreeSet<MirEdge> {
+    edges.iter().map(|(a, b, _)| (a.clone(), b.clone(), false)).collect()
+}
+
+/// `rustc --print cfg` of the toolchain cargo uses in `root` (empty on
+/// failure: every `cfg` then holds).
+pub fn host_cfg(root: &Path) -> String {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    match std::process::Command::new(rustc).current_dir(root).args(["--print", "cfg"]).output() {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).to_string(),
+        _ => String::new(),
+    }
 }
 
 /// `kovan-cli mir-calls`: generate the shards (unless `--mir-dir` names
@@ -805,9 +1074,10 @@ pub fn run(root: &Path, mir_dir: Option<PathBuf>, compare: Option<PathBuf>) -> R
         }
     };
     let json = crate::code_map::run_cargo_metadata(&root, false)?;
-    let resolver = super::call_graph::syn_resolver_for(&root, &json)?;
+    let mut resolver = super::call_graph::syn_resolver_for(&root, &json)?;
+    resolver.set_host_cfg(&host_cfg(&root));
     let placed = std::time::Instant::now();
-    let rep = edges_from_dir(&root, &dir, &resolver)?;
+    let rep = edges_from_dir(&root, &dir, &mut resolver)?;
     eprintln!(
         "mir-calls: {} shards, {} functions ({} not placed), {} calls: {} workspace edges, {} outside, {} ambiguous ({:.1} s)",
         rep.shards,
@@ -820,26 +1090,85 @@ pub fn run(root: &Path, mir_dir: Option<PathBuf>, compare: Option<PathBuf>) -> R
         placed.elapsed().as_secs_f64()
     );
     if let Some(path) = compare {
-        let text = match std::fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(e) => return Err(format!("{}: {e}", path.display())),
+        let (reference, mine) = if path.extension().is_some_and(|e| e == "scip") {
+            let ix = super::call_graph::read_scip(&path)?;
+            // Diagnosis: `KOVAN_SCIP_AT=<file>:<line>` prints the index's
+            // occurrences on that (1-based) line and their definitions.
+            if let Ok(at) = std::env::var("KOVAN_SCIP_AT") {
+                if let Some((file, line)) = at.rsplit_once(':') {
+                    let line: u32 = line.parse().unwrap_or(1);
+                    match ix.document(file) {
+                        Some(d) => {
+                            for o in d.on_line(line.saturating_sub(1)) {
+                                let defs: Vec<String> = ix.definitions(o.symbol).iter().map(|s| format!("{}:{}", ix.documents[s.doc as usize].path, s.line + 1)).collect();
+                                eprintln!("scip {file}:{line} col {}..{} roles {} -> {:?}", o.start, o.end, o.roles, defs);
+                            }
+                        }
+                        None => eprintln!("scip: {file} is not in the index"),
+                    }
+                }
+            }
+            if let Some(dump) = std::env::var_os("KOVAN_MIR_DUMP") {
+                let docs: String = ix.documents.iter().filter(|d| !d.occurrences.is_empty()).map(|d| format!("{}\n", d.path)).collect();
+                if let Err(e) = std::fs::write(PathBuf::from(dump).join("index-docs.txt"), docs) {
+                    return Err(format!("index-docs.txt: {e}"));
+                }
+            }
+            (edges_of_scip_index(&root, &ix), without_kind(&rep.edges))
+        } else {
+            let text = match std::fs::read_to_string(&path) {
+                Ok(t) => t,
+                Err(e) => return Err(format!("{}: {e}", path.display())),
+            };
+            let doc: kovan_common::call_graph::CallGraphDoc = match serde_json::from_str(&text) {
+                Ok(d) => d,
+                Err(e) => return Err(format!("{}: {e}", path.display())),
+            };
+            (edges_of_doc(&doc), rep.edges.clone())
         };
-        let doc: kovan_common::call_graph::CallGraphDoc = match serde_json::from_str(&text) {
-            Ok(d) => d,
-            Err(e) => return Err(format!("{}: {e}", path.display())),
-        };
-        let reference = edges_of_doc(&doc);
-        let both = rep.edges.intersection(&reference).count();
-        let only_ref: Vec<&MirEdge> = reference.difference(&rep.edges).collect();
-        let only_mir: Vec<&MirEdge> = rep.edges.difference(&reference).collect();
+        let both = mine.intersection(&reference).count();
+        let only_ref: Vec<&MirEdge> = reference.difference(&mine).collect();
+        let only_mir: Vec<&MirEdge> = mine.difference(&reference).collect();
         let pct = |a: usize, b: usize| if b == 0 { 0.0 } else { 100.0 * a as f64 / b as f64 };
+        if path.extension().is_some_and(|e| e == "scip") {
+            let ix = super::call_graph::read_scip(&path)?;
+            let (counts, disagree) = classify_against_index(&root, &ix, &only_mir);
+            println!("\nMIR-only edges, by what the index holds at the call:\n\n| verdict | edges |\n|---|---|");
+            for (k, v) in &counts {
+                println!("| {k} | {v} |");
+            }
+            if let Some(dump) = std::env::var_os("KOVAN_MIR_DUMP") {
+                let text: String = disagree.iter().map(|d| format!("{d}\n")).collect();
+                if let Err(e) = std::fs::write(PathBuf::from(dump).join("index-disagrees.txt"), text) {
+                    return Err(format!("index-disagrees.txt: {e}"));
+                }
+            }
+        }
         println!("| | edges |\n|---|---|");
         println!("| reference ({}) | {} |", path.display(), reference.len());
-        println!("| MIR | {} |", rep.edges.len());
+        println!("| MIR | {} |", mine.len());
         println!("| both | {} |", both);
         println!("| reference only | {} |", only_ref.len());
         println!("| MIR only | {} |", only_mir.len());
-        println!("\nrecall of the reference: {:.2} %, precision against it: {:.2} %", pct(both, reference.len()), pct(both, rep.edges.len()));
+        println!("\nrecall of the reference: {:.2} %, precision against it: {:.2} %", pct(both, reference.len()), pct(both, mine.len()));
+        if let Some(dump) = std::env::var_os("KOVAN_MIR_DUMP") {
+            let dump = PathBuf::from(dump);
+            let line = |e: &&MirEdge| format!("{}:{} -> {}:{}{}\n", e.0 .0, e.0 .1, e.1 .0, e.1 .1, if e.2 { " (value)" } else { "" });
+            let amb: String = rep.ambiguous_calls.iter().map(|(f, l, c)| format!("{f}:{l} {c}\n")).collect();
+            let unplaced: String = rep.unplaced.iter().map(|h| format!("{h}\n")).collect();
+            let callers: String = rep.callers.iter().map(|(f, l)| format!("{f}:{l}\n")).collect();
+            for (name, text) in [("ambiguous.txt", amb), ("unplaced.txt", unplaced), ("callers.txt", callers)] {
+                if let Err(e) = std::fs::write(dump.join(name), text) {
+                    return Err(format!("{}: {e}", dump.display()));
+                }
+            }
+            for (name, list) in [("reference-only.txt", &only_ref), ("mir-only.txt", &only_mir)] {
+                let text: String = list.iter().map(line).collect();
+                if let Err(e) = std::fs::write(dump.join(name), text) {
+                    return Err(format!("{}: {e}", dump.display()));
+                }
+            }
+        }
         let n: usize = std::env::var("KOVAN_MIR_LIST").ok().and_then(|v| v.parse().ok()).unwrap_or(12);
         for (label, list) in [("reference only", &only_ref), ("MIR only", &only_mir)] {
             println!("\n{label}, first {n}:");
@@ -1004,5 +1333,53 @@ not json"#;
         assert!(build.join("kept").exists());
         ensure_build_layout(&build, "rustc 1.100.0").unwrap();
         assert!(!build.join("kept").exists());
+    }
+
+    /// Methodology: the SCIP-index instruments on a hand-built index (the
+    /// wire format rust-analyzer writes, `scip::encode`) over a file of five
+    /// functions. `edges_of_scip_index` gives an edge for each reference
+    /// inside a body to a symbol defined on a function's line: `caller ->
+    /// callee`, and `wrong -> caller` (its token is indexed as `caller`).
+    /// `classify_against_index` sorts three MIR-only edges into `callee`:
+    /// from `unknown` (the token has no occurrence: the index has nothing),
+    /// from `wrong` (the index points elsewhere, listed as a disagreement)
+    /// and from `silent` (the name is not written). Test-target separation:
+    /// two test files are separate targets, a shared `tests/common` module
+    /// and the library are not.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn the_index_instruments_read_references_and_judge_mir_only_edges() {
+        use crate::scip::encode::{index, Occ};
+        let d = tempfile::tempdir().unwrap();
+        let file = "crates/a/src/lib.rs";
+        let text = "pub fn callee() {}\npub fn caller() {\n    callee();\n}\npub fn unknown() {\n    callee();\n}\npub fn wrong() {\n    callee();\n}\npub fn silent() {\n    let _x = 1;\n}\n";
+        std::fs::create_dir_all(d.path().join("crates/a/src")).unwrap();
+        std::fs::write(d.path().join(file), text).unwrap();
+        let c = "rust-analyzer cargo a 0.1.0 callee().";
+        let k = "rust-analyzer cargo a 0.1.0 caller().";
+        let occs: Vec<Occ> = vec![(&[0, 7, 13], c, 1), (&[1, 7, 13], k, 1), (&[2, 4, 10], c, 0), (&[8, 4, 10], k, 0)];
+        let ix = crate::scip::ScipIndex::decode(&index("1.0", &[(file, &occs)])).unwrap();
+        let at = |l: u32| (file.to_string(), l);
+        let edges = edges_of_scip_index(d.path(), &ix);
+        let want: BTreeSet<MirEdge> = [(at(2), at(1), false), (at(8), at(2), false)].into_iter().collect();
+        assert_eq!(edges, want);
+        let mine: Vec<MirEdge> = vec![(at(5), at(1), false), (at(8), at(1), false), (at(11), at(1), false)];
+        let refs: Vec<&MirEdge> = mine.iter().collect();
+        let (counts, disagree) = classify_against_index(d.path(), &ix, &refs);
+        assert_eq!(counts.get("index has nothing at the call"), Some(&1));
+        assert_eq!(counts.get("index points elsewhere"), Some(&1));
+        assert_eq!(counts.get("name not written in the body"), Some(&1));
+        assert_eq!(disagree, vec![format!("{file}:8 -> {file}:1")]);
+        assert_eq!(without_kind(&[(at(1), at(2), true)].into_iter().collect()), [(at(1), at(2), false)].into_iter().collect());
+        let r = d.path();
+        std::fs::create_dir_all(r.join("crates/a/tests/common")).unwrap();
+        assert!(separate_targets(r, "crates/a/tests/x.rs", "crates/a/tests/y.rs"));
+        assert!(!separate_targets(r, "crates/a/tests/x.rs", "crates/a/tests/common/mod.rs"));
+        assert!(!separate_targets(r, "crates/a/tests/x.rs", "crates/a/src/lib.rs"));
+        assert!(separate_targets(r, "crates/a/src/lib.rs", "crates/a/tests/y.rs"));
+        std::fs::create_dir_all(r.join("crates/a/examples/big")).unwrap();
+        std::fs::write(r.join("crates/a/examples/big/main.rs"), "").unwrap();
+        assert_eq!(own_target(r, "crates/a/examples/big/ui.rs"), Some("crates/a/examples/big".to_string()));
     }
 }

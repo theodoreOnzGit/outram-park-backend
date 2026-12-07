@@ -409,31 +409,24 @@ pub fn build_using(
 
 /// The member crates as the structural resolver needs them: folder,
 /// library names, and the members each can call (its dependency closure
-/// from `cargo metadata`, dev-dependencies included). A closure that cannot
-/// be read leaves that member with no dependencies, so its calls never
-/// resolve across crates (counted outside, never guessed).
+/// within the workspace, dev-dependencies included).
+///
+/// ~~From `cargo metadata`'s resolve graph~~ CORRECTED 2026-12-07: kovan
+/// runs `cargo metadata --no-deps`, which has no resolve graph, so that
+/// closure was empty for every member and every cross-crate call counted
+/// as outside. It is now read from each package's declared dependencies
+/// ([`workspace_closures`]), which `--no-deps` does list.
 fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver::SynMember> {
-    use kovan_common::code_index::partition::{closure, Metadata};
-    let meta = match Metadata::parse(json) {
-        Ok(m) => Some(m),
-        Err(_) => None,
-    };
-    let name_of_id = |id: &str| -> Option<String> {
-        meta.as_ref().and_then(|m| m.packages.iter().find(|p| p.id == id).map(|p| p.name.clone()))
-    };
+    let closures = workspace_closures(json);
+    let named = workspace_direct(json);
     all.iter()
         .map(|m| {
-            let deps: Vec<usize> = match meta.as_ref().map(|meta| closure(meta, std::slice::from_ref(&m.name))) {
-                Some(Ok(ids)) => {
-                    let names: std::collections::BTreeSet<String> = ids.iter().filter_map(|id| name_of_id(id)).collect();
-                    all.iter()
-                        .enumerate()
-                        .filter(|(_, o)| o.name != m.name && names.contains(&o.name))
-                        .map(|(i, _)| i)
-                        .collect()
-                }
-                _ => Vec::new(),
+            let names = closures.get(&m.name).cloned().unwrap_or_default();
+            let index_of = |set: &BTreeSet<String>| -> Vec<usize> {
+                all.iter().enumerate().filter(|(_, o)| o.name != m.name && set.contains(&o.name)).map(|(i, _)| i).collect()
             };
+            let deps = index_of(&names);
+            let direct = index_of(&named.get(&m.name).cloned().unwrap_or_default());
             super::code_walk::syn_resolver::SynMember {
                 dir: m.dir.clone(),
                 lib_names: m
@@ -443,9 +436,82 @@ fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver
                     .map(|(_, name, _)| name.replace('-', "_"))
                     .collect(),
                 deps,
+                direct,
             }
         })
         .collect()
+}
+
+/// Each workspace member's own (direct) normal and dev dependencies on
+/// other members, by package name, from `cargo metadata --no-deps`.
+fn workspace_direct(json: &str) -> BTreeMap<String, BTreeSet<String>> {
+    let v: serde_json::Value = match serde_json::from_str(json) {
+        Ok(v) => v,
+        Err(_) => return BTreeMap::new(),
+    };
+    let ids: BTreeSet<&str> = v["workspace_members"].as_array().into_iter().flatten().filter_map(|m| m.as_str()).collect();
+    let packages: Vec<&serde_json::Value> = v["packages"].as_array().into_iter().flatten().filter(|p| p["id"].as_str().is_some_and(|id| ids.contains(id))).collect();
+    let names: BTreeSet<String> = packages.iter().filter_map(|p| p["name"].as_str().map(str::to_string)).collect();
+    packages
+        .iter()
+        .map(|p| {
+            let own = p["dependencies"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|d| matches!(d["kind"].as_str(), None | Some("normal") | Some("dev")))
+                .filter_map(|d| d["name"].as_str().map(str::to_string))
+                .filter(|n| names.contains(n))
+                .collect();
+            (p["name"].as_str().unwrap_or_default().to_string(), own)
+        })
+        .collect()
+}
+
+/// Each workspace member's dependency closure within the workspace, by
+/// package name, from `cargo metadata --no-deps`: its own normal and dev
+/// dependencies on other members, then their normal dependencies,
+/// transitively. Build dependencies are left out (a build script's code is
+/// not callable). A dependency is a member when a member has its name.
+fn workspace_closures(json: &str) -> BTreeMap<String, BTreeSet<String>> {
+    let v: serde_json::Value = match serde_json::from_str(json) {
+        Ok(v) => v,
+        Err(_) => return BTreeMap::new(),
+    };
+    let ids: BTreeSet<&str> = v["workspace_members"].as_array().into_iter().flatten().filter_map(|m| m.as_str()).collect();
+    // member name -> (normal deps, dev deps), members only.
+    let mut direct: BTreeMap<String, (Vec<String>, Vec<String>)> = BTreeMap::new();
+    for p in v["packages"].as_array().into_iter().flatten() {
+        if !p["id"].as_str().is_some_and(|id| ids.contains(id)) {
+            continue;
+        }
+        let name = p["name"].as_str().unwrap_or_default().to_string();
+        let mut normal = Vec::new();
+        let mut dev = Vec::new();
+        for d in p["dependencies"].as_array().into_iter().flatten() {
+            let dep = d["name"].as_str().unwrap_or_default().to_string();
+            match d["kind"].as_str() {
+                None | Some("normal") => normal.push(dep),
+                Some("dev") => dev.push(dep),
+                _ => {}
+            }
+        }
+        direct.insert(name, (normal, dev));
+    }
+    let mut out = BTreeMap::new();
+    for (name, (normal, dev)) in &direct {
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut stack: Vec<String> = normal.iter().chain(dev.iter()).cloned().collect();
+        while let Some(d) = stack.pop() {
+            let Some((next, _)) = direct.get(&d) else { continue };
+            if seen.insert(d.clone()) {
+                stack.extend(next.iter().cloned());
+            }
+        }
+        seen.remove(name);
+        out.insert(name.clone(), seen);
+    }
+    out
 }
 
 /// The structural resolver for the workspace at `root` (canonical), from
@@ -484,9 +550,10 @@ fn mir_workspace(root: &Path, all: &[Member], json: &str, dir: Option<&Path>) ->
         }
     };
     let mut resolver = super::code_walk::syn_resolver::SynResolver::new(root, syn_members(all, json));
+    resolver.set_host_cfg(&super::mir_calls::host_cfg(root));
     let shards = super::mir_calls::read_shards(&dir)?;
     let rustc: BTreeSet<String> = shards.values().map(|s| format!("{} ({})", s.rustc, s.adapter)).collect();
-    let rep = super::mir_calls::edges_of_shards(root, shards.values(), &resolver);
+    let rep = super::mir_calls::edges_of_shards(root, shards.values(), &mut resolver);
     let mut table: std::collections::HashMap<(String, u32), BTreeSet<(String, u32)>> = std::collections::HashMap::new();
     for caller in &rep.callers {
         table.entry(caller.clone()).or_default();
@@ -1512,6 +1579,32 @@ pub fn parse_crates(s: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    /// Methodology (GitHub #2065): the workspace dependency closure from
+    /// `cargo metadata --no-deps`, which has no resolve graph: a member
+    /// reaches its normal and dev dependencies on members and their normal
+    /// dependencies transitively, never a dependency's dev or build
+    /// dependency, never a non-member, never itself.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn the_workspace_closure_is_read_without_a_resolve_graph() {
+        let json = r#"{"workspace_members":["a 0","b 0","c 0","d 0"],"packages":[
+          {"id":"a 0","name":"a","dependencies":[{"name":"b","kind":null},{"name":"d","kind":"dev"},{"name":"serde","kind":null}]},
+          {"id":"b 0","name":"b","dependencies":[{"name":"c","kind":null},{"name":"a","kind":"dev"}]},
+          {"id":"c 0","name":"c","dependencies":[{"name":"d","kind":"build"}]},
+          {"id":"d 0","name":"d","dependencies":[]},
+          {"id":"serde 1","name":"serde","dependencies":[]}]}"#;
+        let c = super::workspace_closures(json);
+        let names = |m: &str| c[m].iter().cloned().collect::<Vec<_>>();
+        assert_eq!(names("a"), vec!["b", "c", "d"]);
+        assert_eq!(names("b"), vec!["a", "c"]);
+        assert!(c["c"].is_empty());
+        assert!(c["d"].is_empty());
+        let direct = super::workspace_direct(json);
+        assert_eq!(direct["a"].iter().cloned().collect::<Vec<_>>(), vec!["b", "d"]);
+        assert!(direct["c"].is_empty());
+    }
+
     use super::*;
 
     /// Methodology: the item start walks up over `///` and attribute lines

@@ -111,9 +111,9 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
     }
     let members = vec![
         // alpha depends on beta; neither on gamma.
-        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1] },
-        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new() },
-        SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new() },
+        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1], direct: vec![1] },
+        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new(), direct: Vec::new() },
+        SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new(), direct: Vec::new() },
     ];
     let r = SynResolver::new(p, members);
     (d, r)
@@ -310,4 +310,57 @@ fn a_function_the_compiler_covers_is_answered_from_its_callees() {
     r.set_mir_caller(lib, line_of(ALPHA_LIB, "fn twice_cells") + 1);
     assert_eq!(ask(&mut r, &root, "self.cells()", "cells"), Some((lib.to_string(), line_of(ALPHA_LIB, "fn cells"))));
     assert_eq!(r.mir_counts, (3, 1));
+}
+
+/// Methodology (GitHub #2065): the readers the compiler-path placement
+/// rests on, each on hand-written input. `eval_cfg` against a Linux host's
+/// `rustc --print cfg`: `target_arch = "wasm32"` and `target_os =
+/// "android"` false, `unix` true, `not(..)`/`all(..)`/`any(..)` combined,
+/// `feature = ..` undecided. `type_aliases` and `glob_reexports` read their
+/// declarations; `type_args` and `impl_fits` keep `<&f64 as Div<f64>>` off
+/// `impl Div<Tensor> for f64` and on `impl Div<f64> for &f64`, and let an
+/// impl's own parameter fit any argument. `file_module` maps files to
+/// module paths, `path_modules` follows `#[path]` mounts, `cfgs_above` and
+/// `wasm_only` read a declaration's attributes, `shared_target_module`
+/// tells `tests/common/mod.rs` from a target's own folder.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn the_readers_behind_compiler_placement() {
+    let host: std::collections::HashSet<String> = ["unix", "target_os=\"linux\"", "target_arch=\"x86_64\"", "target_family=\"unix\""].iter().map(|s| s.to_string()).collect();
+    assert_eq!(eval_cfg("target_arch = \"wasm32\"", &host), Some(false));
+    assert_eq!(eval_cfg("all(not(target_os = \"android\"), not(target_arch = \"wasm32\"))", &host), Some(true));
+    assert_eq!(eval_cfg("any(windows, unix)", &host), Some(true));
+    assert_eq!(eval_cfg("feature = \"gui\"", &host), None);
+    assert_eq!(eval_cfg("all(unix, feature = \"gui\")", &host), None);
+    assert_eq!(eval_cfg("all(windows, feature = \"gui\")", &host), Some(false));
+    assert_eq!(type_aliases("pub type VolScalarField = VolField<f64>;\ntype X<T> = crate::a::Y<T>;\n"), vec![("VolScalarField".to_string(), "VolField".to_string()), ("X".to_string(), "Y".to_string())]);
+    assert_eq!(glob_reexports("pub use nee_soon::mc_rungs::*;\nuse a::*;\n"), vec![vec!["nee_soon".to_string(), "mc_rungs".to_string()]]);
+    assert_eq!(type_args("Div<f64>"), vec!["f64".to_string()]);
+    assert_eq!(type_args("Mul<&'a crate::v::Vec3<T>, f64>"), vec!["&Vec3".to_string(), "f64".to_string()]);
+    assert!(!impl_fits(Some("&f64"), Some("Div<f64>"), "impl Div<Tensor> for f64"));
+    assert!(!impl_fits(Some("&f64"), Some("Div<f64>"), "impl Div<f64> for f64"));
+    assert!(impl_fits(Some("&f64"), Some("Div<f64>"), "impl Div<f64> for &f64"));
+    assert!(impl_fits(Some("Vec3"), Some("Mul<f64>"), "impl<T> Mul<T> for Vec3"));
+    assert!(impl_fits(None, None, "impl Grid"));
+    assert_eq!(file_module("crates/a/src/geo/shapes.rs", "crates/a"), vec!["geo".to_string(), "shapes".to_string()]);
+    assert_eq!(file_module("crates/a/src/geo/mod.rs", "crates/a"), vec!["geo".to_string()]);
+    assert!(file_module("crates/a/src/bin/tool.rs", "crates/a").is_empty());
+    assert!(file_module("crates/a/tests/t.rs", "crates/a").is_empty());
+    assert_eq!(file_module("crates/a/tests/common/mod.rs", "crates/a"), vec!["common".to_string()]);
+    assert_eq!(file_module("crates/a/examples/big/ui.rs", "crates/a"), vec!["ui".to_string()]);
+    let texts = vec![
+        ("crates/a/src/stamping/org.rs".to_string(), "pub fn f() {}\n#[cfg(test)]\n#[path = \"org_tests.rs\"]\nmod tests;\n".to_string()),
+        ("crates/a/src/stamping/org_tests.rs".to_string(), "fn t() {}\n".to_string()),
+    ];
+    let m = path_modules(&texts, "crates/a");
+    assert_eq!(m.get("crates/a/src/stamping/org_tests.rs"), Some(&vec!["stamping".to_string(), "org".to_string(), "tests".to_string()]));
+    let lines: Vec<String> = "/// doc\n#[cfg(target_arch = \"wasm32\")]\n#[inline]\nfn main() {}\n#[cfg(not(target_arch = \"wasm32\"))]\nfn main() {}\n".lines().map(str::to_string).collect();
+    assert_eq!(cfgs_above(&lines, 3), vec!["target_arch = \"wasm32\"".to_string()]);
+    assert!(wasm_only(&lines, 3));
+    assert!(!wasm_only(&lines, 5));
+    let (_d, r) = workspace();
+    assert_eq!(r.shared_target_module("crates/alpha/tests/common/mod.rs", "crates/alpha"), Some("tests".to_string()));
+    assert_eq!(r.shared_target_module("crates/alpha/tests/t.rs", "crates/alpha"), None);
+    assert_eq!(r.shared_target_module("crates/alpha/src/lib.rs", "crates/alpha"), None);
 }
