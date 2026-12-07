@@ -364,3 +364,32 @@ fn the_readers_behind_compiler_placement() {
     assert_eq!(r.shared_target_module("crates/alpha/tests/t.rs", "crates/alpha"), None);
     assert_eq!(r.shared_target_module("crates/alpha/src/lib.rs", "crates/alpha"), None);
 }
+
+/// Methodology (GitHub #2065): visibility and mounts, on a hand-written
+/// crate. `private_modules` lists `mod gui;` (not `pub mod geo;`) and each
+/// function's name (its nested items are private); `reexports` reads a
+/// multi-line `pub use gui::{selector,\n theme};` and a glob `pub use
+/// geo::*;`, and ignores `pub(crate) use`; `mount_origins` resolves a
+/// `#[path]` against the mounting file's folder.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn visibility_and_mounts_are_read_from_the_source() {
+    let texts = vec![
+        (
+            "crates/a/src/lib.rs".to_string(),
+            "mod gui;\npub mod geo;\npub use gui::{selector,\n    theme};\npub use geo::*;\npub(crate) use gui::hidden;\npub fn top() {\n    fn inner() {}\n}\n".to_string(),
+        ),
+        ("crates/a/tests/main_test.rs".to_string(), "#[path = \"helpers/rows.rs\"]\nmod rows;\n".to_string()),
+    ];
+    let mounted = HashMap::new();
+    let private = private_modules(&texts, "crates/a", &mounted);
+    assert!(private.contains(&(Vec::new(), "gui".to_string())));
+    assert!(!private.contains(&(Vec::new(), "geo".to_string())));
+    assert!(private.contains(&(Vec::new(), "top".to_string())));
+    let (names, globs) = reexports(&texts, "crates/a", &mounted);
+    assert!(names.contains("selector") && names.contains("theme"));
+    assert!(!names.contains("hidden"));
+    assert_eq!(globs, vec![vec!["geo".to_string()]]);
+    assert_eq!(mount_origins(&texts), vec![("crates/a/tests/helpers/rows.rs".to_string(), "crates/a/tests/main_test.rs".to_string())]);
+}

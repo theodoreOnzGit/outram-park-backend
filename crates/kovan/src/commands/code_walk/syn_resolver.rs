@@ -79,6 +79,10 @@ struct Def {
     /// The predicates of the `#[cfg(..)]` attributes just above it, as
     /// written (`all(not(target_os = "android"), unix)`).
     cfgs: Vec<String>,
+    /// Visible outside its crate: declared `pub` (not `pub(crate)`), and
+    /// every module on its path declared `pub mod`. rustc prints an item by
+    /// its bare name when no other exported item in the crate graph has it.
+    exported: bool,
 }
 
 /// What a structural run resolved, for the report and the graph's generator
@@ -135,6 +139,10 @@ pub(crate) struct SynResolver {
     mir: Option<HashMap<(String, u32), BTreeSet<(String, u32)>>>,
     /// The function whose calls are being resolved, for [`Self::mir`].
     mir_caller: Option<(String, u32)>,
+    /// For a file mounted by `#[path = ".."] mod x;`, the file that mounts
+    /// it: the mounted file belongs to that file's target
+    /// ([`Self::target_of_file`]).
+    mounted_from: HashMap<String, String>,
     /// The host's cfg (`rustc --print cfg`: `unix`, `target_os="linux"`):
     /// a declaration whose `cfg` is false here was not compiled
     /// ([`Self::set_host_cfg`]). Empty: not known, every `cfg` holds.
@@ -591,6 +599,136 @@ fn path_modules(texts: &[(String, String)], dir: &str) -> HashMap<String, Vec<St
     out
 }
 
+/// The modules of one member not declared `pub mod` (plain `mod`,
+/// `pub(crate) mod`, ..), as (parent module path, name), and the names of
+/// functions (a nested function's items are never exported): every `mod`
+/// line of every file, with the inline modules around it.
+fn private_modules(texts: &[(String, String)], dir: &str, mounted: &HashMap<String, Vec<String>>) -> std::collections::HashSet<(Vec<String>, String)> {
+    let mut out = std::collections::HashSet::new();
+    for (rel, text) in texts {
+        let base = mounted.get(rel).cloned().unwrap_or_else(|| file_module(rel, dir));
+        let ix = FileIndex::parse(text);
+        // Functions: nothing nested in one is visible outside it.
+        for (f, m) in ix.fns.iter().zip(module_paths(&base, &ix)) {
+            if f.body.is_some() {
+                out.insert((m, f.name.clone()));
+            }
+        }
+        for (ln, line) in ix.code.iter().enumerate() {
+            let t = line.trim_start();
+            let (public, rest) = match t.strip_prefix("pub mod ") {
+                Some(r) => (true, r),
+                None => match t.strip_prefix("mod ").or_else(|| t.strip_prefix("pub(crate) mod ")).or_else(|| t.strip_prefix("pub(super) mod ")).or_else(|| t.strip_prefix("pub(self) mod ")) {
+                    Some(r) => (false, r),
+                    None => continue,
+                },
+            };
+            if public {
+                continue;
+            }
+            let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            if name.is_empty() {
+                continue;
+            }
+            let probe = FnDecl { line: ln as u32, body: None, ..empty_decl() };
+            let mut fake = ix.clone();
+            fake.fns = vec![probe];
+            let parent = module_paths(&base, &fake).pop().unwrap_or_default();
+            out.insert((parent, name));
+        }
+    }
+    out
+}
+
+/// What one member re-exports with `pub use`: the names a named
+/// re-export brings (`pub use x::f;`, `pub use x::{f, g as h};`, the
+/// original names), and the module paths a glob re-export opens
+/// (`pub use gui::*;` in the crate root is `gui`), resolved against the
+/// declaring file's module (`crate::`, `self::`, `super::`).
+fn reexports(texts: &[(String, String)], dir: &str, mounted: &HashMap<String, Vec<String>>) -> (std::collections::HashSet<String>, Vec<Vec<String>>) {
+    let mut names = std::collections::HashSet::new();
+    let mut globs = Vec::new();
+    for (rel, text) in texts {
+        if !text.contains("pub use") {
+            continue;
+        }
+        let base = mounted.get(rel).cloned().unwrap_or_else(|| file_module(rel, dir));
+        // Whole `pub use ..;` statements, over several lines if need be;
+        // `pub(crate) use` exports nothing.
+        let mut uses = String::new();
+        let mut open = false;
+        for l in text.lines().map(str::trim) {
+            if !open {
+                match l.strip_prefix("pub use ") {
+                    Some(rest) => {
+                        uses.push_str("use ");
+                        uses.push_str(rest);
+                        open = !rest.contains(';');
+                    }
+                    None => continue,
+                }
+            } else {
+                uses.push(' ');
+                uses.push_str(l);
+                open = !l.contains(';');
+            }
+            if !open {
+                uses.push('\n');
+            }
+        }
+        for path in imports_of(&uses).into_values() {
+            if let Some(last) = path.last() {
+                names.insert(last.clone());
+            }
+        }
+        for g in glob_reexports(text) {
+            let mut resolved: Vec<String> = match g.first().map(String::as_str) {
+                Some("crate") => Vec::new(),
+                Some("self") => base.clone(),
+                Some("super") => {
+                    let mut b = base.clone();
+                    b.pop();
+                    b
+                }
+                _ => base.clone(),
+            };
+            let skip = usize::from(matches!(g.first().map(String::as_str), Some("crate" | "self" | "super")));
+            resolved.extend(g.into_iter().skip(skip));
+            globs.push(resolved);
+        }
+    }
+    (names, globs)
+}
+
+/// (mounted file, mounting file) for each `#[path = ".."] mod x;` of
+/// `texts` (paths relative to the mounting file's folder).
+fn mount_origins(texts: &[(String, String)]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for (rel, text) in texts {
+        if !text.contains("#[path") {
+            continue;
+        }
+        let folder = rel.rsplit_once('/').map_or("", |(f, _)| f);
+        for line in text.lines() {
+            let Some(rest) = line.trim().strip_prefix("#[path") else { continue };
+            let Some(q1) = rest.find('"') else { continue };
+            let Some(q2) = rest[q1 + 1..].find('"') else { continue };
+            let mut joined: Vec<&str> = if folder.is_empty() { Vec::new() } else { folder.split('/').collect() };
+            for part in rest[q1 + 1..q1 + 1 + q2].split('/') {
+                match part {
+                    "." | "" => {}
+                    ".." => {
+                        joined.pop();
+                    }
+                    p => joined.push(p),
+                }
+            }
+            out.push((joined.join("/"), rel.clone()));
+        }
+    }
+    out
+}
+
 /// A placeholder declaration (only its line is read).
 fn empty_decl() -> FnDecl {
     FnDecl {
@@ -762,8 +900,21 @@ fn impl_fits(self_full: Option<&str>, trait_full: Option<&str>, header: &str) ->
         }
     }
     if let (Some(mine), Some(theirs)) = (trait_full, tr) {
-        let a = type_args(mine);
-        let b = type_args(theirs);
+        // An operator trait's type argument defaults to the self type
+        // (`Mul` is `Mul<Self>`): an absent one is the self type's.
+        let self_arg = |t: &str| -> Vec<String> {
+            let r = if t.trim().starts_with('&') { "&" } else { "" };
+            vec![format!("{r}{}", bare_type(&strip_generics(t.trim_start_matches('&').trim())))]
+        };
+        let defaulted = |args: Vec<String>, trait_text: &str, self_text: Option<&str>| -> Vec<String> {
+            let head = bare_type(&strip_generics(trait_text)).to_string();
+            match (args.is_empty(), self_text) {
+                (true, Some(st)) if DEFAULT_SELF_TRAITS.contains(&head.as_str()) => self_arg(st),
+                _ => args,
+            }
+        };
+        let a = defaulted(type_args(mine), mine, self_full);
+        let b = defaulted(type_args(theirs), theirs, Some(ty));
         if !a.is_empty() && !b.is_empty() && a.len() == b.len() {
             for (x, y) in a.iter().zip(b.iter()) {
                 let generic = params.iter().any(|p| p == y.trim_start_matches('&'));
@@ -775,6 +926,11 @@ fn impl_fits(self_full: Option<&str>, trait_full: Option<&str>, header: &str) ->
     }
     true
 }
+
+/// Traits whose type argument defaults to `Self` (`Add<Rhs = Self>`).
+const DEFAULT_SELF_TRAITS: [&str; 15] = [
+    "Add", "Sub", "Mul", "Div", "Rem", "BitAnd", "BitOr", "BitXor", "AddAssign", "SubAssign", "MulAssign", "DivAssign", "RemAssign", "PartialEq", "PartialOrd",
+];
 
 /// `s` after its leading `<..>`.
 fn skip_angle(s: &str) -> &str {
@@ -866,6 +1022,7 @@ impl SynResolver {
         let mut target_roots = std::collections::HashSet::new();
         let mut aliases: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
         let mut file_modules: HashMap<String, (usize, Vec<String>)> = HashMap::new();
+        let mut mounted_from: HashMap<String, String> = HashMap::new();
         for (k, m) in members.iter().enumerate() {
             let base = if m.dir.is_empty() { root.to_path_buf() } else { root.join(&m.dir) };
             let mut files = Vec::new();
@@ -888,6 +1045,11 @@ impl SynResolver {
                 texts.push((rel, text));
             }
             let mounted = path_modules(&texts, &m.dir);
+            for (to, from) in mount_origins(&texts) {
+                mounted_from.insert(to, from);
+            }
+            let private = private_modules(&texts, &m.dir, &mounted);
+            let (reexported_names, reexported_modules) = reexports(&texts, &m.dir, &mounted);
             for (rel, text) in texts {
                 if rel.ends_with("/main.rs") && ["/tests/", "/examples/", "/benches/"].iter().any(|k| rel.contains(k)) {
                     target_roots.insert(rel.clone());
@@ -901,6 +1063,11 @@ impl SynResolver {
                 let modules = module_paths(&base, &ix);
                 let headers = impl_headers(&ix);
                 for ((f, module), impl_header) in ix.fns.iter().zip(modules).zip(headers) {
+                    // `pub`, and its module path all `pub mod` or the item
+                    // re-exported (`mod gui; pub use gui::*;`).
+                    let chain_public = !module.iter().enumerate().any(|(i, seg)| private.contains(&(module[..i].to_vec(), seg.clone())));
+                    let reexported = reexported_names.contains(&f.name) || reexported_modules.iter().any(|g| module.starts_with(g));
+                    let exported = f.signature.starts_with("pub ") && (chain_public || reexported);
                     by_name.entry(f.name.clone()).or_default().push(Def {
                         rel: rel.clone(),
                         line: f.line,
@@ -912,6 +1079,7 @@ impl SynResolver {
                         has_body: f.body.is_some(),
                         wasm_only: wasm_only(&ix.lines, f.line),
                         cfgs: cfgs_above(&ix.lines, f.line),
+                        exported,
                     });
                 }
             }
@@ -923,6 +1091,7 @@ impl SynResolver {
             }
         }
         SynResolver {
+            mounted_from,
             host_cfg: std::collections::HashSet::new(),
             aliases,
             file_modules,
@@ -960,15 +1129,15 @@ impl SynResolver {
     fn reachable(&self, rel: &str, krate: Option<usize>, d: &Def) -> bool {
         let Some(k) = krate else { return true };
         let dir_of = |i: usize| self.members.get(i).map_or("", |m| m.dir.as_str());
-        let theirs = target_of(&d.rel, dir_of(d.krate));
+        let theirs = self.target_of_file(&d.rel, dir_of(d.krate));
         // A crate's own unit-test module (`#[cfg(test)] mod tests`) is
         // compiled only into that crate's test build of the same target.
         let unit_test = d.module.iter().any(|m| m == "tests") && theirs.is_none();
-        if unit_test && (d.krate != k || target_of(rel, dir_of(k)).is_some()) {
+        if unit_test && (d.krate != k || self.target_of_file(rel, dir_of(k)).is_some()) {
             return false;
         }
         if d.krate == k {
-            let mine = target_of(rel, dir_of(k));
+            let mine = self.target_of_file(rel, dir_of(k));
             // A shared module of test (example, bench) targets, such as
             // `tests/common/mod.rs`, which each includes with `mod common;`.
             let shared = self
@@ -1558,8 +1727,13 @@ impl SynResolver {
         // dependency's, never a crate reached only through another.
         if p.self_ty.is_none() && p.segs.is_empty() {
             let krate = self.krate_of(caller_rel);
+            // ~~a direct dependency's~~ CORRECTED 2026-12-07: rustc trims
+            // a path when the name is unique among exported items of every
+            // crate loaded, transitive ones too (`sample_normal` of raffles,
+            // reached through another crate, printed bare): the caller's
+            // crate's own, or an exported one.
             let defs: Vec<&Def> = match self.by_name.get(&p.name) {
-                Some(d) => d.iter().filter(|d| self.reachable(caller_rel, krate, d) && self.named_by(krate, d.krate)).collect(),
+                Some(d) => d.iter().filter(|d| self.reachable(caller_rel, krate, d) && (Some(d.krate) == krate || d.exported)).collect(),
                 None => Vec::new(),
             };
             if defs.is_empty() {
@@ -1659,6 +1833,13 @@ impl SynResolver {
                                 None => MirTarget::Ambiguous,
                             };
                         }
+                        if in_module.len() > 1 {
+                            // Several in that folder: the module may name one
+                            // through a re-export (`pub use cram::cram48;`).
+                            if let Some(t @ MirTarget::Here(..)) = self.follow_reexport(caller_rel, &p.segs, &p.name, depth) {
+                                return t;
+                            }
+                        }
                         in_module
                     }
                     _ => free,
@@ -1672,6 +1853,20 @@ impl SynResolver {
             [d] => MirTarget::Here(d.rel.clone(), d.line + 1),
             _ => MirTarget::Ambiguous,
         }
+    }
+
+    /// [`target_of`], following `#[path]` mounts to the mounting file's
+    /// target (`tests/pydoseia_c2c/tranche2.rs`, mounted by
+    /// `tests/pydoseia_code_to_code.rs`, is that test's).
+    fn target_of_file(&self, rel: &str, dir: &str) -> Option<String> {
+        let mut at = rel;
+        for _ in 0..8 {
+            match self.mounted_from.get(at) {
+                Some(from) => at = from,
+                None => break,
+            }
+        }
+        target_of(at, dir)
     }
 
     /// `Some(kind)` ("tests", "examples", "benches") when `rel` is in a
@@ -1780,7 +1975,10 @@ impl SynResolver {
         if self.members.iter().enumerate().any(|(i, m)| reach(i) && m.lib_names.iter().any(|l| l == seg)) {
             return true;
         }
-        self.top_modules.get(&k).is_some_and(|t| t.contains(seg))
+        // ~~the caller's crate's modules~~ CORRECTED 2026-12-07: a
+        // dependency's item is printed by its own visible path too
+        // (`indexing_using_nuclide::<impl DecayLibrary>::..` of boon-lay).
+        self.members.iter().enumerate().any(|(i, _)| reach(i) && self.top_modules.get(&i).is_some_and(|t| t.contains(seg)))
     }
 
     /// The one free function `name` of the same compilation target as
@@ -1790,11 +1988,11 @@ impl SynResolver {
     fn own_free(&self, rel: &str, segs: &[String], name: &str) -> Option<&Def> {
         let krate = self.krate_of(rel)?;
         let dir = self.members.get(krate).map_or("", |m| m.dir.as_str());
-        let target = target_of(rel, dir);
+        let target = self.target_of_file(rel, dir);
         let defs = self.by_name.get(name)?;
         let fits: Vec<&Def> = defs
             .iter()
-            .filter(|d| d.krate == krate && matches!(d.container, Container::Free) && d.module.ends_with(segs) && target_of(&d.rel, dir) == target)
+            .filter(|d| d.krate == krate && matches!(d.container, Container::Free) && d.module.ends_with(segs) && self.target_of_file(&d.rel, dir) == target)
             .collect();
         // The exact module path first; else the one whose path ends with the
         // printed (visible, possibly re-exported) one.
@@ -1872,7 +2070,9 @@ impl SynResolver {
             };
             let name = strip_generics(rest).trim_start_matches("::").split("::").next().unwrap_or("").to_string();
             let Some(defs) = self.by_name.get(&name) else { return MirTarget::Outside };
-            let best = defs.iter().filter(|d| d.rel == file && d.line + 1 >= line).min_by_key(|d| d.line);
+            // The nearest below the impl's line that this host compiles (a
+            // `cfg` alternative of the same method is skipped).
+            let best = defs.iter().filter(|d| d.rel == file && d.line + 1 >= line && self.host_compiles(d)).min_by_key(|d| d.line);
             return match best {
                 Some(d) => MirTarget::Here(d.rel.clone(), d.line + 1),
                 None => MirTarget::Outside,

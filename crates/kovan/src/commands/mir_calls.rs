@@ -404,6 +404,9 @@ pub struct MirReport {
     /// (caller, callee as printed) of each ambiguous call.
     pub unplaced: Vec<String>,
     pub ambiguous_calls: Vec<(String, u32, String)>,
+    /// With `KOVAN_MIR_DUMP`: every call of a placed caller, as printed,
+    /// with where it was placed.
+    pub raw: Vec<(String, u32, String, MirTarget)>,
     /// Every function placed (file, 1-based line), with or without calls.
     pub callers: BTreeSet<(String, u32)>,
     pub edges: BTreeSet<MirEdge>,
@@ -493,6 +496,9 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
             }
             for (callee, value) in &f.calls {
                 rep.calls += 1;
+                if keep {
+                    rep.raw.push((caller.0.clone(), caller.1, callee.clone(), resolver.mir_callee(&caller.0, callee)));
+                }
                 match resolver.mir_callee(&caller.0, callee) {
                     MirTarget::Here(file, line) => {
                         rep.edges.insert((caller.clone(), (file, line), *value));
@@ -1175,7 +1181,16 @@ pub fn run(root: &Path, mir_dir: Option<PathBuf>, compare: Option<PathBuf>) -> R
             let amb: String = rep.ambiguous_calls.iter().map(|(f, l, c)| format!("{f}:{l} {c}\n")).collect();
             let unplaced: String = rep.unplaced.iter().map(|h| format!("{h}\n")).collect();
             let callers: String = rep.callers.iter().map(|(f, l)| format!("{f}:{l}\n")).collect();
-            for (name, text) in [("ambiguous.txt", amb), ("unplaced.txt", unplaced), ("callers.txt", callers)] {
+            let raw: String = rep
+                .raw
+                .iter()
+                .map(|(f, l, c, t)| match t {
+                    MirTarget::Here(tf, tl) => format!("{f}:{l}\t{c}\t{tf}:{tl}\n"),
+                    MirTarget::Ambiguous => format!("{f}:{l}\t{c}\tambiguous\n"),
+                    MirTarget::Outside => format!("{f}:{l}\t{c}\toutside\n"),
+                })
+                .collect();
+            for (name, text) in [("ambiguous.txt", amb), ("unplaced.txt", unplaced), ("callers.txt", callers), ("raw.tsv", raw)] {
                 if let Err(e) = std::fs::write(dump.join(name), text) {
                     return Err(format!("{}: {e}", dump.display()));
                 }
