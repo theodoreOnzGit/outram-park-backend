@@ -21,8 +21,8 @@ physical_interface = true
 id = "fn:30413f3df2a481f0"
 name = "log_mean_temperature_difference"
 qual = "log_mean_temperature_difference"
-hash = "sha256:3e7e7018ff1b7bfab6f3b15c5bd6ec4d1e0b55ee05b1647fbc5fdd31c6eb7a9c"
-doc_hash = "sha256:64406bb928268b2d5663a53f0862e4fc10f539c3fd3688d1e70727bd1d9f2fa2"
+hash = "sha256:9a9cd2c741b86a4b16943e126a826f3111046d25b89ab02d8c5a5cd1c9bbadf3"
+doc_hash = "sha256:a6ac638d583b9f9ae5bd4edf3dbb6c274b6ca833f9d43fdd9c08f79118ca4acf"
 physical_interface = true
 
 [module."thermal_resistance.rs"]
@@ -96,7 +96,7 @@ physical_interface = true
 id = "fn:721fa91849e08cd0"
 name = "try_get_thermal_conductance_annular_cylinder"
 qual = "try_get_thermal_conductance_annular_cylinder"
-hash = "sha256:6a71586ba0ac6a49d00f0bf7bce94fd31eeb1daf6186cc15f23dcb215d956adb"
+hash = "sha256:754d0aede5c5ac7e8d85a092fbe5e8ae934528098bf41116f80015d3cfce74dd"
 doc_hash = "sha256:10866dd0f7140995f399ee1b65b63bfc68cfdf3caa1689d0ea1d6555bdb0145e"
 physical_interface = true
 

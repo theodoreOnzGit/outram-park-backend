@@ -8,6 +8,349 @@ test_ids = [
     "crates/outram-park-fork-liggghts/tests/htr10_rdf.rs::radial_distribution_of_every_htr10_bed",
 ]
 
+[module."dem.rs"]
+path = "crate::gpu::dem"
+
+[[module."dem.rs".function]]
+id = "fn:67e78d92b4f51302"
+name = "CELL_CAP"
+qual = "CELL_CAP"
+item = "const"
+shape = "const"
+hash = "sha256:4bbe1b32573ab1bc0cc530df7d3d07b3d5cb807531af7d14f52e59b0c5d88902"
+doc_hash = "sha256:93f3b7a95e90d3fcf715991503865a6c7986c8978dd81179482b8dc8048c7c49"
+
+[[module."dem.rs".function]]
+id = "fn:df15e3928f57afa3"
+name = "COPLANAR_CAP"
+qual = "COPLANAR_CAP"
+item = "const"
+shape = "const"
+hash = "sha256:8bd333d5daab5f53bb45fddb7e8e8fcc8f1adf9fdfdf5b2e0aeb75f70c9212ba"
+doc_hash = "sha256:fc2c6ca58362095fbf76405f1a101fc70ae22dd4a920b030f56d038c47f6e8be"
+
+[[module."dem.rs".function]]
+id = "fn:e7ca364cf33fd776"
+name = "GpuDem"
+qual = "GpuDem"
+item = "type"
+shape = "struct"
+hash = "sha256:1aa1e3a86beb15e06fe9f40ff3e728b71fe30e4608f11226403e21205568cbdf"
+doc_hash = "sha256:55d99ac3cf2b0f61a71452fc043f37323d46f411cacaffcdab66cd90c5f7c2d7"
+
+[[module."dem.rs".function]]
+id = "fn:c4808b14e9049dd9"
+name = "adapter"
+qual = "GpuDem::adapter"
+hash = "sha256:5c8ba2e8428c1a0cbb5a622731ddcdef1c28bbc1fd9096498c59258d5b4be50c"
+doc_hash = "sha256:fe2aa311f4efe61a2e60f812a504edbee6c56466852439fa37d41b1406988437"
+
+[[module."dem.rs".function]]
+id = "fn:ca546ad14d27aca2"
+name = "encode"
+qual = "GpuDem::encode"
+hash = "sha256:86d6efd4da846f0080bb71d9164b88c7d75b09f9ed787fc11cfec3f0f72ef0fb"
+doc_hash = "sha256:7708a08d0cd1a29556d7c64f8f9617adc1803c65c96215f61e6c3973e90f4ae0"
+
+[[module."dem.rs".function]]
+id = "fn:794d67c217cd3513"
+name = "errors"
+qual = "GpuDem::errors"
+hash = "sha256:44ce09ffb4943647cb0a1b73baaf03c8919d607da9b7dd9811b581b42d4ef569"
+doc_hash = "sha256:c1f33891e0fc6d6b35f43323e4de105af0027007b353743383581fa18f6ddad1"
+
+[[module."dem.rs".function]]
+id = "fn:c4e0d6b28c090059"
+name = "errors_async"
+qual = "GpuDem::errors_async"
+hash = "sha256:4e9e3fc31d36b4313d06805ceec7072cfc702c75838739e27185c74a6d2d06a2"
+doc_hash = "sha256:4fee6d10bb8adf1bb22e8c2995611a52204560a5e75c70dfaf1b86402588eac1"
+
+[[module."dem.rs".function]]
+id = "fn:4f09b25e983bf6ae"
+name = "forces"
+qual = "GpuDem::forces"
+hash = "sha256:b918923ad88f45552f6245926ac29d1cb02d618a4105ea31f78abe1489999b86"
+doc_hash = "sha256:9e793f8844bb76bb3f01a7797de1ca4b855cf1b490a50284b07652719ae56068"
+
+[[module."dem.rs".function]]
+id = "fn:5e5c92d4cd3b6661"
+name = "new"
+qual = "GpuDem::new"
+hash = "sha256:07bd31b41c191e45a34f7f2dcda13fba4d5c7b8b168ea9e33010a8e97313ac29"
+doc_hash = "sha256:a9849ccf824685be7aa8e98b2e1fe6bcf25725be49ee797b49414ba3576d3e63"
+
+[[module."dem.rs".function]]
+id = "fn:df9043d0250a224f"
+name = "read"
+qual = "GpuDem::read"
+hash = "sha256:a6f399cc07165ee5fbdfec0616ee75c4502560b4ca38529c6e1b288658d786a6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."dem.rs".function]]
+id = "fn:1aaaa370fef2d16b"
+name = "read_async"
+qual = "GpuDem::read_async"
+hash = "sha256:cbdc822beafc1c70f08286c1be481f2d9bc5e3c629872c8aff65de2bf2a17590"
+doc_hash = "sha256:9ecf5f20048c57ad157be443efb530cc4d1cf88e09172f36921c26c2a59aa44a"
+
+[[module."dem.rs".function]]
+id = "fn:68d8bc73b8f90d58"
+name = "readback"
+qual = "GpuDem::readback"
+hash = "sha256:23c328d69d6eea67f2586d0319c00ced85eafcdddb84521fcd42a2721b8185f3"
+doc_hash = "sha256:38c8d3aa0d03e0c16f888a3abbfe4b506025a2c1aef8f093de82510e69b57c8d"
+
+[[module."dem.rs".function]]
+id = "fn:8c959922f52d87d7"
+name = "run"
+qual = "GpuDem::run"
+hash = "sha256:8925b2b9ecf6be510f21602ca3cc3f2dbc0dcad17d83d91b4e293a11e751f911"
+doc_hash = "sha256:64ec50cb12731aac4bb08d1b62eaf0bac405c1f95e447c1d9c621c0d9a048ba6"
+
+[[module."dem.rs".function]]
+id = "fn:fdb594a421d757e0"
+name = "setup"
+qual = "GpuDem::setup"
+hash = "sha256:702076295123d7c3e9e22bedce945c48dd3f136e8691d10d76f52f0a5adf4323"
+doc_hash = "sha256:bcfaa74eae85aef18ec4f11299cad76e9a95398ea8484ef1ef91420c130fa2b2"
+
+[[module."dem.rs".function]]
+id = "fn:e58b7e1a546d8d42"
+name = "states"
+qual = "GpuDem::states"
+hash = "sha256:74bd4c71c16a21229577cc3b5758c12226bd9c64cb38ab1243a536fe1b808bc9"
+doc_hash = "sha256:b5294f6303c6b4f1bbea9f1e90847f5e154e135a5b167b04b508011b3e7c2f76"
+
+[[module."dem.rs".function]]
+id = "fn:c98772de63b951bb"
+name = "states_async"
+qual = "GpuDem::states_async"
+hash = "sha256:ff26935c9bf86f01b8433a71d03252da84faa54f35c557277c46ce75f213d247"
+doc_hash = "sha256:493ad0ec5b559a42f179cf5cd56ad983fc353b173b2c9737679e2dbd1ffa6aaf"
+
+[[module."dem.rs".function]]
+id = "fn:1d2d28f0c215e231"
+name = "steps"
+qual = "GpuDem::steps"
+hash = "sha256:8f84041fe3a1dad02ecbac0a99ecd9dd4ba23abbdbe57f74a06e6c9f1c206989"
+doc_hash = "sha256:78ce45ef0488c230b8824ee2a6a05966d595419e8e097d773289adcd39dbf8e2"
+
+[[module."dem.rs".function]]
+id = "fn:72a8792eaff78e42"
+name = "GpuErrors"
+qual = "GpuErrors"
+item = "type"
+shape = "struct"
+hash = "sha256:dc688dfe2a5f30222565b363dfcb9aa2f60543d8da20a817933668c48ce139fa"
+doc_hash = "sha256:c1e9b7529f9cef19f99b416cbd71e9f96a84a5760f55c0cf7fcd817551194a03"
+
+[[module."dem.rs".function]]
+id = "fn:54eaf29b438bb76b"
+name = "GpuParticle"
+qual = "GpuParticle"
+item = "type"
+shape = "struct"
+hash = "sha256:a067a768e256fa51af323e9832f0865eb88bcadfcf896fd10364f593185e6241"
+doc_hash = "sha256:23ce112ae47c6e0536e186e5bc325ce5cfc7b31023f304c5eccb61a1fbd218e5"
+
+[[module."dem.rs".function]]
+id = "fn:c09450c90ecb48eb"
+name = "GpuSetup"
+qual = "GpuSetup"
+item = "type"
+shape = "struct"
+hash = "sha256:df81c6f00884db03a180b970ab5011a39b580a94b59f58d56776b14e1f02a22d"
+doc_hash = "sha256:da3b0de3a1e832ad1c86f2ed3e0e3ffab0ba1630fcd127f73b46bf44f2f5df96"
+
+[[module."dem.rs".function]]
+id = "fn:c12a6416dba4e6d4"
+name = "from_system"
+qual = "GpuSetup::from_system"
+hash = "sha256:644e29431e65153290df71cacb82407cf87144b43defc932378478eab62a93f4"
+doc_hash = "sha256:1b4a0c88dafc06a5ad4646d04c7f634ee23716e846f783d32a44953a22c98963"
+
+[[module."dem.rs".function]]
+id = "fn:00f3842744c3ca45"
+name = "grid"
+qual = "GpuSetup::grid"
+hash = "sha256:b0de58c8c7485196f20c4754cfe7cd546b55f2904a772da8fc274cac59b7c013"
+doc_hash = "sha256:8bf026982cff033cdc9d6d2c49c52a9ed3d30838a257d9e186b896fd2f2cf627"
+
+[[module."dem.rs".function]]
+id = "fn:e08575d3a2643635"
+name = "is_empty"
+qual = "GpuSetup::is_empty"
+hash = "sha256:2082eb2b7e945ffec1e23c7912fb2757d746420701afece1a1eedfc05a5d9ec2"
+doc_hash = "sha256:bdd963c58dcc1d628abe5434e5fe0fbcf761f9cc46699c051d644a314cc21662"
+
+[[module."dem.rs".function]]
+id = "fn:d974798f5f047592"
+name = "len"
+qual = "GpuSetup::len"
+hash = "sha256:71d38e0befcef2ec2918137f2e50dc7c5f0004fd6b44a231a74e0bdc1b0bfc73"
+doc_hash = "sha256:6030b40f30243136af14b89d23cc7a4e0dcb150865935bcede3801fea988b308"
+
+[[module."dem.rs".function]]
+id = "fn:9def34753ac379ac"
+name = "states"
+qual = "GpuSetup::states"
+hash = "sha256:c399c03209059db2e2d5334f82dcb22796b948bd5b3ef205517b81cc3214f7a4"
+doc_hash = "sha256:0d7c996b8a12bb77f38f81330fdb1ffa568a594519d6dc117dbfab9d43b07272"
+
+[[module."dem.rs".function]]
+id = "fn:2624f5be31ab4d9e"
+name = "triangles"
+qual = "GpuSetup::triangles"
+hash = "sha256:042a345b42dd5f8865b53394dc582891ddcdc4e8ca7389beb2ea3a00f109c6e9"
+doc_hash = "sha256:0102e644a39e5575f8ca65d7e1721259cc0af7e7d2e52b23177deff4be5d4c82"
+
+[[module."dem.rs".function]]
+id = "fn:04282b32b9d5227f"
+name = "GpuState"
+qual = "GpuState"
+item = "type"
+shape = "struct"
+hash = "sha256:a10b8776d23421f8ac113e916ea8e253c6dcc640f76069c659a75bdce1439554"
+doc_hash = "sha256:c69510d5b6e9f80ff3d0e2e09763b660db3987974a36ba3759fe4e9e96075442"
+
+[[module."dem.rs".function]]
+id = "fn:d0fc6199a7502133"
+name = "KERNELS"
+qual = "KERNELS"
+item = "const"
+shape = "const"
+hash = "sha256:ef2dbc166ac94f371f0c9d86bda27f82d8e7d708e5cef530d8566cf1505ed938"
+doc_hash = "sha256:40161f8c950d500120b3bbe32fb88130c2b0846b5bc4540a962c08677365650d"
+
+[[module."dem.rs".function]]
+id = "fn:64d5ab052f386645"
+name = "K_SLOTS"
+qual = "K_SLOTS"
+item = "const"
+shape = "const"
+hash = "sha256:21d83c7c77bb3af792299085ae10c82152032feb3cb5ab715e802e05cd6bceec"
+doc_hash = "sha256:362622c2c2d524bff970428484efd4fefee9df7494667710b6ed398781582dd5"
+
+[[module."dem.rs".function]]
+id = "fn:4cc752c6191d18f4"
+name = "M_SLOTS"
+qual = "M_SLOTS"
+item = "const"
+shape = "const"
+hash = "sha256:54370a52f89b0a3ac37ad2cc1cfb69da0d8729850165894d6d9f472583ceba0a"
+doc_hash = "sha256:08ea9dc0587d029cd24181968eeff01dcf45778ea23e0a857be60ad7821baf55"
+
+[[module."dem.rs".function]]
+id = "fn:f9434873e799dcc8"
+name = "Params"
+qual = "Params"
+item = "type"
+shape = "struct"
+hash = "sha256:aa8d77e85eb1785cd6bacef2996085fac46548d7f2b982ae1b2a68fb67a7eb9d"
+doc_hash = "sha256:16945e9e2dfb85b33b9dd5d77aa969551e08b200af1229de5e3b3c76ea7c521e"
+
+[[module."dem.rs".function]]
+id = "fn:6d659e1c295dd824"
+name = "TRI_VEC4S"
+qual = "TRI_VEC4S"
+item = "const"
+shape = "const"
+hash = "sha256:e48fb545eb0476005024177c99d01a4cd4a328a338a0072cd5311c13bd9b31ad"
+doc_hash = "sha256:248edb261456e3ca6ef73970f34e77403fc6b6d54e0466471ccb717be2c988eb"
+
+[[module."dem.rs".function]]
+id = "fn:4888ddc64e75a9a9"
+name = "WG"
+qual = "WG"
+item = "const"
+shape = "const"
+hash = "sha256:209842ade790f8677030d94fd041f32012e5d58300147127f2f81fb6bd34286c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."dem.rs".function]]
+id = "fn:8c3b7af92d815228"
+name = "ball"
+qual = "ball"
+hash = "sha256:7c3ad19b8c7968d34775d962db1471db5c52a23a2205e5146c274a4afdcfd7f9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dem.rs".function]]
+id = "fn:017bed2a537e1100"
+name = "decode_errors"
+qual = "decode_errors"
+hash = "sha256:4bc49342a537a26f9ab4c7ce953396aa41d31b29d3482abc007434a9173557f6"
+doc_hash = "sha256:bc94c28696ef344638bc129b345bf36b8b97438cd42ad7a983689666fcc81f8a"
+
+[[module."dem.rs".function]]
+id = "fn:377ebf78aaa8c283"
+name = "decode_states"
+qual = "decode_states"
+hash = "sha256:9cbf422687e8230ef640fe70f13bc9a5b408a37202a46fc69d0fc185c5720590"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."dem.rs".function]]
+id = "fn:172924c11e06eb5a"
+name = "f4"
+qual = "f4"
+hash = "sha256:156271e86436dc1351b20fdfce255d5405159251654e5702bab78b19ef7189f7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."dem.rs".function]]
+id = "fn:11607e7ec9ad752f"
+name = "split"
+qual = "split"
+hash = "sha256:e91bb5be103a0cc3847b4c6ead2afc7aa2c9bd7b089027681ec2d8cc352533d8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."dem.rs".function]]
+id = "fn:94e98bde03bee909"
+name = "state_of"
+qual = "state_of"
+hash = "sha256:1476e694c3834a19cbec0581f54d3624fc7e2124d5d3655a58f82bc82b14a953"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."dem.rs".function]]
+id = "fn:3cd21e8d57d86bd9"
+name = "system"
+qual = "system"
+hash = "sha256:f7f9ec9ce8e6cc1c65c6bf760d38d2a589cbbc3956c72db01511cfcda1959d0d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dem.rs".function]]
+id = "fn:eabeb9a506e310d1"
+name = "the_mesh_setup_carries_the_cpu_facet_topology"
+qual = "the_mesh_setup_carries_the_cpu_facet_topology"
+hash = "sha256:9e7cd6dc1bd0cffadd4c654f6a5fa394669f38b03c5caebd7adf3f291b871080"
+doc_hash = "sha256:06e761f62575e30ad7e413c6d40210e36d725f29cef35086316d888c0fb40bea"
+test = true
+
+[[module."dem.rs".function]]
+id = "fn:840ed91981f0f8e4"
+name = "the_setup_is_exact_and_refuses_what_the_gpu_lacks"
+qual = "the_setup_is_exact_and_refuses_what_the_gpu_lacks"
+hash = "sha256:f87f1e7fa33f726d52f493d21d62cf853741f164d7c44a1b738f9049a255a7cf"
+doc_hash = "sha256:ea09bb08fab1053695fd119f9a697b3ad234cc04da2b561bcdf6f897d6a2ce4c"
+test = true
+
+[[module."dem.rs".function]]
+id = "fn:a88cd35e47f5b6dc"
+name = "the_shader_has_no_bit_pattern_floats"
+qual = "the_shader_has_no_bit_pattern_floats"
+hash = "sha256:31041744d31cf95775bcefe9083d526f416c1aeb83e8b8a6bd02113b768db439"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dem.rs".function]]
+id = "fn:d3cf0b2005abe110"
+name = "the_shader_layout_matches_the_setup"
+qual = "the_shader_layout_matches_the_setup"
+hash = "sha256:68ba08d7856d717cba6a30a712e64f38e8d43f46b9d39ecd1e3298fea45bbe12"
+doc_hash = "sha256:7b51b1443b08da6703e8c72797d86d25f2ce8d14a3cd6f13c0ea6858a95e3856"
+test = true
+
 [module."mod.rs"]
 path = "crate::gpu"
 
@@ -17,14 +360,14 @@ name = "GpuContext"
 qual = "GpuContext"
 item = "type"
 shape = "struct"
-hash = "sha256:ea0940dc2eb940f55c96e82a17eb5b44740e7d1b7551167939f940b28c797242"
+hash = "sha256:1d3f3b8148e89c9a3ea29ee1e9003fba5dd975e351326e14c3420ae545284a47"
 doc_hash = "sha256:5ae7902325f54c3eb8d5d5655505cf391449c6afb13483a92d73b827ca591bca"
 
 [[module."mod.rs".function]]
 id = "fn:2b44df282bfdcaf8"
 name = "fmt"
 qual = "GpuContext::fmt"
-hash = "sha256:281c7a34d07e85adf9e6d400927475f54ca69e4b3c9644535eda19af01d986f6"
+hash = "sha256:0b21f48380ec2c95265bea759973a0ee35d5aed166c55d4d10fe7f96538801da"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -37,47 +380,86 @@ hash = "sha256:3acf1909f58ade65aa4807679034f4f029b060df87b87e47b66bd8214b59fcde"
 doc_hash = "sha256:bfd9fd4d4c91fcd563a772480cd0d73820c7da4bc81a4822af552daf53978e7f"
 
 [[module."mod.rs".function]]
+id = "fn:d42d4d7d6eb42c52"
+name = "Mapped"
+qual = "Mapped"
+item = "type"
+shape = "struct"
+hash = "sha256:24608535b52013df61bd8e3e3f84141dddba6fbfa2cd796a71d151e85af17c43"
+doc_hash = "sha256:762c89fb6d207441472eb1edf3ea9aa19567780bb837da4bfca4c876f540a1fa"
+
+[[module."mod.rs".function]]
+id = "fn:75ce2711bcd85661"
+name = "MappedFuture"
+qual = "MappedFuture"
+item = "type"
+shape = "struct"
+hash = "sha256:db48ce00ad4b0f345f7c19aada4303162c9b5adba5d8568fb4a1bec176123f81"
+doc_hash = "sha256:7a95f7a5ed6fba405417387fed283116a923f1cda001d8e1c7f8c9037f4db61b"
+
+[[module."mod.rs".function]]
+id = "fn:9848395dacebdd2a"
+name = "poll"
+qual = "MappedFuture::poll"
+hash = "sha256:6c13cfb5a65745ebecbfb010b993d648b4e78ad64ee52749be03791adcbba209"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
 id = "fn:b0573b852c1ea339"
 name = "WG_SIZE"
 qual = "WG_SIZE"
 item = "const"
 shape = "const"
-hash = "sha256:209842ade790f8677030d94fd041f32012e5d58300147127f2f81fb6bd34286c"
+hash = "sha256:6869d9fee0de50b11401c87bc0daf4a1469a59c59d9f57b9ccb12e282e2314a0"
 doc_hash = "sha256:2167dca9933873d04c6976fa24a44c4379ab18b41760dffe1705aeb29dde80af"
 
 [[module."mod.rs".function]]
 id = "fn:0e783ffb5a50b88c"
 name = "block_on"
 qual = "block_on"
-hash = "sha256:36445334a17ab7db9b517ff919c746b3c5b8bba4936d75a5ab38a420f10058d3"
+hash = "sha256:af412bc8dbc76bc4c06f11076ceb67e8f8fbfa08a28dfbb95752129e8dc67269"
 doc_hash = "sha256:b442ff2dde551fc1ebd8fe7b6d55a81d3a5c7bc237e90ee3e724b37195363f5d"
 
 [[module."mod.rs".function]]
 id = "fn:6be0b3ae03c70b84"
 name = "bytes_of"
 qual = "bytes_of"
-hash = "sha256:9af76d9f72ba462ef8648ad12cead22a7bec4b5b813bcfc5115d9f22d40f9efd"
+hash = "sha256:896b4c93cd126a90a8a1ec0c42547dd7aba3d972880c78c6537abce966a677df"
 doc_hash = "sha256:af176118f70f25829655a2c6f9bb6fc7c1529589ae707c3fd0e1acfd6f428f11"
+
+[[module."mod.rs".function]]
+id = "fn:e6548f3e6b275b9b"
+name = "mapped_callback"
+qual = "mapped_callback"
+hash = "sha256:dd6d7e153682388f2c78a759bc45222f635c30d4803017fdbee38e8fc61831dd"
+doc_hash = "sha256:5563a31ef38ff0a57b9726818c225fd3f68b34c70b35fefb7b38db4d8a1d25de"
 
 [[module."mod.rs".function]]
 id = "fn:45bb58b1cc13c9d1"
 name = "probe"
 qual = "probe"
-hash = "sha256:d05bc90648b6ab6a0cd03af2621c4bfcc5a6720bd2e3423e76a34dfecfdecebc"
+hash = "sha256:15a63164af2fee64c8820299ba56176e58f685030f8a8f7cb638c752c3f8b622"
 doc_hash = "sha256:ca50e322678d2f869835a077031186d1628a312c034a5dd3aa0b7fe2d3169ce7"
+
+[[module."mod.rs".function]]
+id = "fn:7131c871f1f8bbcd"
+name = "probe_async"
+qual = "probe_async"
+hash = "sha256:254ada1fef55cd88043fb33bd5dede7969663d0b108635bb6e908c81342bd0db"
+doc_hash = "sha256:a30fa765eda797211901ddca30d54fcad3e0f9467fad08ead0525204d81c43c7"
 
 [[module."mod.rs".function]]
 id = "fn:0d6a0df53dc2ff22"
 name = "rdf_histogram"
 qual = "rdf_histogram"
-hash = "sha256:64d183c1b512a24574af0b81e8fee88c8cf4f83764fa156212ea1222644c09a0"
+hash = "sha256:0dd54d96be7d5e71d79d23e104035167b36fe06c71e23b1849d6297fc6d7c35c"
 doc_hash = "sha256:c5ab0902de103c5bed236a887104749fe03f72b23e68d4b0918c7c4b39d7adcd"
 
 [[module."mod.rs".function]]
 id = "fn:090248de45c18ba5"
 name = "slice_bytes"
 qual = "slice_bytes"
-hash = "sha256:c26a8296d59a8ee8f3347de808dc773077ae54216f20e92b7cea37a333582748"
+hash = "sha256:2f1c658ff162e4778fa9932443098f26156de7532121d449fd24862a947f516e"
 doc_hash = "sha256:c688f8403c53c8ce018851dab0165528c2a8814c3d30e1d3c3df2ecb811a7081"
 
 [test_run]

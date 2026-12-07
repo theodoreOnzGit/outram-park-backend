@@ -238,7 +238,7 @@ fn u238_urr_gate_and_majorant_at_each_temperature() {
             nuclide_idx: 0,
             atom_density: 0.02,
         }],
-        temperature: t,
+        temperature_kelvin: t,
     };
     let nucs = vec![mp];
     // `margin` 0.05 is what the crate's other WMP majorant pins use

@@ -1,0 +1,305 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/inventory"
+
+[module."mod.rs"]
+path = "crate::inventory"
+
+[[module."mod.rs".function]]
+id = "fn:9eccf44b5832182d"
+name = "ATOMS_PER_CM3_PER_ATOMS_PER_BARN_CM"
+qual = "ATOMS_PER_CM3_PER_ATOMS_PER_BARN_CM"
+item = "const"
+shape = "const"
+hash = "sha256:9f4e6acc08688320e1f4f7937862189ffd82defd5722c2adc494192988f91c87"
+doc_hash = "sha256:010dfba46316ad601a9a2af3008ca66e56cbf6399a34e6c69c4b1b336e4d9819"
+
+[[module."mod.rs".function]]
+id = "fn:035aeaf23f2e5e46"
+name = "Amount"
+qual = "Amount"
+item = "type"
+shape = "struct"
+hash = "sha256:17a738b77ccc6ac36b97cd2a0a20bbac1bbe29ca13e520fb11417a2c9941ef1a"
+doc_hash = "sha256:6cdd28056549f57b662f51aa4269cfe969e41b76f7601b5fe624557ad7618301"
+
+[[module."mod.rs".function]]
+id = "fn:38066db8cb5ff415"
+name = "activity"
+qual = "Amount::activity"
+hash = "sha256:191c3c7e76c1e3556cee0bd6c4745ff6e4e6bd81ce88b10aee1cd51e8c291dbb"
+doc_hash = "sha256:b81a0bd0dec7e10031464908087ab0a0c50cc114c8b8228c6d257a8bb4a5debe"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:d42d7d6269783fe1"
+name = "atoms"
+qual = "Amount::atoms"
+hash = "sha256:3e2bc4ade18180673adb46c77dc526c53a5454c964d85d0a0fbf541d5a0b7a6c"
+doc_hash = "sha256:17a348f553dc01db5fecdcd16b27bff1d8b56449acf730375c29b4f63f4b05a7"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:07aed52e5f290203"
+name = "from_activity"
+qual = "Amount::from_activity"
+hash = "sha256:683c34597f3df0f22cf15501862499afb72866806a1b50d1ee448d875d41b22f"
+doc_hash = "sha256:bfd1ea2b37d5bfe48628992d29fd2cebaa44573c3b7c2192cc39b765069198cd"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:8b326692ca9dc878"
+name = "from_atoms_and_activity"
+qual = "Amount::from_atoms_and_activity"
+hash = "sha256:57edfb78b7ee07d30ec016f1fcb26328b5b35da7693d95aad6fe47e467eb01eb"
+doc_hash = "sha256:8478c1847b33d60ec4b875a314f36b514e433af9f7de6463cee56f14cc562dc4"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:399c08c3455e16ae"
+name = "InventoryError"
+qual = "InventoryError"
+item = "type"
+shape = "enum"
+hash = "sha256:b79372e43b7e8af6eea919da3b4cf94f958c1a5d196c969b7e2fef1c33de0082"
+doc_hash = "sha256:5482def5af65a4521dc697e4937d22fe6e7d5553dd7108a5c2e6d832b1d54f9f"
+
+[[module."mod.rs".function]]
+id = "fn:4a414f946039a841"
+name = "InventoryPoint"
+qual = "InventoryPoint"
+item = "type"
+shape = "struct"
+hash = "sha256:96762331f1b6e61fdb426e5504e40a2d24d0ccc39976ac66e550eecd544f7f3a"
+doc_hash = "sha256:ff2a4df0e4899be53e6188cc515137e8b336c96a825cb54089bde139f58d28bb"
+
+[[module."mod.rs".function]]
+id = "fn:064c91a673610482"
+name = "unspecified"
+qual = "InventoryPoint::unspecified"
+hash = "sha256:2064b2b67750abeeaa8a6697c2016cdb79cb79e9d76cf1bcf4d974387dfe881c"
+doc_hash = "sha256:ea659a7c451ebb8e480035714738aeecc13e7af205b7437864216b64cf5a5025"
+
+[[module."mod.rs".function]]
+id = "fn:893befd483dbab4a"
+name = "InventorySource"
+qual = "InventorySource"
+item = "type"
+shape = "enum"
+hash = "sha256:bc51d2d7d7b8953328c1f18e2adf3e6d27f84c46e777e19c4539bbad93183be7"
+doc_hash = "sha256:cc7d22d6a719a654232ffe434c737217984b951eb5fabd08cbdb7bfd48564266"
+
+[[module."mod.rs".function]]
+id = "fn:5c2a5d4d04976157"
+name = "NuclideEntry"
+qual = "NuclideEntry"
+item = "type"
+shape = "struct"
+hash = "sha256:4b3455909a600aa599771d3000d76eaa6d836319c57e488c68e4e6a0c57e0002"
+doc_hash = "sha256:2a86b3a4c57748868136ca8b480e2899e3c89ed76adf94f38aa6207819672922"
+
+[[module."mod.rs".function]]
+id = "fn:3468847409f4c133"
+name = "activity_in"
+qual = "NuclideEntry::activity_in"
+hash = "sha256:e01423cab57a352c20a332919d743022bafc7be335c9b2414270ed1de8efc196"
+doc_hash = "sha256:5654efb95b060c1bdeaf2234b6bcc892a1f81a7d09bfeb027c662415cbf14665"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:988448f0ae11847b"
+name = "isotope"
+qual = "NuclideEntry::isotope"
+hash = "sha256:80977c07487590b2e74bcaf0f577fd804ae675d67c790b88a838ce28db4dd9d2"
+doc_hash = "sha256:9f86999410b67871ad28a5354b23829fa81fec3dad7233862eb5ffe331985fb5"
+
+[[module."mod.rs".function]]
+id = "fn:331030dac2bbbddd"
+name = "per_region"
+qual = "NuclideEntry::per_region"
+hash = "sha256:4cef5be5e5928340b51c3f4703ec8c3616e0d7b112a7b4f99d64f4d7bdd76823"
+doc_hash = "sha256:7ccc271fdf69a30606210766df549f970a2e395bf25db3b21728ea0e16d38594"
+
+[[module."mod.rs".function]]
+id = "fn:3f11851a3a65ab79"
+name = "total_activity"
+qual = "NuclideEntry::total_activity"
+hash = "sha256:7dc08eaba4ce95e521eee5c2cdd3d884f0ec1d47ffb981f5cb6532971d860b0e"
+doc_hash = "sha256:10ebfa54f4bab77ea4cbac37fa6f7b19c7e6d935516c1bda986d435e7ef127a5"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:acad02f7b7a1babf"
+name = "zai"
+qual = "NuclideEntry::zai"
+hash = "sha256:27cc758b2c4959b9cdf4976ef4fae19709d0a46340a0d3a49b392ffd10cdbcb0"
+doc_hash = "sha256:0f8ec3d172f486d9ac82d083da8b97bef3e2e9fe705875e41bb0453631ba3219"
+
+[[module."mod.rs".function]]
+id = "fn:fbde0d0f14633f8f"
+name = "RadionuclideInventory"
+qual = "RadionuclideInventory"
+item = "type"
+shape = "struct"
+hash = "sha256:54ad99ef594ed724d1eb80396f31ce4464ee245406968780292b8ff3afe5ef13"
+doc_hash = "sha256:d44f5635d5cfdc5f54bedbd5d258a619641322d2116a75512bfc601e66a7e688"
+
+[[module."mod.rs".function]]
+id = "fn:5ecdac446db7d640"
+name = "from_activities"
+qual = "RadionuclideInventory::from_activities"
+hash = "sha256:bb2723bd0746c141b69cea39120fe916315fb7744ce834c3e17f1650a2604934"
+doc_hash = "sha256:825bb5947ed3576c99a8ae1255a260f99e99d38b271792a86416754b849dcde3"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:ad17d3330ada7500"
+name = "from_burnup_result"
+qual = "RadionuclideInventory::from_burnup_result"
+hash = "sha256:48d90b4cf4e326fef8dcf96989a3cbd8747371854c16b33fc768fe1cddcb4160"
+doc_hash = "sha256:6c71b4780b8fa22b485714aa5b3feb3413f744a4d7f2fa0a72e1ab27e20e2e60"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:fb81d4aca1dc77c6"
+name = "from_burnup_step"
+qual = "RadionuclideInventory::from_burnup_step"
+hash = "sha256:06a8a51e96d6aae9aab8ed808ed619e8f40a5fefaea331d88315d51ec8b1fda4"
+doc_hash = "sha256:961cf1c5f8eb148266ff4bda6da177f608f11dc24e5bbc4e622204909080e9e2"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:6e648f3763f6eecf"
+name = "get"
+qual = "RadionuclideInventory::get"
+hash = "sha256:8199a83981f31b3665a1331cbd62ffbf558e6bbd0d9a12de4053cf4d09c9a1d5"
+doc_hash = "sha256:08e0f3e5232b519d768248af9d33365cf0720d983a5ed56ece9b350b34a34850"
+
+[[module."mod.rs".function]]
+id = "fn:a18b1277b8c977a5"
+name = "new"
+qual = "RadionuclideInventory::new"
+hash = "sha256:1c0e2a626f30681ea5a738f17030ae607c7cde2a422387c152b6c33ce38b985d"
+doc_hash = "sha256:21a285eb878bc027d93929048729bccdbf9398455a69e22b7cba82b8007f6052"
+
+[[module."mod.rs".function]]
+id = "fn:23424273570c5f5f"
+name = "nuclides"
+qual = "RadionuclideInventory::nuclides"
+hash = "sha256:a932650dc01e5218292fbe868fa4c9d22d15b97440c47ee2a933bf8092745069"
+doc_hash = "sha256:85199ed9a643994c3363d842790fc93db45ff055d8013a65f294729ecfb5080f"
+
+[[module."mod.rs".function]]
+id = "fn:62fc5980c0600e4b"
+name = "point"
+qual = "RadionuclideInventory::point"
+hash = "sha256:b714e838cb51e5b28c189858548c366f2e2255c84ecd24331c40e02e995ca86b"
+doc_hash = "sha256:a5786ec0285e309c401714a70edb76dee8e939af84cafc5d4fffb196a14f9e17"
+
+[[module."mod.rs".function]]
+id = "fn:d6fd5892f3556439"
+name = "regions"
+qual = "RadionuclideInventory::regions"
+hash = "sha256:4fc0c91bad3cbae431cf5bb6ccc73abe847438032c94c80e9ff11fafdfc37502"
+doc_hash = "sha256:4be8dac533d672fb86c13c943cc4296a7c0f135db9f77089764bc9ec060939fa"
+
+[[module."mod.rs".function]]
+id = "fn:8efc3ebab207fe7b"
+name = "source"
+qual = "RadionuclideInventory::source"
+hash = "sha256:d99c5462cbaf7dd99b7cb10d8e55260034a7372e9bbe58329fa447f988f6ea1d"
+doc_hash = "sha256:261464fc307c40229d6a8806784ad398df4791ca504490c41b4fce93922d93b3"
+
+[[module."mod.rs".function]]
+id = "fn:e7f8b35779cfe08e"
+name = "with_regions"
+qual = "RadionuclideInventory::with_regions"
+hash = "sha256:83ae9ef379a2f4230e5d23f61281199563674670debfa2b1c9493d2ea022658f"
+doc_hash = "sha256:92f1c7ffac03e1549cfa2b78144f289541aa66b0ab4abf5bc8ae1a57ee15f034"
+
+[[module."mod.rs".function]]
+id = "fn:68029cb7c77cf23e"
+name = "Regions"
+qual = "Regions"
+item = "type"
+shape = "enum"
+hash = "sha256:b43b1805b5a912df89a3c7747d85c8dae0ef7faf098079b05124d84b32f9c170"
+doc_hash = "sha256:4be8dac533d672fb86c13c943cc4296a7c0f135db9f77089764bc9ec060939fa"
+
+[[module."mod.rs".function]]
+id = "fn:834f06c1a0076138"
+name = "is_empty"
+qual = "Regions::is_empty"
+hash = "sha256:5418d72078bb7be6a2e3776899907f31623a633ec69d1844ba9fb4d6bb32f764"
+doc_hash = "sha256:7ec605a757505bf5ebbf55f3cfa011d109826212024f27c93e921ca5881bb52c"
+
+[[module."mod.rs".function]]
+id = "fn:e7c3e1f3e0c24f67"
+name = "len"
+qual = "Regions::len"
+hash = "sha256:d5dc2e55becce2d7da2c260366a07196b081ba2e48017989156b601bd4b26170"
+doc_hash = "sha256:ab520d5f3fa9a94623984e51f23dac588355f3b879380e9f1368dd629d8e1dda"
+
+[[module."mod.rs".function]]
+id = "fn:9763b625d4ae29ad"
+name = "a_burnup_run_converts_with_atoms_activity_time_and_provenance"
+qual = "a_burnup_run_converts_with_atoms_activity_time_and_provenance"
+hash = "sha256:e8835c59de562aec9c648312cf474057209f004bed3aabfcc6514430a0253747"
+doc_hash = "sha256:9127b4695b9f6c4b747b67702d756d3d5fa1fd1773a59dafab16e0c235cecd47"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:6d4dde11c8fd3000"
+name = "a_burnup_step_the_chain_cannot_explain_is_refused"
+qual = "a_burnup_step_the_chain_cannot_explain_is_refused"
+hash = "sha256:2fdb46e6e9c32750fd3777de323b7298c14dcbcca22eb4a0668e1702ea8bdd63"
+doc_hash = "sha256:c13bc7e5b6f0d19d7e136979b5568c0ec96d6b5a5568d119f2457f9809f35745"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:e090fe09cc723cfb"
+name = "a_prescribed_inventory_keeps_what_it_was_given"
+qual = "a_prescribed_inventory_keeps_what_it_was_given"
+hash = "sha256:bbdbb168100406e1ded30dda95aa2c0092fb13159e93b9889cb44a69aa6a94c9"
+doc_hash = "sha256:7163930c1a4d536dc3d7a806ce27c0190bab5871882b3745cd8c975ab23c945b"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:96be93303a0aae10"
+name = "ci"
+qual = "ci"
+hash = "sha256:101c1bd5fa40d644ad8a75ae701573ab9678132ae019e7ddd5b5c636f87cb0ae"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:04b21f5c185f9855"
+name = "malformed_inventories_are_refused"
+qual = "malformed_inventories_are_refused"
+hash = "sha256:700c8344aa004e3dc07e7b3ca6de479f4839e8d7919e6c7484b29d204094a8da"
+doc_hash = "sha256:68fb31e6c507f5a3a2a770372ee2e17118165f676102eb6dd48515bdea05a2c1"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:df5dc4a4d0044212"
+name = "prescribed"
+qual = "prescribed"
+hash = "sha256:c22ec1abbeacf6c3f2cb2ce43a81bd0f6925f868ab443dfa9c2514c2202c809d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:7c06f5eb50e0ca4a"
+name = "za"
+qual = "za"
+hash = "sha256:ee3db666ac8f633cced03f6b367df900b569b2fe08a155fcb2a30e14a782cf7e"
+doc_hash = "sha256:f609e71b45254d231c61644ee5a49b3f0c139bb4d831de6d3a2e022f57570212"
+
+[[module."mod.rs".function]]
+id = "fn:cd20beff0110045f"
+name = "zai"
+qual = "zai"
+hash = "sha256:e78ea75f0015e24a35ba9f70b3995bbbfa6feb1289cbde2ea8887b36b259a595"
+doc_hash = "sha256:39a125e6a030804de04ffc68f90511d510e4a6ace92cdd6b9a3b57be5882a775"

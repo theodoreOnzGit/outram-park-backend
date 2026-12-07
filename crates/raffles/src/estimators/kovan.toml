@@ -99,7 +99,7 @@ test = true
 id = "fn:f239d0e1f1b8144b"
 name = "autocorrelation"
 qual = "autocorrelation"
-hash = "sha256:0f18e7af2f7f3e62b266e6f554671c2c6f513f80d7003693985a252a5cf77cd5"
+hash = "sha256:ba0b034526fbed05a988668a321e605f835050644d2d8d0ca83fa1a8c37f264d"
 doc_hash = "sha256:d59e919d76d98a92e078fc60f8be0f05d3dcb30f58611f56554e353c4a936cc2"
 
 [[module."autocorrelation.rs".function]]
@@ -178,14 +178,14 @@ test = true
 id = "fn:81233a9a4c4e8bb4"
 name = "mean_and_stderr"
 qual = "mean_and_stderr"
-hash = "sha256:8ec9873d00f16e1761ab36ac0a139a1046531edd9cb0cc7ba6f333937386a6f0"
+hash = "sha256:837d89dc1e99c224557884a95d14d1e6aea6966eac74983993a9d376f859e3f7"
 doc_hash = "sha256:5335d1dafe007dcef6b83eba495fbefb7de025687f5d2b2137e6aa3fea3981e4"
 
 [[module."mod.rs".function]]
 id = "fn:44465a7ba0c2cbf5"
 name = "pooled"
 qual = "pooled"
-hash = "sha256:4a032ad7dc110bb5b6361e57517153bed1a5609a9ddd9ca49e6b12363b75f225"
+hash = "sha256:f717d838d760b1d53e2c633e5e19c8e40e3818fc743af988d767a3bdaa5b1f79"
 doc_hash = "sha256:e303d6b88a87a749ce25c094bf4113036aa6ee4a2fa1fd933b8bc8a1a2220e24"
 
 [[module."mod.rs".function]]
@@ -221,14 +221,14 @@ doc_hash = "sha256:df1639c272124ed9990146d4a31f78a17ca32ad83b8134e760f44372d8e55
 id = "fn:3ce5a1ef0ae47625"
 name = "rel_var"
 qual = "rel_var"
-hash = "sha256:f9c7f28cdc5b57243c91ecf7e71591957884e575a38193c896a7099d89d1c16d"
+hash = "sha256:8cf6b6560b1260388d615ce3a2f6834dbab3556760fb497a1de8454aa812b923"
 doc_hash = "sha256:0b241c7edb13e2b1ec0d663951283c240004878a2039f7515a480df67db785ef"
 
 [[module."mod.rs".function]]
 id = "fn:8ba912467873da09"
 name = "shannon_entropy_bits"
 qual = "shannon_entropy_bits"
-hash = "sha256:273c54fbf4aeadcd23a6af5643c90337764d0d4e23270be9768998292788db74"
+hash = "sha256:832d1c4dc27f189b7afbd807403eae23c8086ea9c647ec27d4a4f69eb8e3f8a1"
 doc_hash = "sha256:938b1712133b470d848811dec1af4e58c776b9e02481813aa192b5d5fcdea94a"
 
 [[module."mod.rs".function]]
@@ -244,6 +244,149 @@ name = "sum_with_sigma"
 qual = "sum_with_sigma"
 hash = "sha256:3038bdbb4b4db76448a4cd466f4d48700db176f16bd312aac96ec5ab8b97385a"
 doc_hash = "sha256:e3ed0159917fedcc92802989d5d11e3e623d3f1329f36a18198b108258f5e860"
+
+[module."normality.rs"]
+path = "crate::estimators::normality"
+
+[[module."normality.rs".function]]
+id = "fn:706952c83ed19e66"
+name = "MIN_N_MOMENTS"
+qual = "MIN_N_MOMENTS"
+item = "const"
+shape = "const"
+hash = "sha256:e88d304eca91608047cd8f2c2583152859b824dfe51939cc6ff4af5a3067b5fe"
+doc_hash = "sha256:c5a3c5bbe25c4ce92070c40a8a24930c3d912ffb6c0de2969111dd9ce9ca1b9d"
+
+[[module."normality.rs".function]]
+id = "fn:d77c1d3ac961a172"
+name = "MIN_N_NORMALITY_TEST"
+qual = "MIN_N_NORMALITY_TEST"
+item = "const"
+shape = "const"
+hash = "sha256:71d11b5092b6b271b6e71f65f11c2be06aaa3972f0055da0ad35bc1056ef01f6"
+doc_hash = "sha256:e5da20e8b6870e9dea7f733c39d192ee28b0bd87c1abaa1dc9134b30884ad397"
+
+[[module."normality.rs".function]]
+id = "fn:b91a09d5e70e49c1"
+name = "NormalityTest"
+qual = "NormalityTest"
+item = "type"
+shape = "struct"
+hash = "sha256:cde0594aad3e473b6039e0ea924f58750acb2c853c20cc64807eab46ed331439"
+doc_hash = "sha256:3a71c141ea5bd185a8eb913088306d907c83cc627a926e19218a7c0b94e7a026"
+
+[[module."normality.rs".function]]
+id = "fn:39589be616c7ac8c"
+name = "rejects_at"
+qual = "NormalityTest::rejects_at"
+hash = "sha256:60ba4b228d6a8ffbc5041bfca7922788550e7f157076c8ed63e4ce73b01c4345"
+doc_hash = "sha256:e6b57fc5c3094ae8687f9ec2f8d795b0f5b40f702bf6ff161523cd619a7ed123"
+
+[[module."normality.rs".function]]
+id = "fn:92827d473c4583de"
+name = "SampleMoments"
+qual = "SampleMoments"
+item = "type"
+shape = "struct"
+hash = "sha256:945ead961080e2c2bbeaf09bd3b23740e164538b8bb1cc0237dcd6c1957c18e5"
+doc_hash = "sha256:258453a97f83823a32c20181d49e4db839d45a831f8aaedb6352e9823dbf2109"
+
+[[module."normality.rs".function]]
+id = "fn:cbc664c43fd257de"
+name = "central_moments"
+qual = "central_moments"
+hash = "sha256:1719100217cc1587b66c64a1bb34e63f0b985ef05280bddbcfe0ca211093f4d3"
+doc_hash = "sha256:9307ca0683dd4af06e277e1d5b1096a8d089b8d022a822bb7cbe7af7b7106814"
+
+[[module."normality.rs".function]]
+id = "fn:d45ac3070e5420b0"
+name = "dagostino_pearson"
+qual = "dagostino_pearson"
+hash = "sha256:ba55395cc9370df040730912fa050a036916ac76a568579a66dd8227fadbde85"
+doc_hash = "sha256:23ed0ce9e4ef2e03d06bc73645fd51da89fbc4186242a10d2f863920d5ebba02"
+
+[[module."normality.rs".function]]
+id = "fn:2c15731fe8f2b22f"
+name = "dagostino_pearson_matches_scipy"
+qual = "dagostino_pearson_matches_scipy"
+hash = "sha256:865ab310d75e7d77238dc473ff017498ffba9ba7f3e20d93b167b15c70b35b18"
+doc_hash = "sha256:79ab23d4ebfcc47ce776c6382b2099fdc5a4ae793e650141a8caef8919802d1b"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:ca98a0a47c5cdb4c"
+name = "invalid_input_is_an_error"
+qual = "invalid_input_is_an_error"
+hash = "sha256:718ec166ea6771b84f655af5f7e8913c9c4a0fd0d4d966c62fa3486fb1bbb879"
+doc_hash = "sha256:371f7eac1f43d354a852d4256f63bcf5a7a07f8df04995d59a1eee423c43223b"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:cabc432a27c56cd1"
+name = "moments"
+qual = "moments"
+hash = "sha256:1cee6ba5db1b0130dc44f045cf41182536599b724b56e24e0056c038977b0d18"
+doc_hash = "sha256:0ca9321847304f8d47b53ac4d35b2c6bedbe0b3ac0d20a04e5144396cb17d348"
+
+[[module."normality.rs".function]]
+id = "fn:6cb544b32fe1b1fd"
+name = "moments_match_hand_calculation_and_scipy"
+qual = "moments_match_hand_calculation_and_scipy"
+hash = "sha256:d810918055a7cf63063e8d0adfa60cb0b1fbb5e4028cab4db272c303bea03f1f"
+doc_hash = "sha256:1486845a7b3615e92d4be9acbd151316d54cd54318aae90b97246efcb91898d2"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:54ff69e09962f33d"
+name = "size_at_alpha_005_matches_scipy_and_is_mildly_liberal"
+qual = "size_at_alpha_005_matches_scipy_and_is_mildly_liberal"
+hash = "sha256:d65262e4f87ba9c8e3111e11d4f7b7db5fbf15d073c3978b92081b0843827465"
+doc_hash = "sha256:29c5a3b29a580dc09c9cad8c753328e7bc787688c65df23335fc44c934bbdec0"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:7adb296bc8f7b309"
+name = "std_normal"
+qual = "std_normal"
+hash = "sha256:ae925272b0505830be752c8b43aea8a9ae3cee965cfd93c52af496fae5921447"
+doc_hash = "sha256:0e217470d5de8891349a0988a701680c5541819f2b53fb6e088ece40a8ac6bc4"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:46075a882ff1362f"
+name = "uniform_windows_are_rejected_more_often_than_nominal"
+qual = "uniform_windows_are_rejected_more_often_than_nominal"
+hash = "sha256:02f598e3d78657c78f5bc7cb825571ad4dacd00ea69cdf275e3082e649e44384"
+doc_hash = "sha256:4be22e0a23381878136d299aad0701053dbbf8fc55dae3d409621ab9375ebc93"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:a75ca94e7079e2c8"
+name = "var_b2"
+qual = "var_b2"
+hash = "sha256:0428300e5d873c9997e890c7b8cd1ecc6321cbcc29791daf4e9bf0fab8757659"
+doc_hash = "sha256:5369279baaee8ec96d9950a6c8df5bba0d6df8241c93850ad394017055d3df88"
+
+[[module."normality.rs".function]]
+id = "fn:78570a7d6660b275"
+name = "var_g1"
+qual = "var_g1"
+hash = "sha256:ab1f8cc608e4021c490e6ec750440380f5b3f522994f8e108224e5b6ee95953a"
+doc_hash = "sha256:aa8b30dd31bbefd07c2d45f533bd44f162a4fd26ec185420a4d97559cbcf4a19"
+
+[[module."normality.rs".function]]
+id = "fn:ad361e85b7259e7d"
+name = "z_from_kurtosis"
+qual = "z_from_kurtosis"
+hash = "sha256:436ca185d87bbbb89d96e94143ac1eb16f05d4ec0a317b3458aa59614c586b48"
+doc_hash = "sha256:719f233b42feae4407281619218328cf86b28d5d3743cd1c5fb66d868fd4ccf7"
+
+[[module."normality.rs".function]]
+id = "fn:e4fec2d6ee9f10e3"
+name = "z_from_skewness"
+qual = "z_from_skewness"
+hash = "sha256:23efa01d999bebeabf1670296a30bfe82433055a6e9818a12815c6397db56940"
+doc_hash = "sha256:46d237f7cdc8403096b946cd470a7b3f49211c5f53f7d86988740dea230aa737"
 
 [module."seed_consistency.rs"]
 path = "crate::estimators::seed_consistency"
@@ -341,7 +484,7 @@ doc_hash = "sha256:fbc8229fdf6b7338dd59646eddf363e54e2d42a1e19f18404cedf8be00feb
 id = "fn:dc670997d9f1c30e"
 name = "seed_consistency"
 qual = "seed_consistency"
-hash = "sha256:d1de031ff8ab88813fe24d2e3fc3e6490369736fa5b494319250164deb60df7c"
+hash = "sha256:838c1461f0d4a4b117089dfbfd20d2aa289d9aa2c3a49ab8eda59b8c0768bdd0"
 doc_hash = "sha256:e1cf2f1a94a43409e53a4e073ec1999d76eca37dfcafe98667cb3eda8c3fbf48"
 
 [[module."seed_consistency.rs".function]]
@@ -413,7 +556,7 @@ doc_hash = "sha256:3b9c3439e33b8586fa347625386d6db0306e585adc0c9af5082425f844d09
 id = "fn:5644135e65824a24"
 name = "change_point"
 qual = "change_point"
-hash = "sha256:362072838c2bde75eb608318badb9891cc55dcf499a0fe35f813a924107b6294"
+hash = "sha256:8ddf2fb73089ea9ecd84470f60acf9cc312632d08f1291164f1ba38c5907cf69"
 doc_hash = "sha256:a5512ad4188415bf6462da5e8a2178d66bf5b26a0f85463004ef59cab853d9c1"
 
 [[module."stationarity.rs".function]]
@@ -427,7 +570,7 @@ doc_hash = "sha256:4cdaf17855422f5ff91add3dd3b550c466a87e47af7ab880994980868b062
 id = "fn:d353388d64ad413c"
 name = "mser_truncation"
 qual = "mser_truncation"
-hash = "sha256:72b4176001bb72cc83532e76a8306ad1ad9161ac9551f8fa04a520c05908479d"
+hash = "sha256:d28392240a0f486034b9c89b96ffe6f417189c143b159dfd66da04af8d126487"
 doc_hash = "sha256:6d97d101d653135426b03af843922dbcf5be0283c6284472c944af75ec4e136d"
 
 [[module."stationarity.rs".function]]
@@ -450,7 +593,7 @@ test = true
 id = "fn:e38ca1e7fee4daea"
 name = "trace"
 qual = "trace"
-hash = "sha256:633d438ceabe083d036d976c925d713bed6c554e82bcbde4f1e8f854fb736ee4"
+hash = "sha256:7fd233060e401fe4683afcf79c04ab9ef93ca1423d08c14629798942100aeff0"
 doc_hash = "sha256:cdc6a7e7ceacb057f1520125c5ae397f9fe3e2bca25d9da6169d36764bd5760a"
 test = true
 
@@ -458,8 +601,8 @@ test = true
 id = "fn:2a53f4b2eb6d9894"
 name = "transient_is_found_and_tail_passes"
 qual = "transient_is_found_and_tail_passes"
-hash = "sha256:17984cc612dcc32aae0a65fa9d2135b0db71046300b64044fd789d8a9076e247"
-doc_hash = "sha256:88c1005aad92529dee6e21513412dbedce6dcea1c69e20fded8dfac69ebd93e0"
+hash = "sha256:ae1ca62490462ac2eebfcebf5982368bae34629cbe8847c9c5792eef583189e5"
+doc_hash = "sha256:d5f759965b1e4ad7e30470c233864f9dece9ee533fb7feeacf6c57f2195a1125"
 test = true
 
 [test_run]

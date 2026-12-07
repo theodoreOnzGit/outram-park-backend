@@ -198,10 +198,19 @@ pub struct HtgrSnapshot {
     /// gasified \[kg\], H2 and CO mole fractions \[%\], fraction of the
     /// primary gas vented.
     pub ingress_pressure_mpa: f64,
-    /// Primary helium pressure \[MPa\]: the design 3.0 MPa, or during a
+    /// Primary helium pressure \[MPa\]: ~~the design 3.0 MPa, or during a
     /// DLOFC the derived readout `HtgrPlant::primary_pressure` (gh:#2020).
-    /// Display only. Drives the schematic's helium fade.
+    /// Display only.~~ **since 2026-12-03 (gh:#1721) the modelled state**
+    /// (`physics::primary_helium`); the readout survives on the held-pressure
+    /// ablation. Drives the schematic's helium fade.
     pub primary_pressure_mpa: f64,
+    /// Primary helium inventory \[kg\] (gh:#1721), `NAN` on the
+    /// held-pressure ablation.
+    pub primary_helium_kg: f64,
+    /// Break flow \[kg/s\] while a DLOFC break is open (gh:#1721), `NAN`
+    /// otherwise. Net outward: negative while cavity gas flows back in
+    /// (the primary below the cavity pressure, since 2026-12-03).
+    pub break_flow_kg_s: f64,
     pub ingress_steam_kg: f64,
     pub ingress_graphite_corroded_kg: f64,
     pub ingress_h2_percent: f64,
@@ -648,7 +657,8 @@ pub struct HtgrSnapshot {
     /// deleted, gh:#392).
     pub ihx_outlet_temp_k: f64,
     /// **Whole-loop** helium residence time \[s\] (`M_inventory/m_dot`, about
-    /// 49 s at rated flow since gh:#403) -- a panel readout only.
+    /// ~~49 s at rated flow since gh:#403~~ 43 s at rated flow since gh:#1721's
+    /// sourced volumes, 2026-12-03) -- a panel readout only.
     /// ~~driving the primary flow tracers in the schematic~~ **CORRECTED
     /// 2026-10-01**: one loop-wide time made every drawn run, including a
     /// 3 m duct, take ~49 s to cross. Each drawn run now uses its own transit
@@ -720,8 +730,15 @@ pub struct HtgrSnapshot {
     pub energy_to_rccs_j: f64,
     /// Cumulative circulator work delivered to the helium \[J\].
     pub energy_circulator_work_j: f64,
-    /// Cumulative residual `source + work - stored - to SG - to RCCS` \[J\].
+    /// Cumulative residual ~~`source + work - stored - to SG - to RCCS`~~
+    /// `source + work - stored - to SG - to RCCS - other boundary` \[J\]
+    /// (gh:#1721).
     pub energy_residual_j: f64,
+    /// Cumulative net outflow through the ledger's other boundary terms
+    /// \[J\] (gh:#1721): chemistry absorbed + the R-Z core-gas split + the
+    /// break and relief enthalpy - the steam generator's shell gas into the
+    /// plant. Zero in normal operation before gh:#1721.
+    pub energy_other_boundary_j: f64,
     /// Helium isobaric specific heat \[J/(kg K)\] at the current bulk mean
     /// temperature, from the real EOS -- shown so the operator can see the
     /// property is evaluated live rather than frozen.
@@ -927,7 +944,7 @@ impl HtgrSnapshot {
     /// [`Self::trend_row`]'s order: the power and heat balance, every core
     /// temperature, the flow and pressure, the rods and the DLOFC discharge.
     /// Temperatures in K, as the snapshot stores them.
-    pub const TREND_COLUMNS: [&'static str; 21] = [
+    pub const TREND_COLUMNS: [&'static str; 23] = [
         "fission_mw",
         "decay_heat_mw",
         "passive_heat_loss_mw",
@@ -949,10 +966,12 @@ impl HtgrSnapshot {
         "rccs_mw",
         "centre_fuel_k",
         "bed_upflow_kg_s",
+        "primary_helium_kg",
+        "break_flow_kg_s",
     ];
 
     /// One trend-log row, matching [`Self::TREND_COLUMNS`].
-    pub fn trend_row(&self) -> [f64; 21] {
+    pub fn trend_row(&self) -> [f64; 23] {
         [
             self.reactor_power_mw,
             self.decay_heat_mw,
@@ -975,6 +994,8 @@ impl HtgrSnapshot {
             self.heat_to_rccs_mw,
             self.centre_fuel_k,
             self.bed_upflow_kg_per_s,
+            self.primary_helium_kg,
+            self.break_flow_kg_s,
         ]
     }
 }
@@ -1017,6 +1038,8 @@ impl Default for HtgrSnapshot {
             dlofc_air_exchanged_fraction: f64::NAN,
             ingress_pressure_mpa: f64::NAN,
             primary_pressure_mpa: f64::NAN,
+            primary_helium_kg: f64::NAN,
+            break_flow_kg_s: f64::NAN,
             ingress_steam_kg: f64::NAN,
             ingress_graphite_corroded_kg: f64::NAN,
             ingress_h2_percent: f64::NAN,
@@ -1144,6 +1167,7 @@ impl Default for HtgrSnapshot {
             energy_to_rccs_j: 0.0,
             energy_circulator_work_j: 0.0,
             energy_residual_j: 0.0,
+            energy_other_boundary_j: 0.0,
             helium_cp_j_per_kg_k: 5193.0,
             steam_pressure_mpa: 4.0,
             sg_steam_outlet_temp_k: 509.15,

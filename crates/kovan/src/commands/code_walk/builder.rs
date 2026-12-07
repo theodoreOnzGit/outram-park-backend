@@ -43,6 +43,9 @@ pub(crate) enum Resolver {
     Daemon(PathBuf),
     Session(RustAnalyzerSession),
     Scip(ScipResolver),
+    /// By name and path from the source, no rust-analyzer (GitHub #2065;
+    /// [`super::syn_resolver`]).
+    Syn(super::syn_resolver::SynResolver),
 }
 
 /// A definition site: absolute path, 0-based line and char column.
@@ -388,6 +391,15 @@ impl Resolver {
                 })
                 .collect(),
             Resolver::Scip(s) => Ok(s.definitions(file, positions)),
+            Resolver::Syn(s) => Ok(s.definitions(file, positions)),
+        }
+    }
+
+    /// What answered the definition queries, for the gaps' wording.
+    fn source(&self) -> &'static str {
+        match self {
+            Resolver::Syn(_) => "the structural (syn) resolver",
+            _ => "rust-analyzer",
         }
     }
 
@@ -457,6 +469,28 @@ impl Workspace {
             files: HashMap::new(),
             queries: 0,
         })
+    }
+
+    /// A workspace whose definitions are found by name and path from the
+    /// source (GitHub #2065): no rust-analyzer, no SCIP index. Reads every
+    /// member's function declarations once.
+    pub(crate) fn open_syn(root: &Path, members: Vec<super::syn_resolver::SynMember>) -> Result<Workspace, String> {
+        let root = dunce::canonicalize(root)
+            .map_err(|e| format!("resolving workspace root {}: {e}", root.display()))?;
+        Ok(Workspace {
+            resolver: Resolver::Syn(super::syn_resolver::SynResolver::new(&root, members)),
+            root,
+            files: HashMap::new(),
+            queries: 0,
+        })
+    }
+
+    /// The structural resolver's counts, when that is the resolver.
+    pub(crate) fn syn_counts(&self) -> Option<super::syn_resolver::SynCounts> {
+        match &self.resolver {
+            Resolver::Syn(s) => Some(s.counts),
+            _ => None,
+        }
     }
 
     pub(crate) fn close(self) {
@@ -642,12 +676,12 @@ impl Workspace {
                     CandidateKind::Call => push_gap(walk, gap(
                         GapKind::NoDefinition,
                         None,
-                        "rust-analyzer returned no definition".into(),
+                        format!("{} returned no definition", self.resolver.source()),
                     )),
                     CandidateKind::Macro => push_gap(walk, gap(
                         GapKind::Macro,
                         None,
-                        "macro not resolved by rust-analyzer; its expansion is not followed".into(),
+                        format!("macro not resolved by {}; its expansion is not followed", self.resolver.source()),
                     )),
                     _ => {}
                 }

@@ -94,15 +94,6 @@ hash = "sha256:a2e209b2d0e3d21c0d9329d088a9805363b3a1010f0757335ef74b7c659d7d9f"
 doc_hash = "sha256:82c9198c842c30d2d84bf6bb974730aa66dda3861121dcd25ba42d23746e56d2"
 
 [[module."mod.rs".function]]
-id = "fn:7f4e17b88c2d939d"
-name = "LIQUID_SNAP_PRESSURE_FRACTION"
-qual = "LIQUID_SNAP_PRESSURE_FRACTION"
-item = "const"
-shape = "const"
-hash = "sha256:ff10b9419d12916d705df7bea3fa047f648e475109e4e0e353805bb696669658"
-doc_hash = "sha256:6af4fa5829f8fd4f6fa9984c651c37ac4e2c0c6944bc86a736fdbed432afe835"
-
-[[module."mod.rs".function]]
 id = "fn:cb54f662bbb6014a"
 name = "MAX_ITERATIONS"
 qual = "MAX_ITERATIONS"
@@ -187,7 +178,7 @@ doc_hash = "sha256:38a0dcbaa7e9f3b547c96ce2c82dfea44386ac06778b1ac53733a6d988198
 id = "fn:8108b6dab3714f80"
 name = "bracket_pressure"
 qual = "bracket_pressure"
-hash = "sha256:ce8cbc2d56d82735dfa3c43f108a22d41383717fa11cc74ff74d066c958bb105"
+hash = "sha256:4920759c785a3af62032791d5c9779540d06a396d13f3982657887bd06f64f33"
 doc_hash = "sha256:b528311f5edeac59448cb627774735be08ec059377cd03b5c0ac90cd2826f80d"
 physical_interface = true
 
@@ -226,14 +217,14 @@ physical_interface = true
 id = "fn:2b3761563ced40a6"
 name = "p_rho_h_eqm_explicit"
 qual = "p_rho_h_eqm_explicit"
-hash = "sha256:9236343f46cb1e7da06c190059086d9a38b99ad756c93e270d9b00bb0a52afa8"
+hash = "sha256:3c91d70f9e0400f83a2b1c9479006eb67c00a6c4a2301f349e21b3c19cec9bc4"
 doc_hash = "sha256:ccaeee77a7cdcb7d8cd560a63c889205701e84d6ef85786a8d365f6ebcebf232"
 
 [[module."mod.rs".function]]
 id = "fn:095759cfd96983f1"
 name = "p_rho_h_eqm_si"
 qual = "p_rho_h_eqm_si"
-hash = "sha256:c847e8351b82565bf4503b02be2bfa7a5913ce02a9cc64da3eb257a9157cc15a"
+hash = "sha256:d9155ebe5e53def665b7e4699fc1b2cf933460e290b0cf483055a5a5d9c90a89"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -257,14 +248,14 @@ id = "fn:9fcb02729072fbc6"
 name = "region_1_saturated_liquid_snap"
 qual = "region_1_saturated_liquid_snap"
 hash = "sha256:6e82a9c1c1f7f2d9ca6d25b06e1e77a292e60b0c22235747dd029d8b9de411bc"
-doc_hash = "sha256:7722788d4d88dd92b984deee017389ff3d2d82ffb5b5a0fcc07ec100c669ebab"
+doc_hash = "sha256:51a4dc5ba703b2e7078fa9d288b58b34d1267fab9c5c1b5b0bd624f6adad2a54"
 physical_interface = true
 
 [[module."mod.rs".function]]
 id = "fn:1428f70265b06bd7"
 name = "region_boundaries"
 qual = "region_boundaries"
-hash = "sha256:ccecdd1b6fab24367ea84c229ec43b6fd966433a8b0c347e4c24762568048c25"
+hash = "sha256:f4bd64081f6fd4782c1564a03238b001b6df852cd17a77f69478e300c6239cb2"
 doc_hash = "sha256:3825f12638326c63b7266e164ca2cc43b85abf0a3edcff3bde27d5eca8f477a7"
 physical_interface = true
 

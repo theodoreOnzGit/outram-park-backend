@@ -1,0 +1,182 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-turbulence-lib"
+dir = "crates/outram-foam-turbulence-lib/src/reynolds_stress"
+
+[module."lrr.rs"]
+path = "crate::reynolds_stress::lrr"
+
+[[module."lrr.rs".function]]
+id = "fn:179af63218fb8aa1"
+name = "Lrr"
+qual = "Lrr"
+item = "type"
+shape = "struct"
+hash = "sha256:4dea52eab9ef7e22a81013a27659d4ba84d13d625ad726a317d7ff9f14dc5ef2"
+doc_hash = "sha256:344dad83f9fbe44fbfa50a850bcd146fc8bab8b540d2eab64d47e1ce5b176633"
+
+[[module."lrr.rs".function]]
+id = "fn:3ef51c81b8eac579"
+name = "k"
+qual = "Lrr::k"
+hash = "sha256:3aa72558c6262640435dccdc321f6d3f778320d582c2c89f0c8e1fcfe3b7925b"
+doc_hash = "sha256:62adddc379b28487558d21d47362d221edff2ff8781fbfd528405118154d254c"
+
+[[module."lrr.rs".function]]
+id = "fn:412ae8a5a7310808"
+name = "new"
+qual = "Lrr::new"
+hash = "sha256:6db08f44adba38c93a93ccacf6f9d0244e9e94ed60d63ad6bb61cf0c2b5f48a7"
+doc_hash = "sha256:60eb7925648b8dbe98406dd04744caae1694bb0159c7bdb671db2f970e2c70d1"
+
+[[module."lrr.rs".function]]
+id = "fn:5f4480543389fa50"
+name = "nut"
+qual = "Lrr::nut"
+hash = "sha256:1a61559337b784b350a1ee0dc6a417e332e4bd4e34c63be6bb4f1fd4edeb9923"
+doc_hash = "sha256:3e533ec8a189434777411a75ed9f483d85595c840c03a4c4d3cc7660da33e449"
+
+[[module."lrr.rs".function]]
+id = "fn:d5a2d7fe5b64c72a"
+name = "source_terms"
+qual = "Lrr::source_terms"
+hash = "sha256:8b598b5ad143f95a358e2e08f8350458beab79eac0442acf1ce58c5776b57b78"
+doc_hash = "sha256:69aa052a43e8702ae65fe17ff37908f2933f453553755c75c454a63555153417"
+
+[[module."lrr.rs".function]]
+id = "fn:bde66524d54fafa4"
+name = "without_wall_reflection"
+qual = "Lrr::without_wall_reflection"
+hash = "sha256:2d68f2e02699a781f5db9f2cbbd02bde308038882b7fc4000df392686abe019d"
+doc_hash = "sha256:f28c8302693d95b16036462dc96ab03b34cfd9ec90b4cdb27cb65e448d49deab"
+
+[[module."lrr.rs".function]]
+id = "fn:adcf92ce7fae0ba0"
+name = "nn_dot_symm"
+qual = "nn_dot_symm"
+hash = "sha256:87900a04b508bee6d41ae1d319bd2029fa79a66eaeb1eac26da900f1f06732c1"
+doc_hash = "sha256:c2191ee4ee973421b6ab862636dbaccb721802d1228eadc97b840c6a26dd799b"
+
+[module."mod.rs"]
+path = "crate::reynolds_stress"
+
+[[module."mod.rs".function]]
+id = "fn:752bac8bba7a6331"
+name = "ReynoldsStressFrozen"
+qual = "ReynoldsStressFrozen"
+item = "type"
+shape = "struct"
+hash = "sha256:e37fbc9c9192d0e1e1d0ca14b524b9ee8c88fb4d5c47b8e4f03a7eaa7f4d7a7b"
+doc_hash = "sha256:4fb6c8429ab5919fd8ed6f2d88fda345f6058097b9df94804d62974268a8bd2a"
+
+[[module."mod.rs".function]]
+id = "fn:cf39b3500d6a3fd7"
+name = "SMALL"
+qual = "SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:0901572071ba99b7ecc51017501c0b99a0f5b282986bd93ea01363df7427a7a4"
+doc_hash = "sha256:960aa48e96685bb5d4eb5c2c2031ba89b143470844a8b77e9f9e3ac5faa9d584"
+
+[[module."mod.rs".function]]
+id = "fn:065dfb3c8faaea63"
+name = "dev_symm_tensor"
+qual = "dev_symm_tensor"
+hash = "sha256:1f00f80813106eaa839a10732ee95af88227951aa14edf2b1b384885f694c42f"
+doc_hash = "sha256:9c82c294b3d2d1efd08d17f0cfaefde8f3708bed0822ea10128d596eca03bb02"
+
+[[module."mod.rs".function]]
+id = "fn:65b97206f9de1a48"
+name = "effective_diffusivity"
+qual = "effective_diffusivity"
+hash = "sha256:3e69476e4c20896d65c61991f8e6a8373ee93852d2e8421dbdbf485ba4657b01"
+doc_hash = "sha256:c1ec5e917272d1f891d46f9540c3babe87ffdaf23bd24b541a12ee991c47e852"
+
+[[module."mod.rs".function]]
+id = "fn:dfaa0e914f43f33d"
+name = "gen_g"
+qual = "gen_g"
+hash = "sha256:313e5806fb21f6e9b24a128770a32a5d48882b00e86ce2294e2b53919fffe49e"
+doc_hash = "sha256:9ed09b6e36b3b91b40de1bddc29b0df661fb6c41c5a1567f6822270bd9337fe4"
+
+[[module."mod.rs".function]]
+id = "fn:728d8a2191326a50"
+name = "production"
+qual = "production"
+hash = "sha256:4eac46d78760b31476c55dd64bac117009a9420605bd47906571998e5cafe255"
+doc_hash = "sha256:a7e81ba5f2b10302f0b5d834793ea6d35f66a885821c469e8e7f44aa12390c5e"
+
+[[module."mod.rs".function]]
+id = "fn:e2de06d5a4ade10d"
+name = "push_symm"
+qual = "push_symm"
+hash = "sha256:697aaa77c2ac9d4b312799b64daa03b4d8fa1e3b298ce00ece032787fddceaea"
+doc_hash = "sha256:f267c5f4b896657281a7c5f21c8bd6bdec8c85af309913f8dd062b23a1139a7c"
+
+[[module."mod.rs".function]]
+id = "fn:25dd4fdc1ed358b2"
+name = "push_tensor"
+qual = "push_tensor"
+hash = "sha256:5e6730c3581c922653f647e6d23ab85e88896ffb4aea86f3f3e856f9114a944d"
+doc_hash = "sha256:0587ea94308567e18cc265e85885772becc4cacad890eaa6375aac1163582049"
+
+[[module."mod.rs".function]]
+id = "fn:86f2e85f275c7ebe"
+name = "wall_correct_production"
+qual = "wall_correct_production"
+hash = "sha256:174fc1fd799b2c600643efe1eea209a0b0958ea2f853afb8af8b4e113df1b50b"
+doc_hash = "sha256:09c71ccd76ea43f8b600c506a6c5244cdecae1c4927ee9538affc1850c14d7c5"
+
+[[module."mod.rs".function]]
+id = "fn:2608a56e77ec62b4"
+name = "wall_face_cells"
+qual = "wall_face_cells"
+hash = "sha256:df8402db30a6037ca1e3eab825ef3032a1be05588b5c5b634dd2cfe2bc7c3000"
+doc_hash = "sha256:5c1d8be1a8694109e78df6ab18104b90db89c24ffac9eaa1f87cc123e14fe395"
+
+[[module."mod.rs".function]]
+id = "fn:57cd522ccb52e42e"
+name = "wall_face_stress"
+qual = "wall_face_stress"
+hash = "sha256:4981810d44c58118186280532a1fe629a5573e4cfcf41262d38dcac42f2d7ba0"
+doc_hash = "sha256:74b4e77ce64fcd16081463cb13beabea203ecc7698a63cfe128a95ed63d9b08f"
+
+[module."ssg.rs"]
+path = "crate::reynolds_stress::ssg"
+
+[[module."ssg.rs".function]]
+id = "fn:a6db517a1d956945"
+name = "Ssg"
+qual = "Ssg"
+item = "type"
+shape = "struct"
+hash = "sha256:2bfbb3c2edbaced2bd86caaaaa33d460596ce5e9b8ba11802e55f6bb6e5bb796"
+doc_hash = "sha256:5eb6af366184e1d370e07a088601834462381afae63108bc6c1347a3921e288f"
+
+[[module."ssg.rs".function]]
+id = "fn:f1b3b12c5c853d2c"
+name = "k"
+qual = "Ssg::k"
+hash = "sha256:3aa72558c6262640435dccdc321f6d3f778320d582c2c89f0c8e1fcfe3b7925b"
+doc_hash = "sha256:62adddc379b28487558d21d47362d221edff2ff8781fbfd528405118154d254c"
+
+[[module."ssg.rs".function]]
+id = "fn:b994ecb98dfa3bdd"
+name = "new"
+qual = "Ssg::new"
+hash = "sha256:c440a51383a49529877215af993076c1185b565375aa25ea954ae0c9a149b27f"
+doc_hash = "sha256:96cd5278815934e6d75782006ff7e1589c97852b3461e59a2a81f9c17ac839c0"
+
+[[module."ssg.rs".function]]
+id = "fn:ec931a6671ffc259"
+name = "nut"
+qual = "Ssg::nut"
+hash = "sha256:1a61559337b784b350a1ee0dc6a417e332e4bd4e34c63be6bb4f1fd4edeb9923"
+doc_hash = "sha256:7c2a74c4062edce2e5997735a12cb8e0644688be211b1be6758b5d9c30632190"
+
+[[module."ssg.rs".function]]
+id = "fn:3a3111525cc2529c"
+name = "source_terms"
+qual = "Ssg::source_terms"
+hash = "sha256:cf5325519856bc5e4aec6b68be21e200f27bdf03d9adf012101468568566b5e0"
+doc_hash = "sha256:68ec4990abcde4a5f02fadeac38a3d6e4a2cbefb71be94c49b9b4bf538fe9773"

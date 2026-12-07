@@ -12,7 +12,7 @@ name = "SUBREGION_3A_BACK_COEFFS_HS"
 qual = "SUBREGION_3A_BACK_COEFFS_HS"
 item = "const"
 shape = "const"
-hash = "sha256:a7e4290228862393869b0bb6de703494b4a5a842645b2f58a4dfb5f1dce0166f"
+hash = "sha256:638eaee76e9c2a85e744ee403f4445db015872209a33aeb05e4d2becfb22e448"
 doc_hash = "sha256:7709bbb956713da6ff3da0e6e65c2b2b2df13cc44491a0567433fa3291c3a45a"
 
 [[module."mod.rs".function]]
@@ -23,6 +23,22 @@ item = "const"
 shape = "const"
 hash = "sha256:3f79bdb0e7645c322ef262fa7c08d14ffda5b588ffd84128393269285aac00ba"
 doc_hash = "sha256:479e949ed72b27769fdde279f3b4c792a095a8e1542a5d6e070f582e9834edc2"
+
+[[module."mod.rs".function]]
+id = "fn:c1b10df46ba26453"
+name = "coeff"
+qual = "coeff"
+hash = "sha256:89a12b1b5ab3b1fe121517acde623f1e4bd62428ad7fbaea013cf9d254b11df1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:0b43a702fb52beff"
+name = "corrected_coefficients_match_the_published_digits"
+qual = "corrected_coefficients_match_the_published_digits"
+hash = "sha256:f30e5b7abb7bfa55a50894b715c20e78b878e0e61a248d734478523ff88fb2df"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."mod.rs".function]]
 id = "fn:9fd3854bfdbff001"

@@ -76,7 +76,7 @@ name = "PowerLawFlow"
 qual = "PowerLawFlow"
 item = "type"
 shape = "struct"
-hash = "sha256:6f2d69915d6b56041fd1e3ada4136d9f76d4295ff3c052f7f3c880e342ed4179"
+hash = "sha256:34a7eb82a80b94689f2ec82b255512a7a9516791d9344e7b62c9ce3b1806ed8d"
 doc_hash = "sha256:1d2e580413ebf9cfa39b3377e7d4c39362f04a0b5a0a7e7b198c98234cadb1a3"
 
 [[module."flow.rs".function]]
@@ -104,14 +104,14 @@ doc_hash = "sha256:7cb76de060f2492826fbc0d23b7f49ef50ad3af16b7669d719a6ec32793ed
 id = "fn:83438ce05c6779cc"
 name = "slip_increment"
 qual = "PowerLawFlow::slip_increment"
-hash = "sha256:ed3a5ec42aac9f2da68ba5197d6e47f4e9b2ec260753b618635ac9ec1d2a308c"
+hash = "sha256:5754de30129b5fcd372b8e927fc41203774e28a3ad6952484a4a8c51defe63b2"
 doc_hash = "sha256:36c7fc3412f464cc4883bea59aad73851be2d5e1fb17715a83cbb557c6f295c2"
 
 [[module."flow.rs".function]]
 id = "fn:2c6af9f6596b39d1"
 name = "slip_increment_derivative"
 qual = "PowerLawFlow::slip_increment_derivative"
-hash = "sha256:8aa0e2dfa546be75046fe0b3f9bbb0034420195bba159ba3f1190fb81c2199b0"
+hash = "sha256:1806b30bcea3c60b517b87b4d1c5bba2bd6624d3b7d86d8cf828ac6e0d862550"
 doc_hash = "sha256:cf5eb0ed3fc815fd73013fed1860d5573dc7a6b862edb80c4b9c85c12202c5e4"
 
 [[module."flow.rs".function]]
@@ -120,14 +120,14 @@ name = "SaturatingHardening"
 qual = "SaturatingHardening"
 item = "type"
 shape = "struct"
-hash = "sha256:556bec3ea2c92a3e5378b3f8f5e81df009f1ea6f9a3afe0e4bd885b5823ffc8f"
+hash = "sha256:e945665f014e1b01b349723d1b9a82253a6884131239e25245edb4779df07561"
 doc_hash = "sha256:a22b0e7248fee00917f7e6bfea8cc404f07ccc9b577d826bab0fcbb99248b7c6"
 
 [[module."flow.rs".function]]
 id = "fn:4714057872d66be7"
 name = "advance"
 qual = "SaturatingHardening::advance"
-hash = "sha256:dfcedb8dfbb385cfdf01ff5fe9b75bb129ce2961f85ca82b35574f4c8b68b665"
+hash = "sha256:f4b5d9a05e426bf4ba8f74af9b12d031cac36b06aced364edbea9fc3d3825839"
 doc_hash = "sha256:8fa1079f0542cb7de733dd67f2e2528ac6249da6948b96fe2d024d7d44b558ee"
 
 [[module."flow.rs".function]]
@@ -176,7 +176,7 @@ doc_hash = "sha256:2c7d30adc4b105b8e2c7b10d1f9bad23976589081a7ddac889a25890121ad
 id = "fn:78c360b2741cc6d6"
 name = "single_system_rate"
 qual = "SaturatingHardening::single_system_rate"
-hash = "sha256:2f5727d0e3e3569293c56e934f9e966a61e6dcbc557ffa5781ae8a2b8e22a47a"
+hash = "sha256:e1c77e761bc107de3b63ea6518f8fdfbb43c427115c2bc1e5b3e396e56ad12dd"
 doc_hash = "sha256:bdeaecc62fe382b05d6b0d7c28d759e229ce2784ddef30125316b389d445e8db"
 
 [[module."flow.rs".function]]
@@ -191,7 +191,7 @@ test = true
 id = "fn:9d8d2e98b213fa17"
 name = "hardening_clamps_at_saturation_and_never_produces_nan"
 qual = "hardening_clamps_at_saturation_and_never_produces_nan"
-hash = "sha256:d9a3fab5b615b87f577bad35297bb0ac54ba84bff5539486880481f2926d179e"
+hash = "sha256:7b474d4b8a685986c116680e09524bb6853f6337bb72c036a49f23ced8c6e5d8"
 doc_hash = "sha256:f4371fb8240a0567b4435634e899a235497ef6d84c6edf3952b162e54b44be54"
 test = true
 
@@ -228,7 +228,7 @@ name = "Orientation"
 qual = "Orientation"
 item = "type"
 shape = "struct"
-hash = "sha256:3f1b10138c76437dcacde4c2777608af329a91dbc40e0804e3c142ecdb9b0cb3"
+hash = "sha256:e25b3bca2b30fd8476bef2aa2b1155965c57cbf4944f73bede25d30ccc370650"
 doc_hash = "sha256:d4e6046ca70149d1dc5eaaae576da8a88d32e5cf10e589fc248579169b79b72b"
 
 [[module."orient.rs".function]]
@@ -242,14 +242,14 @@ doc_hash = "sha256:0919ae75651841ed562d0b2430de79c86fa49d91eee0e71e46b157fec5dd9
 id = "fn:336ec9b2c454548f"
 name = "from_bunge_euler_degrees"
 qual = "Orientation::from_bunge_euler_degrees"
-hash = "sha256:18fea7a93e3bfac3f6b94507fbe7c78792b63f03f4a77d5e51342983310da634"
+hash = "sha256:cc5e4d5df9af2e7f30ba419a12867743dfa4bfe25cbdad82973f10b2b7e18ba4"
 doc_hash = "sha256:085da731e1a911a05aaff1822911cf7d0b137041dda24b78be60728ee6753d88"
 
 [[module."orient.rs".function]]
 id = "fn:1c2c371c208cd371"
 name = "from_bunge_euler_radians"
 qual = "Orientation::from_bunge_euler_radians"
-hash = "sha256:7374ea5cd7512ebb50d44b10f8abd6ee233d37059b4a1bc02c4282318e952353"
+hash = "sha256:efd52c483189713b6d57da15bd0f119b7c1a0ca565aeca48fb549a098ec511ba"
 doc_hash = "sha256:77c9a207cdd67291df4d2d46fb7388511205dc0bf32ae53a7c6395fe98590643"
 
 [[module."orient.rs".function]]
@@ -285,7 +285,7 @@ id = "fn:60626ffa6b793b61"
 name = "inverse"
 qual = "Orientation::inverse"
 hash = "sha256:47016bc199d9a189cb12340b43b7bd3143c5a84fd664586a84514bb99ca88929"
-doc_hash = "sha256:7bc98aa03ff2636028358890c537139be93e963059d96c740eb5b7b7cbce9487"
+doc_hash = "sha256:0a770526abfc1df0bf3bca4a626e2865a40c043f15f7fafe4023bc24d42147b1"
 
 [[module."orient.rs".function]]
 id = "fn:fb37b0d38ae47df2"
@@ -319,7 +319,7 @@ doc_hash = "sha256:fb5dca8f6aeab4aad69a22dc3e21732dcfa04a44833a18198278759802fb6
 id = "fn:27e9f0fa7b82c069"
 name = "uniform_from_unit_cube"
 qual = "Orientation::uniform_from_unit_cube"
-hash = "sha256:a696555741f5f43f5d06e96aa4cfbb35594a8d26e40e97c8ae9a690c5a278107"
+hash = "sha256:85112bbb226f0f98956701ebd990e1763fe9765e8ef0188282596848c55d3717"
 doc_hash = "sha256:e06b51682b1c11028296bb3bf8e28da51fd126d114cb8585c6c2cafe3f5765bb"
 
 [[module."orient.rs".function]]
@@ -334,7 +334,7 @@ test = true
 id = "fn:4a2da88f9c97c1cd"
 name = "orientation_constructors_agree_and_are_proper_rotations"
 qual = "orientation_constructors_agree_and_are_proper_rotations"
-hash = "sha256:87e189698763c810da158155b8c36da15399125d71d6bcae265f632b64112f6a"
+hash = "sha256:c77cf35d213f4b64c4e3c5dd927d4f017d85342d3e1a96246371b39d61797480"
 doc_hash = "sha256:b4e9c42c4caca72c5d7476552828ce9eb23d3b244da32bc5cfcef3f080524a5b"
 test = true
 
@@ -469,7 +469,7 @@ name = "CrystalPlasticity"
 qual = "CrystalPlasticity"
 item = "type"
 shape = "struct"
-hash = "sha256:89265e52388ea8b49c32f22fbf33b8df8e1311ceb45f1684dc53da88debe813e"
+hash = "sha256:7e2b783fce75acbfe3f98c06d456ceb2492351c3b3476475cdf3938aa97cbf6a"
 doc_hash = "sha256:de6214b5868fc1ddef0e865c094ae407e165a29a99721f50a2b519d35a0631f3"
 
 [[module."update.rs".function]]
@@ -546,7 +546,7 @@ doc_hash = "sha256:e2c69e71363326fca9b7927dbe7877dfda30a346bf29ba3c14bbf77b77a3b
 id = "fn:e2a7996ca51cf040"
 name = "update"
 qual = "CrystalPlasticity::update"
-hash = "sha256:2fa8f20d156705fa5012bc81d153e483f48c10f3c41eab9a4f4792e31d3ce460"
+hash = "sha256:bca46c83b93d8941274050f57b9bd2f2d7286b4668319674cf472a4ab36db7d6"
 doc_hash = "sha256:581a0705ac374338f0903684e3248c29a6940c406a5754692c24c27104452ad3"
 
 [[module."update.rs".function]]

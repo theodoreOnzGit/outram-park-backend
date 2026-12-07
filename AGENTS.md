@@ -150,6 +150,25 @@ gh issue comment <number> --body "..."           # progress
   `macro_rules!`. kovan reads `mod` lines without expanding macros, so a
   macro-declared module is missing from review. Full rule: `CLAUDE.md`.
 
+## Never touch a `human-coded/` folder (HARD RULE)
+
+**Maintainer direction, 2026-12-03:** "no touching my human-coded folder".
+Any folder named `human-coded/` (first one:
+`crates/outram-mc-libs/tests/human-coded/`) holds code the maintainer
+writes by hand. Agents **do not create, edit, rename, move, format, delete
+or `git add`/commit anything inside it**, by any route: an edit tool,
+`sed`, `cargo fmt`, a workspace-wide refactor or cleanup, a stop hook's
+commit, or a fix for a doc or lint finding. Reading it, and building or
+running its tests, is fine.
+
+- If something inside needs changing, **say what and why, and leave the
+  change to the maintainer.**
+- Wiring that lives **outside** the folder (a `[[test]]` entry in a
+  `Cargo.toml`, a CI line) is ordinary code, but ask before adding it.
+- Workspace-wide sweeps (`cargo fmt`, SPDX headers, path or rename
+  refactors) must exclude these folders; check `git status` afterwards
+  and restore anything under `human-coded/` you changed.
+
 ## No regression pins until there is concrete V&V at unit-test level (HARD RULE)
 
 **Maintainer direction, 2026-11-26:** "Don't need to pin until we get all

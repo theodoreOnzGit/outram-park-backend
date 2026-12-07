@@ -667,6 +667,162 @@ hash = "sha256:72cc8f3b419eb7a8d72f4c414208705e9a2cf2f3599c95ad24d90054fb7d8bef"
 doc_hash = "sha256:e880a9576fca770643bf0396e2db15e7ebecbfde2d0182b041683c575549f7bd"
 physical_interface = true
 
+[module."structural_region.rs"]
+path = "crate::genfoam::thermo_mechanics::structural_region"
+
+[[module."structural_region.rs".function]]
+id = "fn:441191d52c83432f"
+name = "FemRegion"
+qual = "FemRegion"
+item = "type"
+shape = "struct"
+hash = "sha256:b16b1c6acda9bbce5380ae79d61a51b23401209f56064d094832671e11f900d0"
+doc_hash = "sha256:369902c1f702e77f681f6eeaf5af685b1c3dc2bb9f7073d5dec879be867dea4a"
+
+[[module."structural_region.rs".function]]
+id = "fn:1a3309b613757a5b"
+name = "StructuralDiscretisation"
+qual = "StructuralDiscretisation"
+item = "type"
+shape = "enum"
+hash = "sha256:22c5ca73320f025a69ca7242dc365d24179f5de41717f3d97daac4b746d30ab7"
+doc_hash = "sha256:9cff490042c2289c08f1d1041651999d16b29e60b4cb0bacae1896dbc8e03c35"
+
+[[module."structural_region.rs".function]]
+id = "fn:7575527c2859d971"
+name = "ThermoMechanicsRegion"
+qual = "ThermoMechanicsRegion"
+item = "type"
+shape = "enum"
+hash = "sha256:2d5c090bd823bf0166155fe54ba61939c557c44d3676aca16aab709e98a6782a"
+doc_hash = "sha256:5a43be159bc14a218ce201f457637dec72b4692da6d325d3ee699608ff24f7a2"
+
+[[module."structural_region.rs".function]]
+id = "fn:95ddfc24f4232aa4"
+name = "control_rod_displacement"
+qual = "ThermoMechanicsRegion::control_rod_displacement"
+hash = "sha256:a988b7bfd091b0d23320c2fa1b5d37fcba0a93dd95cc69f839b5ac03a34dd58a"
+doc_hash = "sha256:5a0d27ef951789f2edd3b6f35762e2f5fec8447b311f04a64e3255b65d0609e6"
+
+[[module."structural_region.rs".function]]
+id = "fn:3a2e709f5b5c81c5"
+name = "correct_physics"
+qual = "ThermoMechanicsRegion::correct_physics"
+hash = "sha256:5e52c83880a4691092183e09be4033759df131d21a94d2db966347eb6277fb54"
+doc_hash = "sha256:02b4a2ef8a99752a59001161e85ca83011c475372d77aab19939a76b20663849"
+
+[[module."structural_region.rs".function]]
+id = "fn:cfd0286bc1ff9bf5"
+name = "discretisation"
+qual = "ThermoMechanicsRegion::discretisation"
+hash = "sha256:2869875ac6be824109b63b3340e1d8f88b1230d7c7fa43ad90f6a6bde8cffbc9"
+doc_hash = "sha256:c9b36e621e7b86767cba9f038079101cfac047b451e963b68bc00b543aea9748"
+
+[[module."structural_region.rs".function]]
+id = "fn:d3f5c48a7717b84d"
+name = "displacement"
+qual = "ThermoMechanicsRegion::displacement"
+hash = "sha256:4a5027a764e447262273356670d80c6008127d093e0450f6568f72fe546d8253"
+doc_hash = "sha256:717f96dd1de333719ea7b493f2e30d6bbe1e92fae240e83c035105c9a8dd279a"
+
+[[module."structural_region.rs".function]]
+id = "fn:bcf224680c5824ad"
+name = "fem"
+qual = "ThermoMechanicsRegion::fem"
+hash = "sha256:71b7a2b0065c2a749771ac1a4c8a906241364d5c34b7b8fd39e4068fd57576c1"
+doc_hash = "sha256:ef5c6ea79fc7228db4c422ac39b9126853bd878a31020cb82d255339c8213be4"
+
+[[module."structural_region.rs".function]]
+id = "fn:628fa1712d2495f6"
+name = "fem_log"
+qual = "ThermoMechanicsRegion::fem_log"
+hash = "sha256:881d0ba8e937e313c73342e95e365e2d55694841919b7633eb6469ff2a34a339"
+doc_hash = "sha256:5719e9737b008ac7a0d139bce1a90389ce822a2bfd3e3bf3fa1e4259ade80327"
+
+[[module."structural_region.rs".function]]
+id = "fn:cfe965bfb0e3ceab"
+name = "finite_element"
+qual = "ThermoMechanicsRegion::finite_element"
+hash = "sha256:877af4b7bf56aeda66d144c2c86d68f4ae58a214b91fa34ba1400fc09ef3f69a"
+doc_hash = "sha256:884c50c586821925b64efbcf990b269e993be1d0bd75a1d51002604570538bca"
+
+[[module."structural_region.rs".function]]
+id = "fn:8c48e7e24b3305d9"
+name = "finite_volume"
+qual = "ThermoMechanicsRegion::finite_volume"
+hash = "sha256:a6a047dbd184343f62dfc466f640b69945f37ba5cbe0d4647636ca9d61ed1dcc"
+doc_hash = "sha256:b834529387d4e07153e52fc842c85fed3072038391a8633b1bee6f5f22c223ce"
+
+[[module."structural_region.rs".function]]
+id = "fn:86497b97fa85d293"
+name = "from_case"
+qual = "ThermoMechanicsRegion::from_case"
+hash = "sha256:a8a6abb4beb4485c71945434715469737f41fe4f808bf2abe7ec270e14fbed7f"
+doc_hash = "sha256:d9fb3088cb32fdff9402632c93c6784d6fadba15731cd74d4b6d61a2c9cbc26b"
+
+[[module."structural_region.rs".function]]
+id = "fn:1c86e69e32408a50"
+name = "fuel_displacement"
+qual = "ThermoMechanicsRegion::fuel_displacement"
+hash = "sha256:ea9ef20750d778c9a307f821529eb8ceea244c0736282d21d4c801b90b14d68c"
+doc_hash = "sha256:cec4b11d069d79039c8b332e96616ae817e78bafb8baa3ca433ffb498187a6e1"
+
+[[module."structural_region.rs".function]]
+id = "fn:071dc14ab8c6de95"
+name = "fvm"
+qual = "ThermoMechanicsRegion::fvm"
+hash = "sha256:80307a9cf240921f387bf685c3570aab293f77711df78c87c1cd91f69eb5d5de"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."structural_region.rs".function]]
+id = "fn:23045274332c8a6d"
+name = "mesh_displacement"
+qual = "ThermoMechanicsRegion::mesh_displacement"
+hash = "sha256:4b6f86e0140d49b7e0e0ecc0923abe5643c810484d6102663c7c00c54d423052"
+doc_hash = "sha256:ddeeff93799888fdd870710b7fa6c101e99414cfe35f123b83f19ccbb489a0b7"
+
+[[module."structural_region.rs".function]]
+id = "fn:c361ac43375604ce"
+name = "residual"
+qual = "ThermoMechanicsRegion::residual"
+hash = "sha256:3431700c3973033c17e37f136a462a8548bf5502413fb7139ce8a721bb3f3d9a"
+doc_hash = "sha256:cd079d0dd9b4497e6e63a35964d688c3f61f2c688e03017a4056937c39385c30"
+
+[[module."structural_region.rs".function]]
+id = "fn:6487f3f74c67eabd"
+name = "set_coupling_fields"
+qual = "ThermoMechanicsRegion::set_coupling_fields"
+hash = "sha256:a4a20c5675ea098b190be4547137ff2edce405f273d8dfbf851cddb3b892e8c6"
+doc_hash = "sha256:add9b28f094ce1cc3b172848e6993f72cbf0503357ac2f8d891c006e6aa106ed"
+
+[[module."structural_region.rs".function]]
+id = "fn:71752fc981f2278b"
+name = "set_delta_t"
+qual = "ThermoMechanicsRegion::set_delta_t"
+hash = "sha256:56f4fa29776dd9092bb33a079f604f872d752078b07084be8613d84436e3e9dc"
+doc_hash = "sha256:6c29c094a71d9eee80e288d851cc23a0e726252e597c19e89c2c1c41d072420d"
+
+[[module."structural_region.rs".function]]
+id = "fn:f2b81cd504579482"
+name = "t_struct"
+qual = "ThermoMechanicsRegion::t_struct"
+hash = "sha256:c84a6f61952f8afdf4aac0ef7445bd2d9904e4a5c7c61b18ddfecfcc1b918d95"
+doc_hash = "sha256:f1d6a1dd7d84d0934e719ca70d0c7ac2407cbb3eec5e11f3fb3329f119fab755"
+
+[[module."structural_region.rs".function]]
+id = "fn:1e1a1f47d8aa21cb"
+name = "f_disp"
+qual = "f_disp"
+hash = "sha256:389e971b1652b47229d4e883b3bdf58b2ad35803a5820105740f38698c3c89a8"
+doc_hash = "sha256:587329a04f4470ce3d10c3f6452035fff1f644c61b360b69d5de0ed533ca9c91"
+
+[[module."structural_region.rs".function]]
+id = "fn:658d594b7ae8e455"
+name = "fem_patches_from_disp_patches"
+qual = "fem_patches_from_disp_patches"
+hash = "sha256:18761aa9a9dd3334d6da3fd328c3ad6ca55f95cdf91c98a97f0ea3fcce22660b"
+doc_hash = "sha256:43157accb69f418e87e2f0f1b603fe3cac937a112690d1a67f2cdb7b95588b97"
+
 [test_run]
 commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"

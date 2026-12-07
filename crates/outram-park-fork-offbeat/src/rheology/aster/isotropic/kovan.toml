@@ -187,7 +187,7 @@ test = true
 id = "fn:dc0a520205737c4b"
 name = "the_power_law_curve_is_monotone_increasing"
 qual = "the_power_law_curve_is_monotone_increasing"
-hash = "sha256:0fd194b8351af9f1c14dac7afc612ed95e31ed7bfed6ad6716dbb68d5f5b2320"
+hash = "sha256:4c0b1a9ccc912bc45b2f03dc40e5f2a53b70b55488f3bdec8c6113cfcc6bcaa0"
 doc_hash = "sha256:f6a5395380d327f73e33e2ba1883a84de972b8a5c99d4b56f8621d8f88c274f4"
 test = true
 

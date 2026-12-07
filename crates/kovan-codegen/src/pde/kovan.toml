@@ -39,7 +39,7 @@ test = true
 id = "fn:1b49d081f8c328cc"
 name = "poisson_1d_recovers_sine_solution"
 qual = "poisson_1d_recovers_sine_solution"
-hash = "sha256:85aaf3f95687006644bf57c83a4664c2ee629d52eb2bbbc28abd17cf185873eb"
+hash = "sha256:d958b9dc2ce84995f7269a7495aa5af540105a0832aa0a07508a8ab097314990"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

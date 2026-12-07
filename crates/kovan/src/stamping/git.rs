@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 /// `git` processes started through this module since kovan started
@@ -75,8 +75,80 @@ pub(crate) fn count_spawn(args: &[&str], took: Duration) {
     }
 }
 
+/// A process-wide limit on the `git` processes running at once (GitHub
+/// #2061). Each refresh runs its git calls side by side on all but two
+/// cores; two refreshes at once (the state refresh and the stamp dialog's
+/// check) used every core between them and lagged the whole desktop. The
+/// gate holds the total to the same "all but two", however many run.
+pub(crate) struct GitGate {
+    running: Mutex<usize>,
+    freed: Condvar,
+}
+
+/// One running `git` process's place at the gate, given back on drop.
+pub(crate) struct GitSlot<'a> {
+    gate: &'a GitGate,
+}
+
+impl GitGate {
+    pub(crate) const fn new() -> GitGate {
+        GitGate { running: Mutex::new(0), freed: Condvar::new() }
+    }
+
+    /// Wait until fewer than `limit` (at least one) hold a slot, then take one.
+    pub(crate) fn enter(&self, limit: usize) -> GitSlot<'_> {
+        let limit = limit.max(1);
+        // A panic while holding the count leaves a whole number: go on.
+        let mut running = match self.running.lock() {
+            Ok(r) => r,
+            Err(p) => p.into_inner(),
+        };
+        while *running >= limit {
+            running = match self.freed.wait(running) {
+                Ok(r) => r,
+                Err(p) => p.into_inner(),
+            };
+        }
+        *running += 1;
+        GitSlot { gate: self }
+    }
+
+    /// How many hold a slot now (tests).
+    #[cfg(test)]
+    pub(crate) fn running(&self) -> usize {
+        match self.running.lock() {
+            Ok(r) => *r,
+            Err(p) => *p.into_inner(),
+        }
+    }
+}
+
+impl Drop for GitSlot<'_> {
+    fn drop(&mut self) {
+        let mut running = match self.gate.running.lock() {
+            Ok(r) => r,
+            Err(p) => p.into_inner(),
+        };
+        *running = running.saturating_sub(1);
+        self.gate.freed.notify_one();
+    }
+}
+
+static GATE: GitGate = GitGate::new();
+
+/// How many `git` processes may run at once: all cores but two, at least one.
+pub(crate) fn git_slots() -> usize {
+    // Cap at 2 concurrent `git` processes on high-core/16 GB laptops (#2063).
+    match std::thread::available_parallelism() {
+        Ok(n) => n.get().saturating_sub(2).clamp(1, 2),
+        Err(_) => 1,
+    }
+}
+
 /// Run `git` in `dir`; stdout on success, the command and stderr otherwise.
+/// Waits at the process-wide [`GitGate`] first (#2061).
 pub fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let _slot = GATE.enter(git_slots());
     let started = Instant::now();
     let out = Command::new("git")
         .current_dir(dir)
@@ -173,5 +245,38 @@ mod tests {
         git(Path::new("."), &["--version"]).unwrap();
         assert!(spawns() > before);
         assert!(spawn_tally()[&kind].0 > tally);
+    }
+
+    /// Methodology (#2061): eight threads pass one gate of limit two, each
+    /// holding its slot for 20 ms and recording how many hold one at once.
+    /// The gate must never let more than two in, must let all eight
+    /// through, and must be empty after. A limit of 0 is taken as 1.
+    ///
+    /// Result (2026-12-06): passes; at most 2 at once, 8 through.
+    #[test]
+    fn the_gate_never_lets_more_than_its_limit_run() {
+        use std::sync::atomic::AtomicUsize;
+        let gate = GitGate::new();
+        let (now, most, through) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
+        std::thread::scope(|s| {
+            for _ in 0..8 {
+                s.spawn(|| {
+                    let _slot = gate.enter(2);
+                    let n = now.fetch_add(1, Ordering::SeqCst) + 1;
+                    most.fetch_max(n, Ordering::SeqCst);
+                    std::thread::sleep(Duration::from_millis(20));
+                    now.fetch_sub(1, Ordering::SeqCst);
+                    through.fetch_add(1, Ordering::SeqCst);
+                });
+            }
+        });
+        assert_eq!(most.load(Ordering::SeqCst), 2);
+        assert_eq!(through.load(Ordering::SeqCst), 8);
+        assert_eq!(gate.running(), 0);
+        let one = gate.enter(0);
+        assert_eq!(gate.running(), 1);
+        drop(one);
+        assert_eq!(gate.running(), 0);
+        assert!(git_slots() >= 1);
     }
 }

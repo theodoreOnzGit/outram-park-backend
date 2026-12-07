@@ -366,7 +366,7 @@ pub fn homogenise_by_volume(
     Material {
         id,
         name: name.to_string(),
-        temperature,
+        temperature_kelvin: temperature,
         components: acc
             .into_iter()
             .map(|(nuclide_idx, atom_density)| NuclideComponent {
@@ -739,7 +739,7 @@ mod tests {
         Material {
             id,
             name: format!("m{id}"),
-            temperature: 600.0,
+            temperature_kelvin: 600.0,
             components: comps
                 .iter()
                 .map(|&(nuclide_idx, atom_density)| NuclideComponent {

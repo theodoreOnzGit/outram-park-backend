@@ -308,7 +308,7 @@ name = "SolidificationMeltingCoefficients"
 qual = "SolidificationMeltingCoefficients"
 item = "type"
 shape = "struct"
-hash = "sha256:8e8ed70e3a7b8432a9914aedcf50661d17e7ab7125a8860d8e1e40fff07dfef9"
+hash = "sha256:dafc3953fb8f5a138967befa58eb622cd1f0090e6324da9b61bccbe18234b719"
 doc_hash = "sha256:e4d3d4f370522306de99f59a649d3e112c7c07ff7045e59b3db834c82c0143d8"
 
 [[module."solidification_melting.rs".function]]

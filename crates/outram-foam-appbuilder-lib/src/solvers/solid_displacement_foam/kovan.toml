@@ -1,0 +1,386 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-appbuilder-lib"
+dir = "crates/outram-foam-appbuilder-lib/src/solvers/solid_displacement_foam"
+
+[module."mod.rs"]
+path = "crate::solvers::solid_displacement_foam"
+
+[[module."mod.rs".function]]
+id = "fn:d1b6f85ebf44182c"
+name = "DisplacementPatch"
+qual = "DisplacementPatch"
+item = "type"
+shape = "enum"
+hash = "sha256:b8f2827ed48dbb2ed2650245aa139993343f298c9d32d9e7e9713b3ff308bd6a"
+doc_hash = "sha256:55975ace38c18676176a47be08453566b24c60169a8edefef2872016117cc582"
+
+[[module."mod.rs".function]]
+id = "fn:3e98c2dd53968e26"
+name = "FaceGeometry"
+qual = "FaceGeometry"
+item = "type"
+shape = "struct"
+hash = "sha256:332ac65a07decaad238c58662e5897e029353dd206ebf4cfcb280888bd0fdbeb"
+doc_hash = "sha256:539e944bb795ada7a3582523b04a33730e9bdb8b9ac7ec3dcbec2b8ab91dfc51"
+
+[[module."mod.rs".function]]
+id = "fn:d91ce44fd561bf6a"
+name = "fmt"
+qual = "FaceGeometry::fmt"
+hash = "sha256:a6cc8e9ebd266e676fd3ab1ce9beecf85ca757592f5e402d94d187290c451046"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:42705733061c09b0"
+name = "new"
+qual = "FaceGeometry::new"
+hash = "sha256:7dce25f073c9151f5cc48a7a8bfb01d56e23e5435ba8c55d8cbfec251f2ebfdb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:b5eaa78524408c8c"
+name = "NormalisedCoefficients"
+qual = "NormalisedCoefficients"
+item = "type"
+shape = "struct"
+hash = "sha256:43baf03acbbd7261ab918b44997126a1cafe1a1eaf1ad317814da558658b4038"
+doc_hash = "sha256:97f0e4130b4ad82063d54662fcf4d15f9c93595e9661827f72987637f8e4b056"
+
+[[module."mod.rs".function]]
+id = "fn:d9927c5ea083a051"
+name = "PcgSettings"
+qual = "PcgSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:0dde2c5a96557fb208e3796d06a357a3b663e25078f12e2b543e58dbfdba2945"
+doc_hash = "sha256:b51f2ab9a2ce228b62cb2dfd9d7eb104b8fc71714ca14d2989ed0f846e4e79d5"
+
+[[module."mod.rs".function]]
+id = "fn:9f313a15a5c5908b"
+name = "SolidDisplacementControls"
+qual = "SolidDisplacementControls"
+item = "type"
+shape = "struct"
+hash = "sha256:9a04c2b2ad077090e6a341ff67dbaea1ee3134948a7d2e9cee023e358e08d032"
+doc_hash = "sha256:78d2eef9deb400cb11e6a3bea86e8c4326ef996a6133b1f757bb5a7d28bc817a"
+
+[[module."mod.rs".function]]
+id = "fn:bf726ac3e7dade1c"
+name = "SolidDisplacementFoamEsi"
+qual = "SolidDisplacementFoamEsi"
+item = "type"
+shape = "struct"
+hash = "sha256:ff8a1ee179a45dad2c2fe9626ff2faaffdf473cf4638eee028f451f0facafa73"
+doc_hash = "sha256:b5cf0e4ef019b10e08d6bf1fe2f4ee4c46f829475a11fdaf36d808614667d9db"
+
+[[module."mod.rs".function]]
+id = "fn:bceda1bef6ab2a48"
+name = "assemble_laplacian"
+qual = "SolidDisplacementFoamEsi::assemble_laplacian"
+hash = "sha256:1ad7b9c3944ffdca874fd897a9c6313053b6f55f05ca1d5f080303397418183b"
+doc_hash = "sha256:70076eb8b8f69ec3ae904251805e12291c57d638e0d17fa33f590c568a44dd9d"
+
+[[module."mod.rs".function]]
+id = "fn:2a673acec44a66d5"
+name = "boundary_coeff"
+qual = "SolidDisplacementFoamEsi::boundary_coeff"
+hash = "sha256:de5fb2818a4c79db47126b0fb3dfdb9e169364f4371e66335b5c741673e57aff"
+doc_hash = "sha256:456946da492c0e257faab50056472b0b3038b98ed36c4801cb97595270955ced"
+
+[[module."mod.rs".function]]
+id = "fn:dd42db665b43754d"
+name = "correct_boundary_conditions"
+qual = "SolidDisplacementFoamEsi::correct_boundary_conditions"
+hash = "sha256:018123f8f6da7e6e3049a855b80b1dd7344543cb144301d59ba273b04a7cd808"
+doc_hash = "sha256:06b0fe960d4e01b2823a9cca5d502835e5920e7214bffcbd7ba7d6cb7c757f2b"
+
+[[module."mod.rs".function]]
+id = "fn:cb21b7bad8cc2be4"
+name = "d_field"
+qual = "SolidDisplacementFoamEsi::d_field"
+hash = "sha256:afe7bddd6d042c0403b1fa7f3d1132fcf42dbab4eb580aaa9100efffd1396046"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:ae1e5cf1004a4424"
+name = "displacement"
+qual = "SolidDisplacementFoamEsi::displacement"
+hash = "sha256:81851a8d7b7f87b9d7fb5de986ad754ef940f4bdfa6a46b40cf2244a93529f99"
+doc_hash = "sha256:636ba8e94bd627f2cfe4fd11a06e1e112a19fda8f8f59e8eb8e2a120466b4102"
+
+[[module."mod.rs".function]]
+id = "fn:8abfb706ffef0d88"
+name = "div_of_tensor_field"
+qual = "SolidDisplacementFoamEsi::div_of_tensor_field"
+hash = "sha256:f1827074be3a5345ce8437b659fc7cb68657542b8fcd73f91065b0ac34d0eade"
+doc_hash = "sha256:c7e24a9200c8b35a71acd3930cbd703d75cb66f4a53bb3ad7c91f6dbf66cfb56"
+
+[[module."mod.rs".function]]
+id = "fn:92a6bbddb1d02b45"
+name = "grad_d"
+qual = "SolidDisplacementFoamEsi::grad_d"
+hash = "sha256:4bc0dc868c446cb334b6383d317696b85ff75c3bc44c4ea623341b8d9b46c39d"
+doc_hash = "sha256:e4761bdf913d78e48b0a6ed9f68a25aa23d025da173111ad5e88c229120d3e9a"
+
+[[module."mod.rs".function]]
+id = "fn:c76e4677b84c0bab"
+name = "grad_three_k_alpha_t"
+qual = "SolidDisplacementFoamEsi::grad_three_k_alpha_t"
+hash = "sha256:0e1a204864a6d1dbdf6f61653aed5c046927a7f520b245339ef3dfb695dc51a3"
+doc_hash = "sha256:49cc855637175203b64bbd0dfd673d38ed87ac9e3c552c4d1ce288f30f6054a8"
+
+[[module."mod.rs".function]]
+id = "fn:144f4fb72c628c16"
+name = "initial_div_sigma_exp"
+qual = "SolidDisplacementFoamEsi::initial_div_sigma_exp"
+hash = "sha256:01080f50e35946debd30fe5811c92a8014d59b31eee66db1d55a20391cc7babe"
+doc_hash = "sha256:08a1fe922e5121bcdcaddf9a889b4d08bca34adfd5af587692898c32ff02c730"
+
+[[module."mod.rs".function]]
+id = "fn:d0a33d8bc4620c65"
+name = "laplacian_negative_diag"
+qual = "SolidDisplacementFoamEsi::laplacian_negative_diag"
+hash = "sha256:5137f98482b661ddda70bf0e081f911b357c3df9a336b0f67e230d7d99286a71"
+doc_hash = "sha256:3e49ffbd8082233d4ab43bc6013173406de5f166152f481cb057b40a3b1e1023"
+
+[[module."mod.rs".function]]
+id = "fn:c70764cf8cd89d10"
+name = "laplacian_of_d"
+qual = "SolidDisplacementFoamEsi::laplacian_of_d"
+hash = "sha256:b74cb854381d6097e34416dec2c1dc180e806726244e928656a07dfb01c1c286"
+doc_hash = "sha256:718d81cbe0242132b9bf71b0bbab17bd3d5581ed0583496bcedc452b9ad00f55"
+
+[[module."mod.rs".function]]
+id = "fn:74d171f3043ff8fc"
+name = "new"
+qual = "SolidDisplacementFoamEsi::new"
+hash = "sha256:4c6479883514852073c9ab3a7da5926fbad16829d46552b034adba96e0ead8af"
+doc_hash = "sha256:84b25896418f57fe0a26ab819d0ad95d6f24c582142039889f8d350cb200c7cd"
+
+[[module."mod.rs".function]]
+id = "fn:fa795f400b6ee8d3"
+name = "sigma"
+qual = "SolidDisplacementFoamEsi::sigma"
+hash = "sha256:9f46dae6e72f9728f90532fa89fac9d48f0438dcd22eda7326a144f7046ff6fb"
+doc_hash = "sha256:00b12cb10ff3bacb764a94796d7341d0fa65eb65b21b16c2a17033d3b5dbf85f"
+
+[[module."mod.rs".function]]
+id = "fn:9e0d5a9cd6da3f71"
+name = "sigma_d_fields"
+qual = "SolidDisplacementFoamEsi::sigma_d_fields"
+hash = "sha256:11f7ff92415db03151d4794a7fde44efeb235b0ef0d58d329d444f27b09e9fb0"
+doc_hash = "sha256:0b53ae0f96f779962275ed96d51505e423b957c59928eb229b78eead889fba7a"
+
+[[module."mod.rs".function]]
+id = "fn:db6edc86c31d1bde"
+name = "sigma_eq"
+qual = "SolidDisplacementFoamEsi::sigma_eq"
+hash = "sha256:7791d583ccdca1067e45f402192961f265b64487d577d4305cdf7962da53bfc5"
+doc_hash = "sha256:ca31f1c91fae6e578fc9fed41172fe7468573cf2b29841d6e0bcd2d22b83d6fc"
+
+[[module."mod.rs".function]]
+id = "fn:bae0cf8bd671a6a7"
+name = "solve_temperature"
+qual = "SolidDisplacementFoamEsi::solve_temperature"
+hash = "sha256:02b351bea8c253386542472f208afb7f4337404153703dea5bc27a5a2653e1e1"
+doc_hash = "sha256:5e58aa7095d4dc38510c1d5a5aaf88388c149bec8f66f254b7a7e86a8f16290e"
+
+[[module."mod.rs".function]]
+id = "fn:16d3a5ebb14cc03b"
+name = "step"
+qual = "SolidDisplacementFoamEsi::step"
+hash = "sha256:78fad23813a95f5282fcc0cbf6f5672ca0e19e0f6dd6a27dec63cdef5a8fcaa2"
+doc_hash = "sha256:e2841ec0cd7784e3c700b4992e70e175a174dcc784689bf3cdd45001f840ec8f"
+
+[[module."mod.rs".function]]
+id = "fn:bb77243cf640ddc3"
+name = "temperature"
+qual = "SolidDisplacementFoamEsi::temperature"
+hash = "sha256:1710e92b01886956d082953b5d2f9ad5f6bda8b0c81e3a94a43f874b421afb0b"
+doc_hash = "sha256:3ccc5cd339e02a5fcdfe1bf56052bf222662538e7f618c23f31a61ec6507ee67"
+
+[[module."mod.rs".function]]
+id = "fn:a1b8de2f49d2972b"
+name = "without_boundary_gradient_correction"
+qual = "SolidDisplacementFoamEsi::without_boundary_gradient_correction"
+hash = "sha256:cf6158e8ede6c9e40627d9a0f644aff184c4e369095cffca954292b7118580ae"
+doc_hash = "sha256:1137ed91b555aaba80689152f041dbcbdb4f3ec2192141922e200652675bc7fa"
+
+[[module."mod.rs".function]]
+id = "fn:e4ec820ed8b45dca"
+name = "SolidProperties"
+qual = "SolidProperties"
+item = "type"
+shape = "struct"
+hash = "sha256:eaf1d439a9eeb3836d07d25a3848b827a27d4bb9cba314d75619e8a7faf2d86a"
+doc_hash = "sha256:f9fcfbdb65253016e6d1de3fc920bb02b38b8f9149e52e2796640ee8868d47a8"
+
+[[module."mod.rs".function]]
+id = "fn:cddaadce36f3cee8"
+name = "normalised"
+qual = "SolidProperties::normalised"
+hash = "sha256:e4dcd303678e5eda7ba734058be7b241bde0ac699dffb6a5c4e3aac4d9430204"
+doc_hash = "sha256:e20e05568c95c3341bf5acb004dae68b31add0b34e5487c2cd1084d91a21be5a"
+
+[[module."mod.rs".function]]
+id = "fn:556b6f9068e42dd9"
+name = "SolveLog"
+qual = "SolveLog"
+item = "type"
+shape = "struct"
+hash = "sha256:8ee9dd01929f645f94fa2888e98663709d9d839babd19d8ba6fce5b8a5c2b8f4"
+doc_hash = "sha256:278398fe351fcb999a79190d89ff76aab6d1f69c366a69b9c442e034512e8651"
+
+[[module."mod.rs".function]]
+id = "fn:ef39e05a4d64379b"
+name = "StepLog"
+qual = "StepLog"
+item = "type"
+shape = "struct"
+hash = "sha256:234a74ea56191833725efebfe86d5ffd133d2051ed31b6470ab311d252e4b8e7"
+doc_hash = "sha256:a647c9ed48bbe566cbc06c1c5d2cc765b34b4319d4c5f02ea6b27af0ef6b8da9"
+
+[[module."mod.rs".function]]
+id = "fn:314fd6680a618fd4"
+name = "SymLdu"
+qual = "SymLdu"
+item = "type"
+shape = "struct"
+hash = "sha256:8bdd8bf44444a78856ffa0c7492350d04f65389d458ab98d7795c0fbce4c0044"
+doc_hash = "sha256:ffcb9559633e4c306daa5d8e1efe9fed542ee5df9d9db5b3adc4840490224bf7"
+
+[[module."mod.rs".function]]
+id = "fn:2926764a18c7a59c"
+name = "TemperaturePatch"
+qual = "TemperaturePatch"
+item = "type"
+shape = "enum"
+hash = "sha256:befddbf1fd29210a4fdda82bf4236676a80658bdcc861dabdd4209848d004578"
+doc_hash = "sha256:db3f5a23424384179d72bb4d4093167337889c115e8ca74553ee487d7ecc587f"
+
+[[module."mod.rs".function]]
+id = "fn:cb341164394fa295"
+name = "ThermalProperties"
+qual = "ThermalProperties"
+item = "type"
+shape = "struct"
+hash = "sha256:72635349d4e2e20f2f95c282466ffed4a1c78caeace773e30cb653ffd9bb9e25"
+doc_hash = "sha256:9514df959f4569271530520c543d56459a1b5b89f332eaf519a2f45511e0b5da"
+
+[[module."mod.rs".function]]
+id = "fn:03d8409cb4a609d4"
+name = "amul"
+qual = "amul"
+hash = "sha256:ddab384af8ef157404bcd111333831de402a29e70bb7780466ba0ce1044704bd"
+doc_hash = "sha256:b944c5c2c1e404439666d6e02c4ad21dd1e67a1e2fc4fe4aefe60a6d78ee21e1"
+
+[[module."mod.rs".function]]
+id = "fn:d2f50ae674fba3e8"
+name = "norm_factor"
+qual = "norm_factor"
+hash = "sha256:8df877911e490970ceaebc993247da2d9c626c46e5c3a406799820c168e8f29b"
+doc_hash = "sha256:7f0807633e31160b2c26a16ae68e04af02f23cc748409f62a22af0687ac24dc8"
+
+[[module."mod.rs".function]]
+id = "fn:e906a13be8547863"
+name = "pcg_dic"
+qual = "pcg_dic"
+hash = "sha256:be0f377388eca6613d6f26cc478aead38449d214ffb00f7f237c9f7301b1993a"
+doc_hash = "sha256:7c16cfc8b737347cafb91a0870a064a518b98527113dd24032095cd0ce8df1be"
+
+[[module."mod.rs".function]]
+id = "fn:794f03493401d4df"
+name = "sigma_d_of"
+qual = "sigma_d_of"
+hash = "sha256:7aa3463689ceb2d6760949d6c7ccc095c0e5033ef8608f585ca9e7e3b82d4d88"
+doc_hash = "sha256:99093d5bb477e2cfd9ccf203cd8b70c45752f0930d67817ea5694ea106dae41b"
+
+[[module."mod.rs".function]]
+id = "fn:ed4af03cf6232a93"
+name = "sigma_minus_gamma_grad"
+qual = "sigma_minus_gamma_grad"
+hash = "sha256:e00506e62890c156efd960df04da5bc7c3b676cb15e88c167d921923b5c7785a"
+doc_hash = "sha256:8f4e6c1cfe826937eb21bf6ca9a3234dc7b5cb26b906942d1e651b65c2c94631"
+
+[[module."mod.rs".function]]
+id = "fn:69cf021b135354f3"
+name = "tensor_field"
+qual = "tensor_field"
+hash = "sha256:6afa74039fd521595dfcb939cbaf705bace5f4d07354ccde85f8a94135440047"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."tests.rs"]
+path = "crate::solvers::solid_displacement_foam::tests"
+
+[[module."tests.rs".function]]
+id = "fn:c57b4fe242ba8d2a"
+name = "case_mesh"
+qual = "case_mesh"
+hash = "sha256:72eaca279d5b07aa501b67d550eeedcfb4c16873f2a45f9b1c3934bfca66619a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d4415e121161cae0"
+name = "controls"
+qual = "controls"
+hash = "sha256:fcf1545b4606860b83e8facf3c54a762c6725cd45aabf44f0aea99f6a15fbdd1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f32ff45e4bac8840"
+name = "mechanical_step_converges_and_is_finite"
+qual = "mechanical_step_converges_and_is_finite"
+hash = "sha256:0ab48a13a98e05e9c5090e8a0c40bcec2587ecb3c16fb390021f33d206f61000"
+doc_hash = "sha256:222ae7482fb8a6052b2044fa959b1abf623b0b17addb9f802f4133797bf1be99"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:552019d20d01fdb7"
+name = "non_compact_normal_stress_is_refused_by_name"
+qual = "non_compact_normal_stress_is_refused_by_name"
+hash = "sha256:3f24c30bf676806cc530b21220bc531aa9b8098366948a265505cdcadba6439d"
+doc_hash = "sha256:6a0242ab7acd9ba5bbc73cd77bcd9e2a8466ab9cd42217f34cdc721f7811811f"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f7e40c7034773920"
+name = "normalised_coefficients_follow_the_lame_algebra"
+qual = "normalised_coefficients_follow_the_lame_algebra"
+hash = "sha256:8b3652455b3059242cd265d163778567d1df6404e8a1612544b1d7d4595c5570"
+doc_hash = "sha256:4747ed30cec51ea6eda61258093eadd7e50231a7ec41ebcc6695de44a5c00551"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:7342ffd68c7387f9"
+name = "patches"
+qual = "patches"
+hash = "sha256:cf2962cc4d50800b8317a3e3d100856933fc4ed0087a634c29651210b79d6703"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:7be8929c9471d2d7"
+name = "pcg_dic_solves_a_chain_and_stops_at_once_when_converged"
+qual = "pcg_dic_solves_a_chain_and_stops_at_once_when_converged"
+hash = "sha256:6583c63b0c1dae4f481ca0934e9fe371d4e45322ad3ec5461db7eb4520d0cc2b"
+doc_hash = "sha256:5e6da50bbeba274c56a13f3686701f2f957e9ef571af92811e74b556bd6ffeec"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f3e2b79e0f7d3a96"
+name = "steel"
+qual = "steel"
+hash = "sha256:ed3e2725fb8bb146c2b2d16d83c938c4832978780e9bd5427b110cf02827c109"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f8c872b28cba2180"
+name = "thermal_step_solves_temperature_between_its_dirichlet_bounds"
+qual = "thermal_step_solves_temperature_between_its_dirichlet_bounds"
+hash = "sha256:997240d4415d8dab9568df82e2d7448c80918397d3997b7b82c9712afa906e42"
+doc_hash = "sha256:b07b958ddcaf62c8f0e11a2663554d3cf260b828ec687c65a88afb9b681bc12a"
+test = true

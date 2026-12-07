@@ -1,0 +1,69 @@
+schema_version = 1
+kind = "code_folder"
+crate = "njoy-outram-park-fork"
+dir = "crates/njoy-outram-park-fork/src/broadr/joint"
+
+[module."nppmt.rs"]
+path = "crate::broadr::joint::nppmt"
+
+[[module."nppmt.rs".function]]
+id = "fn:ed14246b75ac5f1d"
+name = "forced_pair"
+qual = "forced_pair"
+hash = "sha256:f1f0897d7db4888a8757cde2bf92f31aea738ee336a169e282f003eb713a0d54"
+doc_hash = "sha256:ab817bb2dd2834078ec84774264bb806b015df6d60e3bdd915a18bb2917283cb"
+
+[[module."nppmt.rs".function]]
+id = "fn:aed422ddf32c7b58"
+name = "lrf7_pair_mts"
+qual = "lrf7_pair_mts"
+hash = "sha256:9b411f412c85c94407458dab1b9d8b2fc2ecbbec92b980303b35b66b23515a1a"
+doc_hash = "sha256:a5e7dda97380ffedaca1bff224290e339f5ffbe4e059e3af3d718871c6b650af"
+
+[[module."nppmt.rs".function]]
+id = "fn:1df3c034ffde7a16"
+name = "the_list_is_matched_in_order_and_a_missing_mt_stalls_it"
+qual = "the_list_is_matched_in_order_and_a_missing_mt_stalls_it"
+hash = "sha256:a199d376891933227fffa92eae94fb6f0cded590505c1b5f5a0101aa75865c0b"
+doc_hash = "sha256:285690afa83ec19160cdd734d4a7bc7380aff28acda0c3c96c9ddd966e48447b"
+test = true
+
+[module."thinb.rs"]
+path = "crate::broadr::joint::thinb"
+
+[[module."thinb.rs".function]]
+id = "fn:2f4e23898621b43d"
+name = "a_line_thins_to_its_ends_and_the_top_is_copied"
+qual = "a_line_thins_to_its_ends_and_the_top_is_copied"
+hash = "sha256:e5590c1346334e11f340e7ba25376b36cb2f0e9ca74ca2680f5ea349ae7fd3fd"
+doc_hash = "sha256:3c77b56f262249b512567f794cf0261eeadca1a792a03772d635df7936d1bdfb"
+test = true
+
+[[module."thinb.rs".function]]
+id = "fn:8b4b10fcb0bb23ee"
+name = "a_walk_below_thnmax_is_refused"
+qual = "a_walk_below_thnmax_is_refused"
+hash = "sha256:6b6aef416e3d7b4e7bee80f32294d37fccaaa472713e77ddb42fb9f47791002c"
+doc_hash = "sha256:e15ce5fb47ebb73a3c6059a0fa4854d803f00156b0c03dfe6966ee29fde84a92"
+test = true
+
+[[module."thinb.rs".function]]
+id = "fn:13419224e7f398ac"
+name = "broadr_joint_thinb"
+qual = "broadr_joint_thinb"
+hash = "sha256:468d7f9634e1273ab7fa2d2d8f7d8a17f4fb05e62f1e0783c4bc84d1c0ddc668"
+doc_hash = "sha256:2b3ead281986397508517b79448e44cd2706593636560baded88f1963edfcc81"
+
+[[module."thinb.rs".function]]
+id = "fn:ae0eb2dfbbdb6dcf"
+name = "broadr_joint_thinb_pairs"
+qual = "broadr_joint_thinb_pairs"
+hash = "sha256:836761e22e8e1005b2480a55aa7c4934dfddc13617c139400dfb985cccc6726f"
+doc_hash = "sha256:2f7f817baec89c0aaf23d1b29042d13e58c20ad8ba61e87cb2dc844cc8b5610a"
+
+[[module."thinb.rs".function]]
+id = "fn:e613a9a3cdbdd47b"
+name = "thinb_one_page"
+qual = "thinb_one_page"
+hash = "sha256:720a8343f41f70e21f6f39f4ceed23a2c7e06c5ffe8fdf1c487fc43d9c9283c5"
+doc_hash = "sha256:30118bd763c42bcafec14848c920349bf63c88f1f6a43e0824faf89dfb2ffb9a"

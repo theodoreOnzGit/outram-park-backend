@@ -645,6 +645,11 @@ pub fn reconr(tape: &Tape, config: &ReconrConfig) -> Result<ReconrResult, NjoyEr
     })
 }
 
+// reviewing 2230, 06 dec 2026,
+//
+// I suppose this is where the real magic happens for RECONR, the main 
+// driver file
+
 /// What RECONR at `tempr > 0` still refuses (GitHub #1323). Reich-Moore and
 /// R-matrix-limited ranges reach `cssammy`, which never reads `tempr`
 /// (`reconr.f90:2619-2624, 2633`): NJOY2016 returns 0 K resonances under a
@@ -942,6 +947,19 @@ fn union_grid(
         lunion::RangeBounds { eres: [eresl, eresr, eresu, eresm, eresh], elim },
     )
 }
+
+// reviewing at 2232 hrs 06 dec 2026 
+//
+// I suppose this is where the union grid code is,
+// union grid isn't only a concept to build majorants, but total cross section 
+// too,
+//
+// Though yeah, total cross section is a summation of multiple XS evaluated 
+// each at their own grid energies 
+// whereas majorant cross section is the max (plus some buffer) of multiple 
+// total XS evaluated at their own energy grids. It makes sense that 
+// union grids plus thinning is the common method for nonuniform energy 
+// grids
 
 /// `emerge`'s evaluation of one section on the union grid: `gety1` at every
 /// grid energy from the section's own start, rounded to 7 figures
@@ -1241,6 +1259,11 @@ fn synthesise_lumped_particle_channels(sections: &mut Vec<ReconrSection>, final_
 /// energy — upstream's `small` in `lunion` (`reconr.f90`), used to detect a
 /// tabulated discontinuity (two consecutive points at one energy).
 const SAME_ENERGY_REL: f64 = 1.0e-10;
+
+// reviewing at 1040 hrs 06 dec 2026 
+//
+// tolerance is 1e-10? this is much bigger than 1e-12 thinning tolerance 
+// for majorants in OutramMC!
 
 /// Lowest energy of any ENDF grid, `elow` in `rdfil2` (`reconr.f90`). A range
 /// boundary sitting *at* `elow` is not shaded (there is nothing below it).

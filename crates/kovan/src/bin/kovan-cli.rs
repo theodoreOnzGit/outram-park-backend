@@ -586,7 +586,7 @@ enum Command {
         #[arg(long, default_value_t = 750)]
         max_closure: usize,
         /// Most members in one partition.
-        #[arg(long, default_value_t = 8)]
+        #[arg(long, default_value_t = 2)]
         max_members: usize,
         #[arg(long)]
         out: Option<PathBuf>,
@@ -619,6 +619,20 @@ enum Command {
         /// Only print the partition's cache key (GitHub #1672) and stop.
         #[arg(long)]
         key_only: bool,
+    },
+    /// Writes a portable, machine-local `rust-project.json` containing only
+    /// the named crate(s) and their dependency closure, so editors such as
+    /// Neovim (`rust-analyzer` via `linkedProjects`) can work on one crate
+    /// without loading the entire workspace.
+    RustProject {
+        /// Comma-separated workspace crate name(s), e.g. `outram-mc-libs`.
+        crates: String,
+        /// Workspace root; found from the current directory when omitted.
+        #[arg(long)]
+        workspace: Option<PathBuf>,
+        /// Output path (default: `<workspace>/target/kovan-scip/rust-project-<crate>.json`).
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
     /// Merges partition indexes (GitHub #1670) into one SCIP file that
     /// `call-graph --scip` and `index --scip` read as before. Refuses mixed
@@ -675,11 +689,15 @@ enum Command {
         #[arg(long)]
         csl_json_out: Option<PathBuf>,
     },
-    /// Builds the code index (GitHub #767): one `rust-analyzer scip` run
-    /// (about 3-4 min, or `--scip <file>`) becomes every folder's
-    /// `kovan.toml` (function ids, hashes, callees, reaching tests; the
-    /// `[test_run]` is carried over) and each crate's `kovan_links.json`
-    /// (go-to-definition and references without rust-analyzer). Missing,
+    /// Builds the code index (GitHub #767): every folder's `kovan.toml`
+    /// (function ids, hashes, callees, reaching tests; the `[test_run]` is
+    /// carried over). ~~One `rust-analyzer scip` run~~ CHANGED 2026-12-07
+    /// (#2065): by default the callees are found STRUCTURALLY from the
+    /// source (syn, by name and path; no rust-analyzer, ambiguous calls left
+    /// unresolved). `--semantic` (or `--scip <file>`) runs the semantic index
+    /// instead (`rust-analyzer scip`, 10–12 GiB per partition here), which
+    /// also writes each crate's `kovan_links.json` (go-to-definition and
+    /// references without rust-analyzer). Missing,
     /// malformed, conflicted, stale or hand-edited `kovan.toml` files are
     /// regenerated, orphans removed, `review.md` never written.
     /// `--refresh` needs no rust-analyzer: it updates hashes of edited files
@@ -691,9 +709,15 @@ enum Command {
         /// Comma-separated crate names; every member when omitted.
         #[arg(long)]
         crates: Option<String>,
-        /// Use this SCIP index instead of running `rust-analyzer scip`.
+        /// Use this SCIP index instead of running `rust-analyzer scip`
+        /// (implies `--semantic`).
         #[arg(long)]
         scip: Option<PathBuf>,
+        /// Semantic validation: run `rust-analyzer scip` (partitioned, one
+        /// partition at a time, up to 10–12 GiB each on this workspace)
+        /// instead of the structural (syn) index (GitHub #2065).
+        #[arg(long, conflicts_with = "refresh")]
+        semantic: bool,
         /// No rust-analyzer: refresh the existing kovan.toml files from the
         /// source with the syn hasher.
         #[arg(long, conflicts_with = "scip")]
@@ -1078,6 +1102,7 @@ fn run(command: Command) -> Result<(), String> {
                 (_, Some(file)) => commands::call_graph::CallBackend::Scip(Some(file)),
                 (commands::call_graph::BackendArg::Scip, None) => commands::call_graph::CallBackend::Scip(None),
                 (commands::call_graph::BackendArg::Lsp, None) => commands::call_graph::CallBackend::Lsp,
+                (commands::call_graph::BackendArg::Syn, None) => commands::call_graph::CallBackend::Syn,
             };
             match split_dir {
                 Some(dir) => commands::call_graph::run_split(&root, crates, &dir, &backend),
@@ -1154,6 +1179,14 @@ fn run(command: Command) -> Result<(), String> {
             } else {
                 Err(format!("partition {} incomplete; see {}", r.members.join(","), out.join("partition.json").display()))
             }
+        }
+        Command::RustProject { crates, workspace, out } => {
+            let (root, _) = commands::workspace::resolve(workspace.as_deref())
+                .map_err(|error| error.to_string())?;
+            let members = commands::call_graph::parse_crates(&crates);
+            let path = commands::index_partition::write_editor_rust_project(&root, &members, out.as_deref())?;
+            println!("{}", path.display());
+            Ok(())
         }
         Command::ScipMerge { workspace, plan, out, allow_incomplete, dirs } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())
@@ -1259,6 +1292,7 @@ fn run(command: Command) -> Result<(), String> {
             workspace,
             crates,
             scip,
+            semantic,
             refresh,
             check,
             draft_upstream,
@@ -1269,7 +1303,7 @@ fn run(command: Command) -> Result<(), String> {
         } => {
             let root = kovan::index_fresh::resolve_index_root(workspace.as_deref())?;
             if fresh {
-                return kovan::index_fresh::run_cli(&root, founder, corrupt_root.as_deref(), scip);
+                return kovan::index_fresh::run_cli(&root, founder, corrupt_root.as_deref(), scip, semantic);
             }
             let opts = commands::index::IndexOptions {
                 crates: crates
@@ -1277,6 +1311,7 @@ fn run(command: Command) -> Result<(), String> {
                     .map(commands::call_graph::parse_crates)
                     .unwrap_or_default(),
                 scip,
+                semantic,
                 refresh,
                 check,
                 draft_upstream,

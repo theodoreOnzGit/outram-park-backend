@@ -16,7 +16,7 @@ path = "crate::nonlinear"
 id = "fn:e99c957ab753e995"
 name = "fixed_point_finds_dottie_number"
 qual = "fixed_point_finds_dottie_number"
-hash = "sha256:be8d11248228f983a4e803afc0470a87211291aad780e8e7ee68a24db52807ff"
+hash = "sha256:ce8422ddbbf726e0be96cadafef9cd425c1868090be5998391a8d8c63672dfcc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

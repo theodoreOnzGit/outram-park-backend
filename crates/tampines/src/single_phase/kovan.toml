@@ -6,6 +6,14 @@ dir = "crates/tampines/src/single_phase"
 [module."mod.rs"]
 path = "crate::single_phase"
 
+[[module."mod.rs".function]]
+id = "fn:029b5a0057fa463d"
+name = "liquid_sodium_is_selectable_through_single_phase"
+qual = "liquid_sodium_is_selectable_through_single_phase"
+hash = "sha256:c610269583a3f0451e09ccb24682cc766e99fd0074a88493147737b81b29fbbc"
+doc_hash = "sha256:02b0c3257fbf2eb293ae232c54ae16c807726ab5024f344deaf5254e479c9f74"
+test = true
+
 [test_run]
 commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"

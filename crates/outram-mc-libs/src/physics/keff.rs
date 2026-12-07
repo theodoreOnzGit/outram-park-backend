@@ -2975,7 +2975,7 @@ mod tests {
         let material = Material {
             id: 1,
             name: "Godiva".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -3171,7 +3171,7 @@ mod tests {
         let material = Material {
             id: 1,
             name: "U235".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 4.8e-2,

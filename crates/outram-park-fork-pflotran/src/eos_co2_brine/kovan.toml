@@ -24,7 +24,7 @@ name = "Brine"
 qual = "Brine"
 item = "type"
 shape = "struct"
-hash = "sha256:31b04d54f6f7aaeb608ace00e0517f144d11c9cb61b1062324ddd8ad3db22590"
+hash = "sha256:3a152566ab59977afc14f3acfd9d5551b3f97c005306e11cf77322a7a5110264"
 doc_hash = "sha256:e7b8ba7c2a4723d41c2d520f70b3b2d58fb14e2132d032d5cfe58745d120af77"
 
 [[module."brine.rs".function]]
@@ -52,7 +52,7 @@ doc_hash = "sha256:827c8588b412056ff4ee64e8286310f6ac473f302ba5c6f726de03677b0bf
 id = "fn:1d36e90ba0484aec"
 name = "viscosity"
 qual = "Brine::viscosity"
-hash = "sha256:a6a3ac4f7b294f5c70892d34efcfc054a6e3260ac2dabfb6d35e3c0fa108ae0a"
+hash = "sha256:a6ca0a24c112bf6a93bd99cc26afe10e06097279d6683a40328be3e0b127699e"
 doc_hash = "sha256:a2ac1df27c4ec6d6d151b5c8490d45ebcc928602ddc89aa03fcc60a4aa55079f"
 
 [[module."brine.rs".function]]
@@ -132,14 +132,14 @@ name = "Co2Properties"
 qual = "Co2Properties"
 item = "type"
 shape = "struct"
-hash = "sha256:f6da31dc18b5e74f59073ed65da9570cd4083d2f4e5796dd464678148884257e"
+hash = "sha256:cdca9ba0a6df92bea32a66115943b5959808bac32f1bebfc03b48f33d2666dd9"
 doc_hash = "sha256:66407dd6af9315bbff372453d5995ec2775e02c6aaa63b6dce728aead35771bb"
 
 [[module."co2.rs".function]]
 id = "fn:9240843bccfd02d2"
 name = "compressibility"
 qual = "Co2Properties::compressibility"
-hash = "sha256:3236bdecd6d49e53cc7419eb03f6dd036d56cf382d4f577247f58b6814b4ee05"
+hash = "sha256:60b2637e874b324752ea745a7dabce601edec3a8039dc57e7e5f24b5e357a44c"
 doc_hash = "sha256:2a7674e6e55112766d7467b4e664c325215dc87b1b96a818e171900955418f52"
 
 [[module."co2.rs".function]]
@@ -160,7 +160,7 @@ doc_hash = "sha256:2f6d64302733f4a7a10ec842d841220c69e102a0141e724e8880b34460614
 id = "fn:95f7b487daf37e17"
 name = "viscosity"
 qual = "Co2Properties::viscosity"
-hash = "sha256:ead9dc00b669dd243060770aae703eacbf32ff1b1e4b3ce6c3333d530b47e766"
+hash = "sha256:ab92a29b8bea2907ff4f60af1ed97c49b8fe720a99e1a5d46743b2fb9d75fa54"
 doc_hash = "sha256:817f61ed02a3e1831d15be143fa7020293a9d9b10cf81602a8011ee82343568e"
 
 [[module."co2.rs".function]]
@@ -260,7 +260,7 @@ test = true
 id = "fn:44223d7f2b49f003"
 name = "largest_real_cubic_root"
 qual = "largest_real_cubic_root"
-hash = "sha256:8b0cbaad807c5bb9eb9a295fecafa8bdffc94a3dbf2f29290c634264e3c6ca6b"
+hash = "sha256:175dbb50fcc3ab58088d45596a8327d8efa8710eacbebdb9021a4e8e61e0c66b"
 doc_hash = "sha256:7d13dfcc83f06061dbefdc045cd8011fb298bccc47c4be5159230a47362d44e9"
 
 [module."mod.rs"]

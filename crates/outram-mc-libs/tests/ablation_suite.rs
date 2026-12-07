@@ -177,7 +177,7 @@ fn material() -> Material {
     Material {
         id: 1,
         name: "Godiva HEU".into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components: NUCLIDES
             .iter()
             .enumerate()

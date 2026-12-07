@@ -87,7 +87,7 @@ test = true
 id = "fn:1b79abd9b1e11790"
 name = "delayed_group_condensation"
 qual = "delayed_group_condensation"
-hash = "sha256:b7b537c26034e9e37a9a0b00a410eb43d2628f01d39f4a0934943b070a1869aa"
+hash = "sha256:067fe4d5e482f2e70f7ba4191de2f6a6ad5f0be81c36466460c915c7f2f0f7db"
 doc_hash = "sha256:9e9d1ae966e7ec342234820249d9b607c3cee998a0395cae60f679a094c9c5d4"
 test = true
 
@@ -134,7 +134,7 @@ test = true
 id = "fn:dee1a6d376d5d3df"
 name = "collapse_to_notebook_two_group_structure"
 qual = "collapse_to_notebook_two_group_structure"
-hash = "sha256:8153eefea4f4b41b5bd58164fa64eb1b0ac512626d275e9580b99b3fcddd69df"
+hash = "sha256:5b5460062d14b26146cae1e6447c6a1894e0e493a1f57fed2dbab6b093db706f"
 doc_hash = "sha256:2e56c10e2af790c9229e9e6f2c1de509ef737cbc4be6d5e561f76ceac7092904"
 test = true
 
@@ -142,7 +142,7 @@ test = true
 id = "fn:171bc51d3f2314ed"
 name = "flux_weighted_self_shielded_mgxs"
 qual = "flux_weighted_self_shielded_mgxs"
-hash = "sha256:24ad903afae7596dd2348c7f34d9b552ca7d07764b35e77f19430a742d7cf914"
+hash = "sha256:9acf064c4806888effbd01cbd083b882574308106639037f795a96e228bdbad6"
 doc_hash = "sha256:50a2923baed2e38989cb4722438bb3fa6b24c70aba15fd3c425e39a6134c37df"
 test = true
 
@@ -150,7 +150,7 @@ test = true
 id = "fn:bff6da0ca957a203"
 name = "groupr_elastic_scatter_matrix_u235"
 qual = "groupr_elastic_scatter_matrix_u235"
-hash = "sha256:7bcb8439f897ad98851001d7d68ba5e661d1766c37b0cae8c2563ec02afe59ba"
+hash = "sha256:300915337b38a5e87023b31cf2e421eb6f0f1960adcc963882c987254d68ed6a"
 doc_hash = "sha256:9ec9ab7d58b16b965eda916fba40ec92b3855d66dedecd7231b71a0d1cf4838c"
 test = true
 
@@ -158,7 +158,7 @@ test = true
 id = "fn:3ed31c515b786b81"
 name = "groupr_engine_vector_group_average"
 qual = "groupr_engine_vector_group_average"
-hash = "sha256:2280ba754fdf7b70ea6962140667338b0472b1676788c6b373b7d24a852037d0"
+hash = "sha256:11a389d38963bb5b3c3c4379873a59e8ab9d01deda077f504295e6831b8217b5"
 doc_hash = "sha256:2325bfe49d5cf20bcd7c77dbe899441cd21f008e63aae1e461fa21e7bfeb8c9e"
 test = true
 
@@ -166,7 +166,7 @@ test = true
 id = "fn:4a258393e1c54016"
 name = "self_shielded_mgxs_dilution_limits_u238"
 qual = "self_shielded_mgxs_dilution_limits_u238"
-hash = "sha256:9e0fdfd454170710097964f3e8f03dd29c70d4cfad8eaedfae28b318be648317"
+hash = "sha256:f04d7b81a80b59b936d59b9911d5309b5ff5364ed8a4da7a4de09f8bdb6151c9"
 doc_hash = "sha256:865076c365308202abdb8c3caba35218049548e4b858cebbb3c36f2910b7f31a"
 test = true
 
@@ -229,7 +229,7 @@ test = true
 id = "fn:c15a43d454153020"
 name = "reconstruct_u235"
 qual = "reconstruct_u235"
-hash = "sha256:9fa9498e7dfc67b73f94d97efbf2afefa3a7a0ea5f16ca565b79dc382a2253b3"
+hash = "sha256:8ba2f06899e4c2f03a7cf1bc7a53d437e6a48d02583c3befe25e3324d3644241"
 doc_hash = "sha256:a16825d66aa9b2c34a2f7205d262b716fa5faead8cd00f605a0f39f3dab4d0d9"
 test = true
 
@@ -285,7 +285,7 @@ test = true
 id = "fn:3e734673d62debb4"
 name = "cross_sections_over_energy_array"
 qual = "cross_sections_over_energy_array"
-hash = "sha256:00cb3ed088d87fe42a0c370e7856017538ea9ddb19063620f60595fb5f21f688"
+hash = "sha256:4fde8e9516785d8a9245364050452bcfff5b4a41312762dca6d5a22e22250fec"
 doc_hash = "sha256:74cdcc009c1711191eff2d298566fa6af41f7829c70b563635c79e45d21846c0"
 test = true
 
@@ -302,7 +302,7 @@ physical_interface = true
 id = "fn:86d3888f3c2a6fa7"
 name = "read_cross_sections_by_mt"
 qual = "read_cross_sections_by_mt"
-hash = "sha256:b7a302327430de8fded9791443afdc3b0ca3544a3e2eb79c0697ab6c996b1eb2"
+hash = "sha256:9e0e4ea402ec3635f00960c6f94d46fb1218d17b14106ba91ebf8e0a948e0f8a"
 doc_hash = "sha256:1c470863ef5f73ef22ad167200bac69ef814bdfcb6b250ca2d94e540568916ff"
 test = true
 
@@ -369,20 +369,10 @@ test = true
 path = "test:openmc_notebooks_data::search"
 
 [[module."search.rs".function]]
-id = "fn:799f8ab0e03a99fa"
-name = "U235_MAT"
-qual = "U235_MAT"
-item = "const"
-shape = "const"
-hash = "sha256:2819400630f12e3042b7b64095abcba3a1cd7df33a005dcbc4c17214dc17052f"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-test = true
-
-[[module."search.rs".function]]
 id = "fn:6b8ce9fbae991a50"
 name = "fuel_cross_sections_available_for_search"
 qual = "fuel_cross_sections_available_for_search"
-hash = "sha256:bb974652d1d2c99589436c5c38ad0d21f33e179c2c52d44b6df58986bb40e1a6"
+hash = "sha256:7357346772c3713bda3c5ccd9ca9175eb1c56bbac2e1b7bb8d09f9a6c3894e46"
 doc_hash = "sha256:909e54caa4016bf0a76280035712390cf388936f0640b7d9e64b2ccbf63bd366"
 test = true
 

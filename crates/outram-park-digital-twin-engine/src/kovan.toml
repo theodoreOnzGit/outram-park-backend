@@ -10,6 +10,142 @@ path = "crate"
 [module."prelude.rs"]
 path = "crate::prelude"
 
+[module."run_mode.rs"]
+path = "crate::run_mode"
+
+[[module."run_mode.rs".function]]
+id = "fn:2f5a3efabaff78d4"
+name = "RunMode"
+qual = "RunMode"
+item = "type"
+shape = "enum"
+hash = "sha256:2197c8bac8048da0866630b8dc83a06ace6d9b351fbf20ec1eeea1ccedbbc497"
+doc_hash = "sha256:e0879a07b5d520b7824bbf08c2edb286c5dc9fe3f6f0a2a7829c84340fe128b0"
+
+[[module."run_mode.rs".function]]
+id = "fn:6869d42494049a37"
+name = "from_args"
+qual = "RunMode::from_args"
+hash = "sha256:3d584d8f2e6d56fa88a689d4bce2eaacba5ed3f1bf49919e51dc275f109eafaa"
+doc_hash = "sha256:bf3c26ccc1af3494365d0dc0649e530031673d23db1bd50aed6e4b2f801f27db"
+
+[[module."run_mode.rs".function]]
+id = "fn:9eea483f353d94a8"
+name = "has_gui"
+qual = "RunMode::has_gui"
+hash = "sha256:dc3f649bef46d5810cffdbedd151c5e06dff95c51315be1444e46dd40ace9b67"
+doc_hash = "sha256:08334becc698e179230226495751459fe26baaec9e83ad397f10470227e42c62"
+
+[[module."run_mode.rs".function]]
+id = "fn:8fe98aff7ae5fa8f"
+name = "logs_trend"
+qual = "RunMode::logs_trend"
+hash = "sha256:07e32b1d337397a4a6a87807558f3b8e6379974ba06cb49425ada763a29ef852"
+doc_hash = "sha256:4d04161501545fee3dace5fbf3cc7ddc58a5c718ec380cc873adb40f1e9afe19"
+
+[[module."run_mode.rs".function]]
+id = "fn:ab7c019cfe613ae3"
+name = "headless_logs_and_the_gui_does_not"
+qual = "headless_logs_and_the_gui_does_not"
+hash = "sha256:814ce30847b7fee0b2e53637a3c0d3a5d881ca40fb13b8c5fc141ec0e05d2c6b"
+doc_hash = "sha256:1d2214d66a3342d8229183ecdb61f6adca6356b51ee5cb89692210c3da9446f1"
+test = true
+
+[module."trend_log.rs"]
+path = "crate::trend_log"
+
+[[module."trend_log.rs".function]]
+id = "fn:f51e1638778cc947"
+name = "TREND_LOG_ENV"
+qual = "TREND_LOG_ENV"
+item = "const"
+shape = "const"
+hash = "sha256:c0964b7fe6c86ec55facdaabf95222aee5b456de97325c360b89fb1743e8f398"
+doc_hash = "sha256:dc5950055dd983162eb51ae27eea344ef6d856610f246f7e2187daecde63410b"
+
+[[module."trend_log.rs".function]]
+id = "fn:a6676431886b7347"
+name = "TrendLog"
+qual = "TrendLog"
+item = "type"
+shape = "struct"
+hash = "sha256:0f0d9f6dd8c8da10659e813b18b3dc2c5775df3274b026f8d1f58fa68e3bdb2b"
+doc_hash = "sha256:4dc99e9d1f7053d74973c7ce66467dc798c23ff4440eef9b07efbe8d3f95da64"
+
+[[module."trend_log.rs".function]]
+id = "fn:5c29f65e656bc6f2"
+name = "create"
+qual = "TrendLog::create"
+hash = "sha256:e826e7737d5ceca4b4400533d2833e4adae6066011f83d532fb58347e8a8f1fd"
+doc_hash = "sha256:c92900a466a8eab0824ea9836c8b1b533ba2feeac2138fb00865a9b6b076d70c"
+
+[[module."trend_log.rs".function]]
+id = "fn:1a303418d8ad8246"
+name = "for_mode"
+qual = "TrendLog::for_mode"
+hash = "sha256:f6286d37541560de9b29981dcb31f7b3ce40d906b91b631a6bb767c318cc7e02"
+doc_hash = "sha256:7c8f22e218485df564c6e6ef2cdc77cf21995f338cec4d1a725d651e121ecf40"
+
+[[module."trend_log.rs".function]]
+id = "fn:125b4c103d182646"
+name = "from_env"
+qual = "TrendLog::from_env"
+hash = "sha256:bc810c7735c197f933224f12c870db9c5493082f2694980c2814d8d962937515"
+doc_hash = "sha256:efd446aa5cf1df04444896021bd2af857f111e4dfcc25822e9b0a60637bbc8b4"
+
+[[module."trend_log.rs".function]]
+id = "fn:d6269a04290bb57e"
+name = "path"
+qual = "TrendLog::path"
+hash = "sha256:1aee3c2728d25b190dc53358cc4d3f5156b428ea1f538743a44b8964562660d3"
+doc_hash = "sha256:027a75a7524cc044c6a25b6306c78712cc360142fa6c294d03b10132d35602c0"
+
+[[module."trend_log.rs".function]]
+id = "fn:125eceaad6c8dfb7"
+name = "record"
+qual = "TrendLog::record"
+hash = "sha256:4cae2e4ca72e8f7557d7695803b3b2a60cad1d8ce57a958bb8874e4259abdef0"
+doc_hash = "sha256:fd15d37053fcf7bcf8110718ae894b062c67b8e255b393c4c4cce5cc5328f4de"
+
+[[module."trend_log.rs".function]]
+id = "fn:413f8d0e9db0562c"
+name = "TrendLogSetting"
+qual = "TrendLogSetting"
+item = "type"
+shape = "enum"
+hash = "sha256:1e8302947c2ec015f17197d6aea772ab79a3e8f585d821d5df25b2eb2938c976"
+doc_hash = "sha256:e072bccac8d505740913b640feebafdafcbe36910974505574db23ceba6e4020"
+
+[[module."trend_log.rs".function]]
+id = "fn:e58c4aca6653a5db"
+name = "default_path"
+qual = "default_path"
+hash = "sha256:b6080d232ec853817ed5c571c01ef2407bdb8826b83c8b6c4683b51dad5698bd"
+doc_hash = "sha256:acaebf8f247a2aa12639b2645c808ba68d2d83147374d1ada603589e0898adf7"
+
+[[module."trend_log.rs".function]]
+id = "fn:3b181fd442c16976"
+name = "rows_follow_simulated_time"
+qual = "rows_follow_simulated_time"
+hash = "sha256:dc0120726ed5c726313e992b6c0202eadd25dd715141531999bf9684da68ce09"
+doc_hash = "sha256:90716e3a7a80db1d6d87a8eb29801c8ca8264d467aeb6723503f3485dbbc152d"
+test = true
+
+[[module."trend_log.rs".function]]
+id = "fn:6f6f2288b7c1ad4c"
+name = "setting_from"
+qual = "setting_from"
+hash = "sha256:2308927c2bdf6192ac44bed2dcfda455672334befc64736360c6f455a1188510"
+doc_hash = "sha256:d13a891d4feb7eba13faffd9592069d79adfb410441f368010dfef53d1fea28f"
+
+[[module."trend_log.rs".function]]
+id = "fn:1d9890a34ae579cf"
+name = "the_environment_setting_reads_off_default_and_paths"
+qual = "the_environment_setting_reads_off_default_and_paths"
+hash = "sha256:e75d4744008b41a1a49e900088a7113dd21cae69b9fb1fbdeec33213b0a9669d"
+doc_hash = "sha256:bfa659767924958d9f01c678113d35a9543f1d42512c2c911370e2ffaacf68f1"
+test = true
+
 [module."twin.rs"]
 path = "crate::twin"
 

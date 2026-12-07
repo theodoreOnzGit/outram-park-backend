@@ -112,7 +112,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:773c093384f2a9ef"
 name = "captial_a"
 qual = "captial_a"
-hash = "sha256:b31a04648fe4b1f3a66e3572b87e1e700187aff8839528d3ad92e2f2fb8d59bb"
+hash = "sha256:8f763a76a5ec854365fd6c7ab499e8f52e315833dd31720bebd45a13e5082112"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -143,8 +143,16 @@ physical_interface = true
 id = "fn:db9469b4f2919b19"
 name = "lambda_1"
 qual = "lambda_1"
-hash = "sha256:4270131b5ec531a207ec1c5267039304514fcd0cc27fa68a41863e131c43c58c"
+hash = "sha256:f5f6325c0ad50befded0e0425d6ae7a1337a259dfda21030bb5d09f76ddc5fc5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:4d928368ad32a15f"
+name = "lambda_2_crit_enhancement_term_region_1"
+qual = "lambda_2_crit_enhancement_term_region_1"
+hash = "sha256:927b9b6e5866f3e1aaa8a3c76426f8ce1abedd7eed0e2e98d09f34df6014366a"
+doc_hash = "sha256:23ea97f67c05361d87de1b8416e0411a622ff50bb616ebfca5a0abd3af712a8b"
 physical_interface = true
 
 [[module."mod.rs".function]]
@@ -159,7 +167,7 @@ physical_interface = true
 id = "fn:0243235b04c0d954"
 name = "lambda_2_crit_enhancement_term_tp_two_phase_estimate"
 qual = "lambda_2_crit_enhancement_term_tp_two_phase_estimate"
-hash = "sha256:2bf3fd6ef533ab95a1ec453b84ca33ce2a3a641680bdec03fcf660561c02db58"
+hash = "sha256:ad65e2fa0a097550f4b89b3993b9afb4c825163f46ea02501bd94d2206132adb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -177,6 +185,14 @@ name = "lambda_tp_eqm_two_phase"
 qual = "lambda_tp_eqm_two_phase"
 hash = "sha256:ffdede0df00ada3b82bee9b909d07e8e1a7ee380e1efbfb92ae51a4bd20982e9"
 doc_hash = "sha256:73fb0452c865406c31a2b54f6ce8b7cd3c11b95ce90708f54ec8e04bfecc8c8f"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:9f494931065e7b0a"
+name = "on_saturation_line_below_623_k"
+qual = "on_saturation_line_below_623_k"
+hash = "sha256:b67aade10f0f6b3163cf26d7dc527bd42e90387d1a2bc44b161ce10fc7ae9230"
+doc_hash = "sha256:6e5b758a2e904c114d804c8fe1a4fb88ab29034c75e73a8aca32fd338c641463"
 physical_interface = true
 
 [[module."mod.rs".function]]
@@ -252,6 +268,14 @@ name = "lambda_test_tp_flash"
 qual = "lambda_test_tp_flash"
 hash = "sha256:3f3a4c16d553920836f984f9276eacb2d41390f905b70b3e90ad5d161cb2b1d3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:ff2be0bc31882710"
+name = "saturated_endpoints_at_3_9_mpa_do_not_panic"
+qual = "saturated_endpoints_at_3_9_mpa_do_not_panic"
+hash = "sha256:a38f94a377eeb958efa6309575aefcbd6227cc785b023672d32f2d0f6064ef4b"
+doc_hash = "sha256:2ac8fdddae5413491a37afcd036027c8d41660e58e03d76434eaa02f6bbea5e6"
 test = true
 
 [[module."tests.rs".function]]

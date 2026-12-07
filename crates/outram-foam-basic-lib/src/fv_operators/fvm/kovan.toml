@@ -122,6 +122,21 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."ddt.rs".function]]
+id = "fn:6323dc7e16ff4431"
+name = "ddt_coeff_old"
+qual = "ddt_coeff_old"
+hash = "sha256:88ee8c277140c7dbc127551120a1016d1c8bd581b574eb0b0f66bde96d1d3073"
+doc_hash = "sha256:b5248a49119b7cca5171d1062bdea8e5eadbaf85618ff510f29711015fde2431"
+
+[[module."ddt.rs".function]]
+id = "fn:ca297b5e32ff169e"
+name = "ddt_coeff_old_splits_new_and_old_coefficients"
+qual = "ddt_coeff_old_splits_new_and_old_coefficients"
+hash = "sha256:9938720f22a91003bc5e1b57babbadfb9489d7b1ac4aaaa24fc78f02c6095c86"
+doc_hash = "sha256:846a0993ea0ebefcefdea99b0f5ef287232a9b50bdedb9b7cc2b8acb6259ddf4"
+test = true
+
+[[module."ddt.rs".function]]
 id = "fn:5729ac5e30498e55"
 name = "ddt_coeff_solves_to_old_when_no_spatial_terms"
 qual = "ddt_coeff_solves_to_old_when_no_spatial_terms"
@@ -232,7 +247,7 @@ test = true
 id = "fn:eec478c1d4816372"
 name = "ring_mesh"
 qual = "ring_mesh"
-hash = "sha256:ad052e58f0dc9c57d6738508c30e86bf35485cf6d603cd4ebbaf44bdb2d53639"
+hash = "sha256:9cccf65b5ef5780619157024e64cc673004b45e8450afaa5d529c0a7bc483111"
 doc_hash = "sha256:f3d7a62942eea8638bd5d9c4ce40f948de4341059c1b703756d89cd9199e43db"
 test = true
 
@@ -307,8 +322,22 @@ path = "crate::fv_operators::fvm::div_vec"
 id = "fn:329ec62309c98f22"
 name = "div_vec"
 qual = "div_vec"
-hash = "sha256:b8f563c8b33530743d7078436187d7b4d47e3bbc06a4a31f51c0033c009ce674"
+hash = "sha256:6b3073bd3fd3d803f76064c6b1871074be702362e95e24628f361d7fb8f4dc59"
 doc_hash = "sha256:9a092f02bb7711920379500cee9a750f14922ba7a93418f46f597bb491d539d0"
+
+[[module."div_vec.rs".function]]
+id = "fn:41704fd3df245532"
+name = "div_vec_assemble"
+qual = "div_vec_assemble"
+hash = "sha256:0c80edb6e1c8a7ebd30d61ef710056f5c8ecac06385df40a20766c105487b660"
+doc_hash = "sha256:fc98ead9136c06c051363a6a8a63655ab75dd7a1a93d348df7362420513c4db0"
+
+[[module."div_vec.rs".function]]
+id = "fn:82e63b0d895bd0de"
+name = "div_vec_linear"
+qual = "div_vec_linear"
+hash = "sha256:5d1600dd5f7cf3560031fbf15ca0434cb3378a307d8d1561058e2aa46ae232d7"
+doc_hash = "sha256:abc40c0d907ca9d73786281e0f055ff940daeda958ce369c054ea029ad2ec67e"
 
 [[module."div_vec.rs".function]]
 id = "fn:333a7e77ada5f514"
@@ -343,8 +372,15 @@ name = "DeltaCoeff"
 qual = "DeltaCoeff"
 item = "type"
 shape = "enum"
-hash = "sha256:168342800517679d423a43c94928bb2329eacc5c80ed1477e353fd41649b146d"
+hash = "sha256:be719eb9b0d4c73fdc40b7a5be72e61d930f99938416621a9b66fb938e3f41c6"
 doc_hash = "sha256:216ccaa01c2d52302add41cd87d03469c630be2f3a883131483a006eabd1698a"
+
+[[module."laplacian.rs".function]]
+id = "fn:202f43d58886097e"
+name = "ami_delta"
+qual = "DeltaCoeff::ami_delta"
+hash = "sha256:661fb26fed9d6268f43d7a9f7e6fe0dc202f14eb038267858e240e7d33e4f905"
+doc_hash = "sha256:c892156d2337b28ce8c8f4dfb62144f8e0a413ef66c8af5e418d24d1eb51e1b1"
 
 [[module."laplacian.rs".function]]
 id = "fn:592ba81db630e42b"
@@ -354,11 +390,25 @@ hash = "sha256:2157cb271797afd65f69da6b90774483f68671454b65852e20665e25431b3749"
 doc_hash = "sha256:0b582aca32fcc90c6e1ec130ecaa8805cfd1c1fd745bae854bd17da3befc2fef"
 
 [[module."laplacian.rs".function]]
+id = "fn:7da3ed4190a14f22"
+name = "boundary_delta_coeff"
+qual = "DeltaCoeff::boundary_delta_coeff"
+hash = "sha256:dcd5b665f012b8926f1d82d196f7cb3601f34baec0d849e8e71b78d3eea3220f"
+doc_hash = "sha256:efa8b28e8ed61017d9ee7a39ae077d579460e279dbf0e7ef72929158ffa7c3f2"
+
+[[module."laplacian.rs".function]]
 id = "fn:4af3901984e0a863"
 name = "interior_delta"
 qual = "DeltaCoeff::interior_delta"
 hash = "sha256:689a920f09da889ded52e2992f0e4d713992a14217472bf65be39b05bcc47996"
 doc_hash = "sha256:60864227aa1178336d982dca3943534f9b9fa565407ceb09d9a71e356bde8476"
+
+[[module."laplacian.rs".function]]
+id = "fn:660c9f1907af6f7a"
+name = "interior_delta_coeff"
+qual = "DeltaCoeff::interior_delta_coeff"
+hash = "sha256:26865e0f4efc39bda80175fc08b38b0bbe7f0a9864df6fe4a3b76da26b879f05"
+doc_hash = "sha256:68341ac7695f1701c30b16a077b54c0385929e7e2820f9c911d668694e07ef96"
 
 [[module."laplacian.rs".function]]
 id = "fn:6213b225ad6b4978"
@@ -373,14 +423,14 @@ doc_hash = "sha256:8191ad035d816966f3449c8b4cad445e0402a0ebd4b08d28a186f2269c1c4
 id = "fn:0b57fe6e8041a5ae"
 name = "boundary_delta"
 qual = "boundary_delta"
-hash = "sha256:751f15f2ccfc76139acb740427f88d6d8942b7500f7bc2a73664510169d1dde2"
+hash = "sha256:bd6cb41c78cc74b718dc8a30bf097d8d37b0c25ab06bc3476d5a0a6bbcde4c0f"
 doc_hash = "sha256:66cb251f1948b5ee9f5493db523c029d020d3fe1584c79aa28d06c860a859371"
 
 [[module."laplacian.rs".function]]
 id = "fn:9c754bd776e5dcc8"
 name = "interior_delta"
 qual = "interior_delta"
-hash = "sha256:574ec95acb63a7649fa8995d2e7a1496a7ea68eb9f90b5d6c985b0b83e105441"
+hash = "sha256:63c25f876cb14dc9a400326e0477ae8f203126e945b39672c77bbb9058462767"
 doc_hash = "sha256:9809f8a491e9d6d0a2a807dd5f2c461f2de488c00bf68a93f5c3735b000e4916"
 
 [[module."laplacian.rs".function]]
@@ -388,7 +438,7 @@ id = "fn:59eb3d0c2dbf04b2"
 name = "laplacian"
 qual = "laplacian"
 hash = "sha256:6f43140f2a045e25fbe0b322cdf41669cda91e75ea832f66eea74231ba8cf395"
-doc_hash = "sha256:447902a6a2ab64bfed38aaa76da25fc982a12f18242536788a3d22a774edbb2b"
+doc_hash = "sha256:7270fe9877f9167c7b7e6480f6a2dcf5f26fe5fd489f9652804de9c4fd825b4c"
 
 [[module."laplacian.rs".function]]
 id = "fn:ccb1c9780f3c4c83"
@@ -410,14 +460,42 @@ test = true
 id = "fn:6f38d5e07fe3fca5"
 name = "laplacian_with_delta"
 qual = "laplacian_with_delta"
-hash = "sha256:00cf3a2e2e152739b8e1416be1a84686dc811d52d02f7ee7b8571b67848d1be9"
-doc_hash = "sha256:ea22b2991504d739fb5efa59c848b3ac55ea7e5b5d74c242b4c29b148ed123ef"
+hash = "sha256:d06c88be3f01638f27d0ec5b47bef71f5d7a51acd528c7da66c7ed3553a79114"
+doc_hash = "sha256:518c477abdfdca6acaf412258f6b2564b25ff20169800184fa8b95f467c092e2"
+
+[[module."laplacian.rs".function]]
+id = "fn:c2990a230253b5a0"
+name = "laplacian_with_delta_and_source"
+qual = "laplacian_with_delta_and_source"
+hash = "sha256:d18b50f644b5cb073af826491605073ebccf16f32f5caa3de73b3b2fb25d7334"
+doc_hash = "sha256:a98bb4e26bc98a2905f05d408a67135fa7557de286978fa4607ef1eb0ed1b30d"
+
+[[module."laplacian.rs".function]]
+id = "fn:321d43c2905bd6ec"
+name = "laplacian_with_delta_diag_and_source"
+qual = "laplacian_with_delta_diag_and_source"
+hash = "sha256:9fef6bdef4655f3c5af43a493956ef2e012928d1d1709d6aa02a71413913f115"
+doc_hash = "sha256:692d69013e124e447599b36f7a0d8858f2133bcf63e62d9ed31f7ca35297c0d1"
+
+[[module."laplacian.rs".function]]
+id = "fn:9b0454121e55b42b"
+name = "patch_delta"
+qual = "patch_delta"
+hash = "sha256:9a760430485db3e2848c32247c89f672b2980ebf4acdaebc80f437cadbba6db7"
+doc_hash = "sha256:778eea2f927421182f430d16a7b8634fe9b7b4ec0e74209ced50343d7a5a28d9"
+
+[[module."laplacian.rs".function]]
+id = "fn:19240ff58eb87e78"
+name = "patch_normal_delta"
+qual = "patch_normal_delta"
+hash = "sha256:6036d7d6c87bd0f5400d720822eb97d20523e7a713c5cd1b9a073619f413b45a"
+doc_hash = "sha256:27f717c9e9aa8532579aaa43415c99a740baff68a7d78f2d2764f2b3f1fc482c"
 
 [[module."laplacian.rs".function]]
 id = "fn:6ad96f5707f319a8"
 name = "ring_mesh"
 qual = "ring_mesh"
-hash = "sha256:ad052e58f0dc9c57d6738508c30e86bf35485cf6d603cd4ebbaf44bdb2d53639"
+hash = "sha256:9cccf65b5ef5780619157024e64cc673004b45e8450afaa5d529c0a7bc483111"
 doc_hash = "sha256:56bfe45ccefc5792f2ff0c2065abac6efb345675c22dd94f80dd1da807b8fadf"
 test = true
 
@@ -433,7 +511,7 @@ test = true
 id = "fn:9c28c36586691e06"
 name = "the_boundary_delta_is_the_patch_normal_projection"
 qual = "the_boundary_delta_is_the_patch_normal_projection"
-hash = "sha256:572f62b50db599fc2d109b7a74fa5a48abace9a25e6dd7d4a17dc58b344dfc52"
+hash = "sha256:3c3fd7e69b488393f2ae6998d202bf65436b23dc46873162c800ea07c401f0c4"
 doc_hash = "sha256:977b2287b0152478acb8e6847731398ec51981b516dbfa38e666600a45de561a"
 test = true
 
@@ -598,8 +676,15 @@ test = true
 id = "fn:0a8f6d20a5b504ad"
 name = "laplacian_corrected"
 qual = "laplacian_corrected"
-hash = "sha256:43c6869cfa37e52fd91818a6dd5a4a3c8bd9d9227c9b60a6585d0275197987b7"
-doc_hash = "sha256:f8ec36e73e07b40f10d15c3e9ca0ec111a6ce3f84561a2041b15b597d2038260"
+hash = "sha256:a4fc2ea6ff497b1113f2ec6fed84803662ac32b3a96ab0c3ca997cfef40535c5"
+doc_hash = "sha256:595ac9057e4780bb48947c913523b7d85d334e46c353cdce731b9d26e7cd255b"
+
+[[module."laplacian_corrected.rs".function]]
+id = "fn:5fbe79d441f3e6c2"
+name = "laplacian_corrected_face_centre"
+qual = "laplacian_corrected_face_centre"
+hash = "sha256:ece7c0e110ff5e852c2c399a6a11686fb1b67d6de84ac1a320afed6e4de32675"
+doc_hash = "sha256:aed266b6872a9dbd434a731bf707b5a00cf7e3c956cf212e1e902b8ad0005c14"
 
 [[module."laplacian_corrected.rs".function]]
 id = "fn:c3691e898170527e"
@@ -620,8 +705,22 @@ doc_hash = "sha256:6bb16d850b572e92f4c353cb7bcac4f27766a5d84bf925bed491a46c643d8
 id = "fn:021ed5ddfcd2619c"
 name = "non_ortho_geometry"
 qual = "non_ortho_geometry"
-hash = "sha256:a182f6a49edb05373c88f1a1e2854ce724c4dab5f4539bd4cac6477a9efc8eea"
-doc_hash = "sha256:c59b5a1781553b8984bad062de350f55cd6c763c891c95e86059cf1c0a524686"
+hash = "sha256:5dd9a40598cbbb2fd9babb408c192cf8493eb5464d120bb90e1a8dd86e9ef8a6"
+doc_hash = "sha256:b85ae664113d9a44e06ae87cd83710f7e4aff010e5fe01140adaac76f26b5579"
+
+[[module."laplacian_corrected.rs".function]]
+id = "fn:1c1e9644e13786ea"
+name = "non_ortho_geometry_from_unit_normal"
+qual = "non_ortho_geometry_from_unit_normal"
+hash = "sha256:2902bef3c3610aa399e6fc82ecb4d7302c4e7c89087b00cbd2c1409e2aec5948"
+doc_hash = "sha256:910f9adb6f9e86a61bf76b0b767c372069e5951845a54809319daa369d3edafb"
+
+[[module."laplacian_corrected.rs".function]]
+id = "fn:ca8ede040797b2e7"
+name = "non_ortho_geometry_port_original"
+qual = "non_ortho_geometry_port_original"
+hash = "sha256:2bbac89cbe58ec26dfe489a7d552226c8104cb14500d631f53865fd597a76839"
+doc_hash = "sha256:1ff7a0921fdadc820d52d40e81a4655c185e8e7e68af7e4558e6d2cc8c2ca6b3"
 
 [[module."laplacian_corrected.rs".function]]
 id = "fn:56f21c46159a0f8f"
@@ -640,10 +739,18 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."laplacian_corrected.rs".function]]
+id = "fn:45ff21a60acff17d"
+name = "port_original_geometry_agrees_with_upstream_form_to_round_off"
+qual = "port_original_geometry_agrees_with_upstream_form_to_round_off"
+hash = "sha256:ae3e41f534d644a38ca76d0a867ad16f0d450707ea43b9ac683af4118df50c28"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."laplacian_corrected.rs".function]]
 id = "fn:a98b7a301d0f07de"
 name = "solve_laplacian_non_orthogonal"
 qual = "solve_laplacian_non_orthogonal"
-hash = "sha256:903aefe82f59d4b0a0180150ec1e9b6a8d4200ece66ba0fbeccd31a2779fab47"
+hash = "sha256:86705c98a4d947fba8036949508e22a68bca02708e1ef945a71c77f545d1fa62"
 doc_hash = "sha256:fa7c77412bdbcb1cce628662a0f2524cecdd17f56f9f4ded69381f6baa886993"
 
 [module."laplacian_vec.rs"]
@@ -653,8 +760,8 @@ path = "crate::fv_operators::fvm::laplacian_vec"
 id = "fn:a8a8aa01bdeead4b"
 name = "laplacian_vec"
 qual = "laplacian_vec"
-hash = "sha256:dbe3577c72311ef266a043a04f2cad686015ddbe1ab59693f86861b325b58a3b"
-doc_hash = "sha256:ca7536e5913c0a7d1c72748e47d8526c6b468e1cd234153c38811fff2c3fdbc9"
+hash = "sha256:376f36baff0399991d550e54b3a3847b73703da9b13b7f80957ca6a610942b0d"
+doc_hash = "sha256:763f224facb96d44cee99a908ab8266499b6e0a24a2f03611699a3ad45c58290"
 
 [[module."laplacian_vec.rs".function]]
 id = "fn:91d95fc123e91a45"

@@ -52,7 +52,7 @@ fn stripping_covariances_changes_nothing_transport_reads() {
             id: 1,
             name: label.into(),
             components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 1.0 }],
-            temperature: model::TEMPERATURE_K,
+            temperature_kelvin: model::TEMPERATURE_K,
         };
         for k in 0..=2000 {
             let e = 1.0e-5 * 10f64.r_powf(12.3 * k as f64 / 2000.0); // 1e-5 eV .. 20 MeV

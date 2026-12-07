@@ -435,7 +435,7 @@ fn medium() -> Material {
     Material {
         id: 1,
         name: "UO2 in graphite (homogeneous, C/HM = 400)".into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components: vec![
             NuclideComponent {
                 nuclide_idx: nx::U235,

@@ -361,6 +361,16 @@ fn wizard(ui: &mut egui::Ui, f: &mut StampFlow) {
             ),
         );
     }
+    // Structural callees (GitHub #2065): recorded as the default index
+    // found them, not compiler-verified.
+    if let Some(g) = &w.ctx.callees_from {
+        ui.colored_label(
+            ui.visuals().warn_fg_color,
+            "Callees found structurally (syn), not compiler-verified: this stamp is signed as usual; a later \
+             \"Validate semantically (SCIP)\" that resolves them differently will show it as changed.",
+        )
+        .on_hover_text(g);
+    }
     ui.add_space(4.0);
     questions(ui, w);
     ui.separator();

@@ -386,7 +386,7 @@ pub mod godiva {
         Material {
             id: 1,
             name: "Godiva HEU".into(),
-            temperature: TEMPERATURE_K,
+            temperature_kelvin: TEMPERATURE_K,
             components: NUCLIDES
                 .iter()
                 .enumerate()
@@ -414,7 +414,7 @@ fn materials_from(
         .map(|(i, (name, comps))| Material {
             id: i as i32 + 1,
             name: (*name).into(),
-            temperature: temperature_k,
+            temperature_kelvin: temperature_k,
             components: comps
                 .iter()
                 .map(|(n, d)| NuclideComponent {

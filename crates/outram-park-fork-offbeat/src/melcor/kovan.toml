@@ -1,0 +1,815 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-fork-offbeat"
+dir = "crates/outram-park-fork-offbeat/src/melcor"
+
+[module."aerosol.rs"]
+path = "crate::melcor::aerosol"
+
+[[module."aerosol.rs".function]]
+id = "fn:ef005bf9891a80d8"
+name = "Facing"
+qual = "Facing"
+item = "type"
+shape = "enum"
+hash = "sha256:8eb90da37638310141e5cf5ea6a8772336ccc449e9bef19cffde18cf41a3440e"
+doc_hash = "sha256:b487faa80b33fbf646af9eb22f2cbfddcfe186ba88be8371c02c1e03819d912c"
+
+[[module."aerosol.rs".function]]
+id = "fn:a1f5326a6d7f5745"
+name = "G"
+qual = "G"
+item = "const"
+shape = "const"
+hash = "sha256:9b4710f1fcd7075916a9228c05ee941518c398a7a27c48a1ea05f2a0aecd7471"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."aerosol.rs".function]]
+id = "fn:84c28be9006e4736"
+name = "K_B"
+qual = "K_B"
+item = "const"
+shape = "const"
+hash = "sha256:14e890a05b4a9052fd09f9e993ca0e79588ceee429821713ba02662364bb20bd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."aerosol.rs".function]]
+id = "fn:c4a143fdcb610a86"
+name = "Medium"
+qual = "Medium"
+item = "type"
+shape = "struct"
+hash = "sha256:b56ef6752d4fcd6bcef12f98cc0d31617cdb038f1083149c828840ffb99d98bd"
+doc_hash = "sha256:c50c6473187bfc83ef91451c33b6f7eb605907ec0f38aa337b678023069f64e6"
+
+[[module."aerosol.rs".function]]
+id = "fn:5d0766c684ce0343"
+name = "air"
+qual = "Medium::air"
+hash = "sha256:9606b72cdb9030b3a0276ed35f2aa34ee968426bbdcced9a9409cf905df6c50b"
+doc_hash = "sha256:05c8019eae3222f27cb076d0ff1ee569ac2ab3aaee1fc938ec99fdb554aa5771"
+
+[[module."aerosol.rs".function]]
+id = "fn:59797685142621ca"
+name = "brownian"
+qual = "Medium::brownian"
+hash = "sha256:fa19732971a0f0e17f66c70e2c8945bb05f0c7318a3311f7389e8e0f3467e966"
+doc_hash = "sha256:ae6c0442484bf1c0e698395857d511be84441c3d9a6a6a000b64f214380f1893"
+
+[[module."aerosol.rs".function]]
+id = "fn:f39a5a4f741014a2"
+name = "diffusion_velocity"
+qual = "Medium::diffusion_velocity"
+hash = "sha256:bec94403d9c68fac9a6e577437787d2f7d09f3d6f1fff75e77adb4e244a56122"
+doc_hash = "sha256:927855aad10db6eaf78309944a380e30ba676245a80132b3d9d218e9d652b7fd"
+
+[[module."aerosol.rs".function]]
+id = "fn:df618d04d5df1a6e"
+name = "diffusivity"
+qual = "Medium::diffusivity"
+hash = "sha256:955591096f498cb9a77b473909a722c4ff12499aada84708f38bb264a428ed90"
+doc_hash = "sha256:62540eb0fccf7d32566566967faf68c80b2a7df94db9d54f32faab1f7a015831"
+
+[[module."aerosol.rs".function]]
+id = "fn:52f47252e6bb2de4"
+name = "gravitational"
+qual = "Medium::gravitational"
+hash = "sha256:22649ca059cdfaac0d4806a82d07a26828d91a9a75548c558511232fd404b77c"
+doc_hash = "sha256:8109d4119d84b9837d382bd8ec7344b5390dc995c63d5724288f18690bdcfec7"
+
+[[module."aerosol.rs".function]]
+id = "fn:befcabc51865e033"
+name = "kernel"
+qual = "Medium::kernel"
+hash = "sha256:c4c1a04d8cfe1efc48511080eb2291498a65e5faf251e3f36f35df0f33ceb2f6"
+doc_hash = "sha256:6bf1ac4ddcbd76f18bcf4984733a097419631eb13c3e309468abe8308381de07"
+
+[[module."aerosol.rs".function]]
+id = "fn:55a8eaafdf778b40"
+name = "kernel_table"
+qual = "Medium::kernel_table"
+hash = "sha256:f5009599ced25de047a6b77fad5e88f97800db30e2b3c4670192761c98f8fda7"
+doc_hash = "sha256:92293a7422d5592b13d5059469452cad33da3ba2be80912bfc0696afacc73316"
+
+[[module."aerosol.rs".function]]
+id = "fn:1d3a41e79eeb9cb6"
+name = "mean_free_path"
+qual = "Medium::mean_free_path"
+hash = "sha256:9d68af40d0772c4a994306e565a2c8cd0797785174d1cdd21078a935b987ec18"
+doc_hash = "sha256:7a83827b3e75bbb02f21179fb9a2dd8fb71aa2fbfdac659979cbcb69ddf6fdfd"
+
+[[module."aerosol.rs".function]]
+id = "fn:ce0f627f87068296"
+name = "rho_gas"
+qual = "Medium::rho_gas"
+hash = "sha256:4b36c0d06416063607ddef2bb3c76ed0a195311570becdbf1a067af2a9a6c362"
+doc_hash = "sha256:7097fd7ffd0da5de9bb8aaae827b0c9aed006e73eeb01d97d667a873347c035f"
+
+[[module."aerosol.rs".function]]
+id = "fn:ba01e3040e76f9a5"
+name = "settling_velocity"
+qual = "Medium::settling_velocity"
+hash = "sha256:7ac1d449fc2dfd078f68ffbd9d9a3860137197a44e39f6b3aea5b4240a34767c"
+doc_hash = "sha256:0c75a29c3f2a9bb6a1025ce5588fc48bb27bbe91e942781af62db06afc0ca68c"
+
+[[module."aerosol.rs".function]]
+id = "fn:b7daabaae803a355"
+name = "slip_correction"
+qual = "Medium::slip_correction"
+hash = "sha256:e6c10d9d4c5ab46fd1711d63d3b5eeb5f852215abac43c398cdb888100cbffbe"
+doc_hash = "sha256:4183ba397be354be647a22c59e0364c42d74a87bb82c7b52b71b3144bf7ef5af"
+
+[[module."aerosol.rs".function]]
+id = "fn:a3b7fe23b4447f3c"
+name = "thermophoretic_velocity"
+qual = "Medium::thermophoretic_velocity"
+hash = "sha256:d34bb77ede408c4da58ae305b8123341992e407fb2afc920545ad0197be0226a"
+doc_hash = "sha256:fa2ca7c01724ded317ca6ff9ae5a587f241a88c777c9a6e8a7df44bd1961018f"
+
+[[module."aerosol.rs".function]]
+id = "fn:d7a376442d57d5b5"
+name = "turbulent"
+qual = "Medium::turbulent"
+hash = "sha256:c6c660f97fc7536d2265f3968f4c281e65be6938b86cdcab7fadcaa64e30cf32"
+doc_hash = "sha256:e359a70b0a0cdb72a53c7b5f8c09f66d9bd1f27ac9467d9c1aea0691758904d4"
+
+[[module."aerosol.rs".function]]
+id = "fn:5a0155f2eace9d71"
+name = "Sections"
+qual = "Sections"
+item = "type"
+shape = "struct"
+hash = "sha256:04c1fc3105310cb059b5abe8fd1c616867e1aa7d0e96cdcec3ef9ae3ea1aeb4f"
+doc_hash = "sha256:e469caf3b9f026719250717354a65135a2ac6367bcb93fb771662cd2f96d260e"
+
+[[module."aerosol.rs".function]]
+id = "fn:1b1c074dd2b7f7f3"
+name = "coagulate"
+qual = "Sections::coagulate"
+hash = "sha256:a21171c329f36f125c2b7dff094ec16943db8f588241a7d140835d45dc9e4e50"
+doc_hash = "sha256:b0dd1ab68865e128932ae79bd9e99f6a1fb00045f3895263d0e8f7f8645b0705"
+
+[[module."aerosol.rs".function]]
+id = "fn:feff09071d336098"
+name = "coagulate_with"
+qual = "Sections::coagulate_with"
+hash = "sha256:9a7510a66af6c1fcce7f202a061c9128c6c6bbdd00823eb2dc47496beb99873a"
+doc_hash = "sha256:baa0000d0039bb750b42cabc01e98b02f6bbbd06e68fff48d3dbc205c05bbae9"
+
+[[module."aerosol.rs".function]]
+id = "fn:04b159a3be6430a2"
+name = "deposit"
+qual = "Sections::deposit"
+hash = "sha256:ed11ea3d22909015a60bbeca9f8efd8793873825af71102c28ab6a67e4d6d5ce"
+doc_hash = "sha256:1934f22133d283b00b1a19f03a7b162caa97d0e0d83f02886d73ae827b0ac6cc"
+
+[[module."aerosol.rs".function]]
+id = "fn:d640da9062c587f6"
+name = "deposit_with"
+qual = "Sections::deposit_with"
+hash = "sha256:94ffb6482aa11194c2ec217ab2b008f04172998c8d10f3fd839dc96e5742542a"
+doc_hash = "sha256:3773a04261dad485a9b969bb46b9f970e0b1cd2a21626e7c763f6197a4e4bc7b"
+
+[[module."aerosol.rs".function]]
+id = "fn:3245f31f0a4100ef"
+name = "diameter"
+qual = "Sections::diameter"
+hash = "sha256:9999d227814c8903ecc92905d54914a550c1aa767b5a4df4e50e892a988adaab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."aerosol.rs".function]]
+id = "fn:5bc61c12b872e26a"
+name = "fraction"
+qual = "Sections::fraction"
+hash = "sha256:32c670c87eac4a4d3862120cd1c29d7ca31efdd2512c9cc5b01cb0f2f1c31748"
+doc_hash = "sha256:610c9b89e1ca2a1454e6a678e3cc69f8106e3632f20013542638e6ac585d4188"
+
+[[module."aerosol.rs".function]]
+id = "fn:0a2a8475132ec6aa"
+name = "new"
+qual = "Sections::new"
+hash = "sha256:95e9177dbe1f3f775939ec1c4fa3efacd2589d1213566cd56c10825b7077fd99"
+doc_hash = "sha256:1be7ba401926e71fb38e92d3adf8905c3cd548bd4ecdd0b444c561882e423763"
+
+[[module."aerosol.rs".function]]
+id = "fn:e1d470ec92602aa6"
+name = "number"
+qual = "Sections::number"
+hash = "sha256:2a769b649f0c1e994ab747e677cd54970dbec90df34073789a1020201bc151be"
+doc_hash = "sha256:b32b0fcef0b14008f8994325a2093bc8f94e0f66eb7829ccdea98beee5136aa4"
+
+[[module."aerosol.rs".function]]
+id = "fn:bbe8953dd3878420"
+name = "settle"
+qual = "Sections::settle"
+hash = "sha256:55920c7276e94b6f466ef650c208f2014130ea008c29284c7638333f4fde4840"
+doc_hash = "sha256:73cb1c2904ab2c756f3d66bce1afb287ae3f492f9d5ed2e2157a0fd9d4b4c2ae"
+
+[[module."aerosol.rs".function]]
+id = "fn:413c71fcff62ee1e"
+name = "Surface"
+qual = "Surface"
+item = "type"
+shape = "struct"
+hash = "sha256:b4cdfb55510845d183e83ce11571eeaab2beb0a99569aff9a0dc5cef9b331a28"
+doc_hash = "sha256:1d46fc3eaad3ef0f28978d440065ee58c73fce15417306d1c6958177e0c62ae7"
+
+[[module."aerosol.rs".function]]
+id = "fn:8b53656f67e121b5"
+name = "air"
+qual = "air"
+hash = "sha256:16b5a2bc0874b9f050d8d4a5c4b147bf2d8fbd9b56a9c9913ab44fd25f58476b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."aerosol.rs".function]]
+id = "fn:78a1cbe49c047fd6"
+name = "diffusiophoretic_velocity"
+qual = "diffusiophoretic_velocity"
+hash = "sha256:eb5f7ed40a896f617e6e45287cb767667852dbb88feb534238115de664c4d8e5"
+doc_hash = "sha256:9b12f44f1af386b0747514ca0d8bccb8e39769b21f7799f8733dcd214500051d"
+
+[[module."aerosol.rs".function]]
+id = "fn:60b5f8aac6bb3314"
+name = "fallout_and_deposition_follow_melcor"
+qual = "fallout_and_deposition_follow_melcor"
+hash = "sha256:4708da0f241389a61aea3182cff6d2f4cdda1be5d6613eabcd292ad1eec08926"
+doc_hash = "sha256:23706fc669f3e00da399c5838701a5152e1ffa16c93ee2ff6fe005d9d09da3e1"
+test = true
+
+[[module."aerosol.rs".function]]
+id = "fn:bf1099730be56de0"
+name = "the_maeros_kernels_reach_their_limits"
+qual = "the_maeros_kernels_reach_their_limits"
+hash = "sha256:e1b5b6a536c579a9956872abba4b049b4083e9f6b21b7961946a79fff27afc0e"
+doc_hash = "sha256:37c6fecd8b1eb059dc41de495544fb9552741aa067048d8039093430f7963504"
+test = true
+
+[[module."aerosol.rs".function]]
+id = "fn:1ffab553b63349a6"
+name = "the_sectional_scheme_matches_smoluchowski_and_settles_exactly"
+qual = "the_sectional_scheme_matches_smoluchowski_and_settles_exactly"
+hash = "sha256:4fd8a3090ac6f721495f48725a52d0e845bd89afa1d1d86dd61ada2777bbdc5f"
+doc_hash = "sha256:81161ead8192bda9546c28099b62b26cb22a251f89ca90771cfb0939d28499c9"
+test = true
+
+[[module."aerosol.rs".function]]
+id = "fn:9e17d05c021c7e1d"
+name = "tracers_move_with_the_particles"
+qual = "tracers_move_with_the_particles"
+hash = "sha256:01df9826d3e5a037b2c0fc4233c5c5c504ec11600df439b28fe684962d203039"
+doc_hash = "sha256:5003f8ce617db611053f3e313ba83cdf030c2f5bfa11848ad89983fcc6b67fbd"
+test = true
+
+[module."iodine.rs"]
+path = "crate::melcor::iodine"
+
+[[module."iodine.rs".function]]
+id = "fn:884700b271a67611"
+name = "Equilibrium"
+qual = "Equilibrium"
+item = "type"
+shape = "struct"
+hash = "sha256:837a142e6674e1c9d5292322b9ad7f78ed4b673a08fe27158f2b7592f78104c1"
+doc_hash = "sha256:f3ba2b5c7dc84aab6724ceee04556fc451aa50eb95aead77f02e4d4db9c3d8c1"
+
+[[module."iodine.rs".function]]
+id = "fn:0bc72d1eb787918f"
+name = "M_CS"
+qual = "M_CS"
+item = "const"
+shape = "const"
+hash = "sha256:322b2559c1991a9683d3c786bd47dbb435f3173a011aa526aa37cf82920a1867"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."iodine.rs".function]]
+id = "fn:31d5aec21ec54518"
+name = "M_I2"
+qual = "M_I2"
+item = "const"
+shape = "const"
+hash = "sha256:452d9184dd9fe05a15fa417ac4f572544dcec9fa542a69a0304bb448f87a5ec1"
+doc_hash = "sha256:f2df12894d953971018767b67a738b3c9dc07e96e8facfce0cae92b3eda1155e"
+
+[[module."iodine.rs".function]]
+id = "fn:8ae68b702ba39b03"
+name = "constants"
+qual = "constants"
+hash = "sha256:4429fe9618df9bdc65dc675ff3a0ff9f57e59f3a22ae62c4bac9fc8c95696530"
+doc_hash = "sha256:48e5967fba6310e89ca0cebf8b339db2a9012fdc2593b7524035ebf7726bc0dd"
+
+[[module."iodine.rs".function]]
+id = "fn:8f6211ecc067c344"
+name = "equilibrium"
+qual = "equilibrium"
+hash = "sha256:1d41a2ce25803d907d18875ac1f8f8925475834e0ac4b3b88973a80d6eae1f15"
+doc_hash = "sha256:bc963146baf86e0aaa02436ef3438257c5c087f02150bd42553b53164ba83fcb"
+
+[[module."iodine.rs".function]]
+id = "fn:b8385a099f87abd4"
+name = "hydrolysis_and_cs_oh_raise_the_partition"
+qual = "hydrolysis_and_cs_oh_raise_the_partition"
+hash = "sha256:5b30049b892e79b7ab62bdc383e22286e503291a108d1bcc273859c06fa19777"
+doc_hash = "sha256:aaaf8cd66327add289948589342dbb578c6278dd2fb431007d520270c8f13fe3"
+test = true
+
+[[module."iodine.rs".function]]
+id = "fn:6b12159b59170162"
+name = "log_root"
+qual = "log_root"
+hash = "sha256:a4e3a87ef1f334f51331b40b15a4db235294211afd1dad6124e5541adde39deb"
+doc_hash = "sha256:11994fc7f31f6f1fdbdf0f9d6ad2f06711ab8a596d4dedf7c99e16b730710c12"
+
+[[module."iodine.rs".function]]
+id = "fn:972e173829374ea4"
+name = "partition"
+qual = "partition"
+hash = "sha256:79243f0cddfbe63843f35cd0c59d9668a075461b6d6de90c197f3988f2e03713"
+doc_hash = "sha256:152ffb9f950287e91ac74b6f95b7da8fdafab51d78480eea897ecf71b4b320ec"
+
+[[module."iodine.rs".function]]
+id = "fn:50e23557181136bb"
+name = "species"
+qual = "species"
+hash = "sha256:5d6790081ac3f8c1c7c0324bc2c0b0f15025a9c93d00932bdaad77e88b712c93"
+doc_hash = "sha256:ced95aabe8c1834fb16944939a6b3a80d60f973c5ed2203ba69e0501256eb9af"
+
+[[module."iodine.rs".function]]
+id = "fn:6484fd4eff6b31e8"
+name = "the_iodine_equilibrium_closes"
+qual = "the_iodine_equilibrium_closes"
+hash = "sha256:d36f8e5926c4f35b9fc8c5c18a4a68a33e6159611141dc3d742faf7a8759aae3"
+doc_hash = "sha256:1ac685aed794ff8e47b73f21c21a90b05e1114459ad6808d8e8405402c8416e6"
+test = true
+
+[[module."iodine.rs".function]]
+id = "fn:0bd0cab16e717d95"
+name = "vapour_condensation_df"
+qual = "vapour_condensation_df"
+hash = "sha256:51d97bfe28ad09d2556c0626de0ebd54753612aeb2972c21a481679318d79836"
+doc_hash = "sha256:93ed9963900bd666cea74e9efea3cc02168dd69fa3ace049d185f9e7e090efef"
+
+[module."mod.rs"]
+path = "crate::melcor"
+
+[module."params.rs"]
+path = "crate::melcor::params"
+
+[[module."params.rs".function]]
+id = "fn:18fb9b79dd2bafff"
+name = "R_GAS"
+qual = "R_GAS"
+item = "const"
+shape = "const"
+hash = "sha256:d88d0ad482e5b248b9e4540cbe9f6d3e40ca1adbb8786b8c7f230d6356aa6dbb"
+doc_hash = "sha256:d52daeb334243a12b8ffab801a0434287a22f96f25e77addf7236ab2bac074ff"
+
+[[module."params.rs".function]]
+id = "fn:f7fe552316cca900"
+name = "r_gas_is_codata_to_its_stated_precision"
+qual = "r_gas_is_codata_to_its_stated_precision"
+hash = "sha256:1e9af896e393538ffd18dd43d3df8d1e76b0f7d10822de7b25ef6eeaaddd8eca"
+doc_hash = "sha256:570aac6ba63f3c55c5c76b4d4bf191bfa4a168f4c66b1cf85ff1521ba7952610"
+test = true
+
+[module."rn_volume.rs"]
+path = "crate::melcor::rn_volume"
+
+[[module."rn_volume.rs".function]]
+id = "fn:4765806dbfaaaebf"
+name = "CLASSES"
+qual = "CLASSES"
+item = "const"
+shape = "const"
+hash = "sha256:7b0e506ef9a32beb7ac2383a0267202f1df8ea60155d9869156ea2a0b284af88"
+doc_hash = "sha256:62817665e8296cbef8d3cba95d0b737669828363d8cb4dd197bcfcd5bc18b3e4"
+
+[[module."rn_volume.rs".function]]
+id = "fn:4c9ea6d81b94211b"
+name = "CS"
+qual = "CS"
+item = "const"
+shape = "const"
+hash = "sha256:55922d70fee2703be4265116e6b7736a8c01671da5c41425a21a905ab4c7b72d"
+doc_hash = "sha256:47950b5611734c098a1960a24b68f8b8f7ec6c741d8d70531df451b631bca277"
+
+[[module."rn_volume.rs".function]]
+id = "fn:6418a9b27b4e5dab"
+name = "IODINE"
+qual = "IODINE"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rn_volume.rs".function]]
+id = "fn:cb1065780870f53b"
+name = "N_CLASSES"
+qual = "N_CLASSES"
+item = "const"
+shape = "const"
+hash = "sha256:7de2928f91964ccdb15b9e11085118907ab9bd75ab27528aed6f5024582721d6"
+doc_hash = "sha256:e9e7b70f820ac4d9cb8ce3701005e4178c7c123e5e315cbd6cd03f7bf45e812e"
+
+[[module."rn_volume.rs".function]]
+id = "fn:0daf232d35860d80"
+name = "PerClass"
+qual = "PerClass"
+item = "type"
+shape = "alias"
+hash = "sha256:82aa338a5ad5efd340d061b64363c130a251e679860cc227fca6a936908b4c96"
+doc_hash = "sha256:9bfe717f31fd5243ae9dee46a882ac36dcab838c8c0770c5101c48baebc9ab76"
+
+[[module."rn_volume.rs".function]]
+id = "fn:c1b22b04aeefd08d"
+name = "PerClassSection"
+qual = "PerClassSection"
+item = "type"
+shape = "alias"
+hash = "sha256:abd00c5f57fcd1611c1b6108e854bd354d042663537f77b249fe18e6fa36b4da"
+doc_hash = "sha256:b212ceb43d7e0ed86fdd4867db2c5f046bea64f9b9a4ce83322a276f6bdf6aa4"
+
+[[module."rn_volume.rs".function]]
+id = "fn:8056d1661051ad9b"
+name = "RnFlow"
+qual = "RnFlow"
+item = "type"
+shape = "struct"
+hash = "sha256:0715dcd612f974ac03373f035be709427ecb5ca41554eec1ae6b561d1fb5918f"
+doc_hash = "sha256:108ce006543044e74c071b1c5d7132df5a0a459fbd918c2f42336b0b2aeafd08"
+
+[[module."rn_volume.rs".function]]
+id = "fn:20ab45501b1d0d58"
+name = "read"
+qual = "RnFlow::read"
+hash = "sha256:d18ea05a3ce50c186bc764069bcb0a5fffeb24a49ebdc95db8927affc1300217"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rn_volume.rs".function]]
+id = "fn:d91feed060873967"
+name = "scaled"
+qual = "RnFlow::scaled"
+hash = "sha256:20cc131d2f207e6612b796d29c79e01c76de92685e6bfeed09fa818fbf306677"
+doc_hash = "sha256:5e0da63b3486390e9fd1fc113343ed6a6c1aa05cdf8ea1a337fdd8e26be45a05"
+
+[[module."rn_volume.rs".function]]
+id = "fn:68857b17819ea9ca"
+name = "write"
+qual = "RnFlow::write"
+hash = "sha256:b756976da553a1cdbfc1fc7ca56cdc4525b6eb73221335cf3ddd321fc127032e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rn_volume.rs".function]]
+id = "fn:22793b4fdc1cc7cc"
+name = "RnSurface"
+qual = "RnSurface"
+item = "type"
+shape = "struct"
+hash = "sha256:20971fc31cbaf6e750fd00a5e2a913bb27e58dbc41d365c70338184aa3889da8"
+doc_hash = "sha256:d8590d5b606826645f759fbc0c01c94a644a1adbfd7fe51a9e727c2e7c79e154"
+
+[[module."rn_volume.rs".function]]
+id = "fn:35275415ba4743b4"
+name = "RnVolume"
+qual = "RnVolume"
+item = "type"
+shape = "struct"
+hash = "sha256:c9dad872729d41a255818311a0c546cb8b35af862a266bc7edfa5d727dbbd6c5"
+doc_hash = "sha256:3b4c22984bdf513a452f1ba2569383d41a5f545e175a3bfc41ab27dc14e4e40d"
+
+[[module."rn_volume.rs".function]]
+id = "fn:9b6d17ec164291a5"
+name = "add"
+qual = "RnVolume::add"
+hash = "sha256:d2199761e2dfea934d49968bd9e1402b3924b9cabe1e337402fd1b8ec9f43006"
+doc_hash = "sha256:3ed73bac66f76fa10b597d251634ee6c33c2933b9f9a635508dfb3d44d1e522b"
+
+[[module."rn_volume.rs".function]]
+id = "fn:7d8015098c1e664f"
+name = "aerosol_kg"
+qual = "RnVolume::aerosol_kg"
+hash = "sha256:6282927500834b518b10bd276c346cc360dab7fa1d5c706fbc57a04633c300f3"
+doc_hash = "sha256:f603b190a3411625c0b616b93c98e00ae72d5a9a98cc3d4f3a68ea35e02dcb0a"
+
+[[module."rn_volume.rs".function]]
+id = "fn:4bd8bc92a39b441f"
+name = "lump"
+qual = "RnVolume::lump"
+hash = "sha256:f8ac5eb1f731e782ed7fcd9c50266353cbc4fcd5938d7d46d254fedd40264e30"
+doc_hash = "sha256:527098a607b5063ad7719a3cd8536c0dd3e851a188a8435b657039786f38f4d9"
+
+[[module."rn_volume.rs".function]]
+id = "fn:adf026db5d088e4c"
+name = "new"
+qual = "RnVolume::new"
+hash = "sha256:e80bb4508c72c25d28853c3f7752a250450463a7cc3a2e3cceaf76b869ca12ea"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rn_volume.rs".function]]
+id = "fn:521cb28950950171"
+name = "on_aerosol"
+qual = "RnVolume::on_aerosol"
+hash = "sha256:5b0a30c883c9def9ec6810374f26b5a9b55aac8a47a25028757f0ade3a278112"
+doc_hash = "sha256:580e96beaf2ab8dfe8d931e4d5d12f769a3d7fb94b25d36bc77dbd02bc7c7b04"
+
+[[module."rn_volume.rs".function]]
+id = "fn:c6310c9ccd019db5"
+name = "read_into"
+qual = "RnVolume::read_into"
+hash = "sha256:e41b525637aaae3e5e583ecd34e6b9700016ae57ab6bf41b714a4a348a76f171"
+doc_hash = "sha256:2ad622d723ecb98d7e49ba507d0b47bec2b51fada8232711f9cdc2c5b9d9cfb9"
+
+[[module."rn_volume.rs".function]]
+id = "fn:736de8f5a2d17a39"
+name = "receive"
+qual = "RnVolume::receive"
+hash = "sha256:8ff51164a9dd21d8de3d8fb200ca3671b366fb770e013744a3a39ca6c9da35a5"
+doc_hash = "sha256:3522c858415d168ccd2810eaaef3afecdcfda98b714aeede1008d6a267b7e0f0"
+
+[[module."rn_volume.rs".function]]
+id = "fn:5ec98724363bf897"
+name = "set_volume"
+qual = "RnVolume::set_volume"
+hash = "sha256:7922bc2c3a95ad421c08f9392a348bd065d8ac586bca7c258e11624e6fdfaad1"
+doc_hash = "sha256:a54a72379665c386bd38640f4d66fd284987ac5b21f9c418d81327ca727548ed"
+
+[[module."rn_volume.rs".function]]
+id = "fn:d5aba7d4bbd21990"
+name = "spread"
+qual = "RnVolume::spread"
+hash = "sha256:b1f3c6ab8f35923d2743fd96e7e9b4355a7efc92dc4b572cb72c487e2bc11839"
+doc_hash = "sha256:c1d1341aa8ace234971f979042170a827342b494dbfb9691f27e4aaf3251d82e"
+
+[[module."rn_volume.rs".function]]
+id = "fn:20126f67440b1158"
+name = "step"
+qual = "RnVolume::step"
+hash = "sha256:3f215ace921b58aeb6d23c0a014b83d0ceb94b473bc7bad269c6d9488021b1b1"
+doc_hash = "sha256:7ba41c3e46aa6e05d4fc309fcbda7f3be1017548beb4dce0396e95f98abc3465"
+
+[[module."rn_volume.rs".function]]
+id = "fn:790040c433b51074"
+name = "take"
+qual = "RnVolume::take"
+hash = "sha256:fa5b00ffe6c6e8aceb2360255fd2bc7e1355f4538da4bae7a9b8a1425e304cb8"
+doc_hash = "sha256:e84e9f98420f36722a110f660a3a41250737406be9275b7e3d3e9004e09e0119"
+
+[[module."rn_volume.rs".function]]
+id = "fn:ebab54d03b12a57c"
+name = "total_kg"
+qual = "RnVolume::total_kg"
+hash = "sha256:e7658f51af955b8a5d53966767e25ec394755dbc38de5ad3590bcdb74d709e89"
+doc_hash = "sha256:b86dee0d5102ce74d8c50eccf9848476ec0c377d4dc69ed6f14c245216d1c9cb"
+
+[[module."rn_volume.rs".function]]
+id = "fn:419810859baa2bd9"
+name = "write"
+qual = "RnVolume::write"
+hash = "sha256:6a872fa20d009da43834f19d9d34841b1b106486fe9d4f0be6772c864923df0c"
+doc_hash = "sha256:d7678e1a4fe741da9d14cabe057c42647441fbd4f047258b8c6083b916d5e50e"
+
+[[module."rn_volume.rs".function]]
+id = "fn:b44726de8f0c950a"
+name = "TE"
+qual = "TE"
+item = "const"
+shape = "const"
+hash = "sha256:1fba0217c1208464f6c0a2ea135aa119eb08f382185bf5d94d463b493951c232"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rn_volume.rs".function]]
+id = "fn:953fe62d7d228768"
+name = "a_volume_conserves_cesium_and_grows_its_aerosol"
+qual = "a_volume_conserves_cesium_and_grows_its_aerosol"
+hash = "sha256:db88279992363efdaa2a69d570437d7430e8204b520b6a925a79d690569ab900"
+doc_hash = "sha256:f0814e1418a6a38f6944dde4dfa2d1f242600d0a4c090ee6ec7b0f1c0a24c586"
+test = true
+
+[[module."rn_volume.rs".function]]
+id = "fn:001fe76714891809"
+name = "classes_condense_by_area_unless_lumped"
+qual = "classes_condense_by_area_unless_lumped"
+hash = "sha256:01aea34f33ad4a375c501365568cba289c3ba15f5da69da2d1538e6e89b28a11"
+doc_hash = "sha256:6e4910f48d23481e4bb74d57413b3335ebf9b82dfaa298186ec3234a4218918b"
+test = true
+
+[[module."rn_volume.rs".function]]
+id = "fn:2958c8081fb13466"
+name = "condensate_adds_to_the_particles"
+qual = "condensate_adds_to_the_particles"
+hash = "sha256:5966ec77cf07293229010daf354b770caa07f25dfe0b97d8f330e826daac0891"
+doc_hash = "sha256:4441940b8548bd6fdba8142c2430a1b4c2c462b123f33b60f4dd5e3b8ded6573"
+test = true
+
+[[module."rn_volume.rs".function]]
+id = "fn:607295777efd6fc9"
+name = "surfaces"
+qual = "surfaces"
+hash = "sha256:518e689453217fbfc1b2a5f4ee86020cd49264793dd8badb3d3b2384d35eb463"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."vapour.rs"]
+path = "crate::melcor::vapour"
+
+[[module."vapour.rs".function]]
+id = "fn:f2ac880b190cccb6"
+name = "BulkGas"
+qual = "BulkGas"
+item = "type"
+shape = "enum"
+hash = "sha256:8b30d19feb99819ae1c44294ed75c26509582d11b3449abdc50b6904d428c0ef"
+doc_hash = "sha256:9e8b11d156d43b0467856ef0e985ca85ac629d41c7e2a2917c6dcee4f11ab774"
+
+[[module."vapour.rs".function]]
+id = "fn:c699c271d2db4633"
+name = "lj"
+qual = "BulkGas::lj"
+hash = "sha256:f6614ef0579b78e2744c3c199cac1ec2daf09d9c0f8bbdda187a23ac5d9d84a8"
+doc_hash = "sha256:63fef1cc486be54a5de7c9e173ad88961a54968f69c8d0d3505b0f8b79985a4a"
+
+[[module."vapour.rs".function]]
+id = "fn:038a6ae21d9efe88"
+name = "CondensingSurface"
+qual = "CondensingSurface"
+item = "type"
+shape = "struct"
+hash = "sha256:24fd3f9bac1c8ad0ea378b2f2b803eb4448743dfbd017da69ca724cb38b4bf19"
+doc_hash = "sha256:8d58306b9f2937caefad418a484b187ae40c05fd978980eaa3946aa0da0dc5e5"
+
+[[module."vapour.rs".function]]
+id = "fn:9b85638f57e7cae2"
+name = "FpClass"
+qual = "FpClass"
+item = "type"
+shape = "enum"
+hash = "sha256:be36ccc7c1e02885a96b70f0a381103d7dfb5864a33ce5c756e2dca2a7af09f6"
+doc_hash = "sha256:50127648858a0bdc1dbb80db1f525d6e943f76d51a5fca3e71965e67c4455f15"
+
+[[module."vapour.rs".function]]
+id = "fn:a816b2c935df3920"
+name = "aerosol_mass_transfer"
+qual = "FpClass::aerosol_mass_transfer"
+hash = "sha256:9b9417b6150c2fdfd6c172ba67ccac60a30e69d1255518ee60e5e7b784b5cb23"
+doc_hash = "sha256:1da6cb87adf1238c183364b251bce024eec7e59b19c51d3886e5d976e4468a4f"
+
+[[module."vapour.rs".function]]
+id = "fn:6088878b959227df"
+name = "diffusivity"
+qual = "FpClass::diffusivity"
+hash = "sha256:38fa53164a9f359bdadd25080f303c593ed67aad6fe34a5f89b2fbe41160cf0f"
+doc_hash = "sha256:2d8a74f49d3eab84704eb97cb71983954cca8312ce893570e1512edfa12de786"
+
+[[module."vapour.rs".function]]
+id = "fn:4c98ebe0b433b712"
+name = "lj"
+qual = "FpClass::lj"
+hash = "sha256:634fde8e83a879cba40dd71465db379d6c2637dcf509c91a48150e6a5b440a21"
+doc_hash = "sha256:8c3bb4cee093662d4e3f5aef92107064d4613552c5c6ab9a6dbbf39a465072e7"
+
+[[module."vapour.rs".function]]
+id = "fn:16d6b7bcbc641131"
+name = "molar_mass"
+qual = "FpClass::molar_mass"
+hash = "sha256:cb1720649814cd372f0f0d96bd943f7676f8e71a08abaaf136b1c2df241efd47"
+doc_hash = "sha256:25a047e73ff4ca2611bf3032c0d30d852180364a7fbacf18a163c48df2a3d65e"
+
+[[module."vapour.rs".function]]
+id = "fn:b87a5f9eba4c02f6"
+name = "ranges"
+qual = "FpClass::ranges"
+hash = "sha256:1964fa1de16f6f5e5123520f0c6b0956d75a9e0ad060f880b48ee30eb9f7e096"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."vapour.rs".function]]
+id = "fn:84a98508a18d3927"
+name = "saturation_concentration"
+qual = "FpClass::saturation_concentration"
+hash = "sha256:e2717be728880dba9ca7276a07d874ba716106112c504f453ee1625ac0be4047"
+doc_hash = "sha256:55152894e91175e1a15325bac867d088fbed29461e291a9c5f03223886fe9b50"
+
+[[module."vapour.rs".function]]
+id = "fn:fb2a6efee1068b18"
+name = "vapour_pressure_pa"
+qual = "FpClass::vapour_pressure_pa"
+hash = "sha256:4ec9f27ffa8c45861e5c154b5a44cfdad2da512a906e340170e625bafd91e2b3"
+doc_hash = "sha256:03e3d27beded972f3c63af6912b1253e84925a0def3c462f7feb5e5ca73d8336"
+
+[[module."vapour.rs".function]]
+id = "fn:eb32e3c15a079136"
+name = "PA_PER_MMHG"
+qual = "PA_PER_MMHG"
+item = "const"
+shape = "const"
+hash = "sha256:62f8adbc6930dfabf7d1438e1652da2c971e8a9662b3ec5f15708a4066c7c2d8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."vapour.rs".function]]
+id = "fn:da5dc16cfae79a39"
+name = "Range"
+qual = "Range"
+item = "type"
+shape = "struct"
+hash = "sha256:b42251254d644f111e2c56cbf2a74de6d004a17e8918d789950352218d6cd811"
+doc_hash = "sha256:47127715268372dfb83ca50026ecbf01dce41356c8261579bdd44df209010792"
+
+[[module."vapour.rs".function]]
+id = "fn:aec73b4223231740"
+name = "binary_diffusivity"
+qual = "binary_diffusivity"
+hash = "sha256:a7e14b4dc4962bdee03e820aaba77f69e0be4f1c4039e506a3839d76dfc1d465"
+doc_hash = "sha256:50a06b5c2b035967ab8c439b64d49d336e262df3a24be2112ae1d11ffe16e3e8"
+
+[[module."vapour.rs".function]]
+id = "fn:c3d74f8ffbcff7e7"
+name = "collision_integral"
+qual = "collision_integral"
+hash = "sha256:ef96a68253069d0f4573feb5eb1608bb1a03254ca64ecd66ffbecf2d44c2252c"
+doc_hash = "sha256:22cfcdca3e64d99edc77e200008f16598077e360def7e4488d9c87279d40fdd1"
+
+[[module."vapour.rs".function]]
+id = "fn:ff3b6b64c1c3fc95"
+name = "condense"
+qual = "condense"
+hash = "sha256:c1f0e8576ead7a8fae1af92293ff8eeee1ef778e7bbbb4d5b7e484b544a25a2b"
+doc_hash = "sha256:7b162c94dd611e4fd8173baf288000173f51c8eb0eca8a1d29e908665791e53f"
+
+[[module."vapour.rs".function]]
+id = "fn:fb48e9f9e0ba54e0"
+name = "the_trap_melt_step_conserves_and_relaxes"
+qual = "the_trap_melt_step_conserves_and_relaxes"
+hash = "sha256:dd3de7867a1fc7cfe99c7521c6ff6c601501319d744bbc37c6090d82334a4e01"
+doc_hash = "sha256:a1568d246bdcb1c4890e7ef9ce245ac4f46f71ea214af2e37e2942bc227a70a8"
+test = true
+
+[[module."vapour.rs".function]]
+id = "fn:40d8876f191ee356"
+name = "vapour_diffusivity_is_chapman_enskogs"
+qual = "vapour_diffusivity_is_chapman_enskogs"
+hash = "sha256:fa2cd24752af0f95dada4d73957d2377f2535787b7bd2ecd9b1826952a09595e"
+doc_hash = "sha256:aacda18db98427578bf49bedc786a2a5b7ddf084cdefad43f71a8c65fc2ebe9a"
+test = true
+
+[[module."vapour.rs".function]]
+id = "fn:4b5bf73f8d009766"
+name = "vapour_pressures_are_melcors_continuous_curves"
+qual = "vapour_pressures_are_melcors_continuous_curves"
+hash = "sha256:1e9632a60fc09d9c36c0ccfde49613498b373e9521c890c248796436ac3fcc08"
+doc_hash = "sha256:854a1825754233821fdc2d9b3d7ff5db7b166ea1eb0c196cb466f7dbafe7080b"
+test = true
+
+[module."wire.rs"]
+path = "crate::melcor::wire"
+
+[[module."wire.rs".function]]
+id = "fn:335bb12e65bf4162"
+name = "Reader"
+qual = "Reader"
+item = "type"
+shape = "struct"
+hash = "sha256:803d9ef39144d3d3bc3f8fefebfcfd3c0ea66aca9a9be1d1e580868249f4d505"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."wire.rs".function]]
+id = "fn:c2fba3a82777fc28"
+name = "f"
+qual = "Reader::f"
+hash = "sha256:607a47dfc1c8fc115e67525684e75e30e5d31c52c1ebdf6c3fa874df2e9b0831"
+doc_hash = "sha256:88236eff153b58d47d721bfd5f17d7e90c4a6555db386bb1c971a43015653104"
+
+[[module."wire.rs".function]]
+id = "fn:e81807220ef299d2"
+name = "new"
+qual = "Reader::new"
+hash = "sha256:cd17ca92b70e06f4eb14fed6e045b5ecf882476753e197afb7c8a068bf69b8d5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."wire.rs".function]]
+id = "fn:5658481eec73bcfb"
+name = "vec"
+qual = "Reader::vec"
+hash = "sha256:2571f2a6cee93dab38c1a823143eff8e7b5b0c182d615e7daba63b577351619d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."wire.rs".function]]
+id = "fn:51c88095d256dca4"
+name = "Writer"
+qual = "Writer"
+item = "type"
+shape = "struct"
+hash = "sha256:5dc02732d490fe727109ddc6b3c6127d5cda1d03029fdd9cb61a63c184b38e4e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."wire.rs".function]]
+id = "fn:f92cf3a8d3ab8c65"
+name = "f"
+qual = "Writer::f"
+hash = "sha256:f5c73a3dea016f1ca37ac507cc98b5d71332ea44d44edc881504077b819394ee"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."wire.rs".function]]
+id = "fn:eb8bf65a89b85634"
+name = "vec"
+qual = "Writer::vec"
+hash = "sha256:0c81adc8613f1b7249b90b0932f367fc73f9d0c911b504a7f50460b74f02bc6e"
+doc_hash = "sha256:e8cd4d0b0900c90625cd0f50809aac47afa3b39f07c0b689d453c5dec7283cf8"

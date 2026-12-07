@@ -394,7 +394,7 @@ impl NuclearData {
             id: id as i32 + 1,
             name: MATERIAL_NAMES[id].into(),
             components: comps,
-            temperature: TEMPERATURE_K,
+            temperature_kelvin: TEMPERATURE_K,
         };
         let mut matrix = graphite(MATRIX_C);
         matrix.extend([c(N_B10, MATRIX_B10), c(N_B11, MATRIX_B11)]);

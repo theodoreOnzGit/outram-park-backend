@@ -780,7 +780,7 @@ pub fn mc_keff_of_actinide_sphere(
         id: 1,
         name: "depleted_fuel".to_string(),
         components,
-        temperature: settings.temperature_k,
+        temperature_kelvin: settings.temperature_k,
     };
     run_keff(radius_cm, &material, &nuclides, settings)
 }

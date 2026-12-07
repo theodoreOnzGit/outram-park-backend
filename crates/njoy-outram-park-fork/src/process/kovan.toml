@@ -1,0 +1,379 @@
+schema_version = 1
+kind = "code_folder"
+crate = "njoy-outram-park-fork"
+dir = "crates/njoy-outram-park-fork/src/process"
+
+[module."mod.rs"]
+path = "crate::process"
+
+[[module."mod.rs".function]]
+id = "fn:234c16ba25be5564"
+name = "K_B_MEV"
+qual = "K_B_MEV"
+item = "const"
+shape = "const"
+hash = "sha256:8017040313890bfd3e42bb506066006da4d3c337a5bb79c350aae625eca4d50d"
+doc_hash = "sha256:6d8529ade2627e53a6f9245927b4f9536ea75695f072dae26ccd481c34160127"
+
+[[module."mod.rs".function]]
+id = "fn:1c7e3dcbe09a7760"
+name = "NuclearCrossSections"
+qual = "NuclearCrossSections"
+item = "type"
+shape = "struct"
+hash = "sha256:82cb712a83adb487d0abb22fb8657be7e926441fb8d7367183b8f28da5af9982"
+doc_hash = "sha256:23a3900bc108ab4cbb91e1784bd1b5c5c9fbd0bca028233399b0ea1d071069d7"
+
+[[module."mod.rs".function]]
+id = "fn:d2f9feffda8e3107"
+name = "awr"
+qual = "NuclearCrossSections::awr"
+hash = "sha256:47da0eeea687baf85dafaa71a677e6847c2175ffb37b0a00c131225557ff373f"
+doc_hash = "sha256:215b6178efdeb3a0ef7a79f27eacbfd93a177ab7d7e52e179b3b2f1e9d5f2c79"
+
+[[module."mod.rs".function]]
+id = "fn:257648e51bb3d3c4"
+name = "incident_pendf"
+qual = "NuclearCrossSections::incident_pendf"
+hash = "sha256:88342b905d43ba2b52a98a10f66a7f0ab1741d253e287172090169a80fe79442"
+doc_hash = "sha256:4d68a7a1366ec363a38a254fa2d5468803c1c354fe6373d8ab95b71b1cf9519b"
+
+[[module."mod.rs".function]]
+id = "fn:ac15f660093d92ef"
+name = "reaction"
+qual = "NuclearCrossSections::reaction"
+hash = "sha256:d48def47519573b54849e7e791cf8aa9150527dc9d72c9c287dcfb022571ff6e"
+doc_hash = "sha256:492782290aa69962df3c28d041febe2c4021508e7ef96f527c1aad08896101be"
+
+[[module."mod.rs".function]]
+id = "fn:92ce18cb256bf3af"
+name = "to_ace"
+qual = "NuclearCrossSections::to_ace"
+hash = "sha256:1673d65e521acc7bad78e000a78cecfc86b2a04fe0394b119d0e1e3ecbfb502b"
+doc_hash = "sha256:3a5f3550157c3d8ed2cef65808b60e3bc69e4fad85f7ed2cc0b668a48b0569e2"
+
+[[module."mod.rs".function]]
+id = "fn:dfdfcc91f2226fe7"
+name = "za"
+qual = "NuclearCrossSections::za"
+hash = "sha256:1afec5c044d48880327b57577eb9a92f10640d6934ae1da262c6241ae797419f"
+doc_hash = "sha256:56414b8f1e0179250611496f3281983e70867de3b5beb9e3f037fb0a9692aa92"
+
+[[module."mod.rs".function]]
+id = "fn:7e3a504e05591d7f"
+name = "Reconstruction"
+qual = "Reconstruction"
+item = "type"
+shape = "struct"
+hash = "sha256:874d1700378e3b313c30b315e2750f9882df9b38d3ad7ae0d5b2027a1da2ae6a"
+doc_hash = "sha256:a8b10af18920654cb097740fb6a84a99083d6c39e2e696e56e6ca19defcecb44"
+
+[[module."mod.rs".function]]
+id = "fn:1e2a122df576e5c8"
+name = "awr"
+qual = "Reconstruction::awr"
+hash = "sha256:c407953fc7bfa645107a30d0443f532f93f082b098f079232014de1bebbb30fd"
+doc_hash = "sha256:215b6178efdeb3a0ef7a79f27eacbfd93a177ab7d7e52e179b3b2f1e9d5f2c79"
+
+[[module."mod.rs".function]]
+id = "fn:bddac3a7de56d200"
+name = "za"
+qual = "Reconstruction::za"
+hash = "sha256:1d85828373f05bd7b9a262c4e632f74603974714af32d5c6ade37ae1f031e5ec"
+doc_hash = "sha256:56414b8f1e0179250611496f3281983e70867de3b5beb9e3f037fb0a9692aa92"
+
+[[module."mod.rs".function]]
+id = "fn:b039cbc7465def93"
+name = "ace"
+qual = "ace"
+hash = "sha256:57718f8f5c540f8510f3f2489fb007f62a64d066d60e0cc66d4e892894346f8e"
+doc_hash = "sha256:abd52453134c75da067f48828cd55bed87ba7286de70645568d27f0edad9ca26"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:6a480113ee497d6a"
+name = "check_temperature"
+qual = "check_temperature"
+hash = "sha256:a0be2a4fbc3d6bd7d3b140672a99efc4cab5db162c1c28cff71c9360eefeada8"
+doc_hash = "sha256:269516b73a7c8e5d17512c2dfa1e1d3982a08a9486925c5d8e652797fc9076eb"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:15c820e628503b63"
+name = "check_tolerances"
+qual = "check_tolerances"
+hash = "sha256:f931c55d0193072747cc3a1f293e46229da67a1ce10f5443a1850ef9817fb14b"
+doc_hash = "sha256:38ad2f22fecc19ca209e0bf93c29f1084df9181c03f300d993ead47acb9e97ed"
+
+[[module."mod.rs".function]]
+id = "fn:4878f5cf45427bed"
+name = "cross_sections"
+qual = "cross_sections"
+hash = "sha256:ef48110cf0a80b2164a244c44fe7ad408b3c51cc787dc01d2c365a72e304bb00"
+doc_hash = "sha256:04ef90eb5070fabefbd911254ad91fc71ada1619695ceaf3814a2784c11726d7"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:97675ec402667940"
+name = "cross_sections_at"
+qual = "cross_sections_at"
+hash = "sha256:eaa2e2fffede6b41d8242c47f43d8e6f8c10a025a6c0010182c3b273b5bb090f"
+doc_hash = "sha256:1caec5a2e734de11e55c09dcb87e1780b4b016ef12fdb481295aeb6ff4f88b0f"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:7c1ed580c44ec27b"
+name = "cross_sections_at_temperatures"
+qual = "cross_sections_at_temperatures"
+hash = "sha256:6ec33039229d9e44ec89511882676f7eb7630572e0611e732d5ae9e1d41fac4e"
+doc_hash = "sha256:53026506aa849e72eb3ec917270aec42da18d6bb1c865e9bf38c6194b9662505"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:f418c59a1deb0ca2"
+name = "elastic_0k_on_pendf"
+qual = "elastic_0k_on_pendf"
+hash = "sha256:2d331aeb0be56a0fb4575c9c43607937efe4eb4b7f7dbb135d7ae3ec1f8aaf51"
+doc_hash = "sha256:03bc2bc3e341af304a12b8069067a647e0465949178759b820a9d503af11ab45"
+
+[[module."mod.rs".function]]
+id = "fn:65ad07b9ac409f86"
+name = "reconstruct"
+qual = "reconstruct"
+hash = "sha256:95a37034a75c01c0420b010a8b2180263125516581ad034e0ef5484abe9696e7"
+doc_hash = "sha256:7d543f05d7e7d1b5dd59a9549570099afc0636d22f4331a2b6b320cb6fa2ee9c"
+
+[[module."mod.rs".function]]
+id = "fn:44f10f828cd28439"
+name = "single_material"
+qual = "single_material"
+hash = "sha256:5158599ff9e662a3e781f7449930c68c4a6112a5b7fa503afff9d50e0dbaa414"
+doc_hash = "sha256:5bb8b9b5302ecc4c2974c12c3b91aa81a102c9d3d0a56c62991d3bc8d7401399"
+
+[module."settings.rs"]
+path = "crate::process::settings"
+
+[[module."settings.rs".function]]
+id = "fn:d9dd8d1fa24ed5a7"
+name = "CrossSectionSettings"
+qual = "CrossSectionSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:ca8f0f34f375283e56551dda01758405692ca832fbbc0ff2d5f2c751cf2112f6"
+doc_hash = "sha256:0513adcd83a0d484f084d7d196bd35a45ef9461f71a634aa4208f50a9d7ff73b"
+
+[[module."settings.rs".function]]
+id = "fn:b3f2ca1f11a6d322"
+name = "default"
+qual = "CrossSectionSettings::default"
+hash = "sha256:d4ad4b97ebef9e56f33337e93d42759e928f6b2d0b63923542db3383baf8e0d5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."settings.rs".function]]
+id = "fn:5bfe6fcfca077486"
+name = "with_ace_suffix"
+qual = "CrossSectionSettings::with_ace_suffix"
+hash = "sha256:c3eb6a0be2911acde47d72efd52f1fee4fd2fe3ca302e9ca6b9cf29c7b427883"
+doc_hash = "sha256:e929e5e74ea305c41bf25456531c5f3a29e5a2cc254463c426e5ec154f93172a"
+
+[[module."settings.rs".function]]
+id = "fn:aca0550bc52743aa"
+name = "with_broadr_tolerance"
+qual = "CrossSectionSettings::with_broadr_tolerance"
+hash = "sha256:9177185a39543e6d190069d234e64bca6bfe2cabf74a165ddc2aa2ce9ecb545a"
+doc_hash = "sha256:cf525b6f67b9f160315eccbade1b6366f689e066651a65f08a6fe34688c3e435"
+
+[[module."settings.rs".function]]
+id = "fn:93c969e5ec2dbbcb"
+name = "with_displacement_energy"
+qual = "CrossSectionSettings::with_displacement_energy"
+hash = "sha256:d3055bdd260842b48d12c6869486943739202b3cc0c6ed9bc9df950d2ed45d71"
+doc_hash = "sha256:0ee37cf2c579a3116530759942710b37dee2169b563421326828c105137a700c"
+
+[[module."settings.rs".function]]
+id = "fn:41c4b26439df6872"
+name = "with_purr"
+qual = "CrossSectionSettings::with_purr"
+hash = "sha256:4ee9857301eea5cdbfd9fe97a37ef5ff569965db8ff12b0a09e1f7b1cf6e24ef"
+doc_hash = "sha256:42ddede6a1e09dcad8b7f1ebb5c46ea951fc6855c4c4e4b029da7fc65e63e4de"
+
+[[module."settings.rs".function]]
+id = "fn:19899e860949e49c"
+name = "with_reconr_tolerance"
+qual = "CrossSectionSettings::with_reconr_tolerance"
+hash = "sha256:4027d5cc3bf50b23f2b490aa0bf326c532079f1626d7731c30d11eeb6dd2cc62"
+doc_hash = "sha256:0b3f45ebe3e167c7194130b5c074241584cbf07aace3fa6c6ee78a13fd18d4d4"
+
+[[module."settings.rs".function]]
+id = "fn:8610b8c3ac3bc9b1"
+name = "without_elastic_0k"
+qual = "CrossSectionSettings::without_elastic_0k"
+hash = "sha256:f22ca5f22ca8f4eb730e2123505c3eb6787c828a4da02bc253ef1d66a04f3419"
+doc_hash = "sha256:e132ff2392c48937f23e5a585b6e26a1ba629cb8efc976ba482a8de9ffb96906"
+
+[[module."settings.rs".function]]
+id = "fn:db4ce7e15482d2dc"
+name = "without_heatr"
+qual = "CrossSectionSettings::without_heatr"
+hash = "sha256:759fc7c49d17d9d084736085bfb5ab80bb3b0e958d4b25aeff4b45d133db9cc5"
+doc_hash = "sha256:bde264de2fb8082684735418cc0191d4f808dca743dbe4eae6b7a5dea89621c3"
+
+[[module."settings.rs".function]]
+id = "fn:3774f15a188f8d76"
+name = "without_purr"
+qual = "CrossSectionSettings::without_purr"
+hash = "sha256:0189167a29b3b63aa737606fb3de33d034959e2087189958c952e50df89d71af"
+doc_hash = "sha256:efe4b1f63fa7eaacd0f699bcb519981c4c9e947f740ec2068224fd65ec125a2c"
+
+[[module."settings.rs".function]]
+id = "fn:7cb3a67ff4cc1120"
+name = "PurrSettings"
+qual = "PurrSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:380c9a47e3f57f829687cdd28db56df2b9823f8c62d6304d29ddf041158f6f4b"
+doc_hash = "sha256:32af083561fd04b9c637f090b70848ef6006b1c1afa6eab0aa0028eb27a7b719"
+
+[[module."settings.rs".function]]
+id = "fn:cd31fc9fe8aaea59"
+name = "default"
+qual = "PurrSettings::default"
+hash = "sha256:7a446c3ad2f2c2eb583889e6be85ccf7313d55ac409cfd630ae29d838792390e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."settings.rs".function]]
+id = "fn:013175fe2f2fa213"
+name = "ThermalSettings"
+qual = "ThermalSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:0051cb7fa63d71567c5e6f7d997d7922b54ab5f52bf13cefdc4f0f3afdcd3d22"
+doc_hash = "sha256:24cce2196442d92f7fa541662c6cc739e575a099309f1ae12a1a51c6f706eea5"
+
+[[module."settings.rs".function]]
+id = "fn:1eb0a203ee82d2d6"
+name = "default"
+qual = "ThermalSettings::default"
+hash = "sha256:e8bc551d47d805d4c41eda5bbc3d56f1c9c27efeee18669522b9559f06de1068"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."settings.rs".function]]
+id = "fn:71a73b279daaaf09"
+name = "emax_ev"
+qual = "ThermalSettings::emax_ev"
+hash = "sha256:7392f791c1d84d8828371028feda42951111f0267d461fa267b95b0a22f1d8ed"
+doc_hash = "sha256:93e2415ce1caeb711105a470c8a76b5bb8292d6f918370b4620c96d68075fb85"
+
+[[module."settings.rs".function]]
+id = "fn:723363e9b147fb86"
+name = "incident"
+qual = "ThermalSettings::incident"
+hash = "sha256:e63818602cb314f8515e62bd7b20791880b8fdf1cfb5ef4315676e7c3fb70866"
+doc_hash = "sha256:7605bdab41db1fc8f1d2a255718e0fbefe9a187e39ef11d4eeab1eb4316eb236"
+
+[[module."settings.rs".function]]
+id = "fn:10cbcbc2612c7dc2"
+name = "with_ace_suffix"
+qual = "ThermalSettings::with_ace_suffix"
+hash = "sha256:c3eb6a0be2911acde47d72efd52f1fee4fd2fe3ca302e9ca6b9cf29c7b427883"
+doc_hash = "sha256:f4fc787e295de81dcb672a90c6ad9a107727a422f6f769a0e4d8558d083c8b67"
+
+[[module."settings.rs".function]]
+id = "fn:73bc05b4af5cb56d"
+name = "with_cosines"
+qual = "ThermalSettings::with_cosines"
+hash = "sha256:6a0a3c20db1b3ccb49a46e54b3443c2ba57c9192e8fe301828d190a6c01cdd6b"
+doc_hash = "sha256:0a6c181ddc19a5594f5dbb057ae7f665d1ce21c4115d379fbc909437efc311f6"
+
+[[module."settings.rs".function]]
+id = "fn:68968ce1cc99159d"
+name = "with_emax"
+qual = "ThermalSettings::with_emax"
+hash = "sha256:7b3b5389c1f91ab21daef9e66040226268a3d9069d2c8a25c2dde0eb5f69dae6"
+doc_hash = "sha256:5eca41d8d131ea45130d4180e8518729ae8398229e02109312d459bef37f716e"
+physical_interface = true
+
+[[module."settings.rs".function]]
+id = "fn:d791c2a45d6e7c64"
+name = "with_form"
+qual = "ThermalSettings::with_form"
+hash = "sha256:7e20386f48fb216a074a62a715c05cd542688514637046d137a1eecca6029a40"
+doc_hash = "sha256:b530e5280a99bbe0ff433622d7f770899237346bb07814a353a59cb31d9c722f"
+
+[[module."settings.rs".function]]
+id = "fn:61f8de27abfadd12"
+name = "with_leapr_constants"
+qual = "ThermalSettings::with_leapr_constants"
+hash = "sha256:7cd5e159787fda4395f713d0b2146d49cbb693280250b228a6b735fa56f78ff8"
+doc_hash = "sha256:adecea998e9e290bffe19b10d47f58ec39e9a628eeb5bcfe20224a3d85b92821"
+
+[[module."settings.rs".function]]
+id = "fn:3065236c454a51d2"
+name = "with_natom"
+qual = "ThermalSettings::with_natom"
+hash = "sha256:2c5b8b99eee7c83af5610b733bcab3af4e522370a40968189c001020589eae14"
+doc_hash = "sha256:92f1eeb185609b324c86bbb023aa2debb1beafcc70eba46703c942dac797a595"
+
+[[module."settings.rs".function]]
+id = "fn:5fda7db455ec2a02"
+name = "with_outgoing_energies"
+qual = "ThermalSettings::with_outgoing_energies"
+hash = "sha256:b649c9dfca3a35f5503c0600e1d9ad2bda7d396aa89adc92b814452fc5d99601"
+doc_hash = "sha256:92aa0073c1c89092bc918926dbbd5fe8c917e84926b1c5d58574952cfba3cea6"
+
+[[module."settings.rs".function]]
+id = "fn:d84b5bf04ac11881"
+name = "with_table_name"
+qual = "ThermalSettings::with_table_name"
+hash = "sha256:cc05bc183d6f2170bcf341c80d0d5ecbd95798096c92df9a90e697b088d26ca8"
+doc_hash = "sha256:08d96475547a48b3f20dfdf82fef820b3e9fda54df310724a33e383d3b6fef46"
+
+[[module."settings.rs".function]]
+id = "fn:9fc986484145c54a"
+name = "with_thermr_tolerance"
+qual = "ThermalSettings::with_thermr_tolerance"
+hash = "sha256:e890549875a8dfb9e2c17f322a6cc2c436e7b16281bb5dfaddfb4afe246ec5eb"
+doc_hash = "sha256:e3bd4e972ccd606ab2e019d8cbbae8ec5e7240a0669d4e5fcb322843e26647a2"
+
+[[module."settings.rs".function]]
+id = "fn:d55af93f2c04ba7a"
+name = "builders_set_what_they_name"
+qual = "builders_set_what_they_name"
+hash = "sha256:9fc90445ef3e7bdea5fcd87e0dcfd19d75eac92c13ae3412cce29bc0ea41a56e"
+doc_hash = "sha256:ad0bd4c8c40095e8c759c7c989f99bc055305bbc75849352a32023191cbb4e8c"
+test = true
+
+[module."thermal.rs"]
+path = "crate::process::thermal"
+
+[[module."thermal.rs".function]]
+id = "fn:0cbb08c967b7dc7f"
+name = "ThermalScatteringLaw"
+qual = "ThermalScatteringLaw"
+item = "type"
+shape = "struct"
+hash = "sha256:3e202583f67782452fa7eb573862fe9a64dedd95970994ccbbe2b393c5980c3e"
+doc_hash = "sha256:23ba371fc48ba9312ede6ed360c765db7fae7d882d5a75219bbc4e3d552d9590"
+
+[[module."thermal.rs".function]]
+id = "fn:4658ca8841751233"
+name = "to_ace"
+qual = "ThermalScatteringLaw::to_ace"
+hash = "sha256:863fa8251628d380690fe719ebdf954db99a324cee1a9c9f5c2572d15e435b75"
+doc_hash = "sha256:4faa1d66b3d1d1e8f40ab1883e204c4aca620050efd35a431277896b98586de1"
+
+[[module."thermal.rs".function]]
+id = "fn:c235ea852ab3008a"
+name = "thermal_ace"
+qual = "thermal_ace"
+hash = "sha256:8378d2f22b9932ba8861e5ee450ad5188688e63bf51c4059cc6f7f41a9afc68f"
+doc_hash = "sha256:cae2132337320b7f59dc029087744231369fa7d0bec83e4d54af2e89747bea0c"
+physical_interface = true
+
+[[module."thermal.rs".function]]
+id = "fn:a290e1f137967f18"
+name = "thermal_scattering"
+qual = "thermal_scattering"
+hash = "sha256:7a5d8061ccbae8424ab419dc83e57e58c8c278702c13d82231feb1943d98b58b"
+doc_hash = "sha256:f6c968fbf0fc94fae8e23e1e1802532003152574c3363859f972da9dae824fa5"
+physical_interface = true

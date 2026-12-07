@@ -26,7 +26,7 @@ test = true
 id = "fn:498ee2c29dfee461"
 name = "each_variant_reproduces_its_closed_form"
 qual = "each_variant_reproduces_its_closed_form"
-hash = "sha256:88b2384e37b627bd34dde6589ecb6bb8af9f5fd819948eaa6d8a2dafc046464d"
+hash = "sha256:5a9f66f1051a3a311144d8d5a39055a9883c43c7063cc7c905d5fba5db741eb0"
 doc_hash = "sha256:847dfa638f1c489f904b210c255467f3da0ac4b43e9805f67c279d176088d589"
 test = true
 
@@ -66,7 +66,7 @@ test = true
 id = "fn:3c7a530d4c5733a4"
 name = "the_two_power_law_families_are_genuinely_different"
 qual = "the_two_power_law_families_are_genuinely_different"
-hash = "sha256:eb37e2cbcf7c1c6ee5dd3d313344cff9974510276537a0581596dd0452855f31"
+hash = "sha256:3fed92d135e5beb8f203e881b940044ebfbd97df6b0ddb9352ad1b885265385d"
 doc_hash = "sha256:542949427cfdbfa301b1174ca2ad0a503ff500bec77a10fddb63bbc55a862734"
 test = true
 

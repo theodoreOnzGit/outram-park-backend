@@ -107,6 +107,9 @@ path = "src/bin/kovan-tui.rs"
 # (gh:#985). petir is no_std, so this edge adds nothing Android- or wasm-hostile.
 petir = { workspace = true }
 kovan-common.workspace = true
+# The structural resolver reads each file's `use` declarations (GitHub #2065);
+# the same features kovan-common already enables, so the build is unchanged.
+syn = { workspace = true, features = ["full", "parsing", "printing", "clone-impls"] }
 # The stamp dialog (`src/stamping/flow.rs`, #770) zeroises passphrases after
 # use. Already in the tree through kovan-common's keystore.
 zeroize.workspace = true

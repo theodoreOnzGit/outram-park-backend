@@ -30,7 +30,8 @@
 //!
 //! **Tracer timings (CORRECTED 2026-10-01).** ~~Every helium pass carries the
 //! primary train, advanced with the whole-loop residence time~~ -- that was
-//! `inventory / m_dot`, about 49 s at rated flow since gh:#403, so the coaxial
+//! `inventory / m_dot`, about 49 s at rated flow since gh:#403 (~43 s since
+//! gh:#1721, 2026-12-03), so the coaxial
 //! duct and every other drawn pass took ~49 s to cross. Each pass now carries
 //! the train for its own timing ([`SchematicTracers`]): downcomer and top cold
 //! plenum the RPV-annuli CV, risers the published borehole volume, hot plenum,

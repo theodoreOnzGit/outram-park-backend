@@ -57,7 +57,7 @@ fn heu(t: f64) -> Material {
     Material {
         id: 1,
         name: "U235 + H1".into(),
-        temperature: t,
+        temperature_kelvin: t,
         components: vec![
             NuclideComponent { nuclide_idx: 0, atom_density: 4.5e-3 },
             NuclideComponent { nuclide_idx: 1, atom_density: 3.0e-2 },

@@ -165,21 +165,21 @@ doc_hash = "sha256:9be4ffd21944c0307bcb44fba75a26ec31cca4d41a723c7a7800c292a821a
 id = "fn:8cf487e4f8fa1cd0"
 name = "entropy_raw_integral"
 qual = "entropy_raw_integral"
-hash = "sha256:4836d55ada436ead2792bc2dee76f610cc32995b257cdb4b57ef021498ecd49b"
+hash = "sha256:cc1832040e80a2cb2a32b57e2b141f1d4dc64b7e0042fef1876ac4b549c79ceb"
 doc_hash = "sha256:b8644d887bc7b1347f9c229f9880fe58d69d5fa7a2cceadebebd0f40f7b57813"
 
 [[module."mod.rs".function]]
 id = "fn:75e560a422106a1f"
 name = "eval_fit"
 qual = "eval_fit"
-hash = "sha256:d9f1af6eaa35d1504f158f069eba3b1e4babcef8720660ce22267b178f5d740e"
+hash = "sha256:19b944c26d7b59d8af329b25212c17c69d4026bda66d39aa8dab79e7c3514a05"
 doc_hash = "sha256:5844aec20d626d246c957e283a4d329ad1cdae7e4e7eb72a58552f7feb4f4a1d"
 
 [[module."mod.rs".function]]
 id = "fn:f4743825f0601999"
 name = "eval_t_freeze"
 qual = "eval_t_freeze"
-hash = "sha256:b2da059ebb6814ba0899b2abadb99866efad7ed3807c139fce006d87d9a3d3d5"
+hash = "sha256:871da6fcd5a34d2367ed7895777f5fcfe303cf0235697b1b7427894fcf986da9"
 doc_hash = "sha256:54c59619c2662c89eb12e152b2ebe54347797fb93fe361e5a3931d0552057d0f"
 
 [[module."mod.rs".function]]
@@ -193,7 +193,7 @@ doc_hash = "sha256:0ddf138a5672d473b4775fddc4a194586c6be5f1748728bece0499ac1819b
 id = "fn:e4fb842a6462a63c"
 name = "poly2d_integral_dt"
 qual = "poly2d_integral_dt"
-hash = "sha256:c276785f317ca418bc5c7db37b37a2bdb0bffe986a9099c62f6dc31704eec88d"
+hash = "sha256:6c37314a8cf7493706ab5c0b38fa73379651efcbd8b0138ba2c51f5313eedb29"
 doc_hash = "sha256:7abbd3bc6805d5d9199d7d5560d443be96253cda610a01627214044912f1bc3f"
 
 [test_run]

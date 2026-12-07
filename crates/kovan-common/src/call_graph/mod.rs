@@ -188,6 +188,10 @@ pub enum Backend {
     Lsp,
     /// One `rust-analyzer scip` index of the workspace (#757).
     Scip,
+    /// By name and path from the source, no rust-analyzer (GitHub #2065):
+    /// structural, not compiler-verified. Calls that fit several
+    /// declarations are left unresolved, never guessed.
+    Syn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

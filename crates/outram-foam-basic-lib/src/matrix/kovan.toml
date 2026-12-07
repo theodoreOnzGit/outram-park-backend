@@ -62,14 +62,14 @@ name = "MatrixError"
 qual = "MatrixError"
 item = "type"
 shape = "enum"
-hash = "sha256:0d28b020d7f2e21143b9fa90df588762769d600810b795ff6442e5e0776d9cc8"
-doc_hash = "sha256:19b7afc19d30b992e8d511cde1e0abd619f0eede2e827c65b9cc87a8394483f4"
+hash = "sha256:e79408f6d0c3ffd62eb3337c173a3ff0438b18241e8eacc3299ce5db74aa62f3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."square_matrix.rs".function]]
 id = "fn:1e109a34c6c793b7"
 name = "fmt"
 qual = "MatrixError::fmt"
-hash = "sha256:9d42493350c2bfa32f6ca97b3494dfb8a1f51303dd1631d9385698a912127ed4"
+hash = "sha256:8faad970e0d0c1c3360201814f7d52ef828de1d0c052e4eff169c99b9d0c9c00"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."square_matrix.rs".function]]
@@ -78,7 +78,7 @@ name = "SquareMatrix"
 qual = "SquareMatrix"
 item = "type"
 shape = "struct"
-hash = "sha256:b3b14a85d75dddae71405bdd035fdc3dcece1d767f00f54a699aaa13be1b4a05"
+hash = "sha256:4d7f5f966af0716ab4aa771cddf0a1126185199f366655de0170728a0b004dd3"
 doc_hash = "sha256:e5b8a384c789db8433f1f841f1a80c9e30a47dc55b94bb99c223290c8a3bd7c5"
 
 [[module."square_matrix.rs".function]]
@@ -103,6 +103,13 @@ hash = "sha256:aab34dfbcf274fbba67ecea6a3e21c35cc3564a365a71cbb21b584e98f0c266d"
 doc_hash = "sha256:47e025c77fae799969d2a3194fc764d0614a74417e34c69f1a27a03a50152181"
 
 [[module."square_matrix.rs".function]]
+id = "fn:8722ac48c9b8ece0"
+name = "inverse"
+qual = "SquareMatrix::inverse"
+hash = "sha256:0456b3022164b5a52854b9f7100e84ceef6aa07784c13452cb0302004986a23a"
+doc_hash = "sha256:a04e76aa39371e8117d4f6bda8fb456f2e98280160cc354b847695f5828fe783"
+
+[[module."square_matrix.rs".function]]
 id = "fn:c4a9cfb577bccafb"
 name = "lu_back_substitute"
 qual = "SquareMatrix::lu_back_substitute"
@@ -115,6 +122,13 @@ name = "lu_decompose"
 qual = "SquareMatrix::lu_decompose"
 hash = "sha256:ce9354d139358dea7d4fe7b550a0a2d44c1cc42da5a3dabad95b511ceed83dc7"
 doc_hash = "sha256:b45131bd9fe290f27cb3e48f93653cb64b43e3f9daabe9e493cf6ec551dce16a"
+
+[[module."square_matrix.rs".function]]
+id = "fn:039520010fa9459a"
+name = "multiply_vector"
+qual = "SquareMatrix::multiply_vector"
+hash = "sha256:d3d225f9cbe0a93c8d1398889b47c5cdec69c22c7f479e5165c861917802a38d"
+doc_hash = "sha256:ada27090a7b35f9ba2c59a0424b9eef3ee183a6dd69cb2a9836f1b2241ef0c66"
 
 [[module."square_matrix.rs".function]]
 id = "fn:416b13b7805317ff"
@@ -170,7 +184,15 @@ test = true
 id = "fn:f8b35df1d8237b18"
 name = "hilbert_5x5_residual_acceptable"
 qual = "hilbert_5x5_residual_acceptable"
-hash = "sha256:e467890bf1cef3cc8f55588e6577ad9e88fbdfc488f46db0fb3c953370fd26cc"
+hash = "sha256:e469debb828265dcee010ac506e10b5f0898234a4ccd92f21a73584f909f0f39"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."square_matrix.rs".function]]
+id = "fn:2e761d74a29e3b25"
+name = "inverse_times_vector_solves_and_singular_is_err"
+qual = "inverse_times_vector_solves_and_singular_is_err"
+hash = "sha256:041cd3111d5fd07adf29b5b0ff569c181d25b34ea8e4f411d5fa003902d525d7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

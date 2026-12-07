@@ -224,7 +224,7 @@ test = true
 id = "fn:c040a58dd8d30631"
 name = "adaptive_matches_closed_forms"
 qual = "adaptive_matches_closed_forms"
-hash = "sha256:135397aeeebf0b78965fd88438d07996b17cb146313912738fb9ee7a0a9d8a93"
+hash = "sha256:51caab13ef442379b5247a5b490664f1317efd267cfe9f01d680af7b95ad42c3"
 doc_hash = "sha256:9b31669a4251f93106da1382fcd890f8331a04c08999c7de565544cd22638e8b"
 test = true
 
@@ -288,7 +288,7 @@ test = true
 id = "fn:6459ce1c2aa39336"
 name = "ensemble_crossover_benchmark"
 qual = "ensemble_crossover_benchmark"
-hash = "sha256:78936ce31e77080a2b56662fa96ecdd042de262ff806b32ad7ffb770ff4feb87"
+hash = "sha256:79b613b6aecbb4ec0d9c810e24805b3344353f0652c2c8cc554762965b366b89"
 doc_hash = "sha256:9a90ddc10cdfb8979b785849b373b93b7e48fe940b8f3d8c20d9df4dcf20ad5d"
 test = true
 
@@ -296,7 +296,7 @@ test = true
 id = "fn:7f638d0a4b36f540"
 name = "ensemble_matches_analytic_decay"
 qual = "ensemble_matches_analytic_decay"
-hash = "sha256:ed798174eecc5a98a920ef8af1be45870ee9917e9ad2a561f811f5a78237b7ba"
+hash = "sha256:1ee11855f24c5ecbaf943cfe01a752018952a39767f10eaa6a5b6a9b4bafaec0"
 doc_hash = "sha256:8e41920a232737a6fe5b76ef5922a3996657fc25b6bf360946a96e31e93a1824"
 test = true
 
@@ -304,7 +304,7 @@ test = true
 id = "fn:6a35231443f777ff"
 name = "ensemble_matches_harmonic_oscillator"
 qual = "ensemble_matches_harmonic_oscillator"
-hash = "sha256:8fad319ad39a6121cdf4de8a510a8efe5474b6e3c564ba995c312aeba666da90"
+hash = "sha256:19914355f88278ee9660e3ff434c8a982050bdd6581bf75dde6432134eabede3"
 doc_hash = "sha256:de595bd1d08f2cacb002c4186d3570f525adebb1c227a97d4aab5909f9b4e312"
 test = true
 
@@ -312,7 +312,7 @@ test = true
 id = "fn:71ff36dbac6a2983"
 name = "ensemble_thread_scaling_benchmark"
 qual = "ensemble_thread_scaling_benchmark"
-hash = "sha256:341efa9f0b6db56067414020089a914b7153d0e55a95af344ad45332d8464fec"
+hash = "sha256:fa584221980455c0f674866041803a9715bd87bd102cdb84bb13f97a27767ffa"
 doc_hash = "sha256:e9f43479f5986d230aed94375c92646a3ff930f8cec11a31c97d2175e2bb0039"
 test = true
 
@@ -320,7 +320,7 @@ test = true
 id = "fn:03102a0cadde1066"
 name = "fixed_rules_match_a_transcendental_reference"
 qual = "fixed_rules_match_a_transcendental_reference"
-hash = "sha256:200048916b35520091eab6dc0ca4ca3f3f51464cad43d7135e800392d7b38ed0"
+hash = "sha256:e02515ea93ebc56d3dacb9da1efe50c82103425a0563e7c5fe93c7131bca156d"
 doc_hash = "sha256:cc8184c98067949e2a8fb143652f4a89d7c02b77a1a50b7a1f9604e61174109a"
 test = true
 
@@ -328,7 +328,7 @@ test = true
 id = "fn:4bfa7eb535845d51"
 name = "gauss_legendre_is_exact_to_its_degree"
 qual = "gauss_legendre_is_exact_to_its_degree"
-hash = "sha256:92ac1f5864472772d48f7e4fbf89351ef1a789a3d7eb3ab013d5eb1f1054ae02"
+hash = "sha256:93ce24c03570211f9908f14f61de0f120ee80068cfa9dca96e15151afb4db121"
 doc_hash = "sha256:530b40b7276a3888bc8ea597e372bdf1047effc6800b954b15a24e4a54e6b94f"
 test = true
 
@@ -352,7 +352,7 @@ test = true
 id = "fn:22100954391ab3d9"
 name = "invalid_lanes_are_reported"
 qual = "invalid_lanes_are_reported"
-hash = "sha256:b92ef2f9e04162c86fa5c2cad2e98cd349959ddbb39a4a42fddf63e8651fc17b"
+hash = "sha256:2c9c32bdefeb4b6a79b0dbfb104953abd5665d786d16d484a5853183691f992c"
 doc_hash = "sha256:3c0b4c68d99490a9734214f51b54a90686ebeaf9d26f1b7eade8537f5abb517f"
 test = true
 
@@ -368,7 +368,7 @@ test = true
 id = "fn:14de57e34efa92b3"
 name = "lumped_body_accuracy_is_set_by_the_relative_tolerance"
 qual = "lumped_body_accuracy_is_set_by_the_relative_tolerance"
-hash = "sha256:f8ac4ba9a3eee824eca4426568a732edf04c1602516e8109c728c8bd0ca3c891"
+hash = "sha256:abdc6e3c6445b65509c7b6d4cfbb33d5454b0030d4de0c03b4ca16971540f425"
 doc_hash = "sha256:5ea1a9bd9753c939a2c37293fe7a617b2b62288e90a14fb5617730c955480015"
 test = true
 
@@ -384,7 +384,7 @@ test = true
 id = "fn:c4379dc98d6604c0"
 name = "mixed_stepper_selection_reaches_each_lane"
 qual = "mixed_stepper_selection_reaches_each_lane"
-hash = "sha256:940485096d0be09d159da01f039b3e3c04aa3304561ad1d9ecde490ab1433ed0"
+hash = "sha256:fc7b8f9e69905fafb01545d4412bcfc65bb9667201c2a4e0452b2155fe349d8b"
 doc_hash = "sha256:d8d3d4417eaef42eac38f72f10d0d62211098a2b81598133edf0ad6743815781"
 test = true
 
@@ -400,7 +400,7 @@ test = true
 id = "fn:ba71e5d2bfd20dd9"
 name = "public_entry_points_agree_across_requested_backends"
 qual = "public_entry_points_agree_across_requested_backends"
-hash = "sha256:c7b6873e280ad753a9e5fa8824234aeeff95c89277315dd0c73592f3a04e0fa5"
+hash = "sha256:d95f89fdf277c07b0e090b3d9a7002b9462a170d42ed0df7a195c4f69728be3d"
 doc_hash = "sha256:5e66d7b8a4dc9bac8a00369ede404cae961b887fc681267020bc507e28a9592f"
 test = true
 
@@ -408,7 +408,7 @@ test = true
 id = "fn:78401577b173d762"
 name = "quadrature_bitwise_identical_across_backends_and_threads"
 qual = "quadrature_bitwise_identical_across_backends_and_threads"
-hash = "sha256:6596f42782fb0ea45740648c92d15fea11bb019eed6634e76afeb85a10756f0f"
+hash = "sha256:64aaa25a8f1b86ff1c211e220d8bed49e65b26fc8f70932c3022c632eb91d685"
 doc_hash = "sha256:af7576b24a00cbca53c1a72767ad21e93f2d20fa266b68ff0455c80c96b2d698"
 test = true
 
@@ -416,7 +416,7 @@ test = true
 id = "fn:eead8595626461b8"
 name = "quadrature_crossover_benchmark"
 qual = "quadrature_crossover_benchmark"
-hash = "sha256:4a9588c77c3be246fb246dff3de5e0f7af46c4351e745afe0704803ca3a086ea"
+hash = "sha256:60d9d8941c69ffe2f97878b0acfa3c5ed323246df3868f81d86505bf260f45c7"
 doc_hash = "sha256:0305275a52301245a4cdd2cead6eb20d51a680ecbdb656385c9cf089e5631a44"
 test = true
 
@@ -448,7 +448,7 @@ test = true
 id = "fn:951481527796de59"
 name = "simpson_and_trapezoid_are_exact_to_their_degree"
 qual = "simpson_and_trapezoid_are_exact_to_their_degree"
-hash = "sha256:ec2e0c4fd03800ca019dcdb60fea02ea474c07f9bfaa3ddbcd74fde9f6fb5c42"
+hash = "sha256:8483aedaab3a4d9136c84b30f2ac6b9e896e67b5942934932c63d0bb1293be27"
 doc_hash = "sha256:46854a0dbacbbc824b1a946dd295dd58c2520be3de06aa089c38c6967894c83d"
 test = true
 
@@ -456,7 +456,7 @@ test = true
 id = "fn:71035195d817cc04"
 name = "stiff_pair_completes_stiff_and_fails_visibly_explicit"
 qual = "stiff_pair_completes_stiff_and_fails_visibly_explicit"
-hash = "sha256:d87ebc9b1cd0c21dea1388267433223ba4066d71cbc79c5f39f6d8a7dbb8b674"
+hash = "sha256:a47c4c8e6f9854617b55d5ec107f713db9c5d1b983440f8a3dc610766a1fe2de"
 doc_hash = "sha256:ed7b68c5d53768726a0873040b55195b7de0435a63b462057c5a038a3fb386e3"
 test = true
 

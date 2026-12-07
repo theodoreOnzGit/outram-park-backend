@@ -3,6 +3,60 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/reconr"
 test_ids = [
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::a_traced_neutron_lays_out_and_steps",
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::both_panes_run_the_same_neutron_from_the_same_variate",
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::run_many_streams_every_method_in_turn",
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::the_demo_majorant_bounds_every_material",
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::the_engine_thread_loads_traces_and_runs",
+    "crates/dhoby-ghaut/examples/nuclear_data_web/acetools.rs::a_leapr_deck_goes_through_leapr_into_a_thermal_table",
+    "crates/dhoby-ghaut/examples/nuclear_data_web/acetools.rs::the_ace_generator_makes_a_readable_table_the_comparator_judges",
+    "crates/dhoby-ghaut/examples/nuclear_data_web/acetools.rs::the_cached_route_makes_the_same_table",
+    "crates/dhoby-ghaut/examples/nuclear_data_web/acetools.rs::the_thermal_generator_makes_njoys_table_and_refuses_junk",
+    "crates/dhoby-ghaut/examples/nuclear_data_web/main.rs::the_engine_builds_an_ace_file_from_a_supplied_tape_and_compares_it",
+    "crates/dhoby-ghaut/examples/nuclear_data_web/main.rs::the_engine_serves_reconr_and_broadr_and_broadening_keeps_the_area",
+    "crates/dhoby-ghaut/examples/nuclear_data_web/main.rs::the_nuclear_data_demo_and_the_monte_carlo_demos_share_their_products",
+    "crates/dhoby-ghaut/src/mc_demo/benchpool.rs::a_pooled_run_is_run_keff_csg_par_on_any_number_of_workers",
+    "crates/dhoby-ghaut/src/mc_demo/benchpool.rs::godiva_runs_on_the_pool_with_the_lesson_counts",
+    "crates/dhoby-ghaut/src/mc_demo/dhshort/data.rs::the_table_is_dh_keff_vvs_order",
+    "crates/dhoby-ghaut/src/mc_demo/dhshort/mod.rs::the_live_run_streams_every_offered_arm",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::product_records_are_the_records_a_browser_saves",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::the_native_pipeline_builds_the_core_and_runs_it",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/mod.rs::a_cached_job_is_the_processed_job",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_fuel_zone_case_runs_both_arms",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_pooled_kinf_is_run_keff_delta_par_in_bit_for_bit",
+    "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::histories_through_the_lattice_end_properly_and_thermalise",
+    "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_pitch_slider_runs_the_pin_cell",
+    "crates/dhoby-ghaut/src/mc_demo/lumped/mod.rs::histories_in_the_cell_end_properly",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::a_history_crosses_the_worker_boundary_bit_for_bit",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::every_godiva_history_leaks_or_is_absorbed_inside_the_sphere",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::every_history_ends_physically_inside_the_cell",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::stripping_covariances_changes_nothing_transport_reads",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_engine_thread_runs_the_headless_sequence",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_godiva_keff_run_counts_close_and_crosses_the_worker_boundary",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_is_deterministic",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_matches_the_committed_fixture",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_hst009_rung_thermalises_and_runs_its_keff",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_jemima_rung_tracks_neutrons_and_runs_its_keff",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_lct008_rung_runs_a_whole_core_keff",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_natural_uranium_rung_tracks_whole_histories_inside_the_bar",
+    "crates/dhoby-ghaut/src/mc_demo/ugraphite/mod.rs::histories_in_the_mixture_end_properly_and_thermalise",
+    "crates/dhoby-ghaut/src/mc_web/processed_cache.rs::a_cached_nuclide_is_the_processed_nuclide_bit_for_bit",
+    "crates/dhoby-ghaut/src/mc_web/processed_cache.rs::a_nuclide_made_from_cached_stages_is_the_processed_nuclide_bit_for_bit",
+    "crates/dhoby-ghaut/src/mc_web/processed_cache.rs::the_code_version_pins_the_processing_output",
+    "crates/dhoby-ghaut/src/mc_web/processed_cache.rs::the_store_is_route_4_and_process_bit_for_bit",
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
+    "crates/nee_soon/src/htr10_rmc/data.rs::load_failed_carries_the_njoy_reason",
+    "crates/nee_soon/src/htr10_rmc/data.rs::the_full_case_is_refused_until_gh339_is_fixed",
+    "crates/nee_soon/src/htr10_rmc/data_jobs.rs::the_free_paths_agree_and_per_material_binding_matches_the_legacy_slot",
+    "crates/nee_soon/src/htr10_rmc/data_jobs.rs::the_jobs_path_builds_the_loaders_nuclides",
+    "crates/nee_soon/src/htr10_rmc/data_jobs.rs::the_jobs_path_builds_the_whole_core_set",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::a_worth_case_runs_end_to_end",
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
+    "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::kinf_runs_end_to_end",
+    "crates/njoy-outram-park-fork/src/endf_library/tests.rs::generated_ace_reads_back_by_header",
+    "crates/njoy-outram-park-fork/src/isomeric_branching/tests.rs::zn68_capture_branching_from_mf9",
+    "crates/njoy-outram-park-fork/src/isomeric_branching/tests.rs::zn68_ratios_written_to_a_chain",
     "crates/njoy-outram-park-fork/src/reconr/linearize.rs::endpoints_preserved",
     "crates/njoy-outram-park-fork/src/reconr/linearize.rs::lin_lin_identity",
     "crates/njoy-outram-park-fork/src/reconr/linearize.rs::lin_log_adds_points",
@@ -17,6 +71,579 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/reconr/slbw.rs::swave_penetrability_and_shift",
     "crates/njoy-outram-park-fork/src/reconr/slbw.rs::swave_phase_shift",
     "crates/njoy-outram-park-fork/src/reconr/slbw.rs::wave_k_is_the_upstream_cwaven",
+    "crates/njoy-outram-park-fork/tests/ace_c12_tyr_vs_njoy2016.rs::c12_tyr_block_is_njoy2016s_on_both_routes",
+    "crates/njoy-outram-park-fork/tests/ace_compare.rs::u234_built_here_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::al27_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::b10_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::cu65_lo2_yields_carry_a11_rounding_in_gpd",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::f19_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::h1_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::mg24_mf4_mf5_continuum_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::na23_mf15_probability_record_is_the_dlwp_applicability",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::o16_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::ti48_heating_number_with_heatr_is_njoy2016s",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::ti48_reconr_phase_shift_guard",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::zn64_resonance_grid_ends_on_the_union_grid",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::zn70_purr_heating_column_with_heatr_is_njoy2016s",
+    "crates/njoy-outram-park-fork/tests/ace_five_route_parity.rs::zn70_purr_parameters_use_the_stored_int",
+    "crates/njoy-outram-park-fork/tests/acer.rs::angular_table_roundtrips_through_file",
+    "crates/njoy-outram-park-fork/tests/acer.rs::esz_heating_column_is_physical",
+    "crates/njoy-outram-park-fork/tests/acer.rs::esz_total_equals_elastic_plus_partials",
+    "crates/njoy-outram-park-fork/tests/acer.rs::full_table_roundtrips_through_file",
+    "crates/njoy-outram-park-fork/tests/acer.rs::h2_elastic_angular_block_is_valid",
+    "crates/njoy-outram-park-fork/tests/acer.rs::h2_law6_producer_is_written_as_ace_law_66",
+    "crates/njoy-outram-park-fork/tests/acer.rs::h2_minimal_table_is_valid",
+    "crates/njoy-outram-park-fork/tests/acer.rs::one_writer_and_both_containers_for_a_built_table",
+    "crates/njoy-outram-park-fork/tests/acer.rs::type1_file_roundtrips",
+    "crates/njoy-outram-park-fork/tests/acer.rs::u235_ace_header_and_dimensions",
+    "crates/njoy-outram-park-fork/tests/acer.rs::u235_discrete_levels_carry_mf4_angular",
+    "crates/njoy-outram-park-fork/tests/acer.rs::u235_elastic_angular_block_is_valid",
+    "crates/njoy-outram-park-fork/tests/acer.rs::u235_full_table_mixes_law3_and_law4",
+    "crates/njoy-outram-park-fork/tests/acer_charged_particle.rs::synthetic_law4_recoil_heating_d_h2",
+    "crates/njoy-outram-park-fork/tests/acer_charged_particle.rs::synthetic_law4_recoil_heating_p_h3",
+    "crates/njoy-outram-park-fork/tests/acer_charged_particle.rs::synthetic_law4_recoil_heating_runs_twice",
+    "crates/njoy-outram-park-fork/tests/acer_charged_particle.rs::synthetic_law5_non_projectile_before_last_subsection",
+    "crates/njoy-outram-park-fork/tests/acer_charged_particle.rs::synthetic_law5_non_projectile_last_subsection",
+    "crates/njoy-outram-park-fork/tests/acer_newfor0_and_tabize_vs_njoy2016.rs::f19_newfor0_ace_is_njoy2016s",
+    "crates/njoy-outram-park-fork/tests/acer_newfor0_and_tabize_vs_njoy2016.rs::tabize_linearises_a_log_nubar_as_njoy2016_binary_units",
+    "crates/njoy-outram-park-fork/tests/acer_newfor0_and_tabize_vs_njoy2016.rs::tabize_linearises_a_log_nubar_as_njoy2016_text_units",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_temperature_parity.rs::crystalline_graphite_at_600k_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_temperature_parity.rs::crystalline_graphite_at_600p5k_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_temperature_parity.rs::h_in_h2o_at_293p6k_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_temperature_parity.rs::h_in_h2o_at_293p9k_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_temperature_parity.rs::temperatures_njoy2016_refuses_are_refused",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity.rs::al27_at_20k_tol_0p001_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity.rs::al27_at_20k_tol_0p05_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity.rs::al27_continuous_iwt2_at_20k_tol_0p05_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity.rs::al27_skewed_bins_iwt0_are_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity.rs::crystalline_graphite_at_296k_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity.rs::h_in_h2o_at_283p6k_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity.rs::h_in_zrh_incoherent_elastic_at_296k_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity_large.rs::al27_continuous_form_iwt2_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity_large.rs::h_in_h2o_64_continuous_iwt2_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/acer_thermal_word_parity_large.rs::h_in_h2o_64_skewed_bins_iwt0_is_njoy2016s_table",
+    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::be9_broadened_pendf_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::c12_broadened_pendf_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::f19_broadened_pendf_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::h2_broadened_pendf_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::li6_broadened_pendf_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::si30_broadened_pendf_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/broadr_lrf7_pair_mts_vs_njoy2016.rs::fe57_library_path_with_pairs_is_njoy2016s",
+    "crates/njoy-outram-park-fork/tests/broadr_lrf7_pair_mts_vs_njoy2016.rs::fe57_pair_channel_above_eresh_is_broadened_as_njoy2016_does",
+    "crates/njoy-outram-park-fork/tests/broadr_u238_urr_seam.rs::u238_urr_seam_survives_reconr_and_bounded_broadr",
+    "crates/njoy-outram-park-fork/tests/deck_driver_code_to_code.rs::upstream_test_01_front_half_through_deck_driver",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::e1_deck_05_with_errorr_iwt1_card13",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::e2_deck_46_with_errorr_iwt1_card13_twice",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::i1_deck_05_with_errorr_iread1",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::i2_deck_05_with_errorr_iread1_card9",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::im1_deck_16_with_errorr_iread1_and_mf32",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::im2_deck_20_with_errorr_iread1_card9_and_mf32_lrf7",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::ni1_deck_05_with_a_second_errorr_copying_nin_ahead",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_04_errorr_mf31_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_05_errorr_mf33_covr_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_15_errorr_mf31_mf33_mf34_from_gendf_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_16_errorr_mf33_mf34_covr_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_18_covr_plot_and_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_20_covadd_errorr_covr_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_27_covr_plot_and_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_34_covr_plot_and_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_46_errorr_mf34_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_47_covr_plot_and_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_covr_vs_njoy2016.rs::test_65_errorr_mf34_covr_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::iread1_from_a_gendf_is_refused_where_njoy_stops",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::m40_errorr_mf40_one_final_state",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::m40_two_final_states_are_refused_by_name",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::n1_errorr_nstan_u235_fission_standard",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::n2_errorr_nstan_card11_redefines_the_standard",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::n3_n4_errorr_nstan_on_the_pendf_route",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::ns1_errorr_nstan_with_iread1_on_the_pendf_route",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::ns2_errorr_nstan_with_iread2",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::t1_errorr_third_reaction_on_held_data",
+    "crates/njoy-outram-park-fork/tests/deck_driver_errorr_mf40_nstan_vs_njoy2016.rs::t2_errorr_third_reaction_with_ety_window",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_charged_elastic_vs_njoy2016.rs::c1_deuteron_on_he3",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_charged_elastic_vs_njoy2016.rs::c2_deuteron_on_h2",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_charged_elastic_vs_njoy2016.rs::c3_proton_on_h1",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_charged_elastic_vs_njoy2016.rs::c4_proton_on_h3",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_charged_elastic_vs_njoy2016.rs::c5_proton_on_h1_low_energy",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_charged_elastic_vs_njoy2016.rs::m1_m4_charged_elastic_matrix",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_charged_elastic_vs_njoy2016.rs::tabulated_charged_elastic_is_refused",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_flux_calculator_vs_njoy2016.rs::fw1_groupr_iwt0_reads_the_flux_back",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_flux_calculator_vs_njoy2016.rs::sd0_groupr_bondarenko_with_sigpot",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_flux_calculator_vs_njoy2016.rs::sd1_groupr_slowing_down_flux",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_flux_calculator_vs_njoy2016.rs::sd2_groupr_slowing_down_heterogeneous_ninwt_two_temperatures",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_flux_calculator_vs_njoy2016.rs::sd3_groupr_slowing_down_ninwt",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::au_groupr_automatic_charged_particle_lists",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::be9_alone_control",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::cp1_groupr_charged_and_residual_production_from_mf4",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::mm1_groupr_two_materials",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::negative_first_matb_without_ngout1_is_refused",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::ng3_groupr_add_to_a_material_not_on_ngout1",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::ng_groupr_input_gendf_replaces_a_material",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::ngb_groupr_input_gendf_binary",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_materials_vs_njoy2016.rs::pb_groupr_charged_particle_production_from_mf6",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_mf6_law2_vs_njoy2016.rs::l2_groupr_mf6_law2_si30",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_mf6_law45_vs_njoy2016.rs::l45_deck_with_ltp14_is_refused_by_name",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_mf6_law45_vs_njoy2016.rs::l45_groupr_mf6_law4_law5_synthetic_si30",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::gg1_groupr_arbitrary_photon_structure_igg1",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::mf2_groupr_mfchk_switches_16_to_17_on_mf13",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::w10_groupr_claw_temperature_dependent",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::w11_groupr_vitamin_e",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::w12_groupr_vitamin_e_temperature_dependent",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::w1_groupr_read_in_tab1_weight",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::w7_groupr_temperature_dependent_thermal_fission_fusion",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::w8_groupr_fast_reactor_weight",
+    "crates/njoy-outram-park-fork/tests/deck_driver_groupr_weights_vs_njoy2016.rs::wm3_groupr_flux_calculator_card_with_one_sigma_zero",
+    "crates/njoy-outram-park-fork/tests/deck_driver_input_tapes_untouched.rs::input_tape_bytes_are_unchanged_and_outputs_are_written",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photon_vs_njoy2016.rs::test_03_photon_interaction_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photon_vs_njoy2016.rs::test_30_h1_matxs_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photon_vs_njoy2016.rs::test_x1_dtfr_photon_table_four_per_frame",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photon_vs_njoy2016.rs::test_x2_gaminr_read_in_groups_constant_weight",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photon_vs_njoy2016.rs::x2_mt501_after_another_reaction_is_refused",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photonuclear_vs_njoy2016.rs::test_56_photonuclear_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photonuclear_vs_njoy2016.rs::test_57_photonuclear_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photonuclear_vs_njoy2016.rs::test_58_photonuclear_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photonuclear_vs_njoy2016.rs::test_64_photonuclear_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photonuclear_vs_njoy2016.rs::test_66_photonuclear_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_photonuclear_vs_njoy2016.rs::test_78_photonuclear_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_plotr_vs_njoy2016.rs::plotr_automatic_reaction_loop",
+    "crates/njoy-outram-park-fork/tests/deck_driver_plotr_vs_njoy2016.rs::plotr_gendf_curves_and_matrix_header",
+    "crates/njoy-outram-park-fork/tests/deck_driver_plotr_vs_njoy2016.rs::plotr_mf4_legendre_and_ratio_plots",
+    "crates/njoy-outram-park-fork/tests/deck_driver_plotr_vs_njoy2016.rs::plotr_mf6_curve_is_refused_as_undefined_upstream",
+    "crates/njoy-outram-park-fork/tests/deck_driver_plotr_vs_njoy2016.rs::plotr_mf7_alpha_and_beta_curves",
+    "crates/njoy-outram-park-fork/tests/deck_driver_plotr_vs_njoy2016.rs::test_06_plotr_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_plotr_vs_njoy2016.rs::test_12_plotr_viewr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_collapsed_from_185_groups_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_cpm_lib3_is_refused",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_cpm_lib3_upstream_writes_no_library",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_fast_delayed_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_fast_lib1_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_fast_n2n_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_thermal_graphite_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_thermal_lib2_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_powr_vs_njoy2016.rs::powr_thermal_text_label_stops_as_upstream",
+    "crates/njoy-outram-park-fork/tests/deck_driver_survey.rs::survey_every_upstream_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_first_thermr_free_gas_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_front_half_tapes_are_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_groupr_gendf_head",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_groupr_gendf_mf16_mt102",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_groupr_gendf_mf16_mt51",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_groupr_gendf_mf3",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_groupr_gendf_mf6_two_body",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_01_second_thermr_graphite_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_02_ccccr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_02_groupr_gendf_and_unresr_pendf",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_07_acer_old_format_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_07_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_07_pendf_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_08_acer_old_format_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_08_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_08_groupr_gendf_without_auto_mf16",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_08_pendf_stages_diagnosis",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_10_19_purr_several_temperatures_whole_decks",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_10_ace_and_pendf_are_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_11_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_11_thermr_three_temperatures_free_gas",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_11_wimsr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_12_gaspr_coded_pendf_is_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_13_gaspr_pendf_and_ace_are_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_13_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_14_charged_particle_ace_is_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_14_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_15_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_17_errorr_iread2_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_17_through_moder_merge",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_18_27_47_errorr_mf35_covariance_tapes",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_18_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_19_ace_and_pendf_are_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_21_heatr_purr_coded_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_21_reconr_with_errmax_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_22_leapr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_23_leapr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_24_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_24_gaspr_chain_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_24_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_25_a_different_date_differs_in_the_header_only",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_25_thermal_ace_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_25_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_27_and_46_broadr_card3_pendf",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_27_groupr_gendf_moder_copy",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_28_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_29_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_30_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_32_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_32_whole_pendf_tape_is_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_33_leapr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_34_errorr_mf35_covariance_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_34_groupr_gendf_moder_copy",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_35_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_35_plot_of_njoys_own_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_36_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_36_purr_moder_text_copy_unit34",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_36_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_37_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_37_plot_of_njoys_own_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_38_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_38_purr_moder_text_copy_unit34",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_38_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_39_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_39_purr_moder_text_copy_unit34",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_39_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_40_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_40_purr_moder_text_copy_unit34",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_40_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_41_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_41_purr_moder_text_copy_unit34",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_41_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_42_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_42_purr_moder_text_copy_unit34",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_42_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_43_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_46_groupr_gendf_moder_copy",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_47_groupr_gendfs_moder_copies",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_47_unresr_pendf_with_mt152",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_48_photoatomic_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_49_nmix_3_thermal_ace_is_njoy2016s",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_49_thermal_ace_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_49_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_49_whole_pendf_tape_is_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_50_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_50_charged_particle_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_51_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_51_charged_particle_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_52_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_52_charged_particle_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_53_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_53_charged_particle_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_54_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_54_charged_particle_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_59_photoatomic_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_60_irdff_no_mf3_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_61_thermal_acefix_with_suffix_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_62_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_62_charged_particle_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_63_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_63_plot_of_njoys_own_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_67_nmix_2_thermal_ace_is_njoy2016s",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_67_thermal_ace_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_67_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_67_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_68_thermal_ace_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_68_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_68_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_69_thermal_ace_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_69_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_69_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_69_whole_pendf_tape_is_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_70_thermal_ace_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_70_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_70_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_71_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_71_charged_particle_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_71_plot_of_njoys_own_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_72_acer_check_unit_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_72_gaspr_chain_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_72_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_73_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_74_thermal_ace_and_directory",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_74_thermr_tape_is_identical_line_for_line",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_74_viewr_postscript",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_75_broadr_two_temperatures_gamsum_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_76_ccccr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_76_groupr_gendf_whole_tape",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_76_groupr_gendf_without_auto_mf6",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_80_leapr_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_81_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_82_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_86_groupr_card9a_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_88_whole_deck",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_h2_neutron_acelcp_law6_proton_ace",
+    "crates/njoy-outram-park-fork/tests/deck_driver_tapes_vs_njoy2016.rs::test_r4_reconr_endf4_pendf_is_identical",
+    "crates/njoy-outram-park-fork/tests/deck_driver_thermal_openmc_vs_njoy2016.rs::om1_openmc_thermal_deck_h_in_h2o_two_temperatures",
+    "crates/njoy-outram-park-fork/tests/deck_driver_thermr_endf6_latent_vs_njoy2016.rs::thermr_lasym1_second_sct_atom_and_teff_law_match_njoy2016",
+    "crates/njoy-outram-park-fork/tests/deck_driver_thermr_gatef2_vs_njoy2016.rs::g2_thermr_endf3_second_sct_atom_gatef2",
+    "crates/njoy-outram-park-fork/tests/errorr_mf32_ar37_golden.rs::tier2_crate_pendf_reported",
+    "crates/njoy-outram-park-fork/tests/errorr_mf32_cl35_rml_golden.rs::tier2_crate_pendf_reported",
+    "crates/njoy-outram-park-fork/tests/errorr_mf32_j33u238_lrf3_golden.rs::tier2_crate_pendf_and_listing",
+    "crates/njoy-outram-park-fork/tests/errorr_mf33_golden.rs::tier2_be9_crate_reconr_broadr",
+    "crates/njoy-outram-park-fork/tests/errorr_mf33_golden.rs::tier2_h2_crate_reconr_broadr",
+    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::b10_gas_production_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::be9_gas_production_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::c12_gas_production_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::h2_gas_production_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::li6_gas_production_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/groupr_u238_gendf_golden.rs::crate_reconr_broadr_vs_njoy_gendf",
+    "crates/njoy-outram-park-fork/tests/heatr_displacement_energy_vs_njoy2016.rs::displacement_energy_reaches_heatr_like_openmc_make_ace",
+    "crates/njoy-outram-park-fork/tests/heatr_displacement_energy_vs_njoy2016.rs::override_leaves_everything_else_alone",
+    "crates/njoy-outram-park-fork/tests/heatr_kerma_vs_kinematics.rs::kerma_reproduces_the_closed_form_heating_models",
+    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::energy_balance_subtracts_mt442_and_nothing_else",
+    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::heating_matches_njoy_where_elastic_and_mf12_capture_are_the_only_channels",
+    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::mt301_energy_balance_against_njoy_is_recorded",
+    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::mt301_local1_kinematic_against_njoy_is_recorded",
+    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::mt442_matches_njoy_at_print_precision",
+    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::mt4_is_not_heated_beside_the_levels",
+    "crates/njoy-outram-park-fork/tests/heatr_vs_njoy2016.rs::damage_elastic_matches_njoy_where_scattering_is_isotropic",
+    "crates/njoy-outram-park-fork/tests/heatr_vs_njoy2016.rs::damage_total_against_njoy_is_recorded_not_asserted",
+    "crates/njoy-outram-park-fork/tests/heatr_vs_njoy2016.rs::kerma_matches_njoy_local_deposition_in_the_capture_regime",
+    "crates/njoy-outram-park-fork/tests/msre_salt_nuclides_900k_vs_njoy2016.rs::light_salt_nuclides_at_900k_are_njoy2016s_word_for_word",
+    "crates/njoy-outram-park-fork/tests/msre_salt_nuclides_900k_vs_njoy2016.rs::uranium_at_911k_with_urr_tables_is_njoy2016s_word_for_word",
+    "crates/njoy-outram-park-fork/tests/msre_salt_nuclides_900k_vs_njoy2016.rs::zirconium_isotopes_at_900k_are_njoy2016s_word_for_word",
+    "crates/njoy-outram-park-fork/tests/nuclear_data_library_is_process.rs::a_second_broaden_starts_again_from_0k",
+    "crates/njoy-outram-park-fork/tests/nuclear_data_library_is_process.rs::ablations_on_the_object_are_the_settings_ablations",
+    "crates/njoy-outram-park-fork/tests/nuclear_data_library_is_process.rs::object_equals_free_function_with_the_same_physics_defaults",
+    "crates/njoy-outram-park-fork/tests/nuclear_data_library_is_process.rs::the_pendf_tape_reads_back_bit_for_bit",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::collapse_to_notebook_two_group_structure",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::flux_weighted_self_shielded_mgxs",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::groupr_elastic_scatter_matrix_u235",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::groupr_engine_vector_group_average",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::self_shielded_mgxs_dilution_limits_u238",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_ii.rs::scatter_matrix_xs",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/nuclear_data.rs::cross_sections_over_energy_array",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/nuclear_data.rs::read_cross_sections_by_mt",
+    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/search.rs::fuel_cross_sections_available_for_search",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_0k_thins_like_njoy2016",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_ar37_mlbw_urr",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_cl35_rml",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_light_nuclides_lrp0",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_si30_rm",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_ar37_mlbw_urr_and_mf10",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_ca40_test88_charged_particle_lrf7_njoy2016_80",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_si30_rm",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_sr88_rml_background_rmatrix",
+    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_u234_rm_urr",
+    "crates/njoy-outram-park-fork/tests/photon.rs::u235_fission_photon_energy_is_physical",
+    "crates/njoy-outram-park-fork/tests/process_api.rs::ace_reproduces_njoy2016s_u234_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/process_api.rs::bad_inputs_are_refused_not_panicked_on",
+    "crates/njoy-outram-park-fork/tests/process_api.rs::the_default_settings_run_heatr_and_purr",
+    "crates/njoy-outram-park-fork/tests/process_api.rs::the_full_deck_picks_its_block_and_refuses_between_spectra",
+    "crates/njoy-outram-park-fork/tests/process_api.rs::thermal_ace_on_a_leapr_deck_is_njoy2016s_table_in_every_word",
+    "crates/njoy-outram-park-fork/tests/process_elastic_0k_and_stages.rs::a_reconstruction_at_another_tolerance_is_refused",
+    "crates/njoy-outram-park-fork/tests/process_elastic_0k_and_stages.rs::elastic_0k_is_on_by_default_and_is_the_0k_pendf_elastic",
+    "crates/njoy-outram-park-fork/tests/process_elastic_0k_and_stages.rs::one_reconr_for_many_temperatures_is_bit_for_bit",
+    "crates/njoy-outram-park-fork/tests/process_elastic_0k_and_stages.rs::without_elastic_0k_drops_it_and_changes_nothing_else",
+    "crates/njoy-outram-park-fork/tests/purr_u238_ptables_vs_njoy.rs::purr_deck_mt152_mt153_are_njoy2016s_word_for_word",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::library_broaden_records_temperature",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::library_elastic_xs_uom_typed",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::library_fission_xs_is_zero",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::library_from_file_and_reconstruct",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::library_to_continuous_energy_data",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::reconr_all_xs_nonnegative",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::reconr_capture_peak_at_resonance",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::reconr_produces_elastic_section",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::reconr_resonance_peak_visible",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::reconr_runs_without_error",
+    "crates/njoy-outram-park-fork/tests/reconr_ar37_mlbw_njoy_golden.rs::ar37_mlbw_elastic_and_capture_match_njoy_tape21",
+    "crates/njoy-outram-park-fork/tests/reconr_cl35_rml_njoy_golden.rs::cl35_crate_reconr_end_to_end_reported",
+    "crates/njoy-outram-park-fork/tests/reconr_h2.rs::reconr_all_xs_nonnegative",
+    "crates/njoy-outram-park-fork/tests/reconr_h2.rs::reconr_elastic_thermal_value",
+    "crates/njoy-outram-park-fork/tests/reconr_h2.rs::reconr_lin_lin_keeps_every_tape_point",
+    "crates/njoy-outram-park-fork/tests/reconr_h2.rs::reconr_produces_all_mf3_sections",
+    "crates/njoy-outram-park-fork/tests/reconr_h2.rs::reconr_runs_without_error",
+    "crates/njoy-outram-park-fork/tests/reconr_h2.rs::reconr_total_xs_energy_bounds",
+    "crates/njoy-outram-park-fork/tests/reconr_lrf7_threshold_channels_vs_njoy2016.rs::fe57_reconr_is_bounded_and_matches_njoy2016",
+    "crates/njoy-outram-park-fork/tests/reconr_lrf7_threshold_channels_vs_njoy2016.rs::mo95_reconr_is_bounded_and_matches_njoy2016",
+    "crates/njoy-outram-park-fork/tests/reconr_mf2_isotopes_radius_abundance.rs::abundance_weights_the_resolved_contribution",
+    "crates/njoy-outram-park-fork/tests/reconr_mf2_isotopes_radius_abundance.rs::nis2_with_nro_and_an_lru2_body_parses_every_range",
+    "crates/njoy-outram-park-fork/tests/reconr_mf2_isotopes_radius_abundance.rs::nro_radius_enters_the_mlbw_elastic_as_csmlbw_uses_it",
+    "crates/njoy-outram-park-fork/tests/reconr_mf2_isotopes_radius_abundance.rs::nro_with_a_constant_radius_reproduces_the_plain_range_bit_for_bit",
+    "crates/njoy-outram-park-fork/tests/reconr_mf2_isotopes_radius_abundance.rs::reconstruction_temperature_is_honoured_or_refused_never_ignored",
+    "crates/njoy-outram-park-fork/tests/reconr_mt152_writer_vs_njoy2016.rs::a_material_without_an_unresolved_range_emits_no_section",
+    "crates/njoy-outram-park-fork/tests/reconr_mt152_writer_vs_njoy2016.rs::reconr_emits_the_section_and_it_still_matches_njoy",
+    "crates/njoy-outram-park-fork/tests/reconr_mt1_is_the_sum_of_its_parts.rs::mt1_equals_the_sum_of_our_own_partials",
+    "crates/njoy-outram-park-fork/tests/reconr_mt1_is_the_sum_of_its_parts.rs::mt1_reproduces_njoy2016_where_the_partials_carry_background",
+    "crates/njoy-outram-park-fork/tests/reconr_mt1_is_the_sum_of_its_parts.rs::u234_fission_follows_upstreams_mtr18_rule",
+    "crates/njoy-outram-park-fork/tests/reconr_multi_isotope_and_overlap_vs_njoy2016.rs::lrx_with_zero_competitive_width_changes_no_partial",
+    "crates/njoy-outram-park-fork/tests/reconr_multi_isotope_and_overlap_vs_njoy2016.rs::reconr_multi_isotope_and_overlap_match_njoy2016",
+    "crates/njoy-outram-park-fork/tests/reconr_si30_inter_resonance_capture.rs::si30_reconr_grid_matches_njoy_between_resonances",
+    "crates/njoy-outram-park-fork/tests/reconr_sr88_lrf7_kbk_njoy_golden.rs::sr88_elastic_matches_the_values_recorded_in_the_defect_report",
+    "crates/njoy-outram-park-fork/tests/reconr_sr88_lrf7_kbk_njoy_golden.rs::sr88_lrf7_background_rmatrix_reproduces_njoy2016",
+    "crates/njoy-outram-park-fork/tests/reconr_temperature_and_lrx_vs_njoy2016.rs::reconr_hot_and_competitive_match_njoy2016",
+    "crates/njoy-outram-park-fork/tests/reconr_u234_unresolved_njoy_golden.rs::lssf1_materials_are_untouched_by_the_unresolved_reconstruction",
+    "crates/njoy-outram-park-fork/tests/reconr_u234_unresolved_njoy_golden.rs::unresolved_range_reproduces_njoy2016_and_is_never_zero",
+    "crates/njoy-outram-park-fork/tests/reconr_u235.rs::library_reconstructs_and_reports_fissile_xs",
+    "crates/njoy-outram-park-fork/tests/reconr_u235.rs::reconr_all_xs_nonnegative_and_finite",
+    "crates/njoy-outram-park-fork/tests/reconr_u235.rs::reconr_fission_is_substantial_and_finite",
+    "crates/njoy-outram-park-fork/tests/reconr_u235.rs::reconr_resonance_peaks_above_thermal",
+    "crates/njoy-outram-park-fork/tests/reconr_u235.rs::reconr_runs_without_error",
+    "crates/njoy-outram-park-fork/tests/reconr_u235.rs::reconr_thermal_cross_sections_match_accepted_values",
+    "crates/njoy-outram-park-fork/tests/u238_doppler_verification/main.rs::capture_doppler_matches_openmc",
+    "crates/njoy-outram-park-fork/tests/u238_doppler_verification/main.rs::capture_pipeline_is_physical",
+    "crates/njoy-outram-park-fork/tests/unr_block_write_vs_njoy2016.rs::build_full_with_purr_writes_a_block_that_reads_back_as_generated",
+    "crates/njoy-outram-park-fork/tests/wasm_process_runtime.rs::process_and_the_object_run_and_give_the_native_numbers",
+    "crates/njoy-outram-park-fork/tests/wmp_generate_u238_vs_openmc.rs::u238_all_fitted_pieces_against_openmc",
+    "crates/njoy-outram-park-fork/tests/wmp_generate_u238_vs_openmc.rs::u238_front_end_is_openmcs_bit_for_bit",
+    "crates/njoy-outram-park-fork/tests/wmp_generate_u238_vs_openmc.rs::u238_piece_fits_against_openmc",
+    "crates/njoy-outram-park-fork/tests/wmp_generate_u238_vs_openmc.rs::u238_port_self_sensitivity",
+    "crates/njoy-outram-park-fork/tests/wmp_generate_u238_vs_openmc.rs::u238_stratified_pieces_against_openmc",
+    "crates/njoy-outram-park-fork/tests/wmp_generate_vs_openmc.rs::mg26_generation_matches_openmc_stage_by_stage",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::thorium_breeding_and_pa_removal",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::tracking_on_transport_spectra",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::zinc68_isomer_branching_is_the_default",
+    "crates/outram-mc-libs/src/material/nuclide/multipole.rs::no_urr_band_inside_a_multipole_range",
+    "crates/outram-mc-libs/src/model/data.rs::ace_files_refuse_what_they_cannot_supply",
+    "crates/outram-mc-libs/src/model/data.rs::in_memory_library_indexes_by_header_identity",
+    "crates/outram-mc-libs/src/model/data.rs::uploaded_libraries_use_their_main_library",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_continuum_angular_hook_ablates_exactly_the_angular_law",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_fission_source_hooks_do_not_interfere",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_fission_spectrum_hook_freezes_exactly_the_incident_energy",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_inelastic_hook_ablates_exactly_the_inelastic_channel",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_n2n_multiplicity_hook_ablates_exactly_the_second_neutron",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_n2n_multiplicity_hook_reaches_the_transport_kernel",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_n3n_channel_is_branched_and_changes_nothing_below_its_threshold",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_nubar_hook_freezes_exactly_the_yield_curve",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_target_motion_hook_ablates_exactly_the_target_velocity",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_target_motion_hook_is_a_no_op_above_the_free_gas_threshold",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_two_hooks_do_not_interfere",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_yield_hook_covers_the_n3n_channel_too",
+    "crates/outram-mc-libs/tests/ablation_suite.rs::ablating_elastic_anisotropy_removes_the_larger_share",
+    "crates/outram-mc-libs/tests/ablation_suite.rs::ablating_inelastic_anisotropy_moves_sigma_tr_by_the_diagnosed_amount",
+    "crates/outram-mc-libs/tests/ablation_suite.rs::ablating_the_mf6_continuum_law_hardens_the_secondary_spectrum",
+    "crates/outram-mc-libs/tests/ablation_suite.rs::aggregates_are_grid_converged",
+    "crates/outram-mc-libs/tests/ace_interp_regions_vs_openmc.rs::endf_route_carries_f19_histogram_yield",
+    "crates/outram-mc-libs/tests/anisotropy_ablation_control.rs::ablation_removes_the_evaluated_cosine_and_nothing_else",
+    "crates/outram-mc-libs/tests/band_averaged_xs_vs_openmc.rs::band_averaged_cross_sections_match_openmc",
+    "crates/outram-mc-libs/tests/bounded_delta_flight.rs::an_exhausted_budget_is_reported_with_its_count",
+    "crates/outram-mc-libs/tests/bounded_delta_flight.rs::an_exiting_flight_lands_exactly_on_the_boundary",
+    "crates/outram-mc-libs/tests/bounded_delta_flight.rs::truncation_is_unbiased",
+    "crates/outram-mc-libs/tests/channel_branching_consistency.rs::the_collision_partition_closes_and_matches_what_is_sampled",
+    "crates/outram-mc-libs/tests/continuum_angular_ablation_control.rs::f19_continuum_is_isotropic_so_the_ablation_is_a_no_op",
+    "crates/outram-mc-libs/tests/continuum_angular_ablation_control.rs::u238_continuum_angular_ablation_changes_angles_and_nothing_else",
+    "crates/outram-mc-libs/tests/continuum_angular_ablation_control.rs::u238_continuum_angular_law_is_read_and_has_the_evaluated_energy_profile",
+    "crates/outram-mc-libs/tests/continuum_cm_cap_measurement_690.rs::how_often_the_two_body_cap_is_exceeded_on_mt16_of_o16_and_al27",
+    "crates/outram-mc-libs/tests/continuum_cm_cap_measurement_690.rs::how_often_the_two_body_cap_is_exceeded_on_u238_mt91",
+    "crates/outram-mc-libs/tests/dbrc_control.rs::dbrc_changes_the_kernel_near_a_resonance_and_not_far_from_one",
+    "crates/outram-mc-libs/tests/dbrc_control.rs::the_dbrc_table_carries_real_resonance_structure",
+    "crates/outram-mc-libs/tests/delayed_group_sampling.rs::a_nuclide_without_delayed_data_reports_every_neutron_prompt",
+    "crates/outram-mc-libs/tests/delayed_group_sampling.rs::the_delayed_fraction_reproduces_the_evaluations_beta",
+    "crates/outram-mc-libs/tests/delayed_group_sampling.rs::the_group_shares_reproduce_the_normalised_tables",
+    "crates/outram-mc-libs/tests/delayed_group_scoring.rs::per_group_macro_xs_match_the_evaluations_own_tables",
+    "crates/outram-mc-libs/tests/delta_collision_estimator.rs::delta_tally_matches_surface_track_length_on_a_bcc_cell",
+    "crates/outram-mc-libs/tests/derivative_urr_263.rs::derivatives_follow_the_sampled_urr_band",
+    "crates/outram-mc-libs/tests/elastic_anisotropy_vs_endf_mf4.rs::moderator_elastic_scattering_turns_forward_between_1_kev_and_14_mev",
+    "crates/outram-mc-libs/tests/elastic_anisotropy_vs_endf_mf4.rs::the_elastic_angular_sampler_reproduces_the_tabulated_mean_cosine",
+    "crates/outram-mc-libs/tests/elastic_mubar_vs_openmc.rs::elastic_mean_cosine_matches_openmc",
+    "crates/outram-mc-libs/tests/elastic_xi_h1_o16.rs::measured_xi_matches_analytic_for_h1_and_o16",
+    "crates/outram-mc-libs/tests/fission_spectrum_shape_vs_openmc.rs::fission_spectrum_shape_matches_openmc_band_by_band",
+    "crates/outram-mc-libs/tests/fission_spectrum_vs_openmc.rs::fission_spectrum_mean_energy_matches_openmc",
+    "crates/outram-mc-libs/tests/from_endf_file_name_and_temperature.rs::a_mislabelled_tape_is_refused_and_a_typed_temperature_builds_the_same_nuclide",
+    "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::an_absorber_outside_the_region_does_not_raise_its_cost",
+    "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::hybrid_and_surface_tracking_agree",
+    "crates/outram-mc-libs/tests/inelastic_anisotropy_ablation_control.rs::inelastic_levels_are_anisotropic_and_the_ablation_removes_exactly_that",
+    "crates/outram-mc-libs/tests/inelastic_anisotropy_ablation_control.rs::the_two_ablations_are_independent",
+    "crates/outram-mc-libs/tests/inelastic_channel_vs_endf.rs::a_threshold_reaction_has_no_cross_section_below_its_threshold",
+    "crates/outram-mc-libs/tests/inelastic_channel_vs_endf.rs::continuum_inelastic_respects_two_body_energy_balance",
+    "crates/outram-mc-libs/tests/inelastic_channel_vs_endf.rs::f19_inelastic_reproduces_the_raw_endf_tape",
+    "crates/outram-mc-libs/tests/inelastic_channel_vs_endf.rs::the_inelastic_partials_sum_to_the_tapes_own_mt4",
+    "crates/outram-mc-libs/tests/inelastic_mubar_vs_openmc.rs::inelastic_level_mean_cosines_match_openmc",
+    "crates/outram-mc-libs/tests/inelastic_mubar_vs_openmc.rs::the_two_nuclides_differ_in_anisotropy_the_way_the_evaluation_says",
+    "crates/outram-mc-libs/tests/level_inelastic_below_threshold_scan.rs::no_level_is_open_below_the_openmc_threshold",
+    "crates/outram-mc-libs/tests/log_grid_lookup_1295.rs::union_grid_lookup_is_the_per_reaction_search_on_u238_and_u235",
+    "crates/outram-mc-libs/tests/log_grid_routes_1295.rs::every_cpu_route_gives_the_same_k_with_the_union_grid_lookup",
+    "crates/outram-mc-libs/tests/lump_collision_probability.rs::a_homogeneous_shell_cell_reproduces_the_infinite_medium_solution",
+    "crates/outram-mc-libs/tests/lump_collision_probability.rs::the_thick_lump_matches_a_deterministic_collision_probability_solution",
+    "crates/outram-mc-libs/tests/material_sab_462_transport.rs::for_materials_containing_honours_the_exceptions",
+    "crates/outram-mc-libs/tests/material_sab_462_transport.rs::per_material_association_is_bit_identical_to_the_nuclide_binding_when_only_bound_materials_share_it",
+    "crates/outram-mc-libs/tests/material_sab_462_transport.rs::the_same_on_pointwise_endf_data",
+    "crates/outram-mc-libs/tests/microxs_on_reconr_data.rs::collapse_rate_matches_an_independent_integrator_on_reconr_zn68_capture",
+    "crates/outram-mc-libs/tests/mt5_anything_channel.rs::mt5_has_a_law_a_tabulated_multiplicity_and_no_reach_below_5_mev",
+    "crates/outram-mc-libs/tests/mt91_transfer_vs_openmc.rs::mt91_offgrid_sampling_reproduces_openmcs_unit_base_construction",
+    "crates/outram-mc-libs/tests/mt91_transfer_vs_openmc.rs::mt91_transfer_law_agrees_with_openmc_in_the_op_os8x_band",
+    "crates/outram-mc-libs/tests/nd_wasm_probe_native.rs::zip_index_and_generation_give_the_pinned_fingerprints",
+    "crates/outram-mc-libs/tests/nu_fission_interpolation_size_463.rs::the_interpolated_product_differs_from_the_exact_product_by_a_small_amount",
+    "crates/outram-mc-libs/tests/nuclide_from_hdf5.rs::the_h5_route_reproduces_the_ace_route_bit_for_bit",
+    "crates/outram-mc-libs/tests/nuclide_from_hdf5.rs::without_mt1_the_total_is_openmcs_sum_of_partials",
+    "crates/outram-mc-libs/tests/openmc_kernels_are_default.rs::openmc_kernels_are_the_default_and_legacy_is_named",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_importance",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_source_bias",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_magic_bias_hunt_arm",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_source_path_timing",
+    "crates/outram-mc-libs/tests/openmc_xs_details_463.rs::the_sab_total_is_upstreams_rule",
+    "crates/outram-mc-libs/tests/other_neutron_channels_vs_openmc.rs::other_channels_match_openmc_on_both_routes",
+    "crates/outram-mc-libs/tests/processed_evaluation_round_trip.rs::a_shipped_thermal_law_is_the_built_law_bit_for_bit",
+    "crates/outram-mc-libs/tests/processed_evaluation_round_trip.rs::shipped_nuclides_are_the_direct_nuclides_bit_for_bit",
+    "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::a_transparent_lump_gives_the_homogeneous_answer_only_under_a_white_boundary",
+    "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::absorption_is_mt27_so_li6_shows_the_n_t_channel",
+    "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::monte_carlo_matches_the_deterministic_slowing_down_solution",
+    "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::self_shielded_absorption_is_not_the_dilute_limit",
+    "crates/outram-mc-libs/tests/route4_is_process.rs::route4_is_process_bit_for_bit",
+    "crates/outram-mc-libs/tests/shannon_entropy_in_keff.rs::entropy_is_reported_and_plateaus",
+    "crates/outram-mc-libs/tests/slowing_down_kinematics.rs::isotropic_elastic_kinematics_match_the_closed_form",
+    "crates/outram-mc-libs/tests/slowing_down_kinematics.rs::sampled_elastic_energy_is_consistent_with_the_sampled_cm_angle",
+    "crates/outram-mc-libs/tests/speed_tier_fast_is_exact.rs::fast_matches_standard_on_u238_u234_and_f19_and_in_nuclide_selection",
+    "crates/outram-mc-libs/tests/speed_tier_fast_is_exact.rs::fast_matches_standard_through_the_sab_cutoff",
+    "crates/outram-mc-libs/tests/speed_tier_fast_is_exact.rs::ordinary_constructors_default_to_the_exact_fast_tier",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::a2_mesh_born_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::a2_mesh_material_split_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::a2_mesh_surface_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::b_collision_and_legendre_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::b_replicates_pooled_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::cell_born_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::cell_from_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::cell_instance_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::chi2_b_driver_fresh_seeds_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::chi2_real_b_fresh_seeds_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::chi2_real_c_fresh_seeds_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::distribcell_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::draw_the_experiment_a_geometry",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::energy_function_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::history_tallies_do_not_perturb_the_run",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::material_from_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::mesh_born_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::mesh_material_split_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::mesh_material_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::mesh_surface_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::mu_surface_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_a2_mesh_born_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_a2_mesh_material_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_a2_mesh_surface_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_b_collision_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_b_replicates_pooled_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_c_weight_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_cell_born_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_cell_from_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_material_from_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_mesh_born_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_mesh_surface_combined_with_energy_and_cell_sums_to_plain",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_mesh_surface_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_mu_surface_vs_openmc",
+    "crates/outram-mc-libs/tests/temperature_precedence.rs::free_gas_kt_is_the_data_temperature_for_pointwise_nuclides",
+    "crates/outram-mc-libs/tests/temperature_precedence.rs::which_temperature_takes_precedence",
+    "crates/outram-mc-libs/tests/thermal_standards.rs::b10_thermal_absorption_is_the_2200_ms_standard_and_exactly_one_over_v",
+    "crates/outram-mc-libs/tests/thermal_standards.rs::h1_bound_water_scattering_exceeds_free_gas_and_converges_to_it",
+    "crates/outram-mc-libs/tests/thermal_standards.rs::h1_free_gas_elastic_matches_the_analytic_doppler_broadened_free_atom",
+    "crates/outram-mc-libs/tests/total_fast_path_matches_full.rs::h1_with_thermal_scattering_matches_through_the_sab_cutoff",
+    "crates/outram-mc-libs/tests/total_fast_path_matches_full.rs::u235_fast_total_matches_the_full_evaluation",
+    "crates/outram-mc-libs/tests/total_fast_path_matches_full.rs::u238_fast_total_matches_the_full_evaluation",
+    "crates/outram-mc-libs/tests/tracking_method_regions.rs::a_region_local_majorant_ignores_materials_outside_its_index_list",
+    "crates/outram-mc-libs/tests/u238_vs_njoy_pendf_golden.rs::u238_fission_matches_njoy_where_the_channel_is_open",
+    "crates/outram-mc-libs/tests/u238_vs_njoy_pendf_golden.rs::u238_point_cross_sections_match_njoy_pendf",
+    "crates/outram-mc-libs/tests/urr_ptable_control.rs::a_nuclide_without_urr_tables_is_bit_identical_through_both_paths",
+    "crates/outram-mc-libs/tests/urr_ptable_control.rs::the_urr_ablation_removes_exactly_the_tables",
+    "crates/outram-mc-libs/tests/urr_ptable_control.rs::urr_tables_attach_and_carry_lssf1_self_shielding_factors",
+    "crates/outram-mc-libs/tests/urr_tally_end_to_end_953.rs::band_to_dilute_ratio_across_the_window",
+    "crates/outram-mc-libs/tests/urr_tally_end_to_end_953.rs::delta_collision_estimators_agree_with_track_length_in_the_urr",
+    "crates/outram-mc-libs/tests/urr_tally_end_to_end_953.rs::fixed_source_track_length_equals_analog_capture_in_the_urr",
+    "crates/outram-mc-libs/tests/urr_tally_scoring_953.rs::tally_macro_xs_follows_the_sampled_urr_band",
+    "crates/outram-mc-libs/tests/wasm_route4_runtime.rs::route4_runs_in_wasm_and_gives_the_native_numbers",
+    "crates/outram-mc-libs/tests/wmp_local_temperature_948.rs::inside_the_range_the_lookup_is_wmp_at_the_lookup_temperature",
+    "crates/outram-mc-libs/tests/wmp_local_temperature_948.rs::the_evaluation_check_accepts_vii0_and_refuses_viii0_o16",
+    "crates/outram-mc-libs/tests/wmp_local_temperature_948.rs::u238_urr_gate_and_majorant_at_each_temperature",
+    "crates/outram-mc-libs/tests/xs_and_tracks_plot_parity.rs::regenerate_c12_ace",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web/keff.rs::a_worker_without_a_model_refuses_runs",
+    "crates/outram-park-digital-twin-engine/src/msre/twin/tests.rs::the_split_is_the_k_eff_tabs",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_bad_command_is_an_error_event",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_freeze_is_posted_once_and_a_thaw_restarts_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_drift_follows_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_period_table_arrives_flat",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::ticks_drive_the_plant_at_the_chosen_speed",
+    "crates/outram-park-digital-twin-engine/src/msre/web/keff.rs::a_worker_without_a_model_refuses_runs",
+    "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
+    "crates/outram-park-digital-twin-engine/tests/ci_smoke/godiva.rs::godiva_keff_high_tier_local_endf",
 ]
 
 [module."aa.rs"]
@@ -44,8 +671,332 @@ doc_hash = "sha256:d0c756cc777b338001bb9ad18763112167ac5842a322f0cb89cd895f36b8a
 id = "fn:eb49afe5a8447a8a"
 name = "eval_aa_range"
 qual = "eval_aa_range"
-hash = "sha256:6d6e7540b680f6248509ab2293ea1b86389306acb9602513c4ebffee974a0171"
+hash = "sha256:94e1111d67493ffa8d617f92e77743747806f52ed01e2e2893d9f314953c44a4"
 doc_hash = "sha256:07ec7832a07a3d1e6977ae50c9baaa7578f2dacc2ff3a8e88280b72a121f513e"
+
+[[module."aa.rs".function]]
+id = "fn:a7400a8bc1830b3e"
+name = "eval_aa_range_doppler"
+qual = "eval_aa_range_doppler"
+hash = "sha256:aeac76c2c441a0b80b4055550539a4f91d32591cdb5ca5477cf16e6be64087cb"
+doc_hash = "sha256:7edb22bb2c8926320c8ca6855d148d7be0c506eb0a211cc0928685e86f097993"
+
+[[module."aa.rs".function]]
+id = "fn:3532dc9480c82473"
+name = "eval_aa_range_with"
+qual = "eval_aa_range_with"
+hash = "sha256:473d45dc032b95b927cedfe2230e9fefefd695e839cf97ea1956989190a049a2"
+doc_hash = "sha256:e0fecf4c37a009d5fbc0d596fce3073cfcd7e17f9868cf4dff8489df64646dff"
+
+[module."csbw.rs"]
+path = "crate::reconr::csbw"
+
+[[module."csbw.rs".function]]
+id = "fn:ac32dc2930de274b"
+name = "BwContext"
+qual = "BwContext"
+item = "type"
+shape = "struct"
+hash = "sha256:4c5a288fee047b146a2deb0dd41b218b0f7a42cb5e3ef6e1c19442f0f9b9bb0d"
+doc_hash = "sha256:2e9daf65f54f1e6ebecce1323c4b60e864737e5224c24a1f70f6d74b4d615d60"
+
+[[module."csbw.rs".function]]
+id = "fn:cb7f604410441db3"
+name = "hot"
+qual = "BwContext::hot"
+hash = "sha256:44b7dbe382791bcab0043540148decc9afe8228f3191c41aecd6c6eed9f5f0cc"
+doc_hash = "sha256:9aef21400214db945c5c568a15e14eee3330e58443e8cc1288313ebe4084a2a4"
+
+[[module."csbw.rs".function]]
+id = "fn:613340462c09847d"
+name = "new"
+qual = "BwContext::new"
+hash = "sha256:2530b7a5bc2abe730d491429f8738bb68af98fc7bb523160332162cce677ef63"
+doc_hash = "sha256:112e34d7caa1108c3eb1a2b64f8e1302791d24ac90c35138b2998f780b9c4cbf"
+
+[[module."csbw.rs".function]]
+id = "fn:6a068af59c98d087"
+name = "quickw"
+qual = "BwContext::quickw"
+hash = "sha256:542ccf2b171c009d26ad8cac5814638dcd15e577bf00929bae0a814b425b6185"
+doc_hash = "sha256:0406a82a8dfe59cca384986fc3dc106de54d630cbd21779ccf6ddf278ec8e063"
+
+[[module."csbw.rs".function]]
+id = "fn:d3023d14a5bac917"
+name = "wtab"
+qual = "BwContext::wtab"
+hash = "sha256:55dec5d6b23a3a7cae12f6fc89de45d501817f4af19c61d7496720a92ccd752d"
+doc_hash = "sha256:9fe875580826794390a604ff7a2ad0349f7cda9e99ffe4ea9ca2122830ecfab2"
+
+[[module."csbw.rs".function]]
+id = "fn:cb3a47c1b7c8b8b9"
+name = "BwLState"
+qual = "BwLState"
+item = "type"
+shape = "struct"
+hash = "sha256:06e2146ea6fdbad62ccc9ee617965c2ecf1c0e777e1a00b221d87a4d572e9788"
+doc_hash = "sha256:0981dca8248a2fbfe7e4a4b470becd6b3da6daa441ab89caeb76dccb2c23df37"
+
+[[module."csbw.rs".function]]
+id = "fn:ed07d25da571f8a5"
+name = "BwRange"
+qual = "BwRange"
+item = "type"
+shape = "struct"
+hash = "sha256:3d2c2a0f2dbbfedacbb4d10d782eeaa02b170d8f5bbacdd1b23f2003bc497af1"
+doc_hash = "sha256:22f16377dfff8098736dee5965dd03dcf8bd197ec0d3bd9c620d2f66ded5be4a"
+
+[[module."csbw.rs".function]]
+id = "fn:34009c6e5a5039a9"
+name = "BwRes"
+qual = "BwRes"
+item = "type"
+shape = "struct"
+hash = "sha256:d77f9e22c0fb71efeb96473d3db17910bcaded91d3250242f7422bcffef0e13d"
+doc_hash = "sha256:402390838183246b1dcdcb1eeb2509ca2045486fe73b3191349d9141fc4fbc21"
+
+[[module."csbw.rs".function]]
+id = "fn:58755fff97259895"
+name = "GXMIN"
+qual = "GXMIN"
+item = "const"
+shape = "const"
+hash = "sha256:4d3d652030dbb5b86297d8e9e645c299cac20d9d03b745d0a484e981aca52e14"
+doc_hash = "sha256:2debde019a836824014741bf15893eef3dbc69187feae85a4a7d21372dc88eef"
+
+[[module."csbw.rs".function]]
+id = "fn:1a1e210613d9d0c9"
+name = "TMIN"
+qual = "TMIN"
+item = "const"
+shape = "const"
+hash = "sha256:24d4b673907ebba2647f36dfd90c864f2bd3d94a0a4209a99c4ed575cf00ef39"
+doc_hash = "sha256:66f466e1d38b9a3bc97273a497d0139863a41292ec0b72953430068175ee7a1c"
+
+[[module."csbw.rs".function]]
+id = "fn:786c68026de38943"
+name = "bw_delta"
+qual = "bw_delta"
+hash = "sha256:78014e750025abf8ff75dcfe260ca194a4460ee671f3e78ded85c8f3f91bcdb1"
+doc_hash = "sha256:362b860e949306f509808a42033f262f1718a1a33a3563cce81c519293c8c256"
+
+[[module."csbw.rs".function]]
+id = "fn:6668b31138e7f26a"
+name = "competing_l"
+qual = "competing_l"
+hash = "sha256:b3d97e0b079b9e441b64824422236d1696b18b8a89dffb59ad00519d24a9b52d"
+doc_hash = "sha256:451e9000daf694ab43a35a458466f8744fba1a3bee18d394f1433dc747a2d1fa"
+
+[[module."csbw.rs".function]]
+id = "fn:c0cb24d310d71e37"
+name = "competitive_pec"
+qual = "competitive_pec"
+hash = "sha256:3c43d03e9e88d5cc529867bc715be44869ed3ecdc285285a771b30485fab4641"
+doc_hash = "sha256:d5faba1874c1a0408438982da39a55254438a25e076bac3d17bb21d8dc8291e2"
+
+[[module."csbw.rs".function]]
+id = "fn:eccfd560176e27c0"
+name = "competitive_width_follows_rdf2bw"
+qual = "competitive_width_follows_rdf2bw"
+hash = "sha256:1a12164d8ab10d635730e023dc60226b57647947cd913bf3a389c7009e594798"
+doc_hash = "sha256:fdc80fa13a982bd5fd7e0ab898c97b5fd454e4e57d7fa7f43824ecb67a16bac3"
+test = true
+
+[[module."csbw.rs".function]]
+id = "fn:05aec561836fca15"
+name = "csmlbw"
+qual = "csmlbw"
+hash = "sha256:bb772853206006bd1e263ca2f107a6abfd7b647ce81b95bd7665d3de005927df"
+doc_hash = "sha256:e84bd43d9e68f3e6cc11038c20fe37e767d72761c15331d10070a5c3bdda28ab"
+
+[[module."csbw.rs".function]]
+id = "fn:918e5d81caef7b9b"
+name = "csmlbw2"
+qual = "csmlbw2"
+hash = "sha256:3cb51076e2c57bde73d4ea47a1c76f13518136a8a87064354c9baa2f16877958"
+doc_hash = "sha256:6930bea3ba85acd5af01adb53ff5635b64c37392fe54cffe7fb43dd00ee0417b"
+
+[[module."csbw.rs".function]]
+id = "fn:bef904a268003dea"
+name = "csmlbw2_recomputes_gh_past_enow"
+qual = "csmlbw2_recomputes_gh_past_enow"
+hash = "sha256:c6d835ccdb00fa5fd86f86260d6c7d318636383ddf352a5ed38a93c3f6e85463"
+doc_hash = "sha256:42462c1fb74bbf4c3ba3158ffa170f6e098d6bac042ebe51cf657e1d8feb6c73"
+test = true
+
+[[module."csbw.rs".function]]
+id = "fn:eabcb2fc30c569d3"
+name = "csslbw"
+qual = "csslbw"
+hash = "sha256:712b95b83097db64b7a590c71d8309a98f7353b7a9bec85b02083898889c6e16"
+doc_hash = "sha256:61323db303f86cf4146eb2437710ead2fcc3bb73a685dcabe56c72a8d4e44fb6"
+
+[[module."csbw.rs".function]]
+id = "fn:1900b0ec352297bf"
+name = "csslbw_without_competition_is_the_zero_kelvin_evaluator"
+qual = "csslbw_without_competition_is_the_zero_kelvin_evaluator"
+hash = "sha256:522779f32f8aab41c7b0f19969e54b55cec85ddcaff2f45739f13a660b4cb7d7"
+doc_hash = "sha256:9c562e6be46c0b487c1e22f9485b276ca03c363ca8e992ab4551077a41f4c17c"
+test = true
+
+[[module."csbw.rs".function]]
+id = "fn:c44288ba3a6ea045"
+name = "final_lrx"
+qual = "final_lrx"
+hash = "sha256:d81dea34f6d6c5f726eca57f1e16b3dcc6ca8f05401c2f01437ee3889733a799"
+doc_hash = "sha256:ae08a49b1df90ac244d8b90ed4a9d17e31e43ad7cf750acc671bbdf9e1c8feda"
+
+[[module."csbw.rs".function]]
+id = "fn:c2abe97213524954"
+name = "final_lrx_is_the_last_lstate_of_the_top_range"
+qual = "final_lrx_is_the_last_lstate_of_the_top_range"
+hash = "sha256:e11e938ab8d638b678f7dca96a9cf4018adf23d4b2adae304fe7d42ffb981b0b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."csbw.rs".function]]
+id = "fn:840d62bd1721b5b0"
+name = "needs_ordered_walk"
+qual = "needs_ordered_walk"
+hash = "sha256:50a82beab5d25954f0395bd4b1f8f777ed80a1c4eb8e7bc6c1b29cd1015e0e66"
+doc_hash = "sha256:47ce69b815263d84aacb46f878e89281fd6fa434404fe2b5c32e5123f6efe38d"
+
+[[module."csbw.rs".function]]
+id = "fn:100164e48a1ea1db"
+name = "prepare"
+qual = "prepare"
+hash = "sha256:11c8dba354ca4da0855a1e42d1537454c2bbc24dfb740942bb48ff3c41538b2c"
+doc_hash = "sha256:7c017d6ef9473fd0f4fc54d8c7d31ca972e61d8f52fb9ee35eed2d380c2b67d1"
+
+[[module."csbw.rs".function]]
+id = "fn:8bc2b451e0ddeb07"
+name = "range"
+qual = "range"
+hash = "sha256:ace8fbce6be59e0c44ea426bffad6e9e075110ad011f6953880f9638d1088b66"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."csbw.rs".function]]
+id = "fn:a7f954ccdf4260b4"
+name = "to_delta"
+qual = "to_delta"
+hash = "sha256:af6b70334b3d2d91466f39b48a8f10b5d21469314ee31c5a992c63f43ce0298f"
+doc_hash = "sha256:f619c5eadb37c13cddb11782f2623de182ad008de882acd9ee7f32e84db5abb5"
+
+[module."csunr.rs"]
+path = "crate::reconr::csunr"
+
+[[module."csunr.rs".function]]
+id = "fn:5dae8f338730d97c"
+name = "Lab"
+qual = "Lab"
+item = "type"
+shape = "enum"
+hash = "sha256:f0ff2085838f108afb08026b7c0305bd0bf7abb0840b12f756eddd34be835b37"
+doc_hash = "sha256:5cf17212c50214a9274b422d680520fa9bb00f72e140ee6f4373fa727bdcc0ae"
+
+[[module."csunr.rs".function]]
+id = "fn:1ac38ee55a256774"
+name = "PanelState"
+qual = "PanelState"
+item = "type"
+shape = "struct"
+hash = "sha256:2650b51b5a5e197ea9b65ac03232e2256da7e7babde29a123b9619839a4e1a0c"
+doc_hash = "sha256:cd60c1a31b1da119759869ed328588f22b18f4e62bf24caa5fd27954b8ecbd04"
+
+[[module."csunr.rs".function]]
+id = "fn:93e987593ee314ae"
+name = "QP"
+qual = "QP"
+item = "const"
+shape = "const"
+hash = "sha256:385ca58f5b7b9a32e08ab0cedc87826860aa53b73e94362f16e91ff810ca0763"
+doc_hash = "sha256:0a7ba4d81e74d0a028a6964c399eb38dd89773b6825485eb4ead5bad0cc95e6b"
+
+[[module."csunr.rs".function]]
+id = "fn:4bbd635eddaa8daa"
+name = "QW"
+qual = "QW"
+item = "const"
+shape = "const"
+hash = "sha256:4a3f964f0787eeacb21bdbe8bcc905761cb7ca3e6db12e5311d7ba5c74de66ea"
+doc_hash = "sha256:4cac1b0c2ae0b8778bd2e46dd0a49fd0465ee195f159ed153d136501a650e03e"
+
+[[module."csunr.rs".function]]
+id = "fn:158b40dc1b2946c3"
+name = "SMALL"
+qual = "SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:2d5154459a6aa1b91acaadb18345da6bff87735beb7642e01bab3c8b6886930e"
+doc_hash = "sha256:14499ae3039ca44def6eb2ef668cc650074be4f74f17e25a1141021358a6f49d"
+
+[[module."csunr.rs".function]]
+id = "fn:3dd171bd29a23960"
+name = "UnrState"
+qual = "UnrState"
+item = "type"
+shape = "struct"
+hash = "sha256:936f61e9228b985b75aec525c619749f896b66a3e80feec83189d1ca9baa7253"
+doc_hash = "sha256:a390ada2226df42f12d20803156e275bd8ca6051a0b0bc2e6bee803d9125cc49"
+
+[[module."csunr.rs".function]]
+id = "fn:d306626cb9703076"
+name = "evaluate"
+qual = "UnrState::evaluate"
+hash = "sha256:24414ec729b029801d2e5b622b30381a392c0fff76ba132627a10d6b940f2596"
+doc_hash = "sha256:438fac4efa12ac094a7844d4136681bb5d26457adcd59d40056f0f7ce062363d"
+
+[[module."csunr.rs".function]]
+id = "fn:8d8afa8256e109cb"
+name = "new"
+qual = "UnrState::new"
+hash = "sha256:f269afb6b1feb3541ef26261f563b757e41ebf812ea51c3ebaedf2bb97571ca2"
+doc_hash = "sha256:90c264c6420ddc1705e6e6930aeb96837185a003668e36ad93ed88d8f463f3c6"
+
+[[module."csunr.rs".function]]
+id = "fn:0dc3681ced3a747d"
+name = "WIDE"
+qual = "WIDE"
+item = "const"
+shape = "const"
+hash = "sha256:1ae75351233fcb2a57014fe167d20d64ff1981177f542fe9bf5a2200f865d8f0"
+doc_hash = "sha256:37662ccfda79e6091c534ed53204ecb2dc5ede06524d142f4522304e0b99c0d8"
+
+[[module."csunr.rs".function]]
+id = "fn:617a54459cdb7636"
+name = "csunr1"
+qual = "csunr1"
+hash = "sha256:7fe8ddb462dccf8bfbf1ed1fa74ad8177f7f6e126c58eb08ef5d61f0dc2f88c7"
+doc_hash = "sha256:b868f26da14de29eb6944958ddddc8b0e98ae43a422253e49dd652e9238cc025"
+
+[[module."csunr.rs".function]]
+id = "fn:50f936c358b9d8b8"
+name = "csunr2"
+qual = "csunr2"
+hash = "sha256:61dd9b3e65eebc5b0da3a57830ba97256da52fd7fc8cd12ade4fa11214bff3a1"
+doc_hash = "sha256:cb746ec8fad8ff828c08ec2cad43ef27154031cbff49eff1a6fbf2cb4cc2e57e"
+
+[[module."csunr.rs".function]]
+id = "fn:351aa5b95b15059b"
+name = "gnrl"
+qual = "gnrl"
+hash = "sha256:db330be711d0fd7e60becbfdc649aafea8ed16760f31163bdd99df17e7728cd3"
+doc_hash = "sha256:26847a4e78301d848f8e6f7f36e42fa909b8d2b92f1466af0288294c884976a9"
+
+[[module."csunr.rs".function]]
+id = "fn:44a8b0c1c4888eb5"
+name = "radii"
+qual = "radii"
+hash = "sha256:2a3ee9d0a093c8908f42bff7fc869ec41b99166a50ecd5fdb6c11f9dbc8da41c"
+doc_hash = "sha256:c42f8340b74919020a2b3c950e9993fd21d8e805cfc7f654b87c34bb4e2f3e17"
+
+[[module."csunr.rs".function]]
+id = "fn:6a6a0fa70b806460"
+name = "unfac"
+qual = "unfac"
+hash = "sha256:769eb488d0fa5d65591c4fda5daab81acdd955093744808cf73f3bc9e5e08c75"
+doc_hash = "sha256:160bc699f78441adae415ad493831caedc05d7026ed38e3490fbb044d038ef7a"
 
 [module."linearize.rs"]
 path = "crate::reconr::linearize"
@@ -88,7 +1039,7 @@ test = true
 id = "fn:3d30c5edcb15a3d2"
 name = "lin_log_adds_points"
 qual = "lin_log_adds_points"
-hash = "sha256:4fc98446405b80f6ab67bee5e7675c5094fdd90684ccb94a659c611ea54a74e6"
+hash = "sha256:b497b3d29ea19c657cc84d6020a33cbcbea669f1ae20ff16f7e4e633482d4b28"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -103,7 +1054,7 @@ doc_hash = "sha256:f3dddfaf9359e2399996180d29c58c77865cbaa84cb412838d38c53e4bfb9
 id = "fn:6700808c6eb06933"
 name = "log_lin_adds_points"
 qual = "log_lin_adds_points"
-hash = "sha256:0b8662e1a16ee4e035e08fde8f6fee82399bd010f484e5a3859efacb717652d4"
+hash = "sha256:3a0ff058b47235670f706ed551caca00773c39393fe44945d8616f8d7e3066f3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -263,12 +1214,642 @@ name = "int_law"
 qual = "int_law"
 hash = "sha256:171bea6c090365d08a65c64ed2e9f85b57cde0f2f71ea26e68bf75c2744eedd3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+uses = ["fn:11a2c155d8376521"]
+reached_by = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
+    "#52",
+    "#53",
+    "#68",
+    "#69",
+    "#70",
+    "#71",
+    "#72",
+    "#73",
+    "#74",
+    "#75",
+    "#76",
+    "#77",
+    "#78",
+    "#79",
+    "#80",
+    "#81",
+    "#82",
+    "#83",
+    "#84",
+    "#85",
+    "#86",
+    "#87",
+    "#88",
+    "#89",
+    "#90",
+    "#91",
+    "#92",
+    "#93",
+    "#94",
+    "#95",
+    "#96",
+    "#97",
+    "#98",
+    "#99",
+    "#100",
+    "#101",
+    "#102",
+    "#103",
+    "#104",
+    "#105",
+    "#106",
+    "#107",
+    "#108",
+    "#109",
+    "#110",
+    "#111",
+    "#112",
+    "#113",
+    "#114",
+    "#115",
+    "#116",
+    "#117",
+    "#118",
+    "#119",
+    "#120",
+    "#121",
+    "#122",
+    "#123",
+    "#124",
+    "#125",
+    "#126",
+    "#127",
+    "#128",
+    "#129",
+    "#130",
+    "#131",
+    "#132",
+    "#133",
+    "#134",
+    "#135",
+    "#136",
+    "#137",
+    "#138",
+    "#139",
+    "#140",
+    "#141",
+    "#142",
+    "#143",
+    "#144",
+    "#145",
+    "#146",
+    "#147",
+    "#148",
+    "#149",
+    "#150",
+    "#151",
+    "#152",
+    "#153",
+    "#154",
+    "#155",
+    "#156",
+    "#157",
+    "#158",
+    "#159",
+    "#160",
+    "#161",
+    "#162",
+    "#163",
+    "#164",
+    "#165",
+    "#166",
+    "#167",
+    "#168",
+    "#169",
+    "#170",
+    "#171",
+    "#172",
+    "#173",
+    "#174",
+    "#175",
+    "#176",
+    "#177",
+    "#178",
+    "#179",
+    "#180",
+    "#181",
+    "#182",
+    "#183",
+    "#184",
+    "#185",
+    "#186",
+    "#187",
+    "#188",
+    "#189",
+    "#190",
+    "#191",
+    "#192",
+    "#193",
+    "#194",
+    "#195",
+    "#196",
+    "#197",
+    "#198",
+    "#199",
+    "#200",
+    "#201",
+    "#202",
+    "#203",
+    "#204",
+    "#205",
+    "#206",
+    "#207",
+    "#208",
+    "#209",
+    "#210",
+    "#211",
+    "#212",
+    "#213",
+    "#214",
+    "#215",
+    "#216",
+    "#217",
+    "#218",
+    "#219",
+    "#220",
+    "#221",
+    "#222",
+    "#223",
+    "#224",
+    "#225",
+    "#226",
+    "#227",
+    "#228",
+    "#229",
+    "#230",
+    "#231",
+    "#232",
+    "#233",
+    "#234",
+    "#235",
+    "#236",
+    "#237",
+    "#238",
+    "#239",
+    "#240",
+    "#241",
+    "#242",
+    "#243",
+    "#244",
+    "#245",
+    "#246",
+    "#247",
+    "#248",
+    "#249",
+    "#250",
+    "#251",
+    "#252",
+    "#253",
+    "#254",
+    "#255",
+    "#256",
+    "#257",
+    "#258",
+    "#259",
+    "#260",
+    "#261",
+    "#262",
+    "#263",
+    "#264",
+    "#265",
+    "#266",
+    "#267",
+    "#268",
+    "#269",
+    "#270",
+    "#271",
+    "#272",
+    "#273",
+    "#274",
+    "#275",
+    "#276",
+    "#277",
+    "#278",
+    "#279",
+    "#280",
+    "#281",
+    "#282",
+    "#283",
+    "#284",
+    "#285",
+    "#286",
+    "#287",
+    "#288",
+    "#289",
+    "#290",
+    "#291",
+    "#292",
+    "#293",
+    "#294",
+    "#295",
+    "#296",
+    "#297",
+    "#298",
+    "#299",
+    "#300",
+    "#301",
+    "#302",
+    "#303",
+    "#304",
+    "#305",
+    "#306",
+    "#307",
+    "#308",
+    "#309",
+    "#310",
+    "#311",
+    "#312",
+    "#313",
+    "#314",
+    "#315",
+    "#316",
+    "#317",
+    "#318",
+    "#319",
+    "#320",
+    "#321",
+    "#322",
+    "#323",
+    "#324",
+    "#325",
+    "#326",
+    "#327",
+    "#328",
+    "#329",
+    "#330",
+    "#331",
+    "#332",
+    "#333",
+    "#334",
+    "#335",
+    "#336",
+    "#337",
+    "#338",
+    "#339",
+    "#340",
+    "#341",
+    "#342",
+    "#343",
+    "#344",
+    "#345",
+    "#346",
+    "#347",
+    "#348",
+    "#349",
+    "#350",
+    "#351",
+    "#352",
+    "#353",
+    "#354",
+    "#355",
+    "#356",
+    "#357",
+    "#358",
+    "#359",
+    "#360",
+    "#361",
+    "#362",
+    "#363",
+    "#364",
+    "#365",
+    "#366",
+    "#367",
+    "#368",
+    "#369",
+    "#370",
+    "#371",
+    "#372",
+    "#373",
+    "#374",
+    "#375",
+    "#376",
+    "#377",
+    "#378",
+    "#379",
+    "#380",
+    "#381",
+    "#382",
+    "#383",
+    "#384",
+    "#385",
+    "#386",
+    "#387",
+    "#388",
+    "#389",
+    "#390",
+    "#391",
+    "#392",
+    "#393",
+    "#394",
+    "#395",
+    "#396",
+    "#397",
+    "#398",
+    "#399",
+    "#400",
+    "#401",
+    "#402",
+    "#403",
+    "#404",
+    "#405",
+    "#406",
+    "#407",
+    "#408",
+    "#409",
+    "#410",
+    "#411",
+    "#412",
+    "#413",
+    "#414",
+    "#415",
+    "#416",
+    "#417",
+    "#418",
+    "#419",
+    "#420",
+    "#421",
+    "#422",
+    "#423",
+    "#424",
+    "#425",
+    "#426",
+    "#427",
+    "#428",
+    "#429",
+    "#430",
+    "#431",
+    "#432",
+    "#433",
+    "#434",
+    "#435",
+    "#436",
+    "#437",
+    "#438",
+    "#439",
+    "#440",
+    "#441",
+    "#442",
+    "#443",
+    "#444",
+    "#445",
+    "#446",
+    "#447",
+    "#448",
+    "#449",
+    "#450",
+    "#451",
+    "#452",
+    "#453",
+    "#454",
+    "#455",
+    "#456",
+    "#457",
+    "#458",
+    "#459",
+    "#460",
+    "#461",
+    "#462",
+    "#463",
+    "#464",
+    "#465",
+    "#466",
+    "#467",
+    "#468",
+    "#469",
+    "#470",
+    "#471",
+    "#472",
+    "#473",
+    "#474",
+    "#475",
+    "#476",
+    "#477",
+    "#478",
+    "#479",
+    "#480",
+    "#481",
+    "#482",
+    "#483",
+    "#484",
+    "#485",
+    "#486",
+    "#487",
+    "#488",
+    "#489",
+    "#490",
+    "#491",
+    "#492",
+    "#493",
+    "#494",
+    "#495",
+    "#496",
+    "#497",
+    "#498",
+    "#499",
+    "#500",
+    "#501",
+    "#502",
+    "#503",
+    "#504",
+    "#505",
+    "#506",
+    "#507",
+    "#508",
+    "#509",
+    "#510",
+    "#511",
+    "#512",
+    "#513",
+    "#514",
+    "#515",
+    "#516",
+    "#517",
+    "#518",
+    "#519",
+    "#520",
+    "#521",
+    "#522",
+    "#523",
+    "#524",
+    "#525",
+    "#526",
+    "#527",
+    "#528",
+    "#529",
+    "#530",
+    "#531",
+    "#532",
+    "#533",
+    "#534",
+    "#535",
+    "#536",
+    "#537",
+    "#538",
+    "#539",
+    "#540",
+    "#541",
+    "#542",
+    "#543",
+    "#544",
+    "#545",
+    "#546",
+    "#547",
+    "#548",
+    "#549",
+    "#550",
+    "#551",
+    "#552",
+    "#553",
+    "#554",
+    "#555",
+    "#556",
+    "#557",
+    "#558",
+    "#559",
+    "#560",
+    "#561",
+    "#562",
+    "#563",
+    "#564",
+    "#565",
+    "#566",
+    "#567",
+    "#568",
+    "#569",
+    "#570",
+    "#571",
+    "#572",
+    "#573",
+    "#574",
+    "#575",
+    "#576",
+    "#577",
+    "#578",
+    "#579",
+    "#580",
+    "#581",
+    "#582",
+    "#583",
+    "#584",
+    "#585",
+    "#586",
+    "#587",
+    "#588",
+    "#589",
+    "#590",
+    "#591",
+    "#592",
+    "#593",
+    "#594",
+    "#595",
+    "#596",
+    "#597",
+    "#598",
+    "#599",
+    "#600",
+    "#601",
+    "#602",
+    "#603",
+    "#604",
+    "#605",
+    "#606",
+    "#607",
+    "#608",
+    "#609",
+    "#610",
+    "#611",
+    "#612",
+    "#613",
+    "#614",
+    "#615",
+    "#616",
+    "#617",
+    "#618",
+    "#619",
+    "#620",
+    "#621",
+    "#622",
+    "#623",
+    "#624",
+    "#625",
+    "#626",
+    "#627",
+    "#628",
+    "#629",
+    "#630",
+    "#631",
+    "#632",
+    "#633",
+    "#634",
+    "#635",
+    "#636",
+    "#637",
+    "#638",
+    "#639",
+    "#640",
+]
 
 [[module."lunion.rs".function]]
 id = "fn:7a5759b61285a980"
 name = "lunion"
 qual = "lunion"
-hash = "sha256:9022a7c5aa42fd77be3a50c1d15bbcefe5d79bed5ad4d4e73df56ae3ef253597"
+hash = "sha256:676a72ec351dd77bd3280883b9931eca51aadae073a5ebe01a250a21b0ac41ce"
 doc_hash = "sha256:61a7889fdcea905b3490133ad1e0646a90e4f6749d93d97e984385e8aed1a189"
 
 [[module."lunion.rs".function]]
@@ -315,7 +1896,7 @@ name = "AaLState"
 qual = "AaLState"
 item = "type"
 shape = "struct"
-hash = "sha256:9848fd240e6c917621de3f626ed8f93ded8b2b95003d74e9ed5f714b99973651"
+hash = "sha256:856aa41e63f1bbca305c08223d4872650c4f95be1b81ce714cc178710cbe380c"
 doc_hash = "sha256:9d43272a4c51ebc86db098a23b15926672d555374746b45b3f67624c3ca11d61"
 
 [[module."mf2.rs".function]]
@@ -342,7 +1923,7 @@ name = "EnergyRange"
 qual = "EnergyRange"
 item = "type"
 shape = "struct"
-hash = "sha256:b6a996232ae6c23fe0d59d6bea9f5e2018a8015864eb452b1f284ec492e151a7"
+hash = "sha256:28649d39b8ea6d3853295157547d9200485bbf6fd540a43364b171826c65765b"
 doc_hash = "sha256:2d607ffed23bcc2519ab92d04562c4a4abb56d802cb22388e3d865bba011efa8"
 
 [[module."mf2.rs".function]]
@@ -351,7 +1932,7 @@ name = "LState"
 qual = "LState"
 item = "type"
 shape = "struct"
-hash = "sha256:a56274c53c6353937db8c7facdf3886f7a41093b68b0d42cdaa8c39f89edaf60"
+hash = "sha256:4ce2fd6ec77cc406d8117343440c3ee652d68ed73d9e251e6d5aed25bd0617fc"
 doc_hash = "sha256:86629c24738b6522473c9ed5bfdacf34288230e3e0e21a97b9097a4739e2a95e"
 
 [[module."mf2.rs".function]]
@@ -360,7 +1941,7 @@ name = "ResonanceFormalism"
 qual = "ResonanceFormalism"
 item = "type"
 shape = "enum"
-hash = "sha256:65fc6acdea31a1fce534602cb57986f7ec96815d0f03126c46287b8e6e4f8ab9"
+hash = "sha256:8050c594b03de5925f66a4dc110cd2d3c4bea244b0cc69e0e562932d4854cd5c"
 doc_hash = "sha256:8f56dddebfcacbda5918b8cbee74434fc5d1f03dec45a7ff8af5e6a7ee8fa974"
 
 [[module."mf2.rs".function]]
@@ -458,63 +2039,87 @@ hash = "sha256:768961c4e650be7c3bb5a743b7d4967c1996bbb87da32b9753d9a8fb5f50fb06"
 doc_hash = "sha256:110318744a46205eaed0de5dfeffc3a54691ece3636173dc32c1163d3acd3b0b"
 
 [[module."mf2.rs".function]]
+id = "fn:afe17374dac87c35"
+name = "lrf6_is_refused_by_name"
+qual = "lrf6_is_refused_by_name"
+hash = "sha256:7346d1633766426c8475b603b2d0cdcd52bdb28c6d9f7e96233fb362a4c7f338"
+doc_hash = "sha256:3af4da61f2f92e04a6fb300e47f742d386e433e4e1856efc0066c1726246674e"
+test = true
+
+[[module."mf2.rs".function]]
 id = "fn:f326abc207305cf6"
 name = "parse_adler_adler"
 qual = "parse_adler_adler"
-hash = "sha256:58b830db58978d9af9aa59c609630239d14c9d4baa825479da340d7f36456cae"
+hash = "sha256:d8ee0667b3de0c53bfba86d6eefddd1df7133f9c0b9ec68da9a6cc33a8dbaf96"
 doc_hash = "sha256:c56030a5ea26fbe5f3b42f198eb734c06f0d4cc8b2f9567f476a9e9f174165ed"
 
 [[module."mf2.rs".function]]
 id = "fn:348edd850a905a25"
 name = "parse_lru0"
 qual = "parse_lru0"
-hash = "sha256:1cbb6bacf1591362ceadbcbdeed2d99b1cfadf34617bdd411d1294f1bf2a7e51"
+hash = "sha256:7a5fdd82f545515d8840113af89a29e3b8421a1d9430e04242c0a514d6807f23"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mf2.rs".function]]
 id = "fn:5704cf09895fbc2d"
 name = "parse_lru1"
 qual = "parse_lru1"
-hash = "sha256:8ce259ba8514f3f63c292b509293f1f337da42721a7f44d303da016280167363"
+hash = "sha256:1f2b6280ce9438c2f3630d5b28d6414a9d9e116d2170ceddf5cd233b6c9fc21c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mf2.rs".function]]
 id = "fn:646383d8aee7fc4a"
 name = "parse_lru2_header"
 qual = "parse_lru2_header"
-hash = "sha256:d0fa829eab4c63c4b456c5cdcf5184288c9d504deec2dc3435de0b2fd47e5507"
-doc_hash = "sha256:b30939cb1c1bf4e2d327d6f6466459e754d71dc8579d011178b986f871fdda60"
+hash = "sha256:867bbb396008e8bfc47ba472a317a97787c0679474fd1c27542d839ae5c24b5f"
+doc_hash = "sha256:077af43eff5b4c01dc29d1b76407025520047b5273285df455bb9d796ee7e3d9"
 
 [[module."mf2.rs".function]]
 id = "fn:9367538016288208"
 name = "parse_reich_moore"
 qual = "parse_reich_moore"
-hash = "sha256:22aabb3e8abfd421c99897536485d61ab070c3401f9d106601401ff8efb3144d"
+hash = "sha256:ce2df377a1f4ca92d969ca78e4182635926a0a8de8b5259ae9529b027ebda682"
 doc_hash = "sha256:eaa2c8c2d51466a93b5ad98a0d6959049452a5c3786354a29b5a5c13e00e81ef"
 
 [[module."mf2.rs".function]]
 id = "fn:050fa599599250be"
 name = "parse_resonance_info"
 qual = "parse_resonance_info"
-hash = "sha256:450d405787cae82996db61782b50be348648524328947842b9be92a21036a987"
-doc_hash = "sha256:5e6a164f2b5df89d45265941be637fedef8446679476572006018b177bda84e5"
+hash = "sha256:879804e3440fb7109fea8ec7f80da4fe32871906ab461fec3c4bf81683d5d635"
+doc_hash = "sha256:114e62440f3029926163e60085d6f04d37f151b768b2c407c8808419bfc3f62b"
 
 [[module."mf2.rs".function]]
 id = "fn:8fa25ce641f89358"
 name = "parse_rml"
 qual = "parse_rml"
-hash = "sha256:b1eab075f92e6fd0b90402c1fb70b77140f0e40b6f0d694d412e6d71d185d590"
+hash = "sha256:a9c5d4445ee9469d99a086043e336ba3822aaf1e3731dc34eb11d636fa13eb6b"
 doc_hash = "sha256:29c9f26de2f44280f83077f13d0c55f5dca7c88b4e6612a79bf72a2492ede43a"
 
 [[module."mf2.rs".function]]
 id = "fn:fb76ef0e740dc474"
 name = "parse_slbw_mlbw"
 qual = "parse_slbw_mlbw"
-hash = "sha256:ef8136db5e44a2954e0c228d0e9b6f118b8f63b9d3a8c41aec3ae67973f9094f"
+hash = "sha256:3d1b4d6a5b0de5c68704be12f2adf5d5823841ba957469d9d2b9d19167c0aa38"
 doc_hash = "sha256:dfb28bff8b3277dd57ee608c2ec594408664bf9ef0713fbcce203f733cc60bde"
+
+[[module."mf2.rs".function]]
+id = "fn:136a87d7b8c37387"
+name = "read_ap_table"
+qual = "read_ap_table"
+hash = "sha256:9745830d2728ef3a1afd2c16830b56a9499ffeea7efa79857bda95f2d62a19c4"
+doc_hash = "sha256:6542f5daf1d090fba6f5fdf03e2f27f615376e5a3f66c34b6593dee4e960c5a1"
 
 [module."mod.rs"]
 path = "crate::reconr"
+
+[[module."mod.rs".function]]
+id = "fn:1103b5f97d2844f6"
+name = "CODED_SCRATCH"
+qual = "CODED_SCRATCH"
+item = "static"
+shape = "static"
+hash = "sha256:e50783242b8a0791419f75c26f9519791ffb70d6ba1da1739c51bd9d933e7a08"
+doc_hash = "sha256:7fb985910ecc552ee5a98ab96d854821a49cd90b21a102e7e880a79cf509986b"
 
 [[module."mod.rs".function]]
 id = "fn:418372893a4a16e4"
@@ -524,6 +2129,15 @@ item = "const"
 shape = "const"
 hash = "sha256:4d3d652030dbb5b86297d8e9e645c299cac20d9d03b745d0a484e981aca52e14"
 doc_hash = "sha256:ffbdfe8c73c5409444afb6dbe470b2e8939f8e77e3077bfcb8dcd1820471f8ed"
+
+[[module."mod.rs".function]]
+id = "fn:50902c8b92d7ef09"
+name = "ERRTOL_OVERRIDE"
+qual = "ERRTOL_OVERRIDE"
+item = "static"
+shape = "static"
+hash = "sha256:fb3f01d388c8b436486d06084ef17b0cd0a5d1f9900411337b23623c113bff39"
+doc_hash = "sha256:a4a0d29f53d6f737ec2984bf58fb9165976de1e88a6e754fd57011ed890a0b6c"
 
 [[module."mod.rs".function]]
 id = "fn:1c6477a03cd36e13"
@@ -594,7 +2208,7 @@ name = "RangeDelta"
 qual = "RangeDelta"
 item = "type"
 shape = "struct"
-hash = "sha256:5ef4fdd1df3109f34d840040766362048383cd7998f078dc793c3cb4deac5c07"
+hash = "sha256:c5bbc3987ad02ab9fb44091f4ec35db885e4bfe383190fb978df5cc015e9c1a7"
 doc_hash = "sha256:5fb92f8fd68baffa5784ef9b6b3f4040b4aff35d51b5456bc09fda5be409c7b3"
 
 [[module."mod.rs".function]]
@@ -605,13 +2219,20 @@ hash = "sha256:3149a8474e78d31a49a836fe68cee0c74abb6de24ee0542bea953cdec9effee9"
 doc_hash = "sha256:8bdc9dcdf654bcdc2e1a54f2ae0631dd558077467fe91ea545e16d953c2757d1"
 
 [[module."mod.rs".function]]
+id = "fn:58c80e9397517095"
+name = "times_abundance"
+qual = "RangeDelta::times_abundance"
+hash = "sha256:8e2e41810a2d8c198d9730421a196a2c1b1c637f16e5ef3ea83198ed579f1c13"
+doc_hash = "sha256:d0e1b321013f2cea853ad3477581ee2252d35999646d9d24216ea0810ee63f27"
+
+[[module."mod.rs".function]]
 id = "fn:9a13a6fb7ce3dbd1"
 name = "RawMf3"
 qual = "RawMf3"
 item = "type"
 shape = "alias"
 hash = "sha256:4c43ce348f077ff8f3040ea0f5b28f33d649091dea8e1131c66ad164f033bbd2"
-doc_hash = "sha256:bd6cdd6649bd569a848efdf6a209ebc8c39428262dc01c81d61d37e46fd25e78"
+doc_hash = "sha256:c9c8f5edd5b2f7cfb0b1f4b78b5ee96d87278dc8427318f3f25c898cbefbee56"
 
 [[module."mod.rs".function]]
 id = "fn:99d0ab9db1cd0771"
@@ -619,14 +2240,14 @@ name = "RebuildOpts"
 qual = "RebuildOpts"
 item = "type"
 shape = "struct"
-hash = "sha256:58e6aae14009cb2f6ccccf50500cdb11a593a9061abae3ad9548df5f560e4d82"
+hash = "sha256:b61766210359854554bc5cd1a1844e897a8a88c128ce6649aa29916d1efb038a"
 doc_hash = "sha256:ed5388ad84af3b7cee412df4410ccb90a33ceca66075b091241b7c27bd1e67e8"
 
 [[module."mod.rs".function]]
 id = "fn:6dda9691c6a7dc55"
 name = "default"
 qual = "RebuildOpts::default"
-hash = "sha256:15e255cd8a120483bdc710ee776e2748ac78b79308dfe059da8a5266191396f8"
+hash = "sha256:2ebe07a7452485b1bb5cd98ca53c3debce201739317af080ba4bd4257962f865"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -635,7 +2256,7 @@ name = "ReconrConfig"
 qual = "ReconrConfig"
 item = "type"
 shape = "struct"
-hash = "sha256:6556c5004ad56cb0e536f01da645e72b1c57bed34d693e17cd310e6791fdb444"
+hash = "sha256:14ce56819ec66a61f587e4e44bb9f9d5154ac586a101d7f9093e72ed27a82acc"
 doc_hash = "sha256:8322b59aeca2ec87cec6edfe69810748d30411be731cd0f2da4179c458f7ef0e"
 
 [[module."mod.rs".function]]
@@ -644,7 +2265,7 @@ name = "ReconrResult"
 qual = "ReconrResult"
 item = "type"
 shape = "struct"
-hash = "sha256:d1f19533c0aefd7870dc63e93e736f3e69d8d60de1f4b6865df05ff10ff8b02d"
+hash = "sha256:0bf52a98eb24c7772e19aff7ba6f7a26668dca85df193c8f3624599bd110c61f"
 doc_hash = "sha256:99b44ff619fe9f1ca7cb7ce84c02cd436a9e51b557f5a032521f901d98db3518"
 
 [[module."mod.rs".function]]
@@ -738,6 +2359,15 @@ hash = "sha256:3a6d250dd3e59919a2802f82e21fc2dcb268985d2e4fbff10df9701bc91d0106"
 doc_hash = "sha256:8637aa315f86e9a347252435b071e8669ce79498038dc37d2492e340ee0be598"
 
 [[module."mod.rs".function]]
+id = "fn:b7061c4f29aaf9ac"
+name = "SUM_THRESHOLD_TEST"
+qual = "SUM_THRESHOLD_TEST"
+item = "const"
+shape = "const"
+hash = "sha256:3a6d250dd3e59919a2802f82e21fc2dcb268985d2e4fbff10df9701bc91d0106"
+doc_hash = "sha256:94d858cfe825181977642277f4036a953ca981a38e3fbc016cae145d346c80e6"
+
+[[module."mod.rs".function]]
 id = "fn:40c42a942be8be7b"
 name = "THERM_NODE"
 qual = "THERM_NODE"
@@ -765,24 +2395,38 @@ hash = "sha256:f39c619df7f7d8f17c767a822224826684a20b87ece65791dc35bcc66985b857"
 doc_hash = "sha256:3ae05a48af80e9416c369f58b63f3ca5ecfb19cb212e23b06cfb57331f4dfa3c"
 
 [[module."mod.rs".function]]
+id = "fn:fa2f5109ca88b45b"
+name = "aa_sigmas"
+qual = "aa_sigmas"
+hash = "sha256:3f1e3698c4f1dc98ac83b86750b3894dec0ce8df393f489667b1c70b84bc8f23"
+doc_hash = "sha256:a9ad969031343ad2b42453824d2f1fee7ed0215ea8264658c8635d90cd520166"
+
+[[module."mod.rs".function]]
 id = "fn:8b824b285a8a203a"
 name = "add_aa_halo_energies"
 qual = "add_aa_halo_energies"
-hash = "sha256:69f3e7da1f02af004c8edecdc8806326d1779b46c96e258dcd336a01ffa9a105"
+hash = "sha256:bec8e84295b338a8d4c82b048e8e4adcef9d69e1ef5bcaab6aa80db1f2830200"
 doc_hash = "sha256:fcd958a9fe943a39e524da481622a34570dbff379d617fd5ffb35ef6c1af9ad1"
 
 [[module."mod.rs".function]]
 id = "fn:b2bc4b335ecec02f"
 name = "add_aa_range"
 qual = "add_aa_range"
-hash = "sha256:c337523bb001b56a95a275cfe368f88d23468830ebd80a7096bb5dd80389c08b"
+hash = "sha256:f6ec71579ada9a4034e09219ac5d9d4eb012b59aa6d66816c0818825fcaaad2b"
 doc_hash = "sha256:ba0a88b47c797b3fe1d187e6855e847e77a5597bd09f4d790e4edbd6d8dbf144"
+
+[[module."mod.rs".function]]
+id = "fn:b31b72635f4f2fee"
+name = "add_csnorp_range"
+qual = "add_csnorp_range"
+hash = "sha256:1d794967203930b1b6900bb1772b089eadb3c968190df33c28e91681f8ba3fdb"
+doc_hash = "sha256:041438e38f87e5339c7f49a8f9655b6a1bd63df42329427d0130fec1930be8f4"
 
 [[module."mod.rs".function]]
 id = "fn:3d2b7023088899c1"
 name = "add_resonance_contributions"
 qual = "add_resonance_contributions"
-hash = "sha256:fbaf5447d276a9e311f04b078ff4809bcf3c3ff8c5f6dbabc3fca16c8023bdb4"
+hash = "sha256:e8fceb43203cf59db9b40e19d6a97ad5229e32953d10f1fb4e4ed605c23613e6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -803,15 +2447,29 @@ doc_hash = "sha256:4acbd3d9b492c41605e11090bf28c1fccc22e952b7ff95d09e29fa789dbbf
 id = "fn:e6e9ae82cc13fdf4"
 name = "add_rm_range"
 qual = "add_rm_range"
-hash = "sha256:617ee9e9287203aef61b495cec9fb4dc6de4fa99f212a813df0bcb0bfea54ab2"
+hash = "sha256:e2c10f9605eb3b1f2287b9c78e2d56a513172ac28ab07d65672b8516cabdd3e2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:9c16f724097c0ef7"
 name = "add_slbw_range"
 qual = "add_slbw_range"
-hash = "sha256:b7a8102c557b0989a64734cf7327deac9be3e7838de7c2573cfd04ba9b2562f5"
+hash = "sha256:b0ff67ef16d45245fd8478d60c5002c7ceb88669ae860590179015ac8b346d18"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:41bf191e0a2cea2c"
+name = "as_emerge_reads"
+qual = "as_emerge_reads"
+hash = "sha256:2340393df92505c6345409bddccc7cc374712cd07c3a0b1331508eae9508f30d"
+doc_hash = "sha256:533578fe2cece67a1fc486fae73046cebb22426b5a70f2b9274cab3c88a31e0a"
+
+[[module."mod.rs".function]]
+id = "fn:303c3fc9750f6c60"
+name = "as_emerge_reads_scratch"
+qual = "as_emerge_reads_scratch"
+hash = "sha256:1eb2b313ab5c2a47891abfa879c5ec825491b76b2b305c0ab84f45aca57a309a"
+doc_hash = "sha256:7c97c0eb400230093261b4e77e35230ce8fc2893c5eb63526fb20f548b9833da"
 
 [[module."mod.rs".function]]
 id = "fn:45b821f37d8c1a3a"
@@ -835,6 +2493,34 @@ hash = "sha256:6ab0b3357f2d18b9495230486fcedaf514d3951b86d786a5f0dc0421ae4deae7"
 doc_hash = "sha256:9f46c772ce008dde3d368b195ee0ab1f71a7d4f17926b352dd00ed10418c565a"
 
 [[module."mod.rs".function]]
+id = "fn:a01aa86cd90291a6"
+name = "lunion_awin"
+qual = "lunion_awin"
+hash = "sha256:8ef7d38e123dfc85fbd4cc71b955f4708e8b76969f0746c5135bf9135293eceb"
+doc_hash = "sha256:f71737f1da04d3d33649f203735342c4a2c39c8c0963927845a384610eb0100d"
+
+[[module."mod.rs".function]]
+id = "fn:71110ba046742812"
+name = "lunion_tab1_for_emerge"
+qual = "lunion_tab1_for_emerge"
+hash = "sha256:e1862b7107e826cfd6c30952a31e2565cebcd04b7d100f5e5907e1cff6ca9a08"
+doc_hash = "sha256:c86f1207c56dbc042e1c9ca8bad78478a075c56a67e4f400b8ea84ef01cb91f9"
+
+[[module."mod.rs".function]]
+id = "fn:3ed722de2a6aeebe"
+name = "mlbw_on_resolved_seam"
+qual = "mlbw_on_resolved_seam"
+hash = "sha256:388c85432d2a8759bd2a8d97944b69ddce5280f24e6c349b17fefd10687f9b71"
+doc_hash = "sha256:fb898910695e2672a182e8ea07d00840a60dc22cd2b88f79a41b55a9fe3f0d74"
+
+[[module."mod.rs".function]]
+id = "fn:49082e9331695e85"
+name = "not_on_pendf"
+qual = "not_on_pendf"
+hash = "sha256:573e2e637f7c3ee1290c235b70c34f463d5f06fbf86ef25e9bc7f5807c782838"
+doc_hash = "sha256:3aec27fc87b7bf77674d8f70837da8619fd23e62cd81d02ab8906aab12b0063a"
+
+[[module."mod.rs".function]]
 id = "fn:5419bcff04508a94"
 name = "order"
 qual = "order"
@@ -845,14 +2531,14 @@ doc_hash = "sha256:04d22ed2ddeffaaa3049eb627923ae6e4c625843a8befdbc827379c185477
 id = "fn:6428744cb2a76128"
 name = "push_rdf2_nodes"
 qual = "push_rdf2_nodes"
-hash = "sha256:4b301c81c2144c828efce351fe9042b9a173491e085ad09210da0753fbe9b216"
+hash = "sha256:27d840311d56b214e2041ea2a855c024339d05355341c3a7aabbf1e010703996"
 doc_hash = "sha256:b184a9ea3200be520f1887a72b0246174368c6c5ef1bfc743c9628345b5697df"
 
 [[module."mod.rs".function]]
 id = "fn:26354394d0218214"
 name = "push_sammy_nodes"
 qual = "push_sammy_nodes"
-hash = "sha256:26355cc1c60df1310085641ecdbf7d5768396ca369b96d7cb897f25586aca3ec"
+hash = "sha256:6ca3ef55dcc6fa3ed11713b1b6d6df6542612678c04ad2d46ef4937cf87e3379"
 doc_hash = "sha256:24da6d22f46b6850bdd297648685f88cb0d61c0d4f600587f446a7a6bf4cc1d0"
 
 [[module."mod.rs".function]]
@@ -880,36 +2566,50 @@ doc_hash = "sha256:b5f985b36dccb540cdd3a2473eb0bfcfc035801a6e3f9ea3eabcb99adcb1b
 id = "fn:27fd28e5bb5006a5"
 name = "rebuild_range"
 qual = "rebuild_range"
-hash = "sha256:5ff130622198181a9937b537c2ca9f9a408ad2b64944b68a6d3d7ff2ac00fa55"
-doc_hash = "sha256:f6a0de14c28e52a0b3a43c3a0eb5940e59575e27008f7079eec34d3c582e21fa"
+hash = "sha256:d5f072ff8d67216e111c78d1705f4d735a3f15e1c257fee905b4048e0e0f928d"
+doc_hash = "sha256:bd69b4eefb940fedb8a07c742ea029c547b978111559c9522295f4d4602c8733"
 
 [[module."mod.rs".function]]
 id = "fn:7568bebf7388510e"
 name = "rebuild_range_with"
 qual = "rebuild_range_with"
-hash = "sha256:cade3ecbcbcf0debf0140b3484890e6a70aaf981eed1a254a7dcf724e2021aa7"
+hash = "sha256:f209339cdc589ae6e52bba287b889b6295be84cd093c617b2a631a30015b7ba2"
 doc_hash = "sha256:d065ce643851655a7ea81a82a86521b70c833c158773478787b30f1d3f7ccd51"
 
 [[module."mod.rs".function]]
 id = "fn:6141b7ad1bcb7ae0"
 name = "rebuild_total_as_sum_of_parts"
 qual = "rebuild_total_as_sum_of_parts"
-hash = "sha256:7f2536ed5ccd14eecf90518cef28a3befe6ab95da79d7b79e233956d34db2c83"
-doc_hash = "sha256:fb2d46af9bcac615e1fa9b0a373e58af4f8eb2d63346c7237943738b8373b455"
+hash = "sha256:37f4c0812c8294d97abb99e2d1b668d2129a6f70cdd34743784e1bbd67ebb8ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:77685f9efde11e35"
 name = "reconr"
 qual = "reconr"
-hash = "sha256:54d7c292168ae431cea1ed80f2a00c3400e8b696861a997961a619971521e6b5"
-doc_hash = "sha256:f11f7664f719e8f03b541ad89100a1f35b2ae70c10776dc9a206bcafb0807230"
+hash = "sha256:738ec961c352e78fbd5fe0e7120eca2ac4f6660d33770950ef8a505a867eff7c"
+doc_hash = "sha256:6f9fa5b2a75a9aafb074f43125fdb14c8eb22011a5c85494f46711e0f4a8a9bb"
 
 [[module."mod.rs".function]]
 id = "fn:60c6ac4fb1720fc5"
 name = "reconr_background"
 qual = "reconr_background"
-hash = "sha256:82247be227fea6ccae1ae3bb5e33860b46a2735212db59ad64a834310ca3ed8d"
+hash = "sha256:ae752dda595c4b028599e28b0d56d358b8e9beaa9d985361b765ed24edfb5767"
 doc_hash = "sha256:f11b609455e3f79278f578b6c9a5fdf3ec0b97a0fa4389e80a7370b34cc6399f"
+
+[[module."mod.rs".function]]
+id = "fn:a2eb3c6b2741d13d"
+name = "reconr_for_deck"
+qual = "reconr_for_deck"
+hash = "sha256:4133353398b87302102b8cbe23abe19c55e31ba2a737679755a1017cbb8d88d8"
+doc_hash = "sha256:07751a481958f99b5e5c47ee9e271d4ef04e6125d7637c979907f3db39b5ed94"
+
+[[module."mod.rs".function]]
+id = "fn:4df67a555504d6de"
+name = "reconr_with_errtol"
+qual = "reconr_with_errtol"
+hash = "sha256:0fc12b15fe3e1ef3355dd4c01b69abde697f85cefbd38c793449eeb846afff32"
+doc_hash = "sha256:8553083dc01af43d3a2e4f940fa3922f2ae1be7e018485f63a0f0f10643038ba"
 
 [[module."mod.rs".function]]
 id = "fn:fd13766279d05813"
@@ -922,15 +2622,29 @@ doc_hash = "sha256:aabc227a02e830a3542215f70ebd3b352e1b967ab8a33a60557ee5cb3aef6
 id = "fn:deae24eb2d21433c"
 name = "refine_resonance_grid"
 qual = "refine_resonance_grid"
-hash = "sha256:2bcf1d7d768abbbe736fd34af56096c0e1258c2ca4fba8e492aae493a564f1e7"
+hash = "sha256:06903946bad00309979b25cadbfc6956daef5e82378ea61c164e502dec43e47a"
 doc_hash = "sha256:b2bd87a0c8ab3c7216e56190e458867bf9235228bf580b523b35b9da75224577"
+
+[[module."mod.rs".function]]
+id = "fn:1224c3cc9ab123dc"
+name = "refine_resonance_grid_in_order"
+qual = "refine_resonance_grid_in_order"
+hash = "sha256:1640df7a9d2083c87e3f63e3f88e3fc51dad5cd3c8460d1731b0ddaa9da0b03b"
+doc_hash = "sha256:06162c9c77c9862f21817a1718549ee063eec88e2e67fdda406eb4996f011043"
+
+[[module."mod.rs".function]]
+id = "fn:f43db7b945cf3b4d"
+name = "refuse_hot"
+qual = "refuse_hot"
+hash = "sha256:c731a8880ce2fa1baba8cc9df342a90ab1f4c151a0e39299b22318975a3ad836"
+doc_hash = "sha256:e55edccb4541aeca72f09dd47e0bb2662619b710692350b786174408d341b13d"
 
 [[module."mod.rs".function]]
 id = "fn:0f415f9233fd6935"
 name = "resonance_mts"
 qual = "resonance_mts"
-hash = "sha256:63e603e4a8203a7b45b16fddfbf6655f978a21b62bed655ef9a30fdffea4e312"
-doc_hash = "sha256:4f61ee5d514d4c858b28a4ec12c5584c11a3524e78341b7fed62a608de51e427"
+hash = "sha256:19b6c62ee1a780a63c96995dd830770ca77d0ae5119a437a7420d521cb96a7f3"
+doc_hash = "sha256:43dc1184a2d65945e75a191898fe51842b117ce1bc5b42e7e24a0138e51afd65"
 
 [[module."mod.rs".function]]
 id = "fn:d71e24fbaeac3d19"
@@ -940,6 +2654,13 @@ hash = "sha256:12b02b12fa8468ec1d1312148c5314e45652034fe887aa534b22fe464cea316f"
 doc_hash = "sha256:a10ba2c3a562da02d8f9bc6dc0dff262c02c4c4d3df42ca95a2d82c4d5afd3f4"
 
 [[module."mod.rs".function]]
+id = "fn:e2118115ec75f649"
+name = "seed_redundant_total"
+qual = "seed_redundant_total"
+hash = "sha256:011ffac4d58fac0faab51d53b1a697133dbe5f8fcdc09138b40e6ea6fe5b53d1"
+doc_hash = "sha256:c71c270c6373b45297cb66c2564455f396094a4d18cba3236e354329ba045adb"
+
+[[module."mod.rs".function]]
 id = "fn:88414d3ab9e25576"
 name = "shade_discontinuities"
 qual = "shade_discontinuities"
@@ -947,24 +2668,31 @@ hash = "sha256:1bb3e199e107b59aa75e7c32c233e84a6d8a436586d2e887ad802eda6c75bcac"
 doc_hash = "sha256:e0a76bddaabd67b2819531a2befb39afdcbc1f405da90c830ceaf4922db1f5a4"
 
 [[module."mod.rs".function]]
+id = "fn:3bac76db8b7916f1"
+name = "start_at_mtrt"
+qual = "start_at_mtrt"
+hash = "sha256:d4af58868a3fe9dd583944a9e273c03476745ea1208f101b836f7fe4f77a61a2"
+doc_hash = "sha256:4cb6e3e086bfb405a730d35a710d6eeb526005dea7dbff55a9b91ee8470a8b85"
+
+[[module."mod.rs".function]]
 id = "fn:04c2a2f8cdb1ba46"
 name = "synthesise_lumped_particle_channels"
 qual = "synthesise_lumped_particle_channels"
-hash = "sha256:1ed4d12268f5f55e761097415c5d46f52d9c80675effb331fecbd49bbc72c6aa"
+hash = "sha256:2b9059c827dc094fac7e07853dfba89da7ab826290ed0afb68a221a37b3bedac"
 doc_hash = "sha256:f22983f3a5c565cdecbf73fa8b52f9eee97f0c6301a7e9978b309053c0d85309"
 
 [[module."mod.rs".function]]
 id = "fn:efa298dad096aebb"
 name = "synthesise_total_fission"
 qual = "synthesise_total_fission"
-hash = "sha256:7343c3dc77cf021bb526373bc284bf00e708126411d86523c032d394c35ab05f"
+hash = "sha256:5c4b18514d465494652515937769ee2675c07d0e6fc9809fc6254dc538b75126"
 doc_hash = "sha256:4952c876d45da32d424f98d35084ea10c376c5538ef5e924a50ce78f8fedb6f3"
 
 [[module."mod.rs".function]]
 id = "fn:e60f5f6cde0d15f4"
 name = "test_panel"
 qual = "test_panel"
-hash = "sha256:ab21dc81c5bf15c4666d0bc4cddb4a34016a916ebc08e710e14c6d9a81f57307"
+hash = "sha256:028146c90648a0112fa6d60d132c41e3e777d6c513298b08af12a2abb3cf39f9"
 doc_hash = "sha256:7a349646c896a6150e5debfe173d570c2c0ea606f3fcc01faee20383335c168e"
 
 [[module."mod.rs".function]]
@@ -978,8 +2706,15 @@ doc_hash = "sha256:2ecc75da764982338b1b592778a7fcdb8c04003ec186ce7ad25c0f193dab0
 id = "fn:397e9da222fd71dd"
 name = "union_grid"
 qual = "union_grid"
-hash = "sha256:8e70fa51a87be3496e35ab62da6ee26208a98a0c19b67571000175d163d8d351"
-doc_hash = "sha256:e0c2a63ab7ab27c1a7bd2924736b7a3ed47704f9f2f1a0659f716d0110243552"
+hash = "sha256:4d1c6afd53edaf6b208e5131e5ff081b061c3bcc4116dfd52b757f890e37c92a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:030679e65bba9c73"
+name = "union_grid_without_mf3"
+qual = "union_grid_without_mf3"
+hash = "sha256:90066ac2ed08f18ae1d689797b3ffb430abc85e94145ee0b2c882b61dbd5b71c"
+doc_hash = "sha256:21be33fc835456d1983796f1ccf17badcfc8e29b59c41be7bd0d2435a62bf039"
 
 [module."rm.rs"]
 path = "crate::reconr::rm"
@@ -997,14 +2732,14 @@ doc_hash = "sha256:4b05753da347116cc10394a505693a2022643adb549e5de377954cf00711f
 id = "fn:8f3ff778139a15ce"
 name = "eval_rm_lstate"
 qual = "eval_rm_lstate"
-hash = "sha256:53c5954ca97656ef7b9a7a9b5dcf2a49a740a9a92ef566396990dbf2cf222b63"
+hash = "sha256:576818aec32f5fcdb72228ba7e2750bccfaae9ff4f14e1e7307ff4cc009209ee"
 doc_hash = "sha256:e525623d25096bb3ab71f2cb6bb7d2c69c4239d16b5818756c302a25e172e8d9"
 
 [[module."rm.rs".function]]
 id = "fn:00029dcfdee1b8d2"
 name = "eval_rm_range"
 qual = "eval_rm_range"
-hash = "sha256:cb241f20acd8c561683ec1ef1f91c21a12a4adaa417565ae5fd49d9bab3287d1"
+hash = "sha256:fb30397a9691a07b43529ef6ae1fab24fa68dc6ee29f79f783b56ed47120c611"
 doc_hash = "sha256:7e89e99e8cbeffa56ee6fa06190173dd916961a75452d9e426bd91a3885838b4"
 
 [[module."rm.rs".function]]
@@ -1065,7 +2800,7 @@ doc_hash = "sha256:d3e227fbcfb8cd7bc0fd1e8ba4dddd480e48d7e069285ee47add3545fbcf6
 id = "fn:1d6384904fe36c6c"
 name = "add_rml_range"
 qual = "add_rml_range"
-hash = "sha256:3309ba323d78700df6791776cad86b8c3233d064866c54159bb7d2dc0a21afa3"
+hash = "sha256:79e56edf3b49f7b210c823b2863a35df17c8dd3582344f262cc668d6751ad38c"
 doc_hash = "sha256:b7bb0da48c29df9c9a9c1b93dce69156174b1bbf7eec67bb0ef4835089ef08b5"
 
 [[module."rml.rs".function]]
@@ -1081,6 +2816,209 @@ name = "other_mts_of"
 qual = "other_mts_of"
 hash = "sha256:037bd0f23ff1940e40fbe143d0a733faef398b86863c8cd7e29a9a2a75fd2d54"
 doc_hash = "sha256:7d1ebf3c5e99727cfb3061aa8f78a9e0e770b6f7dabac89c80a81a64a04e1c49"
+
+[module."seam.rs"]
+path = "crate::reconr::seam"
+
+[[module."seam.rs".function]]
+id = "fn:15e415c1bf2d3e15"
+name = "SeamRange"
+qual = "SeamRange"
+item = "type"
+shape = "enum"
+hash = "sha256:ea8382c66a331731bf48e96a626a70e5603c6bbba0e828f2c84a42d6e5200010"
+doc_hash = "sha256:0d3a79bc759ffbcd67d6a6cf0f51f448ff296231361a901107e9b700d5a206c2"
+
+[[module."seam.rs".function]]
+id = "fn:395de1434fb28172"
+name = "SlbwLState"
+qual = "SlbwLState"
+item = "type"
+shape = "alias"
+hash = "sha256:107368e4be672a38fac10274790f6cf3715f3e86daa535bdd762010e154a33c5"
+doc_hash = "sha256:2deb3205cac2da637a6a4c416f298c4b6f776f42faadbf42225f0d080ccd1ed3"
+
+[[module."seam.rs".function]]
+id = "fn:5fb4ca7123b72411"
+name = "a_boundary_energy_belongs_to_the_upper_range"
+qual = "a_boundary_energy_belongs_to_the_upper_range"
+hash = "sha256:532b735a92559fcce08e341ee5cebf5845d9d5c0325e2747cdb84d9d1f269224"
+doc_hash = "sha256:93e38bc6eb850f29e016c86affea2f249b4b95c93a661d133ea296e90504ef6a"
+test = true
+
+[[module."seam.rs".function]]
+id = "fn:78b9c20229ce44d4"
+name = "in_sigma_range"
+qual = "in_sigma_range"
+hash = "sha256:2fe53fd2d28e889901730ebe0bbd4b11617c920418f7465d3279ba5f10f4091f"
+doc_hash = "sha256:d52cbe3656d0f27ededb3510b419ee483c9f729cbeaa741f4cb9b7c28f742620"
+
+[[module."seam.rs".function]]
+id = "fn:3d915ca3a7916ee3"
+name = "pair_delta"
+qual = "pair_delta"
+hash = "sha256:5f19e079c0402a5faa5efd262d0651d091fd4135edb0e833e892911c3d4db97a"
+doc_hash = "sha256:2ca8a3c6222f94ee6c6bd4d2872f6322798b836a305c914f6dbe316a704736b1"
+
+[[module."seam.rs".function]]
+id = "fn:63a1bff7ccbf426c"
+name = "range_delta"
+qual = "range_delta"
+hash = "sha256:5a49e8002911057a802d1bc4c8d50659042ecebb3643202f271b7005f32576ae"
+doc_hash = "sha256:af384900aa83e3e7179f893b3420c16efa519280feef69510d846c63eb6c1fcf"
+
+[[module."seam.rs".function]]
+id = "fn:0cd162578d0bb218"
+name = "refine_resolved_seams"
+qual = "refine_resolved_seams"
+hash = "sha256:54ff76bd929765c6d38ecd591d3c8dcbb89a78bc648bc10aa508432b217742eb"
+doc_hash = "sha256:d4a9390f54322756190a82538cc3af3c719f92facf1d8383501b3710cfc82b5d"
+
+[[module."seam.rs".function]]
+id = "fn:43c74e04985fdd0f"
+name = "rewalk_from"
+qual = "rewalk_from"
+hash = "sha256:4a12bd37d68d1468861b43e24816decd3c91f441bd26f6fb9fe5ffa6751900d7"
+doc_hash = "sha256:255994b4deb288b3912c55fa713a9cf327097e8c3174dc097fcd6ce74fa87609"
+
+[[module."seam.rs".function]]
+id = "fn:b29923a316acc8b5"
+name = "rm_delta"
+qual = "rm_delta"
+hash = "sha256:6c2d87521d49c978e4378c5ec8ab14ede58a7831cbed46e2c0274fe16409f42a"
+doc_hash = "sha256:f9e577aa351e9581fbe9550520199349d005370fa1060a2d12649d75c8668942"
+
+[[module."seam.rs".function]]
+id = "fn:1d894cf6f4a7491d"
+name = "slbw_delta"
+qual = "slbw_delta"
+hash = "sha256:0df01070eff8b580b96ca0c2ee0a1b162557f392f6181f33446f1eafdd01be2a"
+doc_hash = "sha256:f603cbeb8480a18d69289b0f89414d76aadf0b6f3c4091bc70ae995b28a48159"
+
+[[module."seam.rs".function]]
+id = "fn:c6067c8de09f2a84"
+name = "slbw_prepare"
+qual = "slbw_prepare"
+hash = "sha256:d2737a21c7cadf56559111e9360e2703f2f07f200f7c814ac73657c9c020b938"
+doc_hash = "sha256:d13f54e2f4249365755f315bf7de7a7e495a13b594954ea110f1f1dbb4d883b9"
+
+[[module."seam.rs".function]]
+id = "fn:4d68b5ab985e0ae8"
+name = "write_points"
+qual = "write_points"
+hash = "sha256:4e1f1848edfef4888a624f0f6488421bc4d18c5653fe8d7ca78bb92978058dfe"
+doc_hash = "sha256:7ef3e47d7858ccd9de036978401a977650f43a604b670ae63dd7cf9eaf9338fc"
+
+[module."sigma_walk.rs"]
+path = "crate::reconr::sigma_walk"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:5b62d29920737b63"
+name = "ELOW"
+qual = "ELOW"
+item = "const"
+shape = "const"
+hash = "sha256:4d3d652030dbb5b86297d8e9e645c299cac20d9d03b745d0a484e981aca52e14"
+doc_hash = "sha256:357ca840377c91a9216c0e525fb8a77fc02ec0d67334c4939ad1539d1fe52e0b"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:f4b408c2a200b9bb"
+name = "ELOW_SMALL"
+qual = "ELOW_SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:f364de570f9746c8f4685ca69afaa49ee498675814ee7c46edbdee7b1eb1818d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:91ca12a2a131476a"
+name = "Rdfil2Bounds"
+qual = "Rdfil2Bounds"
+item = "type"
+shape = "struct"
+hash = "sha256:ccd95187caaa1198b113b6e7b0d276b4672ae56f47af78db9108f890af6f7ed9"
+doc_hash = "sha256:5ad1d1245bf7cd090dda0f58cda5b989eab0321bec79de0110e90d19f330f3f0"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:9fbe6af116d1f316"
+name = "eresh_walk"
+qual = "Rdfil2Bounds::eresh_walk"
+hash = "sha256:8ed3fa8503f53a60ac1c5872fccdc57ee2e74de340877114e2f294fc1724d4c9"
+doc_hash = "sha256:5b97fec2c160fda0416cbe6dc6508a591f8fa3bc86e3f6772a3d255bec2b9822"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:988f2e83c345faa9"
+name = "needs_one_walk"
+qual = "Rdfil2Bounds::needs_one_walk"
+hash = "sha256:90ba9a62d9c07224d997d9db10b187650a06c4a8994119e1ca479c393858f285"
+doc_hash = "sha256:3f433538bcff9b2f8224c73fc9afcbcf42c20ef87635e3bcaa35ee2ec5a25aed"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:a3eff98b51869c6b"
+name = "new"
+qual = "Rdfil2Bounds::new"
+hash = "sha256:a19f8e930934ec74ccaf98bd5f10e7499aab33521c73a11234a7b1d40d78eb80"
+doc_hash = "sha256:7ca01e7000e73d44e3bf10d0fc496f57a5798e007aebfed92bd32b640a938075"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:e54174b46ae62155"
+name = "no_resonance_points"
+qual = "Rdfil2Bounds::no_resonance_points"
+hash = "sha256:d6405463e5bb4ba5fe82655fbdab81b1c46229d0a1979b572a1d39b91cff1b1d"
+doc_hash = "sha256:45fc8b2be01bcce27f79ad98fdb1c6c9f76ea798fe1a57cf5bb2477bbe072f7d"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:776cb3d5082aa5aa"
+name = "SectionKind"
+qual = "SectionKind"
+item = "type"
+shape = "enum"
+hash = "sha256:26f6eadcb813ea3924a48f6bb9507759753a4c0e4e9e6961e0299a8bf4f921be"
+doc_hash = "sha256:a296334adf62001af1110fef03bf79597328faeb50a5bb2c3e574f83f4a3032d"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:a08b01b52949548d"
+name = "bounds_follow_rdfil2"
+qual = "bounds_follow_rdfil2"
+hash = "sha256:31cde4204e82fb074164fb9fe0ea11f4abad12a39b75c6547652060ce3adf5da"
+doc_hash = "sha256:1eeecfb53b4407ec25149caaf7557a6a7605349f228e3cbe12c2fc1be8fe029d"
+test = true
+
+[[module."sigma_walk.rs".function]]
+id = "fn:cdd24fcb2e5ca004"
+name = "check_supported"
+qual = "check_supported"
+hash = "sha256:d3f22e125ba1d03bc3907b0b7a87a0e66fabeee54fefd09e780f1ee6b6f0f16b"
+doc_hash = "sha256:8c2ebe7115e5b6132026d559c68da1712dfffa195faca0f3723bf84ef2fdb463"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:54ba4795683026c5"
+name = "range"
+qual = "range"
+hash = "sha256:25326321ecc975631122e4517c5ecff5a911ea8fa5245a17372c4e2b0de8799e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."sigma_walk.rs".function]]
+id = "fn:eac59c6b3fea6c8c"
+name = "section_sigp"
+qual = "section_sigp"
+hash = "sha256:91f2d2940492561be891a70eebac9db25ca42e09dea8882041788879d5c82802"
+doc_hash = "sha256:04f745bb607df3821a0b5e2dec03e49622a833bdb68aeaa0a30a3317f2376fcb"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:cebf4091d3a8ef5a"
+name = "sigma"
+qual = "sigma"
+hash = "sha256:6259c8435e7beaf7f69eb7322d05616760be55ed7e8d3cd19a1b85fde8f4aea9"
+doc_hash = "sha256:795d13c8717f463004f80031860b4a0baa50d50e1a68fc06fe6f2bf280d3135a"
+
+[[module."sigma_walk.rs".function]]
+id = "fn:1b55e9fa481c983b"
+name = "walk_every_section"
+qual = "walk_every_section"
+hash = "sha256:44a60996c3eec2d7f8d076e1f7e78aec008fffd95813d8e6523ce31190dbd69c"
+doc_hash = "sha256:2cafccd93337bff85c9290aef56d6c7905ffbdb54c21e686eeb510355c50b78a"
 
 [module."slbw.rs"]
 path = "crate::reconr::slbw"
@@ -1149,35 +3087,63 @@ test = true
 id = "fn:9508832275161bce"
 name = "channel_radius"
 qual = "channel_radius"
-hash = "sha256:a9271e68a8140e290354960fc91000da48e8f3d163f2aba3ca868d73f4df547e"
+hash = "sha256:84326aaac4dde9df987094deaaa3d10ceb0cfd01a8f5aaf6c451fc0af60a68c7"
 doc_hash = "sha256:c8bf022107b29d38d270158ae277b183f8625630738d5fb48f4ce5b2142e1079"
+
+[[module."slbw.rs".function]]
+id = "fn:b09d56d776fbf6c0"
+name = "csslbw_elastic_step"
+qual = "csslbw_elastic_step"
+hash = "sha256:0160090d4f05e656e310575f23f1ffe1fb31e3df2d0c9646a99860fa8698a988"
+doc_hash = "sha256:86724f6804c32ec72854788dd9715028814bf3f35dfa29f70f5b6c34c19eecc6"
 
 [[module."slbw.rs".function]]
 id = "fn:edcf7800b7386a90"
 name = "eval_mlbw_lstate"
 qual = "eval_mlbw_lstate"
-hash = "sha256:a8e77f1853b9dfb36f29c4fbeedc15a81860e3d5d411ffa85e01345301c636d6"
-doc_hash = "sha256:25f2a2d4739057d17461eda58d1b8592b1c6bcd5f42ba8260325b5a28f2bf13c"
+hash = "sha256:413a8a786d774683fe371e42bfd871e84171096b7929d61903f3e5031b14d55f"
+doc_hash = "sha256:8c0515545eefe3e5f7eb8006f0b44adc59f78baaf06f0b17a8474db3411b2cc8"
+
+[[module."slbw.rs".function]]
+id = "fn:40dc2ff301a52731"
+name = "eval_mlbw_lstate_radii"
+qual = "eval_mlbw_lstate_radii"
+hash = "sha256:9d685f163a5e7a32368ebb722a449966f6262986cb39af8aff67380f736e1838"
+doc_hash = "sha256:0a8d7f40ba90acfc2dde2f064bda6fefa433b378d6dea3ede2e0a03c070fc7ef"
 
 [[module."slbw.rs".function]]
 id = "fn:0f01414986e42562"
 name = "eval_slbw_lstate"
 qual = "eval_slbw_lstate"
-hash = "sha256:fdc1907d82e0f49211b9d47ce2b24b15b6dc60709e3a353e836a13a78a57b8c0"
-doc_hash = "sha256:7d989d0ac840304d1abfd7df32dd1c6b5e297a8e558f0f4ada1b4da8478ecc97"
+hash = "sha256:c95f21e335929e6fdc86275c75839cd98c4837743206bfa86ed9f5fc4560f1d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."slbw.rs".function]]
+id = "fn:57eb3966715cbe9c"
+name = "eval_slbw_lstate_parts"
+qual = "eval_slbw_lstate_parts"
+hash = "sha256:0acada1a33c56d1c12fe1bc3bea5605bf002ef044477bfe6b367a062b2e522d2"
+doc_hash = "sha256:bc17e168880809e0afcca6cddf9e96d8690ad7dafed625615466eec073412a87"
+
+[[module."slbw.rs".function]]
+id = "fn:8ae929d52c69738e"
+name = "facphi"
+qual = "facphi"
+hash = "sha256:523ca587c592de8149b256da258f6b794bd81ab0d47baf3726d775940a16993f"
+doc_hash = "sha256:28919541fec64fa0b4bf6dc696b1531b123dadbc4f882ca9a27767ac6c3ed99a"
 
 [[module."slbw.rs".function]]
 id = "fn:90a884797d9871fe"
 name = "phase_shift"
 qual = "phase_shift"
-hash = "sha256:82f11eb68153d7c7bb53e413b79a74dd1db4b6ae0625d6d6a4af1ef1b44b54f5"
-doc_hash = "sha256:0c92075c4bf9b4b872de7d7e979bea5e41a088d68763ce55cea59eb463798340"
+hash = "sha256:8f5bd9ef292957459774aa3b30b71855bc416474fc6e55d06dc3521db6279bd3"
+doc_hash = "sha256:5e06ba2e61621f27b90254775e35fa93a48b40e8ff7df5c094420083cf2f09bf"
 
 [[module."slbw.rs".function]]
 id = "fn:4a0c99bca5483964"
 name = "potential_scattering"
 qual = "potential_scattering"
-hash = "sha256:56b202a0dde3b50f1d25b756a63049e655eca751bbb405d111730eb0a3fb326e"
+hash = "sha256:041f70abf7cb6eca094e90637a249baf1cabd5b88b584e1e98c16da60c61f529"
 doc_hash = "sha256:bad8f556c5bfb09db4756a53c0ebc57c1c203ae3e1e9cf9e1c83e2f1d730d1e7"
 
 [[module."slbw.rs".function]]
@@ -1200,7 +3166,7 @@ test = true
 id = "fn:5ea10901f1a64aba"
 name = "shift_and_penetrability"
 qual = "shift_and_penetrability"
-hash = "sha256:8c744872bdb7e84a00ff23f1a40c36dee53421d20805a2296940219d818ab486"
+hash = "sha256:b8de083e1560a55d0c9fa91ae0d79e0e812c17fafe44d4c9c9d6c60182ab2cd4"
 doc_hash = "sha256:8f2b8646a5c803a24b38e2e79ecdc596c41a38108244a941f497e4b22fc29eaa"
 
 [[module."slbw.rs".function]]
@@ -1272,15 +3238,29 @@ name = "SunrTable"
 qual = "SunrTable"
 item = "type"
 shape = "struct"
-hash = "sha256:935c990ff84e73c20665229d742bb6ca3540f2ebd9e25d7e899eee5355bea8a3"
+hash = "sha256:ae9433902083c35abf9bffbd387e6da5a9e71fc159bf5537c9ea1b9571f7394d"
 doc_hash = "sha256:78dbf2ea1f0a2260ea48986b531283cbdeb90a05e8c1d31a7ec615bba519df45"
 
 [[module."urr.rs".function]]
 id = "fn:4de67bb09c8e6e81"
 name = "build"
 qual = "SunrTable::build"
-hash = "sha256:d962a3b469eee564675c790bdc7d62c1bf6a7d7da5f4b35909ccf2d543ad827b"
+hash = "sha256:5ee19ddb131618b49f7dd48c3c5333b032fa50ccf2cfe0a3a03ae0f31645b679"
 doc_hash = "sha256:6559915729404e473357c60b8186040d73b056028861fcee28f883670044f349"
+
+[[module."urr.rs".function]]
+id = "fn:d5df50c120a37bfa"
+name = "build_on_grid"
+qual = "SunrTable::build_on_grid"
+hash = "sha256:ef594d22fc4bf9ea8645ae67a97f739149de0572940ffab2ff7108e5f7c568cf"
+doc_hash = "sha256:6604551f8c5330e53f9eb95833263417bfaa2c37836f31ac220eda2ce9cd6bc9"
+
+[[module."urr.rs".function]]
+id = "fn:1e581cf17fb92dc8"
+name = "build_rdfil2"
+qual = "SunrTable::build_rdfil2"
+hash = "sha256:61a070a7755325879034a5c2102b48b06673e4b821094a74b82026f75279fee8"
+doc_hash = "sha256:6d3d606778430ca209b3c1398668cf4f7d65cb76b008302c87d5164b0d26c1c7"
 
 [[module."urr.rs".function]]
 id = "fn:99942bd79f1d8e58"
@@ -1309,8 +3289,8 @@ doc_hash = "sha256:b0c351a8ddb7bcc9ae5ba885b8be73029a901da78754800c70ee3642d20ad
 id = "fn:60c676d354825962"
 name = "add_unresolved_ranges"
 qual = "add_unresolved_ranges"
-hash = "sha256:622280900dd6a3b27150d3391064ecf28651d02b1212d5d1edea07a467f53fcb"
-doc_hash = "sha256:24e8a57373c8c4b8b59515c5cd10cd0675aeb96690ecfe53be0a89d95103f0b7"
+hash = "sha256:47e190a53a3428fc482be64aa86e8de9ff42a5033324f7fd2d30ecb4b55fc09c"
+doc_hash = "sha256:7127ce0876ad2116f7709f809050199845d77578827e790bd2a10eaf25b66799"
 
 [[module."urr.rs".function]]
 id = "fn:9c04071d4b345ff5"
@@ -1330,7 +3310,7 @@ doc_hash = "sha256:f1aadcf00aa10dc62d037c9b08df0096dffa3eed015e2ff3b081b56a7cd87
 id = "fn:0aaeb93fd52a6bcb"
 name = "stored_interpolation_law"
 qual = "stored_interpolation_law"
-hash = "sha256:a92af9ae8d7eec00845b6987e80a9583f7ddc69fad8b8b16f8c76c56ac12fbb6"
+hash = "sha256:ca84b9348d7d3e7997406d353bceabf0e3f838c6c39deaf7f28744ccec01553b"
 doc_hash = "sha256:5a41cfc698c93882d4537a2d54fb4a8c5908669523e81ce7a3050026ce6ff16b"
 
 [[module."urr.rs".function]]
@@ -1345,20 +3325,20 @@ commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
+    "#54",
+    "#55",
+    "#56",
+    "#57",
+    "#58",
+    "#59",
+    "#60",
+    "#61",
+    "#62",
+    "#63",
+    "#64",
+    "#65",
+    "#66",
+    "#67",
 ]
 failed = []
 
@@ -1368,3 +3348,8 @@ cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad
 suite = "targeted"
 passed = []
 failed = []
+
+[[review]]
+function = "fn:06c7cd7ef8c4e051"
+by = "github:theodoreOnzGit"
+artifact = "review-int-law-theodoreonzgit-06c7cd7e"

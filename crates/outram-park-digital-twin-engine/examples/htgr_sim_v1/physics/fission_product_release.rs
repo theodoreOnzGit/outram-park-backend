@@ -264,14 +264,40 @@ pub const HTR10_PURIFICATION_FLOW_KG_PER_H: f64 = 10.5;
 /// HTR-10 primary helium inventory \[kg\], **derived** from Yao's two figures:
 /// `10.5 kg/h / (0.05 /h)` = **210 kg**. Sets the loop's cycle time
 /// `M / m_dot`, which turns Liu & Cao's per-cycle deposition into a rate
-/// constant, **and** sizes the primary loop's ~~cold-return CV
-/// (`primary_loop::cold_return_volume`, gh:#403)~~ RPV-annuli CV
+/// constant. ~~**And** sizes the primary loop's cold-return CV
+/// (`primary_loop::cold_return_volume`, gh:#403), later RPV-annuli CV
 /// (`primary_loop::rpv_annuli_volume`, gh:#403; split from the cold return on
 /// 2026-10-01), so the thermal-hydraulic
-/// loop and the source term hold one inventory. ~~(It is about ten times the
+/// loop and the source term hold one inventory.~~ ~~(It is about ten times the
 /// stage (a) primary-loop model's own inventory, which rests on an invented
-/// 6 m^3 allowance.)~~ Corrected 2026-09-29 (gh:#403): the loop is sized from
-/// this figure now.
+/// 6 m^3 allowance.)~~ ~~Corrected 2026-09-29 (gh:#403): the loop is sized from
+/// this figure now.~~ **CORRECTED 2026-12-03 (gh:#1721, maintainer
+/// decision):** the loop is no longer sized from it. Its CV volumes are
+/// TECDOC-1694's in-RPV gas regions plus the stated ex-vessel CVs, which hold
+/// **184.40 kg** at the design point (-12.2 % on this 210 kg, a comparison).
+/// **The two inventories now differ:** this figure still sets the source
+/// term's cycle time ~~(and the water-ingress mixture's opening helium, and
+/// the held-pressure DLOFC ablation's), unchanged so that no source-term or
+/// validation number moves; whether those should read the loop's own
+/// inventory is for the maintainer (gh:#1721)~~.
+///
+/// **Decided 2026-12-03 (gh:#1721, maintainer: "Move the numbers if the
+/// physics and modelling is more correct"; `reference/helium_pressure_1721.md`
+/// s.6), consumer by consumer:**
+///
+/// - **The cycle time `M / m_dot` keeps this 210 kg, by judgement, not to
+///   hold numbers still.** Liu & Cao's deposition is per cycle of the whole
+///   plant's circuit, and the gas the modelled loop lacks (the SG pressure
+///   vessel's free volume, the circulator, the connecting tubes: no open
+///   source dimensions them) is in that circuit's flow path, so the plant's
+///   cycle time is the plant's inventory over the flow. The clean-up term
+///   beside it is Yao's 5 %/h of this same 210 kg, so the pool model holds
+///   one inventory.
+/// - ~~The water-ingress mixture~~ and ~~the held-pressure ablation~~ no
+///   longer read it: both start from the gas actually in the modelled loop
+///   (`HtgrPlant::rupture_helium_kg_and_pressure`), because what mixes with
+///   the steam or leaves through the break is the gas in the modelled
+///   volumes.
 pub fn htr10_primary_helium_inventory_kg() -> f64 {
     HTR10_PURIFICATION_FLOW_KG_PER_H / HTR10_PURIFICATION_INVENTORY_FRACTION_PER_H
 }

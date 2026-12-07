@@ -138,6 +138,11 @@ pub struct IndexOptions {
     /// Crate names; every member when empty.
     pub crates: Vec<String>,
     pub scip: Option<PathBuf>,
+    /// Run the semantic index (`rust-analyzer scip`, 10–12 GiB per
+    /// partition on this workspace) instead of the structural one (GitHub
+    /// #2065). Off by default: the structural index needs no rust-analyzer.
+    /// `scip` (a file) implies it.
+    pub semantic: bool,
     pub refresh: bool,
     pub check: bool,
     pub draft_upstream: bool,
@@ -409,6 +414,113 @@ fn apply(root: &Path, changes: &[Change], ctl: &RunControl) -> Result<(), String
     Ok(())
 }
 
+/// Where the derived cache's provenance is written (GitHub #2065):
+/// disposable, under `target/`, never a schema of its own.
+pub const BACKEND_FILE: &str = "target/kovan/derived/index-backend.json";
+
+/// What built the derived cache (callees, uses, reaching tests): the
+/// structural index (`"syn"`, the default) or the semantic one (`"scip"`),
+/// at which commit, and the call graph's generator line (for `syn`, how
+/// many calls were left unresolved). The GUI reads it to say whether the
+/// callees a review records were compiler-verified.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct IndexBackend {
+    pub backend: String,
+    pub commit: String,
+    pub generator: String,
+    /// The crates this run indexed.
+    pub crates: Vec<String>,
+}
+
+impl IndexBackend {
+    /// Whether the callees came from the structural index.
+    pub fn structural(&self) -> bool {
+        self.backend == "syn"
+    }
+}
+
+/// The derived cache's provenance, when an index run wrote one.
+pub fn read_index_backend(root: &Path) -> Option<IndexBackend> {
+    let text = match std::fs::read_to_string(root.join(BACKEND_FILE)) {
+        Ok(t) => t,
+        Err(_) => return None,
+    };
+    match serde_json::from_str(&text) {
+        Ok(b) => Some(b),
+        Err(_) => None,
+    }
+}
+
+/// Whether the evidence on record came from the semantic index: the last
+/// run's marker says so, or there is no marker (every index before GitHub
+/// #2065 was semantic).
+fn previous_semantic(root: &Path) -> bool {
+    match read_index_backend(root) {
+        Some(b) => !b.structural(),
+        None => true,
+    }
+}
+
+/// **A structural run never replaces semantic evidence** (GitHub #2065).
+/// For each function whose hash is unchanged since the previous index:
+///
+/// - a REVIEWED function keeps the callees, uses and reaching tests on
+///   record (in its tracked `kovan.toml`): its stamp was judged against
+///   them, and structural ones would make it read "callees resolve
+///   differently" with no change to the code;
+/// - any other function keeps them when the previous run was semantic and
+///   its entry was current.
+///
+/// New and changed functions take the structural data. A semantic run
+/// replaces everything, as before. Returns how many functions kept theirs.
+fn keep_semantic_evidence(
+    folders: &mut BTreeMap<String, FolderIndex>,
+    previous: &BTreeMap<String, FolderIndex>,
+    previous_semantic: bool,
+) -> usize {
+    let mut kept = 0usize;
+    for (dir, fi) in folders.iter_mut() {
+        let Some(prev) = previous.get(dir) else { continue };
+        let reviewed: BTreeSet<&str> = prev.reviews.iter().map(|r| r.function.as_str()).collect();
+        let before: BTreeMap<&str, &kovan_common::review::index::FunctionIndex> =
+            prev.functions().map(|(_, f)| (f.id.as_str(), f)).collect();
+        for m in fi.modules.values_mut() {
+            for f in &mut m.functions {
+                let Some(p) = before.get(f.id.as_str()) else { continue };
+                if p.hash != f.hash {
+                    continue;
+                }
+                let keep = reviewed.contains(f.id.as_str()) || (previous_semantic && !p.index_out_of_date);
+                if keep {
+                    f.callees = p.callees.clone();
+                    f.uses = p.uses.clone();
+                    f.reached_by = p.reached_by.clone();
+                    kept += 1;
+                }
+            }
+        }
+    }
+    kept
+}
+
+fn write_index_backend(root: &Path, b: &IndexBackend) -> Result<(), String> {
+    let path = root.join(BACKEND_FILE);
+    if let Some(dir) = path.parent() {
+        match std::fs::create_dir_all(dir) {
+            Ok(()) => {}
+            Err(e) => return Err(format!("{}: {e}", dir.display())),
+        }
+    }
+    let text = match serde_json::to_string_pretty(b) {
+        Ok(t) => t,
+        Err(e) => return Err(e.to_string()),
+    };
+    match std::fs::write(&path, text + "\n") {
+        Ok(()) => Ok(()),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
 /// Write each index's derived cache (#1778): under `target/`, so no git
 /// change and no entry in the plan.
 fn write_caches(root: &Path, indexes: &[FolderIndex]) -> Result<(), String> {
@@ -587,12 +699,26 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
     if opts.refresh {
         return run_refresh(&root, opts, ctl);
     }
-    ctl.phase("checking rust-analyzer", 0);
-    let installed = check_pin(&root, opts, ctl)?;
     ctl.phase("running cargo metadata", 0);
     let members = super::call_graph::member_dirs(&root)?;
     let scope = scope_of(&members, &opts.crates)?;
     ctl.check()?;
+    let mut changes = Vec::new();
+    let mut unchanged = 0usize;
+    let mut sizes = Vec::new();
+    let semantic = opts.semantic || opts.scip.is_some();
+    // The structural index (GitHub #2065, the default): the call graph
+    // from the source by name and path, no rust-analyzer and no SCIP. The
+    // link files come only from the semantic index and are left as they are.
+    let (doc, ra_used, not_in_scip) = if !semantic {
+        ctl.phase("building the call graph (structural, syn)", 0);
+        let names: Vec<String> = scope.iter().map(|m| m.0.clone()).collect();
+        let doc = super::call_graph::build_from_syn_controlled(&root, Some(&names), ctl)?;
+        ctl.check()?;
+        (doc, None, Vec::new())
+    } else {
+    ctl.phase("checking rust-analyzer", 0);
+    let installed = check_pin(&root, opts, ctl)?;
     // 2. SCIP.
     let scip_of = |root: &Path| -> Result<ScipIndex, IndexCmdError> {
         let path = super::call_graph::generate_scip_controlled(root, ctl)?;
@@ -648,9 +774,6 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
     }
     // 3. Links.
     ctl.phase(format!("building the link index of {} crate(s)", scope.len()), scope.len());
-    let mut changes = Vec::new();
-    let mut unchanged = 0usize;
-    let mut sizes = Vec::new();
     for (i, m) in scope.iter().enumerate() {
         ctl.step(i);
         let li = build_links(&root, &ix, &members, m);
@@ -669,6 +792,8 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
     let names: Vec<String> = scope.iter().map(|m| m.0.clone()).collect();
     let doc = super::call_graph::build_from_scip_controlled(&root, Some(&names), ix, ctl)?;
     ctl.check()?;
+    (doc, ra_used, not_in_scip)
+    };
     // 5. Inputs.
     ctl.phase("hashing functions and reading review.md / kovan.toml", 0);
     let mut hashed = BTreeMap::new();
@@ -725,7 +850,7 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
     }
     ctl.check()?;
     ctl.phase("building the folder indexes", 0);
-    let built = build(&BuildInput {
+    let mut built = build(&BuildInput {
         doc: doc.clone(),
         hashed,
         items,
@@ -736,6 +861,13 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
         commit,
         quantities,
     });
+    // 5b. A structural run never replaces semantic evidence (GitHub #2065).
+    if !semantic {
+        let kept = keep_semantic_evidence(&mut built.folders, &existing.previous, previous_semantic(&root));
+        ctl.say(format!(
+            "index: structural (syn): {kept} unchanged function(s) keep the callees, uses and reaching tests already recorded"
+        ));
+    }
     // 6. Plan the writes: the tracked text only (#1778); the derived
     // cache is written after, never counted as a change.
     let caches: Vec<FolderIndex> = built.folders.values().cloned().collect();
@@ -792,6 +924,18 @@ pub fn run_controlled(root: &Path, opts: &IndexOptions, ctl: &RunControl) -> Res
     ctl.check()?;
     apply(&root, &changes, ctl)?;
     write_caches(&root, &caches)?;
+    write_index_backend(
+        &root,
+        &IndexBackend {
+            backend: if semantic { "scip" } else { "syn" }.into(),
+            commit: crate::index_fresh::root_file::head_or_none(&root),
+            generator: match &doc.generator {
+                Some(g) => format!("{:?}: {}", g.backend, g.rust_analyzer),
+                None => String::new(),
+            },
+            crates: scope.iter().map(|m| m.0.clone()).collect(),
+        },
+    )?;
     summary.written = changes.len();
     if let Some(version) = ra_used {
         let date = crate::digitiser::dataset::utc_now_iso8601();

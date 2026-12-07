@@ -95,7 +95,7 @@ pub struct Material {
     /// its build temperature and ignores it. Verified 2026-09-27: set to 1200 K on ACE nuclides, `k` is
     /// bit-identical (`tests/temperature_precedence.rs`,
     /// `docs/temperatures.md`).
-    pub temperature: f64,
+    pub temperature_kelvin: f64,
 }
 
 impl Material {
@@ -104,7 +104,7 @@ impl Material {
     /// `nuclides` is the global nuclide array; each component indexes into it.
     /// Uses the material temperature for Doppler-broadened lookups.
     pub fn macro_xs(&self, e: f64, nuclides: &[Nuclide]) -> MacroXs {
-        self.macro_xs_with(e, nuclides, |nuc, _idx| nuc.xs_at_energy(e, self.temperature))
+        self.macro_xs_with(e, nuclides, |nuc, _idx| nuc.xs_at_energy(e, self.temperature_kelvin))
     }
 
     /// [`Self::macro_xs`] as a neutron carrying the URR stream seed `urr_seed`
@@ -121,9 +121,9 @@ impl Material {
     pub fn macro_xs_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> MacroXs {
         self.macro_xs_with(e, nuclides, |nuc, idx| {
             if nuc.needs_urr_draw(e) {
-                nuc.xs_at_energy_urr(e, self.temperature, urr_xi(idx, urr_seed))
+                nuc.xs_at_energy_urr(e, self.temperature_kelvin, urr_xi(idx, urr_seed))
             } else {
-                nuc.xs_at_energy(e, self.temperature)
+                nuc.xs_at_energy(e, self.temperature_kelvin)
             }
         })
     }
@@ -195,7 +195,7 @@ impl Material {
                 // `total_at_energy`, not `xs_at_energy(..).total`: identical
                 // value, but it skips ~45 grid evaluations per nuclide that
                 // this sum discards. See `Nuclide::total_at_energy`.
-                c.atom_density * nuclides[c.nuclide_idx].total_at_energy(e, self.temperature)
+                c.atom_density * nuclides[c.nuclide_idx].total_at_energy(e, self.temperature_kelvin)
             })
             .sum()
     }
@@ -213,9 +213,9 @@ impl Material {
             .map(|c| {
                 let nuc = &nuclides[c.nuclide_idx];
                 let t = if nuc.needs_urr_draw(e) {
-                    nuc.band_total(e, self.temperature, urr_xi(c.nuclide_idx, urr_seed))
+                    nuc.band_total(e, self.temperature_kelvin, urr_xi(c.nuclide_idx, urr_seed))
                 } else {
-                    nuc.total_at_energy(e, self.temperature)
+                    nuc.total_at_energy(e, self.temperature_kelvin)
                 };
                 c.atom_density * t
             })
@@ -228,7 +228,7 @@ impl Material {
     pub fn macro_xs_total_upper_bound(&self, e: f64, nuclides: &[Nuclide]) -> f64 {
         self.components
             .iter()
-            .map(|c| c.atom_density * nuclides[c.nuclide_idx].total_upper_bound(e, self.temperature))
+            .map(|c| c.atom_density * nuclides[c.nuclide_idx].total_upper_bound(e, self.temperature_kelvin))
             .sum()
     }
 
@@ -250,9 +250,9 @@ impl Material {
         let t = |c: &NuclideComponent| {
             let nuc = &nuclides[c.nuclide_idx];
             if nuc.needs_urr_draw(e) {
-                nuc.band_total(e, self.temperature, urr_xi(c.nuclide_idx, urr_seed))
+                nuc.band_total(e, self.temperature_kelvin, urr_xi(c.nuclide_idx, urr_seed))
             } else {
-                nuc.selection_total(e, self.temperature)
+                nuc.selection_total(e, self.temperature_kelvin)
             }
         };
         let totals: Vec<f64> = self.components.iter().map(|c| c.atom_density * t(c)).collect();
@@ -282,12 +282,12 @@ impl Material {
         let sigma_t: f64 = self
             .components
             .iter()
-            .map(|c| c.atom_density * nuclides[c.nuclide_idx].selection_total(e, self.temperature))
+            .map(|c| c.atom_density * nuclides[c.nuclide_idx].selection_total(e, self.temperature_kelvin))
             .sum();
         let xi = prn(seed) * sigma_t;
         let mut acc = 0.0;
         for (i, c) in self.components.iter().enumerate() {
-            acc += c.atom_density * nuclides[c.nuclide_idx].selection_total(e, self.temperature);
+            acc += c.atom_density * nuclides[c.nuclide_idx].selection_total(e, self.temperature_kelvin);
             if xi < acc {
                 return i;
             }

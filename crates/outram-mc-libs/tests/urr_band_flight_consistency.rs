@@ -100,7 +100,7 @@ fn band_total_bound_and_macroscopic_total() {
             NuclideComponent { nuclide_idx: 0, atom_density: 0.045 },
             NuclideComponent { nuclide_idx: 1, atom_density: 0.0025 },
         ],
-        temperature: T,
+        temperature_kelvin: T,
     };
     for &e in &[1.0, 1.0e3, 5.0e3, 3.0e4, 1.0e5, 2.0e6] {
         for seed in [1_u64, 99, 12345] {
@@ -134,7 +134,7 @@ fn nuclide_choice_follows_band_totals() {
             NuclideComponent { nuclide_idx: 0, atom_density: 0.02 },
             NuclideComponent { nuclide_idx: 1, atom_density: 0.02 },
         ],
-        temperature: T,
+        temperature_kelvin: T,
     };
     let e = 2.2e4; // inside both unresolved ranges
     assert!(nucs.iter().all(|n| n.needs_urr_draw(e)));

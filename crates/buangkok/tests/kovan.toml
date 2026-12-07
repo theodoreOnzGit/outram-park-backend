@@ -181,7 +181,7 @@ test = true
 id = "fn:dd01d3d57b04d058"
 name = "continuum_train"
 qual = "continuum_train"
-hash = "sha256:beee63430bbfc1c3c76dda7d656db2c77755ff3205ced8861a09d2e026f94b25"
+hash = "sha256:b90491ad658ad9944035beefbf7460d472b4ecd4038226adbf5e7686fb11f3e7"
 doc_hash = "sha256:699b968259bd37ce0591c36240fecb774f8e35cde159d6775e692a5173d1ed5a"
 test = true
 
@@ -189,7 +189,7 @@ test = true
 id = "fn:595e5f20985f5312"
 name = "discrete_age_sum"
 qual = "discrete_age_sum"
-hash = "sha256:fc6e7630e947ed6e63b920ea69f2da15a3837d9eb3be7057b835287ac8dedd96"
+hash = "sha256:e8a7d22f978d623f5a3869e7702bdb38d1654998e7c7c5b5c0ac0ab44eaaef54"
 doc_hash = "sha256:fca463399996d8c37f51f064ac659f5426bd848981d21eac270557eabba10a12"
 test = true
 
@@ -229,7 +229,7 @@ test = true
 id = "fn:d5a8bd76b43ec724"
 name = "puff_kernel"
 qual = "puff_kernel"
-hash = "sha256:067cc75ce0d34ceba83ffb4876ecf640ae9b2341da6e613600451c3e711c2117"
+hash = "sha256:5ccdf8431769ac6b07a3f91819b2831bc1214cbb94ba0e4487b0797f92710dfc"
 doc_hash = "sha256:c031505864e7514b27912cf85dbfb986bd9479a043df905d47ecd956e6cc58be"
 test = true
 
@@ -586,6 +586,34 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."pydoseia_code_to_code.rs".function]]
+id = "fn:d84fa404c016278a"
+name = "KNOWN_DIFFERENCES"
+qual = "KNOWN_DIFFERENCES"
+item = "const"
+shape = "const"
+hash = "sha256:72e9519ce1c6875397f180c7166843716a15212b847ffcce335f35795e867a2b"
+doc_hash = "sha256:ba2e5877d33d04ec67770bcc733b406838de4a8015e7369ba9019a16adf4c0b8"
+test = true
+
+[[module."pydoseia_code_to_code.rs".function]]
+id = "fn:a4875053221fe240"
+name = "KnownDifference"
+qual = "KnownDifference"
+item = "type"
+shape = "struct"
+hash = "sha256:86e99a99c69358837d7905837d1d6c3bd395b17e9a42557f3339df29bfe1bd64"
+doc_hash = "sha256:3411031613737e7258ba35c862d6bef2bf2a4457e25f7d738aeec23b68157669"
+test = true
+
+[[module."pydoseia_code_to_code.rs".function]]
+id = "fn:fdb5113632ab01bf"
+name = "bound"
+qual = "KnownDifference::bound"
+hash = "sha256:f10a7fece488c6a277be08dac091f2689d08e1dea7c13c8482fb812d659e0bc7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pydoseia_code_to_code.rs".function]]
 id = "fn:f9b79b9a56f34ef7"
 name = "MEAN_SPEEDS"
 qual = "MEAN_SPEEDS"
@@ -685,8 +713,8 @@ name = "TOLERANCES"
 qual = "TOLERANCES"
 item = "const"
 shape = "const"
-hash = "sha256:3ed785b1ed5cff06e1a96814a655ef5d77d00e3ecba1d99c0b9d358a996ffe83"
-doc_hash = "sha256:1504477f6560665b4deaa8b39a640cef626f791e77250a63a5e191416eeb4052"
+hash = "sha256:f336b6f567c6c2842a5506b02c3a510b80fb34ba46b0c029762c7f512376c44d"
+doc_hash = "sha256:3225984383d681fb44326ed54e6f53b31c152c1c7f06ba4bb01b7841c1876e3c"
 test = true
 
 [[module."pydoseia_code_to_code.rs".function]]
@@ -719,7 +747,7 @@ test = true
 id = "fn:15360a00fc288728"
 name = "compare"
 qual = "compare"
-hash = "sha256:4fee74208d29d24f80188721ccae2301f48710ea7b2f50761c14dc57448fb865"
+hash = "sha256:b166fc52c829962f8adf3ce1f2f427af76e3ab5dff9915561956abb1bee28b7b"
 doc_hash = "sha256:5729a521cd74170e12642c46d82f4c8efc6005e76d0372908b5bd01792b6aa65"
 test = true
 
@@ -756,6 +784,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."pydoseia_code_to_code.rs".function]]
+id = "fn:acd67c2a775efb9d"
+name = "every_known_difference_names_one_fixture_row"
+qual = "every_known_difference_names_one_fixture_row"
+hash = "sha256:a57101fd038f482c0d1b60e6000fd8d75a904d288c352e5518cd879255e91a92"
+doc_hash = "sha256:52ba892485fa1b81a61cc4e314e861528adc999eee1591cd1b0c3578cbc46a70"
+test = true
+
+[[module."pydoseia_code_to_code.rs".function]]
 id = "fn:cfef0ad3597e1199"
 name = "exact_daughter_dcf"
 qual = "exact_daughter_dcf"
@@ -784,6 +820,14 @@ id = "fn:9b4408b18d9b481b"
 name = "inputs"
 qual = "inputs"
 hash = "sha256:60de4da042f45ebcc8e4ce94df7609665c7fac49a36c78ec597ad9ec04145d4f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pydoseia_code_to_code.rs".function]]
+id = "fn:f5ea7b11f8af2739"
+name = "known_difference"
+qual = "known_difference"
+hash = "sha256:b459f12c61c1b903d012657f832894fe16b202d280d594a4591329324239b22a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -914,6 +958,14 @@ name = "rel_dev"
 qual = "rel_dev"
 hash = "sha256:22f3c7045ba6fde0fb01b3a64e38bd32cba7a74b14ad81c8bbee3a40bceff4b2"
 doc_hash = "sha256:05d3a1600aa18d02e7e1a0d8f1eb71b44c7456f24f241ce9956e6e2dba28221e"
+test = true
+
+[[module."pydoseia_code_to_code.rs".function]]
+id = "fn:e1db3bf2fe629b90"
+name = "speed_means_and_boundary_totals_bit_identical_counts_are_pinned"
+qual = "speed_means_and_boundary_totals_bit_identical_counts_are_pinned"
+hash = "sha256:d1eb1634896fcdac585fc252e76a09c829fdde08c5e7329946bc1c9304c42bab"
+doc_hash = "sha256:5a653b61e4153b1c6057333d1a362e439a7319622d132ec243fb97249c7a7fc9"
 test = true
 
 [[module."pydoseia_code_to_code.rs".function]]

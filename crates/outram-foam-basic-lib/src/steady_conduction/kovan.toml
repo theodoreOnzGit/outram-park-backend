@@ -1,0 +1,564 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-basic-lib"
+dir = "crates/outram-foam-basic-lib/src/steady_conduction"
+
+[module."closed_form.rs"]
+path = "crate::steady_conduction::closed_form"
+
+[[module."closed_form.rs".function]]
+id = "fn:c64c966225db7311"
+name = "RadialClosedForm"
+qual = "RadialClosedForm"
+item = "type"
+shape = "struct"
+hash = "sha256:5a9454a3c1fe8702320d9049e5bbe937d5c8c87bdbfa0b284ce665e36ecbb4d8"
+doc_hash = "sha256:e9ddcf1f6039fb739cefaeb3b4617dfb233bf17161d5f08b1ee5a8f23ebaaed3"
+
+[[module."closed_form.rs".function]]
+id = "fn:0e9b5a793f5c02b5"
+name = "centre_temperature"
+qual = "RadialClosedForm::centre_temperature"
+hash = "sha256:ec1b0f5961cb4c0c8c45cd7748434d9eccba21358b354a0f4c2b1b1ede2a9c80"
+doc_hash = "sha256:956fdd2baf2ef6954907c092ad5ba28cd7c283f81f08efb3d1e35cace2c625b8"
+physical_interface = true
+
+[[module."closed_form.rs".function]]
+id = "fn:940687e6ae423cc2"
+name = "new"
+qual = "RadialClosedForm::new"
+hash = "sha256:0593f2012d3713015c393e6b930c7845e46edd63796bac96a10ca4ea1b4b0dc2"
+doc_hash = "sha256:a8bec7db8d79359c67e1642ed8fe3be439d446cdd6d9561bf199669179061f03"
+
+[[module."closed_form.rs".function]]
+id = "fn:8be5dd38ee80dfa9"
+name = "rise_in_layer"
+qual = "RadialClosedForm::rise_in_layer"
+hash = "sha256:39424bbe7d9e0d9527a9d6f195835bd55f90568e796b03fa366808df4c322d36"
+doc_hash = "sha256:a63368743ebfb6b1fa20df8ec54800c85e9dfad61febe24345dc3089fb20ad17"
+
+[[module."closed_form.rs".function]]
+id = "fn:c5374b5469fcc643"
+name = "surface_temperature"
+qual = "RadialClosedForm::surface_temperature"
+hash = "sha256:8caafab1bbd4178a0e1fc1eef94bcf470c3f6967aa060d9241b3d1e7a51aef3e"
+doc_hash = "sha256:491e783e619e95ecdf99ef82effef60b70dbfb78230521d1129f8c5669e6bda2"
+physical_interface = true
+
+[[module."closed_form.rs".function]]
+id = "fn:2ba3523bdc333306"
+name = "temperature_at"
+qual = "RadialClosedForm::temperature_at"
+hash = "sha256:2d58ad831ce5eb8d226856808033fbc9a0b08f065cc25de2ab9f3787bb9721b1"
+doc_hash = "sha256:ee6b75f8c44286b7612f5ebcbc8703cc0099a3064057d70396fa9bc8e3c8f716"
+physical_interface = true
+
+[[module."closed_form.rs".function]]
+id = "fn:8cffb03544ffbabe"
+name = "RadialLayer"
+qual = "RadialLayer"
+item = "type"
+shape = "struct"
+hash = "sha256:d11eb8257aa7ec17a561f7013ff09335da5db87dfad3bbd8ca9a58d110d8bf8e"
+doc_hash = "sha256:525048a33f0b83c50fe3379d54dcb195e6ac97b473ddfa9c770c83fac0ca8126"
+
+[module."mesh.rs"]
+path = "crate::steady_conduction::mesh"
+
+[[module."mesh.rs".function]]
+id = "fn:4e8262e37a64234d"
+name = "ConductionMesh"
+qual = "ConductionMesh"
+item = "type"
+shape = "struct"
+hash = "sha256:9a0e3bf370317a0ba27e984882b8067bbb95b7ae45cf00b17401578578140b94"
+doc_hash = "sha256:8581d94994483c8a14bf1da4f15164ced0640b1f695d82e8773110d670861dd1"
+
+[[module."mesh.rs".function]]
+id = "fn:b12409dbd92543f5"
+name = "RADIAL_CENTRE_PATCH"
+qual = "RADIAL_CENTRE_PATCH"
+item = "const"
+shape = "const"
+hash = "sha256:7eb30ac46d48dfc99745f57982d6027de52fb4b11d8791cd318e507427b76361"
+doc_hash = "sha256:78c1212dff71cc1a8731342038ce3b085a8154e3de910929bd3721726430ab8a"
+
+[[module."mesh.rs".function]]
+id = "fn:04c1300e13010d36"
+name = "RADIAL_SURFACE_PATCH"
+qual = "RADIAL_SURFACE_PATCH"
+item = "const"
+shape = "const"
+hash = "sha256:d88ec377acadfc62f177aebab5a8c53fbaf672b5c2cd7d411ce6851d7d0f7e5a"
+doc_hash = "sha256:336c4906f2bf14cef52b9d6edd2517505c774faf9d16a9c719824bf8575259d1"
+
+[[module."mesh.rs".function]]
+id = "fn:866bca26fcff92ae"
+name = "RadialGeometry"
+qual = "RadialGeometry"
+item = "type"
+shape = "enum"
+hash = "sha256:ae19ce8ddc4b65e324752f96908b6c35848cda6ee59d401ecedef5f2309ebf99"
+doc_hash = "sha256:06510a4c273377bd570fa115d3c20eadd3a6f80ff0291202312de504d94875c0"
+
+[[module."mesh.rs".function]]
+id = "fn:cdeecc7be17ea2ef"
+name = "area_at"
+qual = "RadialGeometry::area_at"
+hash = "sha256:d9b08ae09918b85984c923e38f9631a42c98101128bde4bf430f3dab5cea8b05"
+doc_hash = "sha256:a2352428e36a20871a267b738ad19dc5d62fa55e303cc584811f92605b6745d2"
+
+[[module."mesh.rs".function]]
+id = "fn:5fb766d41563a89e"
+name = "exponent"
+qual = "RadialGeometry::exponent"
+hash = "sha256:235e76310bd4844e7a7c5daacd0a6f763941c8d929f8d721a86bea344c7dc7e7"
+doc_hash = "sha256:91b6503875b9fac77db145ff45a51a5e1d44be49280784b7b754acd9224d19d7"
+
+[[module."mesh.rs".function]]
+id = "fn:de72a51a8711e65a"
+name = "volume_between"
+qual = "RadialGeometry::volume_between"
+hash = "sha256:6d20ada3776938e599841bccdcee986f5cfc07c72a0c9b647b8329fda6808680"
+doc_hash = "sha256:931b1c335998248977c1b2858279913a7170b28037abb2818d652c8964101351"
+
+[[module."mesh.rs".function]]
+id = "fn:c1bf0488c95bb11a"
+name = "RadialShell"
+qual = "RadialShell"
+item = "type"
+shape = "struct"
+hash = "sha256:af126943c5c8fa5009ea2880895fdc149ee5999e70ff2c0bfbc848a805851846"
+doc_hash = "sha256:657aa5ef7eee157cca2f0e0f653f53ac4466d018aaa7d39541a4c4aee5e37a8b"
+
+[[module."mesh.rs".function]]
+id = "fn:2934d30d7e3925f1"
+name = "VOXEL_SURFACE_PATCH"
+qual = "VOXEL_SURFACE_PATCH"
+item = "const"
+shape = "const"
+hash = "sha256:d88ec377acadfc62f177aebab5a8c53fbaf672b5c2cd7d411ce6851d7d0f7e5a"
+doc_hash = "sha256:36eabb90b208b1880ba24392b99b82e8ed028df9b020d0eb0011cd05a6f3ae40"
+
+[[module."mesh.rs".function]]
+id = "fn:f7ec6b82cb4affd4"
+name = "VoxelGrid"
+qual = "VoxelGrid"
+item = "type"
+shape = "struct"
+hash = "sha256:8298d5ad187bcabb0d6145a2241e2d01988aa29251298404f48bce506132910b"
+doc_hash = "sha256:bbe691c3babe3d97ee4512a575a0c3dc2184cefe3d1821566a8331b84c3e598f"
+
+[[module."mesh.rs".function]]
+id = "fn:e68cb8dcafbd88dd"
+name = "centre"
+qual = "VoxelGrid::centre"
+hash = "sha256:fac6da8b79d10c4834b82422ff7cd87a1f36cba44b642152f6c51f8ef5f8f191"
+doc_hash = "sha256:c443957d66b8eaaa50e3c6058070d1f89c7905691c66a65cd51e27850908da91"
+
+[[module."mesh.rs".function]]
+id = "fn:6719c4699577de5b"
+name = "flat"
+qual = "VoxelGrid::flat"
+hash = "sha256:1e49426f593ee29de8a59a5852f35978f51e4feae84a6cbca505f2f9380d8ed4"
+doc_hash = "sha256:a96347cc753a75b7aa2aebfd3d3f42ba55f2cc57f81d06bb7def7939c5835a8f"
+
+[[module."mesh.rs".function]]
+id = "fn:103ba45bb5af892c"
+name = "voxel_of"
+qual = "VoxelGrid::voxel_of"
+hash = "sha256:ca6d289391fbc9b9a9883ef5669e96fbb95fe4cfa090456ed350c024d59c272d"
+doc_hash = "sha256:5870b7bb2e0ad29dcd1e676bad55975a13413cae1693647ea99d7b5ee8730c4d"
+physical_interface = true
+
+[[module."mesh.rs".function]]
+id = "fn:2858dbabcaa857b2"
+name = "VoxelMesh"
+qual = "VoxelMesh"
+item = "type"
+shape = "struct"
+hash = "sha256:67d0d6f2554501df59f493db34de8dc6e98a7ef7f842e756255a0a8afa4fc00e"
+doc_hash = "sha256:c4a9286df60a499daa3c94f957ffe659a270ef7096d39945f47d0bbb7896b6ee"
+
+[[module."mesh.rs".function]]
+id = "fn:97dcff72fa221a33"
+name = "cell_at"
+qual = "VoxelMesh::cell_at"
+hash = "sha256:00f8c26fbb33ea54ae8bc49d69706d5539d61d10e29b497ac9b016ea19b540ab"
+doc_hash = "sha256:be056d6291428432a44f65c5324bc6548facb75de9708a5a723137804a042fad"
+physical_interface = true
+
+[[module."mesh.rs".function]]
+id = "fn:57695717f35308cf"
+name = "n_surface_faces"
+qual = "VoxelMesh::n_surface_faces"
+hash = "sha256:fbb0eef938ad034713ece042e5747f87a7e157a37a9c0b88a04a706f0f4fe43f"
+doc_hash = "sha256:68dbb09ff1afd9e4928c0bece7fed4f7e4c30deba6b9aa31beca7016b4ed8eca"
+
+[[module."mesh.rs".function]]
+id = "fn:79d1e84e6d4cff73"
+name = "radial_mesh"
+qual = "radial_mesh"
+hash = "sha256:8c3f646078a55bb07e862ddde87056e51c1fbfc5ca5f61d0f2712114348345fa"
+doc_hash = "sha256:acaec5cedb8f3ce88b204714246448146e27b4b9d876304622d406ef774cee92"
+
+[[module."mesh.rs".function]]
+id = "fn:ceb68014c9bc60ed"
+name = "voxel_mesh"
+qual = "voxel_mesh"
+hash = "sha256:e0cc4ee4dfa58481caae8ab296e6c454af0ae4e7acb540f11ce34a3d62bf7e72"
+doc_hash = "sha256:0fd3d7a8cb50db96e995fe4532544a2f220159c75daa409dc9e8e774ae6882da"
+physical_interface = true
+
+[module."mod.rs"]
+path = "crate::steady_conduction"
+
+[[module."mod.rs".function]]
+id = "fn:f103d4e8452f885f"
+name = "SteadyConductionError"
+qual = "SteadyConductionError"
+item = "type"
+shape = "enum"
+hash = "sha256:651069ac67a2522b3dd0f954158147a7ec97db12e98a4eba24d0d259d0fad3c7"
+doc_hash = "sha256:c6618c906baa8f308e7ef62d86f5d97e14b64e78f2322458d919cd0823e98b59"
+
+[module."solve.rs"]
+path = "crate::steady_conduction::solve"
+
+[[module."solve.rs".function]]
+id = "fn:cfee3e5a855a57e1"
+name = "EnergyBalance"
+qual = "EnergyBalance"
+item = "type"
+shape = "struct"
+hash = "sha256:d3c2e61812b4e59dc23ca3f0567e46f6bd3efd929e4167a2a11e25649aea141d"
+doc_hash = "sha256:27220c572148813d69c650e9d43132b52e6de0d6059884cedbd973f5f6e9af72"
+
+[[module."solve.rs".function]]
+id = "fn:621abe2b2930d09a"
+name = "imbalance"
+qual = "EnergyBalance::imbalance"
+hash = "sha256:156beead6f08deb017bae1e0832b6052008dd266c6fc5ceb254ca840f625c6a7"
+doc_hash = "sha256:25be991e5a2c89292d91283747ebf173a8fb54c3585fdd18559143b8fdfbe779"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:7412e617634d34e2"
+name = "relative_imbalance"
+qual = "EnergyBalance::relative_imbalance"
+hash = "sha256:1d06b7354d6106893a62d441bf6ab0ce53cfa8e52b3ca86705d60cd3074d36d9"
+doc_hash = "sha256:2068524235d61c7dff9c826b1bb00a032fc9429df361467ae71e1c969333c920"
+
+[[module."solve.rs".function]]
+id = "fn:f94d8c0632694f84"
+name = "PatchCondition"
+qual = "PatchCondition"
+item = "type"
+shape = "struct"
+hash = "sha256:45fa1410bd38cbed94b5ac577439cae418e97a61a08cc6bc4b7dd3b65f7eca8c"
+doc_hash = "sha256:2e94e858567f0a8cfad1c20568ee7128d934ebf09fb4abf0a1ef38b7246df5fc"
+
+[[module."solve.rs".function]]
+id = "fn:f2a7245fe0c13928"
+name = "uniform"
+qual = "PatchCondition::uniform"
+hash = "sha256:1fc72f9c80e5f76063220af9126d7597f65efe9cff2b338b60ba6713e91d7711"
+doc_hash = "sha256:e68e71dde4335ad530471f313cb0c35fdf81483579b15d46f9a63936d1b11e6d"
+
+[[module."solve.rs".function]]
+id = "fn:d795dc19f3176a91"
+name = "with_film_area_fraction"
+qual = "PatchCondition::with_film_area_fraction"
+hash = "sha256:4d5bc2af15d669b98238f8fa85c271c1ab83e598adce7f17375d0799cbf526fb"
+doc_hash = "sha256:72f61f201314bcb3a2438122b54ce35645c5705497103ee3ad8b99e3a540652b"
+
+[[module."solve.rs".function]]
+id = "fn:4970aa3065fb1c98"
+name = "SteadyConductionProblem"
+qual = "SteadyConductionProblem"
+item = "type"
+shape = "struct"
+hash = "sha256:45b22d9dd85832a58277f0b6f9cbc124bc9ab73ad5f8246603320843c5cffdec"
+doc_hash = "sha256:d2d50d91b3f9f3b18b3cc1f9336f9321da51679be9beae7eb708680c99461655"
+
+[[module."solve.rs".function]]
+id = "fn:4887111623d36088"
+name = "boundary_fields"
+qual = "SteadyConductionProblem::boundary_fields"
+hash = "sha256:4c8b2bc4689d5828b1f0f9db421a77c353911f3f4ef878b1a1000ac342f7f6bf"
+doc_hash = "sha256:ed2e167834f1cc7bb75695487e6a59496a70d0f4b7fa46bd2ba8b5a49827defe"
+
+[[module."solve.rs".function]]
+id = "fn:10dd31740b439fe9"
+name = "energy_balance"
+qual = "SteadyConductionProblem::energy_balance"
+hash = "sha256:1df5fc67d4d869a22ff7c5ee05c7460781704a8df16792041b7d4b124dbee7d1"
+doc_hash = "sha256:e500985ff7a4a2beb029b8413a5a6e4c7b88e6719b84d80028a28bbf04585ace"
+
+[[module."solve.rs".function]]
+id = "fn:ea583f42863054d1"
+name = "face_h"
+qual = "SteadyConductionProblem::face_h"
+hash = "sha256:91492ad7ba88da2f3085b9e9c68775c5f62b7c8ecaf4ecfd8e0300b1dec7eb2b"
+doc_hash = "sha256:5626fd5a4fbaf159191ff27c3afe6dc23dce4893265eb37cdaa69a222df9d796"
+
+[[module."solve.rs".function]]
+id = "fn:ba0bec68e14ad050"
+name = "initial_guess_kelvin"
+qual = "SteadyConductionProblem::initial_guess_kelvin"
+hash = "sha256:e674b3548dbce643870f3e777d224a5f370b6c271fd5cd87245c2f5559439142"
+doc_hash = "sha256:8614a2e0b19f563c8e69744bfd2285ee159e0b490d3278ef06b8c28f0fc77075"
+
+[[module."solve.rs".function]]
+id = "fn:4288d66f8da27bc5"
+name = "mesh"
+qual = "SteadyConductionProblem::mesh"
+hash = "sha256:18cb494907ebac698a8afad1a8f00539582181310a896fc3ce75a8750763e477"
+doc_hash = "sha256:a2a61812acbcb7631ed405a909d0be12083a73d0f030d7abb36b89077d1328d5"
+
+[[module."solve.rs".function]]
+id = "fn:ce0c113b7cea5bc7"
+name = "new"
+qual = "SteadyConductionProblem::new"
+hash = "sha256:be519ffbaa8a6ef78d16760b64b6310028bcdbb453776bedeb9f74a81a0f58f1"
+doc_hash = "sha256:1eaa38063db8e247bc6fb6ce383a449a576a0c673e7f9a813c357e58a80b4183"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:ac1107fb9523e10b"
+name = "raw_h"
+qual = "SteadyConductionProblem::raw_h"
+hash = "sha256:7ae2ff0f786729ab9187267b9c9756542475d00c01c8576b462d7c5c27ba0200"
+doc_hash = "sha256:23da1e8e44d57b164aa4b67f43cde86804055f3ecbc081a151c2ddb5de42c14c"
+
+[[module."solve.rs".function]]
+id = "fn:6a4aa9bc0732e7ae"
+name = "solve"
+qual = "SteadyConductionProblem::solve"
+hash = "sha256:cbf1d44df9e897db85237edc8e9c2ac0cfe860108c2c5b32e66c0fb0b5accd8a"
+doc_hash = "sha256:a9005078751492158598acf2c071c40b7dca27140459f9bbaba2c4de9aceaed8"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:3370c134981d1f32"
+name = "SteadyConductionSettings"
+qual = "SteadyConductionSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:bd22898f1e1f76f7aa0b46a3a04c5f86cf78e542af91646ff9b64c3d821de8cc"
+doc_hash = "sha256:56c5ce7432fc5b4aab370ca3838cb9a52388c9c20ec72876f085c1fe3ed4cabc"
+
+[[module."solve.rs".function]]
+id = "fn:01406f571bf52bc2"
+name = "default"
+qual = "SteadyConductionSettings::default"
+hash = "sha256:2a22ca8594eea6556077146a57e382f52b44f82c3d8233d2228e51b3f1253833"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."solve.rs".function]]
+id = "fn:3ee097608b3855e9"
+name = "SteadyConductionSolution"
+qual = "SteadyConductionSolution"
+item = "type"
+shape = "struct"
+hash = "sha256:ed08f8f6e8d829fe502a0d195e749e4cc7457cc3d6f0d6cc979fa030e6a02b52"
+doc_hash = "sha256:ae8a486581b6d11205077750175acabc55f704b102b77282e16b562bc616e5db"
+
+[[module."solve.rs".function]]
+id = "fn:0fc86224de639222"
+name = "boundary_face_temperature"
+qual = "SteadyConductionSolution::boundary_face_temperature"
+hash = "sha256:514bbc139d16e2586643936b6c59aef35d3cd0c3312ef8f6dd7eb4f1c6c78a22"
+doc_hash = "sha256:8462e737e8cf68c05226b156a7beb7c20bf424119612314c97304e7e00765ec3"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:5d273f6b32ed3311"
+name = "conductivity"
+qual = "SteadyConductionSolution::conductivity"
+hash = "sha256:ce8ef6bafff3c3684ec32d775211c037cc0018e3ae0e1e47db8aaed472df1316"
+doc_hash = "sha256:00ee84f854b1deded10e352fb309f15fb0db233b10a0fa146810b59da8485b97"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:b1e30130323f5fc2"
+name = "n_cells"
+qual = "SteadyConductionSolution::n_cells"
+hash = "sha256:a2c2c0c990c41443788fd14f2674ff956c56fb9875b77fd6388f06e1fe7ebbef"
+doc_hash = "sha256:886d1c4c84e0db99b2835e74fe3e058a53b95565a9970a02fd45839ca18c70c5"
+
+[[module."solve.rs".function]]
+id = "fn:1029db4e6b63c987"
+name = "peak_temperature"
+qual = "SteadyConductionSolution::peak_temperature"
+hash = "sha256:ea247371f3f064b81bb7f9d8cfa9378516ba2fded4baddda8a1c583d81689c13"
+doc_hash = "sha256:d4091bf87760b9c1109628e96fbe3194278118cc0a392e84ed5812eee6e99184"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:4d078ac89d0cc42a"
+name = "surface_mean_temperature"
+qual = "SteadyConductionSolution::surface_mean_temperature"
+hash = "sha256:0c425a9bb58a16b402aa2dce5ac6815333faa5c06f0c58a670f13c8f29d6a32e"
+doc_hash = "sha256:decfe8d89822dd0f70edf9746b6c210a82fecc84d43044ce08d2925ad0c01f83"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:0d4b9b85fb38f4d2"
+name = "temperature"
+qual = "SteadyConductionSolution::temperature"
+hash = "sha256:b8c432d762ac562d7db8739cef3913ad64a79717ce984025be29631a3163cdb9"
+doc_hash = "sha256:e87ffd7e5ca959acf5d65431a6bfe73bfd634d70440e7b48b830a8280276d116"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:5dc12588360787e0"
+name = "volume_mean_temperature"
+qual = "SteadyConductionSolution::volume_mean_temperature"
+hash = "sha256:5754427325d1560d4e155fc217a27dbd05292b6b1baea3bc95446317eabc5895"
+doc_hash = "sha256:daf10b1b475d09733e1b10ba7e6ea32b9b875857dba6bdbfd71734986d62f2a5"
+physical_interface = true
+
+[[module."solve.rs".function]]
+id = "fn:f2c22df4a68735cc"
+name = "ThermalBoundary"
+qual = "ThermalBoundary"
+item = "type"
+shape = "enum"
+hash = "sha256:5907248c2534fbec7d3a9945c799ec61d7f045fb8ecf2244ef9d56947facf73e"
+doc_hash = "sha256:af2ef52b26c7f6a8c18ed2346f13b27dde576e4da2a8c99bcab6af6e8471ac4e"
+
+[[module."solve.rs".function]]
+id = "fn:9295949c20808b0a"
+name = "face_conductivity"
+qual = "face_conductivity"
+hash = "sha256:785b380f9bde290e0933f4d2804eb28a4c9b588a307150c5111c0ebc5d322339"
+doc_hash = "sha256:20b7007d69efbe993c9d65dd36bb3a66b12a5b152ecbca127f5544a7cfe0f377"
+
+[module."tests.rs"]
+path = "crate::steady_conduction::tests"
+
+[[module."tests.rs".function]]
+id = "fn:bc4c778f6848c240"
+name = "bad_inputs_are_errors"
+qual = "bad_inputs_are_errors"
+hash = "sha256:6aff530877a3a3265a904fc220600af715d7291541ba489b9cf657dc7911ee9b"
+doc_hash = "sha256:9ee6098364c7ef5e41fa20d49a625732c9847dfae5ced77f2117244a6e0590a3"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:7bf3c2ad2fb5e72f"
+name = "convective"
+qual = "convective"
+hash = "sha256:f04ac5e680582e5e902ae1af69fdc66e5be49323169b2ff75ae01c0b67d01245"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:2f9538aa877c7515"
+name = "geometries"
+qual = "geometries"
+hash = "sha256:d44bd5c94468de39b21d32684685bc3c15a4c20837818cf0d9d3a04c3e265dd4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:80fa8f13dd19cb00"
+name = "h"
+qual = "h"
+hash = "sha256:66306a9e666a6c0d3dafdfc4ede401b17b48b3feeababefd9922deb39f2006ee"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:623e3f3159d98b8e"
+name = "kw"
+qual = "kw"
+hash = "sha256:329655ab1043614e273dede6cac8dcc11c312a90c3d8052b24f525d56315c771"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:681bc9fea0b519e5"
+name = "m"
+qual = "m"
+hash = "sha256:12d93f4cfa558480f631aebdd46bbae812f955d45a9aa5faf81fcd390aacd21c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:427a1748c411d997"
+name = "q"
+qual = "q"
+hash = "sha256:b15790c336b996f037388755d64488327b702bfc9a4aa56101a37d889d956001"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:950042d8656fd4b0"
+name = "radial_error"
+qual = "radial_error"
+hash = "sha256:6b0008038d4fdff24be9d93213f1518aa6082471a73ba2606988ff59f2c1f5fe"
+doc_hash = "sha256:bf99d5281eae07f3c842b9ed1c167b9d97208f14acd394d0dccc0f262a856476"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:bbc8183b48c66e07"
+name = "tk"
+qual = "tk"
+hash = "sha256:b2346b2a953a8aef175955304f93b31b51e810f67ae6eef138a954d45bb2fb79"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:8a1cdf9df49d9564"
+name = "two_layers"
+qual = "two_layers"
+hash = "sha256:6242b127c64562bc2721fdfc6826289977fa680deb9e388b3eabf80bf86f21ec"
+doc_hash = "sha256:aabdd1b24868be80b93018556b3f7e7069e822538022d9fd9c0f8061c28a408d"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:12c2359d845203c7"
+name = "voxel_sphere"
+qual = "voxel_sphere"
+hash = "sha256:7bf5d57b14f42f86a15c1a7bfb0ace2ef78d6d8eaa4ced22c4893363869290d3"
+doc_hash = "sha256:7335db853595bdcdb9a72730a0105f05141eb1aa1199ac29923c6782ce6c3fbf"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3a00991d40c8fe22"
+name = "vv_nested_shells_converge_at_second_order"
+qual = "vv_nested_shells_converge_at_second_order"
+hash = "sha256:5cea7c822eb3a0c87d8351811691cf085cc42c01f6fdf0263d62ba7ba8dd393c"
+doc_hash = "sha256:14c7659506e610fde69a580ad42d468cc54eb838fa536917a6dfdf389486000b"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:b33b069bc323975d"
+name = "vv_picard_on_linear_conductivity_matches_kirchhoff_solution"
+qual = "vv_picard_on_linear_conductivity_matches_kirchhoff_solution"
+hash = "sha256:fdaa1cd10889c773bd7e101eab588e1e0832567a148c62281b12f8623f860298"
+doc_hash = "sha256:15fce745d23885f6d33edbb6f87e37eebf7a6f4bd77d4f83edb31b48b771f959"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:985352bfbd0ce5f8"
+name = "vv_single_layer_error_is_the_predicted_uniform_offset"
+qual = "vv_single_layer_error_is_the_predicted_uniform_offset"
+hash = "sha256:a363fa0dfcaaa2f95d51a997a2b4543445a673a2dcbf218c786536e67c15668f"
+doc_hash = "sha256:91ad31021872292128958d1203423d3598f48cd5bbfb93d15d17eeb8188a0204"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d2ac5b99d5766554"
+name = "vv_voxel_sphere_converges_only_with_the_film_area_correction"
+qual = "vv_voxel_sphere_converges_only_with_the_film_area_correction"
+hash = "sha256:7f6fdabfd1c4d5fd12167bd90dfde6cbe6a13aa5a8071c4a8133501eae3d27b9"
+doc_hash = "sha256:7b1ffd12cfb575c111df51c46c5cd01d3d88402ff03c32e32dc7b2dd92d7178c"
+test = true

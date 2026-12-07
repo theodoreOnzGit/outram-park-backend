@@ -88,6 +88,188 @@ test_ids = [
     "crates/kaki-bukit/src/toolkit/total_inv_tracker.rs::the_cap_cannot_be_lowered_below_the_contents",
 ]
 
+[module."building_manager.rs"]
+path = "crate::toolkit::building_manager"
+
+[[module."building_manager.rs".function]]
+id = "fn:0456de6ddeefee79"
+name = "BuildColumn"
+qual = "BuildColumn"
+item = "type"
+shape = "struct"
+hash = "sha256:8ab9d0536609550b5c95bb801138cf55070a4d92caa4ff37ea2350feceb621d8"
+doc_hash = "sha256:dbcad2a311e30d4bba70f282d22a8fb0e4d85818355189b69ac2834831070264"
+
+[[module."building_manager.rs".function]]
+id = "fn:8298ce85aef14219"
+name = "BuildOrder"
+qual = "BuildOrder"
+item = "type"
+shape = "struct"
+hash = "sha256:b23ad902d001164cf7a3e8bd9f65f1fcc3ef1deabf56d4ab83bb71d820af7770"
+doc_hash = "sha256:27a776a696ca83bb45906ff548255234b60633291938ee8d2592ad3fe41a4fca"
+
+[[module."building_manager.rs".function]]
+id = "fn:3a57eff671bd5959"
+name = "BuildableProducer"
+qual = "BuildableProducer"
+item = "type"
+shape = "struct"
+hash = "sha256:df3787a46628b8f276fe4cdbae786f189e32242bc08bca8dc83abaa4892d5d73"
+doc_hash = "sha256:25329a7c79fb0ffe70670b649a34816e25517df140e8cb82494675d5c56993e5"
+
+[[module."building_manager.rs".function]]
+id = "fn:b8932320dce0c852"
+name = "Builder"
+qual = "Builder"
+item = "type"
+shape = "struct"
+hash = "sha256:bbcefe61d9517b47e4af64b6dd5739b09eb29d750dcf1c38a475b461b17835f6"
+doc_hash = "sha256:13236e5eac56e1f877f9e9a77a8443ad59f78a0ff300fd47b6b1adcbd7ba5f61"
+
+[[module."building_manager.rs".function]]
+id = "fn:75b8a0933076e953"
+name = "clear"
+qual = "Builder::clear"
+hash = "sha256:57218e0b63cef55438f7aa0deab1f6863238e99eee160390d1a1144852ebc83b"
+doc_hash = "sha256:aa144af27a52725709817a5575cdf03dded1d9b9cf5c41efeaf6768f00b28bf1"
+
+[[module."building_manager.rs".function]]
+id = "fn:8cb11e4cb1f0f0a8"
+name = "new"
+qual = "Builder::new"
+hash = "sha256:2064b2b67750abeeaa8a6697c2016cdb79cb79e9d76cf1bcf4d974387dfe881c"
+doc_hash = "sha256:c2caa66b3baf0c1aef4a5ac63bd2f213d807f2cfa2ea6459010c46f490b043fb"
+
+[[module."building_manager.rs".function]]
+id = "fn:ae4fd5801c266863"
+name = "producers"
+qual = "Builder::producers"
+hash = "sha256:df30bef99b891067f608264160f30375745c3c81ffcac4606f85470d1ac276ac"
+doc_hash = "sha256:a3f1365e9ff7e96d152a2b0dc166a957aa4165e201a7fb2cf1e25635f2c9399d"
+
+[[module."building_manager.rs".function]]
+id = "fn:7b7c5b59025ce723"
+name = "register"
+qual = "Builder::register"
+hash = "sha256:538f70ee89f248f01467792b653ab97018efbd74aa12511d63a69f9528e114c1"
+doc_hash = "sha256:d6d9fd965a0f9b5ac5bbb1b80b4e96f5ce8cbb691cd3fe340376d1b0ba9a6c1e"
+
+[[module."building_manager.rs".function]]
+id = "fn:47e9c34ea5e6cb10"
+name = "CommodityProducerManager"
+qual = "CommodityProducerManager"
+item = "type"
+shape = "struct"
+hash = "sha256:55edccece8ab818cc447dd75a3d50de7af0ea3c1d32c45add40783acaf4df0ad"
+doc_hash = "sha256:2a11fbc4e54fb99ab8dbf8e765125d5444c1fa2e11795eccbbd15ad081761c50"
+
+[[module."building_manager.rs".function]]
+id = "fn:3f5e3c25e42c8f34"
+name = "clear"
+qual = "CommodityProducerManager::clear"
+hash = "sha256:57218e0b63cef55438f7aa0deab1f6863238e99eee160390d1a1144852ebc83b"
+doc_hash = "sha256:aa144af27a52725709817a5575cdf03dded1d9b9cf5c41efeaf6768f00b28bf1"
+
+[[module."building_manager.rs".function]]
+id = "fn:eba9d5efca9de1d0"
+name = "new"
+qual = "CommodityProducerManager::new"
+hash = "sha256:2064b2b67750abeeaa8a6697c2016cdb79cb79e9d76cf1bcf4d974387dfe881c"
+doc_hash = "sha256:2d00590ea2a8ba00d52b12190ed875741c76733cd2fb1a324f2dba36a44951ab"
+
+[[module."building_manager.rs".function]]
+id = "fn:e02ff86d08621334"
+name = "producers"
+qual = "CommodityProducerManager::producers"
+hash = "sha256:3ab65add490fb3d96941a03cb00c21d7b4c48bab0ee2f6c21b91b1b224b2bf80"
+doc_hash = "sha256:47bdc2c58bf9a233d18c3426bc817b7ae486b3db2ace041f67d9f6b0647f6771"
+
+[[module."building_manager.rs".function]]
+id = "fn:b5497fa45ba3e10b"
+name = "register"
+qual = "CommodityProducerManager::register"
+hash = "sha256:a2ed3c7ca5c745c77208a03fceb6d287594fe7712fe810ba1798a83dffe4aac2"
+doc_hash = "sha256:a96262f43dce71dfe87336dd46eaf70f0c382a6745faca92d414c795177db948"
+
+[[module."building_manager.rs".function]]
+id = "fn:780ff1eced39b029"
+name = "unregister"
+qual = "CommodityProducerManager::unregister"
+hash = "sha256:8e7894c1b58ed835e6862fe649e8b4452c35aac73400d72dec2710adb0701db2"
+doc_hash = "sha256:4d9edde6aa4b1454d3738a0f0e5426946c73288ff2f01590d765915e0e069a60"
+
+[[module."building_manager.rs".function]]
+id = "fn:cfc09907c5390234"
+name = "Search"
+qual = "Search"
+item = "type"
+shape = "struct"
+hash = "sha256:844e7f4cfc0895318aee2dafb419ad3ceba043b0f07e27ca59db4c7f97bb4e07"
+doc_hash = "sha256:b2ad4ef56a5c2506e1053b3f27fcc6bf18d221782cd4d3c3913a4e0fa8c692a5"
+
+[[module."building_manager.rs".function]]
+id = "fn:1100aaedc9d4dc60"
+name = "descend"
+qual = "Search::descend"
+hash = "sha256:066720ddeb9d2f488b9494cdc724011692c1f356348de640cd380605d2544bca"
+doc_hash = "sha256:ffe54200d280cbf3c5853790b7bb4658aa9fcf49e221cd0ab79e61e77640f56e"
+
+[[module."building_manager.rs".function]]
+id = "fn:12c08a13e57fb185"
+name = "a_tie_keeps_the_first_optimum_found"
+qual = "a_tie_keeps_the_first_optimum_found"
+hash = "sha256:fea062ff9286fcf04d01cc703ecf3799310f78af059e5b27953ce12706c939ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."building_manager.rs".function]]
+id = "fn:7cd226d0174ae3ac"
+name = "col"
+qual = "col"
+hash = "sha256:fcc2ee9d3f34ecc0cbee67ef3f40dbce7d942ed923291295136b5c674e0ce739"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."building_manager.rs".function]]
+id = "fn:68a62af1c4070ab5"
+name = "make_build_decision"
+qual = "make_build_decision"
+hash = "sha256:756f7d2ff9a622a7cb55047a6135cecd53a39abe9190bddd47b99bf94cd9cb1b"
+doc_hash = "sha256:4df7b3a8b661443437e12b9eaac03772edde7bfaae21613b847e9e7a1145090d"
+
+[[module."building_manager.rs".function]]
+id = "fn:4a62aa458601215e"
+name = "managers_and_builders_keep_registration_order_with_set_semantics"
+qual = "managers_and_builders_keep_registration_order_with_set_semantics"
+hash = "sha256:545e2a892229a44938c8f5f138c24a4fb5f750a5092e150fb109100f7f754677"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."building_manager.rs".function]]
+id = "fn:ae53f9dc3771cf21"
+name = "no_demand_or_no_columns_orders_nothing_and_bad_columns_are_refused"
+qual = "no_demand_or_no_columns_orders_nothing_and_bad_columns_are_refused"
+hash = "sha256:56d640686ce0513070892c42f3b965d82cd8a2fde6b5f8cc755a2978668b1d67"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."building_manager.rs".function]]
+id = "fn:8b28591e09ac8263"
+name = "run"
+qual = "run"
+hash = "sha256:f414b8b0658a082c06e7a1aabd326dd63ca122b7fa19ad61e6ff2a6678bfcf6f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."building_manager.rs".function]]
+id = "fn:54bc2565c1dcab46"
+name = "the_cheapest_covering_combination_is_chosen"
+qual = "the_cheapest_covering_combination_is_chosen"
+hash = "sha256:66c21f54928b9763caf9b594f905b4035d0c9047bdf0ace2a62fd5f8a443cb2c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."commodity.rs"]
 path = "crate::toolkit::commodity"
 
@@ -340,6 +522,125 @@ id = "fn:2611c55a52690cb6"
 name = "setting_a_value_registers_an_unknown_commodity"
 qual = "setting_a_value_registers_an_unknown_commodity"
 hash = "sha256:5a1204f5bb623b08858691afcaf396b0d58ecf594f625ae8a2a4170557cce5b5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."commodity_recipe_context.rs"]
+path = "crate::toolkit::commodity_recipe_context"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:12751d964c460b3e"
+name = "CommodityRecipeContext"
+qual = "CommodityRecipeContext"
+item = "type"
+shape = "struct"
+hash = "sha256:8f249ef9fb54c645543b3d6f7e152e843fdeddc136e59e67d0f04fc551e04891"
+doc_hash = "sha256:6af18929ffc9dfd34583647f6258fa496e2bb18f9cad7df255413391aba27c21"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:1c64883e8485f890"
+name = "add_in_commod"
+qual = "CommodityRecipeContext::add_in_commod"
+hash = "sha256:c8175431f6bcf75995ff3580c7a8cd5943ab77e6291a846c3c17e2bbda0a3925"
+doc_hash = "sha256:ede67eb044b1effee023068cc3b396a2201d506272885ad171617550307db434"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:1a3323d00702c82e"
+name = "add_rsrc"
+qual = "CommodityRecipeContext::add_rsrc"
+hash = "sha256:611634f6b82ef5d5c0a3729c0fd7d24b216db72c90d6c8f2daa21c6b38bdc0ba"
+doc_hash = "sha256:d9d5fbdd74ca47bc4e10c918226cb81f08e7d21b0725497872f05f9c58bfa1fe"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:10a26e5b2d1637a2"
+name = "commod"
+qual = "CommodityRecipeContext::commod"
+hash = "sha256:975768ee74582474bce4974865d64328d7e3775d060eb0f679cd39e082ec5f3c"
+doc_hash = "sha256:a435cb7377928952a8d3dd0e5de0577a82e808ca7ab68fbcd7aa788ec0680480"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:1e93b8d0670b9bd6"
+name = "eq"
+qual = "CommodityRecipeContext::eq"
+hash = "sha256:a0f66fcd53b651c12da11643ebdaa6994b7544824f0c5d5bd0be60621b60904c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:6bb2f5818fbaa98f"
+name = "in_commods"
+qual = "CommodityRecipeContext::in_commods"
+hash = "sha256:a4d8fdfb6777fc0128598b1dc66b5b7344ff97af88b146bf98598c676ddc2cf8"
+doc_hash = "sha256:a60db644754f5119e7367d978e59e244720f493e875102dd429302b84364c898"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:d65b96c71d3cf7db"
+name = "in_recipe"
+qual = "CommodityRecipeContext::in_recipe"
+hash = "sha256:374a185d8ccd60155e0d1258b07b5fb817a84c55d061eb03fc7bab43b09ec8aa"
+doc_hash = "sha256:3cc15331bd62155d814b86348733f0864ac7894fbc7306c8fd3efd6f563a5015"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:fe40ad422b66500a"
+name = "new"
+qual = "CommodityRecipeContext::new"
+hash = "sha256:2064b2b67750abeeaa8a6697c2016cdb79cb79e9d76cf1bcf4d974387dfe881c"
+doc_hash = "sha256:f4b2c9dc8537ac4d454473ecb1b84938d0ca23dab453bb51aea2aea69e1dffaa"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:f4a4a96cf13a30a6"
+name = "out_commod"
+qual = "CommodityRecipeContext::out_commod"
+hash = "sha256:94bae31044cd9189e19356c53d6c6a3e8f01c01345b46755e2b3cf4352dec966"
+doc_hash = "sha256:3f4cf2a3ea206a70ffa5183e18577060cc1ecbcabe0e4be94d8a5c0606c097f4"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:f126a8efed2a5145"
+name = "out_commods"
+qual = "CommodityRecipeContext::out_commods"
+hash = "sha256:d8d07a2caa8aa10e044e81a6a6181b14b40e2984b832ccfc2d177baf519be45f"
+doc_hash = "sha256:42991e257617c85da0e64cb863d7ec9112122b79d2893d6d80323365323d3c37"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:fa1b33ba66da7aeb"
+name = "out_recipe"
+qual = "CommodityRecipeContext::out_recipe"
+hash = "sha256:4a5e33ff7f4e7a19eebfc698b8b1eb6db2e5f95835a26097cc3dba4ff5a51af2"
+doc_hash = "sha256:d23e00a76e9175c766c3e6dade14b4e3d44cf419aa52a749fdf938fc19271e03"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:91fe00e932e9ad41"
+name = "remove_rsrc"
+qual = "CommodityRecipeContext::remove_rsrc"
+hash = "sha256:cd56577841b9b947801514f16c63b7b9b042a467f492f9b5cbf7eb340b584081"
+doc_hash = "sha256:c4a0074f2ea0fbbbc0e99a807d1c202dd9c3c808386cf165cb40ff934e1fbc35"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:5c0ffb34898dab86"
+name = "update_in_rec"
+qual = "CommodityRecipeContext::update_in_rec"
+hash = "sha256:8f369542c0b09b54e461a3cae665923f3f5f9042144c8c13fd0e04a878f7cab3"
+doc_hash = "sha256:5d4e6502d5da42ece0efa9e31a16d46cc206299d6e637adce9b36cd82ec8ba40"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:d3a51df969c42140"
+name = "update_rsrc"
+qual = "CommodityRecipeContext::update_rsrc"
+hash = "sha256:611634f6b82ef5d5c0a3729c0fd7d24b216db72c90d6c8f2daa21c6b38bdc0ba"
+doc_hash = "sha256:2ff65e4254aafd5cac77d69ada38873bdc080e7c63b7b643cadfbe309f58b0fd"
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:f3121414e763df0b"
+name = "equality_compares_commodity_sets_by_size_only"
+qual = "equality_compares_commodity_sets_by_size_only"
+hash = "sha256:85b6ea91d8f3b8f83b146e1eaf446b72d60ae085e3183a2f12efcd136fcd604a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."commodity_recipe_context.rs".function]]
+id = "fn:c5c74f5875d327ba"
+name = "relations_round_trip_and_reads_insert"
+qual = "relations_round_trip_and_reads_insert"
+hash = "sha256:2915ac13d5e49208807bcaa2cd8240a2abcb4075120a21045cebeecf58b72fcf"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -747,8 +1048,8 @@ doc_hash = "sha256:f7e2e67fb5585c6e24ba081fb6ec9b04083c4fbc3948cb15cc70f2e24e4a4
 id = "fn:f8057a8e9ca9b4e7"
 name = "amount"
 qual = "amount"
-hash = "sha256:c84f17164668eafd787373dad19325d330586f10c9c128cf7969e53da6aadd99"
-doc_hash = "sha256:b2485c0a01599647c9f0819a927c42b63305666559780a85b22c3e4f602094b0"
+hash = "sha256:3ace48285c5119fb4be71085ae4bae6b3253656f310906460c9997f337f63d1d"
+doc_hash = "sha256:b520d8f0c582848c9fd3cecf1da0c00b7198b886c21eff48c8dcbd408c421b75"
 
 [[module."mat_query.rs".function]]
 id = "fn:1309cf2206fc062f"
@@ -871,6 +1172,563 @@ hash = "sha256:7422b71dec6f6ea5e4d0568022564e6b8c9be955091714bc9a6d12093fbc1bc5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[module."matl_buy_policy.rs"]
+path = "crate::toolkit::matl_buy_policy"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:9ae4a949b043d5ea"
+name = "ACTIVE_MESSAGES"
+qual = "ACTIVE_MESSAGES"
+item = "const"
+shape = "const"
+hash = "sha256:8eaf849b2f0dd7f7ede0b869e0c8d2c4a0d05f8224cd29cadd9450c4455752e3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:2a373d71799d55f8"
+name = "ActiveDormantRecord"
+qual = "ActiveDormantRecord"
+item = "type"
+shape = "struct"
+hash = "sha256:2bb45abf6aa1e0c9c5b0f1f39199f3dff3a30c17f905a6f9a6e32aca760a4ab6"
+doc_hash = "sha256:dd3e1e0004bf2a9112e389088e048417e7b5e595644c6b0530cc69c9bf08769c"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:261a73867a2cc853"
+name = "BuyPolicyParams"
+qual = "BuyPolicyParams"
+item = "type"
+shape = "struct"
+hash = "sha256:6d72159c549b6c2ad537f0f68383a1f1a3fb9430f1bf2007a313bc69c94b5115"
+doc_hash = "sha256:9e28700ff70da54ec6dca4ab6de432d3dcce2d506c912fbcdea614214c46fe1e"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:dffe79e12a99e0fa"
+name = "default"
+qual = "BuyPolicyParams::default"
+hash = "sha256:babc491e8603e45654b00b336753057bbaab57fad9e7f1013aaf79f112abd58c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:57f6fb3b54640827"
+name = "CommodDetail"
+qual = "CommodDetail"
+item = "type"
+shape = "struct"
+hash = "sha256:c35785021bc91ac93210850c63be8e09d6abaf95589f8319dbc0304a31b5db2b"
+doc_hash = "sha256:0e1344d2a323544b14784aa108fe7b7884c0546e7d7f18717f52e51797891be3"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:3b7dd0018abc82cf"
+name = "DORMANT_MESSAGES"
+qual = "DORMANT_MESSAGES"
+item = "const"
+shape = "const"
+hash = "sha256:e515fc88f78c5db52ae29d658aa9fee1a39576c944728fad43bd1fc3995c272a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:9a3e8c8b914e10d1"
+name = "FrequencyType"
+qual = "FrequencyType"
+item = "type"
+shape = "enum"
+hash = "sha256:189a160f08c4402358582ae6778a81f098dfa4a94f247cfa3d7a834ffddfd16c"
+doc_hash = "sha256:be91f5a61cc96029937e05ef8b035acc5440bec98cce622f3c9bf20d645667fd"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:e5ec7c710fefe501"
+name = "InvPolicy"
+qual = "InvPolicy"
+item = "type"
+shape = "enum"
+hash = "sha256:9f6900120d833ec0e2b231d591ea0c57ef812a0705e750bffeac287f63c4da24"
+doc_hash = "sha256:3b1175c53fc936b8236d817b283485a32099f0e46e6e063beaaef49060eafe87"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:9f7e6304e1169fd6"
+name = "LengthMessages"
+qual = "LengthMessages"
+item = "type"
+shape = "struct"
+hash = "sha256:ee67ab7a95c00954d8a720bd6c05094da86cd5e28203d353d3b859f235fa394b"
+doc_hash = "sha256:ccdd11baa3f4f17bb6269b7966b427f6d362d15cf2f22c09e57e4cbec0dbbd4f"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:917bf7d374d13cac"
+name = "LengthParams"
+qual = "LengthParams"
+item = "type"
+shape = "struct"
+hash = "sha256:6be4cdeaefac30772ae8173a3aa7871ea66cf393487042727537de9d99f18e6e"
+doc_hash = "sha256:edec5312efcdbf67bf343e84c1ea6e013622cf9713b9242f10e193d0307960bd"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:65a0c1e1a8d08661"
+name = "MatlBuyPolicy"
+qual = "MatlBuyPolicy"
+item = "type"
+shape = "struct"
+hash = "sha256:bcea34bffbeaee03e828dfb7dc087e5a522aed76ea654ae76a4b64d5bcfca867"
+doc_hash = "sha256:a94847e1414d4fa294f2eaf597b566bbfa835f9f54ad1d09ea01a37e4335f231"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:65c74990736a625e"
+name = "accept"
+qual = "MatlBuyPolicy::accept"
+hash = "sha256:cc413193db9e933a160583bf0f246a5d67e7c32ba878c574cee25dd448615b10"
+doc_hash = "sha256:96ac4c58d6c516dd80f688cd16eb3ade9551d85970393315bb19c27884c1f84a"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:7ec252a85c40725c"
+name = "active_dist"
+qual = "MatlBuyPolicy::active_dist"
+hash = "sha256:d506476e205a84872037637cac01791efc3edca17b5dfb4d2b5762b6d4a3206c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:2a17283d8b15b228"
+name = "active_dormant_log"
+qual = "MatlBuyPolicy::active_dormant_log"
+hash = "sha256:966368379716b116becc93427b7ebb7d92f66afc7bee76a9bde7ecbdd4d8baa8"
+doc_hash = "sha256:c4c17fb4779133ad4c86e601171c732d27dc9f7061b1606ab596618585230b16"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:3098c67ee23dc2d9"
+name = "check_active_dormant_cumulative_times"
+qual = "MatlBuyPolicy::check_active_dormant_cumulative_times"
+hash = "sha256:882e5cf2639f921eae3a8a9c10e741158be69994a803ba776d8c631bebac8997"
+doc_hash = "sha256:1b5154c660e6a9c074c32a50483625204c7a11bf7882bf04c96ca4a8e86201d1"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:c1bceefcae547150"
+name = "default"
+qual = "MatlBuyPolicy::default"
+hash = "sha256:75eba7766f42238c60949e319b31a28091e84de874ab63687993afa0dae336e6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:ca2ea6c600195c8d"
+name = "dormant"
+qual = "MatlBuyPolicy::dormant"
+hash = "sha256:3d01c9c194d6fd673ff241572e3e709590a25f64bee34c986b5f9005220a2250"
+doc_hash = "sha256:d4e2a1aa8e17f58f032c0b7132d616e978c71e61cac5807f554733377b124a31"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:bbde0f405e1590ed"
+name = "dormant_dist"
+qual = "MatlBuyPolicy::dormant_dist"
+hash = "sha256:ea4b8700534c29f953db03f47ddc62eaa14e6098ab719839654ac51119d932f7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:fd2ec1188bb8e2ec"
+name = "excl"
+qual = "MatlBuyPolicy::excl"
+hash = "sha256:5b13ca441ab2455198f44c682c5af65ee4ee96e9c006e0dad436657ac0d25a82"
+doc_hash = "sha256:a506e0579092e472d28ed72343f6a29bca4463cc03a4d2a1d28716546b541e66"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:99310349fdb7c435"
+name = "init"
+qual = "MatlBuyPolicy::init"
+hash = "sha256:e54466c92a70c067a28578c0d7e04231a69aaf9260ffc2559f8c285399c94f09"
+doc_hash = "sha256:f79626fad321a1745fa576eb5b8481038a4ffe51b36e62dadbe27bcb66a3e179"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:99ed675951546e41"
+name = "init_active_dormant"
+qual = "MatlBuyPolicy::init_active_dormant"
+hash = "sha256:7606c5581afb3383bf2e4e0722368e31653ca67e10af1fd893b94bf82187a7e8"
+doc_hash = "sha256:047e6d122151b725403344cf9cdcb8efef3671c0eb0e4ed01be8cd4637e274b8"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:27f2f9743e5b479b"
+name = "init_cumulative"
+qual = "MatlBuyPolicy::init_cumulative"
+hash = "sha256:f2c5671b76ab29b72a84a88d359c537f0d8237790ae2fdb0848d4c398a89a3b8"
+doc_hash = "sha256:f049d576455c7f3a98e734ecf949e5796cc3992b890fd87466be60707e5468a0"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:c00381a730ab1c22"
+name = "init_inv_policy"
+qual = "MatlBuyPolicy::init_inv_policy"
+hash = "sha256:643d66fac6cf751aa77e825f51d97483be080c907c484116ce70922e9ee023da"
+doc_hash = "sha256:575527dd4496a9580ccb36347b8426228a676148f1c9710a9d35d5314ca05109"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:c15292922ef87212"
+name = "init_quantized"
+qual = "MatlBuyPolicy::init_quantized"
+hash = "sha256:72e4fd5245cc60dc0dfa9473610ff75db4318745e875be6a4925c9c976f7e906"
+doc_hash = "sha256:749ac61359442d4722f2415b7074ee7a183f952ec3e534bb73e22ee55af7ed03"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:a2f9c9fb68071bd8"
+name = "init_with_dists"
+qual = "MatlBuyPolicy::init_with_dists"
+hash = "sha256:81baa7d981769416a0091998504b094303d7577ccabb776872088af006fbace0"
+doc_hash = "sha256:b16e845aefee084d11d627463b47c9948e3ec7372fbb60852d44dc2f1b6ebe00"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:9f09fdbdbe148f40"
+name = "make_req"
+qual = "MatlBuyPolicy::make_req"
+hash = "sha256:8f1a513af8cab89b17019d27c21f739c8a72b090c471fed5c4e672fc284211fb"
+doc_hash = "sha256:2e550965d7679943c4dc937530fd6d92814af69a028856d3f8a478d19f53cc6b"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:f43a391bd283d19d"
+name = "material_requests"
+qual = "MatlBuyPolicy::material_requests"
+hash = "sha256:86d9bd15324ed6fc41987e6bb6584c41bd7bee85f9b3103489626d52bde63802"
+doc_hash = "sha256:f29c72cca11b57516c179897ec0f70e7e24d5cdef6de7e9177296f9bb5af633d"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:7d1710e217f4a075"
+name = "new"
+qual = "MatlBuyPolicy::new"
+hash = "sha256:fb116c3a0a4a4f10229cf1de4b5ef342e559b6bfed74dbd4a0714d0392f0e63b"
+doc_hash = "sha256:3f47815627e0b1354182771d9cea333be94df445bf8822b0ecaa9320e6b87289"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:c84d75ededc08863"
+name = "set"
+qual = "MatlBuyPolicy::set"
+hash = "sha256:63446b4bdad83b09510de79f6ba756e499d6158cbe458dae76261031e35d3fdd"
+doc_hash = "sha256:41e01b439e387488625c8682c2103cfced3526ebd89f776e754d23adce855557"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:c8154582a022f5ca"
+name = "set_inv_policy"
+qual = "MatlBuyPolicy::set_inv_policy"
+hash = "sha256:f91483af5103984650c079d3607a0573f912b153f31ae1762cac7b5643a5279b"
+doc_hash = "sha256:0064f4d3a7bcd9412912c0e9b233a0aaaed1eee956974056151fa0992eb00764"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:848707cc22b86604"
+name = "set_next_active_time"
+qual = "MatlBuyPolicy::set_next_active_time"
+hash = "sha256:eb409d251ace37a11afbba083b8987459805caab01c4b76927367d772ab42529"
+doc_hash = "sha256:5f3e680dcc9eb5db041b7866b658ff327c650c6893c9d5713de92c1d95c719c9"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:0c087dd2d9cdfebe"
+name = "set_next_dormant_time"
+qual = "MatlBuyPolicy::set_next_dormant_time"
+hash = "sha256:f1658ee107cbe5c1d5bd9e28749e7c4d2801cf73ca264427cc4fbabf67a1c42a"
+doc_hash = "sha256:f8f226a3062647024958d783098d079d7ece502787c62859e3f527a7fe39c993"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:07b62f76b8c0cf98"
+name = "set_quantize"
+qual = "MatlBuyPolicy::set_quantize"
+hash = "sha256:98494a8828492fd7540773dd84b586663f3b93b276b65d9ebaf0a804cf630d8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:81dfb2eb43d2e3bb"
+name = "set_throughput"
+qual = "MatlBuyPolicy::set_throughput"
+hash = "sha256:cfb79883473d88ad90d93d173743a7d48c1b789f0f0722642158898c1c4da9ff"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:0f843a9b3fd8d4b6"
+name = "size_dist"
+qual = "MatlBuyPolicy::size_dist"
+hash = "sha256:058edd422dd99bf88cf168c5d2b4669c545b3f2047772df6115c648b97f21d3a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:3d6462950b269265"
+name = "total_available"
+qual = "MatlBuyPolicy::total_available"
+hash = "sha256:b9870139b140c48daca6e8be0ec02c1d63b0b85c35c87e1c1c17b254a62779b7"
+doc_hash = "sha256:b10543a012bd2a1d30f701d9a0159ca5ec65fb137cfc45d7d48b0d70f5bbce3a"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:d0b19e1f61b10873"
+name = "unset"
+qual = "MatlBuyPolicy::unset"
+hash = "sha256:6b4ea3f72d7a2effb8d9ab835d6168f7454ee77439e64054b18253a9e419f3cf"
+doc_hash = "sha256:3e3cbdcdcf132542e5b11809e28cb20b58780791cbd12eb29dda69023818d229"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:17a5116967ff0691"
+name = "use_cumulative_capacity"
+qual = "MatlBuyPolicy::use_cumulative_capacity"
+hash = "sha256:23705d0ef9ffa96b918f8e1dfc4eff2b8f04dae7c2b209c40963418dfe7bd2ab"
+doc_hash = "sha256:4ba25b40b88c868146f10c629f1dbf1c9c0e2b2c72d56678a372dad87a6f43c9"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:f528abfb40dc4c27"
+name = "SizeType"
+qual = "SizeType"
+item = "type"
+shape = "enum"
+hash = "sha256:a6e3e1f571dafe4375de181f9caeda0ec9f21ae12ad5802821b00d29e4dc451f"
+doc_hash = "sha256:5b4cc59919e91652b2de60fe3e9221c092a0047c504f87c3d3385c522e35a42b"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:58fa4bec76a76b3f"
+name = "a_size_distribution_without_max_is_refused"
+qual = "a_size_distribution_without_max_is_refused"
+hash = "sha256:3971d244ce5b6c8a3688cef554e2110fe46079ce1ff6c8064101804865db2056"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:76db9ec9e17c0a76"
+name = "blank"
+qual = "blank"
+hash = "sha256:d20393782bbb6e4f6e6a63446ff100451ac549e319d8579d5a886e082017c53b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:cfb3039f9239f627"
+name = "cmin"
+qual = "cmin"
+hash = "sha256:1b80f009369f51b9a40e5b90af73519a778bb499c7736da44523d0922f9fb2cd"
+doc_hash = "sha256:be88c45b92fcec6a8fa5f79366ba127fe132b294201eaac86953d547c200143f"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:bf75ae51f5867bda"
+name = "cumulative_cap_goes_dormant_for_the_fixed_length"
+qual = "cumulative_cap_goes_dormant_for_the_fixed_length"
+hash = "sha256:4cc6c5e54e034ac116d6f2d0355b8ac07b64ac3d4915971b6a3954de5b1c5a75"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:d36fa621126da3e6"
+name = "init_buy_policy_parameters"
+qual = "init_buy_policy_parameters"
+hash = "sha256:3eb466e2387765c53402be1b3a35281486455c4a996fd5790db8cac0a9f27b9e"
+doc_hash = "sha256:ad4401d19e48a3b0c007015ff59b961a6951b3238ebd95d100a2adc8f0cbf192"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:103764a0b1a84207"
+name = "init_buy_policy_parameters_checks_and_builds_as_upstream"
+qual = "init_buy_policy_parameters_checks_and_builds_as_upstream"
+hash = "sha256:935dcbf9d5bd6881a5a0d00b9abed84326a6160278650df50b12621e0475897d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:3be25dca488f8727"
+name = "int"
+qual = "int"
+hash = "sha256:6f15951ebc7c326670a6c5c28372f1a7e90403d81ce2c1eac9f6cd8b41d6d59a"
+doc_hash = "sha256:801f462f3a424028315f18c19180a1a0c12f5f7eb4900757a761dff77d1e1fab"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:2497b0acd28122e2"
+name = "length_dist"
+qual = "length_dist"
+hash = "sha256:9102a7ad30c29bf99921130627fc3a97e00a71e552ad9a8b9d296d255f443d8c"
+doc_hash = "sha256:3ec74c0b653a983b841f0422cb6e8a84550988ab5949be065e1b989be5e85827"
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:b150f998e9867b60"
+name = "mat"
+qual = "mat"
+hash = "sha256:362b758f3aeb1ae3b0c9be007adb2f7142ee1470ab37ad0968af1b8f2b3da318"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_buy_policy.rs".function]]
+id = "fn:76da45565a6677a8"
+name = "rq_policy_posts_integral_exclusive_portfolios"
+qual = "rq_policy_posts_integral_exclusive_portfolios"
+hash = "sha256:1272b7f9159d65c4eda29b0545a2ff7085b3856d6a52201d66e8f3d760e4b180"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."matl_sell_policy.rs"]
+path = "crate::toolkit::matl_sell_policy"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:5b6a01f0bf87600e"
+name = "MatlSellPolicy"
+qual = "MatlSellPolicy"
+item = "type"
+shape = "struct"
+hash = "sha256:4e8a6d3e04cc8e82b3d76d3db54f5914add90e47929bb1902bee04a6782fbdd1"
+doc_hash = "sha256:da3f1648f9ce795e13ee50da200f1e01cff3c7680691397beaf49122a8f8d44f"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:fe39723b501cad74"
+name = "bids"
+qual = "MatlSellPolicy::bids"
+hash = "sha256:f052cc767c61a7785d4e94304349fc5fda6773c48e6b085907dcec0f1c15cf7b"
+doc_hash = "sha256:7d95108513cd1c758948ce4a614295baa0547d7eed4e9c631124b534b779b6fe"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:336b54c0c21774f5"
+name = "default"
+qual = "MatlSellPolicy::default"
+hash = "sha256:75eba7766f42238c60949e319b31a28091e84de874ab63687993afa0dae336e6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:f38a15060f8a8813"
+name = "excl"
+qual = "MatlSellPolicy::excl"
+hash = "sha256:5b13ca441ab2455198f44c682c5af65ee4ee96e9c006e0dad436657ac0d25a82"
+doc_hash = "sha256:743e4ae0d35524211461de8e4a74b0c26235c10b6af56d03677159049440e683"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:47cbcfb52a689d3f"
+name = "init"
+qual = "MatlSellPolicy::init"
+hash = "sha256:839c226346c24a17d8953b172a5225954e177a4e3b97d2e244430a102fb4459b"
+doc_hash = "sha256:a7d5b1e51919df8ba6257d2961201c938f2b41aed7b90228c1b819bfd27174d0"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:3619d31e10206844"
+name = "init_in_context"
+qual = "MatlSellPolicy::init_in_context"
+hash = "sha256:3e0eb4fda42a9f589248d1327d1a5ae14e2c8dbb7ead3b94d99facc9659ebda3"
+doc_hash = "sha256:711722f746321d33841b879ec5529ee6d0096e2af534dc26517d3e717ec209d5"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:e10ce52f45038425"
+name = "limit"
+qual = "MatlSellPolicy::limit"
+hash = "sha256:fa0d1fec45da3287619e344b035b470a12d0042f39c06385850e6ad695323ca8"
+doc_hash = "sha256:d8014a04f2b6568a9b80eea9b57a380048926acdc7fdc917628209de85354f8b"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:3d618d9efebf3b7a"
+name = "new"
+qual = "MatlSellPolicy::new"
+hash = "sha256:de6e1a87b8b871ad75c98d5e6df1a45a6b88b9a12e11e52f0a0fa0a3b5187acc"
+doc_hash = "sha256:b1a22920c0a2206d04b675e6908b872cdf73e4804238cefdc07bd92490f0de44"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:c657ae5c50f43dcc"
+name = "package"
+qual = "MatlSellPolicy::package"
+hash = "sha256:32d6aeed95fb39b18fbd3f8ef1becc4f1dfa739aaa37dd8b80cd30ed24a3d337"
+doc_hash = "sha256:2613fc77b6bfdd8b5ae25dcb737832208921ace7f6ca196408f0fef8ba76d931"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:81de6a874c2632f0"
+name = "set"
+qual = "MatlSellPolicy::set"
+hash = "sha256:8c9faea5c2178911bd227192046cf9f6c6d68f531faf655c68fb5003b97d7aa8"
+doc_hash = "sha256:1cd77baaabb1a3ba35dcb4afb73befd602e5984239ddbe6b7a89fa66a9ef9d16"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:804f01020160ce9f"
+name = "set_package"
+qual = "MatlSellPolicy::set_package"
+hash = "sha256:91bcbda196e1c4c16417b3f67e55f7bf2f1e6f8367c1fcd0a853959cebe5ad40"
+doc_hash = "sha256:72a6205a85a8c0761a72ad0f5bd70f13baeba2b361e671ec33096148d3d1c3bf"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:831038e9c09deffe"
+name = "set_transport_unit"
+qual = "MatlSellPolicy::set_transport_unit"
+hash = "sha256:779714cde1b5012f761ca0d42bfd2a9e2d082e20ddff99aa9afce57ba50a4300"
+doc_hash = "sha256:ac89d8b095250dd7b02180cb303c6e4ffdee60b3464ecb05331572acb798ea0f"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:4eaf3d8dfffd70ca"
+name = "trades"
+qual = "MatlSellPolicy::trades"
+hash = "sha256:2ee11b321b273e25eb6bfd5aec4a1b0ae4ab22833196c055e0acde22b941b191"
+doc_hash = "sha256:ef2d70b9ca02f668f5bf0d6d8bee74f9d2551d7eb68b03c853afb29204f1c4a6"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:76fcb16d3e46b6e9"
+name = "transport_unit"
+qual = "MatlSellPolicy::transport_unit"
+hash = "sha256:63e7fd076698772246a1f6657df0b271559fba34c8157b7f42538382272567c0"
+doc_hash = "sha256:9cdd9eb4d28f4ed757736952b9aa390c65190085f5459580f0e14eef8f4679c5"
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:d061c5a8e6833f80"
+name = "a_named_package_needs_the_context"
+qual = "a_named_package_needs_the_context"
+hash = "sha256:06476abc1c9721d07b34a570bc01c3365184d5ac8a6992cf8be84c0b20c57e61"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:0ec212224c62828d"
+name = "a_transport_unit_cuts_bids_and_trades"
+qual = "a_transport_unit_cuts_bids_and_trades"
+hash = "sha256:85d0a102fc7b6d79f5d8c064b05dbd940c8f0939539162310d5eeaf34b55cb8f"
+doc_hash = "sha256:7ba21ca24e08afc027e71364e6557ede84e6949177ee96844a4e1ae35755a58c"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:485082befb2d49e8"
+name = "buf_of"
+qual = "buf_of"
+hash = "sha256:e595326dc1f8f612cfe8a3e8cdf43c3b10714c55a90cd111957186f2921799ae"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:61009b88a839257c"
+name = "comp"
+qual = "comp"
+hash = "sha256:283d5ef82ada853ad9a6911da200c12f2d0559eb9c37e8facc112b12b4ccfcd2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:7be080a380a5c71b"
+name = "ctx"
+qual = "ctx"
+hash = "sha256:8e68a207b00f1d9246c7e1f35a130cc40e1337092c8b5f50614f3183c8e8be65"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:fc7d56bd1f20afa6"
+name = "mat"
+qual = "mat"
+hash = "sha256:8232aefcf04a47cfa826e68420bb1bfb8bc03a4c8ea9ae6f4c3836357a062e5d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:886ddbe5eecec9c5"
+name = "order"
+qual = "order"
+hash = "sha256:e9711702b752ff71f361785028a5255cba0e2658eb9e4362b039b7d94d1f29fc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:690a2913ff2672ac"
+name = "packaged_bids_and_trades_follow_upstream"
+qual = "packaged_bids_and_trades_follow_upstream"
+hash = "sha256:d366d09b608f766a84de27a182e912d63253ee850ff0fda9a28192e2e79f6e43"
+doc_hash = "sha256:32b5c055ffd669f3d673ed8e854699bda309fefc7084f647434483b3b315c2ad"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:aca6b9a4d05520fd"
+name = "quantized_bids_are_integral_and_exclusive"
+qual = "quantized_bids_are_integral_and_exclusive"
+hash = "sha256:6a523322ad84abf10e09645b19013392e8caade468a9d42612d01a2c17ab6e00"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."matl_sell_policy.rs".function]]
+id = "fn:b30965e3d3e2830c"
+name = "reqs"
+qual = "reqs"
+hash = "sha256:85c66427b8538856aa47e2e4a3a8550c28e63185f778d93b99060a70db97f64f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."mod.rs"]
 path = "crate::toolkit"
 
@@ -901,14 +1759,14 @@ name = "Position"
 qual = "Position"
 item = "type"
 shape = "struct"
-hash = "sha256:6501ac402652e08740b09e3b2eaa2deda85577e219fd3fe6341d47755da30338"
+hash = "sha256:ac2471d913d3011a1964f094797e4e68fb26dd2a615d93222f6411ef5bd5948b"
 doc_hash = "sha256:e1d5fdc007137b96784a0e30b7c8f19e890ef69bec79dcbfb0890c59780d9d96"
 
 [[module."position.rs".function]]
 id = "fn:f91300c7900f1f5d"
 name = "distance"
 qual = "Position::distance"
-hash = "sha256:8fefd492c83ce2d3339eba5ff8ce0045db58435f22223e9a3f1f214ae4a2f8a3"
+hash = "sha256:a7d94c65a1ba37ec074c6399ad2f0852701817a346704b8710c41b482219ec94"
 doc_hash = "sha256:6254d16a600a129de74cc15e3d472dbb1bc95f0b918ebe3196cba32b54342cd7"
 
 [[module."position.rs".function]]
@@ -952,6 +1810,22 @@ name = "set_position"
 qual = "Position::set_position"
 hash = "sha256:fd91cf0ef4bda505d81b604fcaa35392eb1394bf61a9931eaefdd5d316cfeebf"
 doc_hash = "sha256:968ce4cef6ca625b24a3befce2e0ad6fc1b1b298749c87fe8914bdf47d10d5a7"
+
+[[module."position.rs".function]]
+id = "fn:7db2e2bd5fdf6475"
+name = "to_iso6709"
+qual = "Position::to_iso6709"
+hash = "sha256:3fbc03cbe7c353e6a15d5d8bca6cf74a3c4a8529dd9a8775706ded265223900c"
+doc_hash = "sha256:f38ba5b2100caea36a80c3ae6a98c1c4d6ca411c6b6329953c9d59c0e12ef6ca"
+
+[[module."position.rs".function]]
+id = "fn:700e3964ee2a2b40"
+name = "StringFormat"
+qual = "StringFormat"
+item = "type"
+shape = "enum"
+hash = "sha256:5336c6c78f33da90897176493c9bb5d31500c3861d2c6c3bdbb8b8d0b1123ab8"
+doc_hash = "sha256:2ce5e6113544125184844a4871a89e1e984ec9facec8823c7bc9e3b03053cb8d"
 
 [[module."position.rs".function]]
 id = "fn:0241b04e70de6146"
@@ -1002,6 +1876,20 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."position.rs".function]]
+id = "fn:b9597f1267d7a83b"
+name = "fmt_f"
+qual = "fmt_f"
+hash = "sha256:d6b882863c1451c953a52cec967b03b72db26edf0e2f47ad28fb5ea7d1a1a35b"
+doc_hash = "sha256:95bfb94dafaf25b3719769289acd2dd92df6299fb51cd2b528164c615b0113fe"
+
+[[module."position.rs".function]]
+id = "fn:f3afa2170ac24173"
+name = "fmt_g"
+qual = "fmt_g"
+hash = "sha256:8766ad33d24412f229140a3544c25ff730eb902d647cb1e80bf75d8c460c7b77"
+doc_hash = "sha256:b53697a572897a0851a99870b7e25c3127b285f3dbd3530c22ef1825a2995caf"
+
+[[module."position.rs".function]]
 id = "fn:8e6239d216e18800"
 name = "london"
 qual = "london"
@@ -1016,6 +1904,13 @@ qual = "london_to_paris_is_the_published_great_circle_distance"
 hash = "sha256:97ac231920246647f64b10fbdacb4da40dc6924d4cefeaa0612fe29489f295a7"
 doc_hash = "sha256:31bf7913f0e41acd7d4f2c5b0000829bb985400fb90a8c5c33b16e4f6a1bf0c7"
 test = true
+
+[[module."position.rs".function]]
+id = "fn:ee309a9daece6417"
+name = "modf"
+qual = "modf"
+hash = "sha256:8812229dd9793905c87bbffb684c689bc6e2593d3bbe2247fd96d10598820b07"
+doc_hash = "sha256:945605e68ab33c84ba28c2d12b9a163beab4e5ed71df3739ed8b0c47f8ca99c5"
 
 [[module."position.rs".function]]
 id = "fn:cc3c8b5682f33dec"
@@ -1042,6 +1937,13 @@ doc_hash = "sha256:b00eb2f67561c2853401816bc06ae691df17503fb83b7f80b5d4cbc101acb
 test = true
 
 [[module."position.rs".function]]
+id = "fn:6c981084e5472009"
+name = "push_degrees"
+qual = "push_degrees"
+hash = "sha256:a5f93f7e2e7f0f6663394ee996a853abdfb19eaefce77229e33110ea8d4f555c"
+doc_hash = "sha256:5f014a867911518649b258c64b0b31eb10127dec700848a2cd2310e1f2ae49bc"
+
+[[module."position.rs".function]]
 id = "fn:79c90f238cd85240"
 name = "set_precision"
 qual = "set_precision"
@@ -1057,12 +1959,61 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."position.rs".function]]
+id = "fn:096815c1145354c5"
+name = "strip_zeros"
+qual = "strip_zeros"
+hash = "sha256:6e5084876a0d6abf58f654b1372dc548a4810c837542805d0c2da4c299b6a41f"
+doc_hash = "sha256:e05eeac935af7bde91b20dd72672775bad4753fbc7b31fe56a217d2b837958cc"
+
+[[module."position.rs".function]]
 id = "fn:1ac058ffb9f01449"
 name = "the_default_position_is_the_origin"
 qual = "the_default_position_is_the_origin"
 hash = "sha256:e1908465f03b90a15b0d579fe4e65a16f653be1955bf7b71fbaac70403bbfc55"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[[module."position.rs".function]]
+id = "fn:eab1b47936658a77"
+name = "to_int"
+qual = "to_int"
+hash = "sha256:2de0a59c6502fbf3ba95929c8d20164f4c6b13d386337308823e0c0c75c40f7f"
+doc_hash = "sha256:3c615394433724f34686e1b0fa52db8a2074931cccef7a2403822316649932c9"
+
+[[module."position.rs".function]]
+id = "fn:bb08a7629dda15ea"
+name = "to_string_helper"
+qual = "to_string_helper"
+hash = "sha256:4efa2271b6394dde98d79ac1bcb1388132b0fb9a7f4b601aba440c7e106354b6"
+doc_hash = "sha256:aa20ad6e7a02783eba1fc6cbd3c08e1e8f1206b954bde8a6140d99bea78a65a7"
+
+[[module."position.rs".function]]
+id = "fn:9f1bf193aa955661"
+name = "to_string_helper_dm"
+qual = "to_string_helper_dm"
+hash = "sha256:f24047a82883f0f75dce940f98b3f9383a04797f7e8518a4884d87a8009a6643"
+doc_hash = "sha256:d89d36ccd4403030e35f073da83e725e67f751de3a39f70fa5d3eeac6266b83c"
+
+[[module."position.rs".function]]
+id = "fn:9c5ff7dad15ac71d"
+name = "to_string_helper_dms"
+qual = "to_string_helper_dms"
+hash = "sha256:116d8c4d2d95891487f535425bc3c156a47368a93e47ff3ad926c6849e7dde79"
+doc_hash = "sha256:1f5df23eeea29bcbfc365594be7ba3db71e5f394525a2d3793855f1a8a84a035"
+
+[[module."position.rs".function]]
+id = "fn:35cc75e626bc355d"
+name = "to_string_helper_lat"
+qual = "to_string_helper_lat"
+hash = "sha256:77f6cbe989191b724519d9ffaa121859ea2f29415863985fee8d06aa95482e20"
+doc_hash = "sha256:b87c6469b357d54e349785848c63c8f750d75e36d3f1813f6cb3f5102f2a922e"
+
+[[module."position.rs".function]]
+id = "fn:9016b9a382343a72"
+name = "to_string_helper_lon"
+qual = "to_string_helper_lon"
+hash = "sha256:215aa581ba686659d67407a6800fc7b37f798e93430fca62869ee520fb2a64df"
+doc_hash = "sha256:da1f4fdfe541dd74f20dbf962c04516b1be7e0f8179763e32c8c4af0fbcc3e8d"
 
 [module."res_buf.rs"]
 path = "crate::toolkit::res_buf"
@@ -1126,7 +2077,7 @@ name = "ResBuf"
 qual = "ResBuf"
 item = "type"
 shape = "struct"
-hash = "sha256:baccebc50473a1adbcf104bb39356170be26ddba4063fd99d44cb150697e62e0"
+hash = "sha256:ee2a355b3a834f5b3616e141cc3dfd53777b93262e2a1c1627cbd7bd9027cefe"
 doc_hash = "sha256:9bc6ee08355e17fe0949a4802a88d8343284913983b147bfe896ca0f296f0019"
 
 [[module."res_buf.rs".function]]
@@ -1151,10 +2102,17 @@ hash = "sha256:cdf9d1ed3075875b73b37cea654fa19fbcc81d671364a5ac17fbf86ae16c3fd1"
 doc_hash = "sha256:c25899ef1a87d9e6229f7f2b74acbae06f25f143097eba59441bda7cb9199d4f"
 
 [[module."res_buf.rs".function]]
+id = "fn:5caf88df7ac6d5ab"
+name = "keep_packaging"
+qual = "ResBuf::keep_packaging"
+hash = "sha256:74b82171cd61f8d0b38a969c13c099c27db30ca5c8f6eee2096e291915435e77"
+doc_hash = "sha256:c297afa66ceb51dd2cf669f62cb72fb7b956126284d89f493f9551876fa7f4f0"
+
+[[module."res_buf.rs".function]]
 id = "fn:3d9117fdb2771224"
 name = "new"
 qual = "ResBuf::new"
-hash = "sha256:d259cb610fca7f3540ec6c89068a7ed41fec0beadf9703603d03ed53d57368c8"
+hash = "sha256:0e6cc4e0389f55e455760388062985ffb4a660d4d20ac31cc130193d308ce160"
 doc_hash = "sha256:c44eb5de7a79c641b9af966a7cd3e95dac717df68d5bf129185086892491ceaa"
 
 [[module."res_buf.rs".function]]
@@ -1203,15 +2161,22 @@ doc_hash = "sha256:d2816748707941f69982038c3aff34c139566301f1f43b7ec2424f9e6fc4e
 id = "fn:c7994f90c6ae26e7"
 name = "push"
 qual = "ResBuf::push"
-hash = "sha256:b19e1314fb3fc7317ae7009884e0233cb20c99c9b3b378b95f77954d35ebff34"
+hash = "sha256:257f9293e3b5853921292f051c7927677008361b684ac8de82243bb26533763c"
 doc_hash = "sha256:5340cc12dd7c37c76c50a462e4e764f5ddffc7d9966f8d27ea97204a83464484"
 
 [[module."res_buf.rs".function]]
 id = "fn:1543257ca601c740"
 name = "push_all"
 qual = "ResBuf::push_all"
-hash = "sha256:b2699b39e3f5a9c7656e5ae61b0ea2842d31a628f396d7c769484d064d2b1dd9"
+hash = "sha256:2cb9f199d7303fff03ce761c401a659b5f0d70a8226c5706df129968a2fd66f6"
 doc_hash = "sha256:1f38afd4791eebcfc7f9079880dd43415659d20241b0a6f41b8f519bc4a57d60"
+
+[[module."res_buf.rs".function]]
+id = "fn:74d6c1591a8c3b31"
+name = "push_bulk"
+qual = "ResBuf::push_bulk"
+hash = "sha256:ce183680e0f5ba44f1987fe067a58bd4c2705df4815dd8b30ff31057fd58316a"
+doc_hash = "sha256:ce93ec64224ed9ff30bcaf8f94e7969d3b43dd57090a4f5d9162bcf90dc647b4"
 
 [[module."res_buf.rs".function]]
 id = "fn:6df10cc7f2d32efd"
@@ -1233,6 +2198,13 @@ name = "set_capacity"
 qual = "ResBuf::set_capacity"
 hash = "sha256:657bd32fd9fc70a93ef7a6eea511c3de6a388401e825bf0b7b44818d4de3fc2e"
 doc_hash = "sha256:5df7739b74379c14a6e82c4f377fa3d04a2477b41e2db9d6f0359a68213abc25"
+
+[[module."res_buf.rs".function]]
+id = "fn:a9640c3d45de416a"
+name = "set_keep_packaging"
+qual = "ResBuf::set_keep_packaging"
+hash = "sha256:ffad95d42da97b4e9af34429f7ed333ba8fcc6fbf734ffada21df554a4b03d3f"
+doc_hash = "sha256:bb7c4ae0e8e71c16678996ec34fa1e127b9c6ea9458097753437c934c9f97fb4"
 
 [[module."res_buf.rs".function]]
 id = "fn:31c8bd4783a1b7f4"
@@ -1407,6 +2379,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."res_buf.rs".function]]
+id = "fn:32b0e439c137acdd"
+name = "pushes_strip_the_package_unless_kept"
+qual = "pushes_strip_the_package_unless_kept"
+hash = "sha256:a8c6ccf0363dc24d33de543cc6a9b58847991f77308fdb6afe3ba291feb57a08"
+doc_hash = "sha256:f87be643b138439c4c1b37bb102ca6433612e704ebe3818e3bc3df7246e0dd16"
+test = true
+
+[[module."res_buf.rs".function]]
 id = "fn:201b8f075613e287"
 name = "repeated_split_pops_conserve_mass_to_machine_precision"
 qual = "repeated_split_pops_conserve_mass_to_machine_precision"
@@ -1434,8 +2414,8 @@ test = true
 id = "fn:464b8ab1d7ee953d"
 name = "squash_all"
 qual = "squash_all"
-hash = "sha256:ea3e3aa8ab23e6abdb3cfad874bc004b3bac5b4fea49a27257ed856fdbe91315"
-doc_hash = "sha256:b195308e53f9068087fa01386a12ef58257849053d2d0e230c60cc7df118c3a3"
+hash = "sha256:e344a74f7e60acf404aeb5aa7ec2aa734494dd83225264af647a1ceb8a471de6"
+doc_hash = "sha256:629a5bc26d720f6420c6b4322fbf1f62ad2984132bcd382346a2e7943670797a"
 
 [[module."res_buf.rs".function]]
 id = "fn:d5f3a16ed872811e"
@@ -1486,8 +2466,15 @@ name = "PiecewiseFunction"
 qual = "PiecewiseFunction"
 item = "type"
 shape = "struct"
-hash = "sha256:22a022f24c1671f1bce86e85bd699dc94f57b9c8d559c542c221d5a5e4cf49b1"
+hash = "sha256:def6a27e9ddabc8b6d754e1754ec56940e3d226511f70a07a281dcd623e7d740"
 doc_hash = "sha256:403f2ab5c4f96db464927fa9ba6e7e5cb47dfb68425d2b35e5dc641b0093132c"
+
+[[module."symbolic.rs".function]]
+id = "fn:b97fb507e43f7d02"
+name = "add_function"
+qual = "PiecewiseFunction::add_function"
+hash = "sha256:b74a6b70727fcf571be0358ab38af0e8e8dadb7912104bfd71e7bcc2c708bf06"
+doc_hash = "sha256:66a8f53596a892824ff8924bd50bec244220d9ec1f68d2ff56a59482b3aa53fc"
 
 [[module."symbolic.rs".function]]
 id = "fn:40d7b7037caa5872"
@@ -1586,6 +2573,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."symbolic.rs".function]]
+id = "fn:5ecfa0b5136c82a8"
+name = "basic_function"
+qual = "basic_function"
+hash = "sha256:cbbca8c10cd498eceabbff6e1a661f79e8c9cfe7dfe9de1b34911ed1ef2ad21a"
+doc_hash = "sha256:b3b190f1fb2cf48f481daadf5264fb26af4de4490a57b07782d4127765fe113d"
+
+[[module."symbolic.rs".function]]
 id = "fn:84c938383f3c828e"
 name = "close"
 qual = "close"
@@ -1654,6 +2648,21 @@ id = "fn:ecbc183124dfe520"
 name = "print_names_the_parameters"
 qual = "print_names_the_parameters"
 hash = "sha256:051c10526db82974baf22cc135cdc445831c0f911e90c40162068d0eeb9cdec7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."symbolic.rs".function]]
+id = "fn:413741551345cf13"
+name = "read_params"
+qual = "read_params"
+hash = "sha256:9d76aa92a76fd54f53c8f33a42b1462ca5506ead419f387663e362d71f1ad2c3"
+doc_hash = "sha256:b3430d3f5fdc4c350ea173bb09d57566d9d0fb3365500ec47716d3f2180bcf8a"
+
+[[module."symbolic.rs".function]]
+id = "fn:1d3fb57c046d7767"
+name = "the_factories_parse_upstream_strings_and_join_pieces_continuously"
+qual = "the_factories_parse_upstream_strings_and_join_pieces_continuously"
+hash = "sha256:c7a513c17f159df3ef3f14c099d7d5f3a7258f489b1d7b6cadc0af4b75194815"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

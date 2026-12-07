@@ -48,7 +48,7 @@ id = "fn:6bc42b40456d16f2"
 name = "interpolate_spline_xy"
 qual = "interpolate_spline_xy"
 hash = "sha256:acfc38e8d98cc04d5f828c599a9f6357182a36e3c0ab34d39e30b7f60852f018"
-doc_hash = "sha256:e5c4c89c40018abae894b855443e979fc9f41be8c0a756ca8be87f5282eb0490"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."interpolate_spline_xy.rs".function]]
 id = "fn:1a98a5da67e7f36e"
@@ -98,7 +98,7 @@ id = "fn:99088336107d423b"
 name = "interpolate_xy"
 qual = "interpolate_xy"
 hash = "sha256:9e997bf8d81611a967acc999f10d9bec05aa0a478efbab3f268004d4b7bbfdf0"
-doc_hash = "sha256:abc2c7f0dedc36ca248e7866b896170d74804cbd25652fd7077fdd7da06b5a5b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."interpolate_xy.rs".function]]
 id = "fn:2349be6412d45e72"

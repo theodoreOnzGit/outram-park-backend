@@ -1858,7 +1858,7 @@ impl StudyPlan {
             .map(|(i, (name, comps))| Material {
                 id: i as i32 + 1,
                 name: (*name).into(),
-                temperature: self.material_temperatures_k[i],
+                temperature_kelvin: self.material_temperatures_k[i],
                 components: comps.iter().map(|(n, d)| NuclideComponent { nuclide_idx: idx(n), atom_density: *d }).collect(),
             })
             .collect()
@@ -2355,7 +2355,7 @@ mod tests {
         let m = d.transport_materials();
         assert_eq!(m.len(), d.materials.len());
         assert!(m.iter().all(|x| x.components.iter().all(|c| c.nuclide_idx < d.nuclides.len())));
-        assert_eq!(m[GRAPHITE_IDX].temperature, d.graphite_k);
+        assert_eq!(m[GRAPHITE_IDX].temperature_kelvin, d.graphite_k);
         #[cfg(feature = "std")]
         println!("MSRE_STUDY nuclides: default {} (shield off {})", d.nuclides.len(), off.nuclides.len());
         let _ = Study::default().geometry();

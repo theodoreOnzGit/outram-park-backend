@@ -29,14 +29,14 @@ name = "OpeningCharacteristic"
 qual = "OpeningCharacteristic"
 item = "type"
 shape = "enum"
-hash = "sha256:7cae2f31c1fc831a480be1067ad16be764dc7d8829beca0165d5f8e927dd4eca"
+hash = "sha256:5a74854461cfb97872e0f543ac59cbf239f4a27fe5fbe005153758d938cd66d0"
 doc_hash = "sha256:2135e26c30a9355f30eb207d1534b14fefb20ccd9831a29af3bd0c5b841f9cff"
 
 [[module."iec_60534.rs".function]]
 id = "fn:d3395ae65c375916"
 name = "kv_at_opening"
 qual = "OpeningCharacteristic::kv_at_opening"
-hash = "sha256:3a936f3b32ace38c1dff73247eb971f327d0d42e638b529f8409c53a4518738f"
+hash = "sha256:438c60530b2c742b6d2f6ad6cb7c316ca7fe36cddfd2ff20370abc42cdb261cc"
 doc_hash = "sha256:12e5c2d96c5f5eae230f5db7e7a39a8442fe4c3af244cbf974eebe551894f4af"
 physical_interface = true
 
@@ -220,7 +220,7 @@ test = true
 id = "fn:88cdc33be73ad06c"
 name = "solve_p2_liquid"
 qual = "solve_p2_liquid"
-hash = "sha256:ed97545db29c1a80e669dc2e08c55ee22057ee9063794cad206f04300b30c306"
+hash = "sha256:e334431491f8e81cb7f48a07885fc109f078bfbabcd6b86d164b38daa95fb378"
 doc_hash = "sha256:26378515dff79c1bd9e868f6a54537ef789e37fbe17b3614ba9d0661d9412651"
 physical_interface = true
 

@@ -1,0 +1,337 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-fork-thermochimica"
+dir = "crates/outram-park-fork-thermochimica/tests"
+
+[module."thermochimica_differential.rs"]
+path = "test:thermochimica_differential"
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:d59cd63d7a7a2755"
+name = "CASE_NAMES"
+qual = "CASE_NAMES"
+item = "const"
+shape = "const"
+hash = "sha256:313a4f906875edf306533a73a535569501c08d0c2cb84d4306203614bf24c3a8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:808fb81f3655d62f"
+name = "LADDER"
+qual = "LADDER"
+item = "const"
+shape = "const"
+hash = "sha256:679c93405cea6e0a05245875a5f8443b6fee3cd72452b88846e5aff05ff5bfc4"
+doc_hash = "sha256:908078a96abc5c54d9bae181b3f4b22b4b750b85ad97165b8413faf12cc6db7c"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:8e1529bb180061d1"
+name = "MAJOR_MOLES"
+qual = "MAJOR_MOLES"
+item = "const"
+shape = "const"
+hash = "sha256:6ba8f012b93a4a37e243764cc1a01f4fb64a858cb52c955ee82fb763c03a9400"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:e06949953b230b26"
+name = "Metrics"
+qual = "Metrics"
+item = "type"
+shape = "struct"
+hash = "sha256:2725ee58021df842e2c64aa47ea4e2ca708c5f17e95a4365fb2646369ea97f64"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:0b9b3013bf1162ab"
+name = "Outcome"
+qual = "Outcome"
+item = "type"
+shape = "enum"
+hash = "sha256:8efd245af6f45d961d0c03fa12ff5cf1be27797e6e0257decc61692229650650"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:79ff5ef0ad0a03c9"
+name = "PRESENT_MOLES"
+qual = "PRESENT_MOLES"
+item = "const"
+shape = "const"
+hash = "sha256:96d02f8b478b36fd219e1275bf75914b26445db1b08e4f8801fb6cae160b1fc6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:1fe1ffcf6ab428ef"
+name = "Problem"
+qual = "Problem"
+item = "type"
+shape = "struct"
+hash = "sha256:108ea8c60de7684cc6a3b90459cc570eb212bd6cc98c103c273ffbe954d02dc7"
+doc_hash = "sha256:5b143915841e33c3322c7348f0b0b892aaece880ff9ddea64b5e90308b7aff94"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:3d7af723eff30662"
+name = "REFERENCE_GZ"
+qual = "REFERENCE_GZ"
+item = "const"
+shape = "const"
+hash = "sha256:21e58f42c226c2ab59f87fb9c03341bc159bd518e0a6bbce06bd8152a51a9dd6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:c8d6b814f7d46c71"
+name = "R_UPSTREAM"
+qual = "R_UPSTREAM"
+item = "const"
+shape = "const"
+hash = "sha256:3dc640b85d9eb75b9f47f3d87f605d24b10da72c40e07b3fbb7dd4d005a93f73"
+doc_hash = "sha256:7579993d8db8c9c3cf723f4ba85231dbc476a6c82e428f9deeaa1f0eb42e25b5"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:6ba42e9846db7cf6"
+name = "RefCase"
+qual = "RefCase"
+item = "type"
+shape = "struct"
+hash = "sha256:3fb421a722800218d65a8b8dcbeced9c9d6ed990d991da8ae5d01992344bba39"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:4578dfa918d053fd"
+name = "RefPhase"
+qual = "RefPhase"
+item = "type"
+shape = "struct"
+hash = "sha256:7e5c3e5900f18343f3cad0eae80fdc0f08573bd88ecdbfaa3b2e941665663475"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:259aa978eb0fd60d"
+name = "RefRkmp"
+qual = "RefRkmp"
+item = "type"
+shape = "struct"
+hash = "sha256:a891586d1e7903c51bc0e7d3e8a5ae1464709a53697f35db244ebd9bff18580b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:410426dd4790c645"
+name = "RefSpecies"
+qual = "RefSpecies"
+item = "type"
+shape = "struct"
+hash = "sha256:7c0b041e03f009555bf41932b5ae1cc0987cb7b92b1086a2e260a4d587542255"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:cf7e61d72a498d95"
+name = "after"
+qual = "after"
+hash = "sha256:79ac9b9a4516c5ac1cf9dada78d66291d6ae808ccd2c9745b0d06930b106d585"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:46b655eb2a42b3df"
+name = "build_problem"
+qual = "build_problem"
+hash = "sha256:e52606aadc69bf4d3c6e6daffc91e41b96f4f6e1fc086b550d18b07ac14622d7"
+doc_hash = "sha256:c5b7bc1600ed90be9cc9b95f30c1a1305194772609864d7476aa25cb1f909c24"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:cf29367d762b73fa"
+name = "compare"
+qual = "compare"
+hash = "sha256:9e455c1664e2dc1694d5e740e952b5aef40ab690b0fac4bb00f47cb0796ee67f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:78ddbad3e74f3101"
+name = "default_upstream_tolerance_bounds_the_agreement"
+qual = "default_upstream_tolerance_bounds_the_agreement"
+hash = "sha256:b5ca0a444cf2bc2878ab5eb23338709942feb831bd666f46d6bc4b6349e1c746"
+doc_hash = "sha256:410ed039d971eb41369b31e745f40405ece36f7c3673978fe4b29717428555a3"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:2badb3bef4af4007"
+name = "describe"
+qual = "describe"
+hash = "sha256:b88cff18bfcade63f6d709595bc62d49446dcb0c0d8040e039e085da453557d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:a0d588dc584a7c9f"
+name = "f"
+qual = "f"
+hash = "sha256:54afc2a4ae24cf0c48c46742f15ca9dabe11c5965021a260bb278f63a48cf365"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:ef17b804a29864bd"
+name = "gas_constant_difference_shows_through_in_literal_mode"
+qual = "gas_constant_difference_shows_through_in_literal_mode"
+hash = "sha256:f20207d321cbeed3d22f60ce51980c1d70bd3f2bf412510f8eb1712eb87f71ec"
+doc_hash = "sha256:2b3d8ccc8ac460d7a8af80bc4529433a2d867a22e5982314bd52f36d82db8f4e"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:7bc06cce5848215f"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:067d397ec95217219bbf289e395d311c486b64c14a9cdb89e2e5c2f2da3c9545"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:62e3d5c6b745108f"
+name = "ideal_cases_match_tightened_upstream"
+qual = "ideal_cases_match_tightened_upstream"
+hash = "sha256:4876930e7588ecb0b55b96460c18c8ccaf4a9dd7093796375a9a71c8c1867e1b"
+doc_hash = "sha256:7511877bd6fa4dfdd2fe9a7eb90a464caa6ffe3bfbad767b10a7fbaa3107f784"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:a5d6ad77394949d4"
+name = "is_dummy"
+qual = "is_dummy"
+hash = "sha256:2b69694b861f12c48e47f7862f06dbe8b1fef8cfd3e1b11a00a57f9a3b15f81f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:be368de97007ab64"
+name = "metrics"
+qual = "metrics"
+hash = "sha256:f4fbb7ced09951999fc17d9b870dbf9c8d51feac9f79c3e0b207e2f8306e3ab2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:5c9d5d07bb7bb182"
+name = "options_for"
+qual = "options_for"
+hash = "sha256:dba085d00308239224b64683114d90ef26284c1aa7ba4db57d245ab4dc40aba8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:c26c41396e1e1547"
+name = "out_of_reach_cases_are_the_known_gaps"
+qual = "out_of_reach_cases_are_the_known_gaps"
+hash = "sha256:297a8ac9f56f4ab9568b5ccccc7d8ff86bd98dc884dd6fa9120bf2b2724e8ccd"
+doc_hash = "sha256:0245ea66fbfec69986e24c801d3624e35b71529ed636c0cf56d16823c3f20f32"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:e89a7f66330a85fe"
+name = "parse_reference"
+qual = "parse_reference"
+hash = "sha256:1695c8b7c621722268afc7386774d53488b9180e2b5c4f60d3c0228775c31242"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:fc041eac63afed50"
+name = "print_enabled"
+qual = "print_enabled"
+hash = "sha256:fdfb531378f85992a5f19a34458413a39f897bf979642e2d40ed5963787986ed"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:27c4fab413f090d5"
+name = "print_tables"
+qual = "print_tables"
+hash = "sha256:f540034bf52d5f98855265f5aee5f9fb97ab9459a615c58469ff52bf723a3e1d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:feee6f95115c075e"
+name = "reason"
+qual = "reason"
+hash = "sha256:755044f8df9d9896b8572164028bb40d2ce876dffd236168686fc1ff711be8e9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:13b8bea464ff72f9"
+name = "reference"
+qual = "reference"
+hash = "sha256:f26c0f4913715d63c211a351f2ea4c5e7ad9ae1caa41c3e793d4e3a5d5d29967"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:292195bab7319359"
+name = "reference_parses_with_every_case_in_both_modes"
+qual = "reference_parses_with_every_case_in_both_modes"
+hash = "sha256:940eaa8410b81e6e18f3dbff5ec2eac33ab2c44ed68d90a4ce0daab9daf19149"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:f8aca5a030ee6d64"
+name = "rel"
+qual = "rel"
+hash = "sha256:8c1ae2d3022504c10856dd047138a2837c7570868dd7de23d15c5099ef324b3e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:e4d011597a398a17"
+name = "rkmp_cases_match_tightened_upstream"
+qual = "rkmp_cases_match_tightened_upstream"
+hash = "sha256:f98523e2a5689e72067ae919d12beaae5648ae614be7c63db724a6dbfd7d5333"
+doc_hash = "sha256:d182c12d755b16628e93e7f8710441304fff572937faf80e54339cd8e7e60387"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:5049ce99b09ee0ce"
+name = "run"
+qual = "run"
+hash = "sha256:d6386750867c668f50febfbdcbcef7550a6db1cc12f4497bb59d52a08b5da64a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:9c4a8202db7cebb7"
+name = "solve"
+qual = "solve"
+hash = "sha256:77ca9603cf0ae733e0e71318b6ac9d4ab3fadf639cba75afa11dc6ac67cba372"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:86b38a72141b266d"
+name = "table"
+qual = "table"
+hash = "sha256:91e1f7768e1adb1ef3ab730e28c91fa7a14de1def45d3ec0d77f9ea16a78e6a3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."thermochimica_differential.rs".function]]
+id = "fn:abc57377fc2f7d32"
+name = "upstream_assemblage"
+qual = "upstream_assemblage"
+hash = "sha256:64ebd51497219eba69834189b9ab909206464ff6e079cb82199522e418cc7112"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

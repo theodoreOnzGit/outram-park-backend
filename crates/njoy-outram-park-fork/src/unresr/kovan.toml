@@ -171,6 +171,13 @@ hash = "sha256:824f2bffd83827828870f202379f231c0d2d6a7df6072d6df4e716e305ba8111"
 doc_hash = "sha256:40f5b8fd101476f49b7537318d6e8f9f2294bfcfd48496ab6e289d076f12a065"
 
 [[module."mf2.rs".function]]
+id = "fn:876648315fcc6c1f"
+name = "lru2_body_rows"
+qual = "lru2_body_rows"
+hash = "sha256:df4b6854f46e0d793f95c84f6c974c0c04f7aa12fb83769599be857fe5aa9e61"
+doc_hash = "sha256:784f97fd90c08e312f701359480b10b655a7595fbe44dec799cb6e4982b94bb3"
+
+[[module."mf2.rs".function]]
 id = "fn:f4a76ac177067a28"
 name = "parse_case_a"
 qual = "parse_case_a"
@@ -192,25 +199,39 @@ hash = "sha256:5aa1f0c1ad879f914e5a820a3988dd2ac8939b5e95b03177c179050ac6b58687"
 doc_hash = "sha256:73156b771858580af48878f500e757be1d6afad98dbe76771e2ec5a7e8f22d6d"
 
 [[module."mf2.rs".function]]
+id = "fn:e018dd91835b02d9"
+name = "parse_lru2_isotope"
+qual = "parse_lru2_isotope"
+hash = "sha256:bd3b66c47539c1f74d029f3b0f5bf56ba888f01c6c3d30eaaefb2b3084acc176"
+doc_hash = "sha256:f9afe7fd97b16132a3df8980cf8d6cadf9b67d5c3690b18b76279b7ffd5bc3fe"
+
+[[module."mf2.rs".function]]
 id = "fn:35faaa97c8d20350"
 name = "parse_lru2_ranges"
 qual = "parse_lru2_ranges"
-hash = "sha256:80f68cbf1c01234ac38f0d4d76d4cd01f3363a4555306a2aa17a285cd71baa41"
+hash = "sha256:90a32244d4b85a0972268fb827638a4822622cb608a1790685848135a17f66eb"
 doc_hash = "sha256:7a2abe40415ab963ee6cfc2082df412c3332c6fc1524ad5f8c9d05ef9a4127a7"
+
+[[module."mf2.rs".function]]
+id = "fn:a54b28cf06791c73"
+name = "parse_lru2_ranges_every_isotope"
+qual = "parse_lru2_ranges_every_isotope"
+hash = "sha256:4b38c466b37128b36b52d7fc7c368e8d615b8ec554e60a8d8755758ce1e82b42"
+doc_hash = "sha256:e0295daffacb64226846883f24b29b4aaa715aab51ee627626d0e5d478cc0bfe"
 
 [[module."mf2.rs".function]]
 id = "fn:c67c2db0b25bbbee"
 name = "sigfig7"
 qual = "sigfig7"
-hash = "sha256:1faa304ab13b3739d7c1f0f703d87d7eedc0e7a7858c097c88b0736fc1c0fd79"
-doc_hash = "sha256:df49c473880adf81635201b102bf2b1e611e159446952779737b01cc6bcfa81f"
+hash = "sha256:3e61fc7aea705942357c1a4e332db848210468ed09ac394b31ad601d228b4fc3"
+doc_hash = "sha256:22a7e87bbf9a8930bcd19ab93ed51087e6de312e33c9dc998e20952a24aba58b"
 
 [[module."mf2.rs".function]]
 id = "fn:6c077f6d67bccdaa"
 name = "skip_resolved_range"
 qual = "skip_resolved_range"
-hash = "sha256:08fedf2b0bb20e0500b48f9b8f8958ace530e17c1184f932a4da275e4f8edc56"
-doc_hash = "sha256:53779e45eeca3624453bba6a2e06eabbe401db407dd2f2b68583270b4427eed0"
+hash = "sha256:fe4d672e7c96668e58d884de5a25be294c4c3458d0bfaf0acd0004a3acd198ec"
+doc_hash = "sha256:087b0168ac7d68118eee035de8b7408ae3d27dfb5566721f0eacf7cb428b95b9"
 
 [module."mod.rs"]
 path = "crate::unresr"
@@ -242,8 +263,8 @@ doc_hash = "sha256:6501046c73dae330be59d236982702876f68e3261c079cdf05e73c2edac1b
 id = "fn:462b75efe1f1c4c7"
 name = "interp_case_c"
 qual = "interp_case_c"
-hash = "sha256:b50c980bb7b653209ee8e3ae84bfc091bdf7685171b42873c879eb89551c2ac5"
-doc_hash = "sha256:c109ad7f24a533f5ed0810a61e3d40731a07fe2732d1d020c4868aa1020050a7"
+hash = "sha256:89caf426e48567ba187ac1ecb84cc8ca5bfedde46416ee411e571e51c3066aff"
+doc_hash = "sha256:9b9f13ffc7ae9d1fda6f069a7de25d05476e296a150bfe8bb11f8e68f46195ca"
 
 [[module."mod.rs".function]]
 id = "fn:6a8fa5a52cb102fc"
@@ -263,22 +284,84 @@ doc_hash = "sha256:bad99de85d98e541bb7de990e6bfa73bdc7eb4578673c1b878b8b4896d1ca
 id = "fn:4c927d551484d0a1"
 name = "range_sequences"
 qual = "range_sequences"
-hash = "sha256:63a9d4cbf201d0ea2987adc128a345907dddc29479d86a26f4700fae3ca660bb"
+hash = "sha256:3662747c3ee975651bd3ae4be61d9834ea65ecd11c2d3945c1504b7172112868"
 doc_hash = "sha256:bc48a69202daf91fed54b35b35fca32865269f210fe21d42c32ace5b8f81025e"
+
+[[module."mod.rs".function]]
+id = "fn:77b70a74fc4bb147"
+name = "range_sequences_purr"
+qual = "range_sequences_purr"
+hash = "sha256:6d22de90ff2c22f856130800baa3798abdc2f8f6f769ca7c18b1ef60282e125f"
+doc_hash = "sha256:55ae025c852bb064d29dd6d72fa40d4c04cc77094b92ffa9681f42d877f757f4"
+
+[[module."mod.rs".function]]
+id = "fn:8e4d7fadc0886ae5"
+name = "range_sequences_with"
+qual = "range_sequences_with"
+hash = "sha256:3520aa0e9f6152262dc68d8eacba0c3ed0e78485a98a60784485cbb7713039fd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:7b09bae948004f0e"
 name = "run"
 qual = "run"
 hash = "sha256:1e1308cca061355891d29c788b99ced78902207d729c4899ea7d7d98ed35bc6a"
-doc_hash = "sha256:6461ee644079154b0e9556d27d8d1993521e505cacca807b626bea8d6e999d6c"
+doc_hash = "sha256:326b6099a0766c0e3bc731baea1f9b265970db354111701dc470fa3ea233ed14"
 
 [[module."mod.rs".function]]
 id = "fn:3e835f0089a1d5c1"
 name = "unresolved_cross_sections"
 qual = "unresolved_cross_sections"
-hash = "sha256:61a87afcedd84d0065b91fd812e3000745ffa5506cd2de8892d15fe75d451a80"
+hash = "sha256:fd613666b9e54b60a8fcb9d26f9e2bdaec200f49bd7437d1b9c84598edf8b81e"
 doc_hash = "sha256:ce807efcecdb24508024bb6b70ab855bf95e24452cb0fc73546d2f140daf2d06"
+
+[module."tape.rs"]
+path = "crate::unresr::tape"
+
+[[module."tape.rs".function]]
+id = "fn:f222a558ac4adcb8"
+name = "EGRIDU"
+qual = "EGRIDU"
+item = "const"
+shape = "const"
+hash = "sha256:b55bf3a371f0f89cd1adeae036a1d1ca41c9affe1a3048d1fa391306b63158ed"
+doc_hash = "sha256:1da3b08ed2fbe2e03ea46c522a53f8eb2c5a82232828e84a8ef6a86bc5f5dbd3"
+
+[[module."tape.rs".function]]
+id = "fn:ad61641eba43bcfe"
+name = "background"
+qual = "background"
+hash = "sha256:5650281a84c63c3b3a7287a23d786b046dfb8e64b9df2b0f4c91b1e8f7ec59f2"
+doc_hash = "sha256:4bd839e69eaa9085c13615c26e62dc18e677e55b15e2b585597ce2da26ba06a6"
+
+[[module."tape.rs".function]]
+id = "fn:eafd5a67c8e4d3ab"
+name = "egridu_refines_wide_intervals_and_drops_shades"
+qual = "egridu_refines_wide_intervals_and_drops_shades"
+hash = "sha256:ec724bac5038c31d08e58bcbe38118865506b4225c02d47b360f9a1c7e1559ff"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tape.rs".function]]
+id = "fn:94894d976ad05cf4"
+name = "mt152_rows"
+qual = "mt152_rows"
+hash = "sha256:5a750123410249afbc9817c3f040787aa5386e15387147ddc696acad5ca9839d"
+doc_hash = "sha256:19b5d2f20410c3ceccada4afd9039c8645a1c87c69b6f66e4ccd01e81bf7f925"
+
+[[module."tape.rs".function]]
+id = "fn:5806baddc158110d"
+name = "unresr_grid"
+qual = "unresr_grid"
+hash = "sha256:8515f8e48ff6966bd469e5faa971f31fc84a8296a10bfcd053640f90ade27023"
+doc_hash = "sha256:72627250df5fba054aefc7c446d455c61da8cdaae8f20cbfaec761be525bec9d"
+
+[[module."tape.rs".function]]
+id = "fn:31ab67c0794f3082"
+name = "unresr_tape"
+qual = "unresr_tape"
+hash = "sha256:a165a631c340a8bb0a95273ec88ecb7b3e08dfe24d9ab44eafbbcead92471557"
+doc_hash = "sha256:54db96b14759ffc21e761a81608e07e1e21a051ba8cab4e97d4f2372c88b39da"
 
 [module."wfun.rs"]
 path = "crate::unresr::wfun"
@@ -431,7 +514,7 @@ doc_hash = "sha256:04c055a842a4daee76256cd9526a84570306ff06873379678eaabb65fb8ff
 id = "fn:c75e8f76c509bf67"
 name = "ajk"
 qual = "ajk"
-hash = "sha256:8a7c2599a36a6d280c96b8a92342e0c9a569dee60b9b556b2cd645de9c7ba295"
+hash = "sha256:95639ab4a2a2ee35a8da2aeb1bc5e3cf77adc46a243a48e0829a0fa992615e3d"
 doc_hash = "sha256:4ab9da41928098d865abf8352a4ebabc5c1d91393688031bb54225d87918d858"
 
 [[module."wfun.rs".function]]
@@ -474,7 +557,7 @@ doc_hash = "sha256:d4734499071693ea5942455b7dffb3922c25ab8609399ce95ef1bfb6af952
 id = "fn:dc7a8917173bd295"
 name = "w_taylor"
 qual = "w_taylor"
-hash = "sha256:92700ceebf892f637f6a280f51977081e5b7e13b6a81329bc2ce5d6bbcea3348"
+hash = "sha256:ee9b3d511c35a4547096e43d9c7ecbef9583c65de17417ba0cc1b29f52672434"
 doc_hash = "sha256:98b162731c8f97a578f680cf5e0d13eaa34c6827144a44a67b5e7fb0c0b87d73"
 
 [[module."wfun.rs".function]]

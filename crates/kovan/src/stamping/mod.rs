@@ -116,7 +116,7 @@ mod states;
 pub mod ws_cache;
 
 pub use states::{
-    crates_needing_test, evaluate_loaded, evaluate_loaded_with, evaluate_workspace, evaluate_workspace_with, git_facts, stamp_states,
+    crates_needing_test, evaluate_loaded, evaluate_loaded_shared, evaluate_loaded_with, evaluate_workspace, evaluate_workspace_with, git_facts, stamp_states,
     stamp_states_timed, RefreshTimings, WorkspaceEvaluation,
 };
 
@@ -141,9 +141,10 @@ pub struct Workspace {
     /// `HEAD`, or empty when there is no commit (or no git).
     pub head: String,
     /// Every code-folder `kovan.toml`, refreshed from the working tree.
-    pub indexes: Vec<FolderIndex>,
-    /// Workspace-relative folder -> its `review.md`.
-    pub reviews: BTreeMap<String, ReviewMdFile>,
+    /// Shared with the workspace cache, not copied (GitHub #2060).
+    pub indexes: Vec<std::sync::Arc<FolderIndex>>,
+    /// Workspace-relative folder -> its `review.md` (shared, as `indexes`).
+    pub reviews: BTreeMap<String, std::sync::Arc<ReviewMdFile>>,
     /// `kovan_root.toml`'s review sections (empty when there is none).
     pub review_root: ReviewRoot,
 }
@@ -204,6 +205,18 @@ pub fn load_workspace(root: &Path) -> Result<Workspace, String> {
     load_workspace_timed(root).map(|(ws, _)| ws)
 }
 
+/// Drop every answer this process keeps for `root`, as a new kovan run
+/// starts (tests: the brute-force reference, GitHub #2061). The on-disk
+/// stores are read again; they are keyed by content and commit.
+#[cfg(test)]
+pub(crate) fn forget_everything(root: &Path) {
+    ws_cache::forget(root);
+    git_batch::forget(root);
+    states::forget_kept(root);
+    hash_store::forget(root);
+    message_store::forget(root);
+}
+
 /// How long a [`load_workspace`] took, by phase (GitHub #1018).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LoadPhases {
@@ -218,6 +231,13 @@ pub struct LoadPhases {
     /// load the two phases above leave out).
     pub cache_copy: std::time::Duration,
 }
+
+/// At most this many threads refresh folders in one load (GitHub #2060).
+/// Each new thread can take a glibc malloc arena of its own, and arenas
+/// are never given back to the system: with `cores - 2` threads on every
+/// cold load the kovan process kept growing on a 16 GB machine. Two keep
+/// most of the speed-up (one thread: 14.1 s for 801 folders, 2026-10-13).
+const MAX_REFRESH_THREADS: usize = 2;
 
 /// [`load_workspace`], with its phases timed.
 pub fn load_workspace_timed(root: &Path) -> Result<(Workspace, LoadPhases), String> {
@@ -264,14 +284,14 @@ fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<W
                     continue;
                 };
                 let doc = parse_review_md(&text);
-                ws_cache::CachedReview {
+                std::sync::Arc::new(ws_cache::CachedReview {
                     seen: ws_cache::Seen::of(p, &text),
                     cached_at: now,
-                    file: ReviewMdFile { text, doc },
-                }
+                    file: std::sync::Arc::new(ReviewMdFile { text, doc }),
+                })
             }
         };
-        reviews.insert(dir.clone(), entry.file.clone());
+        reviews.insert(dir.clone(), std::sync::Arc::clone(&entry.file));
         kept_reviews.insert(dir, entry);
     }
     cache.reviews = kept_reviews;
@@ -287,7 +307,7 @@ fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<W
     };
     // Folders in walk order: reused from the cache, or to refresh.
     enum Slot {
-        Cached(Box<ws_cache::CachedFolder>),
+        Cached(std::sync::Arc<ws_cache::CachedFolder>),
         Refresh,
     }
     let mut dirs: Vec<(String, PathBuf, Slot)> = Vec::new();
@@ -296,7 +316,7 @@ fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<W
         let names = rust_file_names(root, &dir);
         let review = reviews.get(&dir).map(|f| ws_cache::text_hash(&f.text));
         let slot = match cache.folders.remove(&dir) {
-            Some(c) if c.valid(root, &dir, &names, review, &claims, &head) => Slot::Cached(Box::new(c)),
+            Some(c) if c.valid(root, &dir, &names, review, &claims, &head) => Slot::Cached(c),
             _ => Slot::Refresh,
         };
         dirs.push((dir, p.clone(), slot));
@@ -315,7 +335,7 @@ fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<W
     let checked = std::time::Instant::now();
     let threads = std::thread::available_parallelism()
         .map_or(1, |n| n.get().saturating_sub(2))
-        .max(1);
+        .clamp(1, MAX_REFRESH_THREADS);
     let per = todo.len().div_ceil(threads).max(1);
     let refresh = |part: &[(&str, &Path)]| -> Vec<Option<ws_cache::CachedFolder>> {
         part.iter()
@@ -351,16 +371,17 @@ fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<W
                     claims: relevant,
                     head: minted.then(|| head.clone()),
                     prior_ids,
-                    fresh,
+                    fresh: std::sync::Arc::new(fresh),
                 })
             })
             .collect()
     };
-    let mut refreshed: std::collections::VecDeque<Option<ws_cache::CachedFolder>> = std::thread::scope(|scope| {
+    let mut refreshed: std::collections::VecDeque<Option<std::sync::Arc<ws_cache::CachedFolder>>> = std::thread::scope(|scope| {
         let handles: Vec<_> = todo.chunks(per).map(|part| scope.spawn(|| refresh(part))).collect();
         handles
             .into_iter()
             .flat_map(|h| h.join().expect("a folder refresh does not panic"))
+            .map(|e| e.map(std::sync::Arc::new))
             .collect()
     });
     cache.phases = (checked - started, checked.elapsed());
@@ -368,11 +389,11 @@ fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<W
     let mut kept = BTreeMap::new();
     for (dir, _, slot) in dirs {
         let entry = match slot {
-            Slot::Cached(c) => Some(*c),
+            Slot::Cached(c) => Some(c),
             Slot::Refresh => refreshed.pop_front().flatten(),
         };
         if let Some(e) = entry {
-            indexes.push(e.fresh.clone());
+            indexes.push(std::sync::Arc::clone(&e.fresh));
             kept.insert(dir, e);
         }
     }
@@ -397,6 +418,7 @@ impl Workspace {
     /// index, file name and entry.
     pub fn find(&self, function: &str) -> Option<(&FolderIndex, &str, &FunctionIndex)> {
         self.indexes.iter().find_map(|idx| {
+            let idx: &FolderIndex = idx;
             idx.functions()
                 .find(|(file, f)| f.id == function || call_graph_id(idx, file, f) == function)
                 .map(|(file, f)| (idx, file, f))
@@ -558,6 +580,14 @@ pub struct StampContext {
     /// standard tree with seeded ones marked, then the workspace's own
     /// topics and projects ([`concepts::candidates`]).
     pub concepts: Vec<concepts::ConceptChoice>,
+    /// Added 2026-12-07 (GitHub #2065): `Some(generator line)` when the
+    /// callees this stamp records were found STRUCTURALLY (the default
+    /// index: syn, by name and path) rather than by the semantic index. The
+    /// dialog says so; the stamp is signed the same way and a later semantic
+    /// validation that resolves them differently reads it as changed
+    /// ("callees resolve differently"), never silently. `None`: semantic,
+    /// or no provenance recorded.
+    pub callees_from: Option<String>,
 }
 
 /// The wizard's applicability for function `f` of folder `idx` at `HEAD`,
@@ -600,7 +630,10 @@ fn applicability_for(
 /// longer refuses the stamp; it is listed in
 /// [`StampContext::tentative_on`], and the stamp reads tentative until
 /// everything underneath is valid ([`review_mode::blockers_of`]).
-/// Reads git and runs the staleness engine; call it off the UI thread.
+/// Reads git and ~~runs the staleness engine~~ (CHANGED 2026-12-06,
+/// #2061) reuses the whole-workspace evaluation the state refresh kept
+/// ([`evaluate_loaded_shared`]), running the engine only when the
+/// workspace changed since; call it off the UI thread.
 pub fn prepare_stamp(root: &Path, function: &str, by: &str) -> Result<StampContext, String> {
     let ws = load_workspace(root)?;
     let (idx, file, f) = locate(root, &ws, function)?;
@@ -612,7 +645,14 @@ pub fn prepare_stamp(root: &Path, function: &str, by: &str) -> Result<StampConte
     if let Some(c) = f.depends_on().find(|c| !hashes.contains_key(*c)) {
         return Err(DraftError::MissingCalleeHash(c.clone()).to_string());
     }
-    let snap = review_mode::Snapshot::load(root)?;
+    // ~~`review_mode::Snapshot::load(root)`: a second workspace load and a
+    // whole-workspace evaluation for one function's blockers~~ CHANGED
+    // (#2061): the evaluation the state refresh kept, when the workspace
+    // is the one it was made from.
+    let snap = review_mode::Snapshot {
+        we: evaluate_loaded_shared(root, &ws),
+        ws: ws.clone(),
+    };
     let mut tentative_on: Vec<String> = review_mode::blockers_of(&snap, &f.id)
         .into_iter()
         .map(|(_, n)| n)
@@ -679,6 +719,10 @@ pub fn prepare_stamp(root: &Path, function: &str, by: &str) -> Result<StampConte
             .unwrap_or_default(),
         hash: f.hash.clone(),
         tentative_on,
+        callees_from: match crate::commands::index::read_index_backend(root) {
+            Some(b) if b.structural() => Some(b.generator),
+            _ => None,
+        },
         no_concept: review_mode::prefill::no_concept_prefill(
             previous.and_then(|r| r.review.no_concept.as_deref()),
             applicability.is_port,

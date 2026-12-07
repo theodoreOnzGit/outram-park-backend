@@ -115,6 +115,14 @@ doc_hash = "sha256:cc80b856cbe48339a8944c613d20b9ba6913c0059339872e6806610accec2
 physical_interface = true
 
 [[module."mod.rs".function]]
+id = "fn:8a853279784c48b5"
+name = "c"
+qual = "c"
+hash = "sha256:757c96ff30b43acf27f29078919953ae11cfb05cec2ac53ae9140141f331593f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
 id = "fn:1deb495b0712533a"
 name = "check_if_within_ph_validity_region"
 qual = "check_if_within_ph_validity_region"
@@ -139,6 +147,22 @@ doc_hash = "sha256:a0bb608c837c8543d57e0d46ec242a3c1f886986a3626bf8d5cc839d67b4b
 physical_interface = true
 
 [[module."mod.rs".function]]
+id = "fn:3e108934f4f01959"
+name = "hem_c_subcooled_liquid_is_a_liquid_speed"
+qual = "hem_c_subcooled_liquid_is_a_liquid_speed"
+hash = "sha256:f96ce5ebfcdb12c6fd521d53cbcf5a2b07a196efab90add3f2cb11bb02c8d234"
+doc_hash = "sha256:0073a6ff6162a3612c84fe69d38fb7a8c3a9a42335d6688e5384bf223c31c56d"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:00036926337f4f7c"
+name = "hem_c_two_phase_is_finite_and_lower"
+qual = "hem_c_two_phase_is_finite_and_lower"
+hash = "sha256:434799d6af13cc8d4921ae4cc460900a6002633479bc099739f394a9c14913ce"
+doc_hash = "sha256:a7dbda9e5ccda0b40837879411be9513b87a2ab8fc1655f3763a69787c1acbef"
+test = true
+
+[[module."mod.rs".function]]
 id = "fn:fe30fba0c8083b9d"
 name = "kappa_ph_eqm"
 qual = "kappa_ph_eqm"
@@ -158,7 +182,7 @@ physical_interface = true
 id = "fn:22b2e0a27cfef94c"
 name = "lambda_ph_eqm"
 qual = "lambda_ph_eqm"
-hash = "sha256:567c5cd052647f8605221050e62ef72ee22a72c6cb8241100426783b26fbfbde"
+hash = "sha256:8d53c25b7400cfef0c7d50f3b64793df1301796cdb098d1c16ca3768b896b33e"
 doc_hash = "sha256:5de5090f08fb062fe398303da533d8ad1100cb3a59040e4a1235399accc100c9"
 physical_interface = true
 
@@ -203,19 +227,27 @@ doc_hash = "sha256:3b98ab2e7b505615a6ef3b4c61d95bc2306aa16415d0b2aa4b4911224428b
 physical_interface = true
 
 [[module."mod.rs".function]]
+id = "fn:22452fd9fa3b2d92"
+name = "w_ph_eqm_hem"
+qual = "w_ph_eqm_hem"
+hash = "sha256:1682856278fd31a2114316423d86f8eeb2b8b6335ecf60d1f5df9e77177db5bd"
+doc_hash = "sha256:7694804a55cee3bf515e3c9e042e1a8911f7dd356f973904ff558dac5ec55777"
+physical_interface = true
+
+[[module."mod.rs".function]]
 id = "fn:4d1e2bb5622c5c24"
 name = "w_ph_wood_wallis"
 qual = "w_ph_wood_wallis"
 hash = "sha256:ec7f60cf509927abeb5b2c07fd01cb82c411edc9f41b6701a24365bafe7f061e"
-doc_hash = "sha256:b37f5f7d3b77a658ff48e11a38b8b71f7524af41055cec3b98f8d332c3a1155c"
+doc_hash = "sha256:261ba33b6e65d84ddccc185bc7ecbd4625ef2976d0d55de42653dc86a23ae879"
 physical_interface = true
 
 [[module."mod.rs".function]]
 id = "fn:687a688168a73e8f"
 name = "w_two_phase_homogeneous_wood_wallis"
 qual = "w_two_phase_homogeneous_wood_wallis"
-hash = "sha256:641f5ebc02ed8bbadbe3b54c67b9c333c24b7ddca3ef5269b38695b86c6ea12e"
-doc_hash = "sha256:8895daa0d3b54f33b5c635e4c35badfa72c4986a8e26e8dffedeb13dfcfd9bb8"
+hash = "sha256:03ec355b0314f54d063aaf1a0ef44301a4b0c8597d8802fee595e544838e8498"
+doc_hash = "sha256:f0bfa51e346f050566c89b5e6b92c77917b5567c6c6c7673c58c9fb8e86da2ec"
 physical_interface = true
 
 [[module."mod.rs".function]]

@@ -50,6 +50,15 @@ physical_interface = true
 path = "example:fhr_sim_v2::app::thermal_hydraulics_backend::pri_loop_fluid_mechanics_calc_fns::parallel_branch_flow_calculator"
 
 [[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:cb38e8300727068a"
+name = "BRENT_FLOOR_EPSREL"
+qual = "BRENT_FLOOR_EPSREL"
+item = "const"
+shape = "const"
+hash = "sha256:5081913cd55902a2577da279820b8b9c1069d4d330a760c6554330352c1b5d6e"
+doc_hash = "sha256:d82a1ed4518b0a1badb558b573884cbda769c4053eec6e3645eff8af7d0a7984"
+
+[[module."parallel_branch_flow_calculator.rs".function]]
 id = "fn:60c52ac8caa5bf57"
 name = "calculate_iterative_mass_flowrate_across_branches_for_fhr_sim_v1"
 qual = "calculate_iterative_mass_flowrate_across_branches_for_fhr_sim_v1"
@@ -69,7 +78,7 @@ physical_interface = true
 id = "fn:49de54d89ed60fe5"
 name = "calculate_mass_flowrate_from_pressure_change_for_single_branch"
 qual = "calculate_mass_flowrate_from_pressure_change_for_single_branch"
-hash = "sha256:72360a76e38a31956263597b71258164e6d41a330604c648722dcf50dfdf1df3"
+hash = "sha256:595f58e7459f5c7b589357c309494834c231566925aef2b5c6c15202b74e0b99"
 doc_hash = "sha256:65a1f41af51af65e696dc5c0f9a000596aeb8715c3c04fe5f4d32f26567ae3b1"
 physical_interface = true
 
@@ -77,9 +86,40 @@ physical_interface = true
 id = "fn:3fd6c0fc5266b62f"
 name = "calculate_pressure_change_using_guessed_branch_mass_flowrate_fhr_sim_v1_custom"
 qual = "calculate_pressure_change_using_guessed_branch_mass_flowrate_fhr_sim_v1_custom"
-hash = "sha256:ffc2335d8dc42cb7eb867a9f93723c82b8b88edf83337e6ece8887567bbe69f2"
+hash = "sha256:ec9aca608cb85e7e460e15917b3871155871f9d4419a90214cbc179e1bca6acf"
 doc_hash = "sha256:b70ce41aeba37853aab4021b1a50c03bcfa4986138b42918e7e1440fa0408135"
 physical_interface = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:f81156976d013814"
+name = "find_root_brent_petir"
+qual = "find_root_brent_petir"
+hash = "sha256:a2882cc2a7227c0b03541752dc54d9557cea24960c21bfd98039b3d8aed58195"
+doc_hash = "sha256:4db6b8204cabfd035808fd88ddf70f40efd90487907b83ad4d25666a7e9f7f20"
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:e01b00c5bb34fce5"
+name = "finds_root_with_reversed_bracket"
+qual = "finds_root_with_reversed_bracket"
+hash = "sha256:5c71289d8cd614beb1b780ad649563ac5bad34cf6d108b8cdf2ea2d1d6dd1296"
+doc_hash = "sha256:4d03b73c85bc6d25a14faabeb1314d7fa4759d3cc0da392d85256d427f533209"
+test = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:3b4d0261901da843"
+name = "large_root_converges_at_the_floating_point_floor"
+qual = "large_root_converges_at_the_floating_point_floor"
+hash = "sha256:02d1ef3f36b1cba147a70f985b3ab2d2d31d40824b2534ee5408faf3ef77dc9f"
+doc_hash = "sha256:65030b10c851f4a6407b9eeb4850817c0314192b4d7352ba3a5b872673f5ff0c"
+test = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:8683b0e39fd1d8f3"
+name = "unbracketed_interval_is_an_error"
+qual = "unbracketed_interval_is_an_error"
+hash = "sha256:bece23cb0fd5ff7a2bc03164b24291ee60ee717bcb47e815b5741176bb3c0648"
+doc_hash = "sha256:5b023883253fea5ba8e74121f836fb19bdc108b1caad22fec7a96d419dfee3b3"
+test = true
 
 [test_run]
 commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"

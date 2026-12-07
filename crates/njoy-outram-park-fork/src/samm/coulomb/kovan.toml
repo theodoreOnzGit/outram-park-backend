@@ -36,14 +36,14 @@ path = "crate::samm::coulomb::asymptotic"
 id = "fn:2ce04897b80eb3b0"
 name = "asymp1"
 qual = "asymp1"
-hash = "sha256:a8496e8843b4082ab74efccd48222f606b754a0f0099e8d8d4747579189a3700"
+hash = "sha256:51270cc96acf6ab31c6274c7bd678d9a59df206a57d8f70401673d0d7238da30"
 doc_hash = "sha256:192a157bd63c40018488039b26c514d6b88cc5f856082579cc3fd2bdb845db1f"
 
 [[module."asymptotic.rs".function]]
 id = "fn:718deaddb89a459a"
 name = "asymp2"
 qual = "asymp2"
-hash = "sha256:f508d6344c3d7d869216303c64f847d723fec9b29f9ec9912df0e03d16b1f44c"
+hash = "sha256:aa5fcdc41b7e474468e5e550001699592880a26688a544bead55c827d9b4bd68"
 doc_hash = "sha256:0b99f08df23649a16740f2c0580180b4bf47bff33451f8e6b94fd35bf6acd9ab"
 
 [[module."asymptotic.rs".function]]
@@ -57,21 +57,21 @@ doc_hash = "sha256:57680d157a7ed284873a555d88912e5e137e3f562bf09fb690ba82919255e
 id = "fn:1c556ede95ad288e"
 name = "getfg"
 qual = "getfg"
-hash = "sha256:c2e4535147724b00249aca3a19d5a5c8cff5a38dfe10c3644467b1424a273f01"
+hash = "sha256:f281fb58cba52f8542ad8d4f0c390fabe746b37f785388132ee6812f0714925c"
 doc_hash = "sha256:a99b637c83a56fc2fb59f80f1a10536f293ad3ce79a5a1d30f1fbdec03947bfd"
 
 [[module."asymptotic.rs".function]]
 id = "fn:55a13b7a1cf7b02d"
 name = "taylor"
 qual = "taylor"
-hash = "sha256:d9a3eebd068e49a0eb9d4a0a3bc6e76aecd49e31b90cc23b0e13a7ce67562f0e"
+hash = "sha256:9c463d7fc97858410d71f77e11bb82f9371653b7b1640a6a452286910a3ad763"
 doc_hash = "sha256:369cbf6b6b64d63cddcb6d674059c05b34f01824f31a04e7272d065123e4826d"
 
 [[module."asymptotic.rs".function]]
 id = "fn:c6a582e19b39d300"
 name = "xsigll"
 qual = "xsigll"
-hash = "sha256:0248f359f1fe0544014571c1da2abb0293e463b59d25dcc376f12ef9da9259a9"
+hash = "sha256:503e41a3d38e04034df6a8967a1a1486f0710fa73c08dfa94f74a235e6960707"
 doc_hash = "sha256:201773a9c71dc95a81806ac344148e77488422c3f460e4942025768435dd170c"
 
 [module."dispatch.rs"]
@@ -90,22 +90,29 @@ doc_hash = "sha256:79833c4f290fee8c4ce790076518dd39f129310e8962694efb81eaaf02151
 id = "fn:4bea7d14690cd9f4"
 name = "bigeta"
 qual = "bigeta"
-hash = "sha256:c18816805af0f9234243276d498987d40245fe0b177d0fd91e7e0052aa9555d6"
+hash = "sha256:e891953fad1bd5658f61cd9996a0b4e2b916427539c0ea4b5ac65743610b7d6d"
 doc_hash = "sha256:54d54b48f8684460f00231db9919ed6cedfb8c33681d8c267d21ba670ead2a82"
 
 [[module."dispatch.rs".function]]
 id = "fn:85b04654870a07e0"
 name = "coulx"
 qual = "coulx"
-hash = "sha256:a459028bf1b9f27c8b3a1d9905a7dddbf081781734baf6f4be485ddc73deec7f"
+hash = "sha256:d245e95175bb6edd0eef4421d5f53579b2ec9c593fdc755336dd26b9f913ad0b"
 doc_hash = "sha256:19197991ec76dbb16d00c9a1f790ccc63afc2865864a2ebdc595bc00dbce8ba4"
 
 [[module."dispatch.rs".function]]
 id = "fn:600e54791eac43da"
 name = "getps"
 qual = "getps"
-hash = "sha256:cfed66e4ce2e7de35672680ecfc8a2113558469fec098f2b2238e212d1295737"
+hash = "sha256:977634aa47b70c17d07f87826cded294616b7d5a58729d48ee559db5dc4ec729"
 doc_hash = "sha256:d60b3cb8eb524f87aa5752375674777ec290dbf81396ac2d9c54ed6e661d55b4"
+
+[[module."dispatch.rs".function]]
+id = "fn:f63e1f39f331024d"
+name = "harmonic_step"
+qual = "harmonic_step"
+hash = "sha256:39b6e704be2b53a7e93766149e3ee62e9e2156ac9ff32e95da19eb1b35cf9502"
+doc_hash = "sha256:fbaa4b59ba6c39e7a329461aec8f872ddeb448a2e21e100680b7cd042090a610"
 
 [module."mod.rs"]
 path = "crate::samm::coulomb"
@@ -135,14 +142,14 @@ doc_hash = "sha256:ca39583d650eadb5e6bf446b4d2180592f406d321b06958431228c30558c0
 id = "fn:afc4b7b4ff6a96df"
 name = "coulfg"
 qual = "coulfg"
-hash = "sha256:3d546cc68ce0b11d2089c23fcc5975f89bdf213886a063a0b3f518e475c041ea"
+hash = "sha256:a51539daa6c72d1822e43263c998512ebae5011b733eead534ca14ee31d228ed"
 doc_hash = "sha256:23d31920f1163fbd6aec61a7fcd22eef1458e72f2c87fb295a20d2cd1fa83b38"
 
 [[module."steed.rs".function]]
 id = "fn:b1fcace68a7ca600"
 name = "jwkb"
 qual = "jwkb"
-hash = "sha256:d0c6ccbf669a19531a021f9ff8268bba2dcb4d357bd54853a66b175d157ee4e7"
+hash = "sha256:09bb9a4c51a13228b9c0fbb83c6a21e905320c2e0c8b735b668f35c7482f746b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]

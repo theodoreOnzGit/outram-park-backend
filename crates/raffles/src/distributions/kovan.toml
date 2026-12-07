@@ -12,17 +12,10 @@ test_ids = [
 path = "crate::distributions::seeded"
 
 [[module."seeded.rs".function]]
-id = "fn:5a927102a1aeba1b"
+id = "fn:82e9783468bce3b0"
 name = "cos"
-qual = "cos#1"
-hash = "sha256:287ff031165ebf8542ac935ba58c9956c595ffa23d704ca1485fa5bf27febfa5"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."seeded.rs".function]]
-id = "fn:4283c54b8ed60ed0"
-name = "cos"
-qual = "cos#2"
-hash = "sha256:6d5303dad29abbb0c2dcda6116e4e3bb13d24aa3036dda8a988bd277f64b9fb9"
+qual = "cos"
+hash = "sha256:e791f4bf4b61c1f2993f200b4f0e02c8e6f193d5cf5b1a5609e9e9db06fc5217"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."seeded.rs".function]]
@@ -65,7 +58,7 @@ doc_hash = "sha256:7cf5b6df24954aaeb756f8898f14fda41a16c1d9a9246decc0316c8a8ee68
 id = "fn:09834bec3d760c71"
 name = "sample_normal_mean_and_variance"
 qual = "sample_normal_mean_and_variance"
-hash = "sha256:3bf55c7b9c95fdb409b42ac7e4c803c600835304890dad92ff0e7d23ee4e8d2b"
+hash = "sha256:8781980e5e4d24074a8273a86e7fc7cd3bfec3372af68bb23efc4ac611cd26cc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

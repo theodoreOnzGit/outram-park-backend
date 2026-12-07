@@ -1,0 +1,400 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/thermal_profile"
+
+[module."materials.rs"]
+path = "crate::thermal_profile::materials"
+
+[[module."materials.rs".function]]
+id = "fn:e29e64101acbe419"
+name = "ThermalMaterial"
+qual = "ThermalMaterial"
+item = "type"
+shape = "enum"
+hash = "sha256:a43ea02ee6572756e5b1c641e03ad35ceb0b7d207896556e326bfee2dc7688d2"
+doc_hash = "sha256:c675f517e9a51beeb830a9c86950defaecddd4a32b49bb1aaf28a3dfe6378d05"
+
+[[module."materials.rs".function]]
+id = "fn:5932c09994c45a13"
+name = "conductivity"
+qual = "ThermalMaterial::conductivity"
+hash = "sha256:90094a9079e5a7b1085a4681a0a15b5a4426967d62525bf9569f023e484bac78"
+doc_hash = "sha256:145bfd9e57201542ba0ab550f9949b75ff4caaef702ab562ea68adb923356c57"
+physical_interface = true
+
+[[module."materials.rs".function]]
+id = "fn:ca6f2814129f93c6"
+name = "is_cited"
+qual = "ThermalMaterial::is_cited"
+hash = "sha256:57b668aa082dc4a1a00dfbf9eff8f4858b9a1a4018bbdf342e0336c5a92f482b"
+doc_hash = "sha256:f84b17543786954b43424f24fd0ad3aea242907dc735f86a4fe6220e5b1cd54d"
+
+[[module."materials.rs".function]]
+id = "fn:37664fc9868562d8"
+name = "validity_kelvin"
+qual = "ThermalMaterial::validity_kelvin"
+hash = "sha256:a5c4ef18d12cc9b14edcebf3394233466f1aa1ddfd225a4cb29a6052931c56ef"
+doc_hash = "sha256:a4c3a43a7458625c02c6af27bdfa9a07e3aa7f484ecd6a20b38c0629106ed55e"
+
+[module."mod.rs"]
+path = "crate::thermal_profile"
+
+[[module."mod.rs".function]]
+id = "fn:b277835513c45b96"
+name = "HeatRemovalUsed"
+qual = "HeatRemovalUsed"
+item = "type"
+shape = "struct"
+hash = "sha256:06aa9abfce831f0901ee9b80ebc42fc8c0623d5966ba5ab70cf515500ce01f4e"
+doc_hash = "sha256:c76a6dc1c1223ef06d947c03a9e09c607e3fab706845b9b3f78bed37e8988b73"
+
+[[module."mod.rs".function]]
+id = "fn:2e24c52d97b85fa5"
+name = "ProfileKind"
+qual = "ProfileKind"
+item = "type"
+shape = "enum"
+hash = "sha256:8472ce60a4cf42a6fcf73d14f0070890a36de6ddfdacecc7de26c94a65b4d3d6"
+doc_hash = "sha256:2be7c296d8076b1842793b7f20001eded94c4a5de084018bf9f3bd6f518a87cf"
+
+[[module."mod.rs".function]]
+id = "fn:f694eff24d2510a6"
+name = "ThermalMesh"
+qual = "ThermalMesh"
+item = "type"
+shape = "struct"
+hash = "sha256:eebe6473fac9d9b517287e0a91958e02241cd5680eeabd3e9a9f7339af68eb2d"
+doc_hash = "sha256:5c547061258f5b7f61d99056f27de02c8b9c784b574b9bbf79d9db36910e4d7d"
+
+[[module."mod.rs".function]]
+id = "fn:46cc2ec7642e0625"
+name = "ThermalProblem"
+qual = "ThermalProblem"
+item = "type"
+shape = "struct"
+hash = "sha256:dfa5c809316a162f5b4026f85523d381af7fb4a6451cdb7a97696b43a1c2ae98"
+doc_hash = "sha256:151c9f4faf3628aa5d16d774ecb307720e7c236678930bc4e357fc720354021c"
+
+[[module."mod.rs".function]]
+id = "fn:ade7fae83fca7296"
+name = "removed_by"
+qual = "ThermalProblem::removed_by"
+hash = "sha256:e583ed120448d1c8b8db926ffad5db32dce9aa0cede62ca882526f9c19132341"
+doc_hash = "sha256:00d4395c074da4180931e610658ee2e215633c400c9cffb066976951a78888e5"
+
+[[module."mod.rs".function]]
+id = "fn:0a673703e62a5cb6"
+name = "solve"
+qual = "ThermalProblem::solve"
+hash = "sha256:8dd679a7f763cb099e4100d040ea52a271ced45d647c6a3fc01e1c7fe36fd5b3"
+doc_hash = "sha256:894987313a278871f036d7c89eb843c2414ead1186d5fe224ef46cc3e604026c"
+
+[[module."mod.rs".function]]
+id = "fn:a066fec7e83e36dd"
+name = "uniform_heat"
+qual = "ThermalProblem::uniform_heat"
+hash = "sha256:4493b076fd944ae95e56d7cd3935ac508789783a4c19dfadbf8de744a7b16935"
+doc_hash = "sha256:39f32f311bc08e2c8d00a3b181b794086e5298311c0ace85fda5a4295ed897b3"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:5a8ca301f2a71720"
+name = "ThermalProfile"
+qual = "ThermalProfile"
+item = "type"
+shape = "struct"
+hash = "sha256:58f57fbb28fb667bc65f1fc89f89a8dfb2e8fa3eca02bf5325a62a229ef0b74e"
+doc_hash = "sha256:d65c0d0e93526c3906d8c9e93f0ba4f34409f9fc2e51a875de2428a54b6ec79d"
+
+[[module."mod.rs".function]]
+id = "fn:8810109fcfe803bd"
+name = "mean_temperature_by"
+qual = "ThermalProfile::mean_temperature_by"
+hash = "sha256:24eefe5260e7decf78b7ff18a8cc23ac9484d233d7b9f8d105279b6a53f02357"
+doc_hash = "sha256:6479393efc2d64b7bb646de0862ac67089f5d7d96b5edf31c6ae2c63b21f5a46"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:bae3f1bf219d9abc"
+name = "n_voxels"
+qual = "ThermalProfile::n_voxels"
+hash = "sha256:e982ddfc416382e212088853f62a27af23ead5a2245217a255d88adc914215f2"
+doc_hash = "sha256:936f7c49e07a3fea4d4e0e54250cd89ace4d8740b8ea43ca35a8a308d4294a2d"
+
+[[module."mod.rs".function]]
+id = "fn:225bf1decd19ea57"
+name = "temperature_at"
+qual = "ThermalProfile::temperature_at"
+hash = "sha256:1aef6dfedb499e01aad3596979db1525b972de7f70c20016e6b65200f030a4b9"
+doc_hash = "sha256:7d10758b0bbf0c5c7fc60a40a570103f5b22a48346b7d17308dbd893a9987047"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:deef730c02af21eb"
+name = "ThermalProfileError"
+qual = "ThermalProfileError"
+item = "type"
+shape = "enum"
+hash = "sha256:bab49e1f2a133c8ffbe89198057dd8643a678b647faba2b35095afcfd9be1c97"
+doc_hash = "sha256:ce547dc30038d137e8cbd29ce39786d5a67d8be1b6d34f197e4123077fab8ebc"
+
+[[module."mod.rs".function]]
+id = "fn:4e95fc06970ec3f4"
+name = "ThermalRegion"
+qual = "ThermalRegion"
+item = "type"
+shape = "struct"
+hash = "sha256:171b1e4fccd03b37cdc8409288ba1e67ccde3a7a5d153ba7903842cc58bcb93b"
+doc_hash = "sha256:b86b491cfb77b630e66137ccc62fd77a208fce17875594e336d4065681e3f560"
+
+[[module."mod.rs".function]]
+id = "fn:9dc5744fa5a3809c"
+name = "heated"
+qual = "ThermalRegion::heated"
+hash = "sha256:4311dfcc9d23857baaf9e5b0fd5338b286d6670767921f1d706b921010ab2bf3"
+doc_hash = "sha256:b0b882e02ee10262a23171825c8cd51fb61d41358b72e10edeec1e6e00eccfd2"
+
+[[module."mod.rs".function]]
+id = "fn:fbbacf6368f5deb3"
+name = "unheated"
+qual = "ThermalRegion::unheated"
+hash = "sha256:7b31536703cd5b59d7dc162ee9e265c360be6556681aac2dea25c3dfdfd69119"
+doc_hash = "sha256:f009d648ef6909b47d717618479599cc60613c517c6111caef5dc57d8af584b9"
+
+[[module."mod.rs".function]]
+id = "fn:c04ecd821036fb37"
+name = "film_fractions"
+qual = "film_fractions"
+hash = "sha256:7339f0dd503e3057f2326800fcb774453ec8e7a62b15a798b314faa77bb12fae"
+doc_hash = "sha256:3532032fe73ed30f402ea1d06199ce933fc3da0a2baa595be73dff020a9610ca"
+
+[[module."mod.rs".function]]
+id = "fn:ff18448111011479"
+name = "to_position"
+qual = "to_position"
+hash = "sha256:f322b917884ddbac2c9a5b9808b674f99c33ee092bede4b044148b6c5d6e721e"
+doc_hash = "sha256:529beab26c7f1acc28ea7229b02d1ac5101540bd7b0e9e3c4368cb70cff81ed8"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:ae939878dda51780"
+name = "voxel_grid"
+qual = "voxel_grid"
+hash = "sha256:820dc05fc22a0f1cc933aa51a4541be97590122fad8a3a630af494b754e8082d"
+doc_hash = "sha256:83a258fa9021d94c27873fbbcc0cc1f0896a2ab07bb30565e5dca67940ea3d24"
+
+[module."presets.rs"]
+path = "crate::thermal_profile::presets"
+
+[[module."presets.rs".function]]
+id = "fn:5bdf0f85edffa235"
+name = "AIR_AMBIENT_TEMPERATURE_K"
+qual = "AIR_AMBIENT_TEMPERATURE_K"
+item = "const"
+shape = "const"
+hash = "sha256:eb837ccdbd6108aca7c37784144f48f9c18266838a3e41d84aceae328d897d94"
+doc_hash = "sha256:88e4f76a67ed13136c3992b88bdfa7715cd5365a98234311336ea2e09c96aefd"
+
+[[module."presets.rs".function]]
+id = "fn:dd9f53772971efe2"
+name = "AIR_COOLED_HTC_W_PER_M2_K"
+qual = "AIR_COOLED_HTC_W_PER_M2_K"
+item = "const"
+shape = "const"
+hash = "sha256:0001c7d3151dbfd354fb8704a8c85f0677ff0bb522a0021d7eabedf168c50966"
+doc_hash = "sha256:7aea1acdff02f203a7e9b8052bad1f229d0edb314bfb4929df5928ee25bdafc9"
+
+[[module."presets.rs".function]]
+id = "fn:c5b9dd4a0590ad97"
+name = "HeatRemoval"
+qual = "HeatRemoval"
+item = "type"
+shape = "enum"
+hash = "sha256:83a827a4beefad2f5c79d44b54c69f0bd014ccaaac9eb4d4e509d2dcd085ca0c"
+doc_hash = "sha256:e334638606213f65b558a6732454bc70685fb5cbd6177dd11b0e82f5577a9fb2"
+
+[[module."presets.rs".function]]
+id = "fn:2b995fd36cd306dd"
+name = "fully_cited"
+qual = "HeatRemoval::fully_cited"
+hash = "sha256:1e3cb6be858ef60b17920b5ac7fb65d6470d57692dc64234d8a03ca7838bffc2"
+doc_hash = "sha256:69a2638329ebc995c33872be634768c8940090c0a941fb776b5fe08e35004195"
+
+[[module."presets.rs".function]]
+id = "fn:4e53bd574b683759"
+name = "heat_transfer_coefficient"
+qual = "HeatRemoval::heat_transfer_coefficient"
+hash = "sha256:24be7fcaeb89cc30329a1415aa83bdb8a0bbd47d4210c0ffcd09327a41115483"
+doc_hash = "sha256:e6289e20d2c1273d61ecfd613ad58f9deed032e7f7e81bd354754aeb61e935c7"
+physical_interface = true
+
+[[module."presets.rs".function]]
+id = "fn:9c0d5e9e221c7b62"
+name = "reference_temperature"
+qual = "HeatRemoval::reference_temperature"
+hash = "sha256:ca57568919ed352ac543ec7dec095c3bf7c0f07ccb9a4ae72f883f6f1169cdc1"
+doc_hash = "sha256:d9afeff2d66c782de20475aee4c70cbb36d2d7478b7a1644f1d6dc736f1ff4d2"
+physical_interface = true
+
+[[module."presets.rs".function]]
+id = "fn:25abdc8eaac35281"
+name = "WATER_COOLANT_TEMPERATURE_K"
+qual = "WATER_COOLANT_TEMPERATURE_K"
+item = "const"
+shape = "const"
+hash = "sha256:0dcbb9f7f726e38174412f0809e121607713537cf5809aef73cb5a93610412ae"
+doc_hash = "sha256:b2b77e14923f0061e51cef1e9080993085187eaffa3b22f5890347c3cd9e27ea"
+
+[[module."presets.rs".function]]
+id = "fn:a109b50c152a0a77"
+name = "WATER_COOLED_HTC_W_PER_M2_K"
+qual = "WATER_COOLED_HTC_W_PER_M2_K"
+item = "const"
+shape = "const"
+hash = "sha256:e515608814c98c54394af59bb7ab50bf8dce4ce5543a62d17f714f321fc5775d"
+doc_hash = "sha256:4688fed50516d967067dba70520ad8ed901474829c279d48245db22035fee952"
+
+[module."render.rs"]
+path = "crate::thermal_profile::render"
+
+[[module."render.rs".function]]
+id = "fn:8e2319c2a20e9961"
+name = "OUTSIDE"
+qual = "OUTSIDE"
+item = "const"
+shape = "const"
+hash = "sha256:c4b08de96fecdbe69931a85d40cc9e7319d3e902fb74d80c9946a5dc34e8ec45"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."render.rs".function]]
+id = "fn:65e93bb945a41a81"
+name = "SliceColour"
+qual = "SliceColour"
+item = "type"
+shape = "enum"
+hash = "sha256:34b4670e111283157964c9e7e3f0abc38ae671fff989b2d30c43dac6c193759c"
+doc_hash = "sha256:33cc5c4bc501a8487785d10432d5c5a003a29b9bee8b39327695c53f3bad325c"
+
+[[module."render.rs".function]]
+id = "fn:39936eab708aefb3"
+name = "SlicePlane"
+qual = "SlicePlane"
+item = "type"
+shape = "enum"
+hash = "sha256:07eefe09f36ea9075e79057a249b3ec9a02ad68e402f2c322a299b4b84e5a094"
+doc_hash = "sha256:8bdbd26fe5ed73915d49fa0deb7e396b148ca10e8aaed02666fdf7b0a7157995"
+
+[[module."render.rs".function]]
+id = "fn:a3f8e111b14db307"
+name = "render_slice"
+qual = "ThermalProfile::render_slice"
+hash = "sha256:0e45b0f706ea3cb76b0165a412e01357992ef441136faaa83ee855f9a93a0d7c"
+doc_hash = "sha256:bc5d72aa851b34ba92717ccfcb72c517e0d6beba8b8e89ba011a60dbab4ac091"
+
+[[module."render.rs".function]]
+id = "fn:6697dd82af706c53"
+name = "ZONE_COLOURS"
+qual = "ZONE_COLOURS"
+item = "const"
+shape = "const"
+hash = "sha256:35db08c610781179926f8c1a96edd7b09569fb9ac3d0254db33291f8d3c5582d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."render.rs".function]]
+id = "fn:d151057854a160fb"
+name = "heat_colour"
+qual = "heat_colour"
+hash = "sha256:766dc147ae2f34fc99110d6a9fe8a8d392cea2a47807d06b4bf29a925777a7c9"
+doc_hash = "sha256:9d7717b2774a483cae0766576d73ba884e175734b71c042b8e761e0db1ffced3"
+
+[module."tests.rs"]
+path = "crate::thermal_profile::tests"
+
+[[module."tests.rs".function]]
+id = "fn:066382b1945a0668"
+name = "and"
+qual = "and"
+hash = "sha256:9665852bf514c29b699f6c4ddab14ba7fa2e82ff31e8b63a33e0c851e377b89c"
+doc_hash = "sha256:de6399cb3253441beccd562c5b54a8909d278bbc797a8f32b5440cb353cd81c0"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:2a5c51966af2425b"
+name = "bad_problems_are_refused"
+qual = "bad_problems_are_refused"
+hash = "sha256:15d368cea10fb2a221d0a9c7e3dd235783fa84ed5551b41c26c90ce048868002"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5a84b71ecf5c11f4"
+name = "box_of"
+qual = "box_of"
+hash = "sha256:822de2312e2e183480cc96c2b283c92a4c718b9e831bf58f7c632b9bf3504be5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:dac2a4f643e5456f"
+name = "correlations_reproduce_their_sources"
+qual = "correlations_reproduce_their_sources"
+hash = "sha256:6ee506c1f131a4650e5399a00b21b4df51782077e34f9d9354df9915a155156b"
+doc_hash = "sha256:68d19a154053042241e6d7f671ad3b03d149fa27102c1c78d4e919191ae1d24b"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d0d0d2bc6d76373c"
+name = "csg_sphere_matches_closed_form"
+qual = "csg_sphere_matches_closed_form"
+hash = "sha256:7d69fd6b53d48bd28cac46967a6ce3f572cabbafedbda279457913df18541171"
+doc_hash = "sha256:5fa7e9b659d06603b559923f85d4facf7c59e97005602a6610ac5a94f0fd6292"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:6d809c8fec9e667f"
+name = "finite_cylinder_fixed_surface_balances"
+qual = "finite_cylinder_fixed_surface_balances"
+hash = "sha256:2d3ffc26549322a4a4bc498034ef75c740b03e3b46b81604df6b0ba726c48ea8"
+doc_hash = "sha256:b5202fb84a501de00fd1e639c5a34946c6b30b26d0aafd99c987b099ee6f18f9"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:b5c45a81546f06e1"
+name = "half"
+qual = "half"
+hash = "sha256:1c155be9b343e0443cadd682ed43f970890183786dcd0618d432238eb0b5445b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3244927410995284"
+name = "k3"
+qual = "k3"
+hash = "sha256:2fce88c83ca7636cf6e1a182783c18851e4dafb00fe71b6f6d2ab90444d50e05"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:98612d3ee385cc49"
+name = "nested_spheres"
+qual = "nested_spheres"
+hash = "sha256:e9ce66955a9f180b20ad94fb654a850773b8d0f5f739ca903749cf101b5ae582"
+doc_hash = "sha256:148d5d3fd440d4b2427640af5579b2876ac0e0a593e64bd8b7deb8820a0d8de9"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:88aef0bf656667ce"
+name = "nested_uo2_in_steel_air_cooled_runs_and_reports_out_of_range"
+qual = "nested_uo2_in_steel_air_cooled_runs_and_reports_out_of_range"
+hash = "sha256:4e4f2a6b8eb2a2787d832c7189284f022cbe17ba34aa7abf364eee261c1f673f"
+doc_hash = "sha256:e0d003d0a93fc64a8f3b712c684594feee59b6d37ad7cc5bfc4e06d8e21d7a0f"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:472648b3a0bb18a6"
+name = "sphere"
+qual = "sphere"
+hash = "sha256:98700af97ddabcb8b25ca340d52d2b3287187570f33d4c762edfdff63a6b0515"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

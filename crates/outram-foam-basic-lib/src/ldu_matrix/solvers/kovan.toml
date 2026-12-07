@@ -155,7 +155,7 @@ doc_hash = "sha256:145fcd64fce2c232ae1e11c3eaaaa1534550c8771a5652dbf85c58b844ca0
 id = "fn:9457927dd61406cf"
 name = "agglomerate_matrix"
 qual = "agglomerate_matrix"
-hash = "sha256:203c98e1ef2220a980f1dddff75849f861518c1fe6db08a9c539d6f604d38cbf"
+hash = "sha256:617d483bc33030b9e6d33a082fd665c3813f5eb904b040fb1fec8ca0aa741acf"
 doc_hash = "sha256:aa64505b0d57a5c729678a7392a2c42a00426c7317e748acf1a7fff9db5899f2"
 
 [[module."gamg.rs".function]]
@@ -273,6 +273,13 @@ hash = "sha256:f85c6cfeadb3380ee7877c9b31fa237d36b8a054f000dd6b1551791bd4c815f7"
 doc_hash = "sha256:6be1a21e2f4c44c349f0c6357cb438af610adc5e361aedd8de6ac29c3317e8e3"
 
 [[module."gauss_seidel.rs".function]]
+id = "fn:73ea16fe34bd961a"
+name = "gauss_seidel_upstream"
+qual = "gauss_seidel_upstream"
+hash = "sha256:403a64912d1de8adbf475eed73f3c0d913af1d8291ae579a6fb477b94b691589"
+doc_hash = "sha256:b15817c7a3ee61790838af9c5524d2aa786c556f4a8e8c8e0ce9ec35877cf300"
+
+[[module."gauss_seidel.rs".function]]
 id = "fn:eebab8236a1dc875"
 name = "solves_diagonally_dominant_system"
 qual = "solves_diagonally_dominant_system"
@@ -285,6 +292,14 @@ id = "fn:2ad8f58aa6d4ac02"
 name = "tridiag_3x3"
 qual = "tridiag_3x3"
 hash = "sha256:22a58a44f2f5f416c4ea13617363a3220ba88c29b4b8c01530b22d1f685282e6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gauss_seidel.rs".function]]
+id = "fn:ee33faa2367bf703"
+name = "upstream_form_matches_the_reference_form_to_rounding"
+qual = "upstream_form_matches_the_reference_form_to_rounding"
+hash = "sha256:ede8f906fe70f7c68a3dab3e2d0f1558b0f20c503377cb8cf64b32b331d4dde4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -358,7 +373,7 @@ test = true
 id = "fn:3dc737e9f873b708"
 name = "every_method_preconditioner_pair_solves_an_asymmetric_system"
 qual = "every_method_preconditioner_pair_solves_an_asymmetric_system"
-hash = "sha256:73f4b6bfd6342366e5701ce0b43bb0f9656d32491b7a6fc42ef08cb2b2fbedb3"
+hash = "sha256:f43702e1bcba80fc21099674e1f67eddc8db452fd32ec1429f74aa0fa11ca7d4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -394,6 +409,118 @@ test = true
 
 [module."mod.rs"]
 path = "crate::ldu_matrix::solvers"
+
+[module."pbicgstab_dilu.rs"]
+path = "crate::ldu_matrix::solvers::pbicgstab_dilu"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:58caaa88635e5d96"
+name = "PbicgstabDiluPerformance"
+qual = "PbicgstabDiluPerformance"
+item = "type"
+shape = "struct"
+hash = "sha256:2213437030023681efd355a7e632b7b6d515b453691eda4663ae7668206719f3"
+doc_hash = "sha256:47cfc8d2124cde8b0c1044a9a12133d842a60d92a2a52f64e1cad3c1c6de7f47"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:068cf71e9806db3f"
+name = "PbicgstabDiluSettings"
+qual = "PbicgstabDiluSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:3a5e0347c87d8504a2b554eab3c678285167166e65c9abaca44f0452d8dbe37e"
+doc_hash = "sha256:94e0aeb456a2e5495ed3cbece509be89771aca123c529d21a94f77912b32829a"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:f2ad9c50d5af2904"
+name = "SMALL"
+qual = "SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:e8409078acbe1d342bc55bde5b37de32c27483f722bf62fa3cd91d26129a006b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:c41a22058164149f"
+name = "VSMALL"
+qual = "VSMALL"
+item = "const"
+shape = "const"
+hash = "sha256:5493373d462c14c31b0c0d3377fc359aee885b809b229bc1957350c1b4172c05"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:39612b41455b2901"
+name = "check_convergence"
+qual = "check_convergence"
+hash = "sha256:5da9242f5f0e653560ad03627b7a8d5052957dc0343718ff46bd5f30bec3c4b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:2b3b41fc9cf739df"
+name = "dilu_precondition"
+qual = "dilu_precondition"
+hash = "sha256:6b32dcd2c999f8f117e094cf3bca536a384eaea13c3a89d35b65b45909c6a339"
+doc_hash = "sha256:4f41582d1600eedcd1e7c8af5ad5f861691bf30f231d1a125233918242f405a5"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:9009048190fb0729"
+name = "dilu_reciprocal_diag"
+qual = "dilu_reciprocal_diag"
+hash = "sha256:923f58685ea1582aa59ec29dd27230ae0496856dbc40f20cc660b56f89247d46"
+doc_hash = "sha256:bf52e632de97a0f85c55e789718f817384030040e38e2fcece08208abc90b628"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:8e7aef61fce5f6f7"
+name = "fixed_iteration_count_is_honoured_with_zero_tolerance"
+qual = "fixed_iteration_count_is_honoured_with_zero_tolerance"
+hash = "sha256:d80c2e3594930b14cc9975ec4f4199d3e1ea22c3916ea0f462b9ec9d56c72f28"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:986135638b7f4f02"
+name = "laplace_1d"
+qual = "laplace_1d"
+hash = "sha256:bb84d8068ae990a26c5df3bebbe7adbd823d7b9714596d434e00c8f728cde29c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:e81fd695b4a50b33"
+name = "norm_factor"
+qual = "norm_factor"
+hash = "sha256:e601ee3fa3f3b275365adcfd29feb939eb2c6ffc448614306a25349327027db2"
+doc_hash = "sha256:aee88df5f74fc8fd0ebe20b05f7130120dc5d4da0778b70863d79496f8d9e874"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:fe766d1af6ca8508"
+name = "pbicgstab_dilu"
+qual = "pbicgstab_dilu"
+hash = "sha256:d5007b9f578bd29dc08625e3311b523ceb5e276f63674f7694fdcb1fe991a038"
+doc_hash = "sha256:7352e6fc8d36b8c84b7c81700c950a38dc38286f82627a36d07e4ec71c2786ac"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:bdeec3f37e343dea"
+name = "solves_a_1d_laplacian_to_tolerance"
+qual = "solves_a_1d_laplacian_to_tolerance"
+hash = "sha256:d62943aef074d1acd44dfe5b9f2933cdd13234db184d3ba15fabe8b8216c9a40"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:bc9c1b71a4365310"
+name = "sum_mag"
+qual = "sum_mag"
+hash = "sha256:8dfdc08ba834ae6622fa2c2498854f5d0c879bdd88bd22bd511990ff323e65cf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pbicgstab_dilu.rs".function]]
+id = "fn:82f37cd61fabaa8b"
+name = "sum_prod"
+qual = "sum_prod"
+hash = "sha256:0cccbba9d21a07610eeb59fcb234353b888489626b1ee659f21c2a92fcf03c38"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
 commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"

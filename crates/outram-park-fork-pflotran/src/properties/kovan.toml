@@ -50,28 +50,28 @@ name = "BrooksCorey"
 qual = "BrooksCorey"
 item = "type"
 shape = "struct"
-hash = "sha256:5200d6674c06b8229bb1bd0fd822e61538d0bbe3bd10d64afa681da7642a1d0d"
-doc_hash = "sha256:336afcf584e84f5edcf7f6c2befa89985cd86e33d137312d7141961082b4ef06"
+hash = "sha256:d5ba3627d17d483bb30f90b965193605385ab3e5a8f90c336c0880db67e85cd8"
+doc_hash = "sha256:750f70f8fb5a54ff9bb04652fe766e210fc834c925c774cc40718e057558a04b"
 
 [[module."curves.rs".function]]
 id = "fn:20a9c466b10f94f8"
 name = "d_kr_d_se"
 qual = "BrooksCorey::d_kr_d_se"
-hash = "sha256:0df04f2e46abcc1769071b722bf999b7031cfca9fc49450d12d8c6c9a46520f9"
+hash = "sha256:8727463893798000d401d91ad46264f8df7a63f53812ac593896d39744936b5b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
 id = "fn:2816e1b5edab7cd6"
 name = "d_se_d_pc"
 qual = "BrooksCorey::d_se_d_pc"
-hash = "sha256:14fcdc1fa31fa7ba630a0c142a5f1c1c706905aceb6ebdec0e183b8a7b0e179f"
+hash = "sha256:3d524833300cf6c67ee5cdb62815897441c75c24228723d60833ef26cf3257b8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
 id = "fn:aa66fce3a95409cf"
 name = "effective_saturation"
 qual = "BrooksCorey::effective_saturation"
-hash = "sha256:f18c3084619ba1c61b6566c5e100e349ee7f8b4074775532e1c7daf2f719901d"
+hash = "sha256:5e2746cbce9ffc3ed86200382ef25d9f3d155432f5a8ac536fdeb15e8da5eda5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
@@ -85,7 +85,7 @@ doc_hash = "sha256:5c6276867a4bfe263e18045c3bfb2b010fc889c057aa925a86d3865af8b5e
 id = "fn:25b0c911bad96743"
 name = "relative_permeability"
 qual = "BrooksCorey::relative_permeability"
-hash = "sha256:a3c668a48a272c39e0c5fc203beb26cdc178dfadfaf01b3eba33aa6d444b21db"
+hash = "sha256:7eafd2f9b40e462f7feafdafd14b7be124d068d839989bdd2282e8c7f948c668"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
@@ -145,14 +145,14 @@ name = "CharacteristicCurves"
 qual = "CharacteristicCurves"
 item = "type"
 shape = "enum"
-hash = "sha256:89d2157f66528d2d41bcc4ee0f8e8c8ef7744ea42dbf3e4111b0adb2b45c9d77"
+hash = "sha256:66fa8441df1823c92b75ec0d1359bfd528bd25a04fdccf74082706f45f72d53d"
 doc_hash = "sha256:5a2607236c2f25c784a175c4d6f73fd94ef6b5ed5baec393589ec6607d149f32"
 
 [[module."curves.rs".function]]
 id = "fn:a440752b00218dc3"
 name = "d_kr_d_se"
 qual = "CharacteristicCurves::d_kr_d_se"
-hash = "sha256:91cc432823a7ec936a73c5031ab7020e664d90de9119113a3df9dee6de9b094c"
+hash = "sha256:7224fac43acd2de6c6c8c5f97984c0cb95546a06a52e155812281f0adb1971b1"
 doc_hash = "sha256:8286d66cab161900c6371e3b0958b500b5099c414728f67d0dd4581051efc04e"
 physical_interface = true
 
@@ -160,7 +160,7 @@ physical_interface = true
 id = "fn:70b317e7fd210879"
 name = "d_se_d_pc"
 qual = "CharacteristicCurves::d_se_d_pc"
-hash = "sha256:d3408c0c08fbe74d87fccc006478657023c435b9dfc3cae6fc2e0489744004b3"
+hash = "sha256:76f1bb0452e54c90bdf15fa3cb8e3eb68ced7cacbe10f6b0d482794e85c7cab0"
 doc_hash = "sha256:c45b2624b5e8cc96fc453a26c33c9120c6b70f17fe838a47a5670208394667de"
 physical_interface = true
 
@@ -168,7 +168,7 @@ physical_interface = true
 id = "fn:b67bf54573dacd38"
 name = "effective_saturation"
 qual = "CharacteristicCurves::effective_saturation"
-hash = "sha256:9b925812ccc72c1f09657d4bd1e6b16d867b902e2a57e3a14d468824bfd2ae92"
+hash = "sha256:9b111d0e720cc1ffdf3512e786bd909c7d7bfea4814d0e8ec5946daaeb579798"
 doc_hash = "sha256:69c8144879fd3956a6807c8eca287725b58b0fd449a241bd0de600b2389781a0"
 physical_interface = true
 
@@ -176,7 +176,7 @@ physical_interface = true
 id = "fn:202b5538182435ea"
 name = "relative_permeability"
 qual = "CharacteristicCurves::relative_permeability"
-hash = "sha256:73d5e268c5561c85fa0fed37d00103ce7efe507f8ab8afa3acf25e9788dd44fa"
+hash = "sha256:8b049c76f8c762f3b1680b5df41105bb3be6d78b665a36a2fbc3e8e5dca51eec"
 doc_hash = "sha256:a9af0ce87fee6262e3356e0932e572c598020e5074b2954c1208a72187b1ea3b"
 physical_interface = true
 
@@ -184,7 +184,7 @@ physical_interface = true
 id = "fn:db0f9fa08db0bb77"
 name = "residual_saturation"
 qual = "CharacteristicCurves::residual_saturation"
-hash = "sha256:7d5583575b2bda7d68d8b0a7b31c8047ff20691132410490c4cf1a6137615318"
+hash = "sha256:3a680e1df5a469a139dc0abe44e9f3ba1a9baa8479d5418aefbe5d6214eee6f9"
 doc_hash = "sha256:1dcee0ecb9a0452265eeda7c650c828463004486cba463f941c2459981cfddde"
 
 [[module."curves.rs".function]]
@@ -193,7 +193,7 @@ name = "Haverkamp"
 qual = "Haverkamp"
 item = "type"
 shape = "struct"
-hash = "sha256:697f2d38d1fe0df0fda005f466fde073750189905446a8add86d0dc4e648ed72"
+hash = "sha256:e587b0e636bf35c01a6f63ff0d94474b26d1be67b7bfcc7ffa4c6edc8d664d82"
 doc_hash = "sha256:bacc2ab15f551a758c9d4e3f786adda6ada22934af363c21b4a3b224e0c5ca04"
 
 [[module."curves.rs".function]]
@@ -214,21 +214,21 @@ doc_hash = "sha256:4458616723e57421f8325e4138ff20cd4f0fec39f1095d69ef7a42fb7e49b
 id = "fn:c1be9af07231dea7"
 name = "d_kr_d_se"
 qual = "Haverkamp::d_kr_d_se"
-hash = "sha256:8e62a686634f93db339bdcadafca69d0dffb79e70af0e1c0048af3791140308f"
+hash = "sha256:d586dc461ed5037a9cebb638133a7db3af509298825688e7ef51408eb2e2c4a6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
 id = "fn:13042f9e361de2be"
 name = "d_se_d_pc"
 qual = "Haverkamp::d_se_d_pc"
-hash = "sha256:0a055c2556b12b715c46ff046242d567cab74a8e16788d83f898d5180c215039"
+hash = "sha256:f838c8616fe3e60481a933e884438f8094319053dcbb9c94a53ec940ad2dd4bf"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
 id = "fn:de5ace3c85bc9ad0"
 name = "effective_saturation"
 qual = "Haverkamp::effective_saturation"
-hash = "sha256:d9db90f6a7bf65ea532bf754a1ed4ce7ece60070a4077e31dc52b1dcbc4bf600"
+hash = "sha256:9f174835d66c40b8b4d720ac44c31b8ad4dd9cc3c5c67fa155f6f8bf289bc2c8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
@@ -242,7 +242,7 @@ doc_hash = "sha256:734faae1a3b64e2ae5995659794c64e2fbd9a42bd7ed044185ceb4059f357
 id = "fn:675d3e1e02e6132a"
 name = "relative_permeability"
 qual = "Haverkamp::relative_permeability"
-hash = "sha256:f3e322fdd09bbce90a93aeb8bbceea821c09497156ff585135e292849cabdc10"
+hash = "sha256:b5c9a73d09d400873eab59565d33f2f937fa69fedfd4d74bc3abc9567ec1ac4c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
@@ -260,33 +260,100 @@ hash = "sha256:4976c0563301fe868f4679357fb0ffdd9bab35fc8fc998e7d5e7b9910f01f78d"
 doc_hash = "sha256:8c16a288b77dba56b0195427ba3e9bad4e887e765781f9d57c4d2cb8d5960d10"
 
 [[module."curves.rs".function]]
+id = "fn:7fa798a25edbd152"
+name = "Linear"
+qual = "Linear"
+item = "type"
+shape = "struct"
+hash = "sha256:01b469f9eab521a348552f590619e427ae5a79c54e0ac58b1340a021ed095a14"
+doc_hash = "sha256:4fa9531f7e36aef0291d7c56deb40dbb416e35128fc0d6f272aa40c5d762e379"
+
+[[module."curves.rs".function]]
+id = "fn:b0c0036750c7853d"
+name = "capillary_pressure"
+qual = "Linear::capillary_pressure"
+hash = "sha256:2ce1381cbafd3e669ca7ba6b92ff65fef0aa1bd62960ed42d6dedfc9457baced"
+doc_hash = "sha256:967575c8c24085150643e3b80d67d3f81b65c1642ec1a9321f80b7334262e347"
+
+[[module."curves.rs".function]]
+id = "fn:1d2d7607920cdadd"
+name = "d_kr_d_se"
+qual = "Linear::d_kr_d_se"
+hash = "sha256:d67a8421b5d7ec367006870a412902aa4477ee8a82dade8a5dfbb61708a1b00d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."curves.rs".function]]
+id = "fn:e9604dee771ab117"
+name = "d_se_d_pc"
+qual = "Linear::d_se_d_pc"
+hash = "sha256:80aa84061c6fbe57b4c02bc936db52a7da1071fcb108053af23629c10700f631"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."curves.rs".function]]
+id = "fn:63d5429267145cd5"
+name = "effective_saturation"
+qual = "Linear::effective_saturation"
+hash = "sha256:aec62de9bb267ca4a3ce8e7d189f816bafaed1c55cb5c6b5102a966c6403b087"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."curves.rs".function]]
+id = "fn:1c915776d8f24c67"
+name = "new"
+qual = "Linear::new"
+hash = "sha256:b38a9bac7abd7539ecac5d4eb69a0df449b031b1a77652bc8a0ae0e19f08b722"
+doc_hash = "sha256:4f6571f52f7c48aec90213d512c13269f06bb18ee54b9c866520bb86c7f01acb"
+
+[[module."curves.rs".function]]
+id = "fn:b1d8522374cc1b6a"
+name = "relative_permeability"
+qual = "Linear::relative_permeability"
+hash = "sha256:6e544b0596ccb1ab3388c1f082174cdee7053d81031170f43e1faed6cf158d76"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."curves.rs".function]]
+id = "fn:7a455b7ea0225e45"
+name = "residual_saturation"
+qual = "Linear::residual_saturation"
+hash = "sha256:85f46338089d71d41ef0753bc6d65ab29106ba7a54716857bca8a428d86ca22a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."curves.rs".function]]
+id = "fn:afa8d342daeb12c8"
+name = "VG_PC_ALPHA_N_EPSILON"
+qual = "VG_PC_ALPHA_N_EPSILON"
+item = "const"
+shape = "const"
+hash = "sha256:2cfc341185c29d0c6a4d17d5bff10fe42922369443e00fb3cfeae558c7572814"
+doc_hash = "sha256:61c78f8e1d5ce773f0f69df7b30d6d4b419d62a362382ac57fb446b9f09b7dc1"
+
+[[module."curves.rs".function]]
 id = "fn:d7460c115a5beb61"
 name = "VanGenuchten"
 qual = "VanGenuchten"
 item = "type"
 shape = "struct"
-hash = "sha256:3f5e35cdd4e26ccd903ee4a6ac596022b25fe63b4407e44d80cb242b89a29bfe"
+hash = "sha256:4a674401a008777ea3cea43b0a10a192f4eab9730942d6c6a4f9340e8a264028"
 doc_hash = "sha256:0c6adb3fbab776f6770184966f41ba6fe96587fa9a65afa23f93c5d8edfff726"
 
 [[module."curves.rs".function]]
 id = "fn:b56061515998516d"
 name = "d_kr_d_se"
 qual = "VanGenuchten::d_kr_d_se"
-hash = "sha256:25ae57f4e5f22d54d324934fe5c0d36eceb6f6729d8705e41aa1471452c79a1d"
+hash = "sha256:a2c6c6768cfa0f0352fef3c63b5c54c676378287b5f0b5964bc13c0b49ed8fab"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
 id = "fn:596efae47a46726c"
 name = "d_se_d_pc"
 qual = "VanGenuchten::d_se_d_pc"
-hash = "sha256:44d4af36fa88bd54599cd2ddb228a642fe0b0e2f341b384fd76a0a25a7f483ba"
+hash = "sha256:38e31403e3c45050aba0cd8ecc3ed645e85f3b0ff977f105f2ff7ac200d02fb0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
 id = "fn:614338bf9c2df5e2"
 name = "effective_saturation"
 qual = "VanGenuchten::effective_saturation"
-hash = "sha256:88d3665e6f656882202c4a307c12e1c4d0ddfcb9be213c0c9c323b1a4f744c92"
+hash = "sha256:67eec2f9e63fcdb5936e9f440c4fe22466512aac80002b0726d2a54f236602d5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
@@ -300,7 +367,7 @@ doc_hash = "sha256:fb19289df5f166a9107fed23ddb825431090d687e5c01079a2ad3d8b1a48d
 id = "fn:b7c4e6a1bd86b2e2"
 name = "relative_permeability"
 qual = "VanGenuchten::relative_permeability"
-hash = "sha256:6c0562e2d91b9fb49fee734115bc9b0763112a1790270c1d9a0719e288500a16"
+hash = "sha256:fe6c052dd15f8223d3fc8759d89c54a1da3ccb12309466a265501e5ecfaa1b27"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curves.rs".function]]
@@ -323,6 +390,14 @@ id = "fn:642b1e0e916ec330"
 name = "bc_air_entry_saturated_below_bubbling_pressure"
 qual = "bc_air_entry_saturated_below_bubbling_pressure"
 hash = "sha256:a4dc2554088976987c05b9cd086091a7995f9a0bf552eddb0a0cc8c98ab6f2f2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."curves.rs".function]]
+id = "fn:a723f2e7f1829ba6"
+name = "bc_slope_at_exact_air_entry_matches_upstream_gh1422"
+qual = "bc_slope_at_exact_air_entry_matches_upstream_gh1422"
+hash = "sha256:5a8f39c3bceffde74aa30d6ed837f476417c9220a2b3ee28bc9e111c1e3822ea"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -394,7 +469,7 @@ test = true
 id = "fn:2b93dfe682523db4"
 name = "haverkamp_se_bounds_and_monotone"
 qual = "haverkamp_se_bounds_and_monotone"
-hash = "sha256:d376aabdf0ca8f4256f30f6654e968931938bf3f95864e1f912b934e34b643ac"
+hash = "sha256:8036bb87fb3b693bb5220646460944d23927e7151e9e3eec9d8fdce56a1c422b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -505,6 +580,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."curves.rs".function]]
+id = "fn:63798ab2ddc74fc2"
+name = "vg_near_saturation_guard_matches_upstream_gh1422"
+qual = "vg_near_saturation_guard_matches_upstream_gh1422"
+hash = "sha256:42bb50134fa09c5c777e12fb2d73bcdeb8998c03c487052f98241a9b90be5485"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."curves.rs".function]]
 id = "fn:46e0904fc29f50fb"
 name = "vg_new_sets_m"
 qual = "vg_new_sets_m"
@@ -521,7 +604,7 @@ name = "LiquidWaterEos"
 qual = "LiquidWaterEos"
 item = "type"
 shape = "struct"
-hash = "sha256:0a58159975a99bc792bd1d20fcd16ac1cc66d3d20a6f57a63d0959f4070d0c7a"
+hash = "sha256:ea3643e79e6fb2f9b7268c0276ef01a35bb60027adb871a2e2e4fe0f651be075"
 doc_hash = "sha256:346dfd69572f67d3e75c998f4918217ec1026c20791218c93dd851f4d0d73fec"
 
 [[module."eos.rs".function]]
@@ -544,7 +627,7 @@ physical_interface = true
 id = "fn:51ffa9c8aa51580b"
 name = "density_si"
 qual = "LiquidWaterEos::density_si"
-hash = "sha256:f3b0661094ef89ff977f6f38f122272b5c7e86c8acdab0d22bb469a185f1de03"
+hash = "sha256:21ac1e7feba6be7de0959c81e73f4dbea20d12f1f763a7c29c3190a16a708781"
 doc_hash = "sha256:9778826545fbbc54fbc3ada7e028208042980ab46afdcd7e172f6c948a50d166"
 
 [[module."eos.rs".function]]
@@ -661,7 +744,7 @@ name = "ThermalWaterProperties"
 qual = "ThermalWaterProperties"
 item = "type"
 shape = "struct"
-hash = "sha256:3c0d56f1b0ec60e9bd4b12988f09cfc99199d24adabce37cebe38b3e1dd1cd1d"
+hash = "sha256:dd8207f5d2cceff57ca57e995a5695cac196f18eb1d9a6d7af7254300a94dfb9"
 doc_hash = "sha256:bcbb3f0a534ecca00b52b2ce90c79d4e9da99b6c07aad18e3df50207c5cbb081"
 
 [[module."thermal.rs".function]]
@@ -684,7 +767,7 @@ physical_interface = true
 id = "fn:963509fc0b8bf562"
 name = "density_si"
 qual = "ThermalWaterProperties::density_si"
-hash = "sha256:014e67dc4f6a2089010369e9e27c80232718b98ea6578d7397351c0a6951ae61"
+hash = "sha256:444f78d96b63732c8cd6676b9181b4de4b443296c20270b2aa9eb91ca83d8bde"
 doc_hash = "sha256:c8f1d9e8833eae002f9360a5d0d831952517618890cc61d3ed7d26db79e5a5db"
 
 [[module."thermal.rs".function]]
@@ -712,7 +795,7 @@ doc_hash = "sha256:88efddf3971253754f212460dd359d7e44279d6b3da9b8cb66f848594547c
 id = "fn:b6c3c59341d37492"
 name = "viscosity"
 qual = "ThermalWaterProperties::viscosity"
-hash = "sha256:dd8a7f939bb4f0f08dd7764bb0dfa0b0b934d3ccec446e0a659a1c7cf27d053a"
+hash = "sha256:e00767f55f8ee9fa75d9c4a06660831b3ce585b19a2f30f83ffde90ab5b99bab"
 doc_hash = "sha256:9901cc3c1a7ddcf0bd447e1641a89030f3d616cce1841b121dd557e9e37eb467"
 physical_interface = true
 

@@ -1401,6 +1401,22 @@ pub fn helium_state_at(enthalpy: AvailableEnergy) -> FluidState {
 /// If both the seeded Newton and `state_ph` fail.
 pub fn helium_state_at_seeded(enthalpy: AvailableEnergy, seed_k: Option<f64>) -> FluidState {
     let pressure_pa = design().primary_pressure.get::<uom::si::pressure::pascal>();
+    helium_state_at_pressure_seeded(enthalpy, pressure_pa, seed_k)
+}
+
+/// [`helium_state_at_seeded`] at a given pressure `pressure_pa` \[Pa\]
+/// instead of the design 3.0 MPa: the same seeded outer Newton and the same
+/// `state_ph` fallback (gh:#1721, where the primary pressure became a state
+/// of the helium CVs, `super::super::primary_helium`).
+///
+/// # Panics
+///
+/// If both the seeded Newton and `state_ph` fail.
+pub fn helium_state_at_pressure_seeded(
+    enthalpy: AvailableEnergy,
+    pressure_pa: f64,
+    seed_k: Option<f64>,
+) -> FluidState {
     let h = enthalpy.get::<joule_per_kilogram>();
     let seed = match seed_k {
         Some(t) if t.is_finite() && t > 2.0 => Some(t),

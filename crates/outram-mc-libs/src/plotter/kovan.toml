@@ -550,7 +550,7 @@ name = "PyScript"
 qual = "PyScript"
 item = "type"
 shape = "struct"
-hash = "sha256:02021ebe5b54d2283b13e0153927450c543e23253cd36fcdaf663ae33cd959fe"
+hash = "sha256:faf51237ca03d5d7a85f5fe1f234409e9dd6bc647a339cdc906b6f1219da25a9"
 doc_hash = "sha256:10fc027a29874082000031de90370ac258938c0af2586c94c6a45671f55d854c"
 
 [[module."script.rs".function]]
@@ -564,7 +564,7 @@ doc_hash = "sha256:ba41d2f1f9dbe64e1b9f5c6e7c7cdb9059c17bbd3988d60bf543c2fef2646
 id = "fn:6aa374eb6e75909d"
 name = "finish"
 qual = "PyScript::finish"
-hash = "sha256:1fe6207804d60a8cc3ec45b1a2ee0287885dd87740a84dda8594ce9d203385e5"
+hash = "sha256:167faa3f26e338f8fce4c98674d608c71b1954a0f1b0e7b9225b69e54befdc9d"
 doc_hash = "sha256:e077a6a85bb794f9da77017ad49c6bbe72b8ad0b84b65eb52a048e9a8fa63924"
 
 [[module."script.rs".function]]
@@ -790,14 +790,14 @@ name = "PlotMaterial"
 qual = "PlotMaterial"
 item = "type"
 shape = "struct"
-hash = "sha256:9954c6eed33ff0ce609d4be7076f7496f99d9ce5e86a9de4a7ba61430e94a521"
+hash = "sha256:8fcf1977f87e099a957f7b89894184c868825f8fc5b327f2b71bf4f6e3cb51b0"
 doc_hash = "sha256:bed9bf8d2e6890c0492dfc8bf7c2a206ef2eeb598ecdc1c788bfdc94a9e173b2"
 
 [[module."xs.rs".function]]
 id = "fn:232a81f21fbaef33"
 name = "from_transport"
 qual = "PlotMaterial::from_transport"
-hash = "sha256:ab6fb67a1a13975e2769505a6ac79b97fe8360d65f0ec6d2b9007e1acfe0f378"
+hash = "sha256:bafe68bb7e5ed221bdf8ab3c3c2a60b12bdcba937edd9e6d99453ae27aeffb4d"
 doc_hash = "sha256:9c03b58f708417d80efb299343384fbabaa3eb46f6bbadd9f40cbb3c7bbcf39c"
 
 [[module."xs.rs".function]]

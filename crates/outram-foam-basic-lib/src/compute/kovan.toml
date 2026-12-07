@@ -137,7 +137,7 @@ doc_hash = "sha256:ed16406fb8625d89ac8acaaea71877ecd0a7eaad037be6067dd30a776fb56
 id = "fn:8fa44d3fa468dcb9"
 name = "block_on"
 qual = "block_on"
-hash = "sha256:e8dfa02d74ede83f8d759180bcf2da5a862d7f1968b04254db6a1876340bdef8"
+hash = "sha256:5813e8e13140f3e4a88da67fad1098117965e467b5e78bcf9bf2edcbcfe13b1a"
 doc_hash = "sha256:5462ec55f1be7526e6dd6417f415f555e20f2d882f5f5a87d62db4ad8d7e55da"
 
 [[module."gpu.rs".function]]
@@ -204,7 +204,7 @@ test = true
 id = "fn:547b9aab1ff53431"
 name = "round_trip_through_f32_is_within_f32_epsilon"
 qual = "round_trip_through_f32_is_within_f32_epsilon"
-hash = "sha256:3576695b387dccde1f04caf5c0a3b3e3254b3f78b8ddb774e1faec2cbe63580e"
+hash = "sha256:76f911827d2c612a7f56e022410996b963a6f188d296761656f2cf7c89958d30"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -285,7 +285,7 @@ doc_hash = "sha256:fdd9a0361e9c3b9cf006428a643afac9f6d25814f6158d4177c64f2b5277c
 id = "fn:05f5176f6c0c6a71"
 name = "harmonise_rounds_only_when_asked"
 qual = "harmonise_rounds_only_when_asked"
-hash = "sha256:76616f79f1c0bf0e80242256676c4bc03b0bb294fb82fee9c3245f1e86824a10"
+hash = "sha256:47744f24268ce074527777373d8744dcb509d749c6bb0dafc7a6f4dfe9e18020"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

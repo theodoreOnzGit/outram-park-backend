@@ -1,0 +1,358 @@
+schema_version = 1
+kind = "code_folder"
+crate = "punggol"
+dir = "crates/punggol/tests"
+
+[module."decay_photon_vs_openmc.rs"]
+path = "test:decay_photon_vs_openmc"
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:71bb9f61fdbc144a"
+name = "Acc"
+qual = "Acc"
+item = "type"
+shape = "struct"
+hash = "sha256:697e160a4c2a6b1788e24a53824943d38e42fa001aba23c59e028210f15edb42"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:c2fd0715d1c09580"
+name = "many"
+qual = "Acc::many"
+hash = "sha256:1a1cfd119369ff9dcd9923fe7b5cce972aae5efc479eed680439ce48508367c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:3a050ed0fb9f04c2"
+name = "one"
+qual = "Acc::one"
+hash = "sha256:dc9e005af29265bb89d9a57e0d11d831a91f1cb8db3eb97ed764baec261c36b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:01e686f781ccf058"
+name = "GATE"
+qual = "GATE"
+item = "const"
+shape = "const"
+hash = "sha256:96d02f8b478b36fd219e1275bf75914b26445db1b08e4f8801fb6cae160b1fc6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:8b2f71c8db3df342"
+name = "Reference"
+qual = "Reference"
+item = "type"
+shape = "struct"
+hash = "sha256:007e4bc1848c119957f18270ef8c1feb3503bc268117be218402ef3102a34ee9"
+doc_hash = "sha256:9e4dc6d987efd399c25ffe33dfdce14958cf5de05e3f5946ba81a51ec3e4e491"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:7078cc618416e81e"
+name = "float"
+qual = "Reference::float"
+hash = "sha256:7ff3be8133530221abbfb86ff570ad9ec487c4bc127b9e6f71bc29e59826842c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:ac060b91eb9c6322"
+name = "floats"
+qual = "Reference::floats"
+hash = "sha256:d4bb06a3e2f204a99653791026d38cc681ce1a07ddefd64982953042d899dd7a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:95dcd91615f88c9e"
+name = "get"
+qual = "Reference::get"
+hash = "sha256:32410d15a74f9e15a15c2b0b301b49ef3613b306d781c6d88e3fa5ce587393ac"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:c7d27d3a39c7c98d"
+name = "load"
+qual = "Reference::load"
+hash = "sha256:96c54107df8f016f2ad522afebf8bd798caf60a635daa55e1158fc66a41ffded"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:798048a1f2cc82af"
+name = "strings"
+qual = "Reference::strings"
+hash = "sha256:6cab5a8d195c899a9987ca8e2c31698933318d775016d12683e13cb25e96bebf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:bbaccaa5d0144d8f"
+name = "Totals"
+qual = "Totals"
+item = "type"
+shape = "struct"
+hash = "sha256:5ca4cadbc6da023b30b5d0b8450335dbbbd2c68b9fb36c944a09011ead78a9d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:f5fae496d784c9ed"
+name = "check_component"
+qual = "check_component"
+hash = "sha256:2ab31675dfd0f4fa0e0401ffeb65223122c7ac2c0c13ed6d65a805c445d06ca0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:d7dbbda994b092eb"
+name = "check_spectrum"
+qual = "check_spectrum"
+hash = "sha256:88b2a4304a27441fb217c6e41b2acaabb7f64d483cd91bac2e2278cd890a840f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:25bb7cf84b2ab429"
+name = "interp_name"
+qual = "interp_name"
+hash = "sha256:76f5ebbe5120d1e093b6a218567ec695605b0c859df62e25dbed30639db2eb5e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:b19240fcee723b06"
+name = "ni_chain_matches_openmc"
+qual = "ni_chain_matches_openmc"
+hash = "sha256:c0cfd4630d9f4a2e0856fba693cac2b6b9383a95291ddcbdc059bb941e7aeab9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:e70f931a0ed3a2aa"
+name = "options_of"
+qual = "options_of"
+hash = "sha256:b25754cb1958c50434d37a18fa91d773049274714e9feee37367d4d766445832"
+doc_hash = "sha256:a1336429d5ffa0ee7962e8c1d381435bded14d20a070b78e5376d9e28d16095b"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:9709edf784cde176"
+name = "report"
+qual = "report"
+hash = "sha256:16c2556e5bf3d92565b9fba82fff616c6594159b83d01a4a61373b9c0dc88c51"
+doc_hash = "sha256:a74a3aed9d4b8fc02991e56997cc47d8fb3e61edd5318f0416819cf9ab9ad02e"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:adbc1e2855db9b99"
+name = "run_set"
+qual = "run_set"
+hash = "sha256:0a737ad15af5b738b0ee9b893473cb83937bcf189be0b6e169bb22e5eaf03ff8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:dd38d68a9344b1ac"
+name = "simple_decay_chain_matches_openmc"
+qual = "simple_decay_chain_matches_openmc"
+hash = "sha256:3b767a3c18cd2ea34bcef7fbc4c045ae5a510f76236d9c0ed4b60a25f20141f2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decay_photon_vs_openmc.rs".function]]
+id = "fn:d3c8876fa8e5a578"
+name = "vv_dir"
+qual = "vv_dir"
+hash = "sha256:54c7ede194650e23ab00de08e185940a3115adccffeecb0d392aaa01c1dc2af8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."f32_math_vs_gfortran.rs"]
+path = "test:f32_math_vs_gfortran"
+
+[[module."f32_math_vs_gfortran.rs".function]]
+id = "fn:c34419161d61d749"
+name = "f32_math_vs_gfortran"
+qual = "f32_math_vs_gfortran"
+hash = "sha256:0faebe130c03a0e66352247549d3490a73e1f9dbaa1121eb8ee6f5a1fbf931c0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."f32_math_vs_gfortran.rs".function]]
+id = "fn:cd506c49bcacfb20"
+name = "f32_powi_vs_gfortran"
+qual = "f32_powi_vs_gfortran"
+hash = "sha256:21d7950febbce51b9935ac5899f639fb8b69218e24979acbe660149fa6658248"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."f32_math_vs_gfortran.rs".function]]
+id = "fn:b75c11381672143d"
+name = "f64_math_vs_gfortran"
+qual = "f64_math_vs_gfortran"
+hash = "sha256:c450b6eb1dba8c1cd1831733fecf1302ff1d445d49dc7a77453e6a5ba28ff211"
+doc_hash = "sha256:73c2b1a49ffa6b5c3ba116bdbcb2282a025f58ed23b8e8fb1d66608aba8939db"
+test = true
+
+[module."openmc_photon_multi_element_vs_openmc.rs"]
+path = "test:openmc_photon_multi_element_vs_openmc"
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:cd81d78c6fd9cc88"
+name = "Dump"
+qual = "Dump"
+item = "type"
+shape = "struct"
+hash = "sha256:57443f2449a7216f11d94aaee6d58801328b17525167e621e84d3b0860ee2e7f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:02d3b3d365b84817"
+name = "header"
+qual = "Dump::header"
+hash = "sha256:2490223b2822e9eb18d3c124409d60af64d0facd270326e555b9da581c7cf488"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:0f7fcb27d1600245"
+name = "mat"
+qual = "Dump::mat"
+hash = "sha256:76bdd6ee2c86bc25871826a4e38c010d94585b0cee40bde93969de0b85b8bfd7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:d90962e1df7e53eb"
+name = "new"
+qual = "Dump::new"
+hash = "sha256:9fa4dc176b40490907c4bb122c15f59d9fd5f785617fd137ad90be7bf42b5e02"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:25a790b3b51f64e3"
+name = "tab"
+qual = "Dump::tab"
+hash = "sha256:95719ab17670a70083aa62f509df088b329deca25a3dd967d6524246a76b0991"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:c0c94beb927c84b6"
+name = "vec"
+qual = "Dump::vec"
+hash = "sha256:4445d8133d0b283db8ec0dc03b9d895f0d578b69d697b853bf70782bb29a52db"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:e9fcf1b6881ea95e"
+name = "Loaded"
+qual = "Loaded"
+item = "type"
+shape = "struct"
+hash = "sha256:7a60f3caf68d4ebefb123e155863d719db15035cc0b2c09d72a040b1c2a2c217"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:de5e55287d6ccb9c"
+name = "load"
+qual = "load"
+hash = "sha256:a0ef1a7cd5312939db765584c4a8fc520e953edea6d90c4375685bcf054d69b7"
+doc_hash = "sha256:8cba5effaea1ae57fe467a7326d22e349d506732512c1bd4b852e12aef89cf1c"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:c8ac7242a9346c69"
+name = "rel"
+qual = "rel"
+hash = "sha256:6871c682db437ee7c386829c852b873c4f617429d8925510a8472a25db74651a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:beadb42bb2c779c1"
+name = "rel_v"
+qual = "rel_v"
+hash = "sha256:6d22b08005178a87dc9458c820a2a3914ac1d533d987c7bdff0c5930595d4d11"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:ed009626ddba36c9"
+name = "sample_element_picks_by_cumulative_macro_cross_section"
+qual = "sample_element_picks_by_cumulative_macro_cross_section"
+hash = "sha256:347cace6c48b17dac126a24932598cbb1517dacf6506426d350f31d4d2070e60"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_multi_element_vs_openmc.rs".function]]
+id = "fn:9543347c2cfd9e1a"
+name = "two_element_material_against_compiled_openmc"
+qual = "two_element_material_against_compiled_openmc"
+hash = "sha256:10cb02265fe4522abeae06f222ef8cc42bf5fde1887115de95a04a97674dfae0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."openmc_photon_vs_openmc.rs"]
+path = "test:openmc_photon_vs_openmc"
+
+[[module."openmc_photon_vs_openmc.rs".function]]
+id = "fn:b2afcc4cf2d5613a"
+name = "Dump"
+qual = "Dump"
+item = "type"
+shape = "struct"
+hash = "sha256:655e11fe8719dc29b9ae777984ceac6a62a01215ed465bb9434c8ec5e6652995"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_vs_openmc.rs".function]]
+id = "fn:4ba4a50e5a327b77"
+name = "header"
+qual = "Dump::header"
+hash = "sha256:1f9cc6e7d5e12c9ef57c5cac730a3f10c76b9b10e2eb87d22a5bfa4c22ef5f9e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_vs_openmc.rs".function]]
+id = "fn:f7683fdc24a3cb68"
+name = "mat"
+qual = "Dump::mat"
+hash = "sha256:76bdd6ee2c86bc25871826a4e38c010d94585b0cee40bde93969de0b85b8bfd7"
+doc_hash = "sha256:c2674b0f226de7dd7abe95be80939c90b19291d5f56c341d290cf3040a213a85"
+test = true
+
+[[module."openmc_photon_vs_openmc.rs".function]]
+id = "fn:e9965d7b0c59ff86"
+name = "tab"
+qual = "Dump::tab"
+hash = "sha256:806163227c579bec88932a0975fec317ac0eeb786edcc0c110dfa3c35c0af38a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_vs_openmc.rs".function]]
+id = "fn:1dafb0df699a8ded"
+name = "vec"
+qual = "Dump::vec"
+hash = "sha256:4445d8133d0b283db8ec0dc03b9d895f0d578b69d697b853bf70782bb29a52db"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."openmc_photon_vs_openmc.rs".function]]
+id = "fn:0e0fff994fe9e894"
+name = "photon_samplers_against_compiled_openmc"
+qual = "photon_samplers_against_compiled_openmc"
+hash = "sha256:77b93d0fe031d1472f7a4b0ee0f925a3eba75f9b25171234f77e09e0b23257b1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

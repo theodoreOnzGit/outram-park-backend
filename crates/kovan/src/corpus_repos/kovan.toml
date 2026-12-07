@@ -1,0 +1,230 @@
+schema_version = 1
+kind = "code_folder"
+crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
+dir = "crates/kovan/src/corpus_repos"
+
+[module."progress.rs"]
+path = "crate::corpus_repos::progress"
+
+[[module."progress.rs".function]]
+id = "fn:c50d8fc5baf1b1d1"
+name = "CloneProgress"
+qual = "CloneProgress"
+item = "type"
+shape = "struct"
+hash = "sha256:5d463ec68b84dbc31eda4f452c83edb943cb567d8dad45d38c19fe48fe7a4c36"
+doc_hash = "sha256:2b20d0c3660d2ffb33e25a8dcb79bb483a7d571c5bd6347d1ca079d7a92e1a9e"
+
+[[module."progress.rs".function]]
+id = "fn:694964f99f2a7703"
+name = "apply"
+qual = "CloneProgress::apply"
+hash = "sha256:e495325617326c7ae8f5f1db91cb4a87350c0ad46f3d3ee558402fdf8565c0fe"
+doc_hash = "sha256:1c6f059c38a8024fa5d7924d59d4de921f2ed89934eec50de0f86071ebd74b96"
+
+[[module."progress.rs".function]]
+id = "fn:bb093358b0d6dc36"
+name = "fraction"
+qual = "CloneProgress::fraction"
+hash = "sha256:d55cf903cf2af0eeab58354d371cf82ed7beb26ceb6bf8a9089aa3a97274d8dc"
+doc_hash = "sha256:5d41b1093fd58442f9f76a6e7658a67ca3cdd97890c11b1ce197003f4da331f8"
+
+[[module."progress.rs".function]]
+id = "fn:f02582fd856d8e92"
+name = "label"
+qual = "CloneProgress::label"
+hash = "sha256:f67d47cb87d5ad3734f301aa9a3fd147d90b4a49b68fa8da006278e35409c4ad"
+doc_hash = "sha256:c187aa7c61a6e72fd820c89d680853dddef17ae62dc90e294ca1938bca2abcf6"
+
+[[module."progress.rs".function]]
+id = "fn:1f2e3852b1dcf681"
+name = "DownloadProgress"
+qual = "DownloadProgress"
+item = "type"
+shape = "struct"
+hash = "sha256:b997983fff17a55ac4f5242a814866bcfeb20ae87dff15a87e3b1e9c8345d72e"
+doc_hash = "sha256:9d6384339282e692ae2c141c8628e9ff16d78c4d7b60fa55cec01f4a1b02cded"
+
+[[module."progress.rs".function]]
+id = "fn:df7b98ee1b0d43d7"
+name = "apply_line"
+qual = "DownloadProgress::apply_line"
+hash = "sha256:d2e8e3705994b5efe8a39228025bfd280a722c7b612466ebbde195514d4d9292"
+doc_hash = "sha256:23619d95e0673520cf6485dc428c100750bbbe638bcc219ab9dd0ef27948cf71"
+
+[[module."progress.rs".function]]
+id = "fn:364d51c663acb4c7"
+name = "busy"
+qual = "DownloadProgress::busy"
+hash = "sha256:fa4606f297956e7d651b1b2c2c75df2fd9f7ec504bf25ad108945e3639fa48b5"
+doc_hash = "sha256:ab426e75b61053911bbaa4c56a6df8c772420f466ed6e400d025c1629853edf7"
+
+[[module."progress.rs".function]]
+id = "fn:2d56d98b29dd6db0"
+name = "cancel_requested"
+qual = "DownloadProgress::cancel_requested"
+hash = "sha256:315fa3f0164c682f7ba56d2475c741199d242e80dddd46edba420e2051e0a969"
+doc_hash = "sha256:9ac7c2af5505d141ace6e125a7d36a18c5bc6e245cab0e2d12eeb46bf5d32a55"
+
+[[module."progress.rs".function]]
+id = "fn:b2cc40b67ee02157"
+name = "finish"
+qual = "DownloadProgress::finish"
+hash = "sha256:4cd40ccb0ba139f522f96540365a88fd0888ada1c6b42cbcd9be700c698e7931"
+doc_hash = "sha256:dadad0744d733ed064680570b0ef11bda0879c8047f2902fa8ce33550c5ad587"
+
+[[module."progress.rs".function]]
+id = "fn:49d06ccbf0b2909f"
+name = "is_held_elsewhere"
+qual = "DownloadProgress::is_held_elsewhere"
+hash = "sha256:22bbec221c65092c571299ede0700bea7188c97a25eda043738f6841ac4131e5"
+doc_hash = "sha256:9fdf41af8adc8d8dac8bcf976a570f90ccded7bdac51d977ae3a3fe1022a7cbe"
+
+[[module."progress.rs".function]]
+id = "fn:0cb88fdc3e0a8f0b"
+name = "new"
+qual = "DownloadProgress::new"
+hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
+doc_hash = "sha256:f58e3745c57ad7e592076cfc5dbb81fec1a6e05dd8418018cf671394a20100f7"
+
+[[module."progress.rs".function]]
+id = "fn:fab463d07e0eb672"
+name = "request_cancel"
+qual = "DownloadProgress::request_cancel"
+hash = "sha256:91484f5e8c2459a62837b4c15d8d70c3996c8c92e993f78a9b52fd97dfcafe5b"
+doc_hash = "sha256:eb3a2778ada2ed292e8954bb42a603abe11e8d31146148d999017d9251bbac74"
+
+[[module."progress.rs".function]]
+id = "fn:9a17ccfaec2c14d7"
+name = "set_subject"
+qual = "DownloadProgress::set_subject"
+hash = "sha256:1456f25e2b2a7b9c0c48426fcc2e53ba61b77513d70a5bd25d93930c36475736"
+doc_hash = "sha256:97af4e50d728d96106ffa96cff32f8664c9419da163821476171f6e888b8bc2d"
+
+[[module."progress.rs".function]]
+id = "fn:ae30edf4c5899d84"
+name = "snapshot"
+qual = "DownloadProgress::snapshot"
+hash = "sha256:73aeb3d0b921fc025c7f327cb171d040c7573f06b1ef20952e721b47e97caa03"
+doc_hash = "sha256:410588d93198f86cfb888c348dbd92402d003e2763371924c2249e016f294fed"
+
+[[module."progress.rs".function]]
+id = "fn:bb7cea3d748f62d3"
+name = "start"
+qual = "DownloadProgress::start"
+hash = "sha256:c0cbaa2ddf76b1a22bbae89adbc8a7666ed2fbac7bf0f72fa8bda08118c71333"
+doc_hash = "sha256:32764bd91a954724c4e7df8a60a0267d4bc2d3676dc7c46fa6c179ea61332db5"
+
+[[module."progress.rs".function]]
+id = "fn:9252bc12b7288684"
+name = "update"
+qual = "DownloadProgress::update"
+hash = "sha256:127371e7d0968010cc950747974bc30d239a2d547ab301d0189f5a2a0f16bf61"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."progress.rs".function]]
+id = "fn:5e3a1230a5cb880c"
+name = "GitRun"
+qual = "GitRun"
+item = "type"
+shape = "struct"
+hash = "sha256:7a7a6ca4e95285ebbfe995ca94d6a542259c2ef5a2c06c21bad8760aa1807fee"
+doc_hash = "sha256:1f76cec46d6405ca75de0553c4373739247050d53d1bab754711768066035149"
+
+[[module."progress.rs".function]]
+id = "fn:edeebfb4d54646db"
+name = "PhaseUpdate"
+qual = "PhaseUpdate"
+item = "type"
+shape = "struct"
+hash = "sha256:0608c61fbd1710d02ebfccaab04c236b050b977e71b39fd78f3d03a2b1caae68"
+doc_hash = "sha256:f405e6c97e32ff633f184af2c73578036dd8c5248709a5b5ff7affd4f48241b2"
+
+[[module."progress.rs".function]]
+id = "fn:44c1a4d7f5d19740"
+name = "ProgressLine"
+qual = "ProgressLine"
+item = "type"
+shape = "enum"
+hash = "sha256:f2c57a613b83954992fad71218d7a78f24a371ac23d2c88dd9e78d0ae568457e"
+doc_hash = "sha256:af13ee6d4baebb37372742b02b90cd9c549fac467219a8d39464c01585fa5db2"
+
+[[module."progress.rs".function]]
+id = "fn:e9459f4cac06bef8"
+name = "git_progress_lines_are_parsed"
+qual = "git_progress_lines_are_parsed"
+hash = "sha256:6bab9fdb10110956b3c708c48c0ccf07202941c347b439257ea33ce8f5717088"
+doc_hash = "sha256:16b2b0030a9bd2545ff451669ecedb3d72e3956b8ab1baf2a1ea7b8bcbec0b16"
+test = true
+
+[[module."progress.rs".function]]
+id = "fn:07c57f13fe1d0b0f"
+name = "lines_fold_into_the_progress_shown"
+qual = "lines_fold_into_the_progress_shown"
+hash = "sha256:f4cd488c229e4d85b89041005b46211120f63b33a36838bc2b63841d69c3d2f8"
+doc_hash = "sha256:d4ab58ab0d1ffc3b64f19eb2c54bb366a91a0d271c5f74d066472cf4eeb46d28"
+test = true
+
+[[module."progress.rs".function]]
+id = "fn:1ea97c506cea988b"
+name = "mib"
+qual = "mib"
+hash = "sha256:3f3ac6346a06b1f9effee2967aa8d211de19c4be06fe004e79be9af8e0bc12f3"
+doc_hash = "sha256:4cc5907059575da510c9e8cb33aab90a9e3361b91586419e7491ca3fe02c14a2"
+
+[[module."progress.rs".function]]
+id = "fn:405104c9ee5c67c8"
+name = "parse_line"
+qual = "parse_line"
+hash = "sha256:9002151017d729b1cf0f4e26213dcfbaf27b3b720e3a2149270cb10369549de1"
+doc_hash = "sha256:1c632d5110ae9d03f9cdedc350ee4a026b4d314ec6198ffa08a5d22bb505daeb"
+
+[[module."progress.rs".function]]
+id = "fn:fefddb27c60762c5"
+name = "parse_phase"
+qual = "parse_phase"
+hash = "sha256:5b190ba8ada5da1798961751759d99fcf5d9bfb709548d4a89fc292549ffaa04"
+doc_hash = "sha256:6f1483f2f3bb83a26c282f28f1f51b0d388c18e47b291da375fe592618cef04d"
+
+[[module."progress.rs".function]]
+id = "fn:5c51f75c3da30ac4"
+name = "parse_size"
+qual = "parse_size"
+hash = "sha256:ba2196e2a201a9c9102c708cf8cb35eef4551771c128e38a8eb37bade227e805"
+doc_hash = "sha256:f65ccb6946d605ecb5a3d567c25fac8df10951dd78981be155ef1332bfcc2722"
+
+[[module."progress.rs".function]]
+id = "fn:4d6f9f10b6eba0d1"
+name = "read_stderr"
+qual = "read_stderr"
+hash = "sha256:30d93e0b55a3cf4d38bcc13868ff6a8520358cfeb0a10d9be97d2a70d735905e"
+doc_hash = "sha256:93830e3d2d8ace588cddb1e6df2939661122147770793f65215bf2b73757b27e"
+
+[[module."progress.rs".function]]
+id = "fn:7647e4038a1b4395"
+name = "run_git"
+qual = "run_git"
+hash = "sha256:a1b8201cee191b2f23b0c64e7863ea6231439f0518eb63bc31e667b6bb047b43"
+doc_hash = "sha256:770c198b64f4f755eafa1c63349d87426e037e9e729ecdff5a56adecf381b7af"
+
+[[module."progress.rs".function]]
+id = "fn:ea4fec78e1daf2e2"
+name = "run_git_inner"
+qual = "run_git_inner"
+hash = "sha256:f8b314ab7b435cb281bbae71bcf87a991f2cd0699dd9a48087426f8e92227c6a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."progress.rs".function]]
+id = "fn:55fb2e62be8ad93d"
+name = "run_reporting"
+qual = "run_reporting"
+hash = "sha256:0c461439443192a4fe099aec8f4bd882cb565a34a7374dc856b691543ab4f654"
+doc_hash = "sha256:8edda56866e7c23ca2f4a03161e9293f8e91e7aa95404d62ea6bbeed57cfcf82"
+
+[[module."progress.rs".function]]
+id = "fn:9854b2452aa773dd"
+name = "the_cli_reporter_writes_one_updating_line"
+qual = "the_cli_reporter_writes_one_updating_line"
+hash = "sha256:220ab10985bfe4601b07b63a715416f8a69b0c4ad8f5ece603b5004b2b8be53c"
+doc_hash = "sha256:ea41696e6207e50eed21a196abaf5fd6cebf82285ff161dcba21264243df92b8"
+test = true

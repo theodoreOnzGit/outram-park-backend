@@ -61,7 +61,7 @@ doc_hash = "sha256:ecbaab147e5087149d7d0c4c6aec2dca516c6bfae1ef860ecf3484a61ea6f
 id = "fn:3c1cd72ed76fac10"
 name = "beggs_brill_pressure_drop"
 qual = "beggs_brill_pressure_drop"
-hash = "sha256:cfb9b72965c664a261d4ddbce66a899315363c3a4a1952612351a04a28dd7f7f"
+hash = "sha256:50280af92b34f4d1b4b57ecf925fdc77584aaeefcbe580e9e8e2ac4018507e4c"
 doc_hash = "sha256:b098ad6e6ff765330b5c3b52e23d98eaa11eed806ac8819ec6d3fc003cce4437"
 physical_interface = true
 
@@ -69,7 +69,7 @@ physical_interface = true
 id = "fn:8ca1ab0a2c5dab8a"
 name = "beta"
 qual = "beta"
-hash = "sha256:4047933bf43c946718e5291da1c759a1b55a8fcfc99a553c9b4c39ef3fa39fd3"
+hash = "sha256:c8bb595c37905b408bd4c3dc0c0502c9e49015492d619c2c888e6570d160049c"
 doc_hash = "sha256:e5f56cf642652b513d862dbfd348266c7b3d005ca5041a92c406806851289091"
 
 [[module."beggs_brill.rs".function]]
@@ -84,7 +84,7 @@ test = true
 id = "fn:e6cc1a20b695ae14"
 name = "holdup_horizontal"
 qual = "holdup_horizontal"
-hash = "sha256:b10bc3bfa18772be00d418581f0d6a0121d62f85a7ddeb52e1865bfa464beb18"
+hash = "sha256:438169ad06f2c86eb2044e26d235b4438ccc67aee7ff6f06a5320d268e7fc38e"
 doc_hash = "sha256:7095ee2f7cdf7a20dee6e423d8b7561c85c72bfe5df7e975e2598d4fb7d66473"
 
 [[module."beggs_brill.rs".function]]
@@ -110,7 +110,7 @@ path = "crate::pipe::friction_factor"
 id = "fn:1641ea462461e14d"
 name = "darcy_friction_factor"
 qual = "darcy_friction_factor"
-hash = "sha256:ed55b66a5c501aa50d282a35558eefff3d1ed452efc48c8b9e451e4c1a3a4777"
+hash = "sha256:e3c3cfc5b1e5fac38c711972e7d971d979f5d316e282e77214d67ba98eb3ecbf"
 doc_hash = "sha256:c96ae884dd6940c87e20a26a2bed258ca63a74f77d9b16a5ebd412768f0fd896"
 physical_interface = true
 
@@ -195,7 +195,7 @@ test = true
 id = "fn:bdcc93017c8e56e5"
 name = "lockhart_martinelli_pressure_drop"
 qual = "lockhart_martinelli_pressure_drop"
-hash = "sha256:d1910cdeec95ba1d6fdaeabcb03803a4ba3de02efd32d8da997b3edd61209e01"
+hash = "sha256:a388d4caf250311b4bfbad7a36f7035b7f352b80bfd550e9bfb7825321a3badf"
 doc_hash = "sha256:03cbf96da4deedbbfcea664bd003db6b54d11aeb354769104780c83ac2642bad"
 physical_interface = true
 
@@ -216,14 +216,14 @@ name = "PipeFlowCorrelation"
 qual = "PipeFlowCorrelation"
 item = "type"
 shape = "enum"
-hash = "sha256:23017fef475264b3bc04739816367d70652f21f8734e861881c848d3ae528e81"
+hash = "sha256:25ca91a2ffe9bfde025519fc31cbf454ae42b0f71c7e3990df6a1e2b7414afd1"
 doc_hash = "sha256:4ba20aed86ed14b4dd41e513977134f9f231a50b319f56a3c41a3061107fcce2"
 
 [[module."mod.rs".function]]
 id = "fn:559ad43d20384f0b"
 name = "pressure_drop"
 qual = "PipeFlowCorrelation::pressure_drop"
-hash = "sha256:9c11b786edcb8748513f732d6941170d2c7a3044a4451657a7141923b6af75a6"
+hash = "sha256:71b789e6264800dd94f9a62035d51d782f839384b2416e5c66b9dcbff5559caa"
 doc_hash = "sha256:04af4654d4d2532dc4f256f906a1f806ad0c1e7b982a7d6390cad5cfc8109aa4"
 
 [[module."mod.rs".function]]
@@ -342,8 +342,8 @@ test = true
 id = "fn:7311d623d31aaf4d"
 name = "solve_intercell_mass_flow"
 qual = "solve_intercell_mass_flow"
-hash = "sha256:0689017385454f6158cb6df85036a4bed5d09abd379977f0bbd1183df075e5bd"
-doc_hash = "sha256:650c8f12ed4a902389ef6091f9cf86868dda1765974f6da5460dec80a10bdbf8"
+hash = "sha256:e31ee4d17b33b7be98908f84352ec87c53936dff9939022a3cd15cb6f542a8ef"
+doc_hash = "sha256:bedc83c79a58d2aaa2ad9d1beaab7a55c6c157f5001b8fe335926fab8c0b63d0"
 physical_interface = true
 
 [[module."transient.rs".function]]
@@ -360,6 +360,22 @@ name = "solve_intercell_mass_flow_handles_reverse_flow"
 qual = "solve_intercell_mass_flow_handles_reverse_flow"
 hash = "sha256:c2d33e8cfa7366d29629f55e81f544a516ccce25493d2cc997750419447b92f5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."transient.rs".function]]
+id = "fn:33faaf4595f41405"
+name = "solve_intercell_mass_flow_rejects_an_unbracketed_interval"
+qual = "solve_intercell_mass_flow_rejects_an_unbracketed_interval"
+hash = "sha256:1709720dbde48c5b4a6037ea616c0f4266187a144f322571d2f38f01fa0f190c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."transient.rs".function]]
+id = "fn:ff0021cc66e820f5"
+name = "solve_intercell_mass_flow_tolerance_is_a_pressure_residual"
+qual = "solve_intercell_mass_flow_tolerance_is_a_pressure_residual"
+hash = "sha256:9d663ceed0f5d4f49e6fbfad46e45a04c62a98cf1059552e811546d92fd9387f"
+doc_hash = "sha256:1710d2ea5ae91d389cc9a82fa0b11b2187c2f9493eb502cf362169e0f6844c28"
 test = true
 
 [test_run]

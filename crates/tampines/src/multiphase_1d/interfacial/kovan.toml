@@ -33,6 +33,16 @@ doc_hash = "sha256:c5a6d01049298222489aeb6cd150cbee4d1b06d2f96adc2f763ef4aa11405
 test = true
 
 [[module."tests.rs".function]]
+id = "fn:dd4f2fde18ecf7c5"
+name = "D_H_REF"
+qual = "D_H_REF"
+item = "const"
+shape = "const"
+hash = "sha256:0c3d939ce1c5d6f29be7c32c71c3c623e0594314ca9062eea075a7c3e2167b5a"
+doc_hash = "sha256:b834458f30aada8b129e3da7e37b475579d738f8ca9d68222088424a0adfae77"
+test = true
+
+[[module."tests.rs".function]]
 id = "fn:eb74257cc695e143"
 name = "D_REF"
 qual = "D_REF"
@@ -149,11 +159,35 @@ doc_hash = "sha256:138a43bc5073d2e5892354931381f47fac2a99d6f73ca8369fea9bbc2b75f
 test = true
 
 [[module."tests.rs".function]]
+id = "fn:bfd112623f7b8798"
+name = "regime_map_area_matches_the_reused_closed_forms_and_blends_across_the_gap"
+qual = "regime_map_area_matches_the_reused_closed_forms_and_blends_across_the_gap"
+hash = "sha256:9928646f96955f8617e0fb4973f1b90c6eda3b96427013312c1dec4ebf199254"
+doc_hash = "sha256:010835d3cfc32a0ce9551c7af4330a695ea89a1fb34d5f141cdfcb14c360a233"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f80df0959f16ca35"
+name = "regime_map_is_bit_identical_to_the_fixed_diameter_set_in_the_bubbly_window"
+qual = "regime_map_is_bit_identical_to_the_fixed_diameter_set_in_the_bubbly_window"
+hash = "sha256:0cdff73a0e7a7c310a852a66af84c8d06d27450315df9efc76a6228219f8dee7"
+doc_hash = "sha256:f9264cea0baeb22e402fdcb264f69cbc27333971b7eb51c5c818a5f835196695"
+test = true
+
+[[module."tests.rs".function]]
 id = "fn:c4bd3a67dd9310fe"
 name = "saturated_cell"
 qual = "saturated_cell"
 hash = "sha256:459a29fda1e5a370fbc16c963b20444d3051fcbc1c3ac471bdcf54c40967c7be"
 doc_hash = "sha256:03039e4f8187ef7a62d3e50606487da357f6551d011d554e54b40629dda0c296"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:733753ea2ed2bb6d"
+name = "the_regime_map_refuses_a_droplet_set_and_a_bad_hydraulic_diameter"
+qual = "the_regime_map_refuses_a_droplet_set_and_a_bad_hydraulic_diameter"
+hash = "sha256:88e6b7ccb77b0f67c7124d3aa52a14132503bd4ecc99cd3869b9fdcf78603b89"
+doc_hash = "sha256:9980412e2b5060498ec1c735ae3fb37430c82cecb9690808b9e276ce1ed83a98"
 test = true
 
 [[module."tests.rs".function]]

@@ -57,7 +57,7 @@ fn heu() -> Material {
     Material {
         id: 1,
         name: "HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
             NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },

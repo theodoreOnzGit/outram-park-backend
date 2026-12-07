@@ -1,24 +1,13 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-park-digital-twin-engine"
-dir = "crates/outram-park-digital-twin-engine/src/animation"
-test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::no_corner_of_the_command_envelope_crosses_or_clamps",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_plant_outer_correctors_converge",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_snapshot_publishes_each_runs_own_transit_time",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_conserves_energy_from_fission_to_the_steam_generator",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_steps_at_the_gui_timestep",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/tede_accumulator.rs::the_plant_publishes_a_deterministic_integral",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::submitted_controls_survive_the_round_trip",
-]
+crate = "bugis"
+dir = "crates/bugis/src/animation"
 
 [module."control_rod_drive.rs"]
 path = "crate::animation::control_rod_drive"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:3b96482d187081e8"
+id = "fn:a00f0e0f94b0014f"
 name = "ControlRodDrive"
 qual = "ControlRodDrive"
 item = "type"
@@ -27,7 +16,7 @@ hash = "sha256:c153305e232f131813f78414fe0893a27a00810a39667d8b2bf810f38e2b5ac9"
 doc_hash = "sha256:998418a68f667ff12624fcabdc50ea573abe17f4e49ae8ed80780d701c86397d"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:c1316393c64fc9e1"
+id = "fn:efac6335c40b10ea"
 name = "advance"
 qual = "ControlRodDrive::advance"
 hash = "sha256:c146df4ff3b0c5ea662f55eb36fe98ae2baaa759301a45b9cb4f5c90635eaba2"
@@ -35,35 +24,35 @@ doc_hash = "sha256:bb52026797ff8afa7ddd6089cb20d6d94f510abde79e01f47e3fa36f087af
 physical_interface = true
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:7ac9e3cb22f49ed0"
+id = "fn:bba5cc461a10bdf1"
 name = "fraction_per_second"
 qual = "ControlRodDrive::fraction_per_second"
 hash = "sha256:9b89d2d0f43bb04b9202311349b8d5350bff360bf7d5796446c26a5830ea4118"
 doc_hash = "sha256:6e182a1a7a1fbf50991f9900d248da8162bc30b1068a2856fe813b387be49b17"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:b952f2736833984f"
+id = "fn:cf2d80a5f3a17666"
 name = "htr10"
 qual = "ControlRodDrive::htr10"
 hash = "sha256:7f88bb915033de920d155c6ffe668d8d55fcc4c94c30799c63aa3b137996b450"
 doc_hash = "sha256:a8d8cf7dd877c630b62b73d8d79bc77acc077105905083d65e45c24e00c4f379"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:3786398d053274f7"
+id = "fn:2f8d9dd73a28e375"
 name = "insertion_fraction"
 qual = "ControlRodDrive::insertion_fraction"
 hash = "sha256:622d0f9b21f85771c391372c87244322554fefb56aa6fb8e175fa39b4f1e2462"
 doc_hash = "sha256:d68bb7b2cb21f8e820ef2ea3c2f211f5056b22b933d5067fd65b65155bf6b4d0"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:bae7498bd1378287"
+id = "fn:b8e55c3283473022"
 name = "motion"
 qual = "ControlRodDrive::motion"
 hash = "sha256:29cd2fa4ee185e99b4747e3575b134ae930da9158952dfaf8c75f25e1a7cf082"
 doc_hash = "sha256:b6a9cbf7f24f0e396916faf55b8041157fad5fbe9665a42ad7574cc919cbe81b"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:e1a30671e7c87d14"
+id = "fn:898d4a6fc677038a"
 name = "new"
 qual = "ControlRodDrive::new"
 hash = "sha256:d914a1cf2d621cb6644550c8b44f02c3c461396110b777b3ddb86736e31f9c79"
@@ -71,14 +60,14 @@ doc_hash = "sha256:cf58581838f74858c2099d86158f28d61985c69a956a008ea0f877fc8bbc7
 physical_interface = true
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:7c31422faf2e82aa"
+id = "fn:1695de2158d7d763"
 name = "snap_to"
 qual = "ControlRodDrive::snap_to"
 hash = "sha256:5cf59f1528f1655e5798c0d5581bde2ea51c22054f0edde5dfae96d3ba292e92"
 doc_hash = "sha256:80154375e5123ef0c3b3f89d8e06234271e1fae416c60565bcd991634ba245dd"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:c74d5f366fc94287"
+id = "fn:3d70b808575052fe"
 name = "HTR10_ILLUSTRATIVE_FULL_TRAVEL_SECONDS"
 qual = "HTR10_ILLUSTRATIVE_FULL_TRAVEL_SECONDS"
 item = "const"
@@ -87,7 +76,7 @@ hash = "sha256:f1e38692417fae822e7eb1841608bed1ef6a268ce6a18b85f3621135606b4f63"
 doc_hash = "sha256:0f3861cb411f94dbea1edb7850c641e9eb6e4fa82e0904b50ba4ef6031ff1976"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:ac7ff2f352bb7a65"
+id = "fn:6cbf72cd73108b51"
 name = "HTR10_ROD_STROKE_METRES"
 qual = "HTR10_ROD_STROKE_METRES"
 item = "const"
@@ -96,7 +85,7 @@ hash = "sha256:806f549b051e1817e303d1b03e3ee8c734b3816b12e9b11320068a406559e97a"
 doc_hash = "sha256:fd6129ca0a092b4506f3b9cde837323e57d2a1300dff542634975442f4e3a866"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:45a0eb45bad0fe56"
+id = "fn:ec89216926b801c8"
 name = "RodDriveMotion"
 qual = "RodDriveMotion"
 item = "type"
@@ -105,7 +94,7 @@ hash = "sha256:acc330c67bea615f4680386865080c25dea7dd10f4440210e34b774bdd016605"
 doc_hash = "sha256:7ff96a8e43996f6ea1412466a110fbbc022b520cfb9ae779c113b3d0140aebfc"
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:bad8c7690214e473"
+id = "fn:1eff6cfaa82e67e0"
 name = "a_commanded_change_slews_rather_than_teleporting"
 qual = "a_commanded_change_slews_rather_than_teleporting"
 hash = "sha256:1895f4f87126e303973917bb88201fbb0d36cf6636a4d5ce22592f3d93bc34cc"
@@ -113,7 +102,7 @@ doc_hash = "sha256:e972e4dabe00021688aff7f680bd7a75ac88ed9fa8e2dfacf62d0883e468e
 test = true
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:efb399b890388aa2"
+id = "fn:352c5eca8cdb5002"
 name = "a_full_stroke_takes_the_published_travel_time"
 qual = "a_full_stroke_takes_the_published_travel_time"
 hash = "sha256:31716f8ae2378376c8c3b0ba3e4eeb52f964157ac5f6eb3bbdf42a0c4a5f0a3e"
@@ -121,7 +110,7 @@ doc_hash = "sha256:b873f28fa0278187d4506f3dafe583aba3a2eb926aef245d3ae1414d911e0
 test = true
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:ec9b5e41c73dd6fe"
+id = "fn:7984ec461a9e8927"
 name = "degenerate_inputs_freeze_the_rod_instead_of_corrupting_it"
 qual = "degenerate_inputs_freeze_the_rod_instead_of_corrupting_it"
 hash = "sha256:27141a532def08012580f86cd9d3580a709155e90777dc15831d5d908fcef300"
@@ -129,7 +118,7 @@ doc_hash = "sha256:dc0783f49fa73f0a74eb728915b5149876e37954a293a3e3dce55c456fd10
 test = true
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:4b46d763dbca0fbb"
+id = "fn:3e06de33ef49a80c"
 name = "htr10_illustrative_rod_drive_speed"
 qual = "htr10_illustrative_rod_drive_speed"
 hash = "sha256:4b828b4f66f368a49153fdafbc6ea902027506e49fa906537698926977394451"
@@ -137,7 +126,7 @@ doc_hash = "sha256:714761fa0a5e1da0c11484d5315b321b66a78596cc37653ccd94ca5dd760e
 physical_interface = true
 
 [[module."control_rod_drive.rs".function]]
-id = "fn:8686904690764ce2"
+id = "fn:024b0c654bfa8f0c"
 name = "the_illustrative_rate_matches_its_stated_arithmetic"
 qual = "the_illustrative_rate_matches_its_stated_arithmetic"
 hash = "sha256:22cd2229a21f4d6d3adcdb76af9893a88373475a24d048e2aa86f6b515174034"
@@ -148,7 +137,7 @@ test = true
 path = "crate::animation"
 
 [[module."mod.rs".function]]
-id = "fn:872ed33d90523382"
+id = "fn:26944808285704d9"
 name = "FlowDirection"
 qual = "FlowDirection"
 item = "type"
@@ -157,7 +146,7 @@ hash = "sha256:d6385201da1bd6c01db7715215c253405add933b596f42d395ae57daa85c9184"
 doc_hash = "sha256:79fe973919a0ab122794c30a17848728ae02f1d3a140b46cfeac6d9ed4909888"
 
 [[module."mod.rs".function]]
-id = "fn:058db0b48be59d77"
+id = "fn:7f016f226ed83895"
 name = "FlowTracer"
 qual = "FlowTracer"
 item = "type"
@@ -167,7 +156,7 @@ doc_hash = "sha256:3a5dd8a1ceb47d1e3d285eda2ee8b3b55a39e9ca415e623c6675400681a01
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:1bb24994710bb936"
+id = "fn:4f3a38a24fd56507"
 name = "advance"
 qual = "FlowTracer::advance"
 hash = "sha256:12fb13222f1857f697879bf63600cfd221130bdca44a2954c9fb1cd716401c80"
@@ -175,7 +164,7 @@ doc_hash = "sha256:496417e443376a41a20cc64d92acd1caaf4dfdf9c0c400692b0491a7bd4ed
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:8ec60bfd48f4fc14"
+id = "fn:111c3a0840b46551"
 name = "mass_flow"
 qual = "FlowTracer::mass_flow"
 hash = "sha256:4565e7d68f28f3c8ced597665696878eb5930d4ad75cbc262216e09d5b955667"
@@ -183,14 +172,14 @@ doc_hash = "sha256:f6eb859b8503477e501368f933e4aa0ff7cbc82f53b8e90dec2dc627ddd76
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:40a7df40c0c6bddb"
+id = "fn:2c25c9cf82149910"
 name = "tracer_position"
 qual = "FlowTracer::tracer_position"
 hash = "sha256:6838e0393ffd68a9baf09a9171412249724bfbf2dd6c734466a28cb0cb21fef3"
 doc_hash = "sha256:882745d3be762c9844aef1823b7ef8ff4878142e175fc09f7be2bbe62ebad688"
 
 [[module."mod.rs".function]]
-id = "fn:7a805d52e68475aa"
+id = "fn:344df11eeeba5d21"
 name = "MockPipeTracer"
 qual = "MockPipeTracer"
 item = "type"
@@ -200,7 +189,7 @@ doc_hash = "sha256:43ff7793260e0917fd0202d0ec8a1d69b12b33300a32ec46006c67052b2a5
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:6b3c90ca60bda056"
+id = "fn:d8d44b85149473a7"
 name = "advance"
 qual = "MockPipeTracer::advance"
 hash = "sha256:2d4364fb2932331229c6eba92c5ede5692a07b5ae58e5172ccfa4d7b62e75037"
@@ -209,7 +198,7 @@ test = true
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:1c7d063562c4cf20"
+id = "fn:47ea559be8071ada"
 name = "mass_flow"
 qual = "MockPipeTracer::mass_flow"
 hash = "sha256:d8f4ca122505af14c6f12812110ee5cb97b0a0560d72b2e3090cce5b34faed64"
@@ -218,7 +207,7 @@ test = true
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:3127692ebde83665"
+id = "fn:8c6ba67e3243cfae"
 name = "residence_time"
 qual = "MockPipeTracer::residence_time"
 hash = "sha256:a8817ddf92d12fdf3bdc3b62c274f0cd2650312a6178a86328b84bc86f52c04b"
@@ -227,7 +216,7 @@ test = true
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:5094281cde104634"
+id = "fn:49607807a98eeb72"
 name = "tracer_position"
 qual = "MockPipeTracer::tracer_position"
 hash = "sha256:6bde0ae2afbc9ccb9b5d39c39e1153f8f8179fb9d7f2538c40c8b2ed09697824"
@@ -235,7 +224,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:c382e3d69221798d"
+id = "fn:6b88686411f57adf"
 name = "PebbleHandling"
 qual = "PebbleHandling"
 item = "type"
@@ -244,14 +233,14 @@ hash = "sha256:1f8ed8ab783ff01edae41c4fb20f8ad925e4c9ee8d18f04aa8ca51d0e20698df"
 doc_hash = "sha256:8390dbefb17d5cabc96e1335ed39205b127529fac9aa775c915a8dbbc34a6f62"
 
 [[module."mod.rs".function]]
-id = "fn:0a4ac967239d18d1"
+id = "fn:d8330ba6eeb4571d"
 name = "added"
 qual = "PebbleHandling::added"
 hash = "sha256:68ed9564c186c0ac06a1a387ff79f8529fe09a4e8f515ffdeb8344c2f9ed2402"
 doc_hash = "sha256:89486abcc322e12dec77cd400e47eaf15f0941afa0dce7a25c84d577d14f0b2d"
 
 [[module."mod.rs".function]]
-id = "fn:d0e2789a0a48ca16"
+id = "fn:bae0d0556ccd60df"
 name = "advance"
 qual = "PebbleHandling::advance"
 hash = "sha256:43ace482a8ffcaf2740e9782f35c5f36fe46e826a17ae95cc0c59e26abe07415"
@@ -259,63 +248,63 @@ doc_hash = "sha256:1b75cbee255456df8c5fdcdb7880566d5becbdaf1bb06f3e3652174edc0fd
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:87510ed6a98d75d2"
+id = "fn:6e81959c279f396c"
 name = "defuel_transits"
 qual = "PebbleHandling::defuel_transits"
 hash = "sha256:8eacb60acc26aa71227ea7513b1dca946dd18ea4d4c0f06c1818b49f497ec2c9"
 doc_hash = "sha256:c87786d02049fd6250b777ad61d5698f8ebbffc0551d02cd4aa26730ce416099"
 
 [[module."mod.rs".function]]
-id = "fn:ce781d04db11bf2a"
+id = "fn:c3961fbbc4f4a2ab"
 name = "in_flight"
 qual = "PebbleHandling::in_flight"
 hash = "sha256:8a0037dac6773e916659777a61bcdf55c7b8ce1b9f30b6e5ba70b4f4063e4a68"
 doc_hash = "sha256:59f8dd4a48111aad5c717a39706fa518f4838b7e79281a9c33e057609c28bf96"
 
 [[module."mod.rs".function]]
-id = "fn:78f89ea1f261303e"
+id = "fn:2b222f888bf5b680"
 name = "new"
 qual = "PebbleHandling::new"
 hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
 doc_hash = "sha256:0cfb656180d1d2dc275bae406ba83c5fe32abf0874cca3dbd1531f1bcbc4974e"
 
 [[module."mod.rs".function]]
-id = "fn:99d9619949471348"
+id = "fn:e8f22c74a0cc0b6b"
 name = "refuel_transits"
 qual = "PebbleHandling::refuel_transits"
 hash = "sha256:72f9b7290b3aabe7b49242b8969d8e78633d1d73b2fcf07692b0ac4164546aae"
 doc_hash = "sha256:de0e27f64f4ca5c0cf8337a3aead532692c39458103b894d03da6db6129b9cb8"
 
 [[module."mod.rs".function]]
-id = "fn:b2992bbb4705f969"
+id = "fn:49f542a18c848f1d"
 name = "removed"
 qual = "PebbleHandling::removed"
 hash = "sha256:6bab58d0f4d457c7f98ff01dd0178e3b627d96b93c611c07ec11c10f41f687d8"
 doc_hash = "sha256:3fd12c869a7d8367682d39464c46ad75bda9ef8361d7a05af6463fe3b54e501b"
 
 [[module."mod.rs".function]]
-id = "fn:a2640d81b401caa4"
+id = "fn:b6b64c38bc313813"
 name = "request_add"
 qual = "PebbleHandling::request_add"
 hash = "sha256:a1373e3723bb4bd628bfbd84a8fb2208fdfa4fab51d7eac2bd57a828e37e7606"
 doc_hash = "sha256:9530706f8f450dce5e5eccb690376376f62a5aedf14941e1fcfd5f19b472a549"
 
 [[module."mod.rs".function]]
-id = "fn:bdb93fe32e6b8984"
+id = "fn:bbba06d06124e6e7"
 name = "request_remove"
 qual = "PebbleHandling::request_remove"
 hash = "sha256:bdd1a575428eae7610e60c27e023c1947abe00d83689e6aa720ae06f329ba4ad"
 doc_hash = "sha256:9fcae135bf9f66c6b5fd524a392cd74fe11c7e7b581e65fccef9c0553ec1d305"
 
 [[module."mod.rs".function]]
-id = "fn:a743c637d941ad80"
+id = "fn:28913c7bca9d75bc"
 name = "tally_text"
 qual = "PebbleHandling::tally_text"
 hash = "sha256:0e93387ae4b4d3521868ddf7c69f9858ef2831539940a136e178fc866d66d909"
 doc_hash = "sha256:9957df43849b7cd09a932704613639a7dc5c21ec1048bf60f61b1e302e794fe0"
 
 [[module."mod.rs".function]]
-id = "fn:fc31d2525b5ed7ae"
+id = "fn:d2d4f441a8d094ff"
 name = "PebbleTransitDrive"
 qual = "PebbleTransitDrive"
 item = "type"
@@ -324,7 +313,7 @@ hash = "sha256:20c044054cac6f56cdafeb3ddc570f7bebb6e3f636e707a0b663c74f84533ef7"
 doc_hash = "sha256:0ef4e5442df1371c0f3fd6fd02ed21dbefc6c9e69a083f2ac1d87c15460c293a"
 
 [[module."mod.rs".function]]
-id = "fn:f93c4d0cbf389fff"
+id = "fn:fc6162f2bfad5c9e"
 name = "PebbleTransits"
 qual = "PebbleTransits"
 item = "type"
@@ -333,7 +322,7 @@ hash = "sha256:921916896318cf194160c716f823c65582bf35bd64585eee902336f2781590a5"
 doc_hash = "sha256:acb76918c41d3c3d369faf24664056093bc4f31abb27116bda259f53504fd62b"
 
 [[module."mod.rs".function]]
-id = "fn:9ec14c3192e637aa"
+id = "fn:99378b47e2ca70dc"
 name = "advance"
 qual = "PebbleTransits::advance"
 hash = "sha256:3e344e8d5f13489c14d5256c5273baa3c1c960d5a842c319da6135eecce3aa33"
@@ -341,42 +330,42 @@ doc_hash = "sha256:08058d8345ebd08b4f3a1abace9d2d998651ead7e0a2c4331f7a2ff0e8d5d
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:ef33b01a2ad40a67"
+id = "fn:6f1e7cae284a3320"
 name = "is_empty"
 qual = "PebbleTransits::is_empty"
 hash = "sha256:2e2b47cc20bb1c2600c899d1bf81e0ad3761625b1cbd521864e5615e04d5cd5b"
 doc_hash = "sha256:5d2cc1f32c03082c453b0440a51e9fc39d86862edc119902cc1928f192b61ace"
 
 [[module."mod.rs".function]]
-id = "fn:328fe253c951df28"
+id = "fn:aac76094b2d53d37"
 name = "launch"
 qual = "PebbleTransits::launch"
 hash = "sha256:492df40b6d5bff663380c5c532310b2483074b5dad3459d4a44f6e5cc8610570"
 doc_hash = "sha256:a60edfbe16f8f4804a37480f4ffc16972aa42951fd241d97a9f960f594321283"
 
 [[module."mod.rs".function]]
-id = "fn:793e40c4febaef32"
+id = "fn:956db38dc217ef0d"
 name = "len"
 qual = "PebbleTransits::len"
 hash = "sha256:765430aa7b94f244916b2dc8fea2968751866d2d584d3d2f782d44f0fbc28cd9"
 doc_hash = "sha256:83a14b2d6e8f913ef067371453436d2b7c15d3f6ad594df2a8b5c14db22ad497"
 
 [[module."mod.rs".function]]
-id = "fn:632cb6557abb9274"
+id = "fn:dbe3623f813f9077"
 name = "new"
 qual = "PebbleTransits::new"
 hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
 doc_hash = "sha256:031a3cc5ce3337104d3f6d1267b774762a576e8965d0d367b92063aba952cda5"
 
 [[module."mod.rs".function]]
-id = "fn:c10c3afe55159c0b"
+id = "fn:35aee9e5d6e11250"
 name = "positions"
 qual = "PebbleTransits::positions"
 hash = "sha256:ee169e680372b65be6bf1a85694a1bbe36b6902b6dd954a99f0631db8ff7d3ea"
 doc_hash = "sha256:fdde332c95cce3b27716eb0e363894178b93df818b5c6c88db9d6bdeb043aca4"
 
 [[module."mod.rs".function]]
-id = "fn:e60c4ff35bb7b2fa"
+id = "fn:4c0829fe0a4e29b7"
 name = "TracerPulse"
 qual = "TracerPulse"
 item = "type"
@@ -385,7 +374,7 @@ hash = "sha256:f3091846b786c562b9348d7147ba924bf862580e13d313309b4d3654ce4f9f99"
 doc_hash = "sha256:8b3183dc076518107720dcf3d206c382a6ce44dd4a2cb8cfed9a4b535ecf541a"
 
 [[module."mod.rs".function]]
-id = "fn:2d07c54c66ac584a"
+id = "fn:4cbcfe2ec4776c05"
 name = "advance"
 qual = "TracerPulse::advance"
 hash = "sha256:9efb365097117ecd4cd0aa18eea106cf5c823d5dd23abaaf85ab70de2542f719"
@@ -393,14 +382,14 @@ doc_hash = "sha256:b5bfbf119957a7552c69e582f64c2c7a5b8053eba73af48ca1efc7fade12a
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:cfa7470218af108a"
+id = "fn:7c604c2e6284ea03"
 name = "direction"
 qual = "TracerPulse::direction"
 hash = "sha256:6d33a4fd1c4b2b80d219bbe5a046c2cf6ad23fa7ddc9d6553f610cc1674d2b76"
 doc_hash = "sha256:b6a9cbf7f24f0e396916faf55b8041157fad5fbe9665a42ad7574cc919cbe81b"
 
 [[module."mod.rs".function]]
-id = "fn:833339ad5b633e2c"
+id = "fn:ef2b57e50564174d"
 name = "new"
 qual = "TracerPulse::new"
 hash = "sha256:7c0d5d5978e4f1eca58980e36b3ae74027873214019be705f8bb669d4507c685"
@@ -408,7 +397,7 @@ doc_hash = "sha256:88c81e0bd38120504fcf32e9fab06bdbfeda98cdba5e0c0171eec793c2c14
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:d6dd552e5d7d2d6e"
+id = "fn:42aacd8f0dbf9aff"
 name = "position"
 qual = "TracerPulse::position"
 hash = "sha256:340e9bb0b196b07147b6b7b7685c2750cbe9fe7cd81511243a5ed14f4c99b533"
@@ -416,7 +405,7 @@ doc_hash = "sha256:691f6ab02c91137338194dce2a1b703510792528727007f093b4752e72369
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:e5c052465765ecde"
+id = "fn:15c9e2a784df82cb"
 name = "TracerTrain"
 qual = "TracerTrain"
 item = "type"
@@ -425,7 +414,7 @@ hash = "sha256:e7b265dc5ab9ef8cffde2ac9cd281c8011e2dcae290ab21dbd6bb7a3a3630eb2"
 doc_hash = "sha256:6730082bc7f83eea3080aca7be5ec5b283b77ad0499c9f57655c8c83092665ba"
 
 [[module."mod.rs".function]]
-id = "fn:2080f1a582cb9913"
+id = "fn:b18f84763bf15b42"
 name = "advance"
 qual = "TracerTrain::advance"
 hash = "sha256:2b0eb5d8716724be92c87988a266a66769d807eba463bba89028b7cd333505c5"
@@ -433,42 +422,42 @@ doc_hash = "sha256:7bf22b1595a9fa677de656b2eb6921a887305742d014bc2fd39694ae4eb6b
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:7cb23e9cc6313c1e"
+id = "fn:8bd3c19273f6a0b2"
 name = "count"
 qual = "TracerTrain::count"
 hash = "sha256:90e517034ef16e2ba8a16b5c079665aa8bf08197efcc89093c3505854d969254"
 doc_hash = "sha256:e30ecc14575040ad3efc0fd1594bca54a24c37aa62e7ceafeb83a075e0b8442b"
 
 [[module."mod.rs".function]]
-id = "fn:f844aaaeb141121c"
+id = "fn:8d533ee9dee44ac3"
 name = "direction"
 qual = "TracerTrain::direction"
 hash = "sha256:6d33a4fd1c4b2b80d219bbe5a046c2cf6ad23fa7ddc9d6553f610cc1674d2b76"
 doc_hash = "sha256:adb7cd5ec09f515eabd5e7b7c82d87e8568a3b6ed9d7de4944cb2375d15fd930"
 
 [[module."mod.rs".function]]
-id = "fn:d39d0d8b80e2783e"
+id = "fn:5cc85cf12c1ad7ea"
 name = "new"
 qual = "TracerTrain::new"
 hash = "sha256:f2192576baf98d4491a581a25c9fd8e241e16a207cf8368acf15a773cfcdf85e"
 doc_hash = "sha256:eb80fe1713295d2965420cf662a3a78f0e99bd98526fd8c3f3b03f6ccfec98ca"
 
 [[module."mod.rs".function]]
-id = "fn:e729e2968a43390d"
+id = "fn:60fcddfb5919194a"
 name = "phase"
 qual = "TracerTrain::phase"
 hash = "sha256:039b88e6119a908baa86bdb405db5e07d70242b11210899ba61b76e6dc4e2fa6"
 doc_hash = "sha256:2287501d08ed335b965d441c81dac56cbc88b70f355f19793076c28789118bce"
 
 [[module."mod.rs".function]]
-id = "fn:a904dd9ab3e0e5ce"
+id = "fn:f12604431cb52264"
 name = "positions"
 qual = "TracerTrain::positions"
 hash = "sha256:0675f09fb0d8399e30513bb05a4afa4ac5622f3f519911528032c01bdeb3d004"
 doc_hash = "sha256:1c080cde25c5c9c8c65165925a3b5dfa03d100ccf215bfb942087ad8f22382eb"
 
 [[module."mod.rs".function]]
-id = "fn:cfe17178bf2ed7b0"
+id = "fn:6d8aa01e118a3109"
 name = "TravelTime"
 qual = "TravelTime"
 item = "type"
@@ -478,7 +467,7 @@ doc_hash = "sha256:d7e4463d025560db436a2c5aa576a60f1033ca2c95480dea34a4cb8217922
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:f5eb0ae14c8f6e88"
+id = "fn:89719c9377278fef"
 name = "residence_time"
 qual = "TravelTime::residence_time"
 hash = "sha256:a7b446b3d02eeac200d652a7a9b7fc9968c306c5292e58d9f9b0ae714c7c681e"
@@ -486,7 +475,7 @@ doc_hash = "sha256:f47ebad96bb6babd320808d2dfa10d6998ef1a5d3ae012c3d621b04252f45
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:e258339bece29a8d"
+id = "fn:8d11863b668c2d87"
 name = "a_launched_pebble_crosses_in_one_transit_time_then_leaves"
 qual = "a_launched_pebble_crosses_in_one_transit_time_then_leaves"
 hash = "sha256:2e4736bcdc1eacb007a267c70b6c59405003295e881c0bfee952e1af4f736dce"
@@ -494,7 +483,7 @@ doc_hash = "sha256:44b6cc881fef4e8a5cd37884e8792947feea09addc5345fdbff2e64e15b8c
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:a4cde6e8d9b01f3e"
+id = "fn:30e05b11a5c188f4"
 name = "a_stopped_drive_parks_the_pebble_instead_of_moving_it"
 qual = "a_stopped_drive_parks_the_pebble_instead_of_moving_it"
 hash = "sha256:99a1763a0c5e43189ee2004d695c172803a6e2969bc9be28f92cd3901f7cae98"
@@ -502,7 +491,7 @@ doc_hash = "sha256:ba8539fc87705791f598175fb2379d5cfd61dcba9dd12d8ab81df5960fe56
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:243c7815d8e0073c"
+id = "fn:e3d74b8e69bec2bb"
 name = "count_is_clamped_to_at_least_one"
 qual = "count_is_clamped_to_at_least_one"
 hash = "sha256:710227e5a13a3b523545d9e3cb209688231a821e3c27cdf5d96cb33f3ad9954b"
@@ -510,7 +499,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:d12e8d94c0f28e5a"
+id = "fn:1632a0b54d0ad332"
 name = "doubling_flow_doubles_tracer_speed"
 qual = "doubling_flow_doubles_tracer_speed"
 hash = "sha256:ff588a362471cc7e7832e690475a029c9ef64b54ca5b473888f63af9484a5576"
@@ -518,14 +507,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:5d4ec898b77ac1c3"
+id = "fn:b34dae5590844957"
 name = "htr10_illustrative_pebble_drives"
 qual = "htr10_illustrative_pebble_drives"
 hash = "sha256:4232cc5dd476f0b88d4ba8ee03e168379c88ed373ad83a0df3c51fac8149b753"
 doc_hash = "sha256:5d88f8ab15f87b885ef417fb6ef21f68887d3f0829d7f2199f96af5604828ae6"
 
 [[module."mod.rs".function]]
-id = "fn:e180f58dfbdecd30"
+id = "fn:eef9534d7ae6b000"
 name = "infinite_residence_time"
 qual = "infinite_residence_time"
 hash = "sha256:5f1f65f0d2e315ff58538c05c6e800ee1646f20ee6ceac42b5ba31ea4f2df52a"
@@ -533,7 +522,7 @@ doc_hash = "sha256:71e9494f4a8b44871c9f4ef9499d26637fe298e259fa0b6a4b1e5bb972be7
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:9920dacf5f29fd4a"
+id = "fn:e964181d4e2301df"
 name = "kgs"
 qual = "kgs"
 hash = "sha256:a34802e40d9c5e35063a189bc86f258853e30ba8252722e073155f144e9d6915"
@@ -542,7 +531,7 @@ test = true
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:78b2bfb82d015736"
+id = "fn:67ffc73bd35683a1"
 name = "kinematic_and_inventory_residence_times_agree"
 qual = "kinematic_and_inventory_residence_times_agree"
 hash = "sha256:4bdaebd40c37acc1cfca78119f63f29a6e84374ddae0bc7545281b7a495d64eb"
@@ -550,7 +539,7 @@ doc_hash = "sha256:df10af8e6f4165c32fd5c4ec34a6c5395c41344c4e5110312c61aef33d4ac
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:0c5760c7189b5a11"
+id = "fn:e4b9600df5a0f318"
 name = "mark_crosses_path_in_exactly_one_residence_time"
 qual = "mark_crosses_path_in_exactly_one_residence_time"
 hash = "sha256:72952832c2a4a816e3b0ed48b9502c2aa59b2764270b6b21f2543976fdd4983e"
@@ -558,7 +547,7 @@ doc_hash = "sha256:bfd13b67a91fcb9e88296de41e1c12cca57f5d303d4b435fc3131f189f0ee
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:e1863c2415b6d855"
+id = "fn:dd5caca1b27fa3cd"
 name = "marks_stay_evenly_spaced_and_in_range"
 qual = "marks_stay_evenly_spaced_and_in_range"
 hash = "sha256:831c6de8542d1232df97659a5fc8c59c5fadd41eb5d6953b577449214b4958c2"
@@ -566,7 +555,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:e80271bc203c9394"
+id = "fn:f8a7ad5f6c8f5378"
 name = "pebble_handling_counts_a_transit_only_when_it_completes"
 qual = "pebble_handling_counts_a_transit_only_when_it_completes"
 hash = "sha256:daa24b43eed1c58271e33060be87c1aa6cd07c6b87e12d2a395dc52a5eeb67bb"
@@ -574,7 +563,7 @@ doc_hash = "sha256:8e991217dcdfc49cc8f8b424f0f668cdd2f1061da835aa0b9195a130b2679
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:77ea7bffe28b4366"
+id = "fn:dff0334b84693857"
 name = "pebble_speed_ignores_flow_magnitude"
 qual = "pebble_speed_ignores_flow_magnitude"
 hash = "sha256:ec66cd7b4ad20a28677ee74a26bd1d2ee60410a55557e3f918b4145e9ba146e0"
@@ -582,7 +571,7 @@ doc_hash = "sha256:2ce25b3f03f5149da2107317767cc60bf6aacec722aa7b7c1151a7add8253
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:cf9f398d25c4533f"
+id = "fn:576c2fd353543084"
 name = "pulse_crosses_in_one_residence_time_then_waits"
 qual = "pulse_crosses_in_one_residence_time_then_waits"
 hash = "sha256:f83662cbc707c8827ae990702cab6b7304b233f9054984ec63f46bc88eb456e8"
@@ -590,7 +579,7 @@ doc_hash = "sha256:40a520c236d735e7a4286e3db740377329dd4f79b271636488618776af51d
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:3312a044f6ed3560"
+id = "fn:029c839aedd41faf"
 name = "residence_time_from_flow"
 qual = "residence_time_from_flow"
 hash = "sha256:b2748f16f71cb9713a5adf9c87bd23aeb3a0a9aeb1302fee407b9fdf33b58b4d"
@@ -598,7 +587,7 @@ doc_hash = "sha256:8f20e6d4fa14a87510e94e8b1a98670d22d9c4ab7bb35f1abfd84ec528df3
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:b27148ff5604bf0b"
+id = "fn:bdc5d2e0d889f595"
 name = "residence_time_from_velocity"
 qual = "residence_time_from_velocity"
 hash = "sha256:3a658d39f7b52bec7184b762e34ecad10d72e813699eb942b207582c86890729"
@@ -606,7 +595,7 @@ doc_hash = "sha256:b146133bc44c8fd3edc78d0bc5f12eb33d1e2028317b1f0341c2ac9a0e04e
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:82f38be8ffb03e05"
+id = "fn:832544ff7f8be7b0"
 name = "residence_time_is_infinite_at_zero_flow_or_negative_inventory"
 qual = "residence_time_is_infinite_at_zero_flow_or_negative_inventory"
 hash = "sha256:b3c0fe623548ea737438375dfc4014171c568b864f45084b7d386bf5783a9033"
@@ -614,7 +603,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:909c5cb5db412ffd"
+id = "fn:0fd8eef8dcc3b982"
 name = "residence_time_matches_analytical_identity"
 qual = "residence_time_matches_analytical_identity"
 hash = "sha256:f5c685d82f2c2da08c62ac531e908874b0fcadcad235bc2908fd6886b88f0f12"
@@ -622,7 +611,7 @@ doc_hash = "sha256:3c2409584938b6b0332e049a80bc1989ee7a49d7b0b84f9e434d90ae79876
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:354a8ba9a7507a72"
+id = "fn:e12df4ba99ef262c"
 name = "reverse_flow_runs_backwards_and_wraps"
 qual = "reverse_flow_runs_backwards_and_wraps"
 hash = "sha256:d2da90a7f72005c7bf077ed4a1dd969d2d660370b36339c1f67dde19ec0dd27e"
@@ -630,7 +619,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:655cce19fe1abc2a"
+id = "fn:3e07308fa200ae77"
 name = "reversed_pulse_runs_from_outlet_to_inlet"
 qual = "reversed_pulse_runs_from_outlet_to_inlet"
 hash = "sha256:962565314be13927068063b4bbadf27da7d746b2aa84b935033610c42710eac4"
@@ -638,7 +627,7 @@ doc_hash = "sha256:4dd020a4bc13a2a8eca7c535ffcb4ab0c89302337e27f95c45f863fcdf44e
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:56b5b1774d44277c"
+id = "fn:a5ae4418e369024a"
 name = "reversed_velocity_has_the_same_residence_time"
 qual = "reversed_velocity_has_the_same_residence_time"
 hash = "sha256:5d01911fa38c17f3dd85d733b9d8eb3f5d0c830aea6f2d5d59640d86a7b1a24e"
@@ -646,7 +635,7 @@ doc_hash = "sha256:d47e6a600eacb5fbc5c3b642ca71b104ebd16c98b4e587f00c9b81dec9d2c
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:b2832198ea2b6763"
+id = "fn:acb212b4b9357b9b"
 name = "s"
 qual = "s"
 hash = "sha256:abe0d869f8b3ddf01acdd6c0e3e79b3229f5e2c2f1ae33d0d4747e6bf6f45908"
@@ -655,7 +644,7 @@ test = true
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:8e4553089f5c443b"
+id = "fn:869bbdfe5a478a46"
 name = "secs"
 qual = "secs"
 hash = "sha256:abe0d869f8b3ddf01acdd6c0e3e79b3229f5e2c2f1ae33d0d4747e6bf6f45908"
@@ -664,7 +653,7 @@ test = true
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:89c38a9a0fd24ac1"
+id = "fn:479ad7d87008a4da"
 name = "stagnant_cases_freeze_the_train"
 qual = "stagnant_cases_freeze_the_train"
 hash = "sha256:6f67af2b6cb96fe4c89f45a06cac513cb1764014780bce32ba6489696e69fdec"
@@ -672,7 +661,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:3162f60bcde763bd"
+id = "fn:86f47869224a5521"
 name = "stagnant_pulse_shows_no_mark"
 qual = "stagnant_pulse_shows_no_mark"
 hash = "sha256:57a0cfd8b7cd237216d8555ce7314d8bf1d3665cf3c53c75c83f8400321be99a"
@@ -680,7 +669,7 @@ doc_hash = "sha256:deec4329ad75ab5d51d0455911b884b8e3987d49f2300397d21fc117f5c4e
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:9661aefe64cd9800"
+id = "fn:29bec9d3d1131736"
 name = "traits_compose_over_a_tracer_train"
 qual = "traits_compose_over_a_tracer_train"
 hash = "sha256:1a7f772dfb4fb1a33d04af7799a25a695a758ba2bf6453cd7e4a556289dcad26"
@@ -688,7 +677,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:b0eb3a09aba2f15b"
+id = "fn:8b20588b4a24b65b"
 name = "zero_flow_parks_and_reversed_flow_returns_pebbles"
 qual = "zero_flow_parks_and_reversed_flow_returns_pebbles"
 hash = "sha256:7e663bd4e949b16db872a387ca794c37a6b36c58ef5088af89073055ad945835"
@@ -696,34 +685,9 @@ doc_hash = "sha256:c31c005ba11c6416313ed5997dac34613d7b713f5297f91376ee646577073
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:4ac3169392e7ede5"
+id = "fn:bf903d88496cb47f"
 name = "zero_velocity_gives_infinite_residence_time"
 qual = "zero_velocity_gives_infinite_residence_time"
 hash = "sha256:afc364e514d43fe4f52a64203244478e514617d0d819bad0110e0f3e392bcf3b"
 doc_hash = "sha256:04a5c036c9000fff4f52807c2b67b1ed741f660fc8cd32f61138e83bc5788da0"
 test = true
-
-[test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
-suite = "full"
-passed = []
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []
-targets = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-]

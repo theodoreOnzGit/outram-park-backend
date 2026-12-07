@@ -4,7 +4,27 @@ crate = "outram-foam-cli"
 dir = "crates/outram-foam-cli/src/bin"
 
 [module."block_mesh.rs"]
-path = "test:mechanics_code_to_code::block_mesh"
+path = "test:esi_output_parity_gh1363::block_mesh"
+
+[[module."block_mesh.rs".function]]
+id = "fn:d8a3f59403831350"
+name = "BlockMeshArgs"
+qual = "BlockMeshArgs"
+item = "type"
+shape = "struct"
+hash = "sha256:6cb14562414479f2eb367c2ee5e7a32ef2b58c35918579088e8b10f3ded2c91e"
+doc_hash = "sha256:54977fa7bef6ba527ffa41472540f37700c226cd9c5fdf6816c02381ec21fa03"
+test = true
+
+[[module."block_mesh.rs".function]]
+id = "fn:ad0456c34322f251"
+name = "ESI_BLOCK_MESH_MIN_PRECISION"
+qual = "ESI_BLOCK_MESH_MIN_PRECISION"
+item = "const"
+shape = "const"
+hash = "sha256:446d307ca2e69b3f4ab387a0074c6c6f569b60215bcc84d72d74d5841dd1bf6d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."block_mesh.rs".function]]
 id = "fn:44d845d45358ed9a"
@@ -18,7 +38,7 @@ test = true
 id = "fn:a7f758796d2388c6"
 name = "main"
 qual = "main"
-hash = "sha256:0c0c2ba184d0fafdfffacfaecf3d8d0c8bcdc773b6bac7995b007d21ed15fd46"
+hash = "sha256:fa1483bccc650cdec3f2c7ec411f1132f373302eb0984f84b1f63cc51c3b6b7c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -34,12 +54,20 @@ test = true
 id = "fn:a39666b16beb995c"
 name = "run"
 qual = "run"
-hash = "sha256:5d43f1e21bbe4598a848906fc5381494f69f1d03add0173d78e6de33fe70ad91"
+hash = "sha256:0a25cf57124937d5f1ad8cdca4405d404c31688567f14953cab98425ace8bd0b"
 doc_hash = "sha256:415a9ec394c4e38fdc938cd88b1df27b43e146fa08b89e5986b4101843b52fde"
 test = true
 
+[[module."block_mesh.rs".function]]
+id = "fn:ee3b1de428df9f75"
+name = "run_with_flavour"
+qual = "run_with_flavour"
+hash = "sha256:e34c80a0849b02bbd7fc37cc51513b12d95afa8c9591e8de46ef221a1f46ef0a"
+doc_hash = "sha256:5a7dd4543e8ed29af39d403a5a23dcef46a769c0c2f875ca0f8138294af65fff"
+test = true
+
 [module."ideas_unv_to_foam.rs"]
-path = "test:mesh_tools::ideas_unv_to_foam"
+path = "test:esi_output_parity_gh1363::ideas_unv_to_foam"
 
 [[module."ideas_unv_to_foam.rs".function]]
 id = "fn:da2140866e556231"
@@ -47,7 +75,7 @@ name = "Args"
 qual = "Args"
 item = "type"
 shape = "struct"
-hash = "sha256:04a47bbfc6514f7783edd58d5a871aae3ea38f6acd23f28bb888ac8638d55e10"
+hash = "sha256:d587e330331057a6603504e1138d775c4294313e82ea783d93a3d770be191547"
 doc_hash = "sha256:a7f24cb1bd72a71f94d700ade48ede1c2bec055d75113300b77e88edb35a39fd"
 test = true
 
@@ -63,7 +91,7 @@ test = true
 id = "fn:6a4fd848b16e0ed7"
 name = "main"
 qual = "main"
-hash = "sha256:ac1dad788324ee77f67dbe7a335b0e22c57819ef42deb3a5cd2fd10e2f2ea712"
+hash = "sha256:bd51f4dd6b46e566deeed37f33cc1d8f9ed3b504e08010acd91e3aec58dab34d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -95,12 +123,20 @@ test = true
 id = "fn:e49f3f09939d0a09"
 name = "run_with_unv"
 qual = "run_with_unv"
-hash = "sha256:ca679795dce0f5d65ca259202db82e5c20c93ef9637bd926d275461158732322"
+hash = "sha256:091dbe4e46313fc52ca537f9bbadb284c5044cb3d78d787bbbe96a0345ea749c"
 doc_hash = "sha256:b875f534582b18cbcb99067e267af047529846200a43803eea18209d2a573774"
 test = true
 
+[[module."ideas_unv_to_foam.rs".function]]
+id = "fn:b12727c50a5ac235"
+name = "run_with_unv_flavour"
+qual = "run_with_unv_flavour"
+hash = "sha256:7047defeb0897e5244caddd9ae36c220c3cd7ea38d2210fdc5234c506911889e"
+doc_hash = "sha256:4ab65de8d0418649172c14791bce2fb0770338a8adb51c2cde0cd8f00f76716a"
+test = true
+
 [module."poly_dual_mesh.rs"]
-path = "test:mesh_tools::poly_dual_mesh"
+path = "test:esi_output_parity_gh1363::poly_dual_mesh"
 
 [[module."poly_dual_mesh.rs".function]]
 id = "fn:d497e873f771c140"
@@ -109,7 +145,7 @@ qual = "DEFAULT_FEATURE_ANGLE_DEG"
 item = "const"
 shape = "const"
 hash = "sha256:6c8c26444bbb18959520c5391445a563400d4344137c283d532ef9e35d5c3546"
-doc_hash = "sha256:1ee583dfdcc1fd2a944c44366cd0896c1f25d0517f88d1e08486314e946de9c0"
+doc_hash = "sha256:3008569e70ddaef1aa4362f0b877542e7e6683f98cd57402603f48734de4c98f"
 test = true
 
 [[module."poly_dual_mesh.rs".function]]
@@ -119,7 +155,17 @@ qual = "DUAL_OUTPUT_SUBDIR"
 item = "const"
 shape = "const"
 hash = "sha256:1c87ac1347bb334e2ec240a748195ef86149aa3d91e8363f65ba5984d8882b5c"
-doc_hash = "sha256:a8343453a4bdfddb50e516dab2748dda07a7a44f9131685dfe13ea52e07fa38e"
+doc_hash = "sha256:d78c34d479295289745902c030c1e642f0a3d7639fe95b201af31c738fcde12a"
+test = true
+
+[[module."poly_dual_mesh.rs".function]]
+id = "fn:99befcd95cbe3f17"
+name = "PolyDualArgs"
+qual = "PolyDualArgs"
+item = "type"
+shape = "struct"
+hash = "sha256:319d7c82565745b74a38ea42c6486597ad0769f4136e41b5aecc252d6bbb24cd"
+doc_hash = "sha256:363d531605c0acb2f08fd7eee2a618ea48a21e607c1fbfa67520aaacf8c55a94"
 test = true
 
 [[module."poly_dual_mesh.rs".function]]
@@ -134,8 +180,16 @@ test = true
 id = "fn:b6e2c76c1a5955a6"
 name = "main"
 qual = "main"
-hash = "sha256:76b1bdbcf0cd46116944bc477efa7f0bf574410af540c6c6bd1e2a839b046b6d"
+hash = "sha256:43fdb81b485a383ed3115bcee795118347be4cc2c529bbc70bddcee4d4dfc7e5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh.rs".function]]
+id = "fn:bc3fdfa0b48a9f5d"
+name = "next_time_name"
+qual = "next_time_name"
+hash = "sha256:6f4186b3415bc4fa97c90a23a5053efa47921e141f9df1356fd6ba3dab908af8"
+doc_hash = "sha256:5b9c20d5ec876a6af0d38103d09447e8f6d089210ef90911df1a55d48f5fdbf5"
 test = true
 
 [[module."poly_dual_mesh.rs".function]]
@@ -147,6 +201,14 @@ doc_hash = "sha256:c5ce810eec31c89a2934707b506e4e2ebe000d862ec2402455456e4c32b91
 test = true
 
 [[module."poly_dual_mesh.rs".function]]
+id = "fn:89bbf48dedc29b43"
+name = "read_face_zones"
+qual = "read_face_zones"
+hash = "sha256:1e0aaef2f7142ab7139ab34e44d6429cc1606a3aa1db7521570fa9e5d589a078"
+doc_hash = "sha256:bfb8a4fb41a21a66663c07549006f58fe229502ca6e1d8214c6daaa74613ccc3"
+test = true
+
+[[module."poly_dual_mesh.rs".function]]
 id = "fn:c6ecfd0d863d2090"
 name = "run"
 qual = "run"
@@ -155,11 +217,64 @@ doc_hash = "sha256:b87a0f422d2a081fa79824ed2a1ca0c4817a9163953347a6a78b969b30498
 test = true
 
 [[module."poly_dual_mesh.rs".function]]
+id = "fn:e473709b1b66e2b0"
+name = "run_with"
+qual = "run_with"
+hash = "sha256:c697f123dd1526abbbadf319f36e5a9865fe8f42188ea9ecf507dca24829bb5a"
+doc_hash = "sha256:4e65d4f91b82cab096099c52feeb0e2dca83fd11d476e763829b3a4209ca1e00"
+test = true
+
+[[module."poly_dual_mesh.rs".function]]
+id = "fn:84576d63ec2c6a11"
+name = "time_name"
+qual = "time_name"
+hash = "sha256:495aa502adb062bcdfc89dc9b5fbaf49fe01db1ff4e6d19c16598569dafc398b"
+doc_hash = "sha256:d1dcd3e001de4985326ea98359113a921532f09fd856af8fca5eee0ea2ae83ff"
+test = true
+
+[[module."poly_dual_mesh.rs".function]]
 id = "fn:22cba7f71d6be638"
 name = "to_primal"
 qual = "to_primal"
 hash = "sha256:2dae08db2bf32c3368242187049193b508826c863a4ac1aa69d126b2a8c3446a"
 doc_hash = "sha256:10de615751b6a726d2342493c0f981ae135bf144633d7e0cefd252a53370d4d2"
+test = true
+
+[[module."poly_dual_mesh.rs".function]]
+id = "fn:32164ce8dd5561a1"
+name = "write_flavour"
+qual = "write_flavour"
+hash = "sha256:202cd7009bd1bbac67e1b3c99613021fe4fa3689e71ce2fa4cebca7f64807670"
+doc_hash = "sha256:2011acb77976896d16db37192c60d96a7f793209759c1646ad16f1868e64316b"
+test = true
+
+[module."snappy_hex_mesh.rs"]
+path = "test:snappy_hex_mesh_cli::snappy_hex_mesh"
+
+[[module."snappy_hex_mesh.rs".function]]
+id = "fn:985322eb87b0f8b7"
+name = "SnappyArgs"
+qual = "SnappyArgs"
+item = "type"
+shape = "struct"
+hash = "sha256:c569bdb223d22a265edf8d02e80a846c1e92b0542f51a4d45c8fdd04c04a9c2e"
+doc_hash = "sha256:380e66128393a30ca74dd3905f653cebe567f90c27bafa99518b6bc681593902"
+test = true
+
+[[module."snappy_hex_mesh.rs".function]]
+id = "fn:eb612a58c4b11967"
+name = "main"
+qual = "main"
+hash = "sha256:03a197c29c6026b1ca3d53aec6ca013e93fd4a48e33a552b7b952638a61513ac"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh.rs".function]]
+id = "fn:29d0eb6040fffb7a"
+name = "run"
+qual = "run"
+hash = "sha256:a69e657972e2ea52765d2b86c5f96e444268aa2bac052cd7f9fdc4172d8eb9af"
+doc_hash = "sha256:1fdb1f48d2b8611684ea1b9ea9f08df717b0dc920b20495390e07122619b001e"
 test = true
 
 [test_run]

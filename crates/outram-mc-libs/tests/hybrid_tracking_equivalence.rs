@@ -108,7 +108,7 @@ fn fuel() -> Material {
                 atom_density: 2.4984e-3,
             },
         ],
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
     }
 }
 
@@ -250,7 +250,7 @@ fn an_absorber_outside_the_region_does_not_raise_its_cost() {
             nuclide_idx: 0,
             atom_density: 5.0,
         }],
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
     };
     let global = Majorant::from_materials(&[mats[0].clone(), absorber], &nucs, &grid, 0.3);
 

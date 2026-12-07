@@ -850,7 +850,7 @@ fn fixed_layout_material_set_is_in_mat_order() {
     let mats = htr10_fixed_layout_material_set(Htr10Nuclides::NATURAL_CARBON, 293.6);
     assert_eq!(mats.len(), mat::HOMOG_DUMMY + 1);
     assert_eq!(mats[6..].iter().map(|m| m.id).collect::<Vec<_>>(), vec![70, 71, 72, 73, 74]);
-    assert!(mats.iter().all(|m| m.temperature == 293.6));
+    assert!(mats.iter().all(|m| m.temperature_kelvin == 293.6));
     let g = &mats[mat::GRAPHITE];
     let d = &mats[mat::HOMOG_DUMMY];
     assert_eq!(g.components.len(), d.components.len());

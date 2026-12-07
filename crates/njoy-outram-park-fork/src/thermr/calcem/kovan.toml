@@ -22,7 +22,7 @@ qual = "EGRID"
 item = "const"
 shape = "const"
 hash = "sha256:5f960528d72e3afd1aabcad0bf138347cd620c8a435b1f236bf83b740925d57b"
-doc_hash = "sha256:bc4505734d055710d0803901701d7d6215c1b8e179d61e9cc01facb92cd1da22"
+doc_hash = "sha256:2a0bc5ed86aaa664ed4860d7d0daf0f49c62de1d3f9d7d3c8d7b896b4b79fd0d"
 
 [[module."egrid.rs".function]]
 id = "fn:212a4737cd9c882f"
@@ -53,7 +53,7 @@ doc_hash = "sha256:17c5ce2fe5b773e6f9eb7d108bf0ae6c12582b6d7d78584d881535dcfc822
 id = "fn:eeb600b15a8e9e38"
 name = "rescale_iform0"
 qual = "rescale_iform0"
-hash = "sha256:df8d6c510f99b5a674e8d7e62dac007949128362692aa518649640b72d8fc78d"
+hash = "sha256:8327580b2d4f4a2361c8db83e8caea3f7153d8f0f26f3fae856512eee6761605"
 doc_hash = "sha256:e364a5b13e246305896ef5376017cd07cbce6b088cdea12b5806143e382ccb95"
 
 [[module."egrid.rs".function]]
@@ -190,6 +190,13 @@ doc_hash = "sha256:dfcc51e3f5cfd2a497a8cc0cd3e82e0a8bd4ffdb9e20e771898fa96ecca5b
 [module."mod.rs"]
 path = "crate::thermr::calcem"
 
+[[module."mod.rs".function]]
+id = "fn:e888fbd91d3f80c6"
+name = "sig"
+qual = "sig"
+hash = "sha256:8a499af4adcd077e628243b3d8dbcb610aee5519959ae1af57c638a503756d71"
+doc_hash = "sha256:c0be7d088a91a1bfe6810d506945b46bba761f985aed6a87829af2c01734094e"
+
 [module."sigl.rs"]
 path = "crate::thermr::calcem::sigl"
 
@@ -244,8 +251,8 @@ name = "THIRD"
 qual = "THIRD"
 item = "const"
 shape = "const"
-hash = "sha256:e96421d45bce039998b01bd0c60644ce580644aec41d8e67f5d62ab08bd4bae4"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:605509712e499b37d73c3fd349d736c73cc6b08ee58f190a98ef542ac0f42b45"
+doc_hash = "sha256:7266be0a8f72633e9521906ea76590b66c64971c6ebb50dcc65c3aacf7d03c0e"
 
 [[module."sigl.rs".function]]
 id = "fn:ce40f781c7e862b3"
@@ -269,7 +276,7 @@ doc_hash = "sha256:3decbd7638acdc073fa63426b8c337f5c44a51075e8b1c7dcf34c38ddbba3
 id = "fn:b81029d3ec879d38"
 name = "sigl"
 qual = "sigl"
-hash = "sha256:01bde58bf851177da93e372bbed91dd277abd3607183949b042011700f3273d3"
+hash = "sha256:9ae8d112449b396e4a325e77420a49b801edf15c478dee454a5fc671faf9a4c2"
 doc_hash = "sha256:803d84de126ddfaae5058fb4ebfe6f677f6e9c38392725605aa8988cae6fd6fd"
 
 [module."sigu.rs"]
@@ -350,7 +357,7 @@ physical_interface = true
 id = "fn:1a39b06b1caae312"
 name = "sigu"
 qual = "sigu"
-hash = "sha256:3e6e6f7556db8e1af806e676ba5e976c9a66f151de1dd318ec9f93b0c0a122d0"
+hash = "sha256:d7d4457411ede637b53ae3339caf2f8aeb4e076b45abe669feee8d1ac4c89b3b"
 doc_hash = "sha256:c174f13d3fc7f92b8b57001e15ffc6d5c1468acc8f64eca52a288916955c918d"
 
 [module."types.rs"]

@@ -59,7 +59,7 @@ use kovan_common::review::engine::{
     same_deps, SignaturePolicy, StampCommit, StampFacts, StampState, TestsAtReview,
     UnverifiedReason,
 };
-use kovan_common::review::hash::{hash_all, HashedFn};
+use kovan_common::review::hash::HashedFn;
 use kovan_common::review::index::FolderIndex;
 use kovan_common::review::ivv_view::summarise;
 use kovan_common::review::review_md::ReviewEntry;
@@ -91,12 +91,9 @@ fn split_qual(qual: &str) -> (String, Option<usize>) {
 /// The function, type or constant (#843) `qual` of `file` at `rev`, hashed as the index hashes it
 /// (the same `#k` rule as `kovan_common::call_graph::function_ids`).
 pub(crate) fn fn_at(git: &mut GitBatch, rev: &str, file: &str, qual: &str) -> Option<HashedFn> {
-    let key = (rev.to_string(), file.to_string());
-    if !git.files.contains_key(&key) {
-        let parsed = git.show(rev, file).and_then(|t| hash_all(&t).ok());
-        git.files.insert(key.clone(), parsed);
-    }
-    let fns = git.files.get(&key)?.as_ref()?;
+    // Parsed once per (commit, file) for the process when `rev` is a full
+    // commit id (#2061), once per batch otherwise.
+    let fns = git.parsed_at(rev, file)?;
     pick(fns.iter().map(|h| h.entry.qualname()), qual).map(|i| fns[i].clone())
 }
 
@@ -431,9 +428,26 @@ fn lock_fingerprints(
 ) -> BTreeMap<String, BTreeMap<String, String>> {
     use kovan_common::review::lock_scope::crate_fingerprints;
     let mut out = BTreeMap::new();
-    let now = std::fs::read(git.root().join("Cargo.lock")).ok();
-    if let Some(fp) = now.and_then(|b| crate_fingerprints(&String::from_utf8_lossy(&b))) {
-        out.insert(current.to_string(), fp);
+    // The working tree's lock, kept by its hash (#2061): a lock's
+    // fingerprints follow from its text, which its hash names.
+    let root = git.root().to_path_buf();
+    let now_key = (root.clone(), current.to_string(), String::new());
+    match (!current.is_empty()).then(|| kept_lock_fingerprints(&now_key)).flatten() {
+        Some(fp) => {
+            if let Some(fp) = fp {
+                out.insert(current.to_string(), (*fp).clone());
+            }
+        }
+        None => {
+            let now = std::fs::read(root.join("Cargo.lock")).ok();
+            let fp = now.and_then(|b| crate_fingerprints(&String::from_utf8_lossy(&b))).map(Arc::new);
+            if !current.is_empty() {
+                keep_lock_fingerprints(now_key, fp.clone());
+            }
+            if let Some(fp) = fp {
+                out.insert(current.to_string(), (*fp).clone());
+            }
+        }
     }
     // (recorded hash, commit) pairs, deduplicated.
     let mut wanted: BTreeSet<(String, String)> = BTreeSet::new();
@@ -453,15 +467,66 @@ fn lock_fingerprints(
         if out.contains_key(&lock) {
             continue;
         }
-        let Some(text) = git.show(&commit, "Cargo.lock") else { continue };
-        if super::lock_bytes_hash(text.as_bytes()) != lock {
-            continue;
+        // A full commit's lock never changes: its answer is kept (#2061).
+        let key = (root.clone(), lock.clone(), commit.clone());
+        let fixed = super::git_batch::is_full_id(&commit);
+        if fixed {
+            if let Some(fp) = kept_lock_fingerprints(&key) {
+                if let Some(fp) = fp {
+                    out.insert(lock, (*fp).clone());
+                }
+                continue;
+            }
         }
-        if let Some(fp) = crate_fingerprints(&text) {
-            out.insert(lock, fp);
+        let Some(text) = git.show(&commit, "Cargo.lock") else { continue };
+        let fp = if super::lock_bytes_hash(text.as_bytes()) != lock {
+            None
+        } else {
+            crate_fingerprints(&text).map(Arc::new)
+        };
+        if fixed {
+            keep_lock_fingerprints(key, fp.clone());
+        }
+        if let Some(fp) = fp {
+            out.insert(lock, (*fp).clone());
         }
     }
     out
+}
+
+/// (root, lock hash, full commit id or empty for the working tree's lock)
+/// -> that lock's crate fingerprints (`None`: none to be had).
+type LockKey = (PathBuf, String, String);
+type Fingerprints = Option<Arc<BTreeMap<String, String>>>;
+
+/// [`lock_fingerprints`]' answers that never change (GitHub #2061: the
+/// locks were re-read and re-parsed every refresh, 0.4-0.6 s of a warm one
+/// on this workspace, 2026-12-06).
+fn kept_locks() -> &'static Mutex<HashMap<LockKey, Fingerprints>> {
+    static KEPT: OnceLock<Mutex<HashMap<LockKey, Fingerprints>>> = OnceLock::new();
+    KEPT.get_or_init(Default::default)
+}
+
+/// Locks kept before the store starts again (a bound on memory).
+const KEPT_LOCKS: usize = 256;
+
+fn kept_lock_fingerprints(key: &LockKey) -> Option<Fingerprints> {
+    let kept = match kept_locks().lock() {
+        Ok(k) => k,
+        Err(p) => p.into_inner(),
+    };
+    kept.get(key).cloned()
+}
+
+fn keep_lock_fingerprints(key: LockKey, fp: Fingerprints) {
+    let mut kept = match kept_locks().lock() {
+        Ok(k) => k,
+        Err(p) => p.into_inner(),
+    };
+    if kept.len() >= KEPT_LOCKS {
+        kept.clear();
+    }
+    kept.insert(key, fp);
 }
 
 /// The crates a test run is due for (GitHub #1049, Code Review's "Test
@@ -482,10 +547,11 @@ pub fn crates_needing_test(root: &Path) -> Result<Vec<String>, String> {
 }
 
 /// [`crates_needing_test`]'s decision over the indexes, sorted.
-pub(crate) fn needing_test(indexes: &[FolderIndex], git: &GitFacts) -> Vec<String> {
+pub(crate) fn needing_test<I: std::borrow::Borrow<FolderIndex>>(indexes: &[I], git: &GitFacts) -> Vec<String> {
     use kovan_common::review::index::Suite;
     let mut out: BTreeSet<String> = BTreeSet::new();
     for idx in indexes {
+        let idx: &FolderIndex = idx.borrow();
         let due = match &idx.test_run {
             None => true,
             Some(r) => r.suite != Suite::Full || !same_deps(&idx.krate, &r.cargo_lock, git),
@@ -555,6 +621,7 @@ pub(crate) fn git_facts_in(git: &mut GitBatch, ws: &Workspace) -> GitFacts {
         .indexes
         .iter()
         .flat_map(|i| {
+            let i: &FolderIndex = i;
             i.functions()
                 .map(move |(file, f)| (f.id.as_str(), (i, file)))
         })
@@ -691,6 +758,118 @@ pub fn evaluate_workspace_with(
 /// **CORRECTED 2026-10-10**, #810).
 pub fn evaluate_loaded(root: &Path, ws: &Workspace) -> WorkspaceEvaluation {
     evaluate_loaded_with(root, ws, &super::concepts::concept_areas(ws))
+}
+
+/// The last whole-workspace evaluation, with the inputs it was made from
+/// (GitHub #2061). An evaluation is a function of `HEAD`, the folder
+/// indexes, the `review.md` files and `kovan_root.toml` only (git facts
+/// read `HEAD`'s history, the concept areas come from the reviews), so the
+/// same inputs give the same evaluation. The inputs are compared by
+/// identity: since #2060 an unchanged folder comes back from the workspace
+/// cache as the same `Arc`, and holding those `Arc`s here keeps their
+/// addresses from being reused while the entry lives.
+struct KeptEvaluation {
+    root: PathBuf,
+    head: String,
+    indexes: Vec<Arc<FolderIndex>>,
+    reviews: BTreeMap<String, Arc<super::ReviewMdFile>>,
+    review_root: ReviewRoot,
+    evaluation: Arc<WorkspaceEvaluation>,
+}
+
+impl KeptEvaluation {
+    /// Whether `ws` is the workspace this evaluation was made from.
+    fn made_from(&self, root: &Path, ws: &Workspace) -> bool {
+        self.root == root
+            && self.head == ws.head
+            && self.review_root == ws.review_root
+            && self.indexes.len() == ws.indexes.len()
+            && self.indexes.iter().zip(&ws.indexes).all(|(a, b)| Arc::ptr_eq(a, b))
+            && self.reviews.len() == ws.reviews.len()
+            && self
+                .reviews
+                .iter()
+                .zip(&ws.reviews)
+                .all(|((da, a), (db, b))| da == db && Arc::ptr_eq(a, b))
+    }
+}
+
+/// Roots kept at most; a new root beyond this clears them (one workspace
+/// is open at a time in the app, so this is never reached there).
+const KEPT_EVALUATION_ROOTS: usize = 4;
+
+fn kept_evaluation() -> &'static Mutex<HashMap<PathBuf, KeptEvaluation>> {
+    static KEPT: OnceLock<Mutex<HashMap<PathBuf, KeptEvaluation>>> = OnceLock::new();
+    KEPT.get_or_init(Default::default)
+}
+
+/// Drop everything this module keeps for `root`: the kept evaluation, the
+/// lock fingerprints and the parsed `reached_by` (tests: a new kovan run).
+#[cfg(test)]
+pub(crate) fn forget_kept(root: &Path) {
+    match kept_evaluation().lock() {
+        Ok(mut k) => {
+            k.remove(root);
+        }
+        Err(p) => {
+            p.into_inner().remove(root);
+        }
+    }
+    match kept_locks().lock() {
+        Ok(mut k) => k.retain(|key, _| key.0 != root),
+        Err(p) => p.into_inner().retain(|key, _| key.0 != root),
+    }
+    match kept_reached_by().lock() {
+        Ok(mut k) => k.retain(|key, _| key.0 != root),
+        Err(p) => p.into_inner().retain(|key, _| key.0 != root),
+    }
+}
+
+/// The kept evaluation of `ws`, if the last one was made from it.
+fn kept_evaluation_of(root: &Path, ws: &Workspace) -> Option<Arc<WorkspaceEvaluation>> {
+    let kept = match kept_evaluation().lock() {
+        Ok(k) => k,
+        // A panic elsewhere while holding it leaves a whole entry or none.
+        Err(p) => p.into_inner(),
+    };
+    kept.get(root)
+        .filter(|k| k.made_from(root, ws))
+        .map(|k| Arc::clone(&k.evaluation))
+}
+
+/// Keep `evaluation` as the evaluation of `ws` (one entry per root: the
+/// last; the one it replaces is dropped with the inputs it held).
+fn keep_evaluation(root: &Path, ws: &Workspace, evaluation: Arc<WorkspaceEvaluation>) {
+    let mut kept = match kept_evaluation().lock() {
+        Ok(k) => k,
+        Err(p) => p.into_inner(),
+    };
+    if kept.len() >= KEPT_EVALUATION_ROOTS && !kept.contains_key(root) {
+        kept.clear();
+    }
+    kept.insert(root.to_path_buf(), KeptEvaluation {
+        root: root.to_path_buf(),
+        head: ws.head.clone(),
+        indexes: ws.indexes.clone(),
+        reviews: ws.reviews.clone(),
+        review_root: ws.review_root.clone(),
+        evaluation,
+    });
+}
+
+/// [`evaluate_loaded`], shared: the last evaluation when `ws` is the
+/// workspace it was made from, otherwise a fresh one, which is kept
+/// (GitHub #2061). The stamp dialog's "Checking the function at HEAD"
+/// re-ran the whole-workspace evaluation the background state refresh had
+/// just made (every stamp's git facts and permalinks) to list one
+/// function's blockers, and the two running together lagged the desktop.
+pub fn evaluate_loaded_shared(root: &Path, ws: &Workspace) -> Arc<WorkspaceEvaluation> {
+    if let Some(we) = kept_evaluation_of(root, ws) {
+        return we;
+    }
+    let we = Arc::new(evaluate_loaded(root, ws));
+    keep_evaluation(root, ws, Arc::clone(&we));
+    we
 }
 
 /// [`evaluate_loaded`] with the function -> concept-area map given (#810).
@@ -902,6 +1081,10 @@ pub fn stamp_states_timed(root: &Path) -> Result<(Vec<WebStamp>, RefreshTimings)
     let (we, mut t) = evaluate_loaded_timed(root, &ws, &concepts);
     t.load = load;
     t.concepts = concepts_took;
+    // Always evaluated afresh (a refresh is the re-check), and kept, so
+    // the stamp dialog and review mode reuse it (#2061).
+    let we = Arc::new(we);
+    keep_evaluation(root, &ws, Arc::clone(&we));
     let clock = std::time::Instant::now();
     let mut out = Vec::new();
     for (id, fr) in &we.evaluation.functions {

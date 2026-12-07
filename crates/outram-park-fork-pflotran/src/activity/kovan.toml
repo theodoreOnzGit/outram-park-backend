@@ -25,7 +25,7 @@ name = "ActivityModel"
 qual = "ActivityModel"
 item = "type"
 shape = "enum"
-hash = "sha256:f0da84ab89b2a915a077d3780077ee855412637e08ef8f8667e1e35f2b82af88"
+hash = "sha256:ed457c8566261eabba074fa1ad45a61b02a0bac2b515def90478d4cf339de30c"
 doc_hash = "sha256:448abe54c68662b2068cf30f51528ae8a9fcd1ed81a7d9f548dea98067e85484"
 
 [[module."mod.rs".function]]
@@ -39,7 +39,7 @@ doc_hash = "sha256:80572b3dcae686578a7e37bf593ef43e099ff1b7857380e574ede0cf6418b
 id = "fn:72fce567981926e5"
 name = "gamma"
 qual = "ActivityModel::gamma"
-hash = "sha256:f0ee62d95c437124ff022a4d444eabadebc9aa01e36bacf34687eb94622482da"
+hash = "sha256:4254e51c46b2f43547bc827a812c621d342496baa5e52c2488814ed7668d6cda"
 doc_hash = "sha256:56a89d0be1634c48920b19ee61ae93b65d5bcf0e8217e96d14e79f24e57892b2"
 
 [[module."mod.rs".function]]
@@ -96,7 +96,7 @@ test = true
 id = "fn:4a45fa336f626db6"
 name = "davies_spot_check_i_0p1"
 qual = "davies_spot_check_i_0p1"
-hash = "sha256:ae1bfd1f1a2e83d79502c1578fcf41be7ab80d3ae8d981aa390c130fa32cceb9"
+hash = "sha256:3ff2764425adb39060c0c99a429e85e95873ec69911bf8157869cba36a1cd20f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

@@ -68,19 +68,19 @@ fn materials() -> Vec<Material> {
         Material {
             id: 1,
             name: "fuel".into(),
-            temperature: TEMP,
+            temperature_kelvin: TEMP,
             components: vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)],
         },
         Material {
             id: 2,
             name: "graphite".into(),
-            temperature: TEMP,
+            temperature_kelvin: TEMP,
             components: vec![comp(2, 8.0e-2)],
         },
         Material {
             id: 3,
             name: "dilute gas".into(),
-            temperature: TEMP,
+            temperature_kelvin: TEMP,
             components: vec![comp(2, 1.0e-5)],
         },
     ]

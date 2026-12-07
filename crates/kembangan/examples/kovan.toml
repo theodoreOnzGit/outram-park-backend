@@ -1,0 +1,428 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kembangan"
+dir = "crates/kembangan/examples"
+
+[module."rustbca_cascades.rs"]
+path = "example:rustbca_cascades"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:43c56644a46768c5"
+name = "B10_MT801_QI_EV"
+qual = "B10_MT801_QI_EV"
+item = "const"
+shape = "const"
+hash = "sha256:93c70b318c4e807636e6664ff838c09517a63839a955821c9a5979d33016e532"
+doc_hash = "sha256:b345fa0668c5062a96f0422c40ce2400b0b5198f05df8f17549b7cdb3019bee9"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:563b58a20e0f1064"
+name = "BASE_SEED"
+qual = "BASE_SEED"
+item = "const"
+shape = "const"
+hash = "sha256:101b4abf41490b3768004942449d036b55ca9b90e0d8a26f38082477d6cc7190"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:a74727a2135e8540"
+name = "B_EC"
+qual = "B_EC"
+item = "const"
+shape = "const"
+hash = "sha256:ae2c297afe4ee0f76dbe59db60c57dc9c7c65095975951d7f9393439ff3fdf77"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:a518530691e449e4"
+name = "B_ES"
+qual = "B_ES"
+item = "const"
+shape = "const"
+hash = "sha256:984d93770cb28f54d565e84879de1858225e458baa5254abf99e3b0940c78af4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:4463b55af60b89c8"
+name = "C_EC"
+qual = "C_EC"
+item = "const"
+shape = "const"
+hash = "sha256:08c7cdb068e2e9b88a6eae8201aef4cc0ded057b3268871dcca16af8053c41ef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:65988137b48a0a19"
+name = "C_ES"
+qual = "C_ES"
+item = "const"
+shape = "const"
+hash = "sha256:d20af5261a209f34df79a5306256fbbfe50445737e65b4a515c373e6ac244000"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:ab25fbeef684e5e5"
+name = "Case"
+qual = "Case"
+item = "type"
+shape = "struct"
+hash = "sha256:c89224a02f7d8fb31b959f0e3f7de3cbeb31f22deb54d2eac42a824d952178ad"
+doc_hash = "sha256:a27315affd6cfa93694a35878eb19c40d36f142c5274425b7346a4cf95487b0b"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:9059712041bf2b26"
+name = "CaseResult"
+qual = "CaseResult"
+item = "type"
+shape = "struct"
+hash = "sha256:ae07e152f9b2c9755e369af2554cef4292f96bfe5c45c4e065f0f559bc6c339e"
+doc_hash = "sha256:f2e1a8f5c4d62a0af5d7fa66c620e0156b63ff8762eefd2c0f97ab62cbb0e1bc"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:96f654a3e6367aff"
+name = "HEAVY_A"
+qual = "HEAVY_A"
+item = "const"
+shape = "const"
+hash = "sha256:d73eadee6fad15898a7407776adc4ad43613138ac19faa1a6dce5a7e581d25cf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:f37397ea97236b49"
+name = "HEAVY_Z"
+qual = "HEAVY_Z"
+item = "const"
+shape = "const"
+hash = "sha256:616b4ae36745996b6d1645088e94b8e4e9e4f5e6d830fc3621566c4c0c59e308"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:98c1fd21ebfcabb5"
+name = "LIGHT_A"
+qual = "LIGHT_A"
+item = "const"
+shape = "const"
+hash = "sha256:9ce0c6452ee3731614a692ecbb15954464fd9ef564e7cff4d93f29bd81e93b46"
+doc_hash = "sha256:315dea900473abd3badc7a2868af2ac259874b95070fa7a457d3fb33d925f490"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:d8c945aa5fa60516"
+name = "LIGHT_Z"
+qual = "LIGHT_Z"
+item = "const"
+shape = "const"
+hash = "sha256:200bd9720e8e64383b615441056d1a190c217b7bdc4889b1ab07b5ecc0d0d287"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:eddc542fffcb3750"
+name = "Layer"
+qual = "Layer"
+item = "type"
+shape = "struct"
+hash = "sha256:ee23e8d1e607d24a0c6838ceb515932d7c48e3d1534d6ffda4be9517255af34f"
+doc_hash = "sha256:38d17a45c5c7cd6db2949b62c259600132e9b6f5e7f580e971c5b1bb142efc86"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:29a84032561f68b8"
+name = "M_C12"
+qual = "M_C12"
+item = "const"
+shape = "const"
+hash = "sha256:261f154fcf5fac04f2144a446aee07feb2be9eedb68eb10b88465f499d3f5834"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:e394eab64e3eeff3"
+name = "M_HE4"
+qual = "M_HE4"
+item = "const"
+shape = "const"
+hash = "sha256:e54bfaa8852ca46e2efcefb666c45be5144992eb465eafba2b42aa18f20fc892"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:8aafbde2219476b9"
+name = "M_LI7"
+qual = "M_LI7"
+item = "const"
+shape = "const"
+hash = "sha256:db3ee80401fc915872fe94d69207afbb47d00dc68e6bc704e375ca746aa5ef6b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:e384932106bec0a0"
+name = "M_NEUTRON"
+qual = "M_NEUTRON"
+item = "const"
+shape = "const"
+hash = "sha256:9ff5cfdf3849c22dfc0eccc1f00c997cd4e5b9dca49f9b8f805371516c3bd31a"
+doc_hash = "sha256:3d7f926592c2bc769bba4eca05801c42d196c4fd094327f04cf43ea7f7641b64"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:c9a3375779aaa82c"
+name = "M_O16"
+qual = "M_O16"
+item = "const"
+shape = "const"
+hash = "sha256:00d544ec5c2d01ff9c2d32b40622072e2a48dfbcd9dbad7dae18abd02fa49a5d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:1f347f87195e78b0"
+name = "N_SLOTS"
+qual = "N_SLOTS"
+item = "const"
+shape = "const"
+hash = "sha256:1295fc1fdc476452f27d243cb3f8010f482d129309aee71a200093180b71d3ab"
+doc_hash = "sha256:dc909aa50cdaf2e313c6ae2e431f099d7ac2f2c15f1f652a5be26d5c84e96384"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:40e210191918b9a9"
+name = "O_EB"
+qual = "O_EB"
+item = "const"
+shape = "const"
+hash = "sha256:48432792e8ab3b4265fa46ce4e95f5ba3431c9d73784a6baed4e0e837c809d31"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:ac36c63f3f3f669d"
+name = "O_EC"
+qual = "O_EC"
+item = "const"
+shape = "const"
+hash = "sha256:42e089c3395003b2b1735afa39c3940d07d6e0ff3589243147e47c8e11d3b147"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:57e64937c462db06"
+name = "O_ES"
+qual = "O_ES"
+item = "const"
+shape = "const"
+hash = "sha256:48432792e8ab3b4265fa46ce4e95f5ba3431c9d73784a6baed4e0e837c809d31"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:cbb1a0b062daf9ec"
+name = "SI_EC"
+qual = "SI_EC"
+item = "const"
+shape = "const"
+hash = "sha256:b5546b2a96ae0a58aa7cd98b5534874277521d03e093137e6b153ef79a941bf5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:b44b703bd4dea38b"
+name = "SI_ES"
+qual = "SI_ES"
+item = "const"
+shape = "const"
+hash = "sha256:25b441f540a3f3edfb2e9ffeb716dbebefcfd62a35d693e2706a7b5c39f0365b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:bf8def41a4bf8a91"
+name = "Species"
+qual = "Species"
+item = "type"
+shape = "struct"
+hash = "sha256:837e9bbc13e6ab3de490412f1983dc3c7872506374c7d11ac66a9c8c0b525803"
+doc_hash = "sha256:35d62c18fb6fc997bed65f3ee9401e0810e3e20a38177d18986352ebe43a2dcc"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:08df6979c0fee27a"
+name = "U235_EFR_EV"
+qual = "U235_EFR_EV"
+item = "const"
+shape = "const"
+hash = "sha256:cd44d756801b74a8764ebb7314cc4669b6665e673019456eefb2777cf6392079"
+doc_hash = "sha256:55f1bb4d3bfbc199b7a0c18b197dd57b91e1cafd1ae7b415d3e33d12ee9cc121"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:4c1fc8f0cfdb19cd"
+name = "U235_ENP_EV"
+qual = "U235_ENP_EV"
+item = "const"
+shape = "const"
+hash = "sha256:976f27148db333ff29f3f5c98a3b0518fc5805f60a2b8f3f4fcedecb60d324b8"
+doc_hash = "sha256:22c40021d7ceea26545948a7a696c11784b039549491553a91f80f0248961110"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:19d9da245eca66a0"
+name = "U235_NUBAR_PROMPT_THERMAL"
+qual = "U235_NUBAR_PROMPT_THERMAL"
+item = "const"
+shape = "const"
+hash = "sha256:81e0c7a5975ec92f674fe55214dff0c40f8fa68e888b999640fd67f116fec16a"
+doc_hash = "sha256:bcfc24ec15ca38e0e5fe24395caf2506122a154e03a9cc95de8631d0a1b37dcb"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:f9b0bc7be1b179e1"
+name = "U_EC"
+qual = "U_EC"
+item = "const"
+shape = "const"
+hash = "sha256:fe3ba592a961d4614d2fbe9f6d8ba129082c8cc23c9ade02e884fcd6926886a3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:adea4b5bc0aa9c5e"
+name = "U_ES"
+qual = "U_ES"
+item = "const"
+shape = "const"
+hash = "sha256:22c508f5230be19cb902c1958b0182a10f910d7bd38b64d215998d7d6ba76bfa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:dad10f4574ce623f"
+name = "a_small_case_runs_and_is_deterministic"
+qual = "a_small_case_runs_and_is_deterministic"
+hash = "sha256:3fdaf220db35bd9da74dd7ca3fcd89047139c05ee454fa438884a23a0a6cfd42"
+doc_hash = "sha256:715307a03d8424f551e828ff63c44349623fb0ff17549e6568d17b2c80ab6afc"
+test = true
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:2454a229c809bbaf"
+name = "alpha_energy_ev"
+qual = "alpha_energy_ev"
+hash = "sha256:b75c6cf3fb405dda37a6a68e72b7619ebccf7ca9b9a7f3d3e2156a177f16f694"
+doc_hash = "sha256:ff5ec7421e2cb7b8d6b6d4be4eee154b2b0072674ba0c40c9b80d2778a842099"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:1f544b2142ba6730"
+name = "assembled_stack_reproduces_the_triso_radii"
+qual = "assembled_stack_reproduces_the_triso_radii"
+hash = "sha256:798d516473566dd0568991aa85ed81a077c001e9b6fc93bb16fb7ddb3ef2b561"
+doc_hash = "sha256:87d43b873e28f41425e7dfd3fbe24c21d7dd92d66641e4d3b2e9f269470df3d6"
+test = true
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:5917426d430c8bbe"
+name = "birth_energies_follow_from_the_cited_data"
+qual = "birth_energies_follow_from_the_cited_data"
+hash = "sha256:46f5a8e8b87b15c32cbcf73b046e939092938ea83bf6baeb642ea5c5d1972aa7"
+doc_hash = "sha256:88d929d4fac9a792169b0dad17bb1721c6073b7a487b097ce4ad53753440f960"
+test = true
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:1314231faf68d030"
+name = "build_material"
+qual = "build_material"
+hash = "sha256:749fc379e2aac48321de507f8d0f402e476ae9ed6491e8759ba32bf40303311f"
+doc_hash = "sha256:9d9b1fe21c507805ff1f7d310930eadc7384f14611b336c48f94ad6c625211ea"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:ad6d741855c2d2e0"
+name = "cases"
+qual = "cases"
+hash = "sha256:452372cbe5000d8f968087b26c906fe71d466455486d2c3c2d14a68fa16a1bf0"
+doc_hash = "sha256:d8ecee02519410a89cd60e78a5b9f314367bf893baccb0c4450e5d95c75c1147"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:2a18458245206265"
+name = "endf_values_match_the_tapes_when_present"
+qual = "endf_values_match_the_tapes_when_present"
+hash = "sha256:e4cfe3d554974eea3c4290dff9a6818f0a8fd0c3cf68cd18d76826c0b7bfceeb"
+doc_hash = "sha256:83005901bcfb21eb23ecf95b336dd4b4de67bf453397746675e7bf759804733d"
+test = true
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:7a49f885ba821f15"
+name = "fragment_energies_ev"
+qual = "fragment_energies_ev"
+hash = "sha256:6af9c5eb90964f3140b6f1b1939c502f9be2741b6e5fffa9fa2e6e7434c60725"
+doc_hash = "sha256:0bfb3d371e78b68af42e09d95f97615fa3d48f6e72ccbb7ed757f29d4ac4b385"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:3a561dfd3d2611ef"
+name = "isotropic_direction"
+qual = "isotropic_direction"
+hash = "sha256:252f9751b2581454edbcc7e72b739d9bdf968833c1346fd0fc958f1cdbedada9"
+doc_hash = "sha256:c3731d7f55cec1fa0c23b602f326342c75e72be7fad0941d4729966c71fe5f90"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:34bf20b2d9dc6390"
+name = "layer_at"
+qual = "layer_at"
+hash = "sha256:de69cafce9745612813888eb06fc7e5b99a6963d9be2629497aea550e5e348ed"
+doc_hash = "sha256:446e1816804492e405df8e35c8a9bd29c5010c913ae88a4050c590892bcf4c90"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:c44c15f2ccb0021f"
+name = "main"
+qual = "main"
+hash = "sha256:44c2dfd4e414dd2604e977ea3c6d5841a8ffd5e90239960f10b5e7731494e125"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:bf7604a019474a69"
+name = "mean_elastic_recoil_ev"
+qual = "mean_elastic_recoil_ev"
+hash = "sha256:7ba8f0bd38417361d2eb943d00cebc2f4858e80b07619529633c3211eee4a15c"
+doc_hash = "sha256:d136cdfb15e83a14525f889768dd76030b70159f047efebb815810b75fd29fc9"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:85c342467e2d97c1"
+name = "mean_prompt_neutron_energy_ev"
+qual = "mean_prompt_neutron_energy_ev"
+hash = "sha256:995399b59e3243b9f0b436419ec6271ec8cad98e456a022835c5d457dc907f1d"
+doc_hash = "sha256:e342b9a368dbd8ff62bda63cef512ebac5e5c766bf5e9eaf60a5d908741be960"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:575887270a92c309"
+name = "mean_sd"
+qual = "mean_sd"
+hash = "sha256:e5d1b7452bdd247332e51a13b15dc2837e297ceea67d55900e0253590814834d"
+doc_hash = "sha256:93cd7ef0cabb5326ef62d95bfacb7d57712d3ad48c40d0e4a9525ae27d418341"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:70ebbd368654680f"
+name = "outer_face_um"
+qual = "outer_face_um"
+hash = "sha256:69ea8852944c3c91fb19a7d7387886c1123e1100b25e7dcc95d4ac0e1cf84c45"
+doc_hash = "sha256:6f64fffda247e0783437026c31e2081c26730c8fe5a4490fb42e7961b4b57d52"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:5a34c420694c6501"
+name = "recovered_interfaces_um"
+qual = "recovered_interfaces_um"
+hash = "sha256:abea8522b6a42e5f2573fe308747af7599160f6ef3faf3017e2aeae5f618a659"
+doc_hash = "sha256:b11f92bec99b29687c77e7ba21c8ba7f4b4f729062658af65bed92c283a10cdf"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:ba37f3240790fe38"
+name = "run_case"
+qual = "run_case"
+hash = "sha256:d01b9fb3984a352a892dafe2a63812ba1583f822520b12a2627c5598b9e45a1c"
+doc_hash = "sha256:062eeec3630bf09e5b05190877da8c02438ca724798adfe0ff2c18615209cdcb"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:61d14f890be73688"
+name = "run_one"
+qual = "run_one"
+hash = "sha256:cecdbd6e03888401c03fd10ac939743410cb2d45e2aa7eb83e497d7bf3132c61"
+doc_hash = "sha256:9ee4303870ff46890865982d8bdbad162dbb1eb615a11b7fb048f65befa1d755"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:99bba5c3c47dabc3"
+name = "species_for_slot"
+qual = "species_for_slot"
+hash = "sha256:66f8a1c75474a183bc5c13e91f6736deb2ff5236aac0193f16fb57df26a13a9e"
+doc_hash = "sha256:da9c8a5e18b4b85003b44775932d91db1f161b6bcc2dae90765835b897244d11"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:0052c049f9b21732"
+name = "stack_svg"
+qual = "stack_svg"
+hash = "sha256:07736d38abaa87e8d6a6cfce278ad7d1d85d0baafe640b581c1f01e64b00fae7"
+doc_hash = "sha256:8ad1f8a6f1a9bfa9c657de3fc1d9d6198372bf18ab444dd8cc08241eb65d9aca"
+
+[[module."rustbca_cascades.rs".function]]
+id = "fn:46bc3918495c3ffc"
+name = "unrolled_triso_stack"
+qual = "unrolled_triso_stack"
+hash = "sha256:eab9436d6fb82714c536d213e0d235c549b81e1bfedba8946d7624a86bb588a5"
+doc_hash = "sha256:657b006ffd71fd351508751f73967dff73d7a75e9e5a0b5d3a2d0e3c083eb719"

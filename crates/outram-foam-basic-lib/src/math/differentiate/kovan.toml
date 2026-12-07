@@ -165,7 +165,7 @@ test = true
 id = "fn:f1af420bbab2ac77"
 name = "a_failing_column_names_the_variable_that_failed"
 qual = "a_failing_column_names_the_variable_that_failed"
-hash = "sha256:8e19f027bef2f1d334734f06f94bc10fa61c42d59e13ea2e0501a1c109ef38f1"
+hash = "sha256:cc64130b330316fcafdd04b1bf57689f03724805a50dbeb8ff7c1f9ae90be545"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -189,7 +189,7 @@ test = true
 id = "fn:1dd97f5dabf53226"
 name = "a_step_far_below_the_optimum_is_worse_not_better"
 qual = "a_step_far_below_the_optimum_is_worse_not_better"
-hash = "sha256:ad3f211def6d9b6fd201d0a67d10a85456e893f34763c6315b71e0326e6e1710"
+hash = "sha256:383f7ae439841debe2e8e1b6c6a7de4a7299f68269ebcef397eb707425976ffe"
 doc_hash = "sha256:abb690e5eea7494fc1aa83e93b6a686c399cf69320266da29a13f7298a46aa24"
 test = true
 
@@ -213,7 +213,7 @@ test = true
 id = "fn:8f7956820354f4a7"
 name = "accuracy_floor_at_the_default_step"
 qual = "accuracy_floor_at_the_default_step"
-hash = "sha256:9daa2fc400716f5728e899eefe92e2718525e238320def3b55e9a74aeef4a521"
+hash = "sha256:2bdd6e19f21e6c8b4f23eb761d45095388c7abb87a39fe8f84881aefbc2f30ac"
 doc_hash = "sha256:d24c18f1858ce2de324e91e9696f53a364768092a713f42b15bd5d570458e24d"
 test = true
 
@@ -229,7 +229,7 @@ test = true
 id = "fn:0c1677b1d8adb13c"
 name = "bitwise_identical_across_thread_counts"
 qual = "bitwise_identical_across_thread_counts"
-hash = "sha256:74c7158184d5ed365cc9bfafe872744b3ab1c3ae2a13d080e0d756c6f7963212"
+hash = "sha256:519379e920572cf08f1cdb1b470c448bb09e0cd34211de6cf0a44cc301af7f6c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -253,7 +253,7 @@ test = true
 id = "fn:99f0a383693b7c66"
 name = "column_parallel_jacobian_is_bitwise_identical_to_the_serial_one"
 qual = "column_parallel_jacobian_is_bitwise_identical_to_the_serial_one"
-hash = "sha256:0576ca52e59d4630976f6ed9ba3d6af00d62e6715dee2562bce9e382121dc063"
+hash = "sha256:60c813bafddc16c508bb2ca9f1b135d4537b633e5b970d1ba81d75d9a5a46320"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -269,7 +269,7 @@ test = true
 id = "fn:64d594f3f58f5f63"
 name = "derivative_batch_is_bitwise_identical_across_backends"
 qual = "derivative_batch_is_bitwise_identical_across_backends"
-hash = "sha256:957fdd669d7a6a31484d1d9c68722fdb50afea887e3672c9290483898e74619e"
+hash = "sha256:301013de50e8d82803f320cef1b0ab67c781e6beddb4b8996f0aedfe0f01e419"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -277,7 +277,7 @@ test = true
 id = "fn:ccf958686e17a137"
 name = "differentiate_crossover_benchmark"
 qual = "differentiate_crossover_benchmark"
-hash = "sha256:2054373e401d35111fb3c0fc6c551b0788e7ff9ada5f61372821edc386f98e68"
+hash = "sha256:b7dae3bbc9c3288db5ce131d73f2fac93042ec7d6aebe19b2b25b811365e6a9d"
 doc_hash = "sha256:10185ce4f438823303cee36b1a340b65a95b9bfc4930b414e81ea393014abf1f"
 test = true
 
@@ -285,7 +285,7 @@ test = true
 id = "fn:2fd709210368d887"
 name = "differentiate_thread_scaling_benchmark"
 qual = "differentiate_thread_scaling_benchmark"
-hash = "sha256:cf55d3cf4d4eaa377fe02930bb6ba196bc74e571c58021248213ba59cd37514a"
+hash = "sha256:c0d3ad9a3bb23b2fce1fac424690388e3490b84c795bb03d10ad5cc6b4df6af1"
 doc_hash = "sha256:30cc846608eeff741791ab37f4efe9feeb34eba4497f742c0eaf16c8cbf1f0b2"
 test = true
 
@@ -301,7 +301,7 @@ test = true
 id = "fn:0f3556f449244861"
 name = "epsilon_root_constants_match_their_definitions"
 qual = "epsilon_root_constants_match_their_definitions"
-hash = "sha256:fce319e06717916cfee7145dc686e7026e4db826840845d2889f9c54f67f1ddf"
+hash = "sha256:df0a3e1b5e583309ee4856334a0fb5d17079ee019f6db3774fd63ec8d66e0509"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -309,7 +309,7 @@ test = true
 id = "fn:575cb3367a4d1ad4"
 name = "evaluation_counts_match_the_documented_cost"
 qual = "evaluation_counts_match_the_documented_cost"
-hash = "sha256:4cdfbcdbb897ccc34097b6821e1cd2d84175a81ce24ce181cfcfbb694d68af46"
+hash = "sha256:9707f4bc06b98b0907e187d7d2b2c049bf59820e06929c3d58058b9f41596b16"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -317,7 +317,7 @@ test = true
 id = "fn:de686e04ae2db68f"
 name = "imbalanced_points"
 qual = "imbalanced_points"
-hash = "sha256:bde67a601ea20e589e6f7d602d63acf8f8a3699cc7fdd51591cdf6b56e4c6c23"
+hash = "sha256:506edc39371d9e881b8d4ac8402a1c6c31dd6277b26eb0546d355d15de54201b"
 doc_hash = "sha256:b791b557f168507cd4d50513d6f635c3c0960bf636dd9769dc1d11886f7724ec"
 test = true
 
@@ -325,7 +325,7 @@ test = true
 id = "fn:2336823974f21584"
 name = "jacobian_batch_is_bitwise_identical_across_backends"
 qual = "jacobian_batch_is_bitwise_identical_across_backends"
-hash = "sha256:88d38eefb2a7847b3e12a1fc0e9e222d3da0edb3a7b4719e2f65f1fd364c7d50"
+hash = "sha256:6d925dfe2d55d6a14a7c34fd3357b72a73ff508e8427697d31764803c5bc394d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -333,7 +333,7 @@ test = true
 id = "fn:75b10b12c49efa27"
 name = "jacobian_column_crossover_benchmark"
 qual = "jacobian_column_crossover_benchmark"
-hash = "sha256:049f8b3dcc82deb2391cd19474283cc0f809486ad477463e563bf305e047becd"
+hash = "sha256:47800154e9c4b3fa90f104753aa462925160d65a156e895c5de13b2d99eb068b"
 doc_hash = "sha256:11a8595a6edd374d78c872c5bce727b6673af4de0f45af041e5f0dab04437f20"
 test = true
 
@@ -365,7 +365,7 @@ test = true
 id = "fn:33bd1c33e078919f"
 name = "observed_convergence_order_matches_theory"
 qual = "observed_convergence_order_matches_theory"
-hash = "sha256:4bc5e459817985745dd2fa7e9225691166f8c840dbe16e0ca3ffdcc68c6b6fd0"
+hash = "sha256:3fd856caafbae9f4b0d69591199a8983dc9b68c8e1097935bbe90164029faf12"
 doc_hash = "sha256:71c2b940cf91a91dfd7b957c4f5d7d8cfcecf7401ea860e00c877788fd36cc4b"
 test = true
 
@@ -373,7 +373,7 @@ test = true
 id = "fn:6cfda9bbe91c4bd7"
 name = "ode_jacobian_captures_explicit_dependence_on_the_independent_variable"
 qual = "ode_jacobian_captures_explicit_dependence_on_the_independent_variable"
-hash = "sha256:4cc782f0d944e581a4e4dc18cb82ddf832c52add2dae6b4fff2e1426715d6793"
+hash = "sha256:32cc55d35e763765f8742479a235b0a6fa2646a26884253331ecd7c42d753838"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -421,7 +421,7 @@ test = true
 id = "fn:d7307f2a73aa7faa"
 name = "rosenbrock23_integrates_a_stiff_system_that_has_no_hand_coded_jacobian"
 qual = "rosenbrock23_integrates_a_stiff_system_that_has_no_hand_coded_jacobian"
-hash = "sha256:4c95005b03c0f844ab2615ba9168d9f9ee2dadfb3ea3e9ed29db8415a19db46d"
+hash = "sha256:273284b0fec0590c0ac885566972b45940edf89fdcf516beb9ecd8ceecf60e87"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -429,7 +429,7 @@ test = true
 id = "fn:8d4e82a9c36528db"
 name = "rosenbrock23_integrates_the_stiff_pair_with_a_numerical_jacobian"
 qual = "rosenbrock23_integrates_the_stiff_pair_with_a_numerical_jacobian"
-hash = "sha256:e718e6e3a81832d51c505615bc7f67f9b13e2c9b814d50056583847311b1d8af"
+hash = "sha256:92c8673478955b389bc4db2385c4f1cf42fbe49853d10c3bc70c3346ff2d843f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -469,7 +469,7 @@ test = true
 id = "fn:89d66ef919922a13"
 name = "the_single_point_form_agrees_with_a_one_element_batch_bit_for_bit"
 qual = "the_single_point_form_agrees_with_a_one_element_batch_bit_for_bit"
-hash = "sha256:f78d1d2a609acb193747da68fe7d7cb029c381664f2b961e987b7e1db570f945"
+hash = "sha256:9918aff51f7310d4ccb146ff87ab8015122787d41d57cc715dd00f03d38a2fd0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -485,7 +485,7 @@ test = true
 id = "fn:c0189e65db7f9aa0"
 name = "trig_f"
 qual = "trig_f"
-hash = "sha256:9a7776ca9d006d42b4347f4e9147364f38c1a7a39556c67e48e748ae8dde9d21"
+hash = "sha256:d9e1b3bfb7128ef2bb78373dcdf34dc753a7e5b5b9841d3fda3ef2666ecebcb3"
 doc_hash = "sha256:0463d1348ef2ef3528fc57ceacf8b269b13b40d8f888aad2e2b8da14654f408e"
 test = true
 
@@ -493,7 +493,7 @@ test = true
 id = "fn:a038a4620b8dd029"
 name = "trig_jacobian"
 qual = "trig_jacobian"
-hash = "sha256:c6dc56f947c092ce33b5c101675d2903689f1faa4ac262e6164f88388e453582"
+hash = "sha256:a21bafba6927e684e89bd56926259c985b618d44ad92883f277e926d61f01eb5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

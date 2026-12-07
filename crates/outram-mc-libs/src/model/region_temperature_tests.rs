@@ -51,10 +51,10 @@ fn cell_temperatures(a: &super::AssembledModel) -> Vec<Option<f64>> {
         .map(|c| match c.fill {
             CellFill::Material(m) => {
                 assert_eq!(
-                    c.temperature, Some(a.materials[m].temperature),
+                    c.temperature, Some(a.materials[m].temperature_kelvin),
                     "cell and material agree"
                 );
-                Some(a.materials[m].temperature)
+                Some(a.materials[m].temperature_kelvin)
             }
             _ => None,
         })
@@ -123,7 +123,7 @@ fn shapes_and_components_take_their_own_temperatures() {
         for c in &mat.components {
             assert_eq!(
                 a.nuclides[c.nuclide_idx].temperature.get::<kelvin>(),
-                mat.temperature,
+                mat.temperature_kelvin,
                 "every material indexes nuclides at its own temperature"
             );
         }
@@ -164,8 +164,8 @@ fn every_shape_at_the_model_temperature_changes_nothing() {
     assert_eq!(plain.materials.len(), explicit.materials.len());
     for (x, y) in plain.materials.iter().zip(&explicit.materials) {
         assert_eq!(
-            (x.id, &x.name, x.temperature),
-            (y.id, &y.name, y.temperature)
+            (x.id, &x.name, x.temperature_kelvin),
+            (y.id, &y.name, y.temperature_kelvin)
         );
         let c = |m: &crate::material::material::Material| {
             m.components
@@ -253,7 +253,7 @@ fn a_dh_region_at_its_own_temperature() {
         assert_eq!(a.delta_regions().len(), 1);
         let mut in_region: Vec<f64> = a.delta_regions()[0]
             .iter()
-            .map(|&i| a.materials[i].temperature)
+            .map(|&i| a.materials[i].temperature_kelvin)
             .collect();
         in_region.sort_by(f64::total_cmp);
         in_region.dedup();

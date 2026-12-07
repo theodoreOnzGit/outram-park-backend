@@ -262,7 +262,7 @@ impl PlotMaterial {
         nuclides: &[crate::material::nuclide::Nuclide],
     ) -> Self {
         let mut p = Self::new(m.id, &m.name);
-        p.temperature = Some(ThermodynamicTemperature::new::<kelvin>(m.temperature));
+        p.temperature = Some(ThermodynamicTemperature::new::<kelvin>(m.temperature_kelvin));
         for c in &m.components {
             p = p.with_nuclide_ao(&nuclides[c.nuclide_idx].name, c.atom_density);
         }

@@ -1,13 +1,13 @@
 schema_version = 1
 kind = "code_folder"
-crate = "outram-park-digital-twin-engine"
-dir = "crates/outram-park-digital-twin-engine/src/ascii"
+crate = "bugis"
+dir = "crates/bugis/src/ascii"
 
 [module."mod.rs"]
 path = "crate::ascii"
 
 [[module."mod.rs".function]]
-id = "fn:a5b12a31bb655869"
+id = "fn:b97734d6f021adbe"
 name = "AsciiCanvas"
 qual = "AsciiCanvas"
 item = "type"
@@ -16,84 +16,84 @@ hash = "sha256:cc315046fce3005ccedf6904acf8f81ce0df0aa2686e9c159f3b8c0fec770b3b"
 doc_hash = "sha256:f212760892ad34249c2290e3b0e27f1ef57fae366ff52e91e5b9b1504a8b154c"
 
 [[module."mod.rs".function]]
-id = "fn:15b84e2d63cfd4c2"
+id = "fn:592a522c9e27bb49"
 name = "arrow"
 qual = "AsciiCanvas::arrow"
 hash = "sha256:b03efebe8dfef72d02e68ad7eadf7de800f825fbbf225505f54437d3bfaa3b47"
 doc_hash = "sha256:560b3c83f1639fcad3bd6f6478ec9f0217b2f2c786c2c0c57b1d497e578ffa57"
 
 [[module."mod.rs".function]]
-id = "fn:55a9d988ec808cb6"
+id = "fn:6055484108198628"
 name = "cell_of"
 qual = "AsciiCanvas::cell_of"
 hash = "sha256:46d8e7cfef71b5476e380a8b45f559405a19b743ef20b802eacfa18a7a3633ba"
 doc_hash = "sha256:691ab190f0dc0d3551671b9576998b6c6c83a69af1a20896fe0af6622356808c"
 
 [[module."mod.rs".function]]
-id = "fn:05605c5b3631ecce"
+id = "fn:b41348f8a737c067"
 name = "fmt"
 qual = "AsciiCanvas::fmt"
 hash = "sha256:3bea5c6268af65df618d7d4381f1d0f0a92dac379d70e7fd66c67e46d4650102"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
-id = "fn:cf6d4620d899487d"
+id = "fn:5a787593ad7ebc5d"
 name = "line"
 qual = "AsciiCanvas::line"
 hash = "sha256:5781a6610ba5cf6a062a30896150cbc39179d405f2aaf98c3aa71f8a94b5cb5a"
 doc_hash = "sha256:a020a69f2dbe27c6cde4c81765b741c9e51ec766c733fbbc1026b4f740478269"
 
 [[module."mod.rs".function]]
-id = "fn:4302f8af930fb961"
+id = "fn:d299351974743102"
 name = "new"
 qual = "AsciiCanvas::new"
 hash = "sha256:8ebca148eb09b885d4a65f786f4bade3e748c1bf7baece1018377e07a4024378"
 doc_hash = "sha256:696490817599c0e72e6d5f2f4cee3638b46fdb65db1f1017ac6092f0e38945ac"
 
 [[module."mod.rs".function]]
-id = "fn:d57d4f5416145799"
+id = "fn:f4490ea7e2337dac"
 name = "point"
 qual = "AsciiCanvas::point"
 hash = "sha256:98ae302d607b5079da1fa38eaabe0158c23135b24211014b435b08dcac5cffc5"
 doc_hash = "sha256:c2d57338e39ca7d217e35c7c3a5ad619c3d0fa908aa60621f196737cf3f3ae85"
 
 [[module."mod.rs".function]]
-id = "fn:c3167bf09b296529"
+id = "fn:f3fde8cfc97732c3"
 name = "polyline"
 qual = "AsciiCanvas::polyline"
 hash = "sha256:79a4c83aa54add85202206b01acef1fc4a9ff9877367a922aa92c2e52257608b"
 doc_hash = "sha256:c4a88958e400b16c25da78e45a9d4c8751dfc5744cc9b6e123a33436a9cedb9c"
 
 [[module."mod.rs".function]]
-id = "fn:5d158ccdb02a4528"
+id = "fn:3960b8fe1374a957"
 name = "rect"
 qual = "AsciiCanvas::rect"
 hash = "sha256:a0e940f74958821b3e38062f936ba4b20d756fd2957430d8960c9f22ab06aefe"
 doc_hash = "sha256:876f25bd20a1a8f6d31b0d23030af87274123710a63a0232888d2604e6be47d4"
 
 [[module."mod.rs".function]]
-id = "fn:95f3abdae21d50bf"
+id = "fn:802f4e3852458f56"
 name = "render"
 qual = "AsciiCanvas::render"
 hash = "sha256:791290a83fbc30bbd58be19c2943bf1d285c259495aa8d1998d11bc5bddd2fca"
 doc_hash = "sha256:e790fa7973a2ad53ec49bbbe26ca8fedc63ceb2df37ff49d71957056f5b61a01"
 
 [[module."mod.rs".function]]
-id = "fn:1223d49efde98f79"
+id = "fn:5b309f4f924d4a54"
 name = "size"
 qual = "AsciiCanvas::size"
 hash = "sha256:3bacb480245cd53ccb1e4ed42eaa22019c473bf08e07b02ce3a927c57523fba2"
 doc_hash = "sha256:2147049ea5d04dd65e48271722fc8c1d0976d726de7e8d4df51b100f7b624520"
 
 [[module."mod.rs".function]]
-id = "fn:ca0872c671590109"
+id = "fn:85958bbf180de713"
 name = "text"
 qual = "AsciiCanvas::text"
 hash = "sha256:044ddf66f679714b7ad441e20b834a2eb61b0541289b33d4588218075d6c5eff"
 doc_hash = "sha256:ea18c8a46c49a0f152dee6649f8f0ac8fe6902a39b8a9649bcfef903ea919b08"
 
 [[module."mod.rs".function]]
-id = "fn:c618a91727c5cc84"
+id = "fn:2fc6326ed99e2126"
 name = "arrow_head_encodes_direction_with_y_growing_down"
 qual = "arrow_head_encodes_direction_with_y_growing_down"
 hash = "sha256:f8445484f85d4ebd0359918601b9e51ca49c324800d43eb5aed3daddec014d69"
@@ -101,7 +101,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:828f618749ab8612"
+id = "fn:0918e0d95b748634"
 name = "degenerate_extent_does_not_divide_by_zero"
 qual = "degenerate_extent_does_not_divide_by_zero"
 hash = "sha256:43032e93a24133f6900e627b390be79cd2f483e16608556ddabee3eda5d07d10"
@@ -109,7 +109,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:89024b082cb98c46"
+id = "fn:9fff87a43ca9fb30"
 name = "out_of_bounds_is_dropped_not_panicking"
 qual = "out_of_bounds_is_dropped_not_panicking"
 hash = "sha256:aa667233b12e1361abb05b5a793dd0788b453b48b1b1c7bb048c54d222690fdc"
@@ -117,23 +117,9 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:500ba85a20b07826"
+id = "fn:da961f44af4dec81"
 name = "rect_is_labelled_and_closed"
 qual = "rect_is_labelled_and_closed"
 hash = "sha256:f653b5abe5f1e384d32e6565d1d9d126512c43ec2dee3c52c53a63ce3dc3a86a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
-
-[test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
-suite = "full"
-passed = []
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

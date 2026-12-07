@@ -24,7 +24,7 @@ doc_hash = "sha256:05c1f790602727e494c4b0061fcf288c7b4f4052fcc9a030b2fafe7b89c27
 id = "fn:f2136cee110eab2a"
 name = "ui"
 qual = "FHRSimulatorApp::ui"
-hash = "sha256:4fbb7e89be66a19d2434bb1a8292472a644a7aa04c433edf3ac9b6f2c79c6cd5"
+hash = "sha256:f441e9d9b1057d2648f5b184f55946d73d495913b8a014fa20969442b802807a"
 doc_hash = "sha256:b582ab9c4712fc1dbdfe425b9eb4cb806dfc87f9ca904ab0c49fbcad65755b06"
 
 [[module."mod.rs".function]]

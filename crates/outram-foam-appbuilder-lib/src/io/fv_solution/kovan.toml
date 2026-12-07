@@ -12,7 +12,7 @@ name = "FvSolution"
 qual = "FvSolution"
 item = "type"
 shape = "struct"
-hash = "sha256:356cf0bb5082f62c618cd5679f6620ec2144de1e8b8f32289fb0bf485ef95677"
+hash = "sha256:13803de1b6e9a50c4e7d1389b9b7592711e20e780147d6d4713c156918d3bb1e"
 doc_hash = "sha256:b34c01213f38517efd329fc32df455c49f4e0e46fc0202085f8bd7b6cfe7e19a"
 
 [[module."mod.rs".function]]
@@ -26,7 +26,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:04fd1adc31075002"
 name = "read"
 qual = "FvSolution::read"
-hash = "sha256:548ca7085c1ff95abb964d155e20386743f5200bb01f6ce40cfc9cc1d5599538"
+hash = "sha256:6d9e5c37b37008b06918d0b9251aaf72e7f1195d809d208c5290a44fe6b500bc"
 doc_hash = "sha256:247226f9d690cd5173e6bc2b530e316d0de829dbc5409e6680b6ff7b3aff5028"
 
 [[module."mod.rs".function]]
@@ -60,14 +60,14 @@ name = "PimpleControl"
 qual = "PimpleControl"
 item = "type"
 shape = "struct"
-hash = "sha256:7e20d90054feb47607e56e62d7ef17f842551c422d62ba92dd5d93ff89f7c307"
+hash = "sha256:a679ffaf37ff8846a7a462bb9a664d080696a3514bd926290f9f0766d457aaed"
 doc_hash = "sha256:e4e07e95eb0c5ba86da4563c2b2a05c83ddecb81daaff5f4a8f77927c253d243"
 
 [[module."mod.rs".function]]
 id = "fn:cc6fbc9e888ba67b"
 name = "default"
 qual = "PimpleControl::default"
-hash = "sha256:fd697f7817bc22a56bd9add5e6d46170af6a3b4959a55b81e0fbe2f9abc3b4ae"
+hash = "sha256:50103e771761ebbf579d3d30cf22e76c8dd8540e1667bdc40f54af73ff87b3dd"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]

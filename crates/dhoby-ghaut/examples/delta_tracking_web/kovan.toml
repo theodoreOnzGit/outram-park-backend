@@ -586,7 +586,7 @@ name = "Physics"
 qual = "Physics"
 item = "type"
 shape = "struct"
-hash = "sha256:674c1368f34557d10302fe36407baa6962a4f9906f96c4b0cd111b5590753f8b"
+hash = "sha256:079c969055167f69ebb9960c6e343bf1e04f6765d18dade5fc343b22ae48793e"
 doc_hash = "sha256:0e9781c2a3e22c59f68db39d1bf71c241fa7d19fd793efd91017f7ffeb36c93d"
 
 [[module."physics.rs".function]]
@@ -607,7 +607,7 @@ doc_hash = "sha256:59d724e577f532083027d84c66d629b17003d96453b63869cd46ae5019478
 id = "fn:6827bdb5335af2fa"
 name = "new"
 qual = "Physics::new"
-hash = "sha256:fa64ca1e3ed5d0bb9ffc77e16bff3f707af7a9438fc18e5482bb9570f792a5db"
+hash = "sha256:78832385d0a9a8b6077425d63f964dab2c25422b411fca0d72384fa8c94cef47"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."physics.rs".function]]

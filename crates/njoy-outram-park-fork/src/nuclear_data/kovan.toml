@@ -102,7 +102,7 @@ name = "DelayedNuBar"
 qual = "DelayedNuBar"
 item = "type"
 shape = "struct"
-hash = "sha256:3145182af213d2de58dc6307370ff48d107d7000306aa8e2e26269db3bb3fa48"
+hash = "sha256:083f60d0aa9eaf2e1a7af4d895939cf5c631710c7fe276ee23c604e761945af4"
 doc_hash = "sha256:252eb9002eda9d862fc3ca7a92545b5f89a8e167fe8d0dff34bbf8dbb90fcd27"
 
 [[module."delayed.rs".function]]
@@ -152,7 +152,7 @@ doc_hash = "sha256:6cd6f3072090cbc453918a568da9828022e31da922cef707385de4ab47941
 id = "fn:f9686341140eef1e"
 name = "sample_polynomial"
 qual = "DelayedNuBar::sample_polynomial"
-hash = "sha256:97674a9342e7ec017b5caaabd16b848a89bb4140f90a05ceadc722cf8bb5689b"
+hash = "sha256:33e0f3c9839e73702ac301168ca015c5f28334223cd75acc6145c4f34fc2563e"
 doc_hash = "sha256:4b73424038c76e1bd891f1581e65ae0c23ea2e0cf862e281001a60849ec94c09"
 
 [[module."delayed.rs".function]]
@@ -324,7 +324,7 @@ name = "Mgxs"
 qual = "Mgxs"
 item = "type"
 shape = "struct"
-hash = "sha256:3d6946138b128f0f2edb3e982d101a8f968262cf2e6ecef077aa13b920a3ed8e"
+hash = "sha256:e8683e0d61b235af68b1d5c4f205a1dd6d2dd335b5f2aad97f2626cf505d73a2"
 doc_hash = "sha256:a1f2b89c97a2678840d8c0a4761e1753b47f3525c097555ff4246d4c42b3247e"
 
 [[module."mod.rs".function]]
@@ -345,7 +345,7 @@ doc_hash = "sha256:48a2a6cffb2c0b7695214d262667a35c7d7531c5f7589083e832324ceee47
 id = "fn:262a9e2479ab0ccd"
 name = "fast_group_bounds"
 qual = "Mgxs::fast_group_bounds"
-hash = "sha256:baae1d060c0c0c2eb0f11f4b694510c64d5e4a4666466cce013df91c2ad9b0ea"
+hash = "sha256:de3de6bfaa2053d314b8aebb10ade66b3ee9ca5be641c78dfa3abf9ff194425c"
 doc_hash = "sha256:5755585f67b152f8c2980e512aecf154ad7b3233ed4a144c410a819ef9e70ab9"
 
 [[module."mod.rs".function]]
@@ -375,7 +375,7 @@ name = "MgxsLibrary"
 qual = "MgxsLibrary"
 item = "type"
 shape = "struct"
-hash = "sha256:7e30d4fc2f4796d5eed1e2d33c7479dcea23bacd0fd67619b1553bfc823fe116"
+hash = "sha256:d1803b7c4244ec99759dad2ce03916df28815fc87d6a19c1ef41a4a0bd415f14"
 doc_hash = "sha256:fc569304f3e21d0ae0ed31c7deaeef1ba82f29b1b5ac188fd672148a22c88ee4"
 
 [[module."mod.rs".function]]
@@ -389,7 +389,7 @@ doc_hash = "sha256:5d39855ff6939ee000fc42b29d7043bc71c2d1bc15a26728d89737d05de2c
 id = "fn:0c3b2eb7656d0d17"
 name = "core"
 qual = "MgxsLibrary::core"
-hash = "sha256:a4a12e1eb2a5b128a564686ebb6bcd68ca0aeac7c8cfe2474e144442d74eb184"
+hash = "sha256:b6c0a177bdfbc2e1cc67679083121655d47305470a52b534729ef148ab1c68f4"
 doc_hash = "sha256:7acfcfb036fd3545fda65c58229de2d92ce5fcb810a6e21d767cbbfd84a63b15"
 
 [[module."mod.rs".function]]
@@ -549,7 +549,7 @@ name = "ChiTabular"
 qual = "ChiTabular"
 item = "type"
 shape = "struct"
-hash = "sha256:0efcfb32aedeacb369a04d4305497508c512c5546950159f7e310e1508e2beff"
+hash = "sha256:42e7264d86cd4470bc6bac1e33a2aa7796b6daa82d447e8a7846f54303392285"
 doc_hash = "sha256:8d257b723ff0548a73be569a7b59411abd946f23cdbcd4b4d16d5f66ea0a21b5"
 
 [[module."secondary.rs".function]]
@@ -729,7 +729,7 @@ name = "ContinuumKalbachRow"
 qual = "ContinuumKalbachRow"
 item = "type"
 shape = "struct"
-hash = "sha256:bd64186af101f9032acb12d7b3ed9c16274d26faf53586486ce99a8eb77f7376"
+hash = "sha256:df5454395d77bd37b93ba2613b6f3121930794d96e26bfbac3b3590de20a7a88"
 doc_hash = "sha256:7ec33200caa97bbc1eb1e06fb1dace4b66269cf18bbc20f381e651647e4cf952"
 
 [[module."secondary.rs".function]]
@@ -750,14 +750,14 @@ doc_hash = "sha256:c2247af53411947b8263cc947e4b21975b41fc8cc65f55682fe3e0fb8b99b
 id = "fn:bfc15283ef72aa3e"
 name = "mubar"
 qual = "ContinuumKalbachRow::mubar"
-hash = "sha256:6e804c7ba3406cdbac507e92374d275da7a40d4bd4c5325766d56ba426396e4e"
+hash = "sha256:03dee96d20e0703ac8731b3ae7f1e102db1ee50e19634a4b042528c8d10c7b06"
 doc_hash = "sha256:55fbcc4d75eeacc3e447ad05f48a6f6ee4280dad2bce1c06d033fdc53aa06f03"
 
 [[module."secondary.rs".function]]
 id = "fn:45145972a674ff89"
 name = "sample_mu"
 qual = "ContinuumKalbachRow::sample_mu"
-hash = "sha256:dc44b002c74c131d6915986d41f1286ec7e3fbe8de2053bf47984b1dfb5a5f83"
+hash = "sha256:14a537c700b21898848460237b7ef771a3410e1fbe91a8b339b24ea4c1d146e0"
 doc_hash = "sha256:459da09b281b90406f216945bb38b84741da318b1b32a5c16b8df917275ff5b6"
 
 [[module."secondary.rs".function]]
@@ -775,7 +775,7 @@ name = "FissionSpectrum"
 qual = "FissionSpectrum"
 item = "type"
 shape = "enum"
-hash = "sha256:bd31a9a90bcda2cbfb886e21706ca610878f94e6a67b1902e55945054446e279"
+hash = "sha256:cd3395c2b11020fd0583b18bf15870dcbda6612b240251a430a944c54bfadb80"
 doc_hash = "sha256:8d3fc7068138faeb8f33da8c9b86072fcd09ef3a94416b0a688efb4a8490d05e"
 
 [[module."secondary.rs".function]]
@@ -810,7 +810,7 @@ doc_hash = "sha256:f462fe084d06a8382bec906eef72034027c3feb1e9f5191f2d91e46927b3a
 id = "fn:0dae6bbe15731772"
 name = "weight"
 qual = "FissionSpectrum::weight"
-hash = "sha256:42eda716ecc6d6b736fe922a4aa17d3a1fd6fdd39f13fe83cb1904d9cdc812c3"
+hash = "sha256:c1b8b1b7168cf37028c006850b56bb4c04769b81de427a4d6a148c0c0a4bc7f7"
 doc_hash = "sha256:f9a4d64753341bf8a491b6a525a47f879fccd344dcfafcfbb92f98be52b6a57a"
 
 [[module."secondary.rs".function]]
@@ -819,7 +819,7 @@ name = "NuBar"
 qual = "NuBar"
 item = "type"
 shape = "struct"
-hash = "sha256:5cc9d4af7d0771822f06d92e3d35bd8faf62db7d848a718dde52e080d336d500"
+hash = "sha256:64aa514b5961524c47cc021655ffe55fded9471cd8df156cd92abb4af0ddbb0a"
 doc_hash = "sha256:04ed5a8d30b11bae991247325f7c145ba4f6416d37906ac05f556bdcceb80d8e"
 
 [[module."secondary.rs".function]]
@@ -833,7 +833,7 @@ doc_hash = "sha256:d92708694609f010a209b76dc9a11ab6bc12877522f6fbb50f3c983319c2b
 id = "fn:0c37342d4a3bd8d1"
 name = "from_endf"
 qual = "NuBar::from_endf"
-hash = "sha256:6f2bb649c2b8d79f7bd57648832094ba64975cdf516229cf85de838285043fb9"
+hash = "sha256:fe2f641af4739090a5d0eed83f60312168efb77845be3549552be9c83258d452"
 doc_hash = "sha256:41c73802052c072414bceb3dbc14624fb9c292d11d5a01107e4122543a1fa1ff"
 
 [[module."secondary.rs".function]]
@@ -912,7 +912,7 @@ doc_hash = "sha256:cba66bdac101243f5b122c0d68418e9550879cd92b71107c5400e41c3907f
 id = "fn:a40de5dea4f4d709"
 name = "lab_angle_energy_emission"
 qual = "lab_angle_energy_emission"
-hash = "sha256:03072fd5443a276b5018b5aaae4122635a862de773c0e205d090e4cf4648b545"
+hash = "sha256:1704550291fb0f7ad89c4bce46d1bb1c68a8c09eb0a78f3e515e0114853c5175"
 doc_hash = "sha256:caef81364521d69b99b74a6ee26c0c9b8c5436eab4f2d955b6ba9f690f27832d"
 
 [[module."secondary.rs".function]]
@@ -995,7 +995,7 @@ test = true
 id = "fn:b9dd98f61b58328e"
 name = "phase_space_chi"
 qual = "phase_space_chi"
-hash = "sha256:f8b820dfeaa5270c1ab10ca3c4e5052819e6c7cb22fa1a41218ffbddbcf03fa3"
+hash = "sha256:01b9ba714855c9511b538a7ace3fa7c7a878e41d141797830f0e410fb55a4d77"
 doc_hash = "sha256:3f64c2c0eac980caf20e69c55c1efb99be5254c093afb2f3274f6a8629d10340"
 
 [[module."secondary.rs".function]]
@@ -1025,7 +1025,7 @@ test = true
 id = "fn:e21099cf7f1b106a"
 name = "survey_mf5_lf_codes"
 qual = "survey_mf5_lf_codes"
-hash = "sha256:64f2d6ef9a357efc85f474c0762e7246bcf5706061442fa068e8459b115d6f08"
+hash = "sha256:96bdf6158a123f04936fb4f30ae792ca8e514ccaa8812f796bcf44319e047d4f"
 doc_hash = "sha256:cc6da2d1400ca3119b8e4d018bcc225ab225613823145688721017a3e973fa0e"
 test = true
 
@@ -1055,7 +1055,7 @@ doc_hash = "sha256:349bfbd93686d39b04145e4e4de14842bdfbc2847635e3c5b7ccabea927d2
 id = "fn:49318179f3250842"
 name = "tabulated1d_core"
 qual = "tabulated1d_core"
-hash = "sha256:81298831fd41cdb59b3a0ffa69199ef13a81b63486e49838dbd2acdf86d93831"
+hash = "sha256:ec0f549f8a09dd4ea4f47100acd2189b2d4ed52be219d0e2e018edddbc8636a1"
 doc_hash = "sha256:e8dc94e2e57dc398754847049a454947919c7fe87140498de27eb203b8b520d3"
 
 [[module."secondary.rs".function]]
@@ -1099,7 +1099,7 @@ name = "WeightingSpectrum"
 qual = "WeightingSpectrum"
 item = "type"
 shape = "enum"
-hash = "sha256:0a8c57db9a29b15ce39df6929e9760ab216d736a2cd3ace76db1bdb6d183326b"
+hash = "sha256:d3a96a6d3ac65d9f1f7ba06fda3675bb9562042e31efbc9adc5b451623a6d58f"
 doc_hash = "sha256:bd3310b9130e4d616f6cfb742bcc62a1cab41e4c41a195911167f272107581b7"
 
 [[module."weighting.rs".function]]
@@ -1113,7 +1113,7 @@ doc_hash = "sha256:018183cfef11c8dfd92583421fb6c6eb3c49175ba37f8174018500c249f1d
 id = "fn:a27382b90022b7c9"
 name = "weight"
 qual = "WeightingSpectrum::weight"
-hash = "sha256:8806032c5038e8ccbbe0b37f2f3d83d229601eba52029e8165d65938501686bd"
+hash = "sha256:e6f24053c0f3678ba16efaa77adb7c3b25f7b46ce1d3de9fe5cffa37612774b1"
 doc_hash = "sha256:3d27c3bb166fa3e324ae87b0a88b0fa90e5ec62584ccb2620352b7393812af98"
 
 [[module."weighting.rs".function]]

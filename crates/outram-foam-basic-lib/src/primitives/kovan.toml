@@ -81,8 +81,24 @@ path = "crate::primitives::eigen"
 id = "fn:a996b87d5afeb662"
 name = "a_near_degenerate_spectrum_still_gives_an_orthonormal_basis"
 qual = "a_near_degenerate_spectrum_still_gives_an_orthonormal_basis"
-hash = "sha256:b3a4cbfc1bd78c821dc116c33519cc1d1cfd09434e0eaa4ca8a2ed03ace895a0"
-doc_hash = "sha256:2110eafe0baad1ec08966e51f344eb229c6b9636c9dc689103996be5b3167cfd"
+hash = "sha256:4e860788e64dc09f3de1472f58b326d0eb1c3a922eba345038ec73537e24f450"
+doc_hash = "sha256:eaf12e5680b1441ddac018fed73573e4e16d15e7ff478691d3f940bc5a5b3495"
+test = true
+
+[[module."eigen.rs".function]]
+id = "fn:f8510e80b5122e71"
+name = "a_rotated_repeated_root_goes_through_the_cubic_as_upstream"
+qual = "a_rotated_repeated_root_goes_through_the_cubic_as_upstream"
+hash = "sha256:8343d8582a80d9fa2ff3027c4d8aeca79b7e257e022b1d340d6363ba1094a3c3"
+doc_hash = "sha256:5f213a42d71e53c4d2ad70931131c099148ba7b610d70d63a931fc51c0ffe0a1"
+test = true
+
+[[module."eigen.rs".function]]
+id = "fn:039f4f7d98ebeb10"
+name = "a_small_shear_below_rootsmall_is_dropped_as_upstream_does"
+qual = "a_small_shear_below_rootsmall_is_dropped_as_upstream_does"
+hash = "sha256:d09a1ed7dee37a5ec40f1b76de937d1ce4533182e1c31bb550d868e466cd10ec"
+doc_hash = "sha256:1fc490e3c1eff74daba3a4fb90a4e016cda5a08895e333eb7aca69a21711a3b5"
 test = true
 
 [[module."eigen.rs".function]]
@@ -99,6 +115,14 @@ name = "diagonal_eigenvalues_are_the_diagonal_sorted"
 qual = "diagonal_eigenvalues_are_the_diagonal_sorted"
 hash = "sha256:7ad8bf8ec53fa965015e655b20fd5176e294aa7dbd54ce62f9152f80ceda0e9d"
 doc_hash = "sha256:dfd5dddcdc14a9e54c2ed1f6dde8d50fd7511ae91fe2867ff3a0693598704f8b"
+test = true
+
+[[module."eigen.rs".function]]
+id = "fn:27a1768c504b31aa"
+name = "diagonal_repeated_roots_take_upstreams_diagonal_branch"
+qual = "diagonal_repeated_roots_take_upstreams_diagonal_branch"
+hash = "sha256:b2127a0aa9d5654fbf37370d6115ceb15565a8c31b4698c9827cd23fca7fb5f2"
+doc_hash = "sha256:a2ae3dc8f5400ed15dbce13350f62a2156f6ae6d7c99a86e39caaefcda6f947c"
 test = true
 
 [[module."eigen.rs".function]]
@@ -119,8 +143,8 @@ doc_hash = "sha256:ee81d21b101e15659525e8ba7604e1c57db0d29fbc16226ce99ecf90557fc
 id = "fn:e519ab3ef48103e3"
 name = "eigen_values_symm"
 qual = "eigen_values_symm"
-hash = "sha256:916cb67697ac63ae68de9fede68eaa12d7416822c2253432d7fe8f0da4f048a4"
-doc_hash = "sha256:7846fca7bbc74f8483884d7ce4f5816b90fd9c3234a1c60e8d45ad37b8523f6e"
+hash = "sha256:29eeadfe74ed4e2e1bf6c748cf1a5b8fff550a46365b094125e714b9f240361e"
+doc_hash = "sha256:2f5d586c8bd94c05166986200860a054632769b7f899ed1f3a0cdb3b80a16466"
 
 [[module."eigen.rs".function]]
 id = "fn:28c74218cbdcdc32"
@@ -191,7 +215,7 @@ doc_hash = "sha256:3d631897a0dafa40b384116cbd0872e037e04b3af71fa8fc8c790ab850525
 id = "fn:d75369e25b137f58"
 name = "orthonormalise"
 qual = "orthonormalise"
-hash = "sha256:3a7afc3019dad8e54dccab2c9776098e5c278c2eb6fe19ea0c4d6d2f96bd926e"
+hash = "sha256:0fe4999b98ff8bf28c8323d2dcd7cd3235bb0a0f11e8805e64c80cbedf788582"
 doc_hash = "sha256:46d4e8fb6b15e3cb553bb5468d94cb0de47786a1257d506c45d00f376c15dded"
 
 [[module."eigen.rs".function]]
@@ -307,7 +331,7 @@ qual = "Scalar"
 item = "type"
 shape = "alias"
 hash = "sha256:99212b0adcd9136a3934f9ef65d434f3363b710beb34ea0cc17a13c59ac4815a"
-doc_hash = "sha256:12918f82887204f1ee1eca3fc11bab760e67606609a1ee4262fdabf0bfc77a6d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."scalar.rs".function]]
 id = "fn:9c7d01efcf2e7b8d"

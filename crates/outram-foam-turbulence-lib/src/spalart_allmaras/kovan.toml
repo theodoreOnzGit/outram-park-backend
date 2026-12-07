@@ -106,7 +106,7 @@ name = "SpalartAllmaras"
 qual = "SpalartAllmaras"
 item = "type"
 shape = "struct"
-hash = "sha256:17468ec62ba199044395e10aff584247840dd3eef0f6477911504e06fd2cbf1c"
+hash = "sha256:914edc02c91e137f53da0c68a0d691628ad994fcc581ae5c3eacf6023eada7a7"
 doc_hash = "sha256:50c2bc0d7aa0196fc9e75d8b2ceb68ad86c1f5fda6b8afa585f5e094f0084550"
 
 [[module."mod.rs".function]]
@@ -120,7 +120,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:262a454ff98d421a"
 name = "correct"
 qual = "SpalartAllmaras::correct"
-hash = "sha256:4754db8a1e6513b88f80cec97d5c4ba1256cbbe76b1635ca1327a00c4b91cda5"
+hash = "sha256:59ba83ec5710d96d5e5952fab2793010aac45a63b183cc93b1e20813ae2e0187"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -159,11 +159,25 @@ hash = "sha256:4fad43b12788a6266e45d749dff6137cdef05e86509d8f0ba5263ca9d109e1a0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
+id = "fn:6ddbe9128b9ab1c4"
+name = "source_terms"
+qual = "SpalartAllmaras::source_terms"
+hash = "sha256:0c14749e631398db0e51037f9bc0553a8735c4eaf06bc59cc100d4ffd14f2d9a"
+doc_hash = "sha256:537f31f5b3ebe76a31bcbf4540b14bc72fa696b9163eba1886a8844cba08ab14"
+
+[[module."mod.rs".function]]
 id = "fn:4f2491c5a44a29a7"
 name = "update_nut"
 qual = "SpalartAllmaras::update_nut"
 hash = "sha256:685ed3509cffbcb89c032d5aa0e846dd2583372a0875344ee883675287e0e42a"
 doc_hash = "sha256:cecf3150451727de75546c0cd4a3d302a17ff522ddfd9234f93e9472fbea202e"
+
+[[module."mod.rs".function]]
+id = "fn:3e5d6f3e15be6122"
+name = "wall_distance"
+qual = "SpalartAllmaras::wall_distance"
+hash = "sha256:40f5569a5fd3bb68c58d92a848cf4bdf2cd49260a9d5dc2d26cb8046248ed1a5"
+doc_hash = "sha256:b1ade3a447b7eb6d4e4ee70dd31c74437d94c888c961da972ae23583d7da494b"
 
 [[module."mod.rs".function]]
 id = "fn:4191790c30e6dd83"
@@ -176,7 +190,7 @@ doc_hash = "sha256:3851e418dd77730428cf50751d448184bcc2d683410639b29230690560a8f
 id = "fn:6c4ba0c5df04df27"
 name = "compute_wall_distance"
 qual = "compute_wall_distance"
-hash = "sha256:1137c14b274586413dc2a69a05c9fdd666d6326aa1e70c98dc8bf365583ccd6e"
+hash = "sha256:a76ec757374fa139eb6601be31d65d80339ad8473c5fbed129cdb33fa5a040c9"
 doc_hash = "sha256:3bcb223c8c48a26b7f87ec5fda315958a2ccc5f5f8aabcf3f73cab49fc564de2"
 
 [[module."mod.rs".function]]
@@ -213,7 +227,7 @@ doc_hash = "sha256:5b8ae0d34c063b5e487367d3e2de7134174562f79f68d48f4c91c0fa34fdc
 id = "fn:0b28ee7b3b53a03f"
 name = "fw"
 qual = "fw"
-hash = "sha256:75dacf951f04e013533c36253466864906dd281c5ac8e2a4834e5d2ef9e3d459"
+hash = "sha256:6c4aa17d67fe36b239bb807276feb1d2019b3bd74b446904660d6101ebc3cbc5"
 doc_hash = "sha256:02abd7ad6b97287b0e2c07767e9bb6061ac1e8e3c259aed3ef6a2cde3bdf28d7"
 
 [[module."mod.rs".function]]
@@ -236,7 +250,7 @@ id = "fn:9dfb4bc1970b0b61"
 name = "scalar_field"
 qual = "scalar_field"
 hash = "sha256:79c6eea9a55dabce0ad39f19c65c3b7320b3ced8ef4593361337e74a96a07443"
-doc_hash = "sha256:27b5edaa19615553aab0e982d7b02f1f73a2f20a81072012532ffe0ffdf955fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:046e5480aa0cba2e"

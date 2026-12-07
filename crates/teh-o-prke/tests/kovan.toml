@@ -1,0 +1,331 @@
+schema_version = 1
+kind = "code_folder"
+crate = "teh-o-prke"
+dir = "crates/teh-o-prke/tests"
+
+[module."genfoam_pointkinetics_vs_upstream.rs"]
+path = "test:genfoam_pointkinetics_vs_upstream"
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:a0a99faf571f9eb6"
+name = "FCase"
+qual = "FCase"
+item = "type"
+shape = "struct"
+hash = "sha256:9d15dcbe09b231b19b8fe610a04c51596bb24f9bbd3c7a4ddd81d3fd017a5485"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:b07d1b41da8fe9c5"
+name = "FRow"
+qual = "FRow"
+item = "type"
+shape = "struct"
+hash = "sha256:e6928ffd94054f0a5faa445f8e78e9915a51f68858b6bafc99f401613763207c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:3457e207296cb4d3"
+name = "KCase"
+qual = "KCase"
+item = "type"
+shape = "struct"
+hash = "sha256:b76f7604fd2c26f39fc79b561649982f364c195e0326eb7ab52a9c18fbd4e853"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:c2769207689a071e"
+name = "KRow"
+qual = "KRow"
+item = "type"
+shape = "struct"
+hash = "sha256:4acd26ceb175600c7a53795cd6688b49af3e926621d9d61e4cfe563c5af1bb1c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:b529ce62fca1bd7e"
+name = "REF"
+qual = "REF"
+item = "const"
+shape = "const"
+hash = "sha256:f341904283730953df814faf842f23ad1ae1ebb1b3af0804ef282022ae2c9b0c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:e5597245b385c9ce"
+name = "StepStats"
+qual = "StepStats"
+item = "type"
+shape = "struct"
+hash = "sha256:8adf1c91eab1e6a7f0132c0040441ca7692706afea33b479546c53ae306c003f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:e63aa34a3ae99358"
+name = "TERM_NAMES"
+qual = "TERM_NAMES"
+item = "const"
+shape = "const"
+hash = "sha256:b69c26d6981dd9b7842ab3320c5f11dae95a40420c8e69337ba5650eaa148c54"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:362adfbe9100fd57"
+name = "build"
+qual = "build"
+hash = "sha256:477d05f1ece9b744c235be07c097fc0c0e46bc4f737e0503976ea740d1664ab9"
+doc_hash = "sha256:ca7c84788fa0432ae961af64620f7d7908e46c17c2a9158cec3a53da8ebf6dfd"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:cdcd02691d4cb890"
+name = "coef"
+qual = "coef"
+hash = "sha256:6275dd8e86e4f954c4b44aa6d1674d24098eaf2532add5b7bd87361adbde28ae"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:4a3b15d91841b41d"
+name = "crate_genfoam_form_step"
+qual = "crate_genfoam_form_step"
+hash = "sha256:845f6b17ad3729a49f47120482d84b8a055ce1458d3bea11d810b77bd19dcf08"
+doc_hash = "sha256:b2b282d66d09b0f156a78ede7d13395a2cb44a6e699b9a1cc79f2b7f8aa60df2"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:5bf020307a1e3838"
+name = "crate_step"
+qual = "crate_step"
+hash = "sha256:909c433bee2ca2b20f66026e984fcd7a0d29bf62dc69ea7115b0643b51148079"
+doc_hash = "sha256:0444f08b96a46728542985343551aeb2262988348bde2eff1aec1cba8add8017"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:1d0b1eb5528c9109"
+name = "default_error_policy_differs_from_upstream_only_where_documented"
+qual = "default_error_policy_differs_from_upstream_only_where_documented"
+hash = "sha256:16993850132ded7c97276fc3153738bcd6030b82641591768eaa62a87e9cb1bb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:00b11e048b45093e"
+name = "density"
+qual = "density"
+hash = "sha256:5d4d17c64147c718d25ed57cca232506a0fef37c6f835deb783e3feab9fa15ef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:f6018f93379b28ba"
+name = "feedback_stats"
+qual = "feedback_stats"
+hash = "sha256:e84912f0a5028dda56d1df068109e442b47bce2bd5b576191a7232511659e144"
+doc_hash = "sha256:64fd0780fda601e643af01dacae64989eb1c50dc2d6336ea0e65d88b4709baba"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:a14f25b27117533e"
+name = "feedback_terms_against_upstream_correct_reactivity"
+qual = "feedback_terms_against_upstream_correct_reactivity"
+hash = "sha256:1cb3e728423c140e0516c317597581d5fdff2b1fc36e7a05d90eed64d10ab0e1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:4b5e6c5cde6d08c7"
+name = "initial_precursor_state_matches_upstream_equilibrium"
+qual = "initial_precursor_state_matches_upstream_equilibrium"
+hash = "sha256:1104a61f6bec3fa909cb829eb30448df960e91c0694b0e202ba4b77e8afc1735"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:e6ccd58493072a3c"
+name = "lin"
+qual = "lin"
+hash = "sha256:37250d59f288eb0e7778319a6812a233f377f0059197a08027856a3b8444aa75"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:24ccc51c1413b7a3"
+name = "nums"
+qual = "nums"
+hash = "sha256:bbf6d28e47dc1c13dd214292e10734f8f39ed03517e46f4856638fc80d06287a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:d45ef47bfdfca574"
+name = "parse"
+qual = "parse"
+hash = "sha256:4f88642a4a3d49889c8387a8078a69426dfde6108e48488d7c24d1442d7489d9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:d41b2fb3b97e571e"
+name = "petir_ln_is_the_doppler_mismatch"
+qual = "petir_ln_is_the_doppler_mismatch"
+hash = "sha256:3c536e4215cf4b54998f757b666ca70bd2af6fa3af7ab1e76355bbb4db8099ad"
+doc_hash = "sha256:9f2ef70356409326bc226601691733baee75a004704f6101be4eab0f3af61111"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:4603103b25abc311"
+name = "prke"
+qual = "prke"
+hash = "sha256:5d161bb0a2073818daa3e7308de2702b12c82e0358f331bf0ef56ebb3bc999d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:e2b5de1fc09eaeef"
+name = "prke_step_against_upstream_solve_point_kinetics"
+qual = "prke_step_against_upstream_solve_point_kinetics"
+hash = "sha256:9e6846406e67d130ebf17c81382e22e700391fe06b77f75694b1a254adb918fd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:88bdb5fe7cdbf5b7"
+name = "rel"
+qual = "rel"
+hash = "sha256:f06f866659c9444ad77d0fdbdbe3a3154b727f6efddfcadcf4d5b1ccb335829a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:19dda9a9ab0735d1"
+name = "set_state_rejects_wrong_group_count"
+qual = "set_state_rejects_wrong_group_count"
+hash = "sha256:54fccc44c1e7888cab19264cb98fe84be8fc301629142007e6997f92260ec41d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:c6264832a1f4d6a3"
+name = "state"
+qual = "state"
+hash = "sha256:6abe9c0650ee5b5100d886171f3aeed20793ce119f2cd1479144ad0dc5dcc16f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:d97013afc613fa24"
+name = "step_stats"
+qual = "step_stats"
+hash = "sha256:1cc6f15a87aa138dae0e4d131420a3093186b4a6b87e71f6e67004b235d7fb35"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:f39ca7158c826131"
+name = "ulps"
+qual = "ulps"
+hash = "sha256:50cde77938bd6adb07c996f6298349b9e069ab9b15d9cca74d31126127b89221"
+doc_hash = "sha256:982ef8ffc8946a5c6bb3dda05eeec00871542503865ddb87bf94923611073b82"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:b818d0b5f24700df"
+name = "upstream_form_assembly"
+qual = "upstream_form_assembly"
+hash = "sha256:aab5ee677f0f7818485b59d72d7fea94d681f6c3fcf0c1a0d2aee002e2d14b70"
+doc_hash = "sha256:42150a4185787a6abb2b87832cf8f60f716f15186a63e7a16efc4f61d2edc547"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:2cfd2ecf1c78435d"
+name = "upstream_form_lu"
+qual = "upstream_form_lu"
+hash = "sha256:5783a0243d2dd0fde3d6ed0991aa85eef62a1c56d1f714618c9012c16d679fbb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."genfoam_pointkinetics_vs_upstream.rs".function]]
+id = "fn:df8ed4a3e58b08a6"
+name = "upstream_form_openfoam_solve"
+qual = "upstream_form_openfoam_solve"
+hash = "sha256:f5c13f244d2f1678536786072d50b8308fd7d0b110832cc8b94385419ae4e176"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."msre_n4_circulation_loss_tm1626.rs"]
+path = "test:msre_n4_circulation_loss_tm1626"
+
+[[module."msre_n4_circulation_loss_tm1626.rs".function]]
+id = "fn:aa7addb294916511"
+name = "BETA_E4"
+qual = "BETA_E4"
+item = "const"
+shape = "const"
+hash = "sha256:5850af221b64db526e881acdcb697cc8a65ca7bd38491f6ee2334b83f37236cb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."msre_n4_circulation_loss_tm1626.rs".function]]
+id = "fn:c5e7f2fe7ec897b6"
+name = "LAMBDA"
+qual = "LAMBDA"
+item = "const"
+shape = "const"
+hash = "sha256:cfc8a7fae3372190af1054ff5ac273fd955652cd527bb80cface6a9c3ada3bd5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."msre_n4_circulation_loss_tm1626.rs".function]]
+id = "fn:6f05329a6b8bcbe0"
+name = "MEASURED_PCT"
+qual = "MEASURED_PCT"
+item = "const"
+shape = "const"
+hash = "sha256:152919fbf74490efb66b8650f3af8eadceaaa697f2621078177d78a79b7312dd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."msre_n4_circulation_loss_tm1626.rs".function]]
+id = "fn:8f09a5db5041ee34"
+name = "MEASURED_SIGMA_PCT"
+qual = "MEASURED_SIGMA_PCT"
+item = "const"
+shape = "const"
+hash = "sha256:547c950a554d3cb1afd715856b16e09aff0082b808cc53aef2b22728b2b92294"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."msre_n4_circulation_loss_tm1626.rs".function]]
+id = "fn:abbfca72730cffa3"
+name = "PRINCE_MODEL_PCT"
+qual = "PRINCE_MODEL_PCT"
+item = "const"
+shape = "const"
+hash = "sha256:47e01766e6b7abf2620ae4582fde809e528f199de81811e162517357027b1fb8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."msre_n4_circulation_loss_tm1626.rs".function]]
+id = "fn:d7f026ef35457197"
+name = "kinetics"
+qual = "kinetics"
+hash = "sha256:b7cdb1662136049864d20e1cb7a925b22599a2dc4c08c04d7f2fb77296acb0d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."msre_n4_circulation_loss_tm1626.rs".function]]
+id = "fn:76117ad7e6b782f3"
+name = "n4_lumped_circulation_loss_against_tm1626"
+qual = "n4_lumped_circulation_loss_against_tm1626"
+hash = "sha256:ddd9a711192fc8f79206eb2e687cad77e41962ee4314e09031d4e96db88feb51"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

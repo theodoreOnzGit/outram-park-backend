@@ -160,7 +160,7 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
     let mats = vec![Material {
         id: 1,
         name: "HEU + Be".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             comp(0, 4.9184e-5),
             comp(1, 4.4994e-3),

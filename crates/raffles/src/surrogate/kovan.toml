@@ -14,6 +14,295 @@ test_ids = [
     "crates/raffles/src/surrogate/validation.rs::wrong_degree_shows_up_in_loo_error",
 ]
 
+[module."gaussian_process.rs"]
+path = "crate::surrogate::gaussian_process"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:c1a9a72686750ac6"
+name = "BaseKernel"
+qual = "BaseKernel"
+item = "type"
+shape = "enum"
+hash = "sha256:aac821c51c248cd4ab07053151dc1716398756f6bfe1f0bf16b48dd6b541b6ed"
+doc_hash = "sha256:47e0154224f2d76ef58caf42602e4ecd0ed7153e8cc81670dc3b6a4d3c99db53"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:12cab9e50a50fbb4"
+name = "GaussianProcess"
+qual = "GaussianProcess"
+item = "type"
+shape = "struct"
+hash = "sha256:4d0abd383574d5896166a83d9b4e64312b82a0987cb83b2c68e55ebf48971585"
+doc_hash = "sha256:8347b0810a88b6c5dae03f231ebcf2588ee9be7bc0da02282a9ac93ccba9bdbc"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:69f4602929728bb7"
+name = "fit"
+qual = "GaussianProcess::fit"
+hash = "sha256:441338594de25ffce73ad6e471d9dd286398e4e460a457b842a43266ec2c6185"
+doc_hash = "sha256:c13b7062a588186d1ee14eca80c17e9d2c63cdb76d2d99d5e167fcdb33de1b07"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:00990f5d43fc1add"
+name = "kernel"
+qual = "GaussianProcess::kernel"
+hash = "sha256:19f75d493ed27016d946746862adfdb84ac0770f6760739d30e7b10a06475cf1"
+doc_hash = "sha256:e37dc8494b119c5ba5217d055591542e12ada0e94a0d4aff26d09b0cbf2bb3ef"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:9cdc1ea84caa2578"
+name = "log_marginal_likelihood"
+qual = "GaussianProcess::log_marginal_likelihood"
+hash = "sha256:567553583807f139a766b6358f04cd858a58af246f540d1f8de9e8d7b6a32424"
+doc_hash = "sha256:a28799937073810ab2687cfee48161fe1fc25013560079913fc9918ce0d7b46d"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:e2d4bb25c17ebfd8"
+name = "log_marginal_likelihood_at"
+qual = "GaussianProcess::log_marginal_likelihood_at"
+hash = "sha256:8e90876c32cbb408e1616e8be98a82c8376e85fccc5c4c5e379b168f98a04d4b"
+doc_hash = "sha256:4cfd6233f2d7e739af349ed46804d4e246fee1442fe1648e7e853b7202051a8f"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:1c1ea162ca104e8b"
+name = "loo_residuals"
+qual = "GaussianProcess::loo_residuals"
+hash = "sha256:13cb37e69117ce9c9c632d1823e2cf3cefff67116dbbe583d58975d874764f1d"
+doc_hash = "sha256:a0e1fd8f6f4bd2cd985aa3f5bde5cef43970097ffc50d1206c88df9946ad2b18"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:6f203b6750d990b0"
+name = "predict"
+qual = "GaussianProcess::predict"
+hash = "sha256:af0b70a53057aa2c3a16558b3ddd702345f516c01d2f6118713622f61e6153b9"
+doc_hash = "sha256:7c2f87ca7b4e680cda4566ff467a7e8bc648d40f02cd044e1339ebabe6542508"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:14fa4023c8f733a0"
+name = "GpConfig"
+qual = "GpConfig"
+item = "type"
+shape = "struct"
+hash = "sha256:517e5d67d8408901b46adee8beb9b540eb485001d5b461dc5d7ac111522a715f"
+doc_hash = "sha256:090a55ae53ae652aa9b1c8ceed6de2bab8836767940b56c1d8192e29d247bbd0"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:b2be0b626b788f86"
+name = "raven_defaults"
+qual = "GpConfig::raven_defaults"
+hash = "sha256:3bc48c467ab0c1bf638b3e5a023730acf4ca887f012f775d01cce9150c39e2e4"
+doc_hash = "sha256:b95d0a92f94a958bfedd03e8c14334c251123a9ea2b1a27cbda5d87d76acc9a2"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:902aeb6cbd1f14e3"
+name = "raven_with_kernel"
+qual = "GpConfig::raven_with_kernel"
+hash = "sha256:0564f1a70d18430320af29db006952167df85e1df1af9d9e5e5139bfd887028b"
+doc_hash = "sha256:033001df5b6ae939ea2e077605d282737f5785abee599e8dcc9a96cc1e1e26b1"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:e3537008ffc0bc7c"
+name = "GpKernel"
+qual = "GpKernel"
+item = "type"
+shape = "struct"
+hash = "sha256:f4a90d79396218306231ee923d3f660ed7e53b095d4b8002519e7fe7c6fff3b4"
+doc_hash = "sha256:3338924fbfef88f989b4dad9a6f59607f0cd0eafad9c3675b9ff2d24545bdf50"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:c4d52aaa8aa0035e"
+name = "base_value"
+qual = "GpKernel::base_value"
+hash = "sha256:626f3be918a17e4fad20b8f7109a151df98ea67e83c263cffa2e1a423cd34dfb"
+doc_hash = "sha256:9183d10eba691c65ecdd82fa098c93771cb18d7249252cf93ca2903549b583c6"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:5bae476ab0ab8c22"
+name = "bounds"
+qual = "GpKernel::bounds"
+hash = "sha256:e28c12d9860b3e92035ceb7eb2ad2bc4df3ebb448f3d497640f4d4c3c09f9401"
+doc_hash = "sha256:1cefb60d6c961616d1573b555d2ac5e24bddbccf5c1f10caeaad8e7f35fa345f"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:a7dfd463859a11e1"
+name = "cross"
+qual = "GpKernel::cross"
+hash = "sha256:984737e00425ba89ff8cb3695fb320933af27b6f15d416ff78b775539a6a5d41"
+doc_hash = "sha256:33523143bf4c6cf37f711ed28e154dcc31c1ac8c79ea6df0d7d9c27b9bb0f594"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:2ce605f8c3ccbffc"
+name = "diag"
+qual = "GpKernel::diag"
+hash = "sha256:e1afeeec2944177a92cb276c6ced1d0ee80fba76f33ff2f457740ad1830e013a"
+doc_hash = "sha256:eba3e67fd68c5b3b7e9bd0fca6d472198bfdfda28decb529174f947c14f97c7b"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:69cca104200f5cf5"
+name = "gram"
+qual = "GpKernel::gram"
+hash = "sha256:c5ade66192b3c1aef739b86a2e7d6a19e71948316caf30228931faf3101dfd68"
+doc_hash = "sha256:f2a704d9b9ae819df736de0afa5f35ec04965eb8f56518e872047a6400d0ca89"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:0a2914cec7f5731e"
+name = "raven"
+qual = "GpKernel::raven"
+hash = "sha256:60cb68e57650ea710e16c3748cd6f6837cd77633ee7791dafcefd5d90c887443"
+doc_hash = "sha256:fd275bcb8a236c60d653ca9713ef50f77a6f6e6b753a26bdba54c021e9fc3dae"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:1669f55c26d31722"
+name = "raven_default"
+qual = "GpKernel::raven_default"
+hash = "sha256:9e8874f695a5a960888269466c8dbb9e0c4bebf5c901865ddd68646cc2a8b56d"
+doc_hash = "sha256:0427c33ab856a099b70d7c838bdd9a97af7ba8269b61ed7cc58e0b27f5993b05"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:62b00cdd11aef3fc"
+name = "scaled"
+qual = "GpKernel::scaled"
+hash = "sha256:c4a1cad5e056ba068b1ccdd7d07740c70c66bd9d99c8952c08a9e8a0fff3a0a0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:386364a9176c55f9"
+name = "theta"
+qual = "GpKernel::theta"
+hash = "sha256:cb455a06ae83643bc1a1c36fee94d71c1573ccac0672a26f1d12bf7822fb70af"
+doc_hash = "sha256:aed0fdebb6c97e36e6a45c2ac1d7b87989613da3b9d07e67ddeb4b812bfcf00a"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:40d4d3f8d8c09b9d"
+name = "with_theta"
+qual = "GpKernel::with_theta"
+hash = "sha256:ed61655896045d2388921de264e4d0d917e1602d3dfb9480e9565276e4f8d6e5"
+doc_hash = "sha256:1dd90ec972b519cdeb27d83b90a0c85182ee4eb7e20ba328aa8d68bb29ab7db3"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:be9578c71a324cc5"
+name = "GpOptimizer"
+qual = "GpOptimizer"
+item = "type"
+shape = "enum"
+hash = "sha256:5b23caa0d1b2eed4578a029a2d5d1d67139a568a9560c10e882c6996013e3263"
+doc_hash = "sha256:878e3a162a756880f2b7984a4c6dd23ec59463e29879e68baddb4e6fc7b30da1"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:1b23e8813c4b78a9"
+name = "Hyper"
+qual = "Hyper"
+item = "type"
+shape = "struct"
+hash = "sha256:f562151767e7ba7a0ee1c41c4f6cc0941cff621d30cf07ba0e875b30ef4177ea"
+doc_hash = "sha256:dab4c686b5f486b91a5cf080cefd2bef9adf8763832da520ac83ce30b0c4c7db"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:891a7f423fc96e36"
+name = "fixed"
+qual = "Hyper::fixed"
+hash = "sha256:1c1f7d3ce1e517d5c1d54bb63e39c14dc2934caafe163fd0910bda37c1448c22"
+doc_hash = "sha256:324401669ef00d93e557988033a92003c816ad2716e5a8e7a8f4758c0624bb2f"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:507317cafac776d7"
+name = "free"
+qual = "Hyper::free"
+hash = "sha256:5b9b0a614c8c50d3f8732349d260a90301d95f36a7c9156b7dd86ee9a5f03732"
+doc_hash = "sha256:90a124878125d2f030beeb148e07203b4e17b110b1bf7bbbfc78e7a928b887f6"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:c6fa095087ef6bd4"
+name = "RavenKernel"
+qual = "RavenKernel"
+item = "type"
+shape = "enum"
+hash = "sha256:4d57914d2093f825bcdfe039a46aca169263df4da0e65b0c7609a5a87a3155c5"
+doc_hash = "sha256:e8586ef1ea24ccd73586c5b9aea818484a9dabbefee343788f67755d07178b41"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:6b5c34955abe83b8"
+name = "SKLEARN_DEFAULT_BOUNDS"
+qual = "SKLEARN_DEFAULT_BOUNDS"
+item = "const"
+shape = "const"
+hash = "sha256:a9d282cd50d780958de0c673c1308037c15364d7b68ed1bfe480ddf8eeb98f32"
+doc_hash = "sha256:90d43f0bd449150caa1e366987d61967f01d6ed2692347c50c94c2cf2e4ba5e7"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:ad61feece8168ba2"
+name = "backward"
+qual = "backward"
+hash = "sha256:2d518897260e1022ce44a3681d8c8a4a1a34e24d53d9f3a621c95206ecc01c14"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:1c7e31537f4e12c6"
+name = "bounded_bfgs"
+qual = "bounded_bfgs"
+hash = "sha256:c1fd188147e9d4f43e103dae7bacc7753892282b1917cf5c25c0ae5ac1945195"
+doc_hash = "sha256:4834c57a057ce3cdea739a9faeb9246c86f729732414cca80b38699f9ec7d046"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:c3a8e24ffe7f7389"
+name = "forward"
+qual = "forward"
+hash = "sha256:5b83f3cee9ddbaa78f5350261d37d092f5bb7c9265692f1ec5be1dae745a6f1a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:d37558fc7ce3d968"
+name = "gp_interpolates_noise_free_data_and_loo_matches_refits"
+qual = "gp_interpolates_noise_free_data_and_loo_matches_refits"
+hash = "sha256:fdd31524b73a7f5074b91cb159e2d7271fd470adcf9fcadb1be39bfa428de2d4"
+doc_hash = "sha256:eaa614cfce44f971a047a6b5f5563e6227dd46e0f6afff0702acf30672153448"
+test = true
+
+[[module."gaussian_process.rs".function]]
+id = "fn:0e3fd5b405ebcd45"
+name = "gp_refuses_bad_input"
+qual = "gp_refuses_bad_input"
+hash = "sha256:a8f7b8ca2562642590d112dc952dd553a850423ad3b282cf525dd1532e2b2f4d"
+doc_hash = "sha256:4893d0af5ce502e023e7d68f9866d3bd534f9facd0a64e00df013e2b7537dbbe"
+test = true
+
+[[module."gaussian_process.rs".function]]
+id = "fn:d911a1486b8a9467"
+name = "line"
+qual = "line"
+hash = "sha256:6a90f632cd4ee62b0084a4dc5334a734d7d124a9410d5ff80d64957ed23b9b4d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gaussian_process.rs".function]]
+id = "fn:5f960437631f932a"
+name = "lml_and_grad"
+qual = "lml_and_grad"
+hash = "sha256:8df3f43473bccafcd36b45d1ad34450a8d1517a44957be7590cb7853572742cf"
+doc_hash = "sha256:5970e83613a39fa09101dcbd66153011b7bebe907cc67d10280d1e2f10892cac"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:6bd8b5926cdc7438"
+name = "lml_gradient_matches_finite_differences"
+qual = "lml_gradient_matches_finite_differences"
+hash = "sha256:52afa417a6be7cae250d57571e9a0c7178a5cbbd2e0edc21589854ca10a7e580"
+doc_hash = "sha256:87f731d7a5c283f68a62b8d496db3bafa4b6efcb94544cf44a7518488f255080"
+test = true
+
+[[module."gaussian_process.rs".function]]
+id = "fn:d520d57c0a582d4f"
+name = "maximise"
+qual = "maximise"
+hash = "sha256:0be303966a44eef5900ece6643bd2f2d62d86e6b627759762fb4da3a4429e734"
+doc_hash = "sha256:757e201a2a91a52e11b7c4843bb934540b03355c7e80cab7b6ff332e165dbe59"
+
+[[module."gaussian_process.rs".function]]
+id = "fn:6dea4b9e244186bc"
+name = "standardise"
+qual = "standardise"
+hash = "sha256:9b818ece203a4c293b357a432bec3a2af04d0a347ec193da8ffaaea48eaba62f"
+doc_hash = "sha256:61cce6fe117ca6b93bd672f000c95c909796eaffa01edbcea2b9d19f17f1fad8"
+
 [module."mod.rs"]
 path = "crate::surrogate"
 
@@ -26,7 +315,7 @@ name = "NeuralSurrogate"
 qual = "NeuralSurrogate"
 item = "type"
 shape = "struct"
-hash = "sha256:72090a4cbd1d17c3c090a877a3e8b65ad911cdcd06bc541ecb28e3fc9f8c6540"
+hash = "sha256:7d03c015afa83dad91b6f8c3698a4f3b801d75e70b064c1fb809c5536129a25a"
 doc_hash = "sha256:f1891c846eaffd5d860e84c71be414c3b2bd4b782195590bc26db9b5fd5ea317"
 
 [[module."neural.rs".function]]
@@ -61,7 +350,7 @@ doc_hash = "sha256:98d1b666dfc69671b8311bf5e2d9e761694dfd11c151f59ef94e09667d7ef
 id = "fn:969d1c8acbb20b3d"
 name = "rmse"
 qual = "NeuralSurrogate::rmse"
-hash = "sha256:ada4d6ae060878832f4f76529e4cbc8d883c4bf61c697dac1aa9ccc56de48f75"
+hash = "sha256:f4ef6f941cb87dbacd87b617119846295c9c5d941f2c99f48ac54257c7e84eff"
 doc_hash = "sha256:d4ac819af52bf0e78b5e288380e6f4264e070a7e9ff54affa843c76aff79b1e6"
 
 [[module."neural.rs".function]]
@@ -70,7 +359,7 @@ name = "Scaler"
 qual = "Scaler"
 item = "type"
 shape = "struct"
-hash = "sha256:949cc572f66015a39a6ca090a6263135a073a85f6e3f80ea419db1debc5cd4f6"
+hash = "sha256:a6391e3cb02c85759c0f7929a06187f61cdb9e7b01aa77d3d7364a463fe3364e"
 doc_hash = "sha256:1ac2067cb7b008ea46bc52cf8b8b6bc14c58f54a2c3e7d54816e59fbe7f3487c"
 
 [[module."neural.rs".function]]
@@ -84,7 +373,7 @@ doc_hash = "sha256:0d825909552093f8df0b5bde5d5c5491b0f8d5ea86d8d565654e3719ff1b5
 id = "fn:104fe8600fe97248"
 name = "fit"
 qual = "Scaler::fit"
-hash = "sha256:5e33d9fd8f3a25356b588a9af9c25b7ad0b2d738d32992f503a7a53be40b8cec"
+hash = "sha256:5feb97cb44c0ddd9a68c20844e3af6e4f962b29e608201ddbd9c122f6f0fd671"
 doc_hash = "sha256:8c4112027299557484010d6f366ded3e8024eaf242386748f2207dd512643e03"
 
 [[module."neural.rs".function]]
@@ -175,7 +464,7 @@ doc_hash = "sha256:8d81b8cf5d540578bbe4a56e25ca66f70c8f8ce30894d19be37016983affe
 id = "fn:492a4b34620af8f3"
 name = "a_trained_surrogate_predicts_held_out_data"
 qual = "a_trained_surrogate_predicts_held_out_data"
-hash = "sha256:1f52fb892aff5b265834d5c3301e21f52a2a5307e894e034627d633384cd85d3"
+hash = "sha256:f5ec9d6d867d9dd9b76e12491100c17a2e9915cb4c1dfbe71392985737d32b20"
 doc_hash = "sha256:9c9128234ef067554baca601f142984a43865da7f1dc37d03c0f265abbfc0922"
 test = true
 
@@ -183,7 +472,7 @@ test = true
 id = "fn:f3d40dd12b3c1f1c"
 name = "badly_scaled_data_trains_as_well_as_well_scaled_data"
 qual = "badly_scaled_data_trains_as_well_as_well_scaled_data"
-hash = "sha256:9874653f377e028a59e60bfd16290a3c4022e6cb9e6cd7314bd571ed8431631f"
+hash = "sha256:44ace186b69f3e50fa3f8a273f9747dde436233895a85d4776ea684501610852"
 doc_hash = "sha256:e04d2d5643e342eca89897f18ac2dd6ffe99385f33e9bd90fb019bf7da4585c5"
 test = true
 
@@ -238,7 +527,7 @@ test = true
 id = "fn:8b9c05e8f6fb84bd"
 name = "training_reduces_the_loss"
 qual = "training_reduces_the_loss"
-hash = "sha256:8539ecaa16a86ce6df014ff99c5c571a710eec9453b2947c6957a14a85bb2649"
+hash = "sha256:a288122bb7b5ee2fe9a19e4d47826b64f2c30d7de9ca8ac925ae0538b51f5295"
 doc_hash = "sha256:6f1be2d9e20f04b9b98c29ee27428891efd8edba4fff4f0267613f244311fb42"
 test = true
 
@@ -246,12 +535,42 @@ test = true
 path = "crate::surrogate::polynomial"
 
 [[module."polynomial.rs".function]]
+id = "fn:ebda4b7518811f4f"
+name = "MultiOutputPolynomial"
+qual = "MultiOutputPolynomial"
+item = "type"
+shape = "struct"
+hash = "sha256:275f1c9178b2c4db72f527686d57fdcad3336d105875565233f03f55ffde0370"
+doc_hash = "sha256:eda09502bb6dd13233ad2bc90cac8dc2191442642a3ff04b0aa570226a773f8e"
+
+[[module."polynomial.rs".function]]
+id = "fn:9e3061a4eca6185b"
+name = "fit"
+qual = "MultiOutputPolynomial::fit"
+hash = "sha256:167752eaf4de4c73f08b3c81fde666570d0f81ec378850ccfce7010c00f8388b"
+doc_hash = "sha256:16d2d2dadda87b53089c69e3d1eaaa6d92d9da2444a8da2c3346fe1bf42f6f33"
+
+[[module."polynomial.rs".function]]
+id = "fn:f0090f2adfbe8c17"
+name = "outputs"
+qual = "MultiOutputPolynomial::outputs"
+hash = "sha256:2954ce6377bd9f9e9f5efe8a55a94c6a9423d3a7b1848b5e377a3f028480ad7a"
+doc_hash = "sha256:f86958001a06286ff641aa11155b19797352e10e017d2d8dab873241ed5a9d27"
+
+[[module."polynomial.rs".function]]
+id = "fn:e6f311cda742142c"
+name = "predict"
+qual = "MultiOutputPolynomial::predict"
+hash = "sha256:3b7c063ccc7ca158f1e30cff57e24f83601ab844269797bb6a5c69e251c05adb"
+doc_hash = "sha256:f56776aab3d8e1f0f1857958927b41a8cbf65b3d23342c7d2c0523f15a3029c8"
+
+[[module."polynomial.rs".function]]
 id = "fn:4b47b224d044f7bf"
 name = "PolynomialSurrogate"
 qual = "PolynomialSurrogate"
 item = "type"
 shape = "struct"
-hash = "sha256:67f8eb9a7f14e52d9b2c66954f652e7490a5a7cc360e35fd660847a1ee2d01b9"
+hash = "sha256:4aa7d6985767f21e23f11210fcb7a731d1dafc76b3303c35676134c525ce48bb"
 doc_hash = "sha256:1740ef2e6289378847eabf7da105463de2c7614395e4de63f1cbd748ffc5c8a2"
 
 [[module."polynomial.rs".function]]
@@ -300,14 +619,14 @@ doc_hash = "sha256:a16547896b04c974f91f81a7456291f3cce298291dd17852aa07e5ec466c7
 id = "fn:af73dd302c867871"
 name = "r_squared"
 qual = "PolynomialSurrogate::r_squared"
-hash = "sha256:09cfbba4109871a9b07cb55d2e30efd1cda8e7969d09e39de982f4dc555d6a13"
+hash = "sha256:108fc8a3bfa56a89ca435f06a8ee991d4b010d179d8aa50a4308f32b09d7cbf1"
 doc_hash = "sha256:df3b16e66cabe812d8b7f06321de08e3b046cfbed2d9c67f0d02fd7e39ea9fb6"
 
 [[module."polynomial.rs".function]]
 id = "fn:c359f9fccb451ab3"
 name = "rmse"
 qual = "PolynomialSurrogate::rmse"
-hash = "sha256:204181c24eafc3baf4017f8d0b1719afac75cf2b675f3b2374e3a27933783e9e"
+hash = "sha256:6182529501ffc90bbcbe9adfb5915740ee9f6bdae94cf357bacc4a04428a529d"
 doc_hash = "sha256:95803b3bba9f45fc992c36aaea60a9816d88bc5b19ef7cf75237160f00d9ae13"
 
 [[module."polynomial.rs".function]]
@@ -342,10 +661,18 @@ doc_hash = "sha256:b2ceda3504d29cfbfc1fedbda9ed019f06422172ca77a51212cc9246ffeef
 test = true
 
 [[module."polynomial.rs".function]]
+id = "fn:30217c477739cac0"
+name = "each_output_is_the_scalar_fit"
+qual = "each_output_is_the_scalar_fit"
+hash = "sha256:a2a2cc491348096e3532a72f74a1c16afa7c4ca81b17938bf66eb1574c9957db"
+doc_hash = "sha256:12d85390984f7d09afb6660aa07b26a102f2c2d8cc31f1943c6dd3b569693c30"
+test = true
+
+[[module."polynomial.rs".function]]
 id = "fn:5d99856ccb2e207a"
 name = "evaluate_basis"
 qual = "evaluate_basis"
-hash = "sha256:e0c808067d5a5cb709fb5152a5fe8e1ec6c4ccc57af65c3786455829eace0dda"
+hash = "sha256:b9a6d5f585cbc1ae02910259f1005cdabba9df5cb5f8cc334e9b1b0702a2f6ac"
 doc_hash = "sha256:b85bd7f3e6ed69eac7c5989ab3be4bb13153c2ee9b38b8aca979ee551a068c79"
 
 [[module."polynomial.rs".function]]
@@ -390,7 +717,7 @@ test = true
 id = "fn:480f3e95b4d55934"
 name = "the_ishigami_fit_reports_honest_out_of_sample_accuracy"
 qual = "the_ishigami_fit_reports_honest_out_of_sample_accuracy"
-hash = "sha256:81c9c5e0ed86e6c833a56246582fffb43b6bcf318a5c0f86629cd6a4977dd2c5"
+hash = "sha256:2d06925c70e906722c0376670cd1c33a8f55ce7c78c14ae9f9d53471618b2f9f"
 doc_hash = "sha256:1155d06811823c347f1adc4a6c54b8351239ed143ae762e6d4b8ef7cdde4a728"
 test = true
 
@@ -403,14 +730,14 @@ name = "LeaveOneOut"
 qual = "LeaveOneOut"
 item = "type"
 shape = "struct"
-hash = "sha256:4b4819428af6506b458d5b355d70a9aa00a5f640c5a12ac00ef93ad41daf1cf4"
+hash = "sha256:079f78edf3621481c5a94bb6ddcee843cd2165a04f96f2b8f2faf87bffe0e7a9"
 doc_hash = "sha256:5580ac5eee8f1705ed63869cf67e84504cb06254cefb35bdc9ed38b0ad2bd358"
 
 [[module."validation.rs".function]]
 id = "fn:4e67267e650524ce"
 name = "chi2_per_point"
 qual = "LeaveOneOut::chi2_per_point"
-hash = "sha256:5ebbf2d7134a55d838525cfcc1601d6f8df112c8b0754bdc486edc364f7c2b3f"
+hash = "sha256:7225ee1d6e048922c8caa3e6ac1976d92845d10c82a060b5bbd50794ea0d33cd"
 doc_hash = "sha256:14fc243665b04abc723871c806df3175516b8a121a84fc6450628f08dcfd84fd"
 
 [[module."validation.rs".function]]

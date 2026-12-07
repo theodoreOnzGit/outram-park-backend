@@ -151,7 +151,7 @@ doc_hash = "sha256:ccc6381fec6b1deef37be539d1a971faf39443ca0a4a2fe01a768970de87f
 id = "fn:7b84cc703e032050"
 name = "plume"
 qual = "plume"
-hash = "sha256:8621c608d267140c4fe8bd825445e64c3eef0d94a066f109dfdba76681472260"
+hash = "sha256:aada62ed3ce72c288ca57356757a0aa6679513d7788e1180f34f6e5728b5351c"
 doc_hash = "sha256:b8ef0fb08c5bec3092d96a3264142ea978f01fa8f3d137ce9ed21d38c6ea2bf1"
 
 [module."puff_site_survey.rs"]
@@ -198,7 +198,7 @@ doc_hash = "sha256:66423073e39576c0ea45adabf4b895fcdcd490b69546957b1fcc577d33fd0
 id = "fn:23fb279d7bd561bf"
 name = "part_3_the_one_deliberate_divergence"
 qual = "part_3_the_one_deliberate_divergence"
-hash = "sha256:183f13c133f41230611b758a60c1c9964047eb1cf09a7602032411ed1cb8a959"
+hash = "sha256:b5fd9ff516e31d700f139399e2050254ad86b2412bbea4e7837d600386fccf0c"
 doc_hash = "sha256:f705ed81d28b819eb4eb9cbd2811b3379e6bd2a72444bb774307205668fb8eda"
 
 [[module."puff_site_survey.rs".function]]

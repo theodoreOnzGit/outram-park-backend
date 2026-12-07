@@ -83,7 +83,7 @@ use kovan_common::review::wizard::ReviewWizard;
 use super::relocate::RelocateReport;
 use super::review_mode::section::{function_sections, SectionKind};
 use super::{
-    applicability_for, call_graph_id, cargo_lock_hash, draft_stamp_loaded, evaluate_loaded, git,
+    applicability_for, call_graph_id, cargo_lock_hash, draft_stamp_loaded, evaluate_loaded_shared, git,
     join, load_workspace, write_review, StampRequest, Workspace, REVIEW_MD,
 };
 
@@ -132,7 +132,7 @@ fn is_shallow(root: &Path) -> bool {
 /// the engine.
 pub fn reanchor_modules(root: &Path, by: &str) -> Result<BTreeMap<String, usize>, String> {
     let ws = load_workspace(root)?;
-    let we = evaluate_loaded(root, &ws);
+    let we = evaluate_loaded_shared(root, &ws);
     let mut out = BTreeMap::new();
     for idx in &ws.indexes {
         for (file, f) in idx.functions() {
@@ -236,7 +236,7 @@ pub fn prepare_reanchor_module(
     if ws.head.is_empty() {
         return Err("no commit: a stamp certifies a commit".into());
     }
-    let we = evaluate_loaded(root, &ws);
+    let we = evaluate_loaded_shared(root, &ws);
     let registry = Registry::build(&ws.review_root);
     let lock = cargo_lock_hash(root);
     let hashes = ws.hashes();

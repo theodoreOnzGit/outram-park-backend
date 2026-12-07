@@ -12,7 +12,7 @@ name = "FluidComponentCollectionParallelAssociatedFunctions"
 qual = "FluidComponentCollectionParallelAssociatedFunctions"
 item = "type"
 shape = "trait"
-hash = "sha256:298103e5cf7e94d560f207910a5ed8aeada3c34076316f088c172db204b3b480"
+hash = "sha256:ac6e382e05a86d531ffe22b5503a677538d7c35903a49da0e964bb73ce1436ba"
 doc_hash = "sha256:24266ebff5cd46e5242673155c8a858dffd26ab70222f8ee978347e2aa3b39e1"
 physical_interface = true
 
@@ -36,7 +36,7 @@ physical_interface = true
 id = "fn:20d932b8f25ddba8"
 name = "calculate_pressure_change_using_guessed_branch_mass_flowrate"
 qual = "FluidComponentCollectionParallelAssociatedFunctions::calculate_pressure_change_using_guessed_branch_mass_flowrate"
-hash = "sha256:47cb5bca6431f12ea9064b200db9f9f3b4b28cfbeff3aa7cdff26f9bd9c4c434"
+hash = "sha256:b2475e7d7f87bab8d9f98f30a68655429a001f9ea055d1a01d81956b50861234"
 doc_hash = "sha256:b7e2a212f7a88be7a2f646c2737f02732039eb1662413ee56c302f24f33a5d06"
 physical_interface = true
 
@@ -86,7 +86,7 @@ name = "FluidComponentCollectionSeriesAssociatedFunctions"
 qual = "FluidComponentCollectionSeriesAssociatedFunctions"
 item = "type"
 shape = "trait"
-hash = "sha256:414ad7cb1b766661b74f1aff4fab71f2ae70426c11c9663847dab1a3a6c1323e"
+hash = "sha256:bab672b38b156c6f868fd193653d471ae54fa099bb9f967dfddcce32b3f20e14"
 doc_hash = "sha256:9817953b278a7a26e76d06fd9535dfa84d0cd23e2d67ee3edcaf135af0fbacfd"
 physical_interface = true
 
@@ -94,7 +94,7 @@ physical_interface = true
 id = "fn:8f94ba7a7f1a208d"
 name = "calculate_mass_flowrate_from_pressure_change"
 qual = "FluidComponentCollectionSeriesAssociatedFunctions::calculate_mass_flowrate_from_pressure_change"
-hash = "sha256:4cd465d7f42647c943faa00e462820153aafe018ef5a05db8c498c4a689b9d12"
+hash = "sha256:f7b3f0039f3c016f879302b56bf26260f2c33786bf17633aa5ce5cdd8a0f7f97"
 doc_hash = "sha256:65a1f41af51af65e696dc5c0f9a000596aeb8715c3c04fe5f4d32f26567ae3b1"
 physical_interface = true
 
@@ -553,7 +553,7 @@ name = "FluidComponentSuperCollectionParallelAssociatedFunctions"
 qual = "FluidComponentSuperCollectionParallelAssociatedFunctions"
 item = "type"
 shape = "trait"
-hash = "sha256:410bbe86c762f545b5a0f4f944f84f155368a856151522f37f09f7b18c2f6423"
+hash = "sha256:12b958d56fb72ec9661362aa17c38a46653635de2f3aa9f92f27051f064ecb99"
 doc_hash = "sha256:24266ebff5cd46e5242673155c8a858dffd26ab70222f8ee978347e2aa3b39e1"
 physical_interface = true
 
@@ -569,7 +569,7 @@ physical_interface = true
 id = "fn:6e88173c2f958220"
 name = "calculate_maximum_mass_flowrate_given_pressure_drop_across_each_branch"
 qual = "FluidComponentSuperCollectionParallelAssociatedFunctions::calculate_maximum_mass_flowrate_given_pressure_drop_across_each_branch"
-hash = "sha256:fe34ca52359382b3d5fb82d57be94fb51a357ffd8efc94d980ff3867fbe0e3b6"
+hash = "sha256:f0d0f848e47cca3a2a9faa50b67edc192e7684edd66f1cafe183cfdd95ca192c"
 doc_hash = "sha256:60d3b61f6f86fa0bca9fe494d9b3926beca6fecffae54c3254a201ff066f1e80"
 physical_interface = true
 
@@ -577,7 +577,7 @@ physical_interface = true
 id = "fn:9d2c2890c23165ce"
 name = "calculate_maximum_pressure_difference_between_branches"
 qual = "FluidComponentSuperCollectionParallelAssociatedFunctions::calculate_maximum_pressure_difference_between_branches"
-hash = "sha256:33140eae1f00db7f403c21a89bc7a438bc3e064ac8807c46185d8ff78684f919"
+hash = "sha256:7d6b8effd91b733d0c8799e1bff9a3356f51c596b583fd33f1c23bd9c80057e6"
 doc_hash = "sha256:0b9f9033ce5f9e67ec2d46d9784d90a07d8732bd8db12f9e0acb6c2929bf3e66"
 physical_interface = true
 
@@ -593,7 +593,7 @@ physical_interface = true
 id = "fn:0724aceb13e8a860"
 name = "calculate_pressure_change_using_guessed_branch_mass_flowrate"
 qual = "FluidComponentSuperCollectionParallelAssociatedFunctions::calculate_pressure_change_using_guessed_branch_mass_flowrate"
-hash = "sha256:5f3cd4b2e8d0f42b83c8ae0f3126e89ed676948cbec1238b8696645f589109ac"
+hash = "sha256:9fa76c9c4ac00240a8a0cdc167c64f19b70d354d33dc1c0c00568cb5fb01df8d"
 doc_hash = "sha256:b70ce41aeba37853aab4021b1a50c03bcfa4986138b42918e7e1440fa0408135"
 physical_interface = true
 
@@ -643,7 +643,7 @@ name = "FluidComponentSuperCollectionSeriesAssociatedFunctions"
 qual = "FluidComponentSuperCollectionSeriesAssociatedFunctions"
 item = "type"
 shape = "trait"
-hash = "sha256:ec0806d298d4ef12f215ff6731fc8547be3d397103a30976bc269eb72fbb250e"
+hash = "sha256:ebd5fb6a09419c347239500f746157518475a8c38376f1b88924bc1b224dfdeb"
 doc_hash = "sha256:f09c13097f674c0ecdb8820315611af5fff181e06391ddba8165948d4d6397b8"
 physical_interface = true
 
@@ -651,7 +651,7 @@ physical_interface = true
 id = "fn:de7f981884804bd1"
 name = "calculate_mass_flowrate_from_pressure_change"
 qual = "FluidComponentSuperCollectionSeriesAssociatedFunctions::calculate_mass_flowrate_from_pressure_change"
-hash = "sha256:dfc5bd638ccba98899f28474b0c2145097f9cf623e65f23886fb336c1ede160f"
+hash = "sha256:27fd62b0171f6620cfcf646a8854f51caedec787343ed1771b0c566f912f6d05"
 doc_hash = "sha256:6e01c2c554866a641604d38b874b96864c514210fedf5ba1347c38620f957f66"
 physical_interface = true
 
@@ -662,6 +662,20 @@ qual = "FluidComponentSuperCollectionSeriesAssociatedFunctions::calculate_pressu
 hash = "sha256:6509461c42ffa8c15567f3f7582a88b555226e0bf7839886e9e418a886153b7c"
 doc_hash = "sha256:ac3438b26553ea957c8d147e11d34d3fc8451247b183fbc62075720220bfedc9"
 physical_interface = true
+
+[[module."super_collection_series_and_parallel_functions.rs".function]]
+id = "fn:756f1bf2d3cf988f"
+name = "fold_max"
+qual = "fold_max"
+hash = "sha256:2076b0e912e249b2b6637b9a9bd2ca0fcac03278d8ce7ed26ac3b3ab27d1a5ec"
+doc_hash = "sha256:be578d8ad4055f8ce6eb3cf88b926d1fea7c587c69bfc138c53a949e3dbfb93d"
+
+[[module."super_collection_series_and_parallel_functions.rs".function]]
+id = "fn:28ca2d70022bb2d2"
+name = "fold_min"
+qual = "fold_min"
+hash = "sha256:4c60b2b16890d1a7da60f27ab600269693ce5e3419bb6fa6dca83ff1266b6467"
+doc_hash = "sha256:34f01cd6d4b52f34a432750464d47cf950304fa46820c0ff297116054903bd11"
 
 [test_run]
 commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"

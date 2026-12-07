@@ -61,7 +61,7 @@ name = "KOmega"
 qual = "KOmega"
 item = "type"
 shape = "struct"
-hash = "sha256:690807c2075d7cf46ec6c9a4980ef871333c6b63e56e3a29f613dd75f422dac3"
+hash = "sha256:2065da798f929ec4401ef8be275a585d8e8c365f762ee783839aa24a6c1c194d"
 doc_hash = "sha256:85d543f53968f01a0b309d7b254b3c72abe0b5dfe6beadc8dd2fcd7838e73960"
 
 [[module."mod.rs".function]]
@@ -112,6 +112,13 @@ name = "nu_t"
 qual = "KOmega::nu_t"
 hash = "sha256:4fad43b12788a6266e45d749dff6137cdef05e86509d8f0ba5263ca9d109e1a0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:3103dfb5bf9a7273"
+name = "source_terms"
+qual = "KOmega::source_terms"
+hash = "sha256:5ca6cdfd0128e687af5f189672f0efd799c822a437a54d276213ed3b34922549"
+doc_hash = "sha256:941afc5a00dc8dcdf70b910a82645ea6a58ddb5b6e6b47bb3ccb2d8ef0072d6f"
 
 [[module."mod.rs".function]]
 id = "fn:f7061d2b974e1871"

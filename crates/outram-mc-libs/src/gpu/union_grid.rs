@@ -133,7 +133,7 @@ impl UnionTotalXs {
         Self {
             grid,
             sigma_total,
-            temperature_k: material.temperature,
+            temperature_k: material.temperature_kelvin,
         }
     }
 
@@ -251,7 +251,7 @@ impl UnionTotalXs {
         Self {
             grid,
             sigma_total,
-            temperature_k: material.temperature,
+            temperature_k: material.temperature_kelvin,
         }
     }
 
@@ -326,7 +326,7 @@ mod tests {
                     atom_density: 2.4984e-3,
                 },
             ],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         };
         (material, nuclides)
     }

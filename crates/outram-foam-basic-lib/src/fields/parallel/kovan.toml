@@ -75,7 +75,7 @@ test = true
 id = "fn:efefd53d40cf849d"
 name = "forced_parallel_add_timing"
 qual = "forced_parallel_add_timing"
-hash = "sha256:5bb9ca860ae8171a8a756a153bd7557f5f4108dd6c1c59f0bb4985a237666e72"
+hash = "sha256:1f818d1ac20deecd71cb7c352832f974103f3d7063e1023877ef28ebef036947"
 doc_hash = "sha256:762e29c33fea0480f97e37c1ed7fd83ae5aa9cca394060ee9e99b29c2dca1715"
 test = true
 
@@ -83,7 +83,7 @@ test = true
 id = "fn:d8d9b8537b9d233e"
 name = "measure_crossover_add"
 qual = "measure_crossover_add"
-hash = "sha256:eec568cc6db49bd77aa53c1ea7a4cda383a42caeea59d2808d906c08b64678c4"
+hash = "sha256:dea16cbfcb3698d8326fa01fcaab2880be4577dff68f81a388d64cd0fafd3f85"
 doc_hash = "sha256:37aac1ec5ed6f645eae044e8bb1f511d1c1a7ff888833c60dd86544ed1ee9991"
 test = true
 
@@ -91,7 +91,7 @@ test = true
 id = "fn:83b1e45da622b546"
 name = "measure_kernel_timings"
 qual = "measure_kernel_timings"
-hash = "sha256:426679ba32641c2ec76224ab98be7e0c2a7d699a7847934caeb0babb88820f2f"
+hash = "sha256:1c683e9d348b54f164432e63549e0a160cee5f2af243bbd42549373006dc7cf1"
 doc_hash = "sha256:8293afaab0752de7c1f348f491b4d4e2e6e7f668d5065ec92f50e0a1e26d66fe"
 test = true
 
@@ -131,7 +131,7 @@ test = true
 id = "fn:ad56a7180aa45f54"
 name = "sample"
 qual = "sample"
-hash = "sha256:51c7336419534c7043480c29cea3e9fea1aedf4998a08965a10735ce9b4f5bbe"
+hash = "sha256:86613c53ab4bb9cc3b471dd2a2accfcb0e1e9be635f3c0049059b3b0aa363a40"
 doc_hash = "sha256:3ab93a566782da34b278132038db3c28ef1d2fbce78666bc500ccf4a049cb1b6"
 test = true
 
@@ -139,7 +139,7 @@ test = true
 id = "fn:c4d4c94f661099ef"
 name = "sample_shift"
 qual = "sample_shift"
-hash = "sha256:f743a1ff4bf32e604dda35b07bddbabcb9d069404009d173aa3d97f2c7989d86"
+hash = "sha256:3da7e9187c4fd688f481680b8f9d06a9dc91067a3c8006ac0fabf495fac9e475"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -147,7 +147,7 @@ test = true
 id = "fn:688ba2b1ac445d28"
 name = "sample_vec"
 qual = "sample_vec"
-hash = "sha256:3c830fe0473b228621d774175e0139bc5b2389c3f5fb846fc7d18a9e1b15a719"
+hash = "sha256:d9be55a51cb5befe68cb795c27791022a99fbb5c5e31ad2f4c5b42800c27e051"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

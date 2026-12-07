@@ -1,0 +1,77 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-fork-offbeat"
+dir = "crates/outram-park-fork-offbeat/tests/offbeat_differential_support"
+
+[module."mod.rs"]
+path = "test:offbeat_differential_behavioral::offbeat_differential_support"
+
+[[module."mod.rs".function]]
+id = "fn:8948d3e0b0f7dd75"
+name = "Gates"
+qual = "Gates"
+item = "type"
+shape = "struct"
+hash = "sha256:868a40b6522c5c948d9873ee0df4c772737cf85b9ec8d80556e54973038b1219"
+doc_hash = "sha256:334957c77da867fb7b5837ccdf7451e72bb90f0e127ab1f8da3bcef64b1e3399"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:d7ad7be676de5bf9"
+name = "add"
+qual = "Gates::add"
+hash = "sha256:0ae938afd4d39d4f7cca169f0c838e7ed4271ac69145b8aacafc9d45414e5c87"
+doc_hash = "sha256:3535cbf65d6f770ab18f1669599305226ca949acd8c82a3915e5f7097e38a534"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:84a83cde3a6d973e"
+name = "Row"
+qual = "Row"
+item = "type"
+shape = "struct"
+hash = "sha256:e3a0fbe1384981d361694654048d490a7f659025c4c13a196403684fcd516437"
+doc_hash = "sha256:b97aeb84a9efffcaba6a434a507b69c4ccc6e32d7cdaba4648904d09223845ce"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:df34392dbf8d40c6"
+name = "Stats"
+qual = "Stats"
+item = "type"
+shape = "struct"
+hash = "sha256:83b15bfe27af726d87f15b1586006656765c7e67141138fa67af18741700f928"
+doc_hash = "sha256:2071d309ffe7717c678958d67bb1ce7c95d31541e3b556cbf2132b4002df61b7"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:19ff60ce01a86dc8"
+name = "add"
+qual = "Stats::add"
+hash = "sha256:c377baab830eb261f8780de4fabb5fbed8517f6ef6995e65e2476bb746e15650"
+doc_hash = "sha256:51e30c03db678508d46a62b9985f5f73cd1cc67f724c612be4d09f16218f53ed"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:98dc3967edabe50e"
+name = "parse_rows"
+qual = "parse_rows"
+hash = "sha256:65f571384d0aa73056616ae06efbc031b5dd038e4d64200520a1a7f3e64bf64c"
+doc_hash = "sha256:5b462332f04436c7654d31ee8a43a3026a85417bb1c08ff89c2debd48a77fd31"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:c110b518c3234e6d"
+name = "report"
+qual = "report"
+hash = "sha256:4aa9dd327fdf23f8b6525875ef067da504f51fc50de2f99e1035747e6a53492c"
+doc_hash = "sha256:e40a6af8850514250909c6ebce5485fd34bd5ae42a432e68ee600c28771b43a9"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:12ba47827cc7221c"
+name = "ulp_distance"
+qual = "ulp_distance"
+hash = "sha256:12c9c85de0d403215c4859e6750844200231954bc61b09072d03a882f3a9618c"
+doc_hash = "sha256:6bba1790a385e9eb7848fd0f2e6abca208834b072ebec8c6207f40604b9e0b83"
+test = true

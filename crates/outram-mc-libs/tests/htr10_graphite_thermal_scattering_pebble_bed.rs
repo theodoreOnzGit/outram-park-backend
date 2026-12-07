@@ -305,7 +305,7 @@ fn materials() -> Vec<Material> {
     let fuel = Material {
         id: 1,
         name: "HEU kernel".into(),
-        temperature: TEMPERATURE_K,
+        temperature_kelvin: TEMPERATURE_K,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -326,7 +326,7 @@ fn materials() -> Vec<Material> {
     let matrix = Material {
         id: 2,
         name: "graphite matrix".into(),
-        temperature: TEMPERATURE_K,
+        temperature_kelvin: TEMPERATURE_K,
         components: vec![NuclideComponent {
             nuclide_idx: 3,
             atom_density: 8.52e-2,
@@ -678,7 +678,7 @@ fn diagnose_thermal_spectrum_reach() {
     let homog = Material {
         id: 99,
         name: "homogenized fuel+graphite".into(),
-        temperature: TEMPERATURE_K,
+        temperature_kelvin: TEMPERATURE_K,
         components: comps,
     };
 

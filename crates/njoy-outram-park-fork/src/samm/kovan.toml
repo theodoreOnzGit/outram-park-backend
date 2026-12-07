@@ -126,7 +126,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:ee8017be784bf17e"
 name = "ixamax"
 qual = "ixamax"
-hash = "sha256:f0b531b3a7ae0017cbf1648295f04dc00e01e47c56fdd41f49fa227f3c276c4f"
+hash = "sha256:28beebf4e1d9a6e454faf3980c547dead8ed54739b1de0e373577d2e81e51445"
 doc_hash = "sha256:af235cd52a61a4818af2d91e2ef12b6bf9b70b026511291bb0a189f53542bef6"
 
 [[module."linpack.rs".function]]
@@ -168,14 +168,14 @@ doc_hash = "sha256:16f05825a52a45b0d48e96cf2a2467de54f3cabef348cafb25c0aa526d959
 id = "fn:56d156c4f9bd4606"
 name = "xspfa"
 qual = "xspfa"
-hash = "sha256:df830e893448170d2a5addfe20d4c5ebcf48cef832ab72c8bbae9208f788d237"
+hash = "sha256:c10c1961b10c654042eb7596b16b05d8c16ccf4861c53cab22130e976a74208a"
 doc_hash = "sha256:b47ffa09fbc49b530a49f5da50f71c9596a954ff095308a3db0b7bd1a80540e3"
 
 [[module."linpack.rs".function]]
 id = "fn:3e00ed18011ce2b5"
 name = "xspsl"
 qual = "xspsl"
-hash = "sha256:b1a59b45b9694cb7d78e2720e9226126c414c6b79c76b1d4f07a9d73a5df783b"
+hash = "sha256:0d76131b605a170dc21faed175e460885907581649df8b3f075b494f1c2e9e48"
 doc_hash = "sha256:79fa5f1aa0ff0037eccfdd607bcf4c55bfbd139ffa38df07be9cc034f9ed282a"
 
 [[module."linpack.rs".function]]
@@ -194,14 +194,14 @@ name = "BackgroundRMatrix"
 qual = "BackgroundRMatrix"
 item = "type"
 shape = "enum"
-hash = "sha256:6edd452a5f75f32e7ac8a632ff5e1eaeade765a0ed88214dbe90d1e200d9795b"
+hash = "sha256:51d33f9f1b00100b3d6f6d2cdc80f47107a513b4fa738ae8813c6e243207e4ad"
 doc_hash = "sha256:017599428ba7897d7d5907e5dfc33fde4a104e9b91bd952f87c5eca1f2069bc7"
 
 [[module."mf2.rs".function]]
 id = "fn:9bf91f67650d5a7e"
 name = "evaluate"
 qual = "BackgroundRMatrix::evaluate"
-hash = "sha256:67641544910ca3cd142ef25b2825626493ab09b680f34310040113f770e7ba03"
+hash = "sha256:704c04889394aeea0a0576f8f7a55eda756462d7f349ebf2619ef7e77a25d356"
 doc_hash = "sha256:d2c3f9fac3ccd188397428499dd271c2af7037672555d5eb0ce6c241d4451e5e"
 
 [[module."mf2.rs".function]]
@@ -303,7 +303,7 @@ id = "fn:83032f2a0f3989a0"
 name = "run"
 qual = "run"
 hash = "sha256:20a443a9a5d6adfa7d6396f30f89f797c6ab6400aa32217c13e7c05b8273d681"
-doc_hash = "sha256:152ba47d5f215221a4e8a9e300f8c57b39793c9cc818dddd61f5349f2606986f"
+doc_hash = "sha256:7063500f2bb3bf558ee31a3998b3bbc8f449a62ac3e1926923dba602e4782625"
 
 [module."penetrability.rs"]
 path = "crate::samm::penetrability"
@@ -360,7 +360,7 @@ doc_hash = "sha256:f15eed8475b10945c408e3edd316f12de32415d85f24d7bfd288e2137335d
 id = "fn:bd642728b94b9f9d"
 name = "sinsix"
 qual = "sinsix"
-hash = "sha256:a418148f71361f0ea674a01c701d41ccf511987174041fe43b786eee7d69fc4b"
+hash = "sha256:d3bd92e34bc216ddde999cefa5e75956eabbaa411b7d4b01952dd4e45ec2631c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."rmatrix_invert.rs"]
@@ -444,14 +444,14 @@ doc_hash = "sha256:e5f0be061f891e8acfe4cf7fc0a74ad5f6147e97f95668458f1420529e72e
 id = "fn:4cd7ec21e59a1d10"
 name = "threech"
 qual = "threech"
-hash = "sha256:362382e5113da810968391c562f54975313cdff81ca037144abc73d890bb6656"
+hash = "sha256:2c9fcfbdf75296516f65609970c160074898428443b8a702dd3ff0e20e23d208"
 doc_hash = "sha256:c162510b8a84a39140cf5033cf51839a2aa93eb342eb6d950b4a2b07bea0a8bb"
 
 [[module."rmatrix_invert.rs".function]]
 id = "fn:3b3165baeb21942a"
 name = "twoch"
 qual = "twoch"
-hash = "sha256:8de08798a7c61200842be0b921a879ffd135c2f18ca113a8e1edcf939d6f1776"
+hash = "sha256:9aafa99f2a4064b2d5982e5be74e10dac88649715fb33a98919e49030669df7f"
 doc_hash = "sha256:b8358e3b2b4fd242f694921c039df5e4e97e4624f404fa049fe09db3152917e7"
 
 [[module."rmatrix_invert.rs".function]]

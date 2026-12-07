@@ -32,14 +32,14 @@ name = "DecayData"
 qual = "DecayData"
 item = "type"
 shape = "struct"
-hash = "sha256:e1f9a5f5015ace4380da087b5ea5ccd9848f1176577b5e71a498daf2ce29e6a0"
+hash = "sha256:2f8e96c73d307c0a095b1d8c63bd9a8629dfb2dd5ea1fad6c41e880de6534e10"
 doc_hash = "sha256:83140504dc29080cdd6115b49804f58a610bbef01a4cb826364c4041af1cc294"
 
 [[module."chain.rs".function]]
 id = "fn:bbfa88e6e08aa36a"
 name = "from_half_life"
 qual = "DecayData::from_half_life"
-hash = "sha256:242ea9db3a5bd6f541bf2d9f6eda9bf6ad08e709940aa63dec62ce90523f0100"
+hash = "sha256:1b44cc1ff328a1644efbc2fe63ccf558354c973ae19c08a4da6e6d8457a979e1"
 doc_hash = "sha256:753a5cbfeb4b1f94b26d19a8ab9fcd91e52eb3826e3aaebcb1e7ef87d0eb2681"
 
 [[module."chain.rs".function]]
@@ -120,7 +120,7 @@ doc_hash = "sha256:44ce5c6e0a4a94731f0122e9c36dd792df93af0211781395f19563cb37f7b
 id = "fn:c98ee7d76448307d"
 name = "half_life_to_lambda"
 qual = "half_life_to_lambda"
-hash = "sha256:f5ed015984c22c2cb7e3e0b4180ca5c4c287d424b12e65720c124983d28230b1"
+hash = "sha256:67a55d6259623bfdd59849e4d24e57d29317f2316e0651f4bac8182651c9fb04"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -144,40 +144,20 @@ test = true
 path = "crate::cram"
 
 [[module."cram.rs".function]]
-id = "fn:57c5c8ad7fb1b312"
-name = "CRAM16_ALPHA"
-qual = "CRAM16_ALPHA"
-item = "const"
-shape = "const"
-hash = "sha256:e8bda936fe57ceb15ccc1b4affd937862996d25a887eda4d053f3c1431016300"
-doc_hash = "sha256:a5a303840645ff200a4d5d0713a1b2c45903dd0f71a31c2eb099bdfcebee377d"
-
-[[module."cram.rs".function]]
-id = "fn:ae89f7e586be1c98"
-name = "CRAM16_ALPHA0"
-qual = "CRAM16_ALPHA0"
-item = "const"
-shape = "const"
-hash = "sha256:ec64fdcff1a90298e4937166d5934aae9951fbef38c9025bfb8fb6e7b9241c8f"
-doc_hash = "sha256:31140651ebf1aaeeca9a859dc47a9e2d0332867b7d65d82301cceb92fa8db12a"
-
-[[module."cram.rs".function]]
-id = "fn:e1b81902390bedfb"
-name = "CRAM16_THETA"
-qual = "CRAM16_THETA"
-item = "const"
-shape = "const"
-hash = "sha256:38884ff796db37bc2b6e6a4f01d31c1cc1ac4468e1485626c90b063ab57a7aa7"
-doc_hash = "sha256:161de6f1848860204d130e3ef494a2db6c6564d0bdad24c0e6c669a000892716"
-
-[[module."cram.rs".function]]
 id = "fn:8272bfd55ca35b1b"
 name = "CramError"
 qual = "CramError"
 item = "type"
 shape = "enum"
-hash = "sha256:9c61774d97e6f394e3ddd65d1b37bea2ac6cd9cc314e0a8f930d2329860dd783"
+hash = "sha256:c9b04e2f7da53d7fb63898ec07fdbf8370f55e4ff0a9813d76eaef56e47f26bf"
 doc_hash = "sha256:8fd3547ece6244f11ed637549b28042b4d9b34add8bb474908f4f28eebae731f"
+
+[[module."cram.rs".function]]
+id = "fn:81525356c578170c"
+name = "from"
+qual = "CramError::from"
+hash = "sha256:e85576b73643dba611954407b8c0a1fddddfefe534c7d3fa99487c29d7f56d87"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."cram.rs".function]]
 id = "fn:fffb0ef55a2b2186"
@@ -195,18 +175,11 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."cram.rs".function]]
-id = "fn:345d146fc7c3861c"
-name = "complex_solve"
-qual = "complex_solve"
-hash = "sha256:06e23af251222cb84ea7b2095973fb02b056bf0089369791d875a9c00499449a"
-doc_hash = "sha256:ba25954c58f9b67415b528eca26e7de480b9d52cd0159d0d8d4eb127cf93095c"
-
-[[module."cram.rs".function]]
 id = "fn:1b248e5a0d60742e"
 name = "cram16"
 qual = "cram16"
-hash = "sha256:8d887ae1a6cf1d200385431410f0e2b5d2663aff6ba7f8712e432724668a25e3"
-doc_hash = "sha256:c5fab6da4df5dd5f58fb654f0bb97d505c9acb7d826913d56823d32c313a25d3"
+hash = "sha256:3ed3b6885e3de201b994d758980bda70418a3836d4d9ebde8b394d275bcbca7f"
+doc_hash = "sha256:9cf2fbf0e38c9a9d93adfdd725ffbd5991da395e217181e13b294ad11df9a6a3"
 
 [[module."cram.rs".function]]
 id = "fn:e353e7e6116681c7"
@@ -217,10 +190,18 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."cram.rs".function]]
+id = "fn:df302825e3b20d38"
+name = "petir_errors_map_onto_cram_errors"
+qual = "petir_errors_map_onto_cram_errors"
+hash = "sha256:358e0c0c54d0a893e6c179dc08c1167947e11618a1fcc64c6e1c9ca2db2e3df8"
+doc_hash = "sha256:a673f0ac8ebbb9bee5e4c773c8661de22168f0efcadfd86bf25d10a934516528"
+test = true
+
+[[module."cram.rs".function]]
 id = "fn:98a1ee0f4e9f5c48"
 name = "single_nuclide_exponential_decay"
 qual = "single_nuclide_exponential_decay"
-hash = "sha256:904cc0e96521f19b090cb6caf9e719ad87d16ce3e600da27dd64efe69431acf9"
+hash = "sha256:3f0e0ea4613c4b07af0a284624f7b0571384383c5f74619ed1073710ac132cce"
 doc_hash = "sha256:53c190f233eea5ad380de90337e02146807b3c73a5d3c9295acb67ff5423e377"
 test = true
 
@@ -242,7 +223,7 @@ name = "DepletionSystem"
 qual = "DepletionSystem"
 item = "type"
 shape = "struct"
-hash = "sha256:4372e846c874b1789842692a49a4062a48977722a3d7362924c401c819617e83"
+hash = "sha256:990e8583b114bee77875b1e888fa7c3fbdbabe556cc559e35319ba215a898e80"
 doc_hash = "sha256:1b7253eb3c0ec509792a091f43851cfe77641fa9582a3d6413bba970d9a1c392"
 
 [[module."driver.rs".function]]
@@ -278,7 +259,14 @@ id = "fn:ce32a1d260853d6c"
 name = "deplete_multi"
 qual = "DepletionSystem::deplete_multi"
 hash = "sha256:dcc23a21e58e5ed934db61298c0c6d121cbadc62980a21ae3eb2a8814e1a565f"
-doc_hash = "sha256:1a475a8c7208d1d5f9d8a81c966add39984c94c2eb254ff58b3811debe06b4e7"
+doc_hash = "sha256:899d6d9388c27b01070a5ff85a7b057a961ccd9c7b903e4ad92e9727bd32db07"
+
+[[module."driver.rs".function]]
+id = "fn:54a4b540f30634f4"
+name = "deplete_steps_floored"
+qual = "DepletionSystem::deplete_steps_floored"
+hash = "sha256:8f29228ca8b77a33e06c0bf756eae6778741387a70ba387dd4211ce95bf5c8a1"
+doc_hash = "sha256:ac71cbf85563960ad5e09657dff8fb6bb840a6e9b2c062441a5ac8224530c4b3"
 
 [[module."driver.rs".function]]
 id = "fn:de62a7c986555787"
@@ -312,7 +300,7 @@ doc_hash = "sha256:d59b7323df6efe4a81a5e696098bfbda98bf920f1ef40ea5cd39967fcac1e
 id = "fn:0f45aff3dba7a676"
 name = "new"
 qual = "DepletionSystem::new"
-hash = "sha256:499c30906884e1d392062ceec51f989f275a0e017739d0ef282afb7bc41a4ca6"
+hash = "sha256:43c4b1af04e3ba678a6a9df042bcb7ab5d1f7b8cd2988d317c204345c4bdd9d4"
 doc_hash = "sha256:1e10541ab6ec4531a4fb4ffbed487042584d3a2e49689986ac6fe2316cfbc289"
 
 [[module."driver.rs".function]]
@@ -537,22 +525,22 @@ name = "DecayMode"
 qual = "DecayMode"
 item = "type"
 shape = "enum"
-hash = "sha256:1f50be8077a828434c8771b4be328f9abcb7e97236f9bcaa5505d2bfebc7c990"
-doc_hash = "sha256:0eeea0e056c4d23aa0b2ebe6ebb6bb2f884c977fd5b45a64e61ab7df6af88c81"
+hash = "sha256:1d6e742edc28632b55e469049718155636d76d8dc301dd05696ffc241ede9598"
+doc_hash = "sha256:51e2642d033ca65dc8646de37e5f4241ff651de339411183f32f6931154ab46e"
 
 [[module."reactions.rs".function]]
 id = "fn:347e079325cec655"
 name = "daughter"
 qual = "DecayMode::daughter"
-hash = "sha256:95b3527ec2158a100e85db7bb2f412af319cddbe09b44c1353d0f3605122240c"
-doc_hash = "sha256:170790849e60ce3d9c77292949de37c8e90885efb37f74f14da59c4e5be64ff0"
+hash = "sha256:6a0108cb229290a225b219c9f991b9be5ffb7e0bb41304bdfb09b65136c894f1"
+doc_hash = "sha256:a80a5911cfe12c18ab68bc265cb63bdd7f72fac15e5e62082cc636ae7fc50470"
 
 [[module."reactions.rs".function]]
 id = "fn:e3725a3211228362"
 name = "delta"
 qual = "DecayMode::delta"
-hash = "sha256:4b74e71e72812de97c6f42ff71e2b0254c0d7bbd945ecf918624e57ac073b8b5"
-doc_hash = "sha256:1ba13db163a87af95567d2d94042d6268e25dab0b02c152ecfb2d6a49655cf90"
+hash = "sha256:5a9b18faa9475fe1d678a2ee615dc04d9bc7e9d124b193be3d28031d8891713e"
+doc_hash = "sha256:8bd5a991f650a94933f4ca5630318a45e4384f6a50d183b5f797f4e032946fb0"
 
 [[module."reactions.rs".function]]
 id = "fn:6fcf28f8f02731cc"
@@ -560,22 +548,22 @@ name = "ReactionChannel"
 qual = "ReactionChannel"
 item = "type"
 shape = "enum"
-hash = "sha256:bd392757d91ee1a634ecf11ee92ccd5f0c6b82e3ecdb36f00635c0ca86c6f41a"
-doc_hash = "sha256:92f0460f7d40144cca0f9569961ad14bc61313678a69dd831b08edeffb71a6c3"
+hash = "sha256:f22bcc4422a74655fc5f407687cf755c6e7c9d43b1576b43a8b485032aff3b2d"
+doc_hash = "sha256:483454256803c7fccdde87e73b3d5196a16b27ba22557bca7d81ab017854d086"
 
 [[module."reactions.rs".function]]
 id = "fn:8b5204d4af96a66f"
 name = "daughter"
 qual = "ReactionChannel::daughter"
-hash = "sha256:c6ce7c47a542de5997757213aaef2772c01842f1fc6dc8172593bafafce1b538"
-doc_hash = "sha256:84d9421d54bf61626cdd05c8bdd377ad91c74cf634a6a895cd7ce08b2ecb3b5c"
+hash = "sha256:61715c355a971b71a77147ff3d0a469d7297be1d9517a785f66ec5a42ac5414a"
+doc_hash = "sha256:0da0179907d38cff8ef25c95f797e718df673ce00f5275657c58f41b7a400291"
 
 [[module."reactions.rs".function]]
 id = "fn:272851ac0cde4ccc"
 name = "delta"
 qual = "ReactionChannel::delta"
-hash = "sha256:dd11a1dde6dd245bd1be3ee2e24eb0771d1b4453660251aa2ac53b4da694fa7a"
-doc_hash = "sha256:e37821a4de0197100d376f03b7e3cc5c79aa8c909a1d0ca1359571e185822380"
+hash = "sha256:1b01e7db0ccc876b40e33cbf8b77a2db83e2ce3ef36c6e21f872ce848c07d80d"
+doc_hash = "sha256:66be781a7c9713dcf3689a57d960d93590382771440c8f184e431832b75b7ce1"
 
 [[module."reactions.rs".function]]
 id = "fn:2188e563254c4e5d"
@@ -601,6 +589,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."reactions.rs".function]]
+id = "fn:8bad6e88074a8808"
+name = "daughters_equal_the_four_onix_tables"
+qual = "daughters_equal_the_four_onix_tables"
+hash = "sha256:3951de9826aeb17fb894228268f16abbafcc663aeb1e623971893fec125decde"
+doc_hash = "sha256:33108d08f07324b89d320e499431a46e1e339d25c4c404335654da210fee6fc4"
+test = true
+
+[[module."reactions.rs".function]]
 id = "fn:ddc562c79d472f5f"
 name = "fission_has_no_single_daughter"
 qual = "fission_has_no_single_daughter"
@@ -613,6 +609,21 @@ id = "fn:f237deeb43ae512a"
 name = "ngamma_captures_a_neutron"
 qual = "ngamma_captures_a_neutron"
 hash = "sha256:6bd8227aedfc4676fd0bddbcf2da78d9a8a973cb774c1da6f9de1cf7edfb96b0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."reactions.rs".function]]
+id = "fn:c53971d0a30e492b"
+name = "state_adjusted_dm"
+qual = "state_adjusted_dm"
+hash = "sha256:e9b8972c2d0fe3f3e0a029bf6be2ee9c56521a3591a03da9234858a639659219"
+doc_hash = "sha256:6c4c97494f3ef88410284869b0b2946011a47a7e91490858d872ca5dbc0ed003"
+
+[[module."reactions.rs".function]]
+id = "fn:4ea62c67b54cb215"
+name = "states_above_one_have_no_daughter"
+qual = "states_above_one_have_no_daughter"
+hash = "sha256:ec259d804d84877fadf08b5f45744da4e780d5e98b6a4b1101bbc874f0264c55"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

@@ -93,7 +93,7 @@ name = "TampinesError"
 qual = "TampinesError"
 item = "type"
 shape = "enum"
-hash = "sha256:3e373cdeb050c177b3c53e785b4a3efbade6a345a34973e39f6495dc1420493c"
+hash = "sha256:60bf8027593b09b0e71a9af727776178e973add354bf8ced833b387b2ecb98e4"
 doc_hash = "sha256:8626f50a3e33f4a0ccc097c284864cd7c1f359d5378063e54062249c1de9b4df"
 
 [module."lib.rs"]
@@ -199,3 +199,43 @@ targets = [
     "#76",
     "#77",
 ]
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/graph_data"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/graph_pages"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/local_widgets_and_buttons"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/panel_enum"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/prke_backend"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/thermal_hydraulics_backend"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/thermal_hydraulics_backend/pri_loop_fluid_mechanics_calc_fns"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"
+
+[[deleted_folder]]
+dir = "crates/tampines/examples/fhr_sim_v2/app/thermal_hydraulics_backend/secondary_loop"
+deleted_commit = "0efd0553310db6088052fef8b79be69518913ede"

@@ -21,7 +21,7 @@ name = "FvMatrix"
 qual = "FvMatrix"
 item = "type"
 shape = "struct"
-hash = "sha256:d165329a7b71beaf7d2e4ce365af22f17d9824bbd1617bc8883a532b8c3fd852"
+hash = "sha256:93a7e33632c8486a3bd039453378c8b325641f2ed9c4639852a5bfbcd795b0d1"
 doc_hash = "sha256:110fb6e7e4ecd36628615b5688eb1958c441aded47e5d3f38f918ade5510156b"
 
 [[module."fv_matrix.rs".function]]
@@ -93,6 +93,13 @@ name = "set_reference"
 qual = "FvMatrix::set_reference"
 hash = "sha256:d87ce4331cf2c24f0885028b6ea6e663e49349252c6099cc7f6e5c00430d4d5a"
 doc_hash = "sha256:1bd866e7f6ddb9f2cbb89437ecbb6f8e4c9a533d6bc2cc6901680695a7348798"
+
+[[module."fv_matrix.rs".function]]
+id = "fn:398d4f46a6db825e"
+name = "set_reference_openfoam"
+qual = "FvMatrix::set_reference_openfoam"
+hash = "sha256:69cf63d46ebe5d994a3a364de77fb12569cbc7b78fe1a61c7d9a008ddeeb48cd"
+doc_hash = "sha256:12ada8f82214fd34338a670a0c2c6af763c8209afd9024fc81ccc2bfe9141875"
 
 [[module."fv_matrix.rs".function]]
 id = "fn:7493954e75e3a317"
@@ -257,7 +264,7 @@ name = "FvVectorMatrix"
 qual = "FvVectorMatrix"
 item = "type"
 shape = "struct"
-hash = "sha256:fbc5ca9de68dffa384b3563d7dd5e6484a2bb20d30ae0382a0161abd9dc82791"
+hash = "sha256:1b0efac65414d7244088f3c0958af847db17b639e6238c9ede149fdec0fd6a4a"
 doc_hash = "sha256:37d5ea67edff7f5ed2ff6f3a5989d5b60b710c0c963d897dd05efa66d6bfeb94"
 
 [[module."fv_vector_matrix.rs".function]]
@@ -327,8 +334,8 @@ doc_hash = "sha256:602c34d5ec193f689ffa8ea732bea240f09490f3ffe23f5c3097e86f140c6
 id = "fn:95630e24fcf1635e"
 name = "solve"
 qual = "FvVectorMatrix::solve"
-hash = "sha256:6685388bae08dc165eb1468339e1b0dd65c2682b77a3d65a5b2e29e1cd83e578"
-doc_hash = "sha256:1f07f52885c16ca68b5190cb7c2e5f98f9876ed2aeb7056c72d43a3b895bc4b2"
+hash = "sha256:89f37fd12b0d593a22d82049c1e87bc22fe0ac705af65f3b9cba424b9e1e17fa"
+doc_hash = "sha256:2dee6f9cb30338e52d77633428a7ec971023ae48e8985972a2797109c278b39c"
 
 [[module."fv_vector_matrix.rs".function]]
 id = "fn:7343cda4533f3bea"
@@ -345,11 +352,25 @@ hash = "sha256:5f1f984f0a432f04aa8687e2051a917476d7c1d35b39a77aee4d8b4aa7811937"
 doc_hash = "sha256:c21026a54f2b9cd2bf0e14aea5282c2afcfe9ae3babbfa894a2822da4db793f0"
 
 [[module."fv_vector_matrix.rs".function]]
+id = "fn:d8952b3ce40cb8c9"
+name = "solve_gs"
+qual = "FvVectorMatrix::solve_gs"
+hash = "sha256:a761ec0ca799f626e8b624e83e6f56e4a75fa582728120e79533143361892c0e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."fv_vector_matrix.rs".function]]
 id = "fn:5042c9cd1e898ae0"
 name = "solve_krylov"
 qual = "FvVectorMatrix::solve_krylov"
 hash = "sha256:31ee1c7008b18ef036001929a7d30910dfbfa6ba107a50fd227a1b245867a85b"
 doc_hash = "sha256:98a60b18e83a7d7088b41103d392177aae9f37b2f133954e1a3ee397c2853d8f"
+
+[[module."fv_vector_matrix.rs".function]]
+id = "fn:b069fe4c587e88c4"
+name = "solve_with_guess"
+qual = "FvVectorMatrix::solve_with_guess"
+hash = "sha256:70f6f05f95483dff2c0f25a1836bd08c6b6c5725dca653cefab6f546180a73b5"
+doc_hash = "sha256:096e610a09fed4d132e164cece688991c3768a734d11851806b392bf3d633e09"
 
 [[module."fv_vector_matrix.rs".function]]
 id = "fn:19c54bfb31ab3ffb"
@@ -398,8 +419,8 @@ name = "LduMatrix"
 qual = "LduMatrix"
 item = "type"
 shape = "struct"
-hash = "sha256:0849c004215c113a40a58e540cdc9a2a83e04bfeae5d21163b5b749e5e05f96a"
-doc_hash = "sha256:f7f4cb49124b681c50871de8ac619829b5db72f517f1dda4812e8e7fcdb13856"
+hash = "sha256:2647c84633cbc8a75cddd4bc497fcc79a9d007acc7d3981d393f9f3718310138"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."ldu_matrix.rs".function]]
 id = "fn:b692bc050120bba2"
@@ -423,6 +444,13 @@ hash = "sha256:e87280fdc46b8ee5b17408c6f11ac5c1f9470f9b8d2b139e36ace8001a52f274"
 doc_hash = "sha256:f4f57950585039a601f112aac4dceff5a51ed77a6d2c6a63b3e1714e7725cce8"
 
 [[module."ldu_matrix.rs".function]]
+id = "fn:41d83dc559c6ff36"
+name = "openfoam_initial_residual"
+qual = "LduMatrix::openfoam_initial_residual"
+hash = "sha256:615c9d66f82ecb28760a77fc880452f77e0ed6b70e0e3068c575033ec9476611"
+doc_hash = "sha256:c2d38a169bba73742cfe3bd5c93fcea76ee88b5497df93ca077ad798138b6e04"
+
+[[module."ldu_matrix.rs".function]]
 id = "fn:1caf044c499df9ce"
 name = "residual"
 qual = "LduMatrix::residual"
@@ -443,6 +471,14 @@ name = "identity_multiply"
 qual = "identity_multiply"
 hash = "sha256:77efd4ffda39665f18269872d768edf3b431bf19362cb85b4b79079e43b1ae75"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."ldu_matrix.rs".function]]
+id = "fn:bd80b4f05b024062"
+name = "openfoam_initial_residual_is_one_from_zero_and_zero_at_solution"
+qual = "openfoam_initial_residual_is_one_from_zero_and_zero_at_solution"
+hash = "sha256:f8c9c1231960b03533ea6ea8f60ff0bde92928aafbe84d2bcb563b99626173f3"
+doc_hash = "sha256:1ebeb40def32aa63e582228087e7e47461257265b480dabd8b9c69ea96f20068"
 test = true
 
 [[module."ldu_matrix.rs".function]]
@@ -611,7 +647,7 @@ name = "LduTopology"
 qual = "LduTopology"
 item = "type"
 shape = "struct"
-hash = "sha256:40427dfa876c53720ccc35afc7b0153145f0b62ff420987310a3e7e2aef312c3"
+hash = "sha256:7cc84b1d80c4a0db6533bb2103a26732cee9a07169b53b59edfd8af7becd4cb0"
 doc_hash = "sha256:af9f91403dc02fe5af96c7259c690f1edc712b13e4ca5d67b153b9840b48b38c"
 
 [[module."parallel.rs".function]]
@@ -639,7 +675,7 @@ doc_hash = "sha256:5f6b1627d24aa825500270101b662a67a417109652c5a752cc37932c0bd14
 id = "fn:42c579493a035a06"
 name = "index_bytes"
 qual = "LduTopology::index_bytes"
-hash = "sha256:d440acec01e485c93ef9da154cf22d6fa48f1e64f3fb700f2b7cb734a9d9a344"
+hash = "sha256:856da9240299cd69e652e94d30a9da61427f801a0388a242718df5ac32280429"
 doc_hash = "sha256:80a3583bfc6b985e48ac81b6dc9cd4f1307ee5ca77a6a2b72eb216b175812bd3"
 
 [[module."parallel.rs".function]]

@@ -50,7 +50,7 @@ test = true
 id = "fn:80c22593ba4ce90b"
 name = "cantilever_tip_deflection_against_beam_theory"
 qual = "cantilever_tip_deflection_against_beam_theory"
-hash = "sha256:b6dc4960f0989a19a3350a7b9ab792a52599c519d7224c919639b276035c2d0e"
+hash = "sha256:bccb6b5525f6da166acbd9daaf7dbbb2e7506e45a50411b459aca6d23420a19e"
 doc_hash = "sha256:389a90fcddabae224992e1772a0991d6a24bc654af8db78017c64f9221a370d6"
 test = true
 
@@ -90,7 +90,7 @@ test = true
 id = "fn:fc97d51eadc28fa0"
 name = "thick_walled_cylinder_against_lame"
 qual = "thick_walled_cylinder_against_lame"
-hash = "sha256:9741161422409da8e16af19cbf29e7f7fc1a1db669c0746a9aff0a163278438a"
+hash = "sha256:d9aca53d4f2a2a5e0ab28a2316ddf45eed294b04c71b4bf0c22cd640e952be74"
 doc_hash = "sha256:5f87c01efb08ea96a9371fca6421ddf9a04862e6c479d7f6f817ebe5a805fe09"
 test = true
 
@@ -101,7 +101,7 @@ path = "test:crystal"
 id = "fn:6bf86927e1b08150"
 name = "consistent_tangent_against_richardson_extrapolated_jacobian"
 qual = "consistent_tangent_against_richardson_extrapolated_jacobian"
-hash = "sha256:95c80f038d3d4b5473ca68b6cb1806993fad33089d462aace6ec506037406613"
+hash = "sha256:e5f1ac63c203358355fc8406f92018f8a901969944fbedd3736e0c61c11514d9"
 doc_hash = "sha256:4714e29395839ca04f458417e5ea0c01fab9aa4e25fac3c911e05d3608e5fb0d"
 test = true
 
@@ -302,7 +302,7 @@ test = true
 id = "fn:3d5ada685516aea9"
 name = "limit_pressure"
 qual = "limit_pressure"
-hash = "sha256:1d602fb6830daab43dc49455bc3d8360f5ecd8b05a490131c6d9848cda0e010f"
+hash = "sha256:6f6cbb2b8b6d13aabce3dcff32798cc99eb580bab885798c120773313a296715"
 doc_hash = "sha256:f67b9b7d4709bea87b83953e218fa78567bef13dee087f223359d26b0d180ea9"
 test = true
 
@@ -350,7 +350,7 @@ test = true
 id = "fn:772c6ca8ad400706"
 name = "run_limit_load"
 qual = "run_limit_load"
-hash = "sha256:55caaeb98f817dd45620050c8004041c71733552fe7e33eacec5e4997d83da2c"
+hash = "sha256:832b0a13d553022132a4c88ecf5754505ac800eb3b470a261ddf1128ce47d9d2"
 doc_hash = "sha256:37bcf1c271aadfde20e31ae2862a069c590211cc521701599956abc0bf126dff"
 test = true
 
@@ -374,7 +374,7 @@ test = true
 id = "fn:e5d78c5ed6c8305c"
 name = "shear_locking_in_quad4_is_measured_and_bbar_does_not_cure_it"
 qual = "shear_locking_in_quad4_is_measured_and_bbar_does_not_cure_it"
-hash = "sha256:e4293b6832e34ff196256e2354752b4e1914c66489e69250f66e7d80f660d017"
+hash = "sha256:b6e8a3066da4c0bd38c64c14c2645741d4a6b4399e54f9be3ee1588010699f91"
 doc_hash = "sha256:18a4f91ef66c198cf483297eefa2474045c27bda1a2f1c4a1f86239eca47d232"
 test = true
 
@@ -742,6 +742,235 @@ name = "uniaxial_monotonic"
 qual = "uniaxial_monotonic"
 hash = "sha256:7709eb153239c5533c0cfdce2d442c8e084a708ca0b6efcac07239ddb371ed28"
 doc_hash = "sha256:fc10f5db185770230a1b9dadaf4cb5d0af9531842e01d100a7c58a482c9333ef"
+test = true
+
+[module."prisms_differential.rs"]
+path = "test:prisms_differential"
+
+[[module."prisms_differential.rs".function]]
+id = "fn:b3f135b5dec18683"
+name = "FIP_REFERENCE"
+qual = "FIP_REFERENCE"
+item = "const"
+shape = "const"
+hash = "sha256:961e059ed2456c9c984bec501168f2cc644a41c537e0368af8557b9759533a23"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:c7562baf9553130f"
+name = "FipReference"
+qual = "FipReference"
+item = "type"
+shape = "struct"
+hash = "sha256:638bf20cb63440b4f38478b3122fce9edaf36a008c1cb1b10e02e11d4b0bc0cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:2556403172d7fa89"
+name = "Tally"
+qual = "Tally"
+item = "type"
+shape = "struct"
+hash = "sha256:9fb70cd684f70e3cb4e76695db2737b3ddecded6d35a7457d34f3a1847bba24a"
+doc_hash = "sha256:83c6be3ac46189a73f51dced21af7bdc5d1dbda7c62ba9ae15fb3704fa596224"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:402ec4d2921eb7d3"
+name = "add"
+qual = "Tally::add"
+hash = "sha256:a7bf02f53a3d74d9eb6c3c23df42fdef279983c3207d9e1cf015e362214d17a4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:4ba18d3862e013af"
+name = "band_average_matches_prisms_fatigue_for_equal_weights"
+qual = "band_average_matches_prisms_fatigue_for_equal_weights"
+hash = "sha256:9dc290f27effb156abf398e35f6a3fd03e4f5ce3e4aa6c50d83f4cfedaea1d4d"
+doc_hash = "sha256:defeeff148076240b4122fbb7e5b40081a5ebfaca64a92a4277ef1c9f8122b84"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:af9f3ddedf524975"
+name = "f"
+qual = "f"
+hash = "sha256:ad11fc7909f7568183c5063b6a5a26297b1e403ee78c5112ab2effcba74b6a5c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:20c70a9c7acfe035"
+name = "fatemi_socie_fip_is_bit_identical_to_prisms_fatigue"
+qual = "fatemi_socie_fip_is_bit_identical_to_prisms_fatigue"
+hash = "sha256:db69ae9f992ff2022b87b16b396de9479ac6daff039394bc230e419d769a20b2"
+doc_hash = "sha256:5c5e86d740cc5b7fd655271ad1c89375efc2ef78ec087188ebf580da7a890c01"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:849a90762457ca8e"
+name = "load_fip_reference"
+qual = "load_fip_reference"
+hash = "sha256:57553dc7078661d0031adaabf87812bc80aae46bc2d6adb2d7e70bb3fc9dd79a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential.rs".function]]
+id = "fn:082447c679cf4870"
+name = "ulps"
+qual = "ulps"
+hash = "sha256:c52a3fa6a16fcc3c86880e98c823005887444fd8a9444391aca5cc42b27b3b69"
+doc_hash = "sha256:46ff6d3211abf7f4ab1b422852728bab5e9c10ff262d9575e1bd5e89c0e719d8"
+test = true
+
+[module."prisms_differential_crystal.rs"]
+path = "test:prisms_differential_crystal"
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:3dde3e65daf3ab34"
+name = "CP_REFERENCE"
+qual = "CP_REFERENCE"
+item = "const"
+shape = "const"
+hash = "sha256:7b16a499ea5f6ea253128943bb9ba33ac59b077844d2064d19f494612db9eeee"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:169a5bdb02d284b0"
+name = "Tally"
+qual = "Tally"
+item = "type"
+shape = "struct"
+hash = "sha256:9fb70cd684f70e3cb4e76695db2737b3ddecded6d35a7457d34f3a1847bba24a"
+doc_hash = "sha256:ae54754f6f62666e9c54bcc4694dd01bd3759c2c904c30a1a4ed58efc35f5035"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:9200b5b1d0385764"
+name = "add"
+qual = "Tally::add"
+hash = "sha256:a7bf02f53a3d74d9eb6c3c23df42fdef279983c3207d9e1cf015e362214d17a4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:4dba05e941051bd7"
+name = "cp_lines"
+qual = "cp_lines"
+hash = "sha256:d1bdfc47aadff62471b0f720bb8476962f9ebe4c897a78fb3f33c49f8202d973"
+doc_hash = "sha256:90140d69c79022c14d6df7359669dc63749cc03906800eb4d6e4fc52e6c5183d"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:f02abbf959026e0f"
+name = "f"
+qual = "f"
+hash = "sha256:ad11fc7909f7568183c5063b6a5a26297b1e403ee78c5112ab2effcba74b6a5c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:fa7dcb3b15e9ab7a"
+name = "fl"
+qual = "fl"
+hash = "sha256:77d6bb31e5c73baa0289c306addeea3c2747c26ea7bea36c92e4597afa7ccf1d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:f8dd44fbd0252559"
+name = "hardening_matches_prisms"
+qual = "hardening_matches_prisms"
+hash = "sha256:ae033510d6f0725a466faf975372c82708d7419f87bceaa1985129d4940c0ed3"
+doc_hash = "sha256:9218e615cc5b5f5f4da397a135788506d942d9f0e47d9c53eb706a8664c84efb"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:2e91be90b3200e6f"
+name = "power_law_increment_matches_prisms"
+qual = "power_law_increment_matches_prisms"
+hash = "sha256:a1e578ee9edd66ffd2bdc262aa0a662c08b2e659b3c2081901713e89b6e3b3e4"
+doc_hash = "sha256:a74cef1c7e1f43fff2038d27c4f5ec5b96cbe3229848a5056a0947b6fb77334a"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:6db0235cae1fb867"
+name = "resolved_shear_matches_prisms_trace_form"
+qual = "resolved_shear_matches_prisms_trace_form"
+hash = "sha256:14f6a82444f7014f0f05b1d6c071c0070ffb4a2dd7ec51ea4e4f64b523f5171a"
+doc_hash = "sha256:85215f6708ba64c0fda796f770a5a34f29b246e8f19df6a3658eeceabc1173e7"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:1d54fc30d3654842"
+name = "rodrigues_matches_odfpoint_bit_for_bit"
+qual = "rodrigues_matches_odfpoint_bit_for_bit"
+hash = "sha256:a063b9f6386ebc2df1a6fa9e6cdbc4c57e9fce56efa2a808bee69bec3f5cf9fb"
+doc_hash = "sha256:eb7a75fc39c587374b6bbc400890d2799118c4611db58ea793121161eaf18a9d"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:0f1497fb7ac3536d"
+name = "rotated_stiffness_matches_elasticmoduli"
+qual = "rotated_stiffness_matches_elasticmoduli"
+hash = "sha256:8660c0e7d37bfda70ef32be59f69b2d6ab97eea9ec9c727d45dadbe17d853098"
+doc_hash = "sha256:b1acb3b0ab7f5201352eae6352668c98eb089b13f2b1cde6470859e54b760d22"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:248e67ab2008076f"
+name = "slip_tables_match_the_prisms_deck"
+qual = "slip_tables_match_the_prisms_deck"
+hash = "sha256:60625701f7d505e21aa434eb9200bc9f356ffd38bdd634ca0c8b64a10e679dfb"
+doc_hash = "sha256:64e0164a9ee30c3f064edb8bf42f3d8e8832e8dc9be9cb619d03a5b2e1f0f450"
+test = true
+
+[[module."prisms_differential_crystal.rs".function]]
+id = "fn:1082ca2d6860e362"
+name = "ulps"
+qual = "ulps"
+hash = "sha256:9b406437201125372efccaa0984fb9b75941307de612742e0e42c827cc8f0035"
+doc_hash = "sha256:b670cdc63e4307b6f89f55f7066a98de1f081d4429d8e152753e0d88e748eecc"
+test = true
+
+[module."prisms_differential_moose_j2.rs"]
+path = "test:prisms_differential_moose_j2"
+
+[[module."prisms_differential_moose_j2.rs".function]]
+id = "fn:b4f57917a8c890b2"
+name = "REFERENCE"
+qual = "REFERENCE"
+item = "const"
+shape = "const"
+hash = "sha256:dab572e992f3dc7c64958d3f181dbbb2cc1720850e2451fb492d0c4befdb76a8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential_moose_j2.rs".function]]
+id = "fn:ab28cdb98f3adde7"
+name = "f"
+qual = "f"
+hash = "sha256:ad11fc7909f7568183c5063b6a5a26297b1e403ee78c5112ab2effcba74b6a5c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential_moose_j2.rs".function]]
+id = "fn:39e089b7ca0a76b5"
+name = "j2_radial_return_matches_moose_transcription"
+qual = "j2_radial_return_matches_moose_transcription"
+hash = "sha256:a3a644407470dd9308fa16f342306590733296a69fd29e108a869a599848f46b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."prisms_differential_moose_j2.rs".function]]
+id = "fn:8f217676f9003426"
+name = "linf"
+qual = "linf"
+hash = "sha256:4ab3ce2461d5d469ad85dfd732d20d2ecd6245e7a6b0550f6e2579b9cebcf3e2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [test_run]

@@ -56,11 +56,11 @@
 //! | Region | Nodes | What is assumed uniform inside |
 //! |---|---|---|
 //! | Helium through the bed | **1** | ~~one `c_p` and one density at the bulk mean~~ the bed's own LTNE fluid node, an enthalpy balance over the 197 cm bed's void ([`super::pebble_bed::PebbleBedPorousMediaNode`]); the bulk mean is still where the KTA friction is evaluated |
-//! | Hot-gas plenum + hot gas duct | ~~**0**~~ **1** | the hot-duct CV: well-mixed enthalpy, mass `rho V` over [`hot_duct_volume`] |
+//! | Hot-gas plenum and bottom-reflector borings (TECDOC-1694, since 2026-12-03) + hot gas duct | ~~**0**~~ **1** | the hot-duct CV: well-mixed enthalpy, mass `rho V` over [`hot_duct_volume`] |
 //! | Steam generator, helium side | **8** (~~an effectiveness-NTU lump~~ **CORRECTED 2026-09-17**) | one `UA_hot` per node against the tube metal; the cold side is a resolved IF97 array, not an isothermal sink -- see [`super::steam_generator`] |
 //! | ~~Connection tubes, circulator, annuli, riser channels, top plenum~~ | ~~**1**, the cold-return CV~~ | split 2026-10-01 into the two rows below |
 //! | Coaxial hot-gas-duct annulus | **1** | the cold-duct CV: well-mixed enthalpy, mass over [`cold_duct_volume`], circulator work as its source (the circulator discharges into it) |
-//! | RPV/barrel annulus, riser channels, top plenum, rest of the free volume | **1** | the RPV-annuli CV: well-mixed enthalpy, mass over [`rpv_annuli_volume`], riser heat as its source; its state is the core inlet |
+//! | RPV/barrel annulus, riser channels, top plenum, ~~rest of the free volume~~ the vessel-head cavities and the other in-RPV cold gas (TECDOC-1694's R-Z regions since 2026-12-03, gh:#1721) | **1** | the RPV-annuli CV: well-mixed enthalpy, mass over [`rpv_annuli_volume`], riser heat as its source; its state is the core inlet |
 //! | Reflector cooling channels | **0** nodes; a heat-transfer leg since 2026-09-29 | their helium is in the RPV-annuli CV; the reflector -> riser-helium convection (gh:#397, `decay_heat_removal`) is a leg of the bed's implicit solve whose heat enters the RPV-annuli CV |
 //!
 //! ~~The core inlet and core outlet temperatures are the **boundary values of
@@ -160,10 +160,15 @@
 //!   [`super::steam_generator`]).
 //! - **The helium inventory is a real gas mass** `rho V` evaluated from the EOS
 //!   density over the bed void volume derived from the published core geometry,
-//!   plus an illustrative allowance for the rest of the circuit. ~~That inventory
+//!   plus an illustrative allowance for the rest of the circuit. **Since
+//!   2026-12-03 (gh:#1721) it is also a state:** each CV's mass is held by
+//!   [`super::primary_helium`], which solves the primary pressure from it
+//!   (the CVs here are flashed at that pressure and their balances use those
+//!   masses); [`HeliumPrimaryLoop::helium_inventory`] remains the loop's own
+//!   `rho V` readout for the whole-loop residence time. ~~That inventory
 //!   is what sets the residence time driving the schematic's flow tracers.~~
-//!   **CORRECTED 2026-10-01**: the whole-loop `inventory / m_dot` (about 49 s
-//!   at rated flow since gh:#403) is now only a panel readout labelled "whole
+//!   **CORRECTED 2026-10-01**: the whole-loop `inventory / m_dot` (~~about 49 s
+//!   at rated flow since gh:#403~~ about 43 s since gh:#1721) is now only a panel readout labelled "whole
 //!   loop". Each drawn tracer run is animated with its own transit time,
 //!   from its own CV or volume ([`HeliumPrimaryLoop::hot_duct_residence_time`],
 //!   [`HeliumPrimaryLoop::cold_duct_residence_time`], ...), because one
@@ -238,7 +243,6 @@ use uom::si::thermodynamic_temperature::kelvin;
 use uom::si::time::second;
 use uom::si::volume::cubic_meter;
 
-use super::fission_product_release::htr10_primary_helium_inventory_kg;
 use super::pebble_bed;
 use super::steam_generator::{
     NodalisedCounterFlowSteamGenerator, PimpleCorrectors, SteamGeneratorConfig,
@@ -556,12 +560,21 @@ fn steam_generator_substep_s() -> f64 {
 // htr10-plant-data.md` section 4.4 ([S2] section 5, [S5] section 2).
 // ---------------------------------------------------------------------------
 
-/// Hot-gas plenum in the bottom reflector \[m^3\] -- **INVENTED**. [S5] section
-/// 2 says the bottom reflector "contains the hot gas plenum" and that its flow
-/// passage is split into two sections; no source in the scoping sheet
-/// dimensions it. 0.75 m^3 is about 0.3 m of the 2.545 m^2 core cross-section.
-/// A sourced plenum volume would replace it.
-const HOT_GAS_PLENUM_VOLUME_M3: f64 = 0.75;
+// ~~Hot-gas plenum in the bottom reflector \[m^3\] -- **INVENTED**, 0.75
+// m^3, "about 0.3 m of the 2.545 m^2 core cross-section"; "a sourced plenum
+// volume would replace it."~~ -- **REPLACED 2026-12-03 (gh:#1721, maintainer
+// decision)** by [`hot_gas_plenum_volume`], TECDOC-1694's own hot-side gas
+// regions (0.986 m^3).
+
+/// Hot gas below the bed, inside the RPV \[m^3\]: **TECDOC-1694**'s hot
+/// plenum, small plenum and upper and lower bottom-reflector borings (Tab 2.4
+/// regions 25, 28, 8, 9 at their Tab 2.5 void fractions, Fig 2.5 extents
+/// Uncertain), read from the R-Z region map
+/// (`primary_helium::tecdoc_1694_in_rpv_helium`). It replaced the invented
+/// 0.75 m^3 plenum on 2026-12-03 (gh:#1721). 0.986 m^3.
+pub fn hot_gas_plenum_volume() -> f64 {
+    super::primary_helium::tecdoc_1694_in_rpv_helium().hot_plenum_m3
+}
 
 /// Hot gas duct centre-tube volume **inside the reflector region** \[m^3\]:
 /// 0.70686e5 cm^3, **published** -- the "Hot gas duct" void volume of the
@@ -592,12 +605,15 @@ pub const RISER_BOREHOLE_VOLUME_M3: f64 = 0.507681;
 /// htr10-plant-data.md` section 4.4). Read by the riser leg.
 pub const RISER_FLOW_FRACTION: f64 = 3.846 / 4.32;
 
-/// Helium volume of the **hot-duct CV** \[m^3\]: the invented plenum, the
-/// published in-reflector duct volume and the cross-vessel run
-/// (invented length times published bore). 1.0328 m^3.
+/// Helium volume of the **hot-duct CV** \[m^3\]: TECDOC-1694's hot plenum
+/// and borings ([`hot_gas_plenum_volume`], 0.986 m^3; ~~the invented
+/// 0.75 m^3 plenum~~ until 2026-12-03, gh:#1721), the published in-reflector
+/// duct volume and the cross-vessel run (**ASSUMED** 3.0 m length times the
+/// published bore: no open source gives the duct length, searched again
+/// 2026-12-03). ~~1.0328 m^3~~ 1.2687 m^3.
 pub fn hot_duct_volume() -> Volume {
     let bore_area = CoaxialDuctGeometry::htr10_hot_gas_duct().inner_flow_area();
-    Volume::new::<cubic_meter>(HOT_GAS_PLENUM_VOLUME_M3 + HOT_GAS_DUCT_IN_REFLECTOR_VOLUME_M3)
+    Volume::new::<cubic_meter>(hot_gas_plenum_volume() + HOT_GAS_DUCT_IN_REFLECTOR_VOLUME_M3)
         + bore_area * Length::new::<meter>(HOT_GAS_DUCT_CROSS_VESSEL_LENGTH_M)
 }
 
@@ -635,70 +651,48 @@ pub fn cold_duct_volume() -> Volume {
         * Length::new::<meter>(HOT_GAS_DUCT_CROSS_VESSEL_LENGTH_M)
 }
 
-/// Helium volume of the **RPV-annuli CV** \[m^3\], **sized so the whole
-/// primary circuit holds the published helium inventory** (gh:#403):
+/// Helium volume of the **RPV-annuli CV** \[m^3\]: **TECDOC-1694's in-RPV
+/// cold-side gas plus the fuel discharge tube**, from the R-Z region map
+/// (`primary_helium::tecdoc_1694_in_rpv_helium`, `cold_side_m3 +
+/// discharge_tube_m3`). Replaced the gh:#403 remainder on 2026-12-03
+/// (gh:#1721, maintainer decision: "Yes" to sourced volumes).
 ///
-/// ```text
-/// V_r = (M_Yao - rho_hot V_hot - rho_cold V_duct
-///        - rho_mean (V_bed,void + V_SG,shell)) / rho_cold
-/// ```
+/// - **Cold side** (62.47 m^3): the RPV-barrel gaps and entry path, the top
+///   (1.73 m) and bottom (1.50 m) helium cavities of the vessel heads, the
+///   bottom annular and rounding cavities, the risers, the control-rod ring,
+///   the top plenum and flow zone, the core entry plenum, the throttles. The
+///   riser ring alone is 0.5126 m^3 against the published 20 boreholes'
+///   0.5077 m^3 ([`RISER_BOREHOLE_VOLUME_M3`], [S3] Table VI), +1 %: the
+///   region map and the published channel volume agree.
+/// - **Discharge tube** (0.204 m^3, void 0.39): **ASSUMED cold side.** [S2]
+///   s.5 (plant-data sheet s.4.4 step 5) feeds the tube from the cold helium
+///   at the bottom of the vessel; how far the discharged pebbles heat that
+///   bypass gas is not resolved. At the hot-side density instead the
+///   inventory would be 0.26 kg lower.
 ///
-/// ~~`cold_return_volume`, the single cold-return CV~~ -- **SPLIT 2026-10-01**
-/// (maintainer direction) into the cold-duct CV ([`cold_duct_volume`]) and
-/// this one. The total cold-side volume is unchanged: what the duct annulus
-/// now holds was subtracted from this CV, at the same cold density.
+/// **What it no longer holds.** The gh:#403 remainder (~~72.14 m^3~~, sized so
+/// the circuit held Yao's 210 kg) also lumped the ex-vessel cold volumes
+/// upstream of the duct: the SG vessel/sleeve annulus, the circulator casing,
+/// the six connection tubes. **No open source dimensions them** (searched
+/// 2026-12-03: `reference/References.md`, the plant-data sheet
+/// `docs/reactor-scoping/htr10-plant-data.md` s.4-5, TECDOC-1694 (the R-Z
+/// map ends at the RPV), TECDOC-1382, Gao & Shi 2002, the `reactor-literature`
+/// open corpus). [S2] s.3 gives the SG pressure vessel only as 2.6 m in
+/// diameter and "more than 11 m" high (Uncertain scan), an envelope of
+/// ~58 m^3 gross, not a free volume; so they are **absent** here, not sized,
+/// and the opening inventory is a lower bound on that side. The ~~flow-order
+/// caveat~~ that placed their mass downstream of the duct no longer applies:
+/// they are not carried.
 ///
-/// - `M_Yao` = 210 kg: [`htr10_primary_helium_inventory_kg`], derived from
-///   Yao et al. (2002) (10.5 kg/h purification = 5 % of the inventory per
-///   hour). The release channel's plate-out cycle time reads the same function,
-///   so the thermal-hydraulic loop and the source term hold one inventory.
-/// - Densities: CoolProp helium at the published 3.0 MPa and the published
-///   250 degC inlet (cold), 700 degC outlet (hot) and their mean (bed void and
-///   steam-generator shell side, the bulk-mean density
-///   [`HeliumPrimaryLoop::helium_inventory`] counts those two at).
-///
-/// About 71.6 m^3 (~~73 m^3~~ as the single cold return, which also held the
-/// duct annulus; ~~3.7172 m^3~~ before gh:#403) -- the helium filling the
-/// RPV/core-barrel annulus, the 20 side-reflector riser boreholes, the top
-/// cold plenum, and the rest of the vessel free volume. **The inventory is
-/// published; how it divides between the CVs is not.** Everything not in the
-/// hot duct, the duct annulus, the bed or the SG shell side is put here
-/// because the vessel free volume the published layout describes is at
-/// cold-leg temperature ([S2] section 5, `docs/reactor-scoping/
-/// htr10-plant-data.md` section 4.4), but the split is a labelled placeholder,
-/// like the hot-gas plenum volume. 0.5077 m^3 of it is the published
-/// riser-borehole volume ([`RISER_BOREHOLE_VOLUME_M3`]).
-///
-/// **Flow-order caveat, stated.** The published path (section 4.4) runs SG ->
-/// six connection tubes -> circulator -> SG vessel/sleeve annulus -> duct
-/// annulus -> RPV annuli -> risers -> top plenum -> bed. The connection tubes,
-/// the circulator casing and the SG vessel/sleeve annulus sit *upstream* of
-/// the duct, but none of them is dimensioned in any source, so their helium
-/// is carried in this remainder rather than in a CV of its own at its own
-/// place in the chain. That puts ~their mass downstream of the duct instead of
-/// upstream: the circuit's total transport delay is unchanged, only where in
-/// it that mass sits.
-///
-/// **Why the shell side is subtracted.** That helium is resolved by the
-/// exchanger's own helium array, which carries its own inertia; counting it
-/// here as well would count it twice.
+/// ~~**sized so the whole primary circuit holds the published helium
+/// inventory** (gh:#403): `V_r = (M_Yao - rho_hot V_hot - rho_cold V_duct -
+/// rho_mean (V_bed,void + V_SG,shell)) / rho_cold`, `M_Yao` = 210 kg; about
+/// 71.6 m^3~~ -- **REPLACED 2026-12-03** (gh:#1721): it made the 210 kg match
+/// true by construction. The opening inventory is now a comparison with
+/// Yao's 210 kg (`reference/helium_pressure_1721.md` s.1).
 pub fn rpv_annuli_volume() -> Volume {
-    static V: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    Volume::new::<cubic_meter>(*V.get_or_init(|| {
-        let p = loop_pressure_pa();
-        let rho = |t: f64| {
-            state_pt(Fluid::Helium, t, p)
-                .expect("helium at the published design point")
-                .density
-        };
-        let (t_c, t_h) = (published_core_inlet_k(), published_core_outlet_k());
-        let held_elsewhere = rho(t_h) * hot_duct_volume().get::<cubic_meter>()
-            + rho(t_c) * cold_duct_volume().get::<cubic_meter>()
-            + rho(0.5 * (t_c + t_h))
-                * (pebble_bed::bed_void_volume() + steam_generator_shell_volume())
-                    .get::<cubic_meter>();
-        (htr10_primary_helium_inventory_kg() - held_elsewhere) / rho(t_c)
-    }))
+    let t = super::primary_helium::tecdoc_1694_in_rpv_helium();
+    Volume::new::<cubic_meter>(t.cold_side_m3 + t.discharge_tube_m3)
 }
 
 /// Floor on the commanded helium flow \[kg/s\] (**invented**), keeping the
@@ -819,8 +813,15 @@ pub fn steam_generator_config() -> SteamGeneratorConfig {
 pub struct HeliumNode {
     /// Specific enthalpy \[J/kg\] -- the integrated state.
     enthalpy: f64,
-    /// `(p, h)` flash of [`Self::enthalpy`] at the primary pressure.
+    /// `(p, h)` flash of [`Self::enthalpy`] at the primary pressure (its
+    /// `pressure` field is the pressure the node is flashed at: the design
+    /// 3.0 MPa, or since gh:#1721 the modelled primary pressure).
     state: FluidState,
+    /// The CV's helium mass \[kg\] when the primary pressure is a state
+    /// (gh:#1721): `super::primary_helium` owns it, and the enthalpy balance
+    /// uses it. `None` on the held-pressure ablation, where the mass is
+    /// `rho(3.0 MPa, h) V` as before.
+    mass: Option<f64>,
 }
 
 impl HeliumNode {
@@ -831,6 +832,21 @@ impl HeliumNode {
         Self {
             enthalpy: enthalpy.get::<joule_per_kilogram>(),
             state: pebble_bed::helium_state_at(enthalpy),
+            mass: None,
+        }
+    }
+
+    /// The node at `enthalpy` \[J/kg\] and `pressure` \[Pa\], holding
+    /// `mass` (gh:#1721; see [`Self::mass`]).
+    fn at_pressure(&self, pressure: f64, enthalpy: f64, mass: Option<f64>) -> Self {
+        Self {
+            enthalpy,
+            state: pebble_bed::helium_state_at_pressure_seeded(
+                AvailableEnergy::new::<joule_per_kilogram>(enthalpy),
+                pressure,
+                Some(self.state.temperature),
+            ),
+            mass,
         }
     }
 
@@ -839,10 +855,12 @@ impl HeliumNode {
     fn moved_to(&self, enthalpy: f64) -> Self {
         Self {
             enthalpy,
-            state: pebble_bed::helium_state_at_seeded(
+            state: pebble_bed::helium_state_at_pressure_seeded(
                 AvailableEnergy::new::<joule_per_kilogram>(enthalpy),
+                self.state.pressure,
                 Some(self.state.temperature),
             ),
+            mass: self.mass,
         }
     }
 
@@ -858,7 +876,10 @@ impl HeliumNode {
 
     /// Helium mass `rho V` held in `volume` at this state \[kg\].
     fn mass_in(&self, volume: Volume) -> Mass {
-        Mass::new::<kilogram>(self.state.density * volume.get::<cubic_meter>())
+        match self.mass {
+            Some(m) => Mass::new::<kilogram>(m),
+            None => Mass::new::<kilogram>(self.state.density * volume.get::<cubic_meter>()),
+        }
     }
 }
 
@@ -1225,7 +1246,8 @@ impl HeliumPrimaryLoop {
         // Real helium properties at the bed's bulk mean.
         let t_in_k = self.lumped.rpv_annuli.state.temperature;
         let t_out_k = self.lumped.bed_outlet.state.temperature;
-        let (c_p, density, dynamic_viscosity) = helium_properties(0.5 * (t_in_k + t_out_k));
+        let (c_p, density, dynamic_viscosity) =
+            helium_properties_at(0.5 * (t_in_k + t_out_k), self.lumped.rpv_annuli.state.pressure);
         self.lumped.c_p = c_p;
         self.lumped.density = density;
         self.lumped.dynamic_viscosity = dynamic_viscosity;
@@ -1355,12 +1377,14 @@ impl HeliumPrimaryLoop {
     /// to `h_r'` and the balance becomes the implicit well-mixed one. With one
     /// corrector it is explicit upwind, stable while `m_dot dt / M_r < 1`:
     /// at the 8 kg/s circulator ceiling and a 1000 K cold side (the lightest
-    /// this CV gets, ~70 m^3 x 0.36 kg/m^3 = 25 kg), `0.8 kg / 25 kg = 0.03`.
+    /// this CV gets, ~~about 70 m^3~~ about 63 m^3 since gh:#1721 x 0.36 kg/m^3 = 23 kg),
+    /// `0.8 kg / 23 kg = 0.035`.
     /// ~~measured margin 0.8 kg / 5.3 kg = 0.15~~ was the pre-gh:#403 3.7 m^3
     /// CV. `core_inlet_enthalpy_seen_by_bed` is that estimate.
     ///
     /// Residence times `M / m_dot` at rated flow and 250 degC: cold duct about
-    /// 1.1 s, RPV annuli about 46 s (~~"about 2.3 s"~~ was the pre-gh:#403
+    /// 1.1 s, RPV annuli ~~about 46 s~~ about 40 s since gh:#1721's 62.67 m^3
+    /// (~~"about 2.3 s"~~ was the pre-gh:#403
     /// single cold-return CV, and stale since gh:#403 sized it to 73 m^3),
     /// both growing without bound as the flow falls -- replaces
     /// ~~`RETURN_TRANSPORT_TIME_CONSTANT_S = 8.0` s, invented and
@@ -1434,6 +1458,37 @@ impl HeliumPrimaryLoop {
         let h = enthalpy.get::<joule_per_kilogram>();
         self.lumped.bed_outlet = self.lumped.bed_outlet.moved_to(h);
         self.lumped.hot_duct = self.lumped.hot_duct.moved_to(h);
+    }
+
+    /// **Hand the loop the modelled primary pressure** (gh:#1721): re-flash
+    /// the hot-duct, cold-duct and RPV-annuli CVs at `pressure_pa` with the
+    /// end-of-step enthalpies `h_hot`, `h_cold`, `h_rpv` \[J/kg\] and masses
+    /// `m_hot`, `m_cold`, `m_rpv` \[kg\] that `super::primary_helium`'s
+    /// pressure step gave them, and the bed-outlet readout at the same
+    /// pressure. The masses are held by the enthalpy balances until the next
+    /// call.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_helium_pressure_state(
+        &mut self,
+        pressure_pa: f64,
+        h_hot: f64,
+        h_cold: f64,
+        h_rpv: f64,
+        m_hot: f64,
+        m_cold: f64,
+        m_rpv: f64,
+    ) {
+        let l = &mut self.lumped;
+        l.hot_duct = l.hot_duct.at_pressure(pressure_pa, h_hot, Some(m_hot));
+        l.cold_duct = l.cold_duct.at_pressure(pressure_pa, h_cold, Some(m_cold));
+        l.rpv_annuli = l.rpv_annuli.at_pressure(pressure_pa, h_rpv, Some(m_rpv));
+        l.bed_outlet = l.bed_outlet.at_pressure(pressure_pa, l.bed_outlet.enthalpy, None);
+    }
+
+    /// The pressure the loop's CVs are flashed at \[Pa\]: the design 3.0 MPa,
+    /// or the modelled primary pressure (gh:#1721).
+    pub fn helium_pressure_pa(&self) -> f64 {
+        self.lumped.rpv_annuli.state.pressure
     }
 
     /// Restore the lumped scalars saved by [`Self::lumped_state`], rewinding
@@ -1513,10 +1568,11 @@ impl HeliumPrimaryLoop {
     }
 
     /// Total helium-filled volume of the primary circuit: the bed void volume
-    /// derived from the published core geometry, plus the illustrative
-    /// allowance for the plenums, duct, steam-generator shell and circulator
-    /// (now split into the hot-duct CV, the steam generator's shell side, the
-    /// cold-duct CV and the RPV-annuli CV -- the total is unchanged).
+    /// derived from the published core geometry, plus the hot-duct CV, the
+    /// steam generator's shell side, the cold-duct CV and the RPV-annuli CV
+    /// (~~the illustrative allowance for the plenums, duct, steam-generator
+    /// shell and circulator~~; since 2026-12-03 TECDOC-1694's in-RPV gas plus
+    /// the stated ex-vessel CVs, gh:#1721).
     #[cfg(test)] // read by the CV and conservation tests
     pub fn gas_volume(&self) -> Volume {
         pebble_bed::bed_void_volume()
@@ -1560,7 +1616,7 @@ impl HeliumPrimaryLoop {
     }
 
     /// Cold-duct CV specific enthalpy.
-    #[cfg(test)] // read by the CV and conservation tests
+    /// Read by the conservation tests and the primary pressure step (gh:#1721).
     pub fn cold_duct_enthalpy(&self) -> AvailableEnergy {
         self.lumped.cold_duct.enthalpy()
     }
@@ -1581,7 +1637,7 @@ impl HeliumPrimaryLoop {
     }
 
     /// Hot-duct CV specific enthalpy -- what the steam generator is handed.
-    #[cfg(test)] // read by the CV and conservation tests
+    /// Read by the conservation tests and the primary pressure step (gh:#1721).
     pub fn hot_duct_enthalpy(&self) -> AvailableEnergy {
         self.lumped.hot_duct.enthalpy()
     }
@@ -1874,6 +1930,12 @@ pub fn bed_pressure_drop(
 /// `docs/reactor-scoping/htr10-plant-data.md` section 7.3 from Gao & Shi 2002),
 /// i.e. a cited correlation rather than a made-up number.
 fn helium_properties(t_k: f64) -> (SpecificHeatCapacity, f64, DynamicViscosity) {
+    helium_properties_at(t_k, loop_pressure_pa())
+}
+
+/// [`helium_properties`] at pressure `p` \[Pa\] (gh:#1721: the primary
+/// pressure is a state, so the bed friction density follows it).
+fn helium_properties_at(t_k: f64, p: f64) -> (SpecificHeatCapacity, f64, DynamicViscosity) {
     /// Ideal-gas-limit helium `c_p` \[J/(kg K)\].
     const IDEAL_CP: f64 = 5193.0;
     /// Specific gas constant of helium \[J/(kg K)\].
@@ -1889,7 +1951,6 @@ fn helium_properties(t_k: f64) -> (SpecificHeatCapacity, f64, DynamicViscosity) 
     } else {
         published_core_inlet_k()
     };
-    let p = loop_pressure_pa();
 
     match state_pt(Fluid::Helium, t, p) {
         Ok(state) if state.cp.is_finite() && state.cp > 0.0 && state.density > 0.0 => {
@@ -1932,6 +1993,7 @@ mod tests {
             )
     }
     use super::*;
+    use super::super::fission_product_release::htr10_primary_helium_inventory_kg;
     use uom::si::power::megawatt;
 
     fn nominal_loop() -> HeliumPrimaryLoop {
@@ -2918,13 +2980,17 @@ mod tests {
     ///
     /// | Run | Mass | Transit time |
     /// |---|---|---|
-    /// | hot duct (CV, 1.0327 m^3) | 1.527 kg | **0.3552 s** |
+    /// | hot duct (CV, ~~1.0327~~ 1.2687 m^3 since gh:#1721) | ~~1.527~~ 1.876 kg | ~~0.3552 s~~ **0.4363 s** |
     /// | cold duct (annulus, 1.6965 m^3) | 4.648 kg | **1.0810 s** |
     /// | risers (0.5077 m^3, 89 % of the flow) | -- | **0.3634 s** |
-    /// | RPV annuli (CV, 72.14 m^3) | 197.67 kg | 45.969 s |
+    /// | RPV annuli (CV, ~~72.14~~ 62.67 m^3 since gh:#1721) | ~~197.67~~ 171.72 kg | ~~45.969~~ 39.935 s |
     /// | SG shell side (array, 1.25 m^3) | 3.148 kg | **0.7321 s** |
     /// | SG tube side (array, 0.4711 m^3) at 3.19 kg/s | 221.88 kg | 69.554 s |
-    /// | **whole loop** (`inventory / m_dot`) | 210 kg | **48.837 s** |
+    /// | **whole loop** (`inventory / m_dot`) | ~~210~~ 184.40 kg | ~~48.837 s~~ **42.884 s** |
+    ///
+    /// The struck values are the 2026-10-01 measurement; the new ones were
+    /// re-measured 2026-12-03 after gh:#1721 replaced the RPV-annuli remainder
+    /// and the invented hot plenum with TECDOC-1694's volumes.
     ///
     /// The SG tube side is long because the seeded array is mostly liquid;
     /// after 5 s of the whole plant it reads 39.3 s at that moment's feed
@@ -3035,49 +3101,74 @@ mod tests {
         }
     }
 
-    /// **The circuit holds Yao's inventory at the published design point**
-    /// (gh:#403), and the CV volumes are what their definitions say.
+    /// **The CV volumes are TECDOC-1694's in-RPV gas regions plus the stated
+    /// ex-vessel CVs, and the design-point inventory they hold is a comparison
+    /// with Yao's ~210 kg** (gh:#1721; until 2026-12-03 the RPV annuli were
+    /// ~~sized so the sum equalled 210 kg to 1e-12~~, gh:#403).
     ///
-    /// Methodology: re-add the five helium masses at the densities the sizing
-    /// uses (CoolProp, 3.0 MPa; hot duct at 700 degC, cold duct and RPV annuli
-    /// at 250 degC, bed void and SG shell side at their mean) and compare with
-    /// `htr10_primary_helium_inventory_kg()` (210 kg), to 1e-12 relative --
-    /// an identity check that the sizing and the shared constant agree. The
-    /// hot duct must hold the published in-reflector duct volume, the cold
-    /// duct exactly the published annulus area times the (invented) run
-    /// length, and the RPV annuli the published riser boreholes.
+    /// Methodology: identities first -- the RPV annuli are TECDOC-1694's
+    /// cold side plus the discharge tube, the hot duct holds TECDOC-1694's hot
+    /// plenum and borings plus the published in-reflector duct and the
+    /// assumed 3.0 m run, the cold duct exactly the published annulus area
+    /// times that run (all to 1e-12). Then a cross-check of the region map
+    /// against an independent published volume: its riser ring against the
+    /// 20 boreholes' 0.5077 m^3 ([S3] Table VI), within 5 %. Then the five
+    /// helium masses at the design densities (CoolProp, 3.0 MPa; hot duct
+    /// 700 degC, cold duct and RPV annuli 250 degC, bed void and SG shell
+    /// side their mean), printed against `htr10_primary_helium_inventory_kg()`
+    /// (210 kg): **a comparison, not a gate** (htgr_sim_v1 is not in
+    /// validation).
     ///
-    /// Results (2026-09-29): printed below; hot duct 1.0328 m^3, cold return
-    /// ~73 m^3 (~~3.7172 m^3~~ under the invented 6 m^3 allowance), SG shell
-    /// 1.25 m^3.
+    /// Results (2026-12-03): printed; recorded in
+    /// `reference/helium_pressure_1721.md` s.1.
     #[test]
-    fn the_cv_volumes_hold_the_published_inventory_without_double_counting_the_shell() {
+    fn the_cv_volumes_are_sourced_and_their_inventory_is_compared_with_yao() {
+        let t = super::super::primary_helium::tecdoc_1694_in_rpv_helium();
         let hot = hot_duct_volume().get::<cubic_meter>();
         let duct = cold_duct_volume().get::<cubic_meter>();
         let cold = rpv_annuli_volume().get::<cubic_meter>();
         let shell = steam_generator_shell_volume().get::<cubic_meter>();
         let bed = pebble_bed::bed_void_volume().get::<cubic_meter>();
+        assert!((cold - (t.cold_side_m3 + t.discharge_tube_m3)).abs() < 1e-12 * cold);
+        let bore = 0.25 * std::f64::consts::PI * 0.300f64.r_powi(2);
+        let hot_expected = t.hot_plenum_m3
+            + HOT_GAS_DUCT_IN_REFLECTOR_VOLUME_M3
+            + bore * HOT_GAS_DUCT_CROSS_VESSEL_LENGTH_M;
+        assert!((hot - hot_expected).abs() < 1e-12 * hot, "{hot} {hot_expected}");
+        let annulus = 0.25 * std::f64::consts::PI * (0.900f64.r_powi(2) - 0.300f64.r_powi(2));
+        assert!((duct - annulus * HOT_GAS_DUCT_CROSS_VESSEL_LENGTH_M).abs() < 1e-12);
+        let riser_rel = t.risers_m3 / RISER_BOREHOLE_VOLUME_M3 - 1.0;
+        assert!(riser_rel.abs() < 0.05, "risers {} m^3 vs published {RISER_BOREHOLE_VOLUME_M3}", t.risers_m3);
         let p = loop_pressure_pa();
-        let rho = |t: f64| state_pt(Fluid::Helium, t, p).unwrap().density;
+        let rho = |t: f64| match state_pt(Fluid::Helium, t, p) {
+            Ok(s) => s.density,
+            Err(e) => panic!("helium at the published design point must flash: {e:?}"),
+        };
         let (t_c, t_h) = (published_core_inlet_k(), published_core_outlet_k());
         let (rc, rh, rm) = (rho(t_c), rho(t_h), rho(0.5 * (t_c + t_h)));
         let m = rh * hot + rc * (duct + cold) + rm * (bed + shell);
         let yao = htr10_primary_helium_inventory_kg();
         println!(
-            "hot duct {hot:.4} m^3 ({:.2} kg), cold duct {duct:.4} m^3 ({:.2} kg), RPV annuli \
-             {cold:.4} m^3 ({:.2} kg), SG shell \
-             {shell:.4} m^3 + bed void {bed:.4} m^3 ({:.2} kg); total {m:.6} kg vs Yao {yao} kg; \
+            "TECDOC-1694 in-RPV: bed core {:.4}, discharge tube {:.4}, hot plenum+borings {:.4}, \
+             cold side {:.4} (risers {:.4} vs published {RISER_BOREHOLE_VOLUME_M3}, {:+.2} %) m^3; \
+             CVs: hot duct {hot:.4} m^3 ({:.2} kg), cold duct {duct:.4} m^3 ({:.2} kg), RPV annuli \
+             {cold:.4} m^3 ({:.2} kg), SG shell {shell:.4} m^3 + bed void {bed:.4} m^3 ({:.2} kg); \
+             total {:.4} m^3, {m:.3} kg vs Yao {yao} kg ({:+.2} %); \
              rho cold/hot/mean {rc:.4}/{rh:.4}/{rm:.4} kg/m^3",
+            t.bed_core_m3,
+            t.discharge_tube_m3,
+            t.hot_plenum_m3,
+            t.cold_side_m3,
+            t.risers_m3,
+            100.0 * riser_rel,
             rh * hot,
             rc * duct,
             rc * cold,
-            rm * (bed + shell)
+            rm * (bed + shell),
+            hot + duct + cold + shell + bed,
+            100.0 * (m / yao - 1.0)
         );
-        assert!(((m - yao) / yao).abs() < 1e-12);
-        assert!(hot > HOT_GAS_DUCT_IN_REFLECTOR_VOLUME_M3);
-        assert!(cold > RISER_BOREHOLE_VOLUME_M3);
-        let annulus = 0.25 * std::f64::consts::PI * (0.900f64.r_powi(2) - 0.300f64.r_powi(2));
-        assert!((duct - annulus * HOT_GAS_DUCT_CROSS_VESSEL_LENGTH_M).abs() < 1e-12);
+        assert!(m > 0.0);
     }
 
     /// The helium inventory must be positive so the residence time driving the

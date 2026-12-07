@@ -59,7 +59,7 @@ fn run(legacy: bool, seed: u64) -> (f64, f64, usize) {
     let material = Material {
         id: 1,
         name: "Godiva".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
             NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },

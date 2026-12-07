@@ -69,132 +69,6 @@ test_ids = [
     "crates/outram-park-fork-coolprop/src/openfoam_algorithms/rhoPimpleFoam/mod.rs::zero_cells_is_rejected",
 ]
 
-[module."central_upwind.rs"]
-path = "crate::openfoam_algorithms::rhoPimpleFoam::central_upwind"
-
-[[module."central_upwind.rs".function]]
-id = "fn:de00bc9cdfc07d2a"
-name = "C_MIN_MPS"
-qual = "C_MIN_MPS"
-item = "const"
-shape = "const"
-hash = "sha256:2d0008e5dae21a4172dc3b96d1e1e3fee3d8a32f16b2ee4f29aa6c68d9fef5bf"
-doc_hash = "sha256:7913f2d74c2ef47244998ace394b93883a6d53480b0b17d627202ac585f590bb"
-
-[[module."central_upwind.rs".function]]
-id = "fn:266fe4986cae917d"
-name = "FaceFlux"
-qual = "FaceFlux"
-item = "type"
-shape = "struct"
-hash = "sha256:fb930d171a2017fefaca2abe9441e7e5fc355cd572baefa5721fa53d79a47236"
-doc_hash = "sha256:eee2c707f7cba5bf5b7918372a70e31c96e311696541d4cc00c7b21663cb9e0e"
-
-[[module."central_upwind.rs".function]]
-id = "fn:f57fec30de843104"
-name = "FaceState"
-qual = "FaceState"
-item = "type"
-shape = "struct"
-hash = "sha256:d05215990eaba7b6ffc5c0fe01f4cb82e20952058b38fdd3721af3f2da412074"
-doc_hash = "sha256:5fdeae1853dbab99f030df2162fa71030c2dc8ff5b862d46b007e76aeeb97a4b"
-
-[[module."central_upwind.rs".function]]
-id = "fn:1f59e5807a31203c"
-name = "central_face_flux"
-qual = "central_face_flux"
-hash = "sha256:fda11a48558ed712135e719a813ad9f8cabda51a5ff7d886b0e6bfd59df17c7e"
-doc_hash = "sha256:9df939c57d49aa9f211bd0ce7217cc2fd913d2462714c69b3939143e9ba59983"
-
-[[module."central_upwind.rs".function]]
-id = "fn:7610be3a7e101bb6"
-name = "face_flux_impl"
-qual = "face_flux_impl"
-hash = "sha256:126afe6537a76f7fc2d4e129a1ee804773e003758829fb930664aa831b3d7494"
-doc_hash = "sha256:7427ae0d398f2eccb0014bf8fcf51b85426f90e4a76e9eb54fb009618f986e3d"
-
-[[module."central_upwind.rs".function]]
-id = "fn:43a4f95faea7f3b6"
-name = "hem_c_single_phase_gas_matches_eos"
-qual = "hem_c_single_phase_gas_matches_eos"
-hash = "sha256:1816a66fa3afdd14b3524d6395798f529297bc51c3d19c480f011ab92a2a52b3"
-doc_hash = "sha256:91e2635d53a4d19717576304f3df52a09e4cea828ddb6717ec51a8ce46c3a670"
-test = true
-
-[[module."central_upwind.rs".function]]
-id = "fn:9f0ec853245ee976"
-name = "hem_c_two_phase_equilibrium_is_finite_and_low"
-qual = "hem_c_two_phase_equilibrium_is_finite_and_low"
-hash = "sha256:78df52e5ebe53e76e2e4211190d5e939fd7f041567b6996c6962bd62fc61ab5f"
-doc_hash = "sha256:a3df9fae4cd9a1bec7d4a564f9c185d2fe540b336c3eb23972ec82d41e9b5b11"
-test = true
-
-[[module."central_upwind.rs".function]]
-id = "fn:3fe91bf739e9c849"
-name = "hem_c_two_phase_fd"
-qual = "hem_c_two_phase_fd"
-hash = "sha256:23d2864582f9260953b427178630e88ccb310bd9aab92da479e5e5735db599a7"
-doc_hash = "sha256:a2f5ed5154599d5fa3d22e593e260d23aa3faa426b2e249aaedf87a12d22e8c2"
-
-[[module."central_upwind.rs".function]]
-id = "fn:0ba7c9e01a2c9e9f"
-name = "hem_sound_speed_ph"
-qual = "hem_sound_speed_ph"
-hash = "sha256:18858705350e050ceae33d4cd1a5668fe0df097507a87f749348e4e22f01bddc"
-doc_hash = "sha256:ec1f62495a9718c34660e59672297b42ef1c172b7f8b8240d1ac797b8672f977"
-
-[[module."central_upwind.rs".function]]
-id = "fn:12ffb4d30eb4e9b4"
-name = "identical_states_give_zero_dissipation"
-qual = "identical_states_give_zero_dissipation"
-hash = "sha256:bac02e97440233171064209fecccdfab506724df9bdb952b7db58f4f8ebc5509"
-doc_hash = "sha256:1ea25983997fbdbb0f7968238b3c55a51c503a23bb3e6594cef5e797916c3383"
-test = true
-
-[[module."central_upwind.rs".function]]
-id = "fn:dd116969bcd2b10c"
-name = "knp_face_flux"
-qual = "knp_face_flux"
-hash = "sha256:31edbec806ab94b941c108aed2c75cbe8e1f4312adf3ea0d8093b51e3092863d"
-doc_hash = "sha256:28409ea690b1e0bd205edf1eaee55775093534c63d12f1d7304e4fab3d564e4d"
-
-[[module."central_upwind.rs".function]]
-id = "fn:f119c646652fdd8e"
-name = "mach_blend"
-qual = "mach_blend"
-hash = "sha256:6921f4dbda635ae6cd7ad20c3357f3f852300fe817ce17e3f7c841e48188b316"
-doc_hash = "sha256:bff228a8664acfc91baa6252766e8e7a4a42caa9d40fadbd4b735cf7276c82f4"
-
-[[module."central_upwind.rs".function]]
-id = "fn:2facce6a888fc9db"
-name = "mach_blend_monotone_and_clamped"
-qual = "mach_blend_monotone_and_clamped"
-hash = "sha256:b9066d0ed44cd4e90d0080231047edc774bed8a8d161a280682787f0448a97d6"
-doc_hash = "sha256:da6cf1ea2c59631675d5f4dd97efe45910715c7e28f698d6bb47ddfd133053e8"
-test = true
-
-[[module."central_upwind.rs".function]]
-id = "fn:fb5c48ef12ea066a"
-name = "mixture_rho_ps_eqm"
-qual = "mixture_rho_ps_eqm"
-hash = "sha256:1803038ec6632a5cc2a894c43be548f263e1532face7e8ae4946ab51ddc02dc6"
-doc_hash = "sha256:0b93f8dea763f48f305b1b909371df3e6c46321bbb46094f3d91318fea72fa54"
-
-[[module."central_upwind.rs".function]]
-id = "fn:be7b7ec210c54fa0"
-name = "supersonic_one_sided_is_upwind"
-qual = "supersonic_one_sided_is_upwind"
-hash = "sha256:d77789af3efc8abc6156afb003b47ef1d215fdb9fabacfae66973f79f022bf72"
-doc_hash = "sha256:47983f5002650abd636eabe973d9f6699e854adba79c4f195e8f83d8616fb3c1"
-test = true
-
-[[module."central_upwind.rs".function]]
-id = "fn:a354bd03eb5522a0"
-name = "velocity_component"
-qual = "velocity_component"
-hash = "sha256:8da0571ea0cbd48908c607acc8896d4757260a8c4fd75443f2480020e3a2b964"
-doc_hash = "sha256:d68af05db0663e903c59aac4823cecf43826d1de941e0fdb02e9c3e3b2aa6c34"
-
 [module."lateral_coupling.rs"]
 path = "crate::openfoam_algorithms::rhoPimpleFoam::lateral_coupling"
 
@@ -517,14 +391,14 @@ name = "OPCPFluidArrayError"
 qual = "OPCPFluidArrayError"
 item = "type"
 shape = "enum"
-hash = "sha256:7c3f03f322fd5701251a9e9ef28100f47e790be962699c336fbe535ab2534665"
+hash = "sha256:943f6632cf56fdbeb98677a5af923db2bc9ff122624781a51808ca54147399c4"
 doc_hash = "sha256:16ee6d9e00e21b36ee21cb38dc0ea1984427ee32d4afaf917cc752da888ba56f"
 
 [[module."lateral_coupling.rs".function]]
 id = "fn:25981850aea690e4"
 name = "fmt"
 qual = "OPCPFluidArrayError::fmt"
-hash = "sha256:5cd9372d3519ea273f003458434a1536dd2115140e1b3659b0e143fdcb4058db"
+hash = "sha256:3ebf54ab978d2ddfee1ca7675200ba08570fe6311af7b902606aa52cae0a7204"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."lateral_coupling.rs".function]]
@@ -794,7 +668,7 @@ qual = "EnergyConvectionScheme"
 item = "type"
 shape = "enum"
 hash = "sha256:f41867f6d7d057aa7fb85d1a26600b0056b7ea787b99f67c06719d6561f3d22e"
-doc_hash = "sha256:f6a1f8431a6d0a5d58d963d8c32d9f3243f2b6151f35c001437863f5cf6c9abe"
+doc_hash = "sha256:cc8027fa43a521fad70c4c34235bb475c6a2ca5bae0779f8c9d078d8948d086d"
 
 [[module."mod.rs".function]]
 id = "fn:834b4b521fa943b1"
@@ -802,24 +676,6 @@ name = "limiter"
 qual = "EnergyConvectionScheme::limiter"
 hash = "sha256:f7939f07f5e43921ebe236bd515831295024add2cb7f461e829117ba6d148305"
 doc_hash = "sha256:aaebcf5b34a107ede764465813aa7c12cc1003a0729cf6a9ea07eb0353001798"
-
-[[module."mod.rs".function]]
-id = "fn:32b4c0e3d53e15cc"
-name = "HYBRID_RHO_TAPER_HI_DEFAULT"
-qual = "HYBRID_RHO_TAPER_HI_DEFAULT"
-item = "const"
-shape = "const"
-hash = "sha256:715ff62dc298d9b0b1c992033f85e725b78807b021b2d6b50f66325ae4e8ed6f"
-doc_hash = "sha256:03c26fe883222f38d5c80a807c16ec439b9bc784c480c61325557657f04fd5e2"
-
-[[module."mod.rs".function]]
-id = "fn:a434441239c7d996"
-name = "HYBRID_RHO_TAPER_LO_DEFAULT"
-qual = "HYBRID_RHO_TAPER_LO_DEFAULT"
-item = "const"
-shape = "const"
-hash = "sha256:feda15112a7e8c50d39a993191a6015dcc6ba2e371e0180a99c0b0c2aec2cf4a"
-doc_hash = "sha256:9f80785e3534dc6efd633a1a3ced81cdd4b603c579a1527a93a5a82b961f7611"
 
 [[module."mod.rs".function]]
 id = "fn:c89e3336c034aa8c"
@@ -840,15 +696,6 @@ hash = "sha256:144c3f24dbb08123994527053bd57f354df3fab7e8ecdbabe986d5fb4e7a8325"
 doc_hash = "sha256:47dadabce51966a13aacad803e91db929ceb98ba455597df8220e68de98ea8bf"
 
 [[module."mod.rs".function]]
-id = "fn:4e4e22522fe711e8"
-name = "HybridDissipation"
-qual = "HybridDissipation"
-item = "type"
-shape = "struct"
-hash = "sha256:a9e7645ced91a21b54c84a015db4750b33fd0b4908bf5bcd4dd84f004ab0e91b"
-doc_hash = "sha256:aa707b5c12c6ca66e7af1bb044dda736e8b8d4d9ca85c6c87b6a390c4efdfa4a"
-
-[[module."mod.rs".function]]
 id = "fn:61e6dfa4b17f0640"
 name = "INLET_PATCH"
 qual = "INLET_PATCH"
@@ -863,7 +710,7 @@ name = "OPCPFluidArray"
 qual = "OPCPFluidArray"
 item = "type"
 shape = "struct"
-hash = "sha256:3dc8615f06f2d4d6d2153e2074e64375bd68b0789f21e9d457f2682a20d737b7"
+hash = "sha256:8b83390b31272ebf4bea23aaa4765304bfb9687a55098c2d3cf1411131321f9d"
 doc_hash = "sha256:c8ab587205a0feba5176eac806d0ff63cdaccc96181f648ab997111f2f466b96"
 
 [[module."mod.rs".function]]
@@ -880,13 +727,6 @@ name = "apply_flow_rate_inlet"
 qual = "OPCPFluidArray::apply_flow_rate_inlet"
 hash = "sha256:4331b7d648af2ecf6f61e28e6377e7860da5f9526b9187f802383053e23e1c8a"
 doc_hash = "sha256:968073c4ef6ea713bf27c81eb35969e55f716f99f78ea9d5d3bdb85787dbeb4a"
-
-[[module."mod.rs".function]]
-id = "fn:328d4052f09cd326"
-name = "assemble_hybrid_dissipation"
-qual = "OPCPFluidArray::assemble_hybrid_dissipation"
-hash = "sha256:18f3b54d6d5a987b0e0d102f76918f113a91e0a0502d5c715a17deb24928b4d3"
-doc_hash = "sha256:ddcf8990fe101a8b1e1ce3f7e83887a3bc00fca9b1bd2bf9cd40fd8b1c4d3028"
 
 [[module."mod.rs".function]]
 id = "fn:fa99c16709932903"
@@ -925,14 +765,6 @@ hash = "sha256:17fec7deae72bfdc048598c8dcaa3524dd690dd512edf817d0725d09d9093341"
 doc_hash = "sha256:c5675f18dc793c58d8691a6112346187f9fc147d428950bcef39ea22b92ea983"
 
 [[module."mod.rs".function]]
-id = "fn:68f3d191cccf1a72"
-name = "get_mach_blend_window"
-qual = "OPCPFluidArray::get_mach_blend_window"
-hash = "sha256:9f382cd37b53566e9ac4f49ee82eb7b2e6e82f8a0f2c61dd2c0a9393beeb99b1"
-doc_hash = "sha256:4792cfbb8abbb4e789497766f0809355e54aae83bc11f4f70e082e4d63e3f1b2"
-physical_interface = true
-
-[[module."mod.rs".function]]
 id = "fn:a28a0b2006886aed"
 name = "get_n_inner_correctors"
 qual = "OPCPFluidArray::get_n_inner_correctors"
@@ -963,21 +795,6 @@ doc_hash = "sha256:38ade1833b802a6cc05bba8a5d9c4f79452c32e6d6d05eddbaf17a4621515
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:328ff13f83122297"
-name = "get_rho_taper_window"
-qual = "OPCPFluidArray::get_rho_taper_window"
-hash = "sha256:92bd32e9412b4d656e26ff295e159aa19b70ce3d0b1d44cad27b8e7bd5eb3dbc"
-doc_hash = "sha256:d2196e144c89088454abfc9d3e49d1953bd9ce7970a0d31cd99c4edbbed412fe"
-physical_interface = true
-
-[[module."mod.rs".function]]
-id = "fn:8e74cd7363d37e81"
-name = "get_solver_mode"
-qual = "OPCPFluidArray::get_solver_mode"
-hash = "sha256:1205fd128931a3cf01138757f481221da87856e6331ae738577ea30e697f21b4"
-doc_hash = "sha256:4d21fd5c1457054348dd027d57f6bbebd6ece86ff97a6e5fca1d33aa26badbe1"
-
-[[module."mod.rs".function]]
 id = "fn:769c4d311b4a3d04"
 name = "get_velocity_under_relaxation"
 qual = "OPCPFluidArray::get_velocity_under_relaxation"
@@ -989,7 +806,7 @@ physical_interface = true
 id = "fn:90e8d2fa032ed2b4"
 name = "new"
 qual = "OPCPFluidArray::new"
-hash = "sha256:aa2bd6421628444f55c061cea66e243d4a47742db4e0c108875525a71055c5f3"
+hash = "sha256:a8d8e74171c5fa26ad8f7736fa89a552e2a869c5807a20a6d5c8094dbb8c1d0e"
 doc_hash = "sha256:e87b0eb48d1cccf92ef6ec8bc1c33cb7fe7592b86386db3f0b3a730e3077e3d8"
 physical_interface = true
 
@@ -1013,22 +830,14 @@ id = "fn:e7b53305171b7aef"
 name = "set_he_balance_mode"
 qual = "OPCPFluidArray::set_he_balance_mode"
 hash = "sha256:9d87f579e901be336d5630b3eb2f5e1068303b17a72bd29cb9f8a3cb42fb1f0e"
-doc_hash = "sha256:b1479777082eb1b22ee89fb3eafa819ec6b3308666be94c37d22d2c08e9b436c"
+doc_hash = "sha256:0084e5a96e6e0cb8262ba632cec04b892020d578e99b1c7e95a13213eb18c9c9"
 
 [[module."mod.rs".function]]
 id = "fn:3fa023c7f5a5c260"
 name = "set_he_convection_scheme"
 qual = "OPCPFluidArray::set_he_convection_scheme"
 hash = "sha256:4f9d04fa06805437f23d2523a8fe5388d474f35bb28df50b8c3bbee1b669d332"
-doc_hash = "sha256:28303304b93827e529a99f5756c53828d87ec6bfef429c4dc9baafa0cf5149b3"
-
-[[module."mod.rs".function]]
-id = "fn:cf5f87591eba2b84"
-name = "set_mach_blend_window"
-qual = "OPCPFluidArray::set_mach_blend_window"
-hash = "sha256:b66436e64873f2f54ee3810f93165463e11baab4b5ec36b0228f5e32014c927d"
-doc_hash = "sha256:daff6012916fed23f9a594ba13b65d13933ec6abbea00218d3ee4eaea3a62b04"
-physical_interface = true
+doc_hash = "sha256:8720f48ee0f36727f73a86da092548fe314ad9f7b5b8e503262972140b96a60d"
 
 [[module."mod.rs".function]]
 id = "fn:8a7b2a600f9b2c57"
@@ -1076,26 +885,11 @@ doc_hash = "sha256:19740f19429c4228e16e6529c79d20c7796802febd651fb112db84568dadc
 physical_interface = true
 
 [[module."mod.rs".function]]
-id = "fn:80786c6148ee90e9"
-name = "set_rho_taper_window"
-qual = "OPCPFluidArray::set_rho_taper_window"
-hash = "sha256:b80600f6dd8230cd9900d8a7f479578fbd3b9360bda5793d414cc015b10d6d80"
-doc_hash = "sha256:019de0c751847a40777b2ec3875d2812d7c4c06fd303e63c9728d34206ce5d49"
-physical_interface = true
-
-[[module."mod.rs".function]]
 id = "fn:2f96e83f3bd4f44d"
 name = "set_simple_algorithm"
 qual = "OPCPFluidArray::set_simple_algorithm"
 hash = "sha256:08a9ea1b8c80c42b198f8094078415322944ac932fdb27898e3d38dc90376711"
 doc_hash = "sha256:58c6de0d207e8f6326de101647c88041ac50cc10e125ca2ff5816cc3039c1394"
-
-[[module."mod.rs".function]]
-id = "fn:49fbf889ea92e4ee"
-name = "set_solver_mode"
-qual = "OPCPFluidArray::set_solver_mode"
-hash = "sha256:58e5af9bb404b6bb7d42a6f2e03fcd8e286141ecbf7fe76f02d991f48b942ba6"
-doc_hash = "sha256:5468ab6463af06e9abbfd9acc0b574c7e83e0e81d1797d4750a8f944c9aafb0c"
 
 [[module."mod.rs".function]]
 id = "fn:d60ac44efdce41f2"
@@ -1109,7 +903,7 @@ physical_interface = true
 id = "fn:eebdee9af47fa45d"
 name = "step"
 qual = "OPCPFluidArray::step"
-hash = "sha256:d1f091a4e7ad98094f86b90a53d9c5f93e44f04bb54d96414bca282517317aec"
+hash = "sha256:da33f31765f9f9add14f14eef7131d0498931f36589744324ad73b1c289ec25a"
 doc_hash = "sha256:4c527459b382f966e1b7c0be04c0cf7c3382b324ec0115eb00cce11aab7ae932"
 
 [[module."mod.rs".function]]
@@ -1120,15 +914,6 @@ item = "const"
 shape = "const"
 hash = "sha256:0577f1db251d68970b03b1161e691df555e2f2094c977d8692bb3c1c2023d98d"
 doc_hash = "sha256:70cf1f014a62dc1fe62a2823713d946719edb10572455f6c834f7efb2851ad02"
-
-[[module."mod.rs".function]]
-id = "fn:5821ca3212ec4ec1"
-name = "SolverMode"
-qual = "SolverMode"
-item = "type"
-shape = "enum"
-hash = "sha256:750a5d616a2e94492b28befdd7a1855990e7a7dc46661be6003f49f7ed33b806"
-doc_hash = "sha256:993447f4ad6d6689f98f159346639cf2d0007bd429fdaae0cb7aa2fe8a295d05"
 
 [[module."mod.rs".function]]
 id = "fn:b80f8139e45189c4"
@@ -1176,27 +961,11 @@ doc_hash = "sha256:9a06a257ea6e1b210db70671accdda7381c1b551e27343f4d9b1b8a1cde76
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:3b639fd5f2a84cfa"
-name = "helium_htr10_default_taper_zeroes_hybrid"
-qual = "helium_htr10_default_taper_zeroes_hybrid"
-hash = "sha256:3e6fc7343ffdd14538cabc931f817c58699c35af2ab9a081ed0c206692295412"
-doc_hash = "sha256:7a6188f814a3997d24a7cc73151b9a8cf1b47700e78a990974b5bae7fc31d35b"
-test = true
-
-[[module."mod.rs".function]]
 id = "fn:b01825f77bbf5ef8"
 name = "helium_htr10_full_power_is_deeply_subsonic"
 qual = "helium_htr10_full_power_is_deeply_subsonic"
 hash = "sha256:a0496704781a9f37cd50c89317cc33f5c1a3949e54654705f1e9f5c264a9f01c"
-doc_hash = "sha256:a9e76b05411235fa19fd425921d17f95712269ea27c93655a34360e039d7e114"
-test = true
-
-[[module."mod.rs".function]]
-id = "fn:7b802a469a85ba47"
-name = "hybrid_mode_is_noop_on_subsonic_gas_and_matches_pimple"
-qual = "hybrid_mode_is_noop_on_subsonic_gas_and_matches_pimple"
-hash = "sha256:c65fa6fe1fa9571b5b6a60d2fb9d13acbbcb57e1f75f9a88592d69dcf5680815"
-doc_hash = "sha256:1d3b0072d171c7af7a1d6e7cb87746e3678d570afe42657c4bc5c2cfcf42f825"
+doc_hash = "sha256:7071a567f45d935e86e69d25e96c43ea40fbf46d3b35077eab380ffff7627271"
 test = true
 
 [[module."mod.rs".function]]
@@ -1205,14 +974,6 @@ name = "one_d_array_constructs_and_steps"
 qual = "one_d_array_constructs_and_steps"
 hash = "sha256:c9f031a0f54ba2bed86853e12ab9eefe3c312f22dda7050d972ebdb32c3dff53"
 doc_hash = "sha256:cbb7efbb3b1f6b20e58137070c0203733abe4847aa000bdd3d38e37049c8698b"
-test = true
-
-[[module."mod.rs".function]]
-id = "fn:000c7a75e381e24e"
-name = "rho_taper_window_defaults_and_roundtrips"
-qual = "rho_taper_window_defaults_and_roundtrips"
-hash = "sha256:097ea08bb5098f8022c0633c850433eb092805b62f601fe3f7be336ac517f560"
-doc_hash = "sha256:7076ace84f2ea2f2a030e1b27b4757ccb5d3788022a1c04e1c4d1bba6d0c9cb8"
 test = true
 
 [[module."mod.rs".function]]

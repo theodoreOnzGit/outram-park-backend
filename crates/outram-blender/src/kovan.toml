@@ -534,6 +534,24 @@ hash = "sha256:43cc294a9b79c7abef91f0471497cd19df4f3281fbe7d5a39a94df58e8177824"
 doc_hash = "sha256:f6edfac140e63273b73716c3b876f82b3aadb124071580cd03f3e24494a1e085"
 
 [[module."arap.rs".function]]
+id = "fn:a7d3846d07a23fff"
+name = "ArapOutcome"
+qual = "ArapOutcome"
+item = "type"
+shape = "struct"
+hash = "sha256:1bd7139e095b04e9d1dad48ed91714350ab8b5809ab5829d7d8271d2bc3d6872"
+doc_hash = "sha256:f16dc543aaa1196e71ed8e9a684e80be51b1744eb17f791ee7164cb6926f07c7"
+
+[[module."arap.rs".function]]
+id = "fn:fcdf50c3304a9e7a"
+name = "ArapRotations"
+qual = "ArapRotations"
+item = "type"
+shape = "enum"
+hash = "sha256:6d07876c340fc1c8c16e1180d28416f4b7e86ed4deeb134e4454ccf34be69d84"
+doc_hash = "sha256:5644466c3be22bcb1b4de487a431b1b7b72d38dd1b25d7c5bbfb7bb0663d62f5"
+
+[[module."arap.rs".function]]
 id = "fn:09c417fc34b202a9"
 name = "IDENTITY3"
 qual = "IDENTITY3"
@@ -555,29 +573,50 @@ doc_hash = "sha256:a19ac45fabdc7742543185be59464da091897b394af0d06dd71b53af2cd33
 id = "fn:8296326b8efa03f7"
 name = "arap_bar_bends_without_stretching_and_energy_decreases"
 qual = "arap_bar_bends_without_stretching_and_energy_decreases"
-hash = "sha256:f71c744e62722fa807fab8aa9188e5126212a0070ad7520e87c82f55694fa3d5"
+hash = "sha256:a24930c79e58af6790a7bae86d64cb719bac0152c791774cecb41acfe01cc03f"
 doc_hash = "sha256:63fd86daf57eb656760132d7ba2a2914b1b0b2e31d0dea6f710e16bdbef01bac"
 test = true
+
+[[module."arap.rs".function]]
+id = "fn:f5a3531fd7dff37f"
+name = "arap_core"
+qual = "arap_core"
+hash = "sha256:729d3bad2cc9488c75a34cb0fa80162280f496a1b7720de719fe1a6d96157600"
+doc_hash = "sha256:1a435020838f3b233c38460495cf70a16a2f93508d4ed50ee6fa591872d0ea89"
 
 [[module."arap.rs".function]]
 id = "fn:b0a82951698138d7"
 name = "arap_deform"
 qual = "arap_deform"
-hash = "sha256:f7d1bc29b97aa49dac14f1caa1f1ce530f709bb9de3b67e3541dd9af5d7c43dc"
+hash = "sha256:861963bc8298e0d158daf0436c2d4f3161416617d37f491dbb691d061195f10d"
 doc_hash = "sha256:a6b48b046671db78c3c58b0b20f2c4fc03b5012144a776e011a7ae6af9031786"
+
+[[module."arap.rs".function]]
+id = "fn:a9464d844888ffcd"
+name = "arap_deform_on_gpu"
+qual = "arap_deform_on_gpu"
+hash = "sha256:e4b4b09692ab3191deeb901f59a5dd9e19ea67d4b6ee7ad9d82ecb27248d647c"
+doc_hash = "sha256:bfb0389b1741950cf03a6b88cafd69e9636d186f4f9d310250c576145df3a424"
+
+[[module."arap.rs".function]]
+id = "fn:0b1b39cbb2d68ccf"
+name = "arap_deform_with"
+qual = "arap_deform_with"
+hash = "sha256:c9aef780ecb787bc64d06742f13a667ea3800c26e5e1b92b6bb53420a9aff917"
+doc_hash = "sha256:dde02f565d9f692b176aedb6b136c87ab8f9b4bd5f5d98f2f608dce34df0b9aa"
 
 [[module."arap.rs".function]]
 id = "fn:9c030f5e2af4c510"
 name = "arap_energy"
 qual = "arap_energy"
-hash = "sha256:d940ab28a65a88cd876f6dfcd4309aaa0209c74b0e94c2d4480b0233fac88d24"
+hash = "sha256:2bded152c4394d85364fc323fe1007608efe99706e84b02acde14ca07eb52a2b"
 doc_hash = "sha256:d79a747e7c172f3523e33c2919ef5eb2573b3e1f20a25a5849507d90174b61c6"
 
 [[module."arap.rs".function]]
 id = "fn:96f4d8901d949a8c"
 name = "arap_reproduces_a_rigid_motion"
 qual = "arap_reproduces_a_rigid_motion"
-hash = "sha256:4bc13ef5bbe21bb00cf6d39b196bde1d3459c7392756feb68161c1b3673c91ce"
+hash = "sha256:d15ffbe284a968f7f5a88a16110ad6a060ef5fd40931461652512a3188331976"
 doc_hash = "sha256:fc6c091435f4da7e56d20b58a14786657478352a2d3edf70c1a64549e068f552"
 test = true
 
@@ -593,14 +632,14 @@ test = true
 id = "fn:d2a8fd79178d82cb"
 name = "closest_rotation"
 qual = "closest_rotation"
-hash = "sha256:0cccc7c825e4a28232a607ce0f6825066993f66dc81787eb7d7fa6a7939618c5"
-doc_hash = "sha256:f15ce1a1962e86357607f5d75c8901a3c5312288b1b8ee86c76c12ae176e2747"
+hash = "sha256:57878cd556c9fb7c256e1c820d9f11a42b17216368d2d1006d1f4c559f8f35ee"
+doc_hash = "sha256:08d26ffeac1f6de4a9c516547cddacec29e8db23a4871405dc8dd621cec6b3d5"
 
 [[module."arap.rs".function]]
 id = "fn:c6833173ade9ab5a"
 name = "closest_rotation_is_proper"
 qual = "closest_rotation_is_proper"
-hash = "sha256:96b02c7eecfeda193c06038f56547c79140a545b9561efaaf57796174f717bdf"
+hash = "sha256:3e52ce8fa95c1f36f6a784391cdfaf68607b4439b0a9f7e47a1816139fda0e9e"
 doc_hash = "sha256:717fed59fa77245a9c68ea5bf8394bc6a9c04b73d642e3fe78c76f96454f1314"
 test = true
 
@@ -610,6 +649,20 @@ name = "component"
 qual = "component"
 hash = "sha256:c61aece9952ea1255b0900adf1b192128d1485b84867ce20964b32cd20c30221"
 doc_hash = "sha256:88bd7762abf63c1d0b3698e8a6db80614b76909ecb60eba94dccfad1c25e6c25"
+
+[[module."arap.rs".function]]
+id = "fn:ee0d57ebb2728d7f"
+name = "covariance"
+qual = "covariance"
+hash = "sha256:e20e5e790f1550ef50e16f396cf47be190201b562e16664dfe356431d5fb358b"
+doc_hash = "sha256:dd5be86e00610779136379e264d5f056d1c9090e29658c7c7cffe6a8a6f2de4f"
+
+[[module."arap.rs".function]]
+id = "fn:e35e296a510e4a00"
+name = "cpu_rotations"
+qual = "cpu_rotations"
+hash = "sha256:2d72652e3538fa78b9728905f1c1a7b7132dd9287f29cf676a65d153f57b490e"
+doc_hash = "sha256:3d6bd0a303670ee44573c09fc0c3cf0bd98ba2669ff083bffd1ec82a69f8e1f3"
 
 [[module."arap.rs".function]]
 id = "fn:8bbe04c1e068e731"
@@ -640,10 +693,18 @@ hash = "sha256:152899effb3e693aac98b1235c978815acd450f756f465ce17ad70a491361dd9"
 doc_hash = "sha256:e84bde23320999d37fc94a67290820b4fd50dac90ad467c1407badd687c74355"
 
 [[module."arap.rs".function]]
+id = "fn:f3b7a60b96b66121"
+name = "opt_in_api_keeps_the_cpu_default_bit_identical"
+qual = "opt_in_api_keeps_the_cpu_default_bit_identical"
+hash = "sha256:7510e915605b5514c78757cbb7b92ea444da814bb1fc1a7ffe0510b0936a0251"
+doc_hash = "sha256:a1a0389281bed114d34db64fe00c8926991b85adba7a61fe6ac6dd0a72dfbe5d"
+test = true
+
+[[module."arap.rs".function]]
 id = "fn:6b08b8b118ecea56"
 name = "optimal_rotation"
 qual = "optimal_rotation"
-hash = "sha256:4d3f9a4300b477975060befb77b299983accaf400c806b87d5b1892078867567"
+hash = "sha256:079e41ea9aebe4a698ddbe0a8982bca086f5ff95b5bfecc6030d7eaf83824d8d"
 doc_hash = "sha256:0e1972f5f55652e9c4a12d49c73497f4560756da4fb424ec8575c313f90f6a8e"
 
 [[module."arap.rs".function]]
@@ -657,7 +718,7 @@ doc_hash = "sha256:3bec29124e941610fc21540a28048f0d084be7cce9cb137176fc1aff408d3
 id = "fn:d78a6cb3b95b624d"
 name = "rigid"
 qual = "rigid"
-hash = "sha256:f48652ffad32614f4fda3587e33624bde17127cd2125a4abf5ced89f7350ed65"
+hash = "sha256:21c2df7bae63eb0e43a840ca7b874f8efe1fee213f55a6009794822036b8085c"
 doc_hash = "sha256:8efb183bf9c20e73295abbfce1207fe1a44dc607f193e3a0fe0fe348f35929bd"
 test = true
 
@@ -721,7 +782,7 @@ test = true
 id = "fn:970d98570baec185"
 name = "circular_array"
 qual = "circular_array"
-hash = "sha256:ce41a1fca23f5ea27394eaf431716f0fdbe4073556a42227e4d3f51415f0cb6c"
+hash = "sha256:4665a555b59217125906cb82b4f76fe052daa9e66a664bdfb075a05d757cb2af"
 doc_hash = "sha256:9d112cdb7da4c6b4c1d882a62171da8be9e7014af9d716e877e631fde9c7320c"
 
 [[module."array_patterns.rs".function]]
@@ -788,7 +849,7 @@ test = true
 id = "fn:a0226d2296410307"
 name = "object_offset_with_rotation_spirals"
 qual = "object_offset_with_rotation_spirals"
-hash = "sha256:97561740ba6a82c0bada71a9e9c145cd124b9add12fb506768b85d016b9741cf"
+hash = "sha256:02a3c7529e5d502758645295a26381deadd54b7e9009f7d61224d67f5536547e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -817,7 +878,7 @@ doc_hash = "sha256:3cae50831de17d356612980d20a25b770511c26dfba2607a137287c476eca
 id = "fn:7570c943ed1150eb"
 name = "radial_array_partial_sweep"
 qual = "radial_array_partial_sweep"
-hash = "sha256:0e3a8fabf9ce19c58c556a5b88ab2546b3ef2d047a95d1297618b19d1881355c"
+hash = "sha256:5141b42cb95ed585be26730df803c9e150f75417e9246197ab15d884a0910b06"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -825,7 +886,7 @@ test = true
 id = "fn:a9f1b946558081ab"
 name = "rotation"
 qual = "rotation"
-hash = "sha256:74585ced5316a6ac768d38b9a9c752d9266dedc930998b74b2452be5bb2dafd3"
+hash = "sha256:87078b0f57b8a43e0bbe8019aa345bec3a99f659fec030cc5d203f7a09864e8e"
 doc_hash = "sha256:3d40a231e27e7effd1056d6e49e86f8be5e1d3886c20afb38523d09d49ab5ecc"
 
 [[module."array_patterns.rs".function]]
@@ -984,7 +1045,7 @@ doc_hash = "sha256:7b37043e8bcfd19f82b1856ff7d289a0c66553fea28e8a169da428f4449c6
 id = "fn:b06450644f26835a"
 name = "auto_smooth_marks_sharp_on_a_cube_but_not_a_sphere_band"
 qual = "auto_smooth_marks_sharp_on_a_cube_but_not_a_sphere_band"
-hash = "sha256:e4ba86ce1bb6ea8041bfd85d9f707cebc12d39904f5709a57f69e77ce14800b5"
+hash = "sha256:e4acaf3ae1bb88fdd3f0a605a69eb16160a0db440d03bf9e47802cce31da998e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1067,7 +1128,7 @@ doc_hash = "sha256:5e0ba9db669401f45ee8e62aaf33acdfeae75b86c73daeb3d2ee55f483c9a
 id = "fn:c111c375a3c6fb74"
 name = "bevel"
 qual = "bevel"
-hash = "sha256:dd5ab6cb9069c012c8a6643de3837d8dfef8d1b59c2eab2889c46e0032918759"
+hash = "sha256:760ac9cda126576830e8984bc2f04f9ebcd7e6d4d4a20abbaf96cb939ff47792"
 doc_hash = "sha256:45093fd8fd6bc421e36521e119d9798d703a3c423b68f7830c069343b687ae40"
 
 [[module."bevel.rs".function]]
@@ -1106,7 +1167,7 @@ test = true
 id = "fn:5533e2993d00199e"
 name = "watertight"
 qual = "watertight"
-hash = "sha256:4c7442088cc21b88c71477c53b0599f28cc0280733482c984770345073b1f8aa"
+hash = "sha256:259858143f7b0cf9dae17e0189112410b2f7b99f2b521eff8ef2a11b85096ef4"
 doc_hash = "sha256:e5a08f951e0d3a23ce6c6e6fe418a5f83d8b9d889ebdbb973ec51f77f180d7f1"
 test = true
 
@@ -1367,7 +1428,7 @@ test = true
 id = "fn:880c8c0b3435270e"
 name = "build_cap"
 qual = "build_cap"
-hash = "sha256:07b41fbcf7b7b64f3effd6410d295505fee28c4559d17a1ba17949d0607d11a6"
+hash = "sha256:7ff70a50ec32333b6c0f204fe09599b7e3cbc5d6404f582672a5cf9f570a1acb"
 doc_hash = "sha256:428f6d160b3835ac1b3e3c57f7261d3155d56f4638e2cb82829b5d606fde6b3d"
 
 [[module."boolean.rs".function]]
@@ -1425,7 +1486,7 @@ test = true
 id = "fn:dfdd2929969313d3"
 name = "intersect_rotated_and_axis_cube_is_octagonal_prism"
 qual = "intersect_rotated_and_axis_cube_is_octagonal_prism"
-hash = "sha256:948533b043ee55426a9853e2c52416877b2683751aaa1bc2a65e2bac91e2f8b5"
+hash = "sha256:72989ff4fe09ac79e00b9b587103cfd73f8aca34ecfb6daf9c815c1043613af6"
 doc_hash = "sha256:4f3d852a50006990c775a87b79be179394c250b4dacfa530bc089544555627ec"
 test = true
 
@@ -1554,7 +1615,7 @@ test = true
 id = "fn:39de0efd654fca51"
 name = "candidate_ray_directions"
 qual = "candidate_ray_directions"
-hash = "sha256:58d87ec570270f02660722b1a86c3b53e714c824481dea796b76723b82018632"
+hash = "sha256:680ba0b02d8bb4531a08e668088322f19809f385d66ac635e8b0ead2701ff8d8"
 doc_hash = "sha256:a3029ac25cdbba0a7f091f110968704dd634e1d08523dfb7d6eb48fb3ce127d6"
 
 [[module."boolean_classify.rs".function]]
@@ -1657,7 +1718,7 @@ test = true
 id = "fn:862745edbfec23f8"
 name = "winding_number"
 qual = "winding_number"
-hash = "sha256:4226a3d87d8ac434a8fdc1491cd87d37aff15c4f711799ea7885947c1f1bf093"
+hash = "sha256:813baf4a690a10c8883b3fd52321dd9a6a37b1ce496dfdd5751bf5b747b32b0d"
 doc_hash = "sha256:e67ea9bd8c5d5222c8c86758ca6ff9a9b82fe0288dab593d44febeafa12ff1ed"
 
 [[module."boolean_classify.rs".function]]
@@ -1882,7 +1943,7 @@ test = true
 id = "fn:ca81f52451e857dd"
 name = "is_manifold"
 qual = "is_manifold"
-hash = "sha256:d56174dc047d0383406470473676429a62250ea2cc979f2a4c7c8653415a2eb1"
+hash = "sha256:0074c85903b2709be9debf8ef66ca643596f813f6e7aee1f89db15bc30e94020"
 doc_hash = "sha256:1ef25855c7c2d05de02da2c75665edd95bd632f7cb056e0d19f969ad08501249"
 test = true
 
@@ -2382,7 +2443,7 @@ doc_hash = "sha256:d047de1c4b77387eb6d344c91f28fce2b1d4f735a4029797c0f7e5fa1c3a0
 id = "fn:471cced1f3d5424b"
 name = "bridge_closed_rings_of_a_cylinder_gap"
 qual = "bridge_closed_rings_of_a_cylinder_gap"
-hash = "sha256:a58cc3b8224e8528b4ce7c0e247f22d66fa60aaebc2a6040439efc9c246cb4db"
+hash = "sha256:6e67a035b34ed32538139956e506e4dd14e0c824a21a580c650cf47d1d69deff"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -2413,7 +2474,7 @@ test = true
 id = "fn:66a074aca6a5b7ec"
 name = "ordered_ring"
 qual = "ordered_ring"
-hash = "sha256:9feff57ce2f4bb5a42e6fe934b47830f3f7e3293a7fcc7809c963dbce306b746"
+hash = "sha256:18dfcc871581ffafd660ddbf3fe31a10ca0d761f8951987d95b896cd2ce479a7"
 doc_hash = "sha256:2708d03d9cde123e1410d505ab3a9278d970fb369c549ab9ef818488495d9cd5"
 
 [[module."bridge.rs".function]]
@@ -2627,7 +2688,7 @@ doc_hash = "sha256:a77b6f04f699ce15bdc8814618dff1240af654d4a38fdf1ed7afd5ad2b94b
 id = "fn:a32da4a992ff4268"
 name = "split_one_concave_face"
 qual = "split_one_concave_face"
-hash = "sha256:053626bbd3fa8f8843603b59c20ad91dbb90267e1d6c7af2bb51963be4815d6b"
+hash = "sha256:f4bb599011867accbd6a3b548db1742d91779c8d12d72181f467e22bfe5234c9"
 doc_hash = "sha256:888a6ade18f7e3f76a5f40d81b88cb89a64ec41122b341fbb3372de40712fae6"
 
 [[module."connect_concave.rs".function]]
@@ -2647,14 +2708,14 @@ name = "DEFAULT_ANGLE_LIMIT"
 qual = "DEFAULT_ANGLE_LIMIT"
 item = "const"
 shape = "const"
-hash = "sha256:c4a30fd7aefe639598a198e71f9672b353aa013577a3f2536a69ad7d888307ea"
+hash = "sha256:41a5a41fd500d77e976ce0576015fadaa8dc84f6a343f84ea2dd2b46c3c3fa89"
 doc_hash = "sha256:8aded604551f4aa55278aa456352e83ba01fcf3d0959ee3fa24d7bb9f213a530"
 
 [[module."connect_nonplanar.rs".function]]
 id = "fn:c96dbffeba57d690"
 name = "a_warped_ngon_is_reduced_until_planar"
 qual = "a_warped_ngon_is_reduced_until_planar"
-hash = "sha256:0a48f1bb792d8d2246347d05beba51dd874babb5e6f91bba8c04ace328c7c11e"
+hash = "sha256:07672eb16088ee62052b845180db421064c15b2074c8909e73c4584b4e37877b"
 doc_hash = "sha256:f814b7fbcc969f7ea58ae47ef5e9421ab15ee33fec07e865d0d041fe8441cfad"
 test = true
 
@@ -2670,7 +2731,7 @@ test = true
 id = "fn:e1b81172faa97ce5"
 name = "connect_nonplanar"
 qual = "connect_nonplanar"
-hash = "sha256:fc2e7f77de54504e9c3a51899c3ff6c7d6398d90f6fe0f9f306d52c86e0534d0"
+hash = "sha256:0fdba7a688ee8a0cf594a753705aa635cd48b4ccd98ea60f809b4960c556cf11"
 doc_hash = "sha256:93afb5969b8919b5f79fb66361a8baafe00bf91ac3ff8770196a41e47dba5c73"
 
 [[module."connect_nonplanar.rs".function]]
@@ -2744,7 +2805,7 @@ test = true
 id = "fn:89a4e626a6128f1d"
 name = "planarity_error_punishes_zig_zag_more_than_a_smooth_bow"
 qual = "planarity_error_punishes_zig_zag_more_than_a_smooth_bow"
-hash = "sha256:686316fc1478817445fca2da109e08fa3ff650831a0c40bf8fc0a6b673976809"
+hash = "sha256:5e6dc69589c5a75727917460e5968407cac26e2dc15d7495a97edde0c45ca3dd"
 doc_hash = "sha256:01a8c74537e8082b4a8c846fd621527ea9a74f3e8587c444e16b55a2986dd5fd"
 test = true
 
@@ -2802,7 +2863,7 @@ doc_hash = "sha256:9c5fd5a818b2ec3333a34d0daacf9d90b30ebe05bc795d9f640c825772bd0
 id = "fn:829b15a9e8702898"
 name = "add_point"
 qual = "add_point"
-hash = "sha256:d087735a79b345442725b74c391e618b409b037f2c1f932501274f0a130d320c"
+hash = "sha256:bf6992deba1dfa27b1e245e2d2774400934b347f8da2200edb0c3d86519d8f78"
 doc_hash = "sha256:85cb13ba974250773d149d6b8412223ee498a8af733b242bc94f26891d75b02d"
 
 [[module."convex_hull.rs".function]]
@@ -2978,7 +3039,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:a7a5bdbb4a003f50"
 name = "components"
 qual = "components"
-hash = "sha256:6d84a56cf692c770c5ce8ee48057088b650b693647248561a1c487bd5b49d61e"
+hash = "sha256:6415c1a8ba73173afad57ba9468227e526e21b364240afdd959d13b2bda6267c"
 doc_hash = "sha256:a1a4f67906c6faa045c0d7b69c1cb29c9a4f02deb997caf4f8240da9784f2ffa"
 
 [[module."cursor_pivot.rs".function]]
@@ -3046,14 +3107,14 @@ test = true
 id = "fn:385233cd80bbc2c1"
 name = "rotate_about_axis"
 qual = "rotate_about_axis"
-hash = "sha256:74479008db7ce02ffaeffcc8485149851f58c30fbc4456633b052ed07bdb549a"
+hash = "sha256:5db8e37c28c5e52b8efcd45ca39780b4b0357277f5e78433ddd4892624215892"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."cursor_pivot.rs".function]]
 id = "fn:aef69d9000e2b321"
 name = "rotate_about_cursor_turns_the_selection"
 qual = "rotate_about_cursor_turns_the_selection"
-hash = "sha256:89f359f12755338b4231f8effb4bbfd0950d197ebf626f02346f731fbe1c1087"
+hash = "sha256:30f49145f4ae26a196fb3278f9f87ae165bcd6e26498cf1b36d05b3b7e59b16b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3288,7 +3349,7 @@ test = true
 id = "fn:c03baacdaddc362f"
 name = "frames_from"
 qual = "frames_from"
-hash = "sha256:d9978c4da00583e0b12eceef33f6de3f0589dc63e634a4ab2fbf16309585ecc3"
+hash = "sha256:f98b4deb22d1f31b12b197e1a62a55fde1c8583f28d5946865bf0e1bf11e0867"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curve.rs".function]]
@@ -3332,7 +3393,7 @@ test = true
 id = "fn:72a775c4e39205f4"
 name = "radius_and_tilt_ride_through_the_frames"
 qual = "radius_and_tilt_ride_through_the_frames"
-hash = "sha256:cd1f04ea9b532f6edc6d48ea50544a541ac3a6afaf5935c98027e7c61ad124fc"
+hash = "sha256:2af280ba221bed19dedb2b507779bb8e427ca1a4de782ff5aa7213d31a4a55b2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3340,7 +3401,7 @@ test = true
 id = "fn:baed84d50af6d146"
 name = "rodrigues"
 qual = "rodrigues"
-hash = "sha256:74479008db7ce02ffaeffcc8485149851f58c30fbc4456633b052ed07bdb549a"
+hash = "sha256:5db8e37c28c5e52b8efcd45ca39780b4b0357277f5e78433ddd4892624215892"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curve.rs".function]]
@@ -3381,7 +3442,7 @@ test = true
 id = "fn:69d010df47d5608a"
 name = "chains"
 qual = "chains"
-hash = "sha256:170f795d1c02c7acfbb3811852407b964ded0c58307c802e19b8258d021c45e9"
+hash = "sha256:88386208428c3620bfcd80eeb18b8ff41bacdcc3770ef22d14c9fd3b45575839"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."curve_mesh.rs".function]]
@@ -3402,7 +3463,7 @@ doc_hash = "sha256:1f78e00e017cb038ae0a810d99db95ea267a738b8e1eb8850e7c5964cf596
 id = "fn:8fdfcc18e1113904"
 name = "mesh_to_splines_covers_every_edge_of_a_grid"
 qual = "mesh_to_splines_covers_every_edge_of_a_grid"
-hash = "sha256:4d013a4749dc9fce18d686ec1b2e5eff8f0f06f7bc74796b5441c42e52d79f9e"
+hash = "sha256:a2ef8c0776786654ece3309699ec4044aa0871d929532538cae7c86cc6e18539"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3500,7 +3561,7 @@ doc_hash = "sha256:78f557d525a714901f11b2c6edcf24a4a4539f8cee02891e9559254e0c0a2
 id = "fn:f55e46f70bf4c371"
 name = "curve_to_mesh"
 qual = "curve_to_mesh"
-hash = "sha256:b746ea4aae8dcb10a5ff6c281b6f5549d67f13fb2172d4d0e3485c4a93d25724"
+hash = "sha256:4f6fb38b18967ea02e00363d07ad2d55da3cd49880072954492df538b3b9b895"
 doc_hash = "sha256:6a8b940a7226cde9715575a33b9aa646d07711ec8d10fc9856c5383646ed3d69"
 
 [[module."curve_surface.rs".function]]
@@ -3619,7 +3680,7 @@ name = "Decimator"
 qual = "Decimator"
 item = "type"
 shape = "struct"
-hash = "sha256:010d26ae587ec98cfeb824c6f5a51132bee32f22d9029c769dbc32ebd8707f40"
+hash = "sha256:c8df0830d09bc4961540d7354a548f1b11655bc97ab9105775a01f32e25e3020"
 doc_hash = "sha256:9325253ee61e101b986826c958c6585c6185f8e4a85c3174bdd463a59900f41f"
 
 [[module."decimate.rs".function]]
@@ -3633,7 +3694,7 @@ doc_hash = "sha256:6ead83d3f72c482fb17553cf63690b4ef94574f4a9985a9788d452a3077b7
 id = "fn:664c4d50b1f5a8cd"
 name = "from_mesh"
 qual = "Decimator::from_mesh"
-hash = "sha256:eda5f24b6bd9aeced3ec17f3cea82d06001e4a7aec535bc57cf7015a60ffe6fb"
+hash = "sha256:7ff819ae843e23601d9fa44e3f4c07638c2e4ddb22bd05330197bfd470582ce8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."decimate.rs".function]]
@@ -3668,7 +3729,7 @@ doc_hash = "sha256:1fbc2bb29a7fb4fcf48fe2ed442b568be0980b02136a9bc407f5298f1f949
 id = "fn:1e5594c59278038e"
 name = "run"
 qual = "Decimator::run"
-hash = "sha256:1cdaf7ef5564286c37bba298feb257855ca88b4e4b7c02b23bc0ad80c3d984f8"
+hash = "sha256:01d1f01ddd17308eb6031a145b91784b4413824319827bf6231cdf392dadc344"
 doc_hash = "sha256:07fa04d89f6ead22abe17cb1e879a428eb90a9b95c09baf2d5ce664841c4faeb"
 
 [[module."decimate.rs".function]]
@@ -3684,14 +3745,14 @@ name = "Entry"
 qual = "Entry"
 item = "type"
 shape = "struct"
-hash = "sha256:28e39dc53b78e9b60d12082f22eebf914b8596ca836b1bcd14481f956349aa8c"
+hash = "sha256:382209c5eab81edb4b18801cd493283527e0720290fa862a7dc20e2994f5eff9"
 doc_hash = "sha256:5332d0db86f2ae3a29cd16050c4be9b66817e8c15bc7ad36c36185c4bacc0281"
 
 [[module."decimate.rs".function]]
 id = "fn:03fa53da534ac2bf"
 name = "cmp"
 qual = "Entry::cmp"
-hash = "sha256:ff3000d2c750416aa4d7af49aa8ce2977f459a826da9017a28c06bd6a134b407"
+hash = "sha256:9e73d575fc0914200feb2a5162f8a586d72a70970a51d7fdf0f137a5e50b1ec7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."decimate.rs".function]]
@@ -3705,7 +3766,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:601b1c0dd0843f53"
 name = "partial_cmp"
 qual = "Entry::partial_cmp"
-hash = "sha256:a25f44e7c284b69d35744f4da5f1c329e993af91689ac21c60e8e46d78a25fb3"
+hash = "sha256:2ed0da5d29ebb7abed73a5b36c04cafdd705702e07185ed11c413dea53ff5278"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."decimate.rs".function]]
@@ -3942,7 +4003,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:ac450c84400af143"
 name = "rodrigues"
 qual = "rodrigues"
-hash = "sha256:74479008db7ce02ffaeffcc8485149851f58c30fbc4456633b052ed07bdb549a"
+hash = "sha256:5db8e37c28c5e52b8efcd45ca39780b4b0357277f5e78433ddd4892624215892"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."deform.rs".function]]
@@ -3971,7 +4032,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:5564d35372f5049f"
 name = "twist_rotates_the_ends_oppositely"
 qual = "twist_rotates_the_ends_oppositely"
-hash = "sha256:12cb9d201489e38a76cd2839605e0c58edd0888b497619c350698800905b8667"
+hash = "sha256:40a435cdf3c0bacfdbc2ce05d16ccb0d928a6a50348615f092038880c8c47b28"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3986,7 +4047,7 @@ doc_hash = "sha256:c2ba977b04d5af0734b29ea3073e678c112498d422331c0f482cc85b521ab
 id = "fn:2be62ce0deb33626"
 name = "warp"
 qual = "warp"
-hash = "sha256:96417561f54e6ef7b935fd3eee44cc9b1479fa44fe537bbca38185cd1354ed00"
+hash = "sha256:1c5e495cf7ca55e52f4c5055b9df5acf81f7938e503d44c00319999d04fdbdf8"
 doc_hash = "sha256:3259fe7619db7c88eefcbda078a13c617fd1c1933f433fd0b4c2ae3bb91df246"
 
 [[module."deform.rs".function]]
@@ -4001,7 +4062,7 @@ test = true
 id = "fn:0501d2fc50fe2bb3"
 name = "wave"
 qual = "wave"
-hash = "sha256:d444ef7afe522e1fe7383f9193e1ad4dc3d4b6a97ab56cf4fd769270ad5a8137"
+hash = "sha256:03a9be1fa85cfaef57d7adea002ceb2585e795a9686a1e2dfea882ee8f2d1796"
 doc_hash = "sha256:521c5ce80ec23dc595fb426c2f8c0049e54d2816724e0cc746099396558ab58a"
 
 [[module."deform.rs".function]]
@@ -4103,7 +4164,7 @@ test = true
 id = "fn:afae85071edc375c"
 name = "hook"
 qual = "hook"
-hash = "sha256:b0c59fc244a0c595f91939b659863e7c612f6ab964b59b22d521e6375b278f90"
+hash = "sha256:f05459a1639c9bafbd3b97dc8fce934b58fe0930e0138080ec41f729efd41f65"
 doc_hash = "sha256:0dbb4fa5198bd6ad454ac7f20ac50ae4dfa31426e6bdefe5c6793d18f96622fe"
 
 [[module."deform2.rs".function]]
@@ -4298,7 +4359,7 @@ doc_hash = "sha256:23f3e082e52dcc6981973c9a1421f00a7322e159d7cbf2d78577263a58fe9
 id = "fn:a98a9583d22b5ba6"
 name = "dissolve_groups"
 qual = "dissolve_groups"
-hash = "sha256:8d742cc37b46bc6be2e619b5f3d69eebc0d353bf15d0e33779a5486a9f983db8"
+hash = "sha256:b8c56078e89750d67d20c6c213e1954250b90e7836686868fcf5e9b5b8a55b0a"
 doc_hash = "sha256:ec24428eab8ef3cc2aff1858e6d6f4802e9cde57bc0c2592859431d3d13b407f"
 
 [[module."dissolve.rs".function]]
@@ -4343,7 +4404,7 @@ test = true
 id = "fn:ba67d55bb5b85c90"
 name = "union_boundary_ring"
 qual = "union_boundary_ring"
-hash = "sha256:0412aa3f45fc9ab4b907326e4f920b24f816b9fe172a5ee1e8e1678fb4c69909"
+hash = "sha256:eea2cde64b7b2e68f3df2c6ef3c330002638dff1383d9d657cc682d0ae9fff42"
 doc_hash = "sha256:2c560aad213daf5f8da57cf7e31028e652fc2548e103dcc58b2b2b9ede4c7532"
 
 [module."draw_tool.rs"]
@@ -4526,7 +4587,7 @@ doc_hash = "sha256:4a7790a4681d121c109604e578934b015923c969ea422d963f90e796f39e4
 id = "fn:598f1526bffc12a0"
 name = "disc_prism"
 qual = "disc_prism"
-hash = "sha256:8e99d64cffff885f68fa635b5a88555fd2685ce9c7a6a16dcb3f611d290392ca"
+hash = "sha256:6ca1d8a8105dd7826bfe3894a566ff0f7f4a7b8e50a1e3d58ce89cb65f8e4449"
 doc_hash = "sha256:f8a4fa7f187de2dc54c2ab0287f8d366e5bce063e390bcca7a23c8bc8968be4f"
 
 [[module."draw_tool.rs".function]]
@@ -4540,7 +4601,7 @@ doc_hash = "sha256:f5dfec11a5a290fa70a7a76d3b92d2e097b7b5b5eb655d4b344b4a951e1d6
 id = "fn:571783675e0b58a9"
 name = "eval_dimension_parses_expressions"
 qual = "eval_dimension_parses_expressions"
-hash = "sha256:0370879ec18ec9f415f24e45491e1979c49131f3d387f687393883ee8d5b1126"
+hash = "sha256:163236dc1e9498100bf1083465fd0b0c068bd8e73f4482a6d160d3713294937d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -4556,7 +4617,7 @@ test = true
 id = "fn:18f7554b33d7229c"
 name = "in_plane_distance"
 qual = "in_plane_distance"
-hash = "sha256:95069821606cd241aacf05f805e7826f6cdd6bc479b52738309cd5519b0cbf4f"
+hash = "sha256:b27ce109c87f1b1384c424b1d1afe939be9e9e72b7eaa8ce265778ce046591c0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."draw_tool.rs".function]]
@@ -4597,7 +4658,7 @@ path = "crate::edge_bevel"
 id = "fn:f08944659d80613e"
 name = "bevel_edges"
 qual = "bevel_edges"
-hash = "sha256:66b703c22f8c0080982c2dee0825261a1c5dfc9dd62ff9ba2f8176b96bed6399"
+hash = "sha256:dc458f76f84a71b48d783d5755eca36da5147f63f7f5f7b0617ecbb5823367a0"
 doc_hash = "sha256:83999f3fba28bed88bd8070c326877e2088bfc076b2b78daed5fc5038b314cbc"
 
 [[module."edge_bevel.rs".function]]
@@ -4776,21 +4837,21 @@ name = "FacetedSolid"
 qual = "FacetedSolid"
 item = "type"
 shape = "struct"
-hash = "sha256:f30493fc124f9076004005d8062c61ea41ae2ab95186e0e9ef76e72517c12cd7"
+hash = "sha256:454fdebbd91d75c9d875491ac61662f4b8b7a357c8234bf7441fbf935b0c74f8"
 doc_hash = "sha256:9d330278ad6c77024a10a91d2b58c7d323f803c2602f3a5d0c8527c2a745b503"
 
 [[module."export.rs".function]]
 id = "fn:58592ce27c78f0e2"
 name = "check_closed_manifold"
 qual = "FacetedSolid::check_closed_manifold"
-hash = "sha256:953a895d93cced2e7c4f7f6dba657b077a37e6994a4293b5047366855ed633c5"
+hash = "sha256:05d252620494c0da0363171c5fd01b0d63d5d34aef78bd4bf9c8c3ef9bfb8b59"
 doc_hash = "sha256:6d3dcd5cdb1801eb7a94ea17d55c3a756b8e529c32404649b2611e0a657fb811"
 
 [[module."export.rs".function]]
 id = "fn:ad651181ed2c7a43"
 name = "contains"
 qual = "FacetedSolid::contains"
-hash = "sha256:89a668335501025a35c94afde39bcb0d1e475c07dd42c3fa9b1c2e0f0d10514f"
+hash = "sha256:38ab1a03f634f4362da3980b9b8e408c06c623611f3a12a1a62edb482b514c78"
 doc_hash = "sha256:864ffab207fc8e0fd94f1db2b57ce681816ba9bb0469a197cb6dd5063258c053"
 
 [[module."export.rs".function]]
@@ -4996,7 +5057,7 @@ test = true
 id = "fn:c25462ea993b4643"
 name = "to_csg_geometry"
 qual = "to_csg_geometry"
-hash = "sha256:70410495e5877d662fadf1b1e75d5618806439ebc5db4fbd354a55bef2df2f64"
+hash = "sha256:b66b6631a5d77e977926eecf9e093abd06b32b43c7b12ac39d904ff3c27b03ce"
 doc_hash = "sha256:01f925a051df28aebaabbdb96a2244a4c5e3cfa43340088d72c67cb0af0ef35f"
 
 [[module."export.rs".function]]
@@ -5067,7 +5128,7 @@ doc_hash = "sha256:f2f56a5256ff26b3d005597d4b7d64a9c4c2a459f03dbece9f89642aa8baa
 id = "fn:831880faac9b2193"
 name = "try_fit_cylinder"
 qual = "try_fit_cylinder"
-hash = "sha256:df8be0a744696963b8c4e89cbf1f7f740081abb9c0c1ee7c6392f45dbe026f42"
+hash = "sha256:c938620b59b6f2b8b1ea8f6ca040cb94126b804304a52394248fe165f393a07a"
 doc_hash = "sha256:1903ca22dd134581c35921944f648025af371f626003b02530ef8295c6f41bbd"
 
 [[module."export.rs".function]]
@@ -5081,7 +5142,7 @@ doc_hash = "sha256:b05c422d33cb508c8e433c3b8a585ee64f17256be97cb8c59b0d2fc2f1f06
 id = "fn:e38ef793dfb1402f"
 name = "write_polymesh"
 qual = "write_polymesh"
-hash = "sha256:3be00da96b9f6c548b77456b75107e1bdf0cab6b513f2d91b13ef7d34bc19802"
+hash = "sha256:e2ed4be924558557b3d08b5fe6b90c1bd5014f981e7e6fb104b645013101b77d"
 doc_hash = "sha256:78ce5a02731bbdb09a10b7ec519b2b74ad28c3edfbd4422d50fb7f00c890233a"
 
 [module."extra_objects.rs"]
@@ -5091,7 +5152,7 @@ path = "crate::extra_objects"
 id = "fn:71d098c583259317"
 name = "capsule"
 qual = "capsule"
-hash = "sha256:6876a96a14335c90f2f75dba8982f9fc27e42862e04aab51d524213d8a455967"
+hash = "sha256:942f0e14e42b7e303545d0e0c99a4781e235fd2d2e5294c6f82b31fceaa2b702"
 doc_hash = "sha256:8ace9f4c5747743685dc892f6721c4a88b9043ca9bb984a23ab249b51bf7fbe6"
 
 [[module."extra_objects.rs".function]]
@@ -5106,7 +5167,7 @@ test = true
 id = "fn:e1c910f6aa49f707"
 name = "elbow"
 qual = "elbow"
-hash = "sha256:21e81cefc8864896602d9bbe542add98eee03ac020908d3bb7941bb5a1ead00a"
+hash = "sha256:c7e9e51ab3a12ebdd7bfc6796b9b158cc56f19c2c67903f321cffb678c70b2a3"
 doc_hash = "sha256:2dd2a4b4253cd0937073de89f8a5eb6e2839d5e774313ec27b6568fa00c49484"
 
 [[module."extra_objects.rs".function]]
@@ -5128,7 +5189,7 @@ doc_hash = "sha256:be4a10ff3d25a34efc6f7e9db61b09c20aac82a72bc6dea5693281eebc1a9
 id = "fn:fcf3cb82b9680425"
 name = "honeycomb"
 qual = "honeycomb"
-hash = "sha256:c51acaba262c0f91bb46f6d21143dbdd938619c1f94f5c18db018c0c95f896d7"
+hash = "sha256:e01c0dcbb7128391258489a6c90bd6c0e3076f66e4405c003ce75b1a9fb0601e"
 doc_hash = "sha256:c51cd59295dc43a51ba5ade9d688d8367ca40260556e7c00c464772d23a0d3d5"
 
 [[module."extra_objects.rs".function]]
@@ -5181,7 +5242,7 @@ test = true
 id = "fn:2c4356516bd31205"
 name = "spur_gear"
 qual = "spur_gear"
-hash = "sha256:5a8c1612bb339ebe0d7212e7b05b121b19ce4361c399ea9bcc14db33aa39d73a"
+hash = "sha256:f2dc371a149f56a4d220ac58697dc5a01f1954acf627e349e39072791fe458ff"
 doc_hash = "sha256:d5a0d68d82270616c714ceacf817469a8cabff8124936b8e8d5334d8d19a7499"
 
 [[module."extra_objects.rs".function]]
@@ -5196,7 +5257,7 @@ test = true
 id = "fn:2e708c3f8cfdb4b5"
 name = "star"
 qual = "star"
-hash = "sha256:a918d40ce3910a451be9f20f690032fb672e7223260932ffca4205b16e3a8190"
+hash = "sha256:e41160ec2187538e68dadc902d7682eab7ab461c1aac25fc5a97d918311d5ff7"
 doc_hash = "sha256:112e7f87ba52e170f4003785c1ab3d2a6fb03c6a06d81b80c7e6c4bca72e9f02"
 
 [[module."extra_objects.rs".function]]
@@ -5233,7 +5294,7 @@ doc_hash = "sha256:7f38375245b16ee5d996a903c1e4afdabfdb63f21bb0cd546c410d753db5e
 id = "fn:75c3ad0509d5f24a"
 name = "z_function_surface_takes_a_closure"
 qual = "z_function_surface_takes_a_closure"
-hash = "sha256:4a1d9e2b9f600c1b5f2f43d400daa67096f548a1b87618c65e9cde4f9cdf7718"
+hash = "sha256:f468450124384eb31f0ba6231a252ef456475fc6792acb109890e05a04a97799"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -5259,7 +5320,7 @@ doc_hash = "sha256:add799e513754f3e296af3dd18d34ebd3a5c73396ad3924184c06f1ffafcb
 id = "fn:bf3c51fed3efd1cd"
 name = "extrude_faces_along_normals"
 qual = "extrude_faces_along_normals"
-hash = "sha256:a31a08b3400ad5a510467109fd47f000b1f87f8f5a1617c95747cec8e9e9d0dd"
+hash = "sha256:ef1caf2dda7a261572d69880a41abb18d9051c36073d8b8da7cf81c7f351098c"
 doc_hash = "sha256:146c23047641f1192afc6a47ed2ddc999247425714fb3c14d16d3fc3f02da379"
 
 [[module."extrude.rs".function]]
@@ -5329,7 +5390,7 @@ path = "crate::fill"
 id = "fn:43bb121cdf5feed4"
 name = "beauty_fill"
 qual = "beauty_fill"
-hash = "sha256:d80b75afe08dc36457def2426a826a529fc226bf4c15d27c3aa13fbe4cabc24e"
+hash = "sha256:db74b8164c8dfe8bf1e4cd551bd2b0423d9fffa082f1493fcd018e763546b99d"
 doc_hash = "sha256:04ab35302662ae8d31158819424b999f128a3813d8e51067700d2062fc95577b"
 
 [[module."fill.rs".function]]
@@ -5374,7 +5435,7 @@ test = true
 id = "fn:a34e18414049d795"
 name = "min_angle"
 qual = "min_angle"
-hash = "sha256:932be377b395e0dd20341994df73ba50eac4a3d007593e01f4f1708b61ba5669"
+hash = "sha256:b099b5ea291eae56027bc49875decdc5310fc3d06afcfcd49374cab908238b1f"
 doc_hash = "sha256:fa478d68315d9d436a1708bf056b9c23b96a08c17ae91de70de03a0a2852442a"
 
 [[module."fill.rs".function]]
@@ -5445,7 +5506,7 @@ doc_hash = "sha256:e7228855aba1ccc1e6aae831577d5c8a1267a4313d33fc8db3e37c3688692
 id = "fn:be20fbe286d3848f"
 name = "f2_fill_closes_a_corner_with_a_quad"
 qual = "f2_fill_closes_a_corner_with_a_quad"
-hash = "sha256:a8108294516ef8be9cddb383f15540aac2cc1037d17ac0fc205e5abfbfcf6aee"
+hash = "sha256:a4eee081afeaaa1c7eb84709b73bf5b948496c3ea85bda766a080081a517c56b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -5486,7 +5547,7 @@ test = true
 id = "fn:08f37e0c9cf5180d"
 name = "fill_holes"
 qual = "fill_holes"
-hash = "sha256:ed0a1bcaaa5a8b877943a5872062f043a124c1beff6404883c9064350dd8cbfc"
+hash = "sha256:7029866c33422bc045382528133cc62c6ab1d3af634e9d9b422b80cc0aaa39ba"
 doc_hash = "sha256:b3debe1d9fd999db4300ac5519637801bf5c151a924da2a8a1aef73215a3c675"
 
 [[module."fill_holes.rs".function]]
@@ -5554,7 +5615,7 @@ doc_hash = "sha256:108dd32929af544dfbe7a3f77e25cc66bbf15ddb95af58b30c581e3035269
 id = "fn:0e393c7a63af1b8c"
 name = "a_revolved_conus_annulus_is_closed_with_the_inscribed_volume"
 qual = "a_revolved_conus_annulus_is_closed_with_the_inscribed_volume"
-hash = "sha256:84484b0ca0a8082d6fc3d3fb8b58b3c9d038593b4ca13945bbe18fae2189c49a"
+hash = "sha256:d0303718fcb68aa85607668a5cfc69379be2a9a8d5044639b3e5bdd48a2a0fca"
 doc_hash = "sha256:d6c72c61280ae843b44b7c3c304c5af3203f2964d4ee85d0e065841f84f1dd69"
 test = true
 
@@ -5677,7 +5738,14 @@ id = "fn:ff6c23da399d8b45"
 name = "mesh_to_tet_dual"
 qual = "mesh_to_tet_dual"
 hash = "sha256:43106a92b040a18855654de3863c909053591917df454dbcbcd697650bb4895b"
-doc_hash = "sha256:16b74ca016b5e5e91d16315dae3cd21185caa235dfb5bd2e274c64e8c56fc6ff"
+doc_hash = "sha256:fc2e5ac1e9045f3b11e09350ab473013d7621821863f626ad99e095fe71ffa23"
+
+[[module."foam_mesh.rs".function]]
+id = "fn:ebe0a4cb9c13bf52"
+name = "mesh_to_tet_dual_multipatch"
+qual = "mesh_to_tet_dual_multipatch"
+hash = "sha256:a7aef88ae7ee7d4f2f243eedd1e97033a7635b0bdcca31ff0cd620d93e1293c2"
+doc_hash = "sha256:52d724b5c78a2f458b16ad65430d82abe6b629717e51b76af1479c6e18fd5aa6"
 
 [[module."foam_mesh.rs".function]]
 id = "fn:c57f8a9563c7cdba"
@@ -5707,7 +5775,7 @@ test = true
 id = "fn:6133cbaa67c1c3d1"
 name = "revolved_profile_surface"
 qual = "revolved_profile_surface"
-hash = "sha256:db255f51d31922e0f6b2d6a1e52696411c9cf93cf9bd1a94e66859e181d196be"
+hash = "sha256:faf230f9fc3b22272f835ce5a5652a7b2e9c30bef09d2cd29fbe77c6b2507ddb"
 doc_hash = "sha256:948bbedb6ddc8613707c583a5e1a9839f23103d4004b85a16222d95840e1be68"
 
 [[module."foam_mesh.rs".function]]
@@ -5755,7 +5823,7 @@ test = true
 id = "fn:1d2573bb16da0054"
 name = "cell"
 qual = "cell"
-hash = "sha256:308a46f2fde151d741ed60dd50c40e1046d4ca14dc035239a5cc065fac575be0"
+hash = "sha256:ea53b6bb3b00985617bdfce61e67ebc9f3746a71a305f7834adde9abe2a21f63"
 doc_hash = "sha256:bc98289632cb4d8cbaf8a998dea6c19e102ed8b24379ccb477a1c02235d4e2af"
 test = true
 
@@ -5803,6 +5871,61 @@ hash = "sha256:6bb09c5d7f071138e60a046babe49f2f089fc0d1e52c895f61832c4161df8f96"
 doc_hash = "sha256:1f2244c4eff430d47492e09dec4c22762fa58a1b3e8805c3826762c90b8a1749"
 
 [[module."gpu.rs".function]]
+id = "fn:ce92db9a729cf029"
+name = "CLOSEST_ROTATIONS_BINDINGS"
+qual = "CLOSEST_ROTATIONS_BINDINGS"
+item = "const"
+shape = "const"
+hash = "sha256:59ef5f8c1028b8a618ef902202bb579ddd480d9dc01ac1bcfbb128f56a08635f"
+doc_hash = "sha256:3b7126ff25eeb13806d76ac71d20b7453246c7d20871b5c2793256feeaf47887"
+
+[[module."gpu.rs".function]]
+id = "fn:2a947a265a996dc8"
+name = "CLOSEST_ROTATIONS_MAIN"
+qual = "CLOSEST_ROTATIONS_MAIN"
+item = "const"
+shape = "const"
+hash = "sha256:d0fd765e1cb3d8b1194df78db32efc24568d9dae3f7392128dc3b3595ffc4fa1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."gpu.rs".function]]
+id = "fn:199b721f008a2fba"
+name = "GpuClosestRotations"
+qual = "GpuClosestRotations"
+item = "type"
+shape = "struct"
+hash = "sha256:4b9f34f4b9a25484100611813a6ef12676e697749db0974d49d20e3108106017"
+doc_hash = "sha256:e577dd3cbb78702ca406c7cb7200d71644c6723a2c8882b1881b4fd96fd54b05"
+
+[[module."gpu.rs".function]]
+id = "fn:4ff681c7a9693773"
+name = "is_empty"
+qual = "GpuClosestRotations::is_empty"
+hash = "sha256:d1b8bdad4e1493728f23a72c0378f41e701a9d498f9da8cfeb8b24a507f0a098"
+doc_hash = "sha256:e826c0bf8d8f322e5dad2411d2e31d9aad00c11948d113b8bbc7eafed82cefef"
+
+[[module."gpu.rs".function]]
+id = "fn:a6af888e88f64510"
+name = "len"
+qual = "GpuClosestRotations::len"
+hash = "sha256:eb839fc31e736e7ee5ffebddd8d54cea15a1d8cef9b3965cae131f5f3546edfd"
+doc_hash = "sha256:514e49eb365edfcb1308a0594bb7ae06242d21715bb0663cb117af3faf65d98a"
+
+[[module."gpu.rs".function]]
+id = "fn:6df0cf2958572ec9"
+name = "new"
+qual = "GpuClosestRotations::new"
+hash = "sha256:cb2367320458ebc17999077764f23bba8d6e74cb78a7797efb6151a862d180d5"
+doc_hash = "sha256:16428b2ab4cd5e933d302e1df06c84d5aac2623fb0e14ea4a932efd241aaf34c"
+
+[[module."gpu.rs".function]]
+id = "fn:993468d17970a605"
+name = "run"
+qual = "GpuClosestRotations::run"
+hash = "sha256:7022397f1a8a29aa3275b16f30438ff3b440d47a680aa26f18d0ae5643a384e0"
+doc_hash = "sha256:c9a20683d8a7455d7b9a24e648f376b1078f7fe4b7b69df57cb938dbb2cf67bf"
+
+[[module."gpu.rs".function]]
 id = "fn:0184d202f93953cd"
 name = "GpuContext"
 qual = "GpuContext"
@@ -5833,7 +5956,7 @@ doc_hash = "sha256:0de498d4d2062dab09688e312f9fd011496db8ceed434470a622d5a7ee971
 id = "fn:b80681922af4d2b9"
 name = "block_on"
 qual = "block_on"
-hash = "sha256:7648c2cc0471e58a2e2147f5e2c1eaaf1347b3ad11cfea6519097975072504e0"
+hash = "sha256:331b735efa1fcb792fb88c9c1b6c718d7a96ee318854f42b878d178227e1d637"
 doc_hash = "sha256:dbdeb000e9ad470aab22564a16f71e95b367ca6e263f59cc299248a94ac120ec"
 
 [[module."gpu.rs".function]]
@@ -5842,6 +5965,13 @@ name = "bytes_to_f32_vec"
 qual = "bytes_to_f32_vec"
 hash = "sha256:0393675c208b6e6f285f88827e08e39b6f72fce278529df89d6d1706896bbaf5"
 doc_hash = "sha256:a3e15b2bcf29028154e353c6026f5d121cd62594f0c79d48925e49edaf7b5b93"
+
+[[module."gpu.rs".function]]
+id = "fn:a3d24de1b4ee1213"
+name = "closest_rotations_wgsl"
+qual = "closest_rotations_wgsl"
+hash = "sha256:3d84cf4c9c8fe6fde5791d9fbb2058d7f0f7deb6f60a7192301c7be002842167"
+doc_hash = "sha256:6f58a0529a1a115b8b741233a649854197ed9aa5858cea26b3e1a672a831e844"
 
 [[module."gpu.rs".function]]
 id = "fn:b30bf2b7dacbd155"
@@ -5862,7 +5992,7 @@ doc_hash = "sha256:a8a3a57e0b660b9d3128acd5fbf07a0343244189eb3ff3d007f1bce4e8270
 id = "fn:75f002d8450f6bab"
 name = "gpu_matches_cpu_or_skips"
 qual = "gpu_matches_cpu_or_skips"
-hash = "sha256:c62da1f7680eb84ee23bd0e17a1761bdac3428e75d1d88e8b55de24f337af39f"
+hash = "sha256:3f38653850a0575c61ee4605d4cf98d50127f68905ed833e6c29e084c25696aa"
 doc_hash = "sha256:8c13a4b32bb0afb4430f886bf809ee3c7e6f453555008fb77a03f4053d32f82e"
 test = true
 
@@ -5995,14 +6125,14 @@ test = true
 id = "fn:12a2328f995122de"
 name = "knife"
 qual = "knife"
-hash = "sha256:dfd7553b58e29fc88f127876a78da723decbe9dbced37733b58cd686cae367cc"
+hash = "sha256:15d53b316d8a075f68918bd8b5d60e36e329c94921d36e0ae967a59eff877828"
 doc_hash = "sha256:9e77e09a218bcb4ce0edf7bf355418ba770360dbc7125a8b925b37e852e0bd32"
 
 [[module."knife.rs".function]]
 id = "fn:ed322b9d6c3eaf31"
 name = "splice_edge_splits"
 qual = "splice_edge_splits"
-hash = "sha256:ac6f91f210e6d0d34b33866d40da52c10d70ce75d368d029b26039791e59ceaf"
+hash = "sha256:8696752268003a77bb3515c3cb5a2cb63e1804714e3c29692120091703c7d231"
 doc_hash = "sha256:bdd6860e4b4187c3346f7d3b19d9081117614113c23ca6c893735fa376823bf7"
 
 [[module."knife.rs".function]]
@@ -6024,6 +6154,15 @@ test = true
 path = "crate::laplacian"
 
 [[module."laplacian.rs".function]]
+id = "fn:a328c4911e6dbd3c"
+name = "EdgeWeights"
+qual = "EdgeWeights"
+item = "type"
+shape = "alias"
+hash = "sha256:ce1c8b04f59378b82ec9450fff9ff40df21af590be84bd41d6d6c4bcdc41dd58"
+doc_hash = "sha256:57e979e49763f4ead676661574ee7761d5e886ebf32d91936b015fb08316a960"
+
+[[module."laplacian.rs".function]]
 id = "fn:d5f39973b9d5d741"
 name = "LaplacianError"
 qual = "LaplacianError"
@@ -6040,6 +6179,15 @@ item = "type"
 shape = "enum"
 hash = "sha256:097ce760b13e63b4eca070078c21325b8603dd502ae84a7aa435a4c63fd3660d"
 doc_hash = "sha256:d195246af8fa7e8d5f05cd0ddf780f0b65a23e9649625e40305effa50dc03831"
+
+[[module."laplacian.rs".function]]
+id = "fn:597fa92eaa98844f"
+name = "SpdFactorError"
+qual = "SpdFactorError"
+item = "type"
+shape = "enum"
+hash = "sha256:33f37a0a11cceb3a731468b1d49578b13cb3a7333808f2e798dd12e17fc2b282"
+doc_hash = "sha256:b2215b85e11cc6b6309cc93556537a90399f2fec205efb4bc526af310fc4f5fb"
 
 [[module."laplacian.rs".function]]
 id = "fn:7bbba184f53b0df8"
@@ -6074,7 +6222,7 @@ doc_hash = "sha256:d03d766e0fcbeeb55bd8338d9d3d02e6a8070ed2a5603623d70a49a867fe2
 id = "fn:e0e0347aaefe09ed"
 name = "cotangent_weights_of_right_triangle"
 qual = "cotangent_weights_of_right_triangle"
-hash = "sha256:db4296d784d91bf0ccac1d7c4b7cc7ba398f9263f350b15cc949ebbbfe63809a"
+hash = "sha256:fbdbd882f45ad500718bbbda0a4d3b71bf185ad33006dc7a735aa60e80127013"
 doc_hash = "sha256:941edb255095b52ad0f7803425159db23ee706c31bfaf6d868eb64e5ecfc1f5c"
 test = true
 
@@ -6090,15 +6238,38 @@ test = true
 id = "fn:5dede989159ae81c"
 name = "edge_weights"
 qual = "edge_weights"
-hash = "sha256:37ad947a11a39eadacd479da553d9f55ce628c9d0f20fafb88aa9f5fe88dd96f"
-doc_hash = "sha256:507ce88254170836c3b30ab01020d561766c16d226b258f9efe7aea7c10d674a"
+hash = "sha256:d4a540b90917d62fc012313a7ff46c68320bd139fb9129e4c2e07eab7e3fe8cc"
+doc_hash = "sha256:eaa774dd5a7442b15adecd5776cb6c3a1807382194f849e70f4ef85c705f359f"
+
+[[module."laplacian.rs".function]]
+id = "fn:4fb199a1af5ce975"
+name = "edge_weights_are_sorted_and_match_hash_accumulation_bitwise"
+qual = "edge_weights_are_sorted_and_match_hash_accumulation_bitwise"
+hash = "sha256:fcaa58e2054fa5105e2c916a3cd44112e4a949ceb2ccc43020562773ad27ba54"
+doc_hash = "sha256:e5ab753c5e6f29b7225349c930107acc70f3c83041c7ec5ca89cf771ed14038f"
+test = true
 
 [[module."laplacian.rs".function]]
 id = "fn:4eaed5a42cdb051d"
 name = "edge_weights_from"
 qual = "edge_weights_from"
-hash = "sha256:6753faabdcc60ad23a927c5e3d9314ec8de382532a6b516e379423c03ad71aa6"
-doc_hash = "sha256:6e3665da4e84cf9e55e4a11fdd14431705d0bc0be97c101aeb2956115e140530"
+hash = "sha256:c5030e699f5995d71af6a9fccac21c97a37909df55ec1a178675224ab61ef6fb"
+doc_hash = "sha256:d963eb3e692746cd70705665ffbca6adbd7b3ed73239abaa2f1ea917c1396d02"
+
+[[module."laplacian.rs".function]]
+id = "fn:148599206ca409a8"
+name = "factor_spd_lower"
+qual = "factor_spd_lower"
+hash = "sha256:65cea6d929b7a5846cc3a41cc12ed7caca20e95441383050ca5e9cb2243ff922"
+doc_hash = "sha256:5570a6aa63b2745b3868f7ebff8fb672aa9832cf4187fbb6647ec3688f78364b"
+
+[[module."laplacian.rs".function]]
+id = "fn:4e43fa7d660abf47"
+name = "factor_spd_lower_maps_errors_and_solves_columns"
+qual = "factor_spd_lower_maps_errors_and_solves_columns"
+hash = "sha256:04d9666725603f6ff408cdce2d83c441a936efe7e09e74ff4ea54fb9d09d719b"
+doc_hash = "sha256:11ab82a19a6dfee10f18f4d9d09f826c14fda29ac892a83534c034a8cdc26d23"
+test = true
 
 [[module."laplacian.rs".function]]
 id = "fn:d65975fbdb75f764"
@@ -6112,15 +6283,15 @@ test = true
 id = "fn:7b8aa076dd5164f5"
 name = "laplacian_smooth"
 qual = "laplacian_smooth"
-hash = "sha256:2299979fec3a0950b8b11d219e3d16b4803594fc178dedb07d69f3828afdb787"
-doc_hash = "sha256:e01adaf00adc5ab2083395faa5413478fba3106aeb384ebbdd4f1d62be39fd21"
+hash = "sha256:36f007ba603a39cc31e1a035b9dcac61529a52fa89856450bd13fd4a1dd684d2"
+doc_hash = "sha256:669cff917971b732744844864550f97b9d35f96041be17d0dae29f694fa445db"
 
 [[module."laplacian.rs".function]]
 id = "fn:5f65eda64e69b4d2"
 name = "laplacian_triplets"
 qual = "laplacian_triplets"
-hash = "sha256:9aad04394cfe42ff0034f5f19241a76db53896b90258872639f40fa8bfb50e0a"
-doc_hash = "sha256:502382ea54fec07381abdacab559f485575bd176ab3e5f81d572aa8a6c4422d1"
+hash = "sha256:39d0f4e7083f2319b9952396c159a0a676df7ed984b123ebf10021968f40180a"
+doc_hash = "sha256:38ce469d4e39b885e4688f4180bc094c2d6789792b06e31e122312b9da84dc10"
 
 [[module."laplacian.rs".function]]
 id = "fn:2c1b900f5805cdd1"
@@ -6141,14 +6312,14 @@ doc_hash = "sha256:0f81c71b9755eb9b955cf806e5ebb5faf73c32ef938bbc0eaf72a5407ae2e
 id = "fn:134f00e9a5f6807f"
 name = "normalized_laplacian_step"
 qual = "normalized_laplacian_step"
-hash = "sha256:feb62b4331a949320a3dbeec6948eb857001c4a9cb6ee1201fcb4fd4f5c56810"
+hash = "sha256:dd802351fe163ffacbdc0d03e0d4f476082843459d5d90a721021f006c257742"
 doc_hash = "sha256:d093eb2618bd1b48fa4950768ae96ec85b427e58b64ad50351f57669d7877f99"
 
 [[module."laplacian.rs".function]]
 id = "fn:9e0032e980f05f60"
 name = "smoothing_denoises_a_noisy_sphere"
 qual = "smoothing_denoises_a_noisy_sphere"
-hash = "sha256:e9d8a5862e709ccac3226be3d040a2777e96a8ad4445fc7f8c2a0f928d909182"
+hash = "sha256:40c345a5b06a1788c12645af9c1b4e5c5886b80912e6368c02e3633ee220272c"
 doc_hash = "sha256:fd6a054326dd5e9c172ecc037501d14513d0d20906ec76adc1ead91b21653f8b"
 test = true
 
@@ -6169,10 +6340,17 @@ doc_hash = "sha256:d43303ac896e844f5ff16a1f3bd306767b24df1c373c1f4d47c270b71a9f3
 test = true
 
 [[module."laplacian.rs".function]]
+id = "fn:40665a360eafaa82"
+name = "solve_columns"
+qual = "solve_columns"
+hash = "sha256:d85faffdd07e0130dd156304791c99fb628ab3457c009f3a7db0a692306329c4"
+doc_hash = "sha256:75ecc7412fa3acdbef7b78ff67ddeb9dcbdbe6f4f3afa6b48393b33026ca620f"
+
+[[module."laplacian.rs".function]]
 id = "fn:e415c34e31e231c0"
 name = "taubin_denoises_and_keeps_flat_grid_flat"
 qual = "taubin_denoises_and_keeps_flat_grid_flat"
-hash = "sha256:d6de45318f36513bb6e48d9dab5dea0258cba0c0fcc85f7d7a1c9204723c06b4"
+hash = "sha256:431dbd927f8e5468d363a57d148aae8e7ca6f8f42dabad48e44ef9449ff53679"
 doc_hash = "sha256:45b0345fb11c2b540ec75f8f79a503824f3962cf0d4641f4fcb890ec21073a21"
 test = true
 
@@ -6220,7 +6398,7 @@ name = "DEFAULT_ANGLE_LIMIT"
 qual = "DEFAULT_ANGLE_LIMIT"
 item = "const"
 shape = "const"
-hash = "sha256:c4a30fd7aefe639598a198e71f9672b353aa013577a3f2536a69ad7d888307ea"
+hash = "sha256:41a5a41fd500d77e976ce0576015fadaa8dc84f6a343f84ea2dd2b46c3c3fa89"
 doc_hash = "sha256:6bd39686307e4f8c1c62be48d9c2cb5c3803a66201cf2fd6bb1b99bc5d150369"
 
 [[module."limited_dissolve.rs".function]]
@@ -6274,14 +6452,14 @@ test = true
 id = "fn:ce24001fdfc91147"
 name = "dissolve_edges"
 qual = "dissolve_edges"
-hash = "sha256:638788df8043d81f8de360531e0b38efa5d994f9f80c3cce15b150f73bdc9d19"
+hash = "sha256:15669eba423220c8eaf1830ff673811de74e0e4f78726a169cfe6ef78834a09f"
 doc_hash = "sha256:41338666fbf2ea77b9f56b732d44c820c54d0354925250d6653e917769cab9c5"
 
 [[module."limited_dissolve.rs".function]]
 id = "fn:0b05e95aef659344"
 name = "dissolve_stranded_verts"
 qual = "dissolve_stranded_verts"
-hash = "sha256:f6bbb44cfc857f4999ddc27f59d304542e7b955d8a5e9495da966a165441dae4"
+hash = "sha256:1127b5347810bf56b3cf70bc646cdbc4abc83f18168996cd80e54ea44067c1ec"
 doc_hash = "sha256:e52eff1e9f243c5c8ad5d4795e78d32216781dfcee4db05fa49c78d41fbc298c"
 
 [[module."limited_dissolve.rs".function]]
@@ -6296,7 +6474,7 @@ test = true
 id = "fn:a8df3382abfa1cc8"
 name = "join_faces"
 qual = "join_faces"
-hash = "sha256:9fd7c700f1434f0149ce2b634d7fb811f56a676c25259eef38e9a57a605d7e60"
+hash = "sha256:80e5ed36b0c715f826aa24b0124cbf42bb7b221a193a7f2413c3a3fb1c807158"
 doc_hash = "sha256:b8c62569d0a73f312402d8d1b8e86b13754759806a1b4cbca7e8a3f7be1d51c3"
 
 [[module."limited_dissolve.rs".function]]
@@ -6311,7 +6489,7 @@ test = true
 id = "fn:f3bd392bfe4c1622"
 name = "limited_dissolve"
 qual = "limited_dissolve"
-hash = "sha256:07ba3332fa2ad2090005f8af577ca5923e745885c6fe9d47b59b6ccd26fb5b9f"
+hash = "sha256:08acdd2c5852160379b9adae09252e7f96763cbb08a1a7cf419daaf8f5689d17"
 doc_hash = "sha256:5e73e1ad3f7f46962f3197649032973f33ea00ef217be111c36d030f44884e23"
 
 [[module."limited_dissolve.rs".function]]
@@ -6553,7 +6731,7 @@ test = true
 id = "fn:d382b539f6975d85"
 name = "subdivide_once"
 qual = "subdivide_once"
-hash = "sha256:6c10c8d2511bf39882ffc59e08a5a4253fd7572cfa8fcbe83e26034892f50ef9"
+hash = "sha256:cca950bdf432ccf1e22ad181f91ee5161062a707eb9dc4c2aed3e206f4de3dee"
 doc_hash = "sha256:a5d5e4c8cc2a8f998def54e354644a8b2069c5b2358ee5521c273e8eae9b1aae"
 
 [[module."loop_subdivision.rs".function]]
@@ -6599,7 +6777,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:9203c40b01193e08"
 name = "circle"
 qual = "circle"
-hash = "sha256:6c3b5aa19b7cda32d17ff11340d0f885cf2cf5c7d68730b32db5e36d614cc94d"
+hash = "sha256:593238e9c7ee2cf682af57820f1d090bb41f6973388384805989801a2b9fd0ec"
 doc_hash = "sha256:a907a87cd21b42811d1daccf48a1723e6d882197818b68ad604393fafa068243"
 
 [[module."loop_tools.rs".function]]
@@ -6674,7 +6852,7 @@ doc_hash = "sha256:4e793cad3a2a0b4fd4d57e03055a1d94b3fb1881840f191c2664b418a8352
 id = "fn:eec39bf68e179a33"
 name = "loop_variance"
 qual = "loop_variance"
-hash = "sha256:c2ae97239c1b62a30a34499f15d6c1e28931724e5f7058b7d6dbc69cb380899d"
+hash = "sha256:571dbefd54279dff0ce555b67c9e03e3dc618fa773ceaf54a9ca498969126809"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -6740,7 +6918,7 @@ test = true
 id = "fn:281dceaece537bb9"
 name = "subdivide"
 qual = "subdivide"
-hash = "sha256:d216fda546bb466b58680a8d84f6088b979aa5de821867815f47ce7f8d1418bd"
+hash = "sha256:2b3dd69a4ae73b4bda169c0ff0cc325b6b7648f80cc03bd54affa184381e3857"
 doc_hash = "sha256:6d5657090ac2f39b79215196e0ccd0356c3def3fe81c79df986362cceb12abfc"
 
 [[module."loop_tools.rs".function]]
@@ -6852,14 +7030,14 @@ name = "Protractor"
 qual = "Protractor"
 item = "type"
 shape = "struct"
-hash = "sha256:17ad22c604bce9a91dc5131b94b06f4647e60e6838b4a65ceb440906b43f7e77"
+hash = "sha256:936d17fdd98e7f7b9a4584977787d4406a2d60e0414f595ad8da5264b936a4ff"
 doc_hash = "sha256:1d568481719841a6c4feddccdb5425b2f57452ec3e804104772a67c37bb066ef"
 
 [[module."measure.rs".function]]
 id = "fn:11fcce85ed714d82"
 name = "angle"
 qual = "Protractor::angle"
-hash = "sha256:7ed18546bfcfe28124aa14abc61e25526de49e0f137cb5efb9d797b7df3d24aa"
+hash = "sha256:0938afd54cda6c953458df128b2f2fc8361e1f79d86def5905b784119ce759ee"
 doc_hash = "sha256:c9a4cfc72f747b484d4d513798e7e71370c6b6649425f6245ba6bc7b664be5ca"
 
 [[module."measure.rs".function]]
@@ -6905,7 +7083,7 @@ doc_hash = "sha256:49aaf3e5a156c3843f3eb94a31c88afb8871dada3e168e9073a6877dcb047
 id = "fn:40caa4c0d7679ed2"
 name = "corner_angle"
 qual = "corner_angle"
-hash = "sha256:235b2b18313f867efd69ca4f90001c0b511d606a1e3f4133975725b8daf9f5d3"
+hash = "sha256:4f571d441943c083d2818fde61ecea83e42c29dca377e9b5abdfee5430bf5174"
 doc_hash = "sha256:4d73a97b970cb9b3674eba0b8ddf9e40af2fc3fe88f00f4ec15f556b1434d4f1"
 
 [[module."measure.rs".function]]
@@ -6920,7 +7098,7 @@ test = true
 id = "fn:481792bfffe23aa8"
 name = "dihedral_and_corner_angles_of_a_cube"
 qual = "dihedral_and_corner_angles_of_a_cube"
-hash = "sha256:319a3e89b13fbfc9c6ed2bfd825cc75c0f7cde138c55334315df3b60defad6c2"
+hash = "sha256:27306fca574fb35e05a31f27d39e6bf35ddc9cd01b4b6ef72cc7d21b75cccac4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -6928,7 +7106,7 @@ test = true
 id = "fn:0fce7e7148f8d58c"
 name = "dihedral_angle"
 qual = "dihedral_angle"
-hash = "sha256:e54caccd6d560aed372c88666995d1273eee225d87fe9600cd5933ed98ec7e19"
+hash = "sha256:f165d56f6eb1799c0d8d81870400c2e473fcac942681890d82ee41c204a4f001"
 doc_hash = "sha256:082d57974d83deb3ba3ae136efb2c4c12c0b6c055720ccf6e585e8e7e55d6f7c"
 
 [[module."measure.rs".function]]
@@ -6942,7 +7120,7 @@ doc_hash = "sha256:c5ea1a3712807d14d5dab4f490da022b65363cdb5acd58da1abb3d60f5c8a
 id = "fn:cc26c237b592657b"
 name = "distortion"
 qual = "distortion"
-hash = "sha256:29e584ad0ac04295bde70daf2b872e967987d17cfa00260a55b9de7c8d375f1e"
+hash = "sha256:4d02539b945cbec648bca664237fb886b151f8fad237cb570bf95d7f7f3cf5e2"
 doc_hash = "sha256:2937ffae42e6fa0ed4868d62434953ae5937dfab0e63ce3406c138a87cd0f6f2"
 
 [[module."measure.rs".function]]
@@ -6978,14 +7156,14 @@ doc_hash = "sha256:802fcdf26fa4c9954f84d6b8fe2f8d40068474765da525af008005a5995f4
 id = "fn:00fa8cb06c9f418e"
 name = "overhang"
 qual = "overhang"
-hash = "sha256:3ca2b93c6a15dbd67e1b8c3b50fcac4b8ea2f4413c4634a77298db03b11aecd8"
+hash = "sha256:36383ce54d2c56a7398a3083b0974ec2a1f224c3e3b955c291b3e0a1e57a041d"
 doc_hash = "sha256:9c7b688ba66d79579244465c19d1d5a0f2d46c5b8f7656b1959074206045d117"
 
 [[module."measure.rs".function]]
 id = "fn:b00574238517c14e"
 name = "overhang_and_sharp_edges"
 qual = "overhang_and_sharp_edges"
-hash = "sha256:0cceafd27a48c3512eb254153b5ef2763691e1ba4513bd164d41a13126173b65"
+hash = "sha256:077d4538ee1479f1c162fe423f8451941f1ad848b4ec2921c146f985c75b0d6e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7000,7 +7178,7 @@ doc_hash = "sha256:c5ae0e0efbdfb05027fb66d31950033471205f396644389e8fa2f50e5b983
 id = "fn:4d2169a7f6d53a18"
 name = "ruler_and_protractor"
 qual = "ruler_and_protractor"
-hash = "sha256:671cfd7b087eb5372ff74ad570eb3cb534a1c3f706573abdce7440f6caf572dc"
+hash = "sha256:68f318d14a00e0aa330fc68e9a67b41096837551638855efb63cc90ec0f62a3e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7016,7 +7194,7 @@ test = true
 id = "fn:b6db675d4bc31e38"
 name = "self_intersections"
 qual = "self_intersections"
-hash = "sha256:ca4c5dcf3248a37b8691d73a1fbcb5e0a1d0ed304f8d916dd3743c49933ffe44"
+hash = "sha256:9b88b5e4484cafa6715ceedbd0db6dc3d82478c8f0f6bc6ddcf3ddec819f74bb"
 doc_hash = "sha256:a3c8e15059fdf6f180292fefffdebdc233314592ef4dd6decc290d6a4cee3973"
 
 [[module."measure.rs".function]]
@@ -7123,7 +7301,7 @@ test = true
 id = "fn:f78762f0f8c879f7"
 name = "merge_by_distance"
 qual = "merge_by_distance"
-hash = "sha256:abd24d68d13662db5cac12e6b2b34cbe785fbb36d178a3820c7a9b3632653721"
+hash = "sha256:27feeb9e09231ff3866f49fb19083ca462ba5495a6cbf1f3abdbf0df2c936851"
 doc_hash = "sha256:08660a76721f6c034aec6a8962ceedbb13485012dd4edb3385de38c1bae165b6"
 
 [[module."merge.rs".function]]
@@ -7146,7 +7324,7 @@ test = true
 id = "fn:5c740c4314d75354"
 name = "merge_edges"
 qual = "merge_edges"
-hash = "sha256:afff640ee6d0bf86a480805e3a168099026d8175125b7185f2bb1b9eb89f721f"
+hash = "sha256:d6bf7a2e064e28c3d8b1c8422d65b652920164fdfc254671b32f6705a0049c50"
 doc_hash = "sha256:4c24bb38c12c34c475172261118eff9c92db17147b60ab7cd8c621a899b2ecfb"
 
 [[module."merge.rs".function]]
@@ -7256,15 +7434,22 @@ name = "Mesh"
 qual = "Mesh"
 item = "type"
 shape = "struct"
-hash = "sha256:67a26d560657ee0a4be8650f9c4850e99b2d2c9d888f5faac433d0d1a639b82c"
+hash = "sha256:7563f5f29f14c2193c1e97c9357a51e04c63b03d9f50e93c7281f043216b4cf4"
 doc_hash = "sha256:18f41487f33753401e9b79f737d762d4accbac8634b8a02b69446c57c30b5494"
 
 [[module."mesh.rs".function]]
 id = "fn:031da1f3c90a32b0"
 name = "add_face"
 qual = "Mesh::add_face"
-hash = "sha256:43cc6d26d8ecc972d35a4a8a276edaf0f0047fdd46865a8ccf8a5c13412562e4"
+hash = "sha256:893ab570e52213989a2e983f6e2c7d7b7dd42b7adda0540c18debe926576af59"
 doc_hash = "sha256:2af513a7abad5d68351fd2dd2a94d4e78b6ba56e758040d9c399577941fdf036"
+
+[[module."mesh.rs".function]]
+id = "fn:c39f29fab69c760c"
+name = "add_face_indexed"
+qual = "Mesh::add_face_indexed"
+hash = "sha256:e072581a223cf988a910085b95ac0a3f5cc435876223cc011d9a902e754c5ac0"
+doc_hash = "sha256:5c7492211197199b3fd707ba98f75e8b20cd507e9d4c7bcf2eb3eae9c4ff33ba"
 
 [[module."mesh.rs".function]]
 id = "fn:93d251e0bdd545b2"
@@ -7340,7 +7525,7 @@ doc_hash = "sha256:4f3a940deba296347f44a6a5ff7b5e044a0069ac377dda04e979ed3ec412b
 id = "fn:703625cf0117bab7"
 name = "from_polygons"
 qual = "Mesh::from_polygons"
-hash = "sha256:d6b14cc35ac1bd4894768adf04bafeba9acedd87b3f9446008323e21294a08bc"
+hash = "sha256:ed3097b0fb95fb92aef210affe5e4191b1dbfef22bcef8a2edcfe169e4e39c54"
 doc_hash = "sha256:72a4b470baa60f154bd1089af79183cfcb08a243859e49903dc6c656184d6c41"
 
 [[module."mesh.rs".function]]
@@ -7411,6 +7596,14 @@ hash = "sha256:228afde928cf88791a79cee0562657f36643f841c69fc691f16d7eef3f5e9ae3"
 doc_hash = "sha256:103a43d723305cc080b9f4a6515742118c537998f93a8050eca148bc0c01780f"
 
 [[module."mesh.rs".function]]
+id = "fn:24923ffeb454a259"
+name = "from_polygons_matches_face_by_face_add_face"
+qual = "from_polygons_matches_face_by_face_add_face"
+hash = "sha256:aa1d7c3c6767b7e5b6b56239bd93366daf399e4da3eefd24af05c28cd8e5fe18"
+doc_hash = "sha256:9931563799f2a4bcb98d3138871da957fc2c37eb137560220f9747bf7808eea4"
+test = true
+
+[[module."mesh.rs".function]]
 id = "fn:616dacf320a84a3e"
 name = "shared_edge_is_deduplicated"
 qual = "shared_edge_is_deduplicated"
@@ -7444,7 +7637,7 @@ name = "Modifier"
 qual = "Modifier"
 item = "type"
 shape = "enum"
-hash = "sha256:8c7c517914e62bc09ee76bd56633b4c1523046c1e3a4e0b6580d7e94e5e40b55"
+hash = "sha256:4a746c45f0f133907cd36b11b3e5c5078836f432fedca0b9aff8e66f940ae1f3"
 doc_hash = "sha256:74478d0fbe1d3f16a12a0612b1bdd21b2d5a3dc241eb3ffe9d847a0e60f7b0e4"
 
 [[module."modifiers.rs".function]]
@@ -7600,7 +7793,7 @@ test = true
 id = "fn:4496622bcbf26172"
 name = "boolean_modifier_unions_two_cubes"
 qual = "boolean_modifier_unions_two_cubes"
-hash = "sha256:cced3d8a607587531fbb2f5fd8104d090959aadcede2edfc734926337b5407a3"
+hash = "sha256:fbb5c57f1521b27393dc5614e1e1625ac8e2cb22793f6f20b1f7585fa18d9f7b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7615,7 +7808,7 @@ doc_hash = "sha256:0de07cac814a5e0200f8ee53d5b9524aaddfc7cff561f2c16877cbcc99e1e
 id = "fn:3deff169160886a0"
 name = "deform_modifiers_pt1"
 qual = "deform_modifiers_pt1"
-hash = "sha256:3eed6147e10030cbb85f5115c0aa122cc1ec1946756cf55dda19f047473c79ac"
+hash = "sha256:9bd16a651d51b905a879153cc871b7268657e5b462dd98150a87b1552a1c8846"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7631,7 +7824,7 @@ test = true
 id = "fn:eb083adfff1155dd"
 name = "generate_modifiers_pt1_forward_to_their_operators"
 qual = "generate_modifiers_pt1_forward_to_their_operators"
-hash = "sha256:a55aa92eb80cde81933894772233e652f73954cddcb077230803a9e0b8105761"
+hash = "sha256:31ab0136fc1b5c5fed1fada839c7177314bf07e89b2f01823da76f093a0f541c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7647,14 +7840,14 @@ test = true
 id = "fn:fd9ab21d2f34ec6f"
 name = "mask"
 qual = "mask"
-hash = "sha256:1d542016dfe021ef6e3236af145173fcf2f18d8a925bf0babfe311f2130e9c34"
+hash = "sha256:69bac73c3afb5569cb32315172ac71756a6aedda390bdee7ebc74c4638ef9f25"
 doc_hash = "sha256:3bf205d826c3e339dc9fb1d642cd45ad6c0d70bf27bd552871b184f063e765db"
 
 [[module."modifiers.rs".function]]
 id = "fn:e293a0555825fd25"
 name = "mask_modifier_keeps_only_covered_faces"
 qual = "mask_modifier_keeps_only_covered_faces"
-hash = "sha256:0ff202d5319e776a099c76057f8291130c5925cc1e11f8bcaeb130ae93685022"
+hash = "sha256:80282cd6016d316703c9f585269e48ab270cce42432245927aed5922ed26cf36"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7728,7 +7921,7 @@ test = true
 id = "fn:fb27850d8615a5b9"
 name = "stack_reorder_apply_and_shape_key"
 qual = "stack_reorder_apply_and_shape_key"
-hash = "sha256:b9a3c7b650dc62f19f7080122e8040cb95e4e104e3d732c54c22045dbb308e0e"
+hash = "sha256:8589c8e918697f0d1a9211ce28d07cea66895f430123051d361b9a986ff9fba2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7808,7 +8001,7 @@ doc_hash = "sha256:e6d0bc733910d7acf22145bf4144710e8068ac9d97fb192ecb409eeed120c
 id = "fn:665a75cf0c22db17"
 name = "harden_normals_flattens_the_selection"
 qual = "harden_normals_flattens_the_selection"
-hash = "sha256:4fe9459b7da5c3f5860e9df0a04dd128f5c6ba3859cb3961288bcad512e3ee09"
+hash = "sha256:60ef565b7c53d375df78387ad34c21e7de9277e97340c71b8a0c809e38a677a2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7846,14 +8039,14 @@ test = true
 id = "fn:9cd1f02e191eb246"
 name = "split_normals_by_angle"
 qual = "split_normals_by_angle"
-hash = "sha256:84877f41af1c9513fd7b111cad9e8e3d3609c1a458fa9a8569f106903e068b69"
+hash = "sha256:af2792a34c9d346c501fa21e53ffcc4b8a09be6cc562c913bca340380bfa15a2"
 doc_hash = "sha256:cf25e16a86af4496648e717bc2f25d539af9c91269faee2ec8e7b40439e92b81"
 
 [[module."normals.rs".function]]
 id = "fn:aa856f446b63e26d"
 name = "split_normals_flat_vs_smooth_on_a_cube"
 qual = "split_normals_flat_vs_smooth_on_a_cube"
-hash = "sha256:73fe5e2662f49ac7cdf90fb4471e2df754a9206c93d0bc42b5474639485f96d3"
+hash = "sha256:ea120d25c068dc338d4d23bb44bce16efc43d31332cbd64952a0ca1ec6555b41"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7889,7 +8082,7 @@ name = "NurbsSurface"
 qual = "NurbsSurface"
 item = "type"
 shape = "struct"
-hash = "sha256:420dec9de48325a740e9eec4778e67f6a7dd8cd257064644f916538a4130c238"
+hash = "sha256:2c1262065a1074f4ab7c110d57c0c93b9c8a6675c4ea3233d319552b5edce6d4"
 doc_hash = "sha256:1f06083d292c1c30bfc53c6c5485d62b6cfff70f592417dedb947d94cc9aba5c"
 
 [[module."nurbs_surface.rs".function]]
@@ -7910,7 +8103,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:2e68426e386f4fa1"
 name = "cylinder"
 qual = "NurbsSurface::cylinder"
-hash = "sha256:d164f7a572358bf2bc625909de5f2bf7e7e6cf268914019d9657e03149bb0737"
+hash = "sha256:fdebf80e6c44dff3695c07daecc9039bb3922c71a973e8b4ecf72b015a8c5678"
 doc_hash = "sha256:616df3bd2128aca489563a0c25ddc3ddb3fbc390a1bfb01f9049292e66edbc67"
 
 [[module."nurbs_surface.rs".function]]
@@ -7938,7 +8131,7 @@ doc_hash = "sha256:232f85c1ef806a787420b89e4204467f85abdaf548b2ce58f7862a900163b
 id = "fn:ab8c94a61eaaf3f9"
 name = "sphere"
 qual = "NurbsSurface::sphere"
-hash = "sha256:385c6ba89dccab00768ea50e08adef5f9450055de7d5ada76ada8a312436a679"
+hash = "sha256:0842dc64b3dae5df35694338f83e1623782a46c47a8ca4d12ce2618b6c1fd652"
 doc_hash = "sha256:5ed2c9a4bf36fe78abbfdda1ecc4e1b8442a03f0c2c183cec87807b60d744298"
 
 [[module."nurbs_surface.rs".function]]
@@ -7952,7 +8145,7 @@ doc_hash = "sha256:a1c833618e3fd6558cd7c8f915e550928e68ddedd3081b803c9c6abec8139
 id = "fn:1d5a7ea46844d133"
 name = "torus"
 qual = "NurbsSurface::torus"
-hash = "sha256:25a985519e36a1e138d10a88e3d95ae9d0f6fd99b490be2548341b9a6296821c"
+hash = "sha256:f292a6b8f5e241439c43db97e5cb6eddc1d9d6e7ea47e7721e0c791605cc7c29"
 doc_hash = "sha256:c26a6a736611bee08c3a495f3e436381f5ccc6672730d99acbe38756c04e7ddb"
 
 [[module."nurbs_surface.rs".function]]
@@ -8184,7 +8377,7 @@ test = true
 id = "fn:fbb43a59cfcab881"
 name = "separate_loose_parts"
 qual = "separate_loose_parts"
-hash = "sha256:b0ea7bc3128db5976f630bb5d04eb0712dcd33bc7252a69baf1498ee18ce931f"
+hash = "sha256:cb21f5578f7e92b51e8e120c71eab97fe08799a8c47c5aced1a39e306a69236b"
 doc_hash = "sha256:83ce1d052964c0cb92579f7bd33a636eb63f73877dcf595106856d8ba542a370"
 
 [[module."object_ops.rs".function]]
@@ -8396,7 +8589,7 @@ test = true
 id = "fn:ec4d6a71b6d35b05"
 name = "slerp"
 qual = "slerp"
-hash = "sha256:b3a85c8f62deb61cd0d42f01379f0f33ad86aeed675ac5addf1b298067a9a865"
+hash = "sha256:38799665a8babdc4917e6e7d21f76bb9bfd9f260f4eec4436dd69dd51d3d1758"
 doc_hash = "sha256:df176683c4ba8c5be5762ed2ef098ecf8d60a4eb14b426d6f41ec5f7592e3b30"
 
 [[module."ops.rs".function]]
@@ -8433,7 +8626,7 @@ doc_hash = "sha256:53196f0bc4b471346e96c088d2f46aae1a8b7a29c808a4484f6c1f1d46cfb
 id = "fn:2a04bb6a11db6ff0"
 name = "truncate_skeleton"
 qual = "truncate_skeleton"
-hash = "sha256:289f27b0093d7e370fad59d4de21887ae00c92c56e9270fb38411889a47374bb"
+hash = "sha256:6b0cecbeab290a33eb140fe22ee14d4734ee81487773d3e1bb1461a0a3bf8a9d"
 doc_hash = "sha256:83543fe79ee1829c8c2fdf48abf1fa6ec93bf9327f6f56b826c3a4a2596a449e"
 
 [module."parameterize.rs"]
@@ -8469,7 +8662,7 @@ test = true
 id = "fn:7aa503d2855f67fa"
 name = "assign_boundary_uv"
 qual = "assign_boundary_uv"
-hash = "sha256:038887c9e6c0946560da0d84ec88f99152031edd91b160832d4d95c603b3d741"
+hash = "sha256:0a6d33e298a624da1c857fbfa6599fb1445a178f3cef6778c87605f43bec81dd"
 doc_hash = "sha256:eff1be46971c41e6bee54c0510d6b9780d4f865888655d6d77de68107820005b"
 
 [[module."parameterize.rs".function]]
@@ -8506,7 +8699,7 @@ test = true
 id = "fn:604cd0658f3a2130"
 name = "parameterize"
 qual = "parameterize"
-hash = "sha256:f57ff8fb6337b8a8db0f203eba7d528ce6eb629589c38a96ba90d26247e23a6d"
+hash = "sha256:85854b0d62a3d54721f32eda76e241cb264333e7b93aae22b9fe176e2495f718"
 doc_hash = "sha256:e60ded682c9e1bc09ae753160da2fdba7cfde751cbc096c7c949017e3613ae20"
 
 [[module."parameterize.rs".function]]
@@ -8541,21 +8734,21 @@ name = "Placement"
 qual = "Placement"
 item = "type"
 shape = "enum"
-hash = "sha256:ba89cdf864671032c3012ba682ca99dcb755147830eb038f19f6388f72428199"
+hash = "sha256:f45ad6c491f1ecc262b10c0477a361990ff22bb11fb548cb3b89b02a91e20ab6"
 doc_hash = "sha256:eec89d5c91a76816f26d28a254ed9a9258688536e5b521d7fcfe279dc0ab3016"
 
 [[module."pdt.rs".function]]
 id = "fn:dad305a6c41b1da5"
 name = "resolve"
 qual = "Placement::resolve"
-hash = "sha256:93e771a8dda711a0689260a73a58308c5fa822b8872fa5974c90e6f85771e23e"
+hash = "sha256:10a5e5ec3f2079f73e75c63ab921c22c9c74be5d0d74cd41e9dd324952136b4b"
 doc_hash = "sha256:152b4b6a04e192e1f92834352861a7d96a2f08058078474aa19b140e586039ee"
 
 [[module."pdt.rs".function]]
 id = "fn:d2b6bd58c279cb63"
 name = "angle_between"
 qual = "angle_between"
-hash = "sha256:2ba4f94c92cdfdd6417d8da5341efc7047e626e97f82b8e58f63f7f1fec8a1ae"
+hash = "sha256:889c45e5cb7791d582360da1fa5ab3f714a38fe8c90b29e4db06923aa3f0a918"
 doc_hash = "sha256:ba4c428ef67617bac57393ada40f3aec00d6fe4b8c459182cb92d5d2e1c2d62f"
 
 [[module."pdt.rs".function]]
@@ -8578,7 +8771,7 @@ test = true
 id = "fn:a5cfe9f7e5fe255f"
 name = "fillet"
 qual = "fillet"
-hash = "sha256:60f65f246945aa5a2cbb050976e4121cc41909d8f6fdfb5bd59e3fdd29539e61"
+hash = "sha256:4637e8468e797fc88fad5f8355140ab796c65c244d038bb01c7b8ecdc00e8270"
 doc_hash = "sha256:72682af504217c8e445b8cd2e0daaa4ad3782d6ff98fb613fa0231053c4b9473"
 
 [[module."pdt.rs".function]]
@@ -8668,7 +8861,7 @@ test = true
 id = "fn:09e77ca2a0fa2917"
 name = "rotate_about"
 qual = "rotate_about"
-hash = "sha256:daff0d99342bee4cbe4a1d99126eb8c836a06e6deb9c48ddb071d51a7182db0e"
+hash = "sha256:1f8ed1938252a35a3efe4b3ec19994ac1ff7208183ff88e9e7988ac2fbbd5f2d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."pdt.rs".function]]
@@ -8690,7 +8883,7 @@ test = true
 id = "fn:f48f43adbaefeab2"
 name = "three_point_arc"
 qual = "three_point_arc"
-hash = "sha256:3b1559dbcddac79bd7d6608b93f07ddfe09161047683eb20eb456d5ff5a16ff7"
+hash = "sha256:a8c37a4cd9ca8495fd54c7e90afbd555902f8b2cff2ee2f861d6f941c33bd8cc"
 doc_hash = "sha256:aaa3d54a4ccd467a11088f09872b1323ec26a85f0d6f5cc0cdc85663db8792cc"
 
 [[module."pdt.rs".function]]
@@ -8908,7 +9101,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:e53d20c421f8c4db"
 name = "min_angle4"
 qual = "min_angle4"
-hash = "sha256:01e2efd484406a537e299ec9d7d14f3638bf06f689c533b970b601d67a21ce46"
+hash = "sha256:cd95e86fc2bc22043e5a76e39803ebb089ca7095e54c506ba5370b3a97ae9536"
 doc_hash = "sha256:e00306080de27ba98ee9fcc063e1f21ba8479e97966e076c2c46349898669b0b"
 
 [[module."poke_quads.rs".function]]
@@ -8953,7 +9146,7 @@ test = true
 id = "fn:739e01032c92c1ef"
 name = "quad_angle_deviation"
 qual = "quad_angle_deviation"
-hash = "sha256:86354258dedb5f7c9260ddb0faedcc4678fd5b58bfaec2e83dd025636cd388a5"
+hash = "sha256:ca6cb05a261d333e5ea62363f8d1557ed26705e40e4115129eb974f326a41415"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."poke_quads.rs".function]]
@@ -8991,7 +9184,7 @@ test = true
 id = "fn:a42a2b948be5a55c"
 name = "tris_to_quads"
 qual = "tris_to_quads"
-hash = "sha256:dafb23505234ecb98b87297e40d53dc85f46477c8062eaae99ddab411318208e"
+hash = "sha256:0354467145705a41c86c2e6e38e1586a9f68feee94262e77cd43c07be1c87497"
 doc_hash = "sha256:84ba592082da480a02d3b9298ad5da1750d8764cfbe1d6e918d5c2febf5c3d3a"
 
 [[module."poke_quads.rs".function]]
@@ -9109,7 +9302,7 @@ doc_hash = "sha256:8749ba4167356c98475cb3b3243e201993559b0a1c9f69dca2dc9d9541e53
 id = "fn:22bcd0aee5aba38e"
 name = "emitted_indices_are_in_range_and_distinct_within_a_triangle"
 qual = "emitted_indices_are_in_range_and_distinct_within_a_triangle"
-hash = "sha256:ad4775779b1d69419b633adfede6afe097272bbcce0e3913fceabd9a0705c9f5"
+hash = "sha256:676bfdfb0bc041ecb703894b413c5fbcb995afd137cce1d0a45b61efee34deaf"
 doc_hash = "sha256:625d91b03fb961402d3aba73efcb92a0ae755030084c309de5a0706e5d3c2a05"
 test = true
 
@@ -9222,7 +9415,7 @@ test = true
 id = "fn:f342781246cb79c6"
 name = "triangle_count_is_always_n_minus_two"
 qual = "triangle_count_is_always_n_minus_two"
-hash = "sha256:1621ea0e50f0ec3539524753a4555d74391881ef20916068ddb475cc5f9d54ce"
+hash = "sha256:aca655fa5dd8063b8fb1f04bcb4e41a1c7abf9c48c44bfb5c6737d6f13d75bc5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -9328,7 +9521,7 @@ test = true
 id = "fn:4bcf5e0fc993b17e"
 name = "convex_polygon_is_not_made_worse"
 qual = "convex_polygon_is_not_made_worse"
-hash = "sha256:eb512b1fa1bdd68cf71abb15c0748a90542a1aa6abc563139073685e2fb8415a"
+hash = "sha256:f15412e27b1399d71a20d73096bf61a857fe0a45cdc0f27822f4f356c904fb3f"
 doc_hash = "sha256:b25c68d8db5b5a2b3d43318e92ba30b607949ceaf9be6b005e574a3af206cf31"
 test = true
 
@@ -9525,7 +9718,7 @@ test = true
 id = "fn:1befab586b6b6b11"
 name = "cylinder"
 qual = "cylinder"
-hash = "sha256:0db0a2ada351da4881225b511ee777cef44bed01e177f5adfd84470a319b9b36"
+hash = "sha256:a0d93dcbb7bc56a3315d39b3d3afd40086809cac8b41d035b9511b6ac6e5034d"
 doc_hash = "sha256:9c983ccd617aba260a04d67982999d0f541c8384fed7dc9d895a384e2eb6f642"
 
 [[module."primitives.rs".function]]
@@ -9563,7 +9756,7 @@ test = true
 id = "fn:d5d3abcd38f2491a"
 name = "uv_sphere"
 qual = "uv_sphere"
-hash = "sha256:e8f518c57e6db801fa22bf8382f0a0f4be83c97ecb8da60bbe4f8ca9178428b3"
+hash = "sha256:977aba074fd66febb9bf90bfa4d28265253134392187d34507f4b3f3b9d065b4"
 doc_hash = "sha256:28edada44543bcf34fa43577260386ba34a074b7bdc024236c50b402aa1c5862"
 
 [[module."primitives.rs".function]]
@@ -9591,7 +9784,7 @@ name = "AddMeshOptions"
 qual = "AddMeshOptions"
 item = "type"
 shape = "struct"
-hash = "sha256:64757a8d32c4ef616f2a4b213ddea2ec3029208a0ff78f6259abc39ed102152d"
+hash = "sha256:2ef5c9eb01cbd2aa7bbe5d3a97da4633f40bc31811b82ac94a00155601cd5393"
 doc_hash = "sha256:b9ebb3d4a34a515ebef0923cc0deed9ebbdbae27179c6a64d26c2d61c3fbabdc"
 
 [[module."primitives_extra.rs".function]]
@@ -9612,7 +9805,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:1d421ee98f7fed7b"
 name = "place"
 qual = "AddMeshOptions::place"
-hash = "sha256:9b7264345544bee39409f3b3c1c403a39374c1bfbd7e212ce1cbf8c11b129547"
+hash = "sha256:0524d16d83819e7f11173b910d1238b5676e895986a6550b50b7c501dee472ef"
 doc_hash = "sha256:94e9272b14312edb72c3737a88b0cf9a42c27cd8e0a98c2fcd878faa6c644cbe"
 
 [[module."primitives_extra.rs".function]]
@@ -9643,14 +9836,14 @@ test = true
 id = "fn:e33f19e60a302763"
 name = "circle"
 qual = "circle"
-hash = "sha256:eb41897bf4067e591c41d6fd0cc7ba81e9351f7bbcc6b13574a7f2fb7451c4b8"
+hash = "sha256:bd010691caf8c53fe942e6760983316bedf9ad33fb5e478df1ca31f2478d974e"
 doc_hash = "sha256:19de8d1aa6b6e3d224e550b315ad288bdde938d6aae4f585117a6bde517ce768"
 
 [[module."primitives_extra.rs".function]]
 id = "fn:7b3614a9271e675f"
 name = "cone"
 qual = "cone"
-hash = "sha256:94d0562bf109d2d4f2424c6e39d70b4e57e46269dc45dd69afe92b222d607fcb"
+hash = "sha256:89f7019f07f55063f4238c8f278ebf94bd8afff615ede611da031b51e7daa902"
 doc_hash = "sha256:8008af92de58e9ed378733333d32e114905e27bc2e5fa22daf34afc33b972181"
 
 [[module."primitives_extra.rs".function]]
@@ -9665,7 +9858,7 @@ test = true
 id = "fn:8d24be2857c76993"
 name = "icosphere"
 qual = "icosphere"
-hash = "sha256:dea9263bc3341af8a9cc706e45f5545386a166dc0ff5a604b8c3f5cdccfa65e5"
+hash = "sha256:7e19bd3e2ae58af04518b5e30485e972beb281136e3412650601335a3565b226"
 doc_hash = "sha256:3e938765d483664454a121b0a9a3fb71c48dea1e0670a9e3c8d1de1cfe5b9254"
 
 [[module."primitives_extra.rs".function]]
@@ -9710,7 +9903,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:e830d71f9f352fea"
 name = "torus"
 qual = "torus"
-hash = "sha256:f33d0006752e251306ba04d4afb935912bc333eaee9fcb113759d30cfc0e570b"
+hash = "sha256:44c6258bdd0f4e56ed49257e54c2e8ef8296ce6d540986b37fa81df484848a31"
 doc_hash = "sha256:5d562868ee46ff8e80579793ff720edd33c8e9c74b9b49376e4061ace257123d"
 
 [[module."primitives_extra.rs".function]]
@@ -9919,14 +10112,14 @@ name = "Falloff"
 qual = "Falloff"
 item = "type"
 shape = "enum"
-hash = "sha256:d4fd29a69255eddcf8c9ad462fb36fee8e91dbc2fb2831bb48fb7cb2d62d2892"
+hash = "sha256:ad16b0c39f63c511c35252498cf4941225207a0912ac8b81640f04b43cdf3a64"
 doc_hash = "sha256:0d46b259dc9e278570c3638a22626856217299b34b49d8c72139de1d89cf296c"
 
 [[module."proportional.rs".function]]
 id = "fn:9f1d8e328ce69431"
 name = "weight"
 qual = "Falloff::weight"
-hash = "sha256:b1759ffaf58c4b365ab7fcfc5ad04d1ac44a3d7df91b2863087251c6a254242b"
+hash = "sha256:e9a4a4a60342c43710db2f97d63e434dc493d02b3c92a86fb08b46624576615e"
 doc_hash = "sha256:4511248ae3b7dda13ea25d4ef7ad190da0a43f17cb979b86a8a1a88886589856"
 
 [[module."proportional.rs".function]]
@@ -9935,21 +10128,21 @@ name = "Ord64"
 qual = "Ord64"
 item = "type"
 shape = "struct"
-hash = "sha256:3b2d80dfc9f04984eff2eb32abbebe1644a713c99619c78e6a5f6f8e7fb3dd5e"
+hash = "sha256:83c091c14c69cdd7a416be4dfdef90bc6ac7d3f6cfc3abc1a424df833100815e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."proportional.rs".function]]
 id = "fn:d3c1a4e0c0bcb3ba"
 name = "cmp"
 qual = "Ord64::cmp"
-hash = "sha256:31eedfc8325b4b69041db4b94591eea4336dfccc6def1abb025fb2cf99868be0"
+hash = "sha256:6572562abffdd90f11b1b30fe067459c20a2641b69a7efdc273aeedc27a6794c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."proportional.rs".function]]
 id = "fn:9d5055fa35e2e1b9"
 name = "partial_cmp"
 qual = "Ord64::partial_cmp"
-hash = "sha256:a25f44e7c284b69d35744f4da5f1c329e993af91689ac21c60e8e46d78a25fb3"
+hash = "sha256:2ed0da5d29ebb7abed73a5b36c04cafdd705702e07185ed11c413dea53ff5278"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."proportional.rs".function]]
@@ -10032,7 +10225,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:d16400d220c8ed82"
 name = "topological_distance"
 qual = "topological_distance"
-hash = "sha256:60fa323967fdde438628a5c9e9d3d2bababc1df3a94eaa6f5bff5f3f284a3379"
+hash = "sha256:2e748f8e2e88ce27150e85b5a72e19d7a70071ede9177b1c46c446e049e1c95d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."reactor.rs"]
@@ -10099,7 +10292,7 @@ test = true
 id = "fn:c552eeb542be5b83"
 name = "default_envelope_bridges_to_tet_dual_with_quality_report"
 qual = "default_envelope_bridges_to_tet_dual_with_quality_report"
-hash = "sha256:214ad30616ec2285f26cf887b2997d94ef0b30046e6ca33a598faaac7b1ed015"
+hash = "sha256:b378aeffb8bae2c2f37251b3a4963fae4b5a7071e3b0eaa26a4739b086c0854b"
 doc_hash = "sha256:4bb1017bd36b38bef695c9a66561cd8c241dcd05f22e61a7ea545c4804c27411"
 test = true
 
@@ -10146,7 +10339,7 @@ test = true
 id = "fn:2315e5b04a6a70db"
 name = "inscribed_prism_volume"
 qual = "inscribed_prism_volume"
-hash = "sha256:bae103c125812837f6606698d7d971c1ebe55ef3a7b48021747f118c4518e789"
+hash = "sha256:991b86e983cdbd26d31cc1ffc2bf0b48cef390560bea7a2c757a6d49b7890673"
 doc_hash = "sha256:0b7256ac3f59d6ed2007bca07fcafddf2ab1a419745cef28ea30d38b91860b0e"
 test = true
 
@@ -10180,7 +10373,7 @@ test = true
 id = "fn:75cb63913ad482d7"
 name = "bowl"
 qual = "bowl"
-hash = "sha256:5cbb286a3a890db870c93a044f544ffce408aeaec394cec31f3fdf185170ec47"
+hash = "sha256:eaf2ba658b6a24cee0707692ac028131de49593a28557470f3277827f15df6d2"
 doc_hash = "sha256:7c74de0fd6c0074e1b9393718c237a597ca09e7a5a043ca9eda275906e3a59a7"
 test = true
 
@@ -10250,7 +10443,7 @@ test = true
 id = "fn:9b5c5a67c46f7604"
 name = "recalculate_normals"
 qual = "recalculate_normals"
-hash = "sha256:726097b850b2d78e7d354768c1681ba43f9d34b9d756ed4cea6fcf97acf0d520"
+hash = "sha256:554c95d1378b8d78fb22949f7b405485ee2d1fe221fa05046be97df87e530cd6"
 doc_hash = "sha256:aa6089d2333723fd14a9ac54029467ac3e6f4c138c49e5872413399a49e127b5"
 
 [[module."recalc_normals.rs".function]]
@@ -10374,7 +10567,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:ac2afe757461a316"
 name = "volume_to_mesh"
 qual = "volume_to_mesh"
-hash = "sha256:5b95cf1e3189feb71b5361476db7e5d4f4389932e915a14d57d656dfa63806d7"
+hash = "sha256:9dd234dd32b976138c56701cf083bf2a8447e8e10c39da605701e3e26a03cd5a"
 doc_hash = "sha256:b3c9ae600da7687db4178cd47214180960913ddc15d674e60a80c53ade0b08c3"
 
 [[module."remesh.rs".function]]
@@ -10407,7 +10600,7 @@ test = true
 id = "fn:d09774d6f7aa0869"
 name = "capped_tube_is_a_closed_prism"
 qual = "capped_tube_is_a_closed_prism"
-hash = "sha256:9a1e0392c9d4ceb11fb7e58fc206b08a99e76b92cda528f4ae9a9c6160377430"
+hash = "sha256:df32e5493a84ad3c3c3e822e399053cf5c9efb47627e068750eda11f1fb67954"
 doc_hash = "sha256:62f1a312a7226cc32faedf0e84071a35da65711fb5b7466db79db0ad397d6d7d"
 test = true
 
@@ -10438,7 +10631,7 @@ doc_hash = "sha256:1bca9ff24cd48be75c3700bd80dbe19604c9791524f486c1f60a70abe08f8
 id = "fn:7c8f8fb932e39c0f"
 name = "rotate_about_axis"
 qual = "rotate_about_axis"
-hash = "sha256:f878c04d0f5d9dbc9d1028bfa51b927cbe5480fbd8ff94cc9baaabefe9f0ce36"
+hash = "sha256:64bdbce9236f4d664c1688643b7da27a3882f0b5576d319fb956999fc7b69af1"
 doc_hash = "sha256:45322b5ff70a7ba0e119cf2fc8ac9c11a531dfc69ca9ea46c79cc90577a4043b"
 
 [[module."revolve.rs".function]]
@@ -10501,7 +10694,7 @@ test = true
 id = "fn:63c80520c5d48ec6"
 name = "separate_loose_parts"
 qual = "separate_loose_parts"
-hash = "sha256:0c7c8f88c43e567840a8069b7b2326a9e244a75f578e88e42cb0332cac7b3f89"
+hash = "sha256:e4d14d1d886b174d5adeec9dd7850a94989554655eac421b1728f7ef5908bf8e"
 doc_hash = "sha256:0c1b8742e4f692116389908e033a2ded77e05265de75b9254ed9b7e046d6ef57"
 
 [[module."rip_split.rs".function]]
@@ -10531,7 +10724,7 @@ test = true
 id = "fn:08befa8f89e31894"
 name = "split_faces"
 qual = "split_faces"
-hash = "sha256:dafd77186b2cbe48d726b8cb3f69cdb05eea9c2a0985a9dfa90ca779ceea05c3"
+hash = "sha256:02538d87ecdfea45a48ab94d93d2ed2faadce60469db2048f23ce001fb8334bc"
 doc_hash = "sha256:394e2baa1dcce99450c8dee3c91528934881e50020bc71af77b1a76d2ad87d3d"
 
 [[module."rip_split.rs".function]]
@@ -11079,7 +11272,7 @@ test = true
 id = "fn:8269f04c4c613607"
 name = "dir_parallel"
 qual = "dir_parallel"
-hash = "sha256:9fc96156439ebaa44b004cdc45cc70947998f16845e89bb66a3d98a976547ef1"
+hash = "sha256:a0c469cbedb0322933b7d7c3006b227981d80c47efbb85497b005be791558216"
 doc_hash = "sha256:2532d702321c3a71cd5bb49a94aca183a224387ae289bef4289c228b3ca4bf5d"
 
 [[module."selection.rs".function]]
@@ -11576,21 +11769,21 @@ name = "LineTool"
 qual = "LineTool"
 item = "type"
 shape = "struct"
-hash = "sha256:3f855e3f603ac531adaa59a4af1ce827d51b8f2b8ec73c32f072b7fea887c445"
+hash = "sha256:e94f1e8f5f83e73292e957cf308b61e448cf034d466a6f46dcbbc3ff4bd42b52"
 doc_hash = "sha256:77a30cbfc01a2dc32168076f22f3071031a4804045bffa09c191c615742fe998"
 
 [[module."snap_line.rs".function]]
 id = "fn:ea32543530be736d"
 name = "add_constrained"
 qual = "LineTool::add_constrained"
-hash = "sha256:235641bd37f4f442b7878b1a933f84f9762a316c0fd550271474075632f738b3"
+hash = "sha256:dc6c47359a6fcad78f32d0674f4baa453b7b049201cfcc538673e1d260ac57af"
 doc_hash = "sha256:93e41341ef367863c9b9ccf04fe00f53cc99a35dcea305460310d3c560d3dbce"
 
 [[module."snap_line.rs".function]]
 id = "fn:fbd706ec1a021c2b"
 name = "add_polar"
 qual = "LineTool::add_polar"
-hash = "sha256:871e18bbf8850b76233def8c9148ac2d96b6354a702240d17e46c4a8e31c760d"
+hash = "sha256:ee2a4b1f21d056fc5533782892c1bc50a06c477dfba5a58a2e1852ca0831d460"
 doc_hash = "sha256:7be56a18a2a11476f5dee59aeb1b803e8c95d9ba495f369976d8ff3831784384"
 
 [[module."snap_line.rs".function]]
@@ -11675,7 +11868,7 @@ test = true
 id = "fn:023d56ca95edfbd7"
 name = "add_polar_places_by_length_and_angle"
 qual = "add_polar_places_by_length_and_angle"
-hash = "sha256:e6d33ac3edd1beec0cc4f7830e9406f39a67c7f33dfa4d58e50605adf2c5761c"
+hash = "sha256:5623131e947f4cd330bc1efd9c4b3e56c8ea5cb3fa385dc18c3a0d92c9ed5341"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -11779,7 +11972,7 @@ doc_hash = "sha256:8de13b72d1d944f35725d5ada9aadd26ae7ceff17696988aabce9afac86e4
 id = "fn:9f79aea1fb774b20"
 name = "solidify"
 qual = "solidify"
-hash = "sha256:27c000756aff706237b83ed6a7f7c6e05fb54f770b163679490b101ae92d1ed8"
+hash = "sha256:6fc0e09b41022f063d3d97e5c7a4d7666d1e82eddb14eb79fac2fa3969a3990b"
 doc_hash = "sha256:b5e043569d661abd1ecea162001409e9f0baeb0900e799ac8a0b776fc58ec54d"
 
 [[module."solidify.rs".function]]
@@ -11905,7 +12098,7 @@ name = "SphericalMesh"
 qual = "SphericalMesh"
 item = "type"
 shape = "struct"
-hash = "sha256:139c42b85b27bb613d4963c71d2e67768e5f2903e1b3efdb0383073f516d8cff"
+hash = "sha256:663d539f51ea9f47bbaf92a9935900851e15dae04141271f5fff658c7202af36"
 doc_hash = "sha256:2b4c66e87db9cc3a51bc43c0d48f6237042afbbb49445480f6ef8555aee1ab50"
 
 [[module."spatial_mesh.rs".function]]
@@ -11926,7 +12119,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:57b6bf6a99ddfd49"
 name = "volume"
 qual = "SphericalMesh::volume"
-hash = "sha256:0e1363827dee204cb9069c354ef01851c07cb54fb66179601b353cc559212185"
+hash = "sha256:09cff68b58542211edeac3bf5cc2117c82e372447858440889a62a6f83ae1733"
 doc_hash = "sha256:2f76442c54ed09a53552c0107de6453215937128ecb603b4820afe50cd13b091"
 
 [[module."spatial_mesh.rs".function]]
@@ -11958,14 +12151,14 @@ test = true
 id = "fn:5222d06fcecda755"
 name = "rotate_about"
 qual = "rotate_about"
-hash = "sha256:74479008db7ce02ffaeffcc8485149851f58c30fbc4456633b052ed07bdb549a"
+hash = "sha256:5db8e37c28c5e52b8efcd45ca39780b4b0357277f5e78433ddd4892624215892"
 doc_hash = "sha256:6172031c52c6fda358ab6156c7018b67deb250dc8f42e9a0d508c549afd78989"
 
 [[module."spin_screw.rs".function]]
 id = "fn:0b8bd51be26630c4"
 name = "screw"
 qual = "screw"
-hash = "sha256:db48886166b1ccf040720243747b8470a37673dc54274d7e74e9042b2a37cb9c"
+hash = "sha256:c206b43af5c16344174c608f4d7c093cae630d5ce828af2eaaf88869a5aa10c6"
 doc_hash = "sha256:cc241c67961e776c218dced8e7dc7d69e0da9ee54ad0f23a460bd59737280f05"
 
 [[module."spin_screw.rs".function]]
@@ -11995,7 +12188,7 @@ doc_hash = "sha256:085e620c8800820bb119e33578f3623a29c3538e43b71dadc875ff20917ae
 id = "fn:69f1d2192508955a"
 name = "spin_a_profile_into_a_cylinder_band"
 qual = "spin_a_profile_into_a_cylinder_band"
-hash = "sha256:738fe85f56e680c6abfeed670e12091d4d2f8de7803a1f4216d0f6b0454ca696"
+hash = "sha256:2c539d99accc78eed703bb308f60b02e953b860c4ee6d76a4b8e8b70184d916f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -12003,7 +12196,7 @@ test = true
 id = "fn:bc69d5729de9f6ba"
 name = "spin_half_turn_is_open"
 qual = "spin_half_turn_is_open"
-hash = "sha256:b5d305b313fa3627861a6df7052af455b92edb85610d51b96b4213fcd4ec7713"
+hash = "sha256:02320f14c28ffaa5ed408916dd7b021d01bf37f51040178de06d3bb9e6e63530"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -12011,14 +12204,14 @@ test = true
 id = "fn:47d877895ca0757b"
 name = "sweep"
 qual = "sweep"
-hash = "sha256:a6e8b5ffb4a07a409d0f1e051e16753c2bf5de04e1a5f0366a42da1bda3471a5"
+hash = "sha256:96eb32e853f306d5615e5a54bdf623d5b719811f56d4e79a0f18554fe345c409"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."spin_screw.rs".function]]
 id = "fn:fa4eab02cdeaa6fe"
 name = "use_duplicates_does_not_bridge"
 qual = "use_duplicates_does_not_bridge"
-hash = "sha256:a89b6ccc54e77c4df7c7ec87d7429d98fe83bda657a03c82d69432c2d981f402"
+hash = "sha256:b5e900f0ff5892ffc8ba447741e81edc2f69db5a3e681907e8266fe496d97400"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -12026,7 +12219,7 @@ test = true
 id = "fn:dcaef07d61252717"
 name = "vertical_edges_paired"
 qual = "vertical_edges_paired"
-hash = "sha256:a9e65104c21d427cdf70c4c156c927756d0d89c750e832b4178039b962b69b19"
+hash = "sha256:d24a2336a9e8d5b12ba5d17e95c7d11b5261f09ec1af8b1035c3d3245e7666a1"
 doc_hash = "sha256:fcd90000f89d743ec04678b556f52674a43605006f1c7f9212de18576abc184e"
 test = true
 
@@ -12039,7 +12232,7 @@ name = "StlError"
 qual = "StlError"
 item = "type"
 shape = "enum"
-hash = "sha256:8b7aa92f700ad902a27a9211fd976fd1691710e6c6395a71c083be3c080f7361"
+hash = "sha256:6e31947e3debea91f450e6831cc2d2d4071342c6bac595ac1a94ce2f942d8035"
 doc_hash = "sha256:6cd08d8c549873d6debd693ebefe32d2f5c333a7197676ae86c8a7283662678e"
 
 [[module."stl.rs".function]]
@@ -12099,7 +12292,7 @@ doc_hash = "sha256:84e335b36f51ec0c4de8c1c8190ba26459d55ac786a00413021f369288487
 id = "fn:ca77f076034a8908"
 name = "from_stl_bytes"
 qual = "from_stl_bytes"
-hash = "sha256:0b04a135bca5584ad2077a5134352f14938760dadb6a29b684633ab220d58109"
+hash = "sha256:bd89be04324ce27e4e2ae3e42bbfb4bf07e8505d341e3047fa3373ff162e3628"
 doc_hash = "sha256:0f2a040fd8d77af9a6e7184914f216c88730e11457bc6c8ae0a0d00e5a8152c0"
 
 [[module."stl.rs".function]]
@@ -12128,7 +12321,7 @@ doc_hash = "sha256:ce5f3b045e83667227642801dedaba6ade6b87c0d20b53dfed82e7084f37e
 id = "fn:0b8fdd11d19a5917"
 name = "read_stl"
 qual = "read_stl"
-hash = "sha256:0fa8a2fe0e4c9993891f1ce960f6e5aea742c87474254b288863c14633437a6d"
+hash = "sha256:4eb47fbedec817f86a2bac10c60d9fcf6bbf75acfb88110d0dbc6bff9a7e96c7"
 doc_hash = "sha256:e3bcc1d62f5e59c41419e3ee648f061f9a7299974f05b0c5ae408342ef67b4e2"
 
 [[module."stl.rs".function]]
@@ -12163,14 +12356,14 @@ doc_hash = "sha256:ee3b6e4957416e5aeedc3baa1a9c5c4a53dd17d4e25cd6890bce7ac9fff36
 id = "fn:44c976cbaf7ba893"
 name = "write_stl_ascii"
 qual = "write_stl_ascii"
-hash = "sha256:afdb4b7a53c91b6d58af066a8e19f3ce63750dce67773de626f32cfc820312c2"
+hash = "sha256:12a85206108c13a15abe449f0bb29982b8121ec7dfeaee13108149df222e6f06"
 doc_hash = "sha256:39b97b6d495a314e7c2a6054b7d206bc12f965c64af65d6afe79ca630dc47acb"
 
 [[module."stl.rs".function]]
 id = "fn:0fddd92c48a74a56"
 name = "write_stl_binary"
 qual = "write_stl_binary"
-hash = "sha256:2370a2b70f4f728b72c64d1d785eabac62ab37e6518473ce1623cd1d23525486"
+hash = "sha256:e68c8dde1302c7e1e3bbb6f737a8a5bacc087b0ae4cf3eb1c622d963597099e8"
 doc_hash = "sha256:5cfc4fdb79198be84839508c32219a649c7bdb7daa26ae967c7391118b1c83c9"
 
 [module."subdivide.rs"]
@@ -12655,7 +12848,7 @@ name = "MeshTopology"
 qual = "MeshTopology"
 item = "type"
 shape = "struct"
-hash = "sha256:a8665bc698c91c4a89c93ca9dd866d46210dd1ddf8df4481f92943df0bf54f58"
+hash = "sha256:da7ac977a6d2e170b72b92ca977e4fdf713fe37c38e01fde75aa05abdbbb9674"
 doc_hash = "sha256:4b29315ff00ada279bce6bce26e30f0a34b583089deb5722959bdddce876a2a8"
 
 [[module."topology.rs".function]]
@@ -12676,7 +12869,7 @@ doc_hash = "sha256:56eaeace2e3d210e0771860d8fc9046709776c360e6e491c72d7ce3028176
 id = "fn:c81516aff7d20ba4"
 name = "edge_loop_step"
 qual = "MeshTopology::edge_loop_step"
-hash = "sha256:5349c032e1232282cac7a20cf965ebabec256a3011343a4c1074b644932fd86c"
+hash = "sha256:ac9d23975820d28755e7ecaf48c47a8223001125fba569f322266e9ce50c690c"
 doc_hash = "sha256:701adc934f78faf8ba1c66612c8020a50211f9e0f963d58d055462acbd56c8b4"
 
 [[module."topology.rs".function]]
@@ -12755,21 +12948,21 @@ name = "OrdF64"
 qual = "OrdF64"
 item = "type"
 shape = "struct"
-hash = "sha256:a00ad2ae06613f18211af20d0e09190871d13b19ffbedf5fcf381a198fec9c65"
+hash = "sha256:67749aff5d78ddaece7cd6f55f180cdc593b41b53e65409e587f60c1722874f1"
 doc_hash = "sha256:cacd88964bc75f73508780c6af8ea6d5cd7f26f72778d41f9c336cdc34a3b185"
 
 [[module."topology.rs".function]]
 id = "fn:96d769d4f24e26f8"
 name = "cmp"
 qual = "OrdF64::cmp"
-hash = "sha256:57ab078db2484056605ef4d70a8e3f67d9b1fcdd0b810d67e3ce9b3a2c052515"
+hash = "sha256:9d34369ee8bc9ce485c6c58ac56600c2264673b43895a304bfec7440ccd2f095"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."topology.rs".function]]
 id = "fn:d3fd03687da1b513"
 name = "partial_cmp"
 qual = "OrdF64::partial_cmp"
-hash = "sha256:b7037e9bd86b9ec4715378642c025f20704299fda7181d710147bd3776ce51d4"
+hash = "sha256:73cd33cf0d880bdc18bc8c0522831c60aa188ba2334e9ad40823b1f5f34fd69c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."topology.rs".function]]
@@ -12806,7 +12999,7 @@ test = true
 id = "fn:f4b02344b94b225a"
 name = "edge_loop_step_crosses_a_grid_interior_vertex"
 qual = "edge_loop_step_crosses_a_grid_interior_vertex"
-hash = "sha256:195804340134d196b99cd3ee7bf4c246afbe804ba8c383af1b894781c197f7fe"
+hash = "sha256:4bb2ffbbc20bc22a0d1e00f7638d6a483062f37c8765c55a3d5f164f1ca1ccd7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -12860,7 +13053,7 @@ test = true
 id = "fn:4c7aa527873cdd43"
 name = "shortest_hop_path"
 qual = "shortest_hop_path"
-hash = "sha256:5ee5e9f58132588379389936ce5cd6f9aad4c8d7a14fd482b80e2fc46410059d"
+hash = "sha256:b1e1166c41551b35d88c387504f808634f2a00412186b5f9e06c44c197f39f7f"
 doc_hash = "sha256:76fa61a3db3e80435125a1acaf8089e731bbed6693bedf7becf5345a93b4a43e"
 
 [[module."topology.rs".function]]
@@ -12875,7 +13068,7 @@ test = true
 id = "fn:02c2e78098fbe4f0"
 name = "shortest_vertex_path"
 qual = "shortest_vertex_path"
-hash = "sha256:975017aeaf05dea4248aeb30d8d6da90035f3ad2936ef168bcc3284cd2816beb"
+hash = "sha256:89736c8fbbf684defe6e8fe68e98a733827201db0459030c0b664e066fe8a983"
 doc_hash = "sha256:8ba91c8eedee8d7f8f1647e6e561bbb784ce1ff08599ec2741a8d9fc55c5aa88"
 
 [[module."topology.rs".function]]
@@ -12952,7 +13145,7 @@ test = true
 id = "fn:aa5aa0fcd227b2e7"
 name = "best_effort_agrees_with_cpu_reference"
 qual = "best_effort_agrees_with_cpu_reference"
-hash = "sha256:a67158890c5a64b8ef67805cfbcc4c04bab868b5cb3eade0299b6d346da1644f"
+hash = "sha256:52b04f6b11d8ea0b5dc1b9dec0a689a2cc14a4433cbc231130f5591653c6afe4"
 doc_hash = "sha256:3e994b691baf14124d33da332f92bfd5a32fc607fdd7535b4e8fad535744e8db"
 test = true
 
@@ -13013,7 +13206,7 @@ name = "Parser"
 qual = "Parser"
 item = "type"
 shape = "struct"
-hash = "sha256:b27dbba5f6af96684012faf50cb3a4e8abb78837c8a6f443b3adae1c7307e78c"
+hash = "sha256:00a0e02bb8a5da81cdfc9acbd593edb1afbe1c70605c0da57b0d8a3ef36b6c91"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."transform_input.rs".function]]
@@ -13048,7 +13241,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:c9e1cc289e733056"
 name = "power"
 qual = "Parser::power"
-hash = "sha256:640afb51a321e517f29078224c4fe7a6c49a5cbe8213612c373a5e23d705fb18"
+hash = "sha256:84dd40c1a16473eec9f8de3e6cb70d19e89bfd7a89d9fc4aa8391e20ed9e10b7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."transform_input.rs".function]]
@@ -13145,7 +13338,7 @@ doc_hash = "sha256:b5a3726ffd3134a0c78229c96f2a331e4591f3deb74ba1f716abc634b9978
 id = "fn:c91cfa70a36644be"
 name = "eval_expr_basic_arithmetic"
 qual = "eval_expr_basic_arithmetic"
-hash = "sha256:b9f24d44f97165b4825edbb4c89bd3bdc053e0862bf23985bf6c4d8d23c7693b"
+hash = "sha256:ed92ab4d1f3b0d18e0d5107c544a4239775dff117a6500703665404cbbcf97a7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -13169,7 +13362,7 @@ test = true
 id = "fn:6df34bb09e307419"
 name = "numeric_entry_parses_fields"
 qual = "numeric_entry_parses_fields"
-hash = "sha256:cc53aefed37e046a382ef2c1db23b10b75886364b308737dc1a682731d6a6aaa"
+hash = "sha256:330c5ce608c88e430280aa0fec4def1bd91a0b6d8f15609ca6ccd3d642dd4f64"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -13200,7 +13393,7 @@ doc_hash = "sha256:a97ad14d5457c30ab61de8df21b5a96fbb3a51e11d75b1dddcce341e77b86
 id = "fn:d0964ffc1d244255"
 name = "tokenize"
 qual = "tokenize"
-hash = "sha256:aa25911f4c3d24c6873fd4726680ceae7c29233b57dea16e6b094d542a42aaf0"
+hash = "sha256:baa90e4a7c4b09f4af89d3323731cc342a7774209dff3aa3eba8a6ed73d88fb6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."transform_ops.rs"]
@@ -13270,7 +13463,7 @@ doc_hash = "sha256:c56c8ab4d96758d6d5aef992f9b53c153b9168ecdf54c48d59e96a4bc27a2
 id = "fn:78b98ee271c87e40"
 name = "bend_wraps_a_bar_into_an_arc"
 qual = "bend_wraps_a_bar_into_an_arc"
-hash = "sha256:1edf65c5b1964d4c7fcb1a52bebc0ea273ff4079edb1a0a8bef039c1a529b51e"
+hash = "sha256:1bd3814b11bcbcf0cc386d40e4e8958fbe4f9465ed96758ed68311419965c677"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -13308,7 +13501,7 @@ test = true
 id = "fn:4f26dd0068da79ea"
 name = "rotate_about_axis"
 qual = "rotate_about_axis"
-hash = "sha256:74479008db7ce02ffaeffcc8485149851f58c30fbc4456633b052ed07bdb549a"
+hash = "sha256:5db8e37c28c5e52b8efcd45ca39780b4b0357277f5e78433ddd4892624215892"
 doc_hash = "sha256:e2977dab4d18b422f1d089129341c00431ec1d7e01811dcafbc080d9170a0f64"
 
 [[module."transform_ops.rs".function]]
@@ -13361,7 +13554,7 @@ test = true
 id = "fn:bb798787c4e134a4"
 name = "smooth_vertices"
 qual = "smooth_vertices"
-hash = "sha256:9e9c29f38e469d110ee4988b4b3dc85f9d219a7c7325505632a21149a5d2e8a9"
+hash = "sha256:a03624438f2761edf24daffa9df39320662c405ca6b9414a1daeb448d7ea96a6"
 doc_hash = "sha256:e0e29c37e443e755a9236bf7ee3243381d2376588bd8cb96303bdf1ae1de0685"
 
 [[module."transform_ops.rs".function]]
@@ -13498,7 +13691,7 @@ test = true
 id = "fn:55aab945ff727935"
 name = "quad_methods_differ_but_all_preserve_area"
 qual = "quad_methods_differ_but_all_preserve_area"
-hash = "sha256:7906c0d7f923aae6126a803fca47b0da4755586e2cd7278f29a596548b15d1a6"
+hash = "sha256:a67486b0efb8f28c1807eac7dd1d51118a94738907b149a15ac9494d0cdf22c7"
 doc_hash = "sha256:f015189046d11b675d69414d57c20bd7e22398897e75bc62c5b6b487b2823ca2"
 test = true
 
@@ -13583,7 +13776,7 @@ name = "UnionFind"
 qual = "UnionFind"
 item = "type"
 shape = "struct"
-hash = "sha256:44c71ce2ca7312bcf4f4f4c72ac31b186ad61c12a603e2de3d699eaf2af406d4"
+hash = "sha256:bad4cf5e027837ff865d57a6bd7d62125f053cd02ea326c99868df82877608ae"
 doc_hash = "sha256:580784758d46a83a253fd083eb23d95143f4f2b7952521312979d98f2799c715"
 
 [[module."weld.rs".function]]
@@ -13604,7 +13797,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:f10db37e9f9fcd1a"
 name = "union"
 qual = "UnionFind::union"
-hash = "sha256:b83df0f7ae09090b4a794cf7215f4580dcc70ff872a2b8997de2ba484eb5b082"
+hash = "sha256:66d0aa97629c441ded623d1f4a2a453f79337f63540e0384ce207acaa0df288d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."weld.rs".function]]

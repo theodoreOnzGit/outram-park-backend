@@ -51,6 +51,16 @@ doc_hash = "sha256:7d058fed7d7cb966f378a8c2b412a041c82eb4536368e4fd47692cf5fdecc
 test = true
 
 [[module."mod.rs".function]]
+id = "fn:40881da75a04dcc1"
+name = "LESS_THAN_1E_10"
+qual = "LESS_THAN_1E_10"
+item = "const"
+shape = "const"
+hash = "sha256:9e46219eb887938f263ab6baa6252a576a92d6a52f36f5f602de365156316433"
+doc_hash = "sha256:ae983e3a2860a8ae03010a17de78ee4b0e36d85e9d6f247489a96c4376070c38"
+test = true
+
+[[module."mod.rs".function]]
 id = "fn:4688890492273a92"
 name = "Precision"
 qual = "Precision"

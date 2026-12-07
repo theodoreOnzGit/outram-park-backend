@@ -29,6 +29,695 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/multi_region/reactivity_feedback.rs::uniform_field_reduces_to_lumped",
 ]
 
+[module."cell_overlap.rs"]
+path = "crate::genfoam::multi_region::cell_overlap"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:a4d7f75f3ee76b6a"
+name = "BBox"
+qual = "BBox"
+item = "type"
+shape = "struct"
+hash = "sha256:3db1bebaedd5711f3c9feddc4ec49ebdb6bcf2f5f678ee311e7d69659d3b26df"
+doc_hash = "sha256:65fa093b7acda8cb077318e9b54eade580b437f786d163a683cbfaa322b90c55"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:5df8087671c72850"
+name = "add"
+qual = "BBox::add"
+hash = "sha256:a79f5cc7d3c51a588514564ccddd4a8f17880e752c09e415989606915fa5b004"
+doc_hash = "sha256:4b3be80646796cba75d4dd3da288398fd2618eccfd083259c9b02d5557793240"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:4b1ce1a5a928a3ba"
+name = "at"
+qual = "BBox::at"
+hash = "sha256:3c7791f0427402bf16b429a31ec46f58e7d839f1306bf7e6d5cca30de2be40dc"
+doc_hash = "sha256:b28d454dd99553ed13470b87022f842eeeb88b643c00fd0e5c2d16ea01ccead8"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:30b76fc2e3552aab"
+name = "contains"
+qual = "BBox::contains"
+hash = "sha256:2a2c755d558c409e34e04cc301f347e688451a2514b18f735f00e1f0cc68a378"
+doc_hash = "sha256:9673f81635a14ac1f5154fa5d169729631152ab98542dbacc3f605170f20ec2f"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:a4a4bfe1f4e36353"
+name = "overlaps"
+qual = "BBox::overlaps"
+hash = "sha256:2482618094a377451b1e283b0f1f0ff1056eb33457fdcf6325d374490ed7b74c"
+doc_hash = "sha256:4027f0c6cf0e645d1a8a6bb60ababf7bc5401148e01477f2d34cac417b500b98"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:b5fddcd139ce07af"
+name = "CellVolumeWeightAddressing"
+qual = "CellVolumeWeightAddressing"
+item = "type"
+shape = "struct"
+hash = "sha256:7f02c522586bbe70ea9a87b1be4f2f5cb53877044bbc878d053ed09815672292"
+doc_hash = "sha256:daa799f1e6f43eb1f44c153ca9c3c0697e3979787549f74d1940caff3e084b60"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:84a9e287baed30ed"
+name = "calculate"
+qual = "CellVolumeWeightAddressing::calculate"
+hash = "sha256:a78352ba131f161329f66951cf3db91ae3465924498d0b5e515fb7260c146bba"
+doc_hash = "sha256:54b5d7bad0d4c7aa821108c80b24b5fe5a1d7731ce67fdf981c08ce1833bd628"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:ff64100daee3f7eb"
+name = "calculate_addressing"
+qual = "CellVolumeWeightAddressing::calculate_addressing"
+hash = "sha256:fee6a7f366625618d96ea704dc1394995d6e302834e05cb8df88feb73b764097"
+doc_hash = "sha256:bc4d73c7e08d73f57377d4f8a57f92033b1e5573a0d37f3a2915711feeb5513e"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:232fb2ff18f6ef88"
+name = "map_src_to_tgt_scalar"
+qual = "CellVolumeWeightAddressing::map_src_to_tgt_scalar"
+hash = "sha256:65ae8f1f52a49f75dcc840aa4c319024e7e7a490da59316c05e0ebb07b2e7581"
+doc_hash = "sha256:1200b6019a2dcc133aa07750aac06af2f5cd3cca6b70faf6dd93100a057dc727"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:835d8a383dfaa885"
+name = "map_src_to_tgt_vector"
+qual = "CellVolumeWeightAddressing::map_src_to_tgt_vector"
+hash = "sha256:98c88b8fc244cdaa8c88bca9a79ec9066f030d0b38b47e1029a7aa8b9be0dd4c"
+doc_hash = "sha256:5a4bbcb4be6432976368a8cef20e4a3a3104db91e6a54e36a188729bbe2a27f0"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:f12e30427651dea0"
+name = "map_tgt_to_src_scalar"
+qual = "CellVolumeWeightAddressing::map_tgt_to_src_scalar"
+hash = "sha256:9f57a9149dea138d05689e9d56c87f9c25a5b7b1e15068c1e4c430a0f5669106"
+doc_hash = "sha256:22d123a5c2c0b64bea9bf39339947d5613c331a603ee9f9551dd93e5c671d827"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:10d93088470ab651"
+name = "map_tgt_to_src_vector"
+qual = "CellVolumeWeightAddressing::map_tgt_to_src_vector"
+hash = "sha256:07a509cd7cc48f310dc6636e25f1fa53825c6c722347b131b0e380a41c11ecfe"
+doc_hash = "sha256:7880254df96c47cb4ee4f79d5ccdce044a47a8848c8336cfacb6df92090fc84c"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:1bec0386e504583a"
+name = "new_normalised"
+qual = "CellVolumeWeightAddressing::new_normalised"
+hash = "sha256:f950f7f4df9d0577f2de4c9d88453be51df482a86dfbe8e7b87c622d8268f292"
+doc_hash = "sha256:8f7bbc4812d08199773c18b2c62426d248ef665072024ce3611d09f9c690cffa"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:f1c12cd1ad81c3e6"
+name = "normalise"
+qual = "CellVolumeWeightAddressing::normalise"
+hash = "sha256:aaaf63cc3243165c9ab6b7c7cecf46ff430bfcd4090281f05721ce6ffa53099d"
+doc_hash = "sha256:18a087ed54c445140aa318c1ca0dc44d9c3ce4d64a42052e50cfd3b5e606d359"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:c6e7ccc6a0abe4b5"
+name = "OVERLAP_TOLERANCE"
+qual = "OVERLAP_TOLERANCE"
+item = "const"
+shape = "const"
+hash = "sha256:f455e7931cceb1b9f09f1f6c3663c9a0159164fb15a67d37813fda3bffba5b86"
+doc_hash = "sha256:35a80edb2301654b525de67906d40f1da97d32fdc3469e4215384abfd15baf99"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:86d760f7e780f78f"
+name = "OverlapMesh"
+qual = "OverlapMesh"
+item = "type"
+shape = "struct"
+hash = "sha256:cec2a30dcbebff62a0d052c3df6cfbbad2ae8c72d07fd507c5aac6b8fba42103"
+doc_hash = "sha256:5f1196f803a6c40c8af03ac40a6db6713ec37cbffc1e15b93563376e1b3996f4"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:b7ecc02c7415d6c8"
+name = "box_grid"
+qual = "OverlapMesh::box_grid"
+hash = "sha256:b7947b7bfef0541184622cf5b8c971b8a183b2fe59f1603037485ca90213458f"
+doc_hash = "sha256:1342b4afad23efb3d56ce90a36beebc8e7625a106a4921ed180df8a9a443c4c6"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:07eae640dc5cfeb7"
+name = "cell_centres"
+qual = "OverlapMesh::cell_centres"
+hash = "sha256:22bcdc25fda627ac7f7cc1fb3b674b2c19ada7471b5c16798164257b10541f4f"
+doc_hash = "sha256:faf2778f8a0bbde154396d9af315223cba14481475667b75ddeec08a043a6ed7"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:9f808e8903579003"
+name = "cell_points_ordered"
+qual = "OverlapMesh::cell_points_ordered"
+hash = "sha256:43f5e5c52a791251b1317e2a63aac9e6241d846172ebdff6be60fcff7d819ee2"
+doc_hash = "sha256:fe2772559315413dce400ba27acda2860621e99651496a9629612895893580a7"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:fac204d786a94b5e"
+name = "cell_volumes"
+qual = "OverlapMesh::cell_volumes"
+hash = "sha256:384b45bb6a8477ad105bd391a96a9d0fa1c8abc6b5fcdb30a046507fb21e9965"
+doc_hash = "sha256:1c10088baf7034b115fd8ee2a73fe89c354a4f637489579b19bf1ddb649f7800"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:13f5e6086ad36a4e"
+name = "find_inside"
+qual = "OverlapMesh::find_inside"
+hash = "sha256:22bc1a3d4ce197cc5c13eeae328f3ee89a8d6ab25a5c34b3a154c192e8fd6ad9"
+doc_hash = "sha256:c701bb1a8565751d20c8ed413e46a104d78da7a59be36289541f328d41b1a8c1"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:64bef4e750406f6d"
+name = "from_deformable"
+qual = "OverlapMesh::from_deformable"
+hash = "sha256:a3e0f44e522a4a1cf511ddcb0808327a0fa1d00b2332a9a06af102f85cc9d6b8"
+doc_hash = "sha256:803fe366621cc1f8942b405b1a36bf2c7a79fd6f3c2c07332eccbf8648ec04ca"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:731eebf548ad9c65"
+name = "n_cells"
+qual = "OverlapMesh::n_cells"
+hash = "sha256:2dac0524e3f0f38d1f10d37e39008ac17ed0738affa1f0728161d4ef4a0a55ee"
+doc_hash = "sha256:886d1c4c84e0db99b2835e74fe3e058a53b95565a9970a02fd45839ca18c70c5"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:39d9616b0fc52822"
+name = "new"
+qual = "OverlapMesh::new"
+hash = "sha256:e89780196642b6a60f67b7ddbac8d5374aa3014753b814ec012a882e736cad34"
+doc_hash = "sha256:d9831bdc0e3466c1ac30a43aa4d985aad790632f0636cc4637793d34780c35f2"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:509db58368ffa549"
+name = "point_in_cell"
+qual = "OverlapMesh::point_in_cell"
+hash = "sha256:5ae998de987fb993dc0f7b8d31cc13e8cc355d345f4723e9f7f2812925f32fd2"
+doc_hash = "sha256:d86c477f298e7c882c1fe9a1020347a2fb3515b7a7a4da6a7867e9b822b0a33b"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:c1499e3917e7b632"
+name = "pyr_bb"
+qual = "OverlapMesh::pyr_bb"
+hash = "sha256:893869498c4f4c8d53b493e16bceb9e2549d049bf35b1d8f0f4f63f3b27c683c"
+doc_hash = "sha256:d94fdf1a4417edd2fb189412474acdc9812930e576cda7162689478397d36e65"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:20f278de31dce6b4"
+name = "OverlapMeshError"
+qual = "OverlapMeshError"
+item = "type"
+shape = "enum"
+hash = "sha256:930ed76a8034a3fd9f6a5bf41dc257df08f352d9c72256906626cf89493e9a5b"
+doc_hash = "sha256:a3faa43e8358707fb42c7b34a4802fdb790d2ce140264229e9f7b13ffba0ec1b"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:de6a412016b590cd"
+name = "fmt"
+qual = "OverlapMeshError::fmt"
+hash = "sha256:6bfecf1fc144c9b4b288b013c0f8637afdb91b6ff5a8849be752620ac9979eee"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:e216cc472a5bac98"
+name = "OverlapOp"
+qual = "OverlapOp"
+item = "type"
+shape = "enum"
+hash = "sha256:ae8d54392f28e506c2cf4458c0475f9088ec4204e3efaacbc98813a3dcc0ce40"
+doc_hash = "sha256:de4ca58f485eb40f5385db535e63d0cdbf9002b7d69e341872949573ba780240"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:b6abd73188e00a3b"
+name = "P"
+qual = "P"
+item = "type"
+shape = "alias"
+hash = "sha256:8a9774c1492b457b76832630d3877b4c7bcb3eacc4f17cf302630e60b5a22666"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:32dfa218d6db8a3a"
+name = "ROOT_V_SMALL"
+qual = "ROOT_V_SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:774242ade3b2bb569393fe1573f86383f8e745cf9f6ba23286a43db44b60fdb9"
+doc_hash = "sha256:7c7d750d7470bafa1d14a32e66c659244a47a7a12a66f9e3d56353c26cd9946d"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:a9a09043e83299b0"
+name = "SMALL"
+qual = "SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:2cfc341185c29d0c6a4d17d5bff10fe42922369443e00fb3cfeae558c7572814"
+doc_hash = "sha256:a6b4ce86674c6afdc16c9cb661ee7085c48a95963a5356304c755e36d295475c"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:a49a505c938c3aa8"
+name = "TetScratch"
+qual = "TetScratch"
+item = "type"
+shape = "struct"
+hash = "sha256:4a72b583f8abde6598cdedce3656ac02d53541dcfa504e236fd123b5d35d1533"
+doc_hash = "sha256:d4a430db5135d49a879183d4a3b709d7a360c2beaa8dfbc16454f62b7b67dd18"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:d54d07c04024d226"
+name = "append_nbr_cells"
+qual = "append_nbr_cells"
+hash = "sha256:539ede0c5451dea8f7cb116ac5d730761eaf3a828a0fa736610f4df7a315079a"
+doc_hash = "sha256:96ddcc372d2274e4207d8f349ab715f1bbe2adb1827b2ed1eed0b10bf6c100cf"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:bbf03a3fc71df633"
+name = "cell_cell_overlap"
+qual = "cell_cell_overlap"
+hash = "sha256:146f6bda1351aa0eab32e0e7029d4d2cc47600ad3ef2298422189a32bc5755bb"
+doc_hash = "sha256:ebbb625dcc1a6cd225433d5f90f8ef888cc798e58ebdfa036c0cd1d1d2a5cbcd"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:9124ad9ce807b078"
+name = "cross"
+qual = "cross"
+hash = "sha256:15812d736e3546a09c08cdc2a00332def66b4cf738ee6bfb079167e456e2c82b"
+doc_hash = "sha256:b44c0f31824a0f260784145a64e54ea828d56bbd56c1189a464812b48d4cde38"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:3b2c6ec34df18bcb"
+name = "decompose_prism"
+qual = "decompose_prism"
+hash = "sha256:0cb6a9a6ee0e771de7f8846a06b2462ade364d61a80affd1bb21a5c73e1720f5"
+doc_hash = "sha256:81af6ff9a8270d9ce010d6f898f10574e76d2e6073ad9970b19884f6bc177967"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:e053e1f264e8bab5"
+name = "div"
+qual = "div"
+hash = "sha256:28b051b61794becdf1ae9eceb898b651f2b741c4c8b778d4e9ac7c2a72dd223d"
+doc_hash = "sha256:66db9f6316a7ae51285bcaf73db9808eefedb26a74dc4e99042fc1f9045955d1"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:c873d5131624ae48"
+name = "dot"
+qual = "dot"
+hash = "sha256:9983f6ce660989584aa51cf5f659d2102b2b581aa1f4219bf3dd38b1f73f62a1"
+doc_hash = "sha256:ac3efcbe534a8b58ad4bfb0dc1009b1360be2bd1fc5a7d74f87c4684125425ba"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:ac8d60fa7091879c"
+name = "find_initial_seeds"
+qual = "find_initial_seeds"
+hash = "sha256:0ab0f87726b2d6aa91d6d49427e1c80bca2868de544ac292518314ba470f1d58"
+doc_hash = "sha256:411a4671ab95958fa50d12db7c87cd248d133e3d9bdba2c365e59e8fc83de15e"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:a85c985cff3a5716"
+name = "identical_meshes_map_as_the_identity"
+qual = "identical_meshes_map_as_the_identity"
+hash = "sha256:e1f1978020ac15314b47ba25fb57eb95592fa9e40b2748c61790fca07d3faae5"
+doc_hash = "sha256:09f2dd2cf5df7055f6e473389e1d084705c2ea5593ea4f5f7527e6fea46962e0"
+test = true
+
+[[module."cell_overlap.rs".function]]
+id = "fn:1f6e0e3e8d0ef02a"
+name = "inter_vol"
+qual = "inter_vol"
+hash = "sha256:c7e804061b933d1050810274e93bd5bade52c8356301b1e451baa5ea240d80b0"
+doc_hash = "sha256:91c993905ccf22549cab6f3350852ac55ffbef9fbd93511cd0003b3fabeeeee4"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:7980c12d9eee288f"
+name = "intersect"
+qual = "intersect"
+hash = "sha256:59d2418efb16e36dd5d8b0dec9d9acc51f44eb6a76182b418c0c1706ac021dc8"
+doc_hash = "sha256:88c5fc624665063878f23e4f54e4f8c514fe2ec554ade1151b2a774ec4dcdffa"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:79506852e7889e59"
+name = "mag_sqr"
+qual = "mag_sqr"
+hash = "sha256:5d25c8a0c6202817086f0c0d992d36d8f6bc6349bc4f08e297f4030b35206f7e"
+doc_hash = "sha256:0188b326552dda550b53eb3deb1de1351044353988f50b003d802be8a86c2e6d"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:ea8acc3578fe250c"
+name = "plane_intersection"
+qual = "plane_intersection"
+hash = "sha256:799369348f282288d2f3320d180994de0d520d81c0e918df7071863a19b3e6e1"
+doc_hash = "sha256:4e8b3559be008eb772a605ca26f47d46f56dabed06966aa7738e327593a15e79"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:5218d70c9a7ef7f4"
+name = "push_uniq"
+qual = "push_uniq"
+hash = "sha256:9f602250eeb47f4adfb64521974c286e97d7d3bac71e45a0557cab8a734191c9"
+doc_hash = "sha256:d53d291a339b75da89551ca44f9485e4e4559f870061dccfebad1d1327a9d73f"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:044d7ce09efe1516"
+name = "scale"
+qual = "scale"
+hash = "sha256:2910512a8873af15d44f9d793740e99b89f1a6afd3e8aec1c81d09dff7c58a9a"
+doc_hash = "sha256:20d4adc130d9014e96234a19fc5ddfc914deeaad0bd6641a6489c0374768b936"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:e10d2a3f13863723"
+name = "set_next_cells"
+qual = "set_next_cells"
+hash = "sha256:f71fb32143e9dd71542261a9c91d946b94b13f56b076bad0905121f2f177207a"
+doc_hash = "sha256:3239a2cb1db0aff552d53798ae74a1e1aba29374b82fc9a4ffcaddd84f0c1778"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:624b258dbf5cf859"
+name = "sheared_cell_overlaps_by_closed_form"
+qual = "sheared_cell_overlaps_by_closed_form"
+hash = "sha256:8fb28b7f725de00a9f391a4bed196818de9bfd44d0cd830a2be59baa80c759c5"
+doc_hash = "sha256:f054a4584c3445efcd5c17a876620403a5326ef875add9d8bcd23854f39237ee"
+test = true
+
+[[module."cell_overlap.rs".function]]
+id = "fn:626eb3c789206ec4"
+name = "slab_linear_field_ten_to_three_cells_is_exact"
+qual = "slab_linear_field_ten_to_three_cells_is_exact"
+hash = "sha256:32f5d76a9a47195672a0234015e77733bc0f5ae82dec914e1da62a8975b906f9"
+doc_hash = "sha256:12c8af31df243ac7f744aea2fa8609d75aa6f7b6d81cce1fa8daf496639bf3c5"
+test = true
+
+[[module."cell_overlap.rs".function]]
+id = "fn:dca5d1bf859bc61f"
+name = "slab_partial_overlap_keeps_uncovered_cells_and_does_not_rescale"
+qual = "slab_partial_overlap_keeps_uncovered_cells_and_does_not_rescale"
+hash = "sha256:04777f25effdd5a8e4114d43c9c604a7a7e8af4d90d0b40e56ade62f246dc0b0"
+doc_hash = "sha256:7de8aeaaa3d0f50fdfac0e2777acc66a2388ef019eb78e2d7f92c02b51fef7bc"
+test = true
+
+[[module."cell_overlap.rs".function]]
+id = "fn:ac1e56fba4b7e4d7"
+name = "slice_above"
+qual = "slice_above"
+hash = "sha256:cc03acfabbd0a100f43d7b3167b948e966b885f3207329f85899e919ae8a5060"
+doc_hash = "sha256:b38b120bddbbd1895627ea9bf88f15adc16118ff3265990541a47099b3255783"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:98c690a52d1a52f7"
+name = "slicer_keeps_the_exact_volume_in_every_branch"
+qual = "slicer_keeps_the_exact_volume_in_every_branch"
+hash = "sha256:b2d800d54d0873f64cf564327ace4ccc79abe7abce5309d35294afecf492ee08"
+doc_hash = "sha256:d35ce2e27ae139b676105fa708cff2abb24a02a3867d97e945e6a41461c9ebdf"
+test = true
+
+[[module."cell_overlap.rs".function]]
+id = "fn:57441184d23da5b3"
+name = "sub"
+qual = "sub"
+hash = "sha256:38c318ee159ad6c53d168b1da9d1545e869a0d60207900642d3f42eadc426506"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:11db4911966081f2"
+name = "sum_list"
+qual = "sum_list"
+hash = "sha256:66bb61f1dff5ee7fe774d8b01896a95fe786783737526c0dfd26bccf54ee3091"
+doc_hash = "sha256:6dd91bfa6cbfa96ce6a58d52b2b8b13d675d50366d5d9faf70ad48e61953148f"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:596a285307ecf3ba"
+name = "tet_box"
+qual = "tet_box"
+hash = "sha256:b131ac6ceba240efc6fb1fddfc6268b5236db64c3344ce3295d670384937d89d"
+doc_hash = "sha256:af8426544058d277dc572e955f67226df0add2614b5ed8c9f9f3853d0d2d7b91"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:b090b694cf1337ab"
+name = "tet_face_area_normal"
+qual = "tet_face_area_normal"
+hash = "sha256:94b70c1a60640f237917bb3e342b8ed479893a9ef97b8cfab9ff6ad8439219fa"
+doc_hash = "sha256:cfac12e2d0d246404ac4220c63724d93dcbe73937ca64ed5b7b8a3062adc1401"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:f02d8d671d377bfb"
+name = "tet_inside"
+qual = "tet_inside"
+hash = "sha256:73cb8dde828de8185ca384b76486c89ee00b6206439b18e1106c52b254a8918f"
+doc_hash = "sha256:d67f2df5393f6a0cc7fe540abeef4e8ee15b335425f57eb9035e58fb62bc2fc6"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:50acd0dce7e73c0f"
+name = "tet_mag"
+qual = "tet_mag"
+hash = "sha256:03ff5f869ab5ace650222143bca43fbc638eb8b4ce1c0515e28adc8848f8c2c2"
+doc_hash = "sha256:50d4ff7371f33d1669c7b9bb8d5fd1658ca718f863fd5fe9c2d7d189861617c4"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:cd3de3ab3474405c"
+name = "tet_tet_overlap"
+qual = "tet_tet_overlap"
+hash = "sha256:dcfc9b1b1c6f6d013121844d2b516460c3a546ef9a47852ccdd25e2f7cf5291a"
+doc_hash = "sha256:d37a159d3f4de0d4e930d5974609005e8a8cddaf5ff68b55561db30013dd0c3d"
+
+[[module."cell_overlap.rs".function]]
+id = "fn:fadf68beff76bb20"
+name = "tet_tet_overlap_closed_form"
+qual = "tet_tet_overlap_closed_form"
+hash = "sha256:006f0dba961a3239ed912da1e66256ca67eeba4ace04c666058b8c018fd69c2d"
+doc_hash = "sha256:6b854729b2287faa2aef8fd965508e75e1fc57cfb27a873dac03e9f01bba8b8d"
+test = true
+
+[[module."cell_overlap.rs".function]]
+id = "fn:a2c757176b7ef89f"
+name = "two_blocks_of_one_box_conserve_volume_and_integrals"
+qual = "two_blocks_of_one_box_conserve_volume_and_integrals"
+hash = "sha256:72aae5d95a67a2add8d851babb1602b731ee58d0b518fff3207f593cc7d79f40"
+doc_hash = "sha256:6e0719894b0676da7e41d734c0e80a8980eebec1af16e42196ac5bdd358b1bd9"
+test = true
+
+[[module."cell_overlap.rs".function]]
+id = "fn:e60bb0bccd8450f3"
+name = "unit_tet"
+qual = "unit_tet"
+hash = "sha256:38d10b10559e07ecaa0b030edebb23ce7fd2be1e021f13def77768c30183f610"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."coupled_loop.rs"]
+path = "crate::genfoam::multi_region::coupled_loop"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:2b54de6de100b94d"
+name = "CouplingDict"
+qual = "CouplingDict"
+item = "type"
+shape = "struct"
+hash = "sha256:781a04edb40fb5cd4999fc4ff9975abb49b042746c24d13df1599acfd8aa909b"
+doc_hash = "sha256:4417bbea2199a928b58c4a379fcc312427eb1ae4eecd3b818b2cfb19ee7c9701"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:3819c6eea9f05897"
+name = "correct_only_energy"
+qual = "CouplingDict::correct_only_energy"
+hash = "sha256:755b7a324c35715db988133add007ec3422663bb54ff89e12e60bc371896ea49"
+doc_hash = "sha256:562431da7fefe14bad8a88733cef0170e84db8a0b1f0ba5953791be94933e751"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:0a039bc83ccbc18a"
+name = "from_dict"
+qual = "CouplingDict::from_dict"
+hash = "sha256:a227db1eaba53a48bc1b8773ac902b4aa92c8490859cdcf501d7f84ad45bdd31"
+doc_hash = "sha256:3490c5b498cb8555093e3fafcf6f93ad0c2470a9239f108876785adc84d63017"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:4b56320a3e56caf8"
+name = "mapping_order"
+qual = "CouplingDict::mapping_order"
+hash = "sha256:382bec9fcf7833bdb4d8b66fffafd021a485f1190fb32318ee3070451a0638af"
+doc_hash = "sha256:77afb4372a9046d88b6c758a4ba601c79ea4c06fb39200b67e69908ee46876db"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:bdda4af44bc9de6b"
+name = "read"
+qual = "CouplingDict::read"
+hash = "sha256:fc524a3cbe988e099191cc43773ac568dc66d67667d3973f3515ee8393e92674"
+doc_hash = "sha256:568d19e1a7bf5daca1ae30b35d19bc24dc4926752075874ff7b0be51ed371722"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:d99b8a6b9822dbac"
+name = "DELTA_T_FACTOR"
+qual = "DELTA_T_FACTOR"
+item = "const"
+shape = "const"
+hash = "sha256:45ec992599c099495cbdf70a368e430e191ee9885361e9bd2e7e92f55faa9684"
+doc_hash = "sha256:57bc4a84ff4a20736f4ea6c0beb73f0d988fbd536bccec82bf886230ef072734"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:da2584619f154714"
+name = "IdenticalMeshMap"
+qual = "IdenticalMeshMap"
+item = "type"
+shape = "struct"
+hash = "sha256:6e8df8e4c149e5811103da7f2f4f2d672fa240ee2bd6d4eba99a4fc5fbb10d60"
+doc_hash = "sha256:fdc9b47ab08e8ae463794583813a29734de1b8f2552fbb3277defaad7fc9ba44"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:ac4e6b082223182c"
+name = "map"
+qual = "IdenticalMeshMap::map"
+hash = "sha256:e40be5b34451a5a1fd3f427dd84d24aedf51278f8bb3204b664833d2036202dc"
+doc_hash = "sha256:393b0a885135f37be02f6ce3a7fcbf288fa7765ae3accf9dea14bafe8e79ee6e"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:14ec65574dcda287"
+name = "new"
+qual = "IdenticalMeshMap::new"
+hash = "sha256:ea1d1a3aab0a7775c94312e631769b76c347557f4a286e8fcc8136de99cfe443"
+doc_hash = "sha256:69407bed2f987b8b13c480162c893aa8f4fd3785406f665dcdf9573fcc0409a8"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:0737ba49cb4f8b4e"
+name = "LoopOutcome"
+qual = "LoopOutcome"
+item = "type"
+shape = "struct"
+hash = "sha256:5bfa566f93618d60dd79d59c532fd8768718ca6db50b9e31c1562c877c4fd2e8"
+doc_hash = "sha256:c0ff838f260475931d8d2da0c3370ade20334af493013ab9fcfc9f096c687604"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:6a1ea1e450079f77"
+name = "MappingEntry"
+qual = "MappingEntry"
+item = "type"
+shape = "struct"
+hash = "sha256:47598d6d2020737d588cd7b2c6d32c692299e7846a3b06eca90f31a8d837c4e7"
+doc_hash = "sha256:851dee80b314c0577b2e5d1142a0318505fbe91065d203d56373d914ba570905"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:2408ef63da3b9c79"
+name = "RegionMeshMap"
+qual = "RegionMeshMap"
+item = "type"
+shape = "enum"
+hash = "sha256:9f1c3e4dba054dd5f41af1127e265eaedab77ddb301ae3fac36b84d70834e77d"
+doc_hash = "sha256:400cc5d9025fd8cbf64fad0fa675e7c4d00bf3fa41d06f20d9debd592f4edb62"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:2e0fec48479d1479"
+name = "map_reverse_scalar"
+qual = "RegionMeshMap::map_reverse_scalar"
+hash = "sha256:ac06b7a65b2fabdf7b7192bc4f311524b68499407a683e3b19e8268312fc3946"
+doc_hash = "sha256:ec8ff04e1c6ce01cf7c7d9a0748095220045aa9b4566978f409d0aeec16a713e"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:84e2143fda2dc540"
+name = "map_scalar"
+qual = "RegionMeshMap::map_scalar"
+hash = "sha256:fff355b74c5f3e7c3ed2fd418bfd2019e54b3f9708f8e36609f0701f8e7879a7"
+doc_hash = "sha256:152b7b2e0f0c70d87a82f38f41fd8906e1076b0f566fcc8987bb04aa1ebcab3a"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:a1a314bdb59269a3"
+name = "map_vector"
+qual = "RegionMeshMap::map_vector"
+hash = "sha256:7e5c4e56379d2b7a3af68cf7e60382ee633ef7559b69213c91f84f68127e3293"
+doc_hash = "sha256:1ea819c6bb90aa1e20dea675e22104a60bb9296ad32b5a68cf1beff8481cfc0c"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:0a40f8fa5b3b9387"
+name = "new"
+qual = "RegionMeshMap::new"
+hash = "sha256:42eec259ba285516fe4a64f24323dcd8aa4919ce0e0513002fd889c881f095cd"
+doc_hash = "sha256:52827bfa8a79c91e2aaff9c1e776a84e36e36dc617402e3490d8b556fb3dd3e7"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:8af65d63a2ed2b06"
+name = "adjust_delta_t"
+qual = "adjust_delta_t"
+hash = "sha256:6be520e85c2265f008fbed69f44db8cc7b95eef4c8a12ca14f61507a5b0c944c"
+doc_hash = "sha256:b7aefefca7e83aee190f8665067c469cbaf2098594ca30517ecaee11647e2ed6"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:095c12c2f175e318"
+name = "correct_physics_loop"
+qual = "correct_physics_loop"
+hash = "sha256:64f917ba44094d77dbd2b34e30c8032613ec8578d7c491c217c89d73878b5c9f"
+doc_hash = "sha256:67c56c50a2028eb9e4917c1d951fb42013c0cbea8f86fdeb5afe57460b48d005"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:b48c5890ed55db3b"
+name = "correct_physics_loop_with_deformation"
+qual = "correct_physics_loop_with_deformation"
+hash = "sha256:a9f609383d741922f81cd4c26eefb2fbb968ada9271f5bc0a479120197d0ac99"
+doc_hash = "sha256:a4db1c84b254f9d5105d6d07d4dbe4bf9cb57766f17605217a43b467aafa805b"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:3bc1177319e14432"
+name = "deform_region_mesh"
+qual = "deform_region_mesh"
+hash = "sha256:9146214a2c455c5d3eef34c0cb88907a72c74ef8dd598b69743ab55c19e27769"
+doc_hash = "sha256:768cf61983fe5485aed28bf235373e36f1b3071d5417e32dc1c1a2e6373aff43"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:3a4feef5dce09550"
+name = "delta_t_follows_set_delta_t_c"
+qual = "delta_t_follows_set_delta_t_c"
+hash = "sha256:481f1ad022c70b4a544e154eb34ff4a73c53f6b6960be977985fc8dc3ed59a83"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."coupled_loop.rs".function]]
+id = "fn:83069c17e2a3a9ef"
+name = "identical_map_accepts_the_same_mesh_and_refuses_a_different_one"
+qual = "identical_map_accepts_the_same_mesh_and_refuses_a_different_one"
+hash = "sha256:7cc6854f30e15bfb5ffd2f694855566b430a95adf67295c15ebedf14475e824b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."coupled_loop.rs".function]]
+id = "fn:d85b0b7fc6ecd032"
+name = "identical_map_is_a_copy"
+qual = "identical_map_is_a_copy"
+hash = "sha256:e4c3f924e63adf7d190f12b8b92bf9002b1a8f6e9ae7b8909d9c0af1dad4904c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."coupled_loop.rs".function]]
+id = "fn:4d620277ccf18cdc"
+name = "initial_delta_t"
+qual = "initial_delta_t"
+hash = "sha256:24f4ec3658a7282347bb22fd6fad3fd0c9bc4fffa210334fea70e3ddf5f629a5"
+doc_hash = "sha256:ef99ad6d0ff4b7f69c9ce3a029eadaa5fe97ff3ceec3a955c7b02677f793c451"
+
+[[module."coupled_loop.rs".function]]
+id = "fn:76c58e45bfb4451d"
+name = "loop_runs_once_when_converged_and_to_the_cap_otherwise"
+qual = "loop_runs_once_when_converged_and_to_the_cap_otherwise"
+hash = "sha256:1b18c9e16d515e73814bc85b9c90aad768dcaab9603654ded0c9e8ebaf6d733a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."coupled_loop.rs".function]]
+id = "fn:b01b72f4eba64161"
+name = "loop_with_deformation_calls_deform_before_correct_for_each_solver_in_every_iteration"
+qual = "loop_with_deformation_calls_deform_before_correct_for_each_solver_in_every_iteration"
+hash = "sha256:7282c4375e6dccd92a304e06c8a4d67eafc75ea1442f96f148814db8d5272434"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."coupled_loop.rs".function]]
+id = "fn:eec424244c221efd"
+name = "region_mesh_map_general_equals_identical_on_identical_meshes_and_refuses_otherwise"
+qual = "region_mesh_map_general_equals_identical_on_identical_meshes_and_refuses_otherwise"
+hash = "sha256:e0e54a6aff409a8fb0cc0409d7cfa5d2e6b73b310b02ff5bd87c0f38d2285e20"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."coupled_loop.rs".function]]
+id = "fn:79dc170d96676f4e"
+name = "word_list"
+qual = "word_list"
+hash = "sha256:c670cddfeb8802cfa141efcd1e522710030202b82404fc358f3186e5539926cd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
 [module."coupling_fields.rs"]
 path = "crate::genfoam::multi_region::coupling_fields"
 
@@ -38,14 +727,14 @@ name = "CouplingError"
 qual = "CouplingError"
 item = "type"
 shape = "enum"
-hash = "sha256:773a139894db2a8ee3869150a2ed55fd8605d0043d7835b4d09d26af8549b601"
+hash = "sha256:bd30ca99ef3b48891186eecbb81a012f8f54ee98ef326ac45d6434db5eb3dd6a"
 doc_hash = "sha256:8d01977d744b65ba9f7232c59407429ab91788c029cf0aafd01861e93d6c927d"
 
 [[module."coupling_fields.rs".function]]
 id = "fn:d70f00b5094b1fda"
 name = "fmt"
 qual = "CouplingError::fmt"
-hash = "sha256:36cc1c6bbbc766193bce758443ab0566ce62f15592c4bb9de327ed2e3c98a0d3"
+hash = "sha256:1a5481f727d252ad07e8dcf9a7c128c989fb1156df0bc19a9345084f5ebafdd7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."coupling_fields.rs".function]]
@@ -84,8 +773,15 @@ name = "CouplingRegion"
 qual = "CouplingRegion"
 item = "type"
 shape = "struct"
-hash = "sha256:5cdd431a08dd41646c1ceed0f3092e419eed5bcd91fd47a3a0c5b6350becdeef"
+hash = "sha256:e81d2d28ba849bbde0a97843e37e46f2b51b79084fda7c061ba3fe870f5b45f4"
 doc_hash = "sha256:a57720d4764f72f20cba6efecd3fbee248d38b829aa070af184a4f67007c9df7"
+
+[[module."coupling_fields.rs".function]]
+id = "fn:2fdb597d82e8e7de"
+name = "from_deformable"
+qual = "CouplingRegion::from_deformable"
+hash = "sha256:4c35669360228bbf11ed2165e04038d604b8eacef54b004fafde969b6cfc49ef"
+doc_hash = "sha256:0f96075caab0eeb283498d3f472360a4bc0ae61fd4ed5560c1ca67c12f07cbb3"
 
 [[module."coupling_fields.rs".function]]
 id = "fn:64f3e5ef07749899"
@@ -119,8 +815,15 @@ doc_hash = "sha256:cc1e1939d167e4a9875d0f4a3f4a0bc642abe27a7a4b2d3a088b5732dd0b7
 id = "fn:62f1855de8a34c8b"
 name = "new"
 qual = "CouplingRegion::new"
-hash = "sha256:98607cf19dd516ca4e4c721ffa6daa21a894a63a1e46f02643ad67466911ce95"
+hash = "sha256:a630a7ed3a930ba30238c150e7c82949dc111f828779eb4fc48f764f42dc2803"
 doc_hash = "sha256:fdbde64a8bfbd75626de130787f938acd29bc04ca3a85f59625992265ecb78c1"
+
+[[module."coupling_fields.rs".function]]
+id = "fn:d6436355d1ec6b9d"
+name = "overlap_mesh"
+qual = "CouplingRegion::overlap_mesh"
+hash = "sha256:8792622d012643cb56bb38a93599457db3abc405c9a2eb0dd51f3a9c50c7f657"
+doc_hash = "sha256:36b300e4ef136f2ef648c5fe475352e51fc5b37d4d811beee7bbc4069b5da27b"
 
 [[module."coupling_fields.rs".function]]
 id = "fn:f9b2380e6c35ad76"
@@ -151,6 +854,13 @@ hash = "sha256:1862df734da08a2a3e727288bed86a0b717ca2db0c49bca78248ff69e3c5dead"
 doc_hash = "sha256:b3ba92afc18a3d3c33e518a983b3ac917db50fd3b4a044e44527b4786b9dfdbe"
 
 [[module."coupling_fields.rs".function]]
+id = "fn:4278b7df6cd7626a"
+name = "with_overlap_mesh"
+qual = "CouplingRegion::with_overlap_mesh"
+hash = "sha256:9b0200698387649a0550bad50566f07fb8b295f8ac23a890a073c469272e3983"
+doc_hash = "sha256:3e7414ea03573b508fea2edd8a64b61b17336b629fa04c01fd32baf98db2a33e"
+
+[[module."coupling_fields.rs".function]]
 id = "fn:6b8484df82c5417f"
 name = "FieldKind"
 qual = "FieldKind"
@@ -165,14 +875,14 @@ name = "MeshHandler"
 qual = "MeshHandler"
 item = "type"
 shape = "struct"
-hash = "sha256:6b8700f633d77ad8799f3b53edc2af8482a00f877217b537bfcd334de17eaf5c"
+hash = "sha256:12f307eee521b6fc55c2a597707afe925d17fde22f588c722af055933495d9a2"
 doc_hash = "sha256:993d5e97ea10410ca1ebdefb0d42670375a7eaa62166ed06e99c84e097c58d01"
 
 [[module."coupling_fields.rs".function]]
 id = "fn:3e0996d420241be9"
 name = "add_mapping"
 qual = "MeshHandler::add_mapping"
-hash = "sha256:8c72836469ef2248ba86590f7ab730595c32051a1698f181214d3dae8de72965"
+hash = "sha256:c6367ad2607de0c17e20d40cd894363df370814429a65da79504858abdef48e1"
 doc_hash = "sha256:f10c3a6291deec55aaffc007d72777858403eec73527967a83469f8c7a4b7053"
 
 [[module."coupling_fields.rs".function]]
@@ -221,7 +931,7 @@ doc_hash = "sha256:afe7ed3d65a71a6a7f2e0fbb0ed80de9b99f852fe6085f99d7d5e0c5b7349
 id = "fn:c182f746815bd5f1"
 name = "run_mapping"
 qual = "MeshHandler::run_mapping"
-hash = "sha256:63f11911dfb83e2cd3f8493c47d975d2e00990dcfe29be4fc16e181a2e1f63f7"
+hash = "sha256:2ea5c3330f71eca5970df82db6ed2c35810b671896e75c15698cd77df728effc"
 doc_hash = "sha256:867c5b88f644c522ecfb6a07b0d8e325d488cd40b0e92794ad04185f17579d91"
 
 [[module."coupling_fields.rs".function]]
@@ -241,12 +951,27 @@ hash = "sha256:9e2600ade134a9d7e7978724a3c878db1bb1cfc2ed44add19c52229f1652d2d2"
 doc_hash = "sha256:576765592d8f87edeacf9cb67beb1bd79facf9aea0627b6fcf6608b5f1e6ec44"
 
 [[module."coupling_fields.rs".function]]
+id = "fn:419aac88095f075a"
+name = "boundary_values_follow_the_mapped_cells_after_a_map"
+qual = "boundary_values_follow_the_mapped_cells_after_a_map"
+hash = "sha256:6250545e16bf619154967ab01326c9fe65d0df99c1553c9efa234769d677422e"
+doc_hash = "sha256:5cfa9b78be119b1c7a912a76d8bf3c7b6a2152d6284f467af5412b6c7cf88814"
+test = true
+
+[[module."coupling_fields.rs".function]]
 id = "fn:b7a260a07eed359f"
 name = "column"
 qual = "column"
 hash = "sha256:70c59cdd32eeb35da28ece5cea78b34539c89d6dabca4555cbb3695ae57bee6c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[[module."coupling_fields.rs".function]]
+id = "fn:94ce91c23420e173"
+name = "correct_boundary_conditions"
+qual = "correct_boundary_conditions"
+hash = "sha256:07168a74ba3bb3f61ead41a359fbd672d857ed6d6f48e00fd9010e5a1a937207"
+doc_hash = "sha256:7941831665528b7e789a581353e349bd7eeaba793374a3b01bcccdd8f64b5e90"
 
 [[module."coupling_fields.rs".function]]
 id = "fn:ca3bd2d02c97f144"
@@ -292,8 +1017,501 @@ test = true
 id = "fn:26b56829692985fe"
 name = "two_region_handler"
 qual = "two_region_handler"
-hash = "sha256:ad0050c292c8c072f67d34536d96f672c826f96dc5aeff3cf502439269f75504"
+hash = "sha256:2cb23e8881262523e4db6d7780409968cfe36a31dfa3598263d4e57179ecca68"
 doc_hash = "sha256:9a69c7f08b7c81526ac2673dd32b1b68757e8c9d4eef2fc00e1b5ef95a01ed87"
+test = true
+
+[module."mesh_deformation.rs"]
+path = "crate::genfoam::multi_region::mesh_deformation"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:2af87d2e91e2fd2a"
+name = "DeformableMesh"
+qual = "DeformableMesh"
+item = "type"
+shape = "struct"
+hash = "sha256:293a2b1fff11349a6c53e8cd6acee2c1fc77a28008cc082d0e815660903d86cd"
+doc_hash = "sha256:5a5b792fda69f220a4aaa5b566a4b278debb9294ceb3a026c72e617cbddabd4c"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:071de959943da506"
+name = "at_time_index"
+qual = "DeformableMesh::at_time_index"
+hash = "sha256:1406b785020a80a0071da5d81e8f3e5b125355522ed6df87d0fd71de5fdb88ac"
+doc_hash = "sha256:b9fba2c8c57c3e69df501946f807ad9d466f1169c1a2900ba72732d440bd7fdb"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:bb333e95b1220d38"
+name = "deform_mesh"
+qual = "DeformableMesh::deform_mesh"
+hash = "sha256:63159c513c588e06f2510f883ab3d6a3fe99ef76ecd14623136e9085a1472d26"
+doc_hash = "sha256:6bf9db6378bdfe01135bcf3d912dc4239e314b02b24ab2544cd66cb28e3568eb"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:2b8c3a735a5889f0"
+name = "deform_mesh_at"
+qual = "DeformableMesh::deform_mesh_at"
+hash = "sha256:7aa8238f3447451ac6f156e4bb3d29815bafe33a768bfee59dbb7699e32acf8c"
+doc_hash = "sha256:0080e1c95eb2ce9d655e5ac7a9968f91009e8f6fdf5bf3ebbe3e498a3dd93188"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:ca00c6a2cdc442f8"
+name = "euler_fvm_ddt"
+qual = "DeformableMesh::euler_fvm_ddt"
+hash = "sha256:5eef96ef4e03a1b5a1aad2a13fd9cc800d365673e87918b62d4ca2153dced691"
+doc_hash = "sha256:266eec8c7494141efdfbf13a79786809ee2522b00ef59c4f533a7554195e7eb7"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:a8664085351dec91"
+name = "geometry"
+qual = "DeformableMesh::geometry"
+hash = "sha256:cb836003cd824033e3c250c8f821c6d6c597388de5bc135bdf533865e00ac7ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:d3919ddf3a6cabd3"
+name = "interpolate_displacement"
+qual = "DeformableMesh::interpolate_displacement"
+hash = "sha256:97e8649b7fb3265100cfae5212e4ba03164a5824bf4bc7e7bf53af5d6d8371f9"
+doc_hash = "sha256:e6ddce213f896be8221d523d4e883102636f41bc038bab047730ffcafd9ce561"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:3acd9ae63f224000"
+name = "mesh"
+qual = "DeformableMesh::mesh"
+hash = "sha256:04aa8cb68ddb262476d949e237fdfa44741611ef6998cb3a27c712c5743ad599"
+doc_hash = "sha256:8a9ee9c8134e5c8643ee0828d7f4da0626b493835965701a73d7a90d8aae1559"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:4c98d464d4f66bf5"
+name = "mesh_phi"
+qual = "DeformableMesh::mesh_phi"
+hash = "sha256:0498b8d0750283e65f87bf93426d3b1184d918448c2cf1bd7e0201e7d6499a1d"
+doc_hash = "sha256:9de53aa006555ea92ffcf0a9d3789780b9eaa4fc22d3d2140ae1f391222f54e3"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:502e307baca2f1d8"
+name = "move_points"
+qual = "DeformableMesh::move_points"
+hash = "sha256:8274810a647c9120a03aefdb28276f3b0184917fc488245fd10e84f64538e5a5"
+doc_hash = "sha256:ca75b338e1453f7777cd1bb2b681000c8c85a91768248eca9d1309adb5d2bc5a"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:4f5e5a9cbfea3a0e"
+name = "move_points_at"
+qual = "DeformableMesh::move_points_at"
+hash = "sha256:6cb8b163e5ca3ea0948ded036bc586d87db7a1b560efc9379fa580ea798adbe6"
+doc_hash = "sha256:8e1c4c41e4b0eb70185509b721c918cc09fc4e622644799de0ca592eaa733c52"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:e2f27d0cd3e82061"
+name = "moving"
+qual = "DeformableMesh::moving"
+hash = "sha256:4753c0009ac73512a652f5dcb4abe7c6725cd003b045763643f1d989732b3bad"
+doc_hash = "sha256:82ca93984b328989486464cb3922f055ca020cae9c5559172bcc702a40fe669c"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:d9fcccc9036c7418"
+name = "new"
+qual = "DeformableMesh::new"
+hash = "sha256:72e2fc033752f6354c5d4660a2dd4ef9508631bddb23f30f4abe55b2ff3351f5"
+doc_hash = "sha256:2d7b450b7d803382480ebd1227d7e26550d59a8b7eb4aca22d8561e5dde02b6a"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:9506ea2bf871dc33"
+name = "old_points"
+qual = "DeformableMesh::old_points"
+hash = "sha256:1ef38b11b5fa64c24c2e8d412d9c2aae01c9f0c423c00855614df9f6f6f19072"
+doc_hash = "sha256:4f81893c12bbf594258984d569539fd2389be63a0a7a754253e4906a5acc2ecc"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:c5736c78941c5f6b"
+name = "original_points"
+qual = "DeformableMesh::original_points"
+hash = "sha256:a3a1af01cc1a80475aaede815ef25a2c3ea36daded0b7b0c679b199254e6c5c6"
+doc_hash = "sha256:52046272defa4f7e6366c29b0b05ad6c775dd419528c59bdacf4a00a4c274451"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:7a9caf747dd36587"
+name = "points"
+qual = "DeformableMesh::points"
+hash = "sha256:6ff652391c326ef37332aec1ee3b29d1e46a71b27567c31ecf9309e97ef99ea5"
+doc_hash = "sha256:133621133aa29f80f880e173f3d64c0de2ba2308b3d425263ad5676d93653c6a"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:d441a8edae5e874d"
+name = "read"
+qual = "DeformableMesh::read"
+hash = "sha256:36e44262dd1e1cc67373826ac384df14529fb0cdb8852cb0a8133e895ec1be9f"
+doc_hash = "sha256:aa4ca6cba42fb231a910bc70e5fdab059b78a2d631da06f41a587b479ca3bd18"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:670c4cb32dfe5d28"
+name = "topology"
+qual = "DeformableMesh::topology"
+hash = "sha256:7bf347b7f8a2ca2c2f12fcb812e9e174af223f28408596ec0c77a9d4d0314d3c"
+doc_hash = "sha256:cbd4786c48f68494f3595c0ea8541010851452b8d855fc7f369d8340e41aae8e"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:0fdcc30aaecd048e"
+name = "v0"
+qual = "DeformableMesh::v0"
+hash = "sha256:45fa3f1f5437377748e0ff501ccb58e106403d427b088a72e6786b7676979a7e"
+doc_hash = "sha256:ac390f247f57fb1dc9d982d10a0b412aaa0788b576c2f7bc182969e0d4df9a47"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:db50175bd02468a2"
+name = "v00"
+qual = "DeformableMesh::v00"
+hash = "sha256:88b1dd37a735ffc025971405149dcb56818c47e4af5d0a68c69079bcd6bc5b59"
+doc_hash = "sha256:1ab06296ce8b6116c881becef20279f49b5b2a5c8f9b68e8f5ef58947461b35f"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:be1e8e7682ec1ce4"
+name = "vsc"
+qual = "DeformableMesh::vsc"
+hash = "sha256:962f4207fa379c44d170190e0ae0417d051d0a0e780333676ecae0bf2547b9cc"
+doc_hash = "sha256:4f8c41354a8738051991f681ef4b198a7c8e600a28ef508375570805c0d9be9b"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:62ff803686609744"
+name = "vsc0"
+qual = "DeformableMesh::vsc0"
+hash = "sha256:98c1ed97ef4e90ba55afd482946dcde4af457ca44ffb32825df012a31fe39f21"
+doc_hash = "sha256:e7efb13562f5a4dc6c1cf608f1fd83025ca24708a212cbaf5e109d1eee234d5b"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:67bf06fa7c5b324f"
+name = "weights"
+qual = "DeformableMesh::weights"
+hash = "sha256:5f7c16243c015064f457c3d21044c7ddfca20fe7bda3bf684504932f1483254c"
+doc_hash = "sha256:a1013305037fd24889886918114634d15c7614bdb8a1cef321caa5bd3967f8f3"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:98faf51cf5e96e1e"
+name = "DispPatchCondition"
+qual = "DispPatchCondition"
+item = "type"
+shape = "enum"
+hash = "sha256:7354f3831dca8a506761241a520c3d26ba8c2cb2fd86222f0b13bdc79662e63f"
+doc_hash = "sha256:a39f5838202d42bc21164a7bc7bb70999896dbec5ca13451b4062a1ba0b576dd"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:195d7e30e7770250"
+name = "MeshDeformationDict"
+qual = "MeshDeformationDict"
+item = "type"
+shape = "struct"
+hash = "sha256:19aca13b1fc527b0b32c97c07a7c0839929c0c26a88c24ebf625b6793b29fc2a"
+doc_hash = "sha256:c43469e297859a4a3f9f0871c3499df5ebbd1df1251956b151f48f1608229d65"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:249bab06857b335b"
+name = "displacement_field"
+qual = "MeshDeformationDict::displacement_field"
+hash = "sha256:1881d5db0d64e4eb345bb3ace95c0a0d8783c1e47129c79d4ed07894739d4730"
+doc_hash = "sha256:af2af94d9ff83e4e73c12bd840ffc111505fe44cdd2ab4b9580a955e4060db6f"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:148f1b6046eef72e"
+name = "from_coupling_dict"
+qual = "MeshDeformationDict::from_coupling_dict"
+hash = "sha256:6dcfaca2c6ded0e4454da80953a3ec3a9ee8c24fde0d124e1c4e36668e7b0aea"
+doc_hash = "sha256:c5afc68518f395c276e689df52a97d18eae9e604e1771ea90b78410c4ede2ffe"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:51dab30f1b327e50"
+name = "without_deformation"
+qual = "MeshDeformationDict::without_deformation"
+hash = "sha256:fed2d998a7a6e3183de6aaf6d762244fe84675c3dd905dd68c413ad3d88cabc0"
+doc_hash = "sha256:1316f74186048c4f317ec4019ce2ccd5ff36941892c014ed4d15486203cc08d5"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:b6adcf4a2a566122"
+name = "MeshDeformationError"
+qual = "MeshDeformationError"
+item = "type"
+shape = "enum"
+hash = "sha256:237e423bfa897784dfddb076f41d933b39b7e35abf6aa96ed835c52eed3118a5"
+doc_hash = "sha256:e3e493d835d1c4d1e5f56ca5e68595bdaf2b26d6320899a215823d89f9ccc552"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:d589c182fba1b4e7"
+name = "fmt"
+qual = "MeshDeformationError::fmt"
+hash = "sha256:829620beb8d7a92f190446b18430715510dd22fcf5fb64bbafef98592bda054e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:6c337b65a45e7fb4"
+name = "MeshTopology"
+qual = "MeshTopology"
+item = "type"
+shape = "struct"
+hash = "sha256:dfba777f2b4837b99e913cd8cdd2c7c25e6c4f802b53b7d481137a1ff45da6ea"
+doc_hash = "sha256:ddcb8ccf1acb68cb3b4c30983968024d7801ec581a4518582518d68be149f93d"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:bee106f0066cc79c"
+name = "faces"
+qual = "MeshTopology::faces"
+hash = "sha256:48291e6af215b45ab8664686b009c630a9e571747fac1901e035bee0ec123626"
+doc_hash = "sha256:a124bfba77471a4a7c490d99afb9bca5057eb518e773cd28acfa3aaddeb4c5de"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:4a6c3fd7632e0457"
+name = "neighbour"
+qual = "MeshTopology::neighbour"
+hash = "sha256:6e8c694c59a7afb10a69f30aab26fa5f5787fa3e66ffc1ea0cf240baab5385ff"
+doc_hash = "sha256:a21aa96fe7840634d707ee7d59b306c427fdde60e1032407d84bb20ac2a547f8"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:05d7320d5d7e8fef"
+name = "owner"
+qual = "MeshTopology::owner"
+hash = "sha256:1152a03e298c9c9cf53aade964d2b469953e371ffbcb4790c444618d905a0ae4"
+doc_hash = "sha256:ec579b3eae33b4af25f7b719f975d931c22694a34add8e343948fd5cc27b0aea"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:cf50ab7b37d67065"
+name = "point_cells"
+qual = "MeshTopology::point_cells"
+hash = "sha256:d94778b3c6221248ceb0476cd1b49bbedb4e4125b0a4535294291d02d105a6c3"
+doc_hash = "sha256:c0f3c297e66fe35f955af06c1248e35a2e367bcae6d141303d8ebd3ea79540ae"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:17e8dd7494a4f3a5"
+name = "MovingMeshState"
+qual = "MovingMeshState"
+item = "type"
+shape = "struct"
+hash = "sha256:e46683685fdc0d85d0a2a4e6770489637853afd5294bd110edae28e91d852568"
+doc_hash = "sha256:c7bfc244a8d8144df545f48aee181a9ea5e97442fa0e99e817cf194d6df7c3f4"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:b21e06ce7d2fe102"
+name = "at_time_index"
+qual = "MovingMeshState::at_time_index"
+hash = "sha256:e2b879e3a75c242ac7a723d96984fe8efa5ca23a897d84736a9e8219a264c4ef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:b643b9ec9c6ade9e"
+name = "PointCellsOrder"
+qual = "PointCellsOrder"
+item = "type"
+shape = "enum"
+hash = "sha256:baeace36f0a44459cab0c969a36b639fb8469c963fd44f93e195e45f8800f6c0"
+doc_hash = "sha256:93da78ca3e34f4b2109ba869e12e8d13faf4d08ad628780827aa88297f8891c1"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:7d754bbb1820cd91"
+name = "StepClock"
+qual = "StepClock"
+item = "type"
+shape = "struct"
+hash = "sha256:220c1136c8a95712e678241740260950bf8b195da5f4d0782db483e5d07ad0cd"
+doc_hash = "sha256:5548a8d88f1fcc0ffd343501f97a834ac9d6ed83fe61346b6080249807a59247"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:c0f6145293e2071f"
+name = "VolDisplacement"
+qual = "VolDisplacement"
+item = "type"
+shape = "struct"
+hash = "sha256:8d349513d350eec85e72cf86bbf233dc506c1cb434b87401463023608ac71e21"
+doc_hash = "sha256:fc7e2215c3ba01b325c18447d9d0a92daf80c8f90faf9f6a6135087f772fde03"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:eb3256c0780af663"
+name = "from_cells"
+qual = "VolDisplacement::from_cells"
+hash = "sha256:0da20965168f5a9cf068380722e21794a34ceba5bded60556f31e33933736a10"
+doc_hash = "sha256:83fcf0dae79d2663859c37c332a75cee3759e336a167fa416c03268dd94f0aeb"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:de1f85f6d6f9a7d8"
+name = "from_vol_field"
+qual = "VolDisplacement::from_vol_field"
+hash = "sha256:263fac18074061a4f56ec75f32afa3dce6953c5972f0996379f8749a904ce3a8"
+doc_hash = "sha256:e340b1077409d2b0d26e149c365224ccfaa3172970b30752f1f3d6d409a1b13b"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:89c59012daaf3950"
+name = "VolPointInterpolation"
+qual = "VolPointInterpolation"
+item = "type"
+shape = "struct"
+hash = "sha256:3ee04b8703d7b9393fb1368b6a84438024c2ad8a1fe8bf1409f0bfb2c3b0e7e0"
+doc_hash = "sha256:358316f7880a185ad5708ce9c7ce5d96a5e12d01c31f3456c1b0ffdb8583c888"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:a01aa66679f731f1"
+name = "build"
+qual = "VolPointInterpolation::build"
+hash = "sha256:6ba8304a7acdb9ffd8b4b98812e4be69594f83e4fb1f943ce3e8268c3cb80d0b"
+doc_hash = "sha256:d890daada009965474eb8facf433ddee0da7fe99e3af51d4ed21c669181c4fc5"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:956c86edb7f56a63"
+name = "interpolate"
+qual = "VolPointInterpolation::interpolate"
+hash = "sha256:63912ea153ec222433c3ff7e48a626e703236de4013e55577c71315e54ed3792"
+doc_hash = "sha256:ef384ee5e56170ffcb6baba3bfaca6407f878cba06e4ef9b1d6498806cfdd0d1"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:f827eec6f245f65d"
+name = "block"
+qual = "block"
+hash = "sha256:c13b75acfca2f1d6bcf74b96e76291860ad963ff68f29c00e8424408c0b249ee"
+doc_hash = "sha256:07b14bae64891c6fbd61fd51843fe4ec011357042b40771ea856dcfca9be5a63"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:0b5c26d706d21f19"
+name = "both_pointcells_orders_hold_the_same_cells_and_agree_to_round_off"
+qual = "both_pointcells_orders_hold_the_same_cells_and_agree_to_round_off"
+hash = "sha256:0e570ce0a2bf055b7951efa1a69616ba1cb345e94e07061d8a8981bc39a3a708"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:119932565fb64536"
+name = "build_point_cells"
+qual = "build_point_cells"
+hash = "sha256:42550ac5d7a61a6b2cb0facd98b5a2e15817fdf30f6a7954a26278d339615a57"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:d212c0e8e8852acd"
+name = "dictionary_reader_and_ablation"
+qual = "dictionary_reader_and_ablation"
+hash = "sha256:03d7e8fb1ba5bebafc73a02e26f0dba10bc3f949c79562bb295c0eda834628e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:7772086c9b1d7bf3"
+name = "euler_ddt_uses_v_and_v0_on_a_moving_mesh_and_v_on_a_static_one"
+qual = "euler_ddt_uses_v_and_v0_on_a_moving_mesh_and_v_on_a_static_one"
+hash = "sha256:60f280dc70060d862bcff5d25cf168a415fe251865672d8ccc20e42122e06f42"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:ba934092f07ccc7f"
+name = "expansion"
+qual = "expansion"
+hash = "sha256:adeadf9c95c815695e710a5afe48095966205a6cf5a4514861c0506ea4e4d8b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:307f532e415b2bfd"
+name = "expansion_field_grows_the_volume_and_is_not_cumulative"
+qual = "expansion_field_grows_the_volume_and_is_not_cumulative"
+hash = "sha256:311bba105a02d0469ba46fbec2c8dfd750608774f26ed83abb7671f2990caddf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:9ac9014e735479ed"
+name = "flatten"
+qual = "flatten"
+hash = "sha256:b52ba9e1dfaba53c43c209c64941695316a0f84c478ca93c650d21f8f8362a3c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:2799a13e8815d81e"
+name = "mesh"
+qual = "mesh"
+hash = "sha256:d0c65664077da138068ad517447b05a2ceb976063609f612b843689239acd84b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:fd744d4e03bcb7b2"
+name = "move_points_refuses_a_wrong_size"
+qual = "move_points_refuses_a_wrong_size"
+hash = "sha256:2b06bb6923264af9e8a2b4beb3ca75e8ecd4a88cde33f1dedd2c5010f28b6312"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:88ebce7b31db6d0d"
+name = "moving_state_follows_fvmesh_move_points"
+qual = "moving_state_follows_fvmesh_move_points"
+hash = "sha256:7270c1c818b2ff1d8496f21477bf30713a16316d650f758f3e11ecf8cb6812a9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:d400d207a686128e"
+name = "parse_disp_patch_conditions"
+qual = "parse_disp_patch_conditions"
+hash = "sha256:6274b249ee0483678e54a5c908989548af3bb06bf8be68364cd58995d41fa31e"
+doc_hash = "sha256:767567b9fa579ef5be00870b65a55bc2c68f4dfa305487d63c6a621a40a74231"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:e819231316ef4339"
+name = "patch_conditions_are_read_and_unported_ones_refused"
+qual = "patch_conditions_are_read_and_unported_ones_refused"
+hash = "sha256:096168414ba844da3a85258336c4496f6b9cbb9cda1141dfcca79f2277458aa2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:c1928df73adbe12c"
+name = "plain"
+qual = "plain"
+hash = "sha256:9a836e3fefe4b99337bf8965efe0af3d327a10e56f479e05ad49f763bd71ea02"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:35c5bed98fbe1dd9"
+name = "refused"
+qual = "refused"
+hash = "sha256:1cbe08679534de469b0d3be92d572b3cca7998cb72c353e3f63240350b499356"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:7736c17507a0b9dc"
+name = "refuses_constraint_patches_by_name"
+qual = "refuses_constraint_patches_by_name"
+hash = "sha256:0289a6f4e385039f208bdcaa07e5edcd419ae900c6d986cfc7aec505b80e0bb5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:fdcef008137380b9"
+name = "stale_weights_differ_from_the_weights_of_the_moved_geometry"
+qual = "stale_weights_differ_from_the_weights_of_the_moved_geometry"
+hash = "sha256:daad306a5a6d3d9c14f77f2cf81d90486a53233e06cf08ec45e07130179ea732"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:ce0d1a42a646315d"
+name = "sub"
+qual = "sub"
+hash = "sha256:89396c82d81e3653274748f79769107475facadbe0aea317cd83a05a3636adf4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:408b528a960eeae3"
+name = "uniform_displacement_translates_every_point_and_keeps_volumes"
+qual = "uniform_displacement_translates_every_point_and_keeps_volumes"
+hash = "sha256:22df54cd7499857af2544ac085397a1a68f4fc2f9180261ae4cd9ba885a1020b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mesh_deformation.rs".function]]
+id = "fn:342325e5bcfb1ab8"
+name = "volume"
+qual = "volume"
+hash = "sha256:bee27b76c35cc0a4621bd678db8416fc1da86feeba6f7f94a02d158a75997830"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [module."mesh_region.rs"]
@@ -447,7 +1665,7 @@ test = true
 id = "fn:de2e522e0394e31b"
 name = "coupled_power_conservation_across_meshes"
 qual = "coupled_power_conservation_across_meshes"
-hash = "sha256:a8a8f0854c58e3755a7ce2209853b1361630cad32645478f9b26174f063ad626"
+hash = "sha256:7412dd37ac252efb714787f075917630b5258ced980badb51edddd365c7e05de"
 doc_hash = "sha256:97faaaac8c24b6f20fadc06c67820d0d0f4ed7e7334088f32d94c73fe3e908a2"
 test = true
 
@@ -455,7 +1673,7 @@ test = true
 id = "fn:deebb7407a1ca343"
 name = "coupled_steady_state_negative_feedback"
 qual = "coupled_steady_state_negative_feedback"
-hash = "sha256:95283fa5fb6beff39f77b4225ef434c0bb67607a6b5a5af884ee7fd170675a35"
+hash = "sha256:9a640f901bb516ea64f172900625dd69078c6e7fcad16d5a3b783dd62579cd50"
 doc_hash = "sha256:9f66bf04c22a6b13c9466f37cd7a3bb2ba823c76564a765289b512fa1bcce8db"
 test = true
 
@@ -509,7 +1727,7 @@ name = "MappingMethod"
 qual = "MappingMethod"
 item = "type"
 shape = "enum"
-hash = "sha256:85d888904f599ef50d1280b1b863631eb1db7cda6f786d44006f080440425f6b"
+hash = "sha256:6a8487fd837eb0d8204813e6bf09c4632782a2340a836f0b113f6921888cdb53"
 doc_hash = "sha256:601186fc18533a3790ac7b7b72ee73d37e9e785a85ae7ecb2b73d8051afa230f"
 
 [[module."mesh_to_mesh.rs".function]]
@@ -518,8 +1736,15 @@ name = "MeshToMesh"
 qual = "MeshToMesh"
 item = "type"
 shape = "struct"
-hash = "sha256:3ec85faa70588741736ee94fd97c4f8b0668f7b259f28f0e7c77791c3e39d5fe"
+hash = "sha256:b1318500d05bdaf01c79ae3b318ab60b13f5c6a6111984fa38f16267c5bcd1c0"
 doc_hash = "sha256:6122e6d0d4f3a3e16ac7eb50db145180023f8439d20a83dd0bda44ad293f89ea"
+
+[[module."mesh_to_mesh.rs".function]]
+id = "fn:77b5e26ac0955e6e"
+name = "cell_volume_weight"
+qual = "MeshToMesh::cell_volume_weight"
+hash = "sha256:af7004f5de55a9a51346f823f62cd5feeacdd4aec4cbe144d63bf7d31be44af2"
+doc_hash = "sha256:73e9727143a1b9c466bd25334a62761d8b008cd7ac97c7fc96e648cbb099c836"
 
 [[module."mesh_to_mesh.rs".function]]
 id = "fn:8f5f90615d05f7cf"
@@ -543,18 +1768,32 @@ hash = "sha256:416db3270bb6034c0c704173d8b3e9560423ea514b3b8f657c1615ea4e33bb29"
 doc_hash = "sha256:77e62098f961a09e6532bd072363379d25aedfa3c97a0984bf4f10905fb696c1"
 
 [[module."mesh_to_mesh.rs".function]]
+id = "fn:e3fabcb059fbdb24"
+name = "map_reverse_scalar"
+qual = "MeshToMesh::map_reverse_scalar"
+hash = "sha256:19e0b52d938725ce5135ca77243ebbcc81c92f6dd633f6af03be6f4379a07b30"
+doc_hash = "sha256:b3358c1f0a7823cd95de8e988916bdb7d1fc5d6b701ea07b600857c374a844fd"
+
+[[module."mesh_to_mesh.rs".function]]
+id = "fn:09bd4a95b6084592"
+name = "map_reverse_vector"
+qual = "MeshToMesh::map_reverse_vector"
+hash = "sha256:61f60df583e3a3af70e7db32f35843811ac58afc503148bed156a5a841fb3fbe"
+doc_hash = "sha256:1783861b278bcbec816f08065a744ef346e6b5668459e736750699814cb8520e"
+
+[[module."mesh_to_mesh.rs".function]]
 id = "fn:75d56373314780c8"
 name = "map_scalar"
 qual = "MeshToMesh::map_scalar"
-hash = "sha256:7c08c58b1bdfc774e5d988fdf251892d78f44f4e0472050b33a5c47043dbb237"
-doc_hash = "sha256:54403a5963071410522484cb73cf4550cd5acc7c7281e1b77319543fdb8cbbf5"
+hash = "sha256:1d11ecbffce0291451f0086d7f3967f95f5287966782e3be40c111e2fa7aaa92"
+doc_hash = "sha256:8a7f19258e691fb0879e1b78e7410e5a1c8fc2e29176a1f6dc9b975659a12b7a"
 
 [[module."mesh_to_mesh.rs".function]]
 id = "fn:0f407d4e6b283035"
 name = "map_vector"
 qual = "MeshToMesh::map_vector"
-hash = "sha256:3964d4e2b165b3bdac493d7df1bea1b7d48227e1d98a5c6c9921c75e1bebf143"
-doc_hash = "sha256:e46164afbff9244cf92c5647de41b0d542b18fb67b13df2797192046a161073f"
+hash = "sha256:25d1db43bb3f9b7690412c47d7d2d8fb52b5b7535fd755eadd6b010254575eac"
+doc_hash = "sha256:800597794030249987ccc43b96103388ae3f92de67a23790d961597a8fff3bee"
 
 [[module."mesh_to_mesh.rs".function]]
 id = "fn:1714ce970e380d77"
@@ -567,8 +1806,8 @@ doc_hash = "sha256:090bfeb8628ad472a54c0729025995ce5d2e5ecd0de8453339b07e4a46683
 id = "fn:94f0a2ca02af6abd"
 name = "new"
 qual = "MeshToMesh::new"
-hash = "sha256:520e3cc8fbcbc6e4dc94494aee24b82309e7b5c2c06995736d809578e6176170"
-doc_hash = "sha256:d4ae7cf23d2d4f97dc8cf018a11b33c795e1a3fea717ea813a599d0b1b52252a"
+hash = "sha256:deafc6a554e23a6c44cc019f05f914157a1ff88643b330ca6e6df67d79a9992a"
+doc_hash = "sha256:d83192ec0fc8982838c81b2cb42cd1e7e020c1e6f8052d937969d6508a31f1d4"
 
 [[module."mesh_to_mesh.rs".function]]
 id = "fn:1640f84298766071"
@@ -585,10 +1824,33 @@ hash = "sha256:c025479c13420e5839078e076ab1ac38a3b89b2ed47da74d826a4fc98c9d34fb"
 doc_hash = "sha256:cc4d71eb451e3d72eee7412cb170129ab15e83403226215c9a5486e0c6ff1641"
 
 [[module."mesh_to_mesh.rs".function]]
+id = "fn:8e5a51b9a8dd27f5"
+name = "upstream_addressing"
+qual = "MeshToMesh::upstream_addressing"
+hash = "sha256:4e487199eb376669bb106cdfb156974b630e2a40d6dfb4eecb391c01ae766a7a"
+doc_hash = "sha256:b3bc709a8dab5e06dde56c9d3f1c17fa2017817c9215061f82683cab98898743"
+
+[[module."mesh_to_mesh.rs".function]]
+id = "fn:bb8c55e0759fe8e3"
+name = "MeshToMeshError"
+qual = "MeshToMeshError"
+item = "type"
+shape = "enum"
+hash = "sha256:81526c72faca741aecf54a3640d6e5705f95c9a81271932704c87b23dc39cdde"
+doc_hash = "sha256:8316128e06b014d3e3b21ed5a9da8a915835fbd95603d24021cb293613206750"
+
+[[module."mesh_to_mesh.rs".function]]
+id = "fn:b3c9c27852a83d2f"
+name = "fmt"
+qual = "MeshToMeshError::fmt"
+hash = "sha256:5cc359110e0d13247e1fa11c41e0c2dcb56fe12f1fe832ea02eb42690f0edbce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mesh_to_mesh.rs".function]]
 id = "fn:5b13edebe32b9298"
 name = "accumulate_adds_onto_target"
 qual = "accumulate_adds_onto_target"
-hash = "sha256:bd68f75c51373ed3c2aa564bb8390ca14497da66f03d32adfa01b56a7323d868"
+hash = "sha256:3cc0be36e29907d309a4f14b56cd53deedca1995b86be6f690e4d59fe23d72e6"
 doc_hash = "sha256:b700c1c4ec41a025778a5dbf669fb4bb5dcd93a63812e6c302f28d7db075b757"
 test = true
 
@@ -596,8 +1858,16 @@ test = true
 id = "fn:3fe7bee497b5e65d"
 name = "cell_volume_weight_conserves_integral"
 qual = "cell_volume_weight_conserves_integral"
-hash = "sha256:f0fcdb4678d9a21b29ebeedb467c9838fb95ab4b98e8248969e7f62b84304063"
-doc_hash = "sha256:7f0a0f5dcadd26ed4d8095de04e6f11df57237cf169044343fee30784e291494"
+hash = "sha256:c65c5c3cb3736c3febaf1c839851a90788ba1288f21f6e100d6b2de530842e8e"
+doc_hash = "sha256:d4094bf82e25f20c327fa02e0d13df7826390b0fd0bd07e6ae11a5d4021ddff1"
+test = true
+
+[[module."mesh_to_mesh.rs".function]]
+id = "fn:10afa80ef4c0551c"
+name = "cell_volume_weight_needs_overlap_geometry"
+qual = "cell_volume_weight_needs_overlap_geometry"
+hash = "sha256:52a528bf231d7bb0b99932ab5411731bedec0fbf6c6f3be29d63e3aba4cb031b"
+doc_hash = "sha256:4dd26a8a73aad56692858a4e94775f001b196e8cbc506f9cbcd55f2885309709"
 test = true
 
 [[module."mesh_to_mesh.rs".function]]
@@ -612,7 +1882,7 @@ test = true
 id = "fn:3e1a05130de35868"
 name = "conformal_identity_reproduces_field"
 qual = "conformal_identity_reproduces_field"
-hash = "sha256:c25cace45c2d5347bac96964f66a908de67bea390925dae690f2ab2bcea3c6b8"
+hash = "sha256:9c6f38c5fd603c1a6ff0077ebe0d8b2977f3f73db2685a3fe986f6eecf0d3bb1"
 doc_hash = "sha256:8b35a65a554a72d4c4d69907562b48f4b8fa43b09c04ad4ea00694ccd53227a3"
 test = true
 
@@ -620,7 +1890,7 @@ test = true
 id = "fn:2396361925111b26"
 name = "inverse_distance_tracks_linear"
 qual = "inverse_distance_tracks_linear"
-hash = "sha256:410b7c4f22c860653f5fc8b4d4cc06c02a5c5e827fad05675209a22c04495f58"
+hash = "sha256:111a54fdcfdb7dada26dff501e219ab6e18f22c87c0e2abd638353a86c623b3c"
 doc_hash = "sha256:0775d1cecbe032990664ecf0e57688a471a7cccec985bfad21cacc4289e4df9b"
 test = true
 
@@ -639,10 +1909,26 @@ hash = "sha256:6d6c1480a0c746bd0c4ffe5c3ce2f2c1c058cd40cd2d7e9f9e0839e6b4cdd2b7"
 doc_hash = "sha256:319c976ba39e0bf74bffec461f28511d4ed75324ee58d04cc96a2442a20e2115"
 
 [[module."mesh_to_mesh.rs".function]]
+id = "fn:2da9bd93cebae7ca"
+name = "partial_overlap_upstream_form_and_deprecated_control"
+qual = "partial_overlap_upstream_form_and_deprecated_control"
+hash = "sha256:08aa7857c8c0a748dd1d5c3548dc2752a8626492792b6d12665b0868fe8e293e"
+doc_hash = "sha256:ad57351ce441838bce7f76c7cce8dc449bde7a6e44e1c4d3af609999599f3278"
+test = true
+
+[[module."mesh_to_mesh.rs".function]]
+id = "fn:8b5affa08a12c5c5"
+name = "same_extent_linear_field_exact_and_control_reproduces_the_issue"
+qual = "same_extent_linear_field_exact_and_control_reproduces_the_issue"
+hash = "sha256:bf269c00432000d9833aff0cce6a68f36c4049e3a4b28973d2dd0ca081b7a058"
+doc_hash = "sha256:d5f86fbdd8f0e8b2205a810b115a2a59c34f4e714a5f5774c74cf7d1ed30d474"
+test = true
+
+[[module."mesh_to_mesh.rs".function]]
 id = "fn:5cd9756b59d79631"
 name = "vector_conformal_identity"
 qual = "vector_conformal_identity"
-hash = "sha256:5b7977a759fee57f71b7652bc4d63fb89e106f9395a9318593ea04c9f1026af2"
+hash = "sha256:19f6d07bbc06cede65ad207a50394db6f3bc46e69391990e57d4f901fbf0bf53"
 doc_hash = "sha256:5ec4cf8d4338d163f044519b0258108c4f6b25ffe37e53a61886545cab9bfcda"
 test = true
 
@@ -658,14 +1944,14 @@ name = "CouplingLoopError"
 qual = "CouplingLoopError"
 item = "type"
 shape = "enum"
-hash = "sha256:581c56bbcd6ba847293c4cc55c539fb9d0cdcbec7b28f602971596fab283a5b0"
+hash = "sha256:b67119a0c7b5d39b87d6e7f21d2fa1f609019d4e56e100884cc2b331aec2827a"
 doc_hash = "sha256:4152e3eba0e270ea072a70692667f0efa7328f53249c28e502f47511724bc6d7"
 
 [[module."outer_iteration.rs".function]]
 id = "fn:7afb4206a661f907"
 name = "fmt"
 qual = "CouplingLoopError::fmt"
-hash = "sha256:18be88aae18ed81881a93e33aa5bfa6971116cf9506eb387fef99c0f78d777b3"
+hash = "sha256:859ec4f5efc9d09a1e3302d6fd572c12cbcba16744ca026e6a1089ad05cb4d83"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."outer_iteration.rs".function]]
@@ -1018,14 +2304,14 @@ name = "RbfMapError"
 qual = "RbfMapError"
 item = "type"
 shape = "enum"
-hash = "sha256:413d22e34baea264159677d093d44651939cfa5a72ce35432134a560fe966179"
+hash = "sha256:f5ae377b4ae5cc162e6a7cfba175df03ba4f0f3887cb73899b91a05d56540a09"
 doc_hash = "sha256:8254ee312391d14d371aa1e1a49fbc0652f77c950c9d0ba76314c4438d3a674c"
 
 [[module."rbf_mapping.rs".function]]
 id = "fn:3e946554748e9c36"
 name = "fmt"
 qual = "RbfMapError::fmt"
-hash = "sha256:372163f7e81017ec5d45d4c7a86d64a924c764e5cfc4ebaa76e645a3b66483cf"
+hash = "sha256:678219ecb02f0e4ce09af93bc5114d239a4fffc2bb2e00dc8eea965001ed37c3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."rbf_mapping.rs".function]]
@@ -1101,14 +2387,14 @@ name = "FeedbackTerm"
 qual = "FeedbackTerm"
 item = "type"
 shape = "enum"
-hash = "sha256:fad1c24ba37d76dc7c8881225aab17787e2f740c5f166871b4d7c4f25c492a0b"
+hash = "sha256:e1dcf476a0297b3e45d7eef2c5657e314a7c3efcfaa0afb18fd14a55fc84494b"
 doc_hash = "sha256:831855a7162018c6e386a93c3725e6422e06e676a22d38721e77caad88eab47f"
 
 [[module."reactivity_feedback.rs".function]]
 id = "fn:a85f94d4cced0256"
 name = "contribution"
 qual = "FeedbackTerm::contribution"
-hash = "sha256:0af28cfc5458f87a51c5659adfccef9d2decd2360ffd66d92c083ec2160e2d76"
+hash = "sha256:69d788c25ba39344cd358985a1499f0a9811e1e286fce06bea4cdc4f93080756"
 doc_hash = "sha256:e530d08ba75e0c40f15698a5c8a2c8299bb8514812ddeb5ee0e6694259b30984"
 
 [[module."reactivity_feedback.rs".function]]

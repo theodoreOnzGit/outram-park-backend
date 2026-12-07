@@ -34,6 +34,7 @@ fn context(answers: BTreeMap<String, String>) -> StampContext {
         previous_comments: String::new(),
         hash: String::new(),
         tentative_on: Vec::new(),
+            callees_from: None,
         no_concept: None,
         suggested_architecture: None,
         concept: None,

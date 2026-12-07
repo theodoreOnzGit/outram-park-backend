@@ -242,7 +242,7 @@ qual = "WagnerSaturationRow"
 item = "type"
 shape = "alias"
 hash = "sha256:380f9af6710ab0994d0beeb1bfb906edca30658655b5cd3ec7ff641e6c2497a3"
-doc_hash = "sha256:5bbd27c270c6877dfd425a3614342e4af1b5a3054c1bdaa2a2261f00548b2597"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."wagner_kretzschmar_2019.rs".function]]
 id = "fn:a7b3ab423a695b22"

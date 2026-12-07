@@ -106,7 +106,7 @@ name = "CrossSectionData"
 qual = "CrossSectionData"
 item = "type"
 shape = "struct"
-hash = "sha256:cf3e8126ba9a6a9ff6f87aab09dbabe0ea3ab1d9042b3b9e0b7c4e25093d3d66"
+hash = "sha256:c30e7b5327d69b3aaf6efb22a8fcfaf6f28e876c255796fd6b549403b9c08c2e"
 doc_hash = "sha256:27fc91620647be400ec41f8cc92276a62c48f0b9824bb288cfc088b8f5693b8d"
 
 [[module."mod.rs".function]]
@@ -124,6 +124,13 @@ hash = "sha256:8d9d919de4514bb6aefea931e1000d4cc9ab0f5cec6b937dee781180f7847daa"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
+id = "fn:3ada371c8ee90960"
+name = "chi_is_parametrised"
+qual = "CrossSectionData::chi_is_parametrised"
+hash = "sha256:3149633e2e19a5c7a4c385ec101b7610a77a3f75a8025d8112b188e8572a0116"
+doc_hash = "sha256:259d2db46a1196880717cf33399e935b24e45a12529d0c22ca37b151df9aa1d5"
+
+[[module."mod.rs".function]]
 id = "fn:7ed13c51aace611b"
 name = "energy_groups"
 qual = "CrossSectionData::energy_groups"
@@ -134,7 +141,7 @@ doc_hash = "sha256:5cfd35079df1d31b52802d04d96253ab006524583ae94a104dc2ae2a09af5
 id = "fn:be9d311ec93caeeb"
 name = "evaluate_group_constants"
 qual = "CrossSectionData::evaluate_group_constants"
-hash = "sha256:aebad3b15d53bd693b0c68a3543202c5c07908de99661530adc1f0ccb9bd3392"
+hash = "sha256:708d8f5a547111905293cdb8b7004bcdb266ca194c8305ed3658d88985a4b8b6"
 doc_hash = "sha256:10399eb99303dbd85c3b3065b807c2786c8f8ebbc14cc8f263f2a1879b5ca0b0"
 
 [[module."mod.rs".function]]
@@ -148,7 +155,7 @@ doc_hash = "sha256:ca41cc1c1207b53e7d41ac9d712094e531500aac9829e541657d19f187cb4
 id = "fn:fc3e9008bc829799"
 name = "from_input"
 qual = "CrossSectionData::from_input"
-hash = "sha256:92bc587b8cdaa0e48219d32587d60c8c94d7f253ad03b8b35d4a3f94dd0a51b4"
+hash = "sha256:b4cce92b99eb6ce43bf9ae76798a46db17d9aa10f14b8388d2a0482a9c2b3495"
 doc_hash = "sha256:e80ef332f3aa001ea6b843b119f3a5c18cc3fec6d46a5d5afa3cd1356af1b3e9"
 
 [[module."mod.rs".function]]
@@ -220,6 +227,20 @@ name = "variables"
 qual = "CrossSectionData::variables"
 hash = "sha256:b89fdf17c8b239158349a0e63486118d240d237058fee70825db98aa788d5b8b"
 doc_hash = "sha256:65a4d1f101ee9bf137e0b0642271970be28a9bee154b6160c42d0dd0902253a0"
+
+[[module."mod.rs".function]]
+id = "fn:77998b8e659e8694"
+name = "with_data_driven_chi"
+qual = "CrossSectionData::with_data_driven_chi"
+hash = "sha256:6e9c719ad2e4334d05278465f5ed072aa65531379d03308f448f622266346aaa"
+doc_hash = "sha256:d61762cde1066405733a680518d22bb892a6f72ea6d862d4eb2f728d31059aaf"
+
+[[module."mod.rs".function]]
+id = "fn:baab725d54f2fde4"
+name = "with_upstream_unparametrised_chi"
+qual = "CrossSectionData::with_upstream_unparametrised_chi"
+hash = "sha256:5ce68be1ae176edeb57dba190e2c0edbd51c75ec08838c35fc4aded861543ef2"
+doc_hash = "sha256:44fcce618c2dc70d325cb750c168fdb3b18567492caee7cbb0b3f53d4e53aea0"
 
 [[module."mod.rs".function]]
 id = "fn:3088c61b4fbfdf1a"
@@ -408,7 +429,7 @@ test = true
 id = "fn:389f32d54410b554"
 name = "rbf_basis_function_closed_forms"
 qual = "rbf_basis_function_closed_forms"
-hash = "sha256:dfcca07887992b7583cf5663c4b101174f5b8a35106140b517eac808055c853d"
+hash = "sha256:9621cd2c55f2a3179b974da50ae64429fbba2b195fab291e2eb2b34d836d7758"
 doc_hash = "sha256:18ce1f3e545e478a9783f6a4f5a727b6f02d1f2de5b5ca192b87ce911ac8668d"
 test = true
 
@@ -466,6 +487,14 @@ name = "two_group_input"
 qual = "two_group_input"
 hash = "sha256:a70591df8c2c85efe525abbbce5d592682f3449b52efa9b313b95c301ecddb5f"
 doc_hash = "sha256:f8a8800427df65c4f8b282581601be10ee2541b495ae4af51ba346efd40c3874"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:53940349e2dd4f10"
+name = "upstream_unparametrised_chi_keeps_the_reference_chi_at_any_state"
+qual = "upstream_unparametrised_chi_keeps_the_reference_chi_at_any_state"
+hash = "sha256:b7b40a8327aa5a995355b0de9518efa41dc84b40d8872e2accd3df426cf4ba86"
+doc_hash = "sha256:648f1a3e908dfd099335f88f25cbc02484e483fe4e7c5621e5d6901cde4f2a3c"
 test = true
 
 [module."units.rs"]
@@ -582,7 +611,7 @@ name = "VariableLaw"
 qual = "VariableLaw"
 item = "type"
 shape = "enum"
-hash = "sha256:905fc7f90ecf1f94da46422d311393f23e65daadf9279d3aa499ee850767298f"
+hash = "sha256:b590446051059d13dd1c98512961c1bc7995f8e29d0d277e9dc051e3c889650d"
 doc_hash = "sha256:f3c2d3912d0ecfd2669349afdfcf6efa9d81b14a6925212ac642ab414734565b"
 
 [[module."variables.rs".function]]
@@ -603,7 +632,7 @@ doc_hash = "sha256:c3def93add4115aa1bee8a9532ebd141b04f6f5cc211900705bcfb447fc18
 id = "fn:673e3227ba3609de"
 name = "transform"
 qual = "VariableLaw::transform"
-hash = "sha256:220d3077aea2a2a9ae4a791c90bb9539730c43d4c2a9a78ca94f6d37212534aa"
+hash = "sha256:881ade2d1ed446a9496ee149e4e0a32d7d196db1a5c147d3a4daa5333a26f75e"
 doc_hash = "sha256:3cd4cd25c38a44658528e7f444b97533b3cf21fb6b2c5096bb064cbf4b6c5fde"
 
 [[module."variables.rs".function]]

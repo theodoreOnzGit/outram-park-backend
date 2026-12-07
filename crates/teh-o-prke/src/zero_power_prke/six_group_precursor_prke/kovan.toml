@@ -10,7 +10,7 @@ path = "crate::zero_power_prke::six_group_precursor_prke::explicit_solver"
 id = "fn:477ba38e9e5c84fa"
 name = "solve_next_timestep_precursor_concentration_and_neutron_pop_vector_explicit"
 qual = "SixGroupPRKE::solve_next_timestep_precursor_concentration_and_neutron_pop_vector_explicit"
-hash = "sha256:0a78195c2a09d4f84ba21c208ce441a7b3b0ffab9c8fc214b7a6e3a9090ead11"
+hash = "sha256:46903f34a04e6494103caf15d39a0adbce0eb825937e66d5d9a55f61db800752"
 doc_hash = "sha256:afc67737312b96ffe7837a7224daa1f4b607dd7f66f58575fde43567cfe7392c"
 physical_interface = true
 
@@ -22,7 +22,7 @@ id = "fn:442c9313460b55b8"
 name = "construct_coefficient_matrix"
 qual = "SixGroupPRKE::construct_coefficient_matrix"
 hash = "sha256:b397b7ac8ff332a95a810d9fc427916cdca60c0c36a64844cebf2768726181c2"
-doc_hash = "sha256:006ce1365943187babb17303fcc6c87376aeccae4d6ee0aa1eba78fc3abdebfa"
+doc_hash = "sha256:97c98a18cf27b50a2278be61802eedd2764d6a58b41b1bb9bec76f1bad6307eb"
 physical_interface = true
 
 [[module."implicit_solver.rs".function]]
@@ -30,14 +30,14 @@ id = "fn:cb04a7a486e2e730"
 name = "construct_present_timestep_concentration_and_neutron_pop_vector"
 qual = "SixGroupPRKE::construct_present_timestep_concentration_and_neutron_pop_vector"
 hash = "sha256:e3bf1d68bcfd17286ebb64c54db2acdcd68e1a35b0534cf559375f5bc7ee4a30"
-doc_hash = "sha256:fd11fb3aff9ae7813afd9dc4124aac3e4d5c65b7ecab1e4672c7174ba65e42b8"
+doc_hash = "sha256:68580458c2c76555cd43e2ded9a5f264048eeae1313f66df5e9299aea9f05736"
 physical_interface = true
 
 [[module."implicit_solver.rs".function]]
 id = "fn:2abb9faaa2d323ca"
 name = "solve_next_timestep_precursor_concentration_and_neutron_pop_vector_implicit"
 qual = "SixGroupPRKE::solve_next_timestep_precursor_concentration_and_neutron_pop_vector_implicit"
-hash = "sha256:4a0112944bf7c59d3ac6a9a3176ee6fd31f933da810a28ef4aa71e16adbf18f5"
+hash = "sha256:a178c92b7a575a1cc272dcbbeea2773785b031131e544f1e0627ab8a9cae2c1c"
 doc_hash = "sha256:c557235fda77d2663d999961c36ec57c2b174fdc622233bd64bb2841e5e11a59"
 physical_interface = true
 
@@ -113,28 +113,87 @@ physical_interface = true
 path = "crate::zero_power_prke::six_group_precursor_prke::six_group_constants"
 
 [[module."six_group_constants.rs".function]]
+id = "fn:8fff81a12baedf94"
+name = "ENDF_B_VIII0_U235"
+qual = "ENDF_B_VIII0_U235"
+item = "const"
+shape = "const"
+hash = "sha256:5c481e8a00745a60c880b8c0f95b6c3a60e9df63157514c84deaeeeae62fc604"
+doc_hash = "sha256:97173541875b7b8ac7dbc28e5b63b5c5e41f29604c3f401301d3b91c5d311ec5"
+
+[[module."six_group_constants.rs".function]]
+id = "fn:0f3fbe56387719b1"
+name = "ENDF_B_VIII0_U238"
+qual = "ENDF_B_VIII0_U238"
+item = "const"
+shape = "const"
+hash = "sha256:9cab0200aec1576f6c092757d599dd0103cbfabb130e367c6d307bb25185e098"
+doc_hash = "sha256:08c8108236b47db50251e0aa5996ad78f54c260230f5007fc47785142ccca24d"
+
+[[module."six_group_constants.rs".function]]
 id = "fn:1a8002bb19b4233c"
 name = "FissioningNuclideType"
 qual = "FissioningNuclideType"
 item = "type"
 shape = "enum"
-hash = "sha256:0c5ebdd6fc64dfffd9c90785a4b589763044b648684472d582cfc7b0db3bb339"
+hash = "sha256:1f64dc049ba4939fc5f6d753aac2ea3c33513bb37bd9e7af63a9cd4abf43a403"
 doc_hash = "sha256:db887dc2c6e21a86cca647b13dddfd5b9515a3120c7fe0da40a88547f8153ac0"
 
 [[module."six_group_constants.rs".function]]
 id = "fn:c402cc0c71506da8"
 name = "get_decay_constant_array"
 qual = "FissioningNuclideType::get_decay_constant_array"
-hash = "sha256:0bca5ff97ba5a2b1c0ac5d2b438bbf2a5f91586fe1bf0523b746485c92b08837"
-doc_hash = "sha256:3dc8bd3221a887395238ec7e27d20b95e0334a67e613a66fc8a1b6893cd39a1b"
+hash = "sha256:19349ce51104e747df36d0b5d554ecc7f0631219774d159198d88baec885016a"
+doc_hash = "sha256:064391bc9f3887be761aab64b2bf589181140b2734405620a79407788a3b9e61"
 physical_interface = true
 
 [[module."six_group_constants.rs".function]]
 id = "fn:4b3f9d9f625fde38"
 name = "get_delayed_fraction_array"
 qual = "FissioningNuclideType::get_delayed_fraction_array"
-hash = "sha256:a41f4100b64f12db6fd6487dfbd1b8cc8c82ce90d7fb1ce9830584cac63434b0"
-doc_hash = "sha256:847ceb76765c8982b4a5ffb7d226d3e5ebedb78c660c25a4a09ba4b8f534ae9c"
+hash = "sha256:1382a91e860af732d84f96b726c37baf0e2e2fd4f9a2aa8ffcdd22f2cd93a537"
+doc_hash = "sha256:0cf406d42d51d7bd64a2feb777265fbbbf270737256ca2607edf341e07a76d7f"
+physical_interface = true
+
+[[module."six_group_constants.rs".function]]
+id = "fn:b8bfadc14a9b2bb6"
+name = "textbook_decay_constant_array"
+qual = "FissioningNuclideType::textbook_decay_constant_array"
+hash = "sha256:b0ac5f337dd9616007144ffb5194a7dfa7e18da2e74e8585c03fae364c720781"
+doc_hash = "sha256:f80bb5e682de054f6e9abbbd21487972ce3cf82ef70d3f48349f792a24f11ffb"
+physical_interface = true
+
+[[module."six_group_constants.rs".function]]
+id = "fn:84bc1be93e512025"
+name = "textbook_delayed_fraction_array"
+qual = "FissioningNuclideType::textbook_delayed_fraction_array"
+hash = "sha256:5719f90eaa502a52bd10e0e489771374e26c56f104080a06a25095af0fcc7df2"
+doc_hash = "sha256:826ce15afb7cd60681bc3cfccaac3924e5466d8e55e0155a2e2bc418464c420b"
+physical_interface = true
+
+[[module."six_group_constants.rs".function]]
+id = "fn:91f68642dea4722e"
+name = "SixGroupDelayedNeutronData"
+qual = "SixGroupDelayedNeutronData"
+item = "type"
+shape = "struct"
+hash = "sha256:d6966ec46c2a4e718189e410e1c4b88af6f1068735903ecc8d7c9037b5f3401a"
+doc_hash = "sha256:8deb98fdce95cff71069f150682cca665c583deb44c5d1d6370d1eab5b29f4e8"
+
+[[module."six_group_constants.rs".function]]
+id = "fn:41fc2231917a739f"
+name = "decay_constant_array"
+qual = "SixGroupDelayedNeutronData::decay_constant_array"
+hash = "sha256:c693059b8668bb1794a6a7edb4740d17d9bb53a97464e347ec56e305a1d81ef2"
+doc_hash = "sha256:ba86e73eb83d8830cc90d53ca2bac58b0e0413f7f384c7ff7cc089ae5959e5e3"
+physical_interface = true
+
+[[module."six_group_constants.rs".function]]
+id = "fn:4ec691914aea66e9"
+name = "delayed_fraction_array"
+qual = "SixGroupDelayedNeutronData::delayed_fraction_array"
+hash = "sha256:9398a6525272f44c631cb788f8b5f46def65bfd73a15605c6e8527c9e8f231de"
+doc_hash = "sha256:4f4ea515df60bfdbb7216b6b1af73d0f5f6121c6ce9a76cb265eda35e4fcff9e"
 physical_interface = true
 
 [[module."six_group_constants.rs".function]]

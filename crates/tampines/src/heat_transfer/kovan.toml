@@ -6,6 +6,151 @@ dir = "crates/tampines/src/heat_transfer"
 [module."mod.rs"]
 path = "crate::heat_transfer"
 
+[module."relap5_htc.rs"]
+path = "crate::heat_transfer::relap5_htc"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:6885ae22ec61d61f"
+name = "LIQUID_METAL_PRANDTL_THRESHOLD"
+qual = "LIQUID_METAL_PRANDTL_THRESHOLD"
+item = "const"
+shape = "const"
+hash = "sha256:a37d0d5535cd40e6053ad5a172bc54e7f6212c267e2a1d8f5f2441ed28851add"
+doc_hash = "sha256:5251951c5aa5a681c85bbec2844e18ac79a2d54f0d521abfc70d66779f33d792"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:fefef11cc52fa157"
+name = "RELAP5_LAMINAR_NUSSELT"
+qual = "RELAP5_LAMINAR_NUSSELT"
+item = "const"
+shape = "const"
+hash = "sha256:f7673b099fca3ddadd094137621d790201ccf737259d5db5d4426bd442cb43c9"
+doc_hash = "sha256:2017165ed7cc751ab9c8aa5cfa654e44b0bcc896e5505f3cd35c9023f9c58fae"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:19f3312f9caa50b3"
+name = "Relap5DimensionlessGroups"
+qual = "Relap5DimensionlessGroups"
+item = "type"
+shape = "struct"
+hash = "sha256:4ba25d8a565933223e0f22ed3535802c551c2a3a9b885dcafbe11a61919db754"
+doc_hash = "sha256:50813895fd31c9faa99dc0dd22dc65d5dfafac825e69232c4e5444cc5134cd71"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:04a66ae11124cbb6"
+name = "Relap5HeatTransferGeometry"
+qual = "Relap5HeatTransferGeometry"
+item = "type"
+shape = "enum"
+hash = "sha256:f77b482260d2260463d2fd455d74d47904fe6cab8552312e8535bb25505dc429"
+doc_hash = "sha256:9e7bf1ab59d7de631032d40b69b8d57876b20f237f64460f14c1e64911b4fa64"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:3872f1428f1b6831"
+name = "relap5_geometry_number"
+qual = "Relap5HeatTransferGeometry::relap5_geometry_number"
+hash = "sha256:46dd5819165929b92e58b5e7b5d56c9ae97232e15febf8b3c4d7ff9cc5f6e0d7"
+doc_hash = "sha256:d68f99071b4ddd85c7cf87376abd77991bfd21dd5d5c5d9c945d210ffb439b77"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:0c59e825b914fa48"
+name = "Relap5HeatTransferRegime"
+qual = "Relap5HeatTransferRegime"
+item = "type"
+shape = "enum"
+hash = "sha256:cad763cf5716fe44edd50d4dd74b6d642582335b05fe1311357200a28517b6a8"
+doc_hash = "sha256:54fbcd84a817ab2da942d0525c6fb4359793177ed25e8023f4fc1928298724d0"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:1b46e8788a61a2f6"
+name = "Relap5NusseltSelection"
+qual = "Relap5NusseltSelection"
+item = "type"
+shape = "struct"
+hash = "sha256:a5d13a330b98a7b2244890b62c35eba29f4924161bfd6027ea1bd079b283b10f"
+doc_hash = "sha256:95f3363f823c5cfc6a8f7bc7ca4586420f5eb684a164f22b07d5dac290f10fb0"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:4b21a1a31a469c91"
+name = "Relap5WallConvectionInputs"
+qual = "Relap5WallConvectionInputs"
+item = "type"
+shape = "struct"
+hash = "sha256:95f3021334ee2840434e62d63c2c11ec83c73066be6292b6020e3c8e54189a4b"
+doc_hash = "sha256:40aec6be043d43c5dce922bb1741e6c900dc424ba902b9d6c4cedca123fb04ca"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:c46d59fa7de348a1"
+name = "dimensionless_groups"
+qual = "Relap5WallConvectionInputs::dimensionless_groups"
+hash = "sha256:a08663057f7ef23aa28a6853c2a6e161ce50f3b03b36efe8dbef9548f5e8291e"
+doc_hash = "sha256:5bfbf627669609b42d50b31068848b83b73f53452889764578283a140c9752a1"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:ae56761cdd9cd6b9"
+name = "Relap5WallHeatTransfer"
+qual = "Relap5WallHeatTransfer"
+item = "type"
+shape = "struct"
+hash = "sha256:acc9d1c9eda1aba219c010a23570b02fef11abfdafac33c211dfedf5358b812e"
+doc_hash = "sha256:a1b6d185dde743d5bf7fad91f60592d5844515fe5a7e667c845e48c12175fdec"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:97509542d76528ea"
+name = "inayatov_bundle_coefficient"
+qual = "inayatov_bundle_coefficient"
+hash = "sha256:da3f448988446d2206ad2e1b7744e6feee8eb3e3c3427f56a9453eb76e2783d2"
+doc_hash = "sha256:2c5e86633e456f16e4cf05db0b402c1da705ae2b0040a443ad293e99455d8921"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:b16345cc578a15c5"
+name = "inayatov_pitch_to_diameter"
+qual = "inayatov_pitch_to_diameter"
+hash = "sha256:24571e6d082d71cdab56d1951d4e22014c4d33109fb3145ef883fbfef303fa44"
+doc_hash = "sha256:c731e70f5af76f09c017a2f5b72b60b23664e7389014aa5f7e0a0b5fe0fef306"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:e3e6b431a2e7b535"
+name = "kazimi_carelli_pitch_to_diameter"
+qual = "kazimi_carelli_pitch_to_diameter"
+hash = "sha256:595241bd6aa7cdfd4554d182369387671eabf0bb671746e1f0327fcbd82b99f6"
+doc_hash = "sha256:82889463c32c3b0ea7fb4247f8d654f6be7403fc42ba66516e87b6e041e58236"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:4fc7139962c256f7"
+name = "kazimi_carelli_rod_bundle_liquid_metal_nusselt"
+qual = "kazimi_carelli_rod_bundle_liquid_metal_nusselt"
+hash = "sha256:5517b82ee911c3e785b65925d12d2581094931d6d59bf2f1dbdb43a7ebc2da64"
+doc_hash = "sha256:ffdef4fd6b218814568256d8e522d11e7e620e3354119238dbb76c99f239075c"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:3b8024ca23b50779"
+name = "relap5_nusselt"
+qual = "relap5_nusselt"
+hash = "sha256:7c230eec497fd64fc76d755e14b7160ad911e52318fd0619757469af6c89b531"
+doc_hash = "sha256:9a6f72e4f248e36bf53c54d5ffaff1fe41283ecf9fd8f8993cdcf738e9f7026d"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:4a160716e8fcab29"
+name = "relap5_wall_heat_transfer"
+qual = "relap5_wall_heat_transfer"
+hash = "sha256:536507427188fbc217188fe703db3c32e1458428bcc3d052ae04aa18714b85bd"
+doc_hash = "sha256:8301e47c54f4c0aca19f6c359e91497ad3e926414cec4ce3d6476062868d2621"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:b03e1b06eada8050"
+name = "require_finite"
+qual = "require_finite"
+hash = "sha256:aa01d6c2d254ef0233fbdba5b3bcf2642875fc162b13a9b2181768ba781fac78"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relap5_htc.rs".function]]
+id = "fn:9cc8aeb6c3cbfbae"
+name = "seban_shimazaki_liquid_metal_nusselt"
+qual = "seban_shimazaki_liquid_metal_nusselt"
+hash = "sha256:a4c19b50dcc823577e23247e9452b3cc5a0f0852214de8fa50625d7dd38d5e31"
+doc_hash = "sha256:bf7b1ed79f7df51a4e989459d3fb4f0d4cd51a126c18835fe28c00018ac4459b"
+
 [test_run]
 commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"

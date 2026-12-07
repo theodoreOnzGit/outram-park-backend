@@ -311,15 +311,23 @@ name = "FixedPower"
 qual = "FixedPower"
 item = "type"
 shape = "struct"
-hash = "sha256:32115d5a0ba92a1e2d136cc8627e0fd2d297f433a25fcd7e236c95b4b6bd73ad"
+hash = "sha256:6422f3c7c02bd8593143ec4f89e655311e6376e699fa3570b68619dd1f129fe5"
 doc_hash = "sha256:fcd633270ae5612d4b6201486bd047c21d93579d33919378a03716e40280c4a5"
 
 [[module."power_model.rs".function]]
 id = "fn:de926765c5378e6b"
 name = "correct"
 qual = "FixedPower::correct"
-hash = "sha256:d5819e2412bd3d08c71c171904de1a2c3ded4f24e14081468b29587933742bba"
+hash = "sha256:36e48e8b8872c0667a24cfed035f4073c2f292956e072167a160cd0bc51d7a2e"
 doc_hash = "sha256:577d64c2572e8ea8f1e4377e82371c9001dccc6f316b54828cd2bf4eabcb8a93"
+physical_interface = true
+
+[[module."power_model.rs".function]]
+id = "fn:5150c6d5cca80bc5"
+name = "current_power_density"
+qual = "FixedPower::current_power_density"
+hash = "sha256:7fe2cf7312aba7a16dbb2808a9e9bb2b19b078d88881f315b34fce513dfa1e61"
+doc_hash = "sha256:e9f961a70481ec5dab2f9b85e16afcef445975ab7c74b20cffefbc8af50b20d4"
 physical_interface = true
 
 [[module."power_model.rs".function]]
@@ -334,7 +342,7 @@ physical_interface = true
 id = "fn:68602fff06f0d7b8"
 name = "new"
 qual = "FixedPower::new"
-hash = "sha256:d40d9731b14c2c9c27227b2640da4d877e394d742f48bc2c6c91103a4578f115"
+hash = "sha256:e529e36b07d29a3a78b8aa472db5ab838d7ba7eb7f0d1fda02aa66321726d85d"
 doc_hash = "sha256:01477b0cea48f22d9a6f52fd5473033e7a734b65f86c29aad46bd1421e262961"
 physical_interface = true
 
@@ -350,8 +358,16 @@ physical_interface = true
 id = "fn:f20c5048e9994aae"
 name = "power_off"
 qual = "FixedPower::power_off"
-hash = "sha256:fd61141a82cfbcfb8454bf48bac3d27cb87a49aaf46aa04abfd2f0560adb2ae9"
+hash = "sha256:491d4f823f978b4fa63c419218c8b5d8cfeb27a5ea6cec1c759af26c9e61de96"
 doc_hash = "sha256:8b1d4faca788a861f8a5eb238ffbd103b59d97418a94a07620d1e9f62a8a6e19"
+
+[[module."power_model.rs".function]]
+id = "fn:55857125cd018356"
+name = "step_power_density"
+qual = "FixedPower::step_power_density"
+hash = "sha256:413d6375395ffee3cbef3ab91d7203e416d985e34cbd45ecbe9674a03eaafee3"
+doc_hash = "sha256:4075551676d02ee80dde58e11278951862fc0f0d7a32d5a5d537719e6ac54ba2"
+physical_interface = true
 
 [[module."power_model.rs".function]]
 id = "fn:044c3edb49ffc751"
@@ -360,6 +376,13 @@ qual = "FixedPower::surface_temperature"
 hash = "sha256:e3ec03c7a06533001e6b5fbb7a582e5df06626ffad80779416d19557eccfa12e"
 doc_hash = "sha256:f3f857f8bca593c261c80681d8a06aa35e6368f127c56c194a30db5c9028762b"
 physical_interface = true
+
+[[module."power_model.rs".function]]
+id = "fn:ff480389c6d405c8"
+name = "with_closed_form_power_profile"
+qual = "FixedPower::with_closed_form_power_profile"
+hash = "sha256:aedc991d9b9f82407bb621473b0da002977fc053fc374e0d8d99a6eda3c23c37"
+doc_hash = "sha256:aff3355ac7b7afd7a7825c738fc19a70d627d7c73496bee232aa6378976098f9"
 
 [[module."power_model.rs".function]]
 id = "fn:c514494373e86cea"
@@ -449,6 +472,15 @@ doc_hash = "sha256:0efb5456580716847d9f616d6fc6e3cad1bd0afeea667f0a177ba087c1553
 physical_interface = true
 
 [[module."power_model.rs".function]]
+id = "fn:c001b5686ee010c2"
+name = "PowerProfileMode"
+qual = "PowerProfileMode"
+item = "type"
+shape = "enum"
+hash = "sha256:28e3399fc3768f5867ca62b82610d36d04513ba46430160652e9d8b12611ff27"
+doc_hash = "sha256:6565ee83ffb0a10849864166f210c341b7f39d5adebc4db65a89036d42552a68"
+
+[[module."power_model.rs".function]]
 id = "fn:f440bdf97d797def"
 name = "fixed_power_adiabatic_step_matches_hand_calc"
 qual = "fixed_power_adiabatic_step_matches_hand_calc"
@@ -487,6 +519,14 @@ name = "power_off_zeroes_source"
 qual = "power_off_zeroes_source"
 hash = "sha256:11c44e12e0be96580932c20c9eb325c280bcf2f237e868cc3b40ffad35844670"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."power_model.rs".function]]
+id = "fn:927724702a4243bc"
+name = "power_profile_follows_upstream_recursion_and_the_closed_form_stays_selectable"
+qual = "power_profile_follows_upstream_recursion_and_the_closed_form_stays_selectable"
+hash = "sha256:5b47533290fb97108bf623c65b90406f21dcd961475c0f985ed4db068fd0b4f5"
+doc_hash = "sha256:70e5e3e84fc7b01ec81e113c2e8f0b5f58cb7825251d670b24c9320f00e40dfd"
 test = true
 
 [[module."power_model.rs".function]]

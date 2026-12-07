@@ -67,7 +67,7 @@ doc_hash = "sha256:28417ebf75fb68e576af7671164fb48d9a8ad43184b360b8bd484192d80ca
 id = "fn:aeb3a30ad649de44"
 name = "coher_with_constants"
 qual = "coher_with_constants"
-hash = "sha256:ee7a2b74fcdaa9d1a5ea4c413352374d1f74c1e95663b6badb792110cadeafd4"
+hash = "sha256:eade8693009fcda7f86edfb8156bb59d55ac4feb2b73d9c9698060e355e61d62"
 doc_hash = "sha256:4406ce58f058d03110747ba6a92a9c866a4e79783e84751415bbc50bca9453f2"
 
 [[module."builtin.rs".function]]
@@ -82,7 +82,7 @@ test = true
 id = "fn:23d9e8670df8e105"
 name = "formf"
 qual = "formf"
-hash = "sha256:d88a19bd86c62c77bcf63c191d63cd8b17cb7641914eb8937c8f901dbe2628e6"
+hash = "sha256:491b5c4dca660318b900044bd83df03e090609ff783348b0cebf24e97460bb30"
 doc_hash = "sha256:731520ccd8b7b5953ecf0ba6c64c3e474c8e06e9a8795d83c6992f7233f79353"
 
 [[module."builtin.rs".function]]
@@ -238,7 +238,7 @@ test = true
 id = "fn:b87cf92339f4aad8"
 name = "sic_structure_is_eight_atoms_of_the_right_two_species"
 qual = "sic_structure_is_eight_atoms_of_the_right_two_species"
-hash = "sha256:6551db266c8346734063afa67c1c6dd8965c81e20193bad6ec31f8945c3aaa00"
+hash = "sha256:e7ff8863385f91361ed27d37c80088bdba8d8c243ca5a18208654a49d6e751f2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -326,7 +326,7 @@ doc_hash = "sha256:9eb10533eb0e19a9694699fa156e9eefe15ec57e2d00259d48e958d1bd085
 id = "fn:95701ca740a0c044"
 name = "coher_general_inner"
 qual = "coher_general_inner"
-hash = "sha256:a3109b9e56d440e994d8ed2ce8f9cf13456e1e4789072afe106c78604b768852"
+hash = "sha256:f604d9a32622ba5a8e64ce4cd9497cdce3606f9e78dfe5ee6634664ef1497f41"
 doc_hash = "sha256:e737b511557e1017f4057affcd97975418b86242514df3c1c0173ed7bd4c38c3"
 
 [[module."general.rs".function]]
@@ -362,7 +362,7 @@ test = true
 id = "fn:dfb2aebe9fe32d75"
 name = "equal_per_atom_coefficients_reproduce_the_compound_path"
 qual = "equal_per_atom_coefficients_reproduce_the_compound_path"
-hash = "sha256:a2516fa4c9133ebee817ae717c715e9b17d0b65a9ab7ab97c735bb94330ead99"
+hash = "sha256:88473896490388e7707d7586231aabf702b51d0a619654b699a65a03cec92490"
 doc_hash = "sha256:619cf72b51b3dfe78ea4be8ce71e7347ca979e3081944ddb93601d7bc3d13f92"
 test = true
 
@@ -410,7 +410,7 @@ test = true
 id = "fn:ae890a29ad0bbc3a"
 name = "unequal_coefficients_move_difference_reflections_far_more_than_sum_reflections"
 qual = "unequal_coefficients_move_difference_reflections_far_more_than_sum_reflections"
-hash = "sha256:8330901268e4889f307f8ea8699d0ece1308deb17a9657f046720bfacf423727"
+hash = "sha256:95f34e8e0ec8e247aaf4a00f471e3abdfaf184f970005f8261681dddba4a273b"
 doc_hash = "sha256:e931fc5586cc853f4535e99e717f8ce9893ff9804f619e4a8b785f32a592b111"
 test = true
 

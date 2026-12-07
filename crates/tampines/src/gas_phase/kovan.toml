@@ -146,7 +146,7 @@ name = "KtaBed"
 qual = "KtaBed"
 item = "type"
 shape = "struct"
-hash = "sha256:8ca79862060745e91caa9205f7ab12e43d1188f3a2d9488de1e334bea00dc849"
+hash = "sha256:56ae61b0593da1353117b30277eef32d2abb5d747f238884b5b735e5cc4d5207"
 doc_hash = "sha256:87d92eb3000b1bb1edbc622cb99094c3e7d67ffcfd3d9878d9db62edb1ba04d9"
 
 [[module."kta_bed.rs".function]]
@@ -161,7 +161,7 @@ physical_interface = true
 id = "fn:02b7e09988942706"
 name = "htr10"
 qual = "KtaBed::htr10"
-hash = "sha256:f17793054970dd3e3613fe8adf97e8e6530e748684929a87a4d56794dedfe888"
+hash = "sha256:b1342c6aea7a6713eeebee872734291e16c484990436dc7e64750e31aba86fab"
 doc_hash = "sha256:84d2ef37e01992d70a92e6512b2762a5864bd67ba256b04f02a3b2b10d57b2bf"
 
 [[module."kta_bed.rs".function]]
@@ -200,7 +200,7 @@ physical_interface = true
 id = "fn:55525bd8c173da1e"
 name = "pressure_gradient_detailed"
 qual = "KtaBed::pressure_gradient_detailed"
-hash = "sha256:f2c6c18abe51270a03184b191a529d0f7f4509491940428b8bc5222788c74515"
+hash = "sha256:68c4b84e3542d92f714a9a52e1ed6d6d96f39e95b786f34e2d9a858cf726e80e"
 doc_hash = "sha256:14b918468238803d039c35129e193212d258ff781b16bc59eba80b1df34ee455"
 physical_interface = true
 
@@ -307,7 +307,7 @@ test = true
 id = "fn:894b01743bad474b"
 name = "friction_factor_has_the_right_asymptotes"
 qual = "friction_factor_has_the_right_asymptotes"
-hash = "sha256:0871f24a2f133b6446857b7f27ef246d57ddaeee05f0daaa7e821e7cca39c894"
+hash = "sha256:967e37cb73608fa4c1e5762cceffd52db98a34ae8122d8146c957fb756878b3c"
 doc_hash = "sha256:7de174ecd8f7226462dbcb819a0bb681e72ce7e0e659448b480af91eaf9831ed"
 test = true
 
@@ -323,7 +323,7 @@ test = true
 id = "fn:82f3e5d4108e5f61"
 name = "kta_friction_factor"
 qual = "kta_friction_factor"
-hash = "sha256:d0b8fd90acd4155b1f55d4bb2c503160066c211a02d2788fa1bf8d3418d391bf"
+hash = "sha256:bdc00783746a72ef7c2dd908e5b7ed108d2bdfbfb9a28923362a823534438456"
 doc_hash = "sha256:a5798344cb2efa57d6615a0454b666b9380a2e9c4035d5ffbb88d704bf8fd546"
 physical_interface = true
 
@@ -422,14 +422,14 @@ name = "GasDuct"
 qual = "GasDuct"
 item = "type"
 shape = "struct"
-hash = "sha256:2c0ecbe943b646aac4302d8861b2933fd25b646d924968d0987cecc203846084"
+hash = "sha256:2b9a9882c435f1a80ce5b0f236bcdbea5d89968ecef540467a87b52d51a05b2e"
 doc_hash = "sha256:a414bcb4fd50c3690f0173391c0494f1e1dd60573fe8c4f2c9300ba570825434"
 
 [[module."pipe.rs".function]]
 id = "fn:b72f01e30bb7f3b8"
 name = "new_circular"
 qual = "GasDuct::new_circular"
-hash = "sha256:c23621566cfa92ed4d403d2f07331a84b62a300a6f181ead955f24ccc139fb48"
+hash = "sha256:dff8db1bf95fd8a32d672689a8eebc7a70a3af838ec1b72c02b73f27b2b77674"
 doc_hash = "sha256:e23ea60c87afcfed0899ab8b130f97b7a173825b74e68e03e47f11bc7c643a12"
 physical_interface = true
 
@@ -445,7 +445,7 @@ physical_interface = true
 id = "fn:ba1291e73355d625"
 name = "solve_helium"
 qual = "GasDuct::solve_helium"
-hash = "sha256:51465a21919c20c8e64325265b4727660fae5c027dff286fc9f27c0928176393"
+hash = "sha256:f4c2a41b435eb667d144adbc018b87411055d7824d745367cc8323b0bd25e303"
 doc_hash = "sha256:a01b31cfb33b50e46c769d1932d5fc3ee3fe41fa6f3ed8c57b4e2e38d1de1894"
 physical_interface = true
 
@@ -494,7 +494,7 @@ test = true
 id = "fn:2f2fa697792076a1"
 name = "churchill_agrees_with_colebrook_white_in_the_turbulent_region"
 qual = "churchill_agrees_with_colebrook_white_in_the_turbulent_region"
-hash = "sha256:a37b198e71bebf7066e77f48cd2e046761164152b885a3afd7d7fb34a3a6739f"
+hash = "sha256:2e152dd1c8e6f29a9994176fb7bda86363f22aa708f0f079ee4994d5fe64ac4a"
 doc_hash = "sha256:6ddc4c222a3a1d5b92d8ae5b7850c447f55d1443e023bab4a6d55360fc7e2944"
 test = true
 
@@ -502,7 +502,7 @@ test = true
 id = "fn:b51193d80959882e"
 name = "churchill_friction_factor"
 qual = "churchill_friction_factor"
-hash = "sha256:049a822f51cc4e9fcdd6dccd491bcb59c2688744a1e2cba7c76e5410cef07ac5"
+hash = "sha256:dd66d45102ec6fa3b64f7bac794d5e243292449acd7e302db53ddeb630932985"
 doc_hash = "sha256:12672277f59772698ff7b4bd913a9151357d55c3cb8bdc5ef091784fceda4c14"
 physical_interface = true
 
@@ -510,7 +510,7 @@ physical_interface = true
 id = "fn:1594cb1d39df2f0a"
 name = "churchill_reaches_the_fully_rough_asymptote"
 qual = "churchill_reaches_the_fully_rough_asymptote"
-hash = "sha256:329b41c8054125c455092e3e9f2bf4b6bfa6d7007a88e8c2b60b6cfb4fb2e49c"
+hash = "sha256:80cb3391943464c78d8f82ed3486b39268d409dcaa17562d5bc3724b5730bd93"
 doc_hash = "sha256:a1edb23a686896b0d0c2a727f8b86b170b530d278654994f0540aad5269a9b37"
 test = true
 
@@ -574,7 +574,7 @@ test = true
 id = "fn:370562d518dab660"
 name = "nusselt_number"
 qual = "nusselt_number"
-hash = "sha256:6173778ba36d76290af760c0bb5060791346cfede0256b30e58b3590bf613131"
+hash = "sha256:b180ef0880ffdcc6d470ac407d44fc59e9ff332595224fe860b2a5f9c4cae6e2"
 doc_hash = "sha256:e0ef06a8e59e7b5a742e5ee85f6d4f302a5cf2b85ac946fa90b5a380b50dfaa5"
 physical_interface = true
 

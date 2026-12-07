@@ -2543,8 +2543,8 @@ test = true
 id = "fn:24d7f54e42639a53"
 name = "gh1286_zero_area_layer_mesh_is_refused"
 qual = "gh1286_zero_area_layer_mesh_is_refused"
-hash = "sha256:d2de31476d2c2bd1f983489a413618bd86176263c969bd0fe199edba579da1a1"
-doc_hash = "sha256:1c066b45c6fe28903a85ac93f5e3ffd3f0878184b78f975fff385a17054ab2a0"
+hash = "sha256:8618ccd497bf3f5c8a394399bf5c461060ced58a1ddf2adb52e0819520837481"
+doc_hash = "sha256:4f23532af9e5baa72aaa8270e4a43ed59c79ea93d5dc91d88ac3bc82f4aa8ab5"
 test = true
 
 [[module."final_mesh.rs".function]]
@@ -2662,6 +2662,14 @@ doc_hash = "sha256:a614ab5826486227cad98b3ccdb8fc3ad1a49854b8b062d79165e4ca4465f
 test = true
 
 [[module."foam.rs".function]]
+id = "fn:c8ad798cf3b0ae7c"
+name = "a_joined_mesh_writes_its_ami_pair"
+qual = "a_joined_mesh_writes_its_ami_pair"
+hash = "sha256:9cde0447aa5f7eefe7860046b77b011d5b49e37e687c01923c678aaf4d17b567"
+doc_hash = "sha256:685f4b5fccf8231ffd4377bbbbdb7fbc3d01fb8fffc9309beb3b45fb01f320cd"
+test = true
+
+[[module."foam.rs".function]]
 id = "fn:5805d93c22a52daa"
 name = "box_surface"
 qual = "box_surface"
@@ -2714,6 +2722,13 @@ qual = "write_polymesh_disk_round_trip"
 hash = "sha256:a66b3705579432125022513a9fe0f7e3f1c5255f961e02ed722cac3d8e01d679"
 doc_hash = "sha256:286a2f8f93a620235fa73c4ae1e4167cb99dd071fddcf7fdb211c65ad9342a49"
 test = true
+
+[[module."foam.rs".function]]
+id = "fn:d72bc800813f253a"
+name = "write_polymesh_with_ami"
+qual = "write_polymesh_with_ami"
+hash = "sha256:40eeafe1df5e69c2ce30b3f3ca26735a51db48d4abf329826ff9eb6e04dfef2c"
+doc_hash = "sha256:0d73dedf999edf03eb937ac22f884d38112e7d06a0bdb15d14bba357309346ba"
 
 [module."fundamental_sheets.rs"]
 path = "crate::fundamental_sheets"
@@ -7349,8 +7364,8 @@ name = "OCTREE_PINS"
 qual = "OCTREE_PINS"
 item = "const"
 shape = "const"
-hash = "sha256:0efde558b0f94d87cb83291bcd15d55a1c1ef55f6d222580b2658f0cf9c68a2f"
-doc_hash = "sha256:f1e6c77a201b316280a2e0b9c6fd9c49965c4f1315081156544a84f899aca18b"
+hash = "sha256:7ebae4e6c601aef1f8dc7d72f32344ef749651402e2ef54841e803da0f3619f6"
+doc_hash = "sha256:20bab4b922c2d61608de7d286112ff0dac0ce3ac91524cf45a76d97bbf82dda4"
 test = true
 
 [[module."pipeline.rs".function]]

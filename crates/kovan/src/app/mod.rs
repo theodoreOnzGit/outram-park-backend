@@ -848,6 +848,17 @@ impl DigitiseApp {
     /// Returns the first failure as a message suitable for the status bar;
     /// the window still opens either way, so a bad citekey is visible
     /// rather than fatal.
+    /// Open the code workspace `dir` on the Code Review tab (`kovan --code
+    /// <dir>`, GitHub #2065): the Code Map loads it on a worker, as its
+    /// picker does, and the tab builds its data (structurally when there is
+    /// no SCIP index). The scripted equivalent of picking the workspace in
+    /// the Code Map and pressing "Go to Code Review".
+    pub fn open_code_review(&mut self, dir: std::path::PathBuf) {
+        self.code_map.load_workspace(dir);
+        self.group = tab_groups::Group::CodeReview;
+        self.view = View::CodeReview;
+    }
+
     pub fn open_root_and_paper(
         &mut self,
         root_dir: &std::path::Path,
@@ -4470,6 +4481,21 @@ mod tests {
 
         assert_eq!(app.view, View::PdfReader);
         assert!(app.active_paper.is_some());
+    }
+
+    /// GitHub #2065: `kovan --code <dir>` lands on the Code Review tab with
+    /// the Code Map loading `dir` (its workspace is set once the worker has
+    /// read it). Methodology: a fresh app, `open_code_review` on a folder;
+    /// the group and view are Code Review at once.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn opening_a_code_workspace_lands_on_code_review() {
+        use tab_groups::Group;
+        let d = tempfile::tempdir().unwrap();
+        let mut app = DigitiseApp::default();
+        app.open_code_review(d.path().to_path_buf());
+        assert_eq!((app.group, app.view), (Group::CodeReview, View::CodeReview));
     }
 
     /// The maintainer's report (#858), through the app's own two hooks:

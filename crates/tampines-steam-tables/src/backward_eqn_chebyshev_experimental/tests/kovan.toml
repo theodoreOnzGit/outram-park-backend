@@ -115,7 +115,7 @@ test = true
 id = "fn:b0c7aa3ee8585e1e"
 name = "generate_sample_points"
 qual = "generate_sample_points"
-hash = "sha256:dfed5d5b711c80a55021b0513a0ca8f12944486bb0dcf00a9d9f3d25b8ce9379"
+hash = "sha256:56c8722cad991f7c11291c0dcf5940853214deae66346bb702870f065e859603"
 doc_hash = "sha256:2962c27a49260c01cdad63cc7f02d185969b41c8db1aba32851d0005b4fe9f63"
 test = true
 
@@ -411,12 +411,22 @@ test = true
 id = "fn:64e2acbd87a6e000"
 name = "round_trip_error_statistics"
 qual = "round_trip_error_statistics"
-hash = "sha256:8a17b929942ed4ae3ec74379bbcacf1ad35f1562f2b5c9cf23e894f7df48f1ef"
+hash = "sha256:978b61834d77a5411a365952feca11d7778a85adc0e379170e214d77b766f62d"
 doc_hash = "sha256:2b08f14c1a1a09684a5bc73e0dc88a182c13add44cd4b8db63f65ed5bc12f882"
 test = true
 
 [module."vv_report.rs"]
 path = "crate::backward_eqn_chebyshev_experimental::tests::vv_report"
+
+[[module."vv_report.rs".function]]
+id = "fn:6620716a6fd9db64"
+name = "GENERATED_PREFIX"
+qual = "GENERATED_PREFIX"
+item = "const"
+shape = "const"
+hash = "sha256:a72a172d5d2a2c18f9e641aeb3a6ff0451336595e53ba6335ef8db35894633f2"
+doc_hash = "sha256:736c0eadea6e41667432bfc4cdf74c3df8ee0458d7eb5f12533bbdec0faf83bd"
+test = true
 
 [[module."vv_report.rs".function]]
 id = "fn:81d67367d830f919"
@@ -434,7 +444,7 @@ name = "VvReport"
 qual = "VvReport"
 item = "type"
 shape = "struct"
-hash = "sha256:bb67ec17a000ca578f0a91fb3015c7f921cd063229a120ce32eb5606039de442"
+hash = "sha256:858112ff292105caec9fda89418eafa24a328b34aa07c69f468127b9754476d8"
 doc_hash = "sha256:aa2edf3d26cedd539526206aa2c436f98b57fa3af0567ab7531fa024d2bf6e2a"
 test = true
 
@@ -452,6 +462,14 @@ name = "paragraph"
 qual = "VvReport::paragraph"
 hash = "sha256:158eac036c07f0cfb8c7d98fee35ace8bdea9cab8ed43b84b601e1a73827bd25"
 doc_hash = "sha256:96084e4dfa551aabeef1ad57043662a2a8efa1e5120ced4104c13bb75a4b27fc"
+test = true
+
+[[module."vv_report.rs".function]]
+id = "fn:910e245cebb26a12"
+name = "render"
+qual = "VvReport::render"
+hash = "sha256:2d025839232bd351e89fa5d578eec89087d9ced52b534486b4d38b37bd10233d"
+doc_hash = "sha256:c7632fc88c9e69c29b69d21b6a347dabe510590125e8e4839d5eafe6376c5f10"
 test = true
 
 [[module."vv_report.rs".function]]
@@ -482,8 +500,16 @@ test = true
 id = "fn:14c34affd386ec6a"
 name = "write"
 qual = "VvReport::write"
-hash = "sha256:4b59e757cf8c89b331f6bb14a726fd555fe89ebffa952a48734059f1cbf26a27"
+hash = "sha256:cfb706ad734aa027e400011a5aaf96bd37a2103782a7c7536b2da29b27b37c5a"
 doc_hash = "sha256:0f4a6911103bd0bc50183e71b732c41b981db6fdeaef880e8e4b68cb028a0930"
+test = true
+
+[[module."vv_report.rs".function]]
+id = "fn:8f8bb6b577c79d6d"
+name = "a_receipt_is_rewritten_only_when_more_than_its_stamp_changed"
+qual = "a_receipt_is_rewritten_only_when_more_than_its_stamp_changed"
+hash = "sha256:43c61c26f9ccd082ec17497c2453cda9ad6c538d0692f8594d6fbe3f48e2974e"
+doc_hash = "sha256:e26e6768f897bd2ec0606bdc2fd624fdb4820da99af009f45778e68072359234"
 test = true
 
 [[module."vv_report.rs".function]]
@@ -516,6 +542,22 @@ name = "utc_date_string"
 qual = "utc_date_string"
 hash = "sha256:fbf4159c1f238a8a0c737f164b2a810a6516247ff27eafe473aa8dd476b18499"
 doc_hash = "sha256:a690935b448d43706b6f8d389584d4d180ef3bd0c29daa293e006f740757719e"
+test = true
+
+[[module."vv_report.rs".function]]
+id = "fn:0783f593650c4853"
+name = "without_generation_stamp"
+qual = "without_generation_stamp"
+hash = "sha256:5cfa7b6a115820e8a24fc6cdc8a625a10745db7a6d0e77acbf9c2adf64937d5f"
+doc_hash = "sha256:1cc98cc8fb3f98aeec68454d3d5f68ff08a6ee4b211c0c5a3cc98ac9546cfafc"
+test = true
+
+[[module."vv_report.rs".function]]
+id = "fn:133bc1f098bc7ecc"
+name = "write_unless_only_the_stamp_moved"
+qual = "write_unless_only_the_stamp_moved"
+hash = "sha256:511cb242981eafbb32e7bc925e60234b75c81c1d3cfeb87babf7cd2a540a0926"
+doc_hash = "sha256:0f3133126619bb7cb830ac16374fff0c22fb878f61a6e35590161de773261068"
 test = true
 
 [test_run]

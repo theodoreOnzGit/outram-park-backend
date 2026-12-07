@@ -295,7 +295,7 @@ test = true
 id = "fn:22a4ad388bcfdcc5"
 name = "empty_without_photon_files"
 qual = "empty_without_photon_files"
-hash = "sha256:7094553a1781c8a68515b40ccb9df46c56a31e11ed46c22b2690fcb030f7aac8"
+hash = "sha256:d59329c7490c89272cc8ffc4f5ce02ec08d304edf69937c43d6f86f15af20b94"
 doc_hash = "sha256:2dcba949254bb850fe3b02a20fe8601ec8e887d352e34fcada90b1fd9f3a9b70"
 test = true
 

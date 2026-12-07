@@ -2180,7 +2180,7 @@ doc_hash = "sha256:4079ac3f612c35b3a0555b6ad06b8b9b453b08a27fa96383dc68f3c1345c4
 id = "fn:5d1e6aa230a1e5e3"
 name = "majorant_bounds_every_material"
 qual = "majorant_bounds_every_material"
-hash = "sha256:d838a92b06542dcaa42431564bd6174aac0f4af093a0e4db28c10cf3b422ab2d"
+hash = "sha256:5ff862195b2cbde1777f9cdc52095498fe10a60c339b56df5089298eef8743fe"
 doc_hash = "sha256:f703dd87b45512c08e80097b96cb5929ae8e5f3758eedaf7d3d2df4e4d7b1f23"
 test = true
 
@@ -2188,7 +2188,7 @@ test = true
 id = "fn:0041ebd352da4cbd"
 name = "majorant_bounds_sigma_t_below_its_grid_floor"
 qual = "majorant_bounds_sigma_t_below_its_grid_floor"
-hash = "sha256:a337d88b1c03eb82e7dc5454cf15afb51ad7effec5fb61965f570590b41fe504"
+hash = "sha256:6a72b596d07a7958f66e4f46a3a330742fbbd0d18d6d05e3cf4418783712a79f"
 doc_hash = "sha256:916161cebd10b3e48e6f482922e9ae6abcb3762cfd7f4b0b78707366f8265550"
 test = true
 
@@ -2285,7 +2285,7 @@ doc_hash = "sha256:d2edabeb2ce4e009984ea4cda954fc3cf4be0e1e200736898b773d46065a3
 id = "fn:47bbd1e4b08c0480"
 name = "audit_over_temperatures"
 qual = "Majorant::audit_over_temperatures"
-hash = "sha256:bc383a773f73dc2c28a183235ef3c2d6e245ae01bf8ed6db49c5acce02780a8a"
+hash = "sha256:dd99de65447fd75b492a3c40b7d2663f51a068029691f6918697cf61b917bf10"
 doc_hash = "sha256:d957b9431d4f8f3dd017c7de7d30ae7c7af4ffa56f8e43b3f1b9eb957f6f1a58"
 
 [[module."temperature_cover.rs".function]]
