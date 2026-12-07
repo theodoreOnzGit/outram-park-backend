@@ -39,7 +39,7 @@
 //! type, a macro's expansion) stay unresolved here and are what the semantic
 //! validation adds.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use super::source::{Container, FileIndex, FnDecl};
@@ -107,6 +107,15 @@ pub(crate) struct SynResolver {
     by_name: HashMap<String, Vec<Def>>,
     current: Option<Current>,
     pub(crate) counts: SynCounts,
+    /// What the compiler says each function calls (GitHub #2065): caller
+    /// (file, 1-based line) -> callees (file, 1-based line). Every function
+    /// a shard placed has an entry, those calling nothing included.
+    mir: Option<HashMap<(String, u32), BTreeSet<(String, u32)>>>,
+    /// The function whose calls are being resolved, for [`Self::mir`].
+    mir_caller: Option<(String, u32)>,
+    /// Call sites answered from the compiler's callees, and those left to
+    /// the structural rules (their function had no compiler output).
+    pub(crate) mir_counts: (usize, usize),
 }
 
 /// The `.rs` files under `dir`, recursively, skipping `target` and hidden
@@ -347,7 +356,16 @@ impl SynResolver {
                 }
             }
         }
-        SynResolver { root: root.to_path_buf(), members, by_name, current: None, counts: SynCounts::default() }
+        SynResolver {
+            root: root.to_path_buf(),
+            members,
+            by_name,
+            current: None,
+            counts: SynCounts::default(),
+            mir: None,
+            mir_caller: None,
+            mir_counts: (0, 0),
+        }
     }
 
     /// How many declarations were read (tests, report).
@@ -486,9 +504,93 @@ impl SynResolver {
         vec![(PathBuf::from(OUTSIDE_SITE), 0, 0)]
     }
 
+    /// The compiler's callees, per caller (GitHub #2065; see
+    /// [`Self::mir`]): from now on a call in a function with an entry is
+    /// answered from them.
+    pub(crate) fn set_mir(&mut self, callees: HashMap<(String, u32), BTreeSet<(String, u32)>>) {
+        self.mir = Some(callees);
+    }
+
+    /// The function whose calls the next queries are in (file, 1-based
+    /// line of its name).
+    pub(crate) fn set_mir_caller(&mut self, file: &str, line: u32) {
+        self.mir_caller = Some((file.to_string(), line));
+    }
+
+    /// The definition of the identifier at 0-based `[line, char]` of `rel`:
+    /// from the compiler's callees of the current function when it has
+    /// them, else by the structural rules ([`Self::resolve_syn`]).
+    ///
+    /// With the compiler's callees: the declarations of that name among
+    /// them. One is the answer. None means the compiler saw no workspace
+    /// function of that name called there (a std or dependency method, a
+    /// tuple struct, a variant): outside. Several (two types' `new` in one
+    /// function): the structural answer when it is one of them, else
+    /// unresolved, never guessed.
+    fn resolve(&mut self, rel: &str, l: u32, c: u32) -> Vec<Site> {
+        let callees = match (&self.mir, &self.mir_caller) {
+            (Some(m), Some(caller)) => m.get(caller).cloned(),
+            _ => None,
+        };
+        let Some(callees) = callees else {
+            if self.mir.is_some() {
+                self.mir_counts.1 += 1;
+            }
+            return self.resolve_syn(rel, l, c);
+        };
+        self.mir_counts.0 += 1;
+        self.load(rel);
+        let (text, own) = match self.current.as_ref() {
+            Some(cur) => (
+                cur.lines.get(l as usize).cloned().unwrap_or_default(),
+                cur.fns.iter().any(|f| f.line == l && f.character == c),
+            ),
+            None => (String::new(), false),
+        };
+        if own {
+            return vec![(self.root.join(rel), l, c)];
+        }
+        let written = ident_at(&text, c);
+        let bare = !is_method_call(&text, c) && qualifier(&text, c).is_empty();
+        let imported = match (bare, self.current.as_ref()) {
+            (true, Some(cur)) => cur.imports.get(&written).and_then(|p| p.last().cloned()),
+            _ => None,
+        };
+        let mut fits: Vec<Def> = Vec::new();
+        for name in [Some(written), imported].into_iter().flatten() {
+            if let Some(defs) = self.by_name.get(&name) {
+                for d in defs {
+                    if callees.contains(&(d.rel.clone(), d.line + 1)) && !fits.iter().any(|f| f.rel == d.rel && f.line == d.line) {
+                        fits.push(d.clone());
+                    }
+                }
+            }
+        }
+        match fits.len() {
+            0 => self.outside(),
+            1 => {
+                self.counts.resolved += 1;
+                vec![self.site(&fits[0])]
+            }
+            _ => {
+                let structural = self.resolve_syn(rel, l, c);
+                let kept: Vec<Site> = structural
+                    .into_iter()
+                    .filter(|(p, line, _)| fits.iter().any(|f| self.root.join(&f.rel) == *p && f.line == *line))
+                    .collect();
+                if kept.len() == 1 {
+                    kept
+                } else {
+                    self.counts.ambiguous += 1;
+                    Vec::new()
+                }
+            }
+        }
+    }
+
     /// The definition of the identifier at 0-based `[line, char]` of `rel`
     /// (module doc's rules).
-    fn resolve(&mut self, rel: &str, l: u32, c: u32) -> Vec<Site> {
+    fn resolve_syn(&mut self, rel: &str, l: u32, c: u32) -> Vec<Site> {
         self.load(rel);
         let (text, own) = match self.current.as_ref() {
             Some(cur) => (
@@ -675,6 +777,24 @@ fn strip_generics(text: &str) -> String {
     out.replace("::::", "::").trim_end_matches("::").to_string()
 }
 
+/// `ty as Trait` split at its outermost ` as ` (`<A as I>::It as Iterator`
+/// splits before `Iterator`).
+fn split_top_level_as(q: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    let mut prev = ' ';
+    for (i, c) in q.char_indices() {
+        match c {
+            '<' => depth += 1,
+            '>' if prev == '-' => {}
+            '>' => depth -= 1,
+            ' ' if depth == 0 && q[i..].starts_with(" as ") => return Some((&q[..i], &q[i + 4..])),
+            _ => {}
+        }
+        prev = c;
+    }
+    None
+}
+
 /// Split a compiler-printed path (module doc of [`MirPath`]).
 pub(crate) fn mir_path(text: &str) -> MirPath {
     let text = text.trim();
@@ -701,7 +821,7 @@ pub(crate) fn mir_path(text: &str) -> MirPath {
             }
         }
         let q = &inner[..end];
-        match q.split_once(" as ") {
+        match split_top_level_as(q) {
             Some((ty, tr)) => {
                 out.self_ty = Some(bare_type(&strip_generics(ty)).to_string());
                 out.trait_name = Some(bare_type(&strip_generics(tr)).to_string());

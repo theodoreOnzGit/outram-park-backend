@@ -232,6 +232,10 @@ pub enum CallBackend {
     /// By name and path from the source, no rust-analyzer (GitHub #2065;
     /// `code_walk::syn_resolver`): structural, not compiler-verified.
     Syn,
+    /// Call sites from the source, callees from stable rustc's MIR
+    /// (GitHub #2065, `commands::mir_calls`): these shards, or (`None`)
+    /// shards generated now into `target/kovan-mir/shards`.
+    Mir(Option<PathBuf>),
 }
 
 /// `rust-analyzer --version`, or `rust-analyzer missing`.
@@ -378,6 +382,7 @@ pub fn build_using(
             },
         ),
         CallBackend::Syn => syn_workspace(&root, &all, &json)?,
+        CallBackend::Mir(dir) => mir_workspace(&root, &all, &json, dir.as_deref())?,
         CallBackend::Scip(file) => {
             let path = match file {
                 Some(p) => p.clone(),
@@ -463,9 +468,61 @@ fn syn_workspace(root: &Path, all: &[Member], json: &str) -> Result<(Workspace, 
     ))
 }
 
+/// A workspace whose callees come from stable rustc's MIR (GitHub #2065):
+/// the shards in `dir` (or in the folder `KOVAN_MIR_SHARDS` names), or
+/// generated now. Each shard's functions and
+/// callees are placed on declarations; the builder then answers a call
+/// site from its function's compiler callees.
+fn mir_workspace(root: &Path, all: &[Member], json: &str, dir: Option<&Path>) -> Result<(Workspace, Generator), String> {
+    let given = dir.map(Path::to_path_buf).or_else(|| std::env::var_os("KOVAN_MIR_SHARDS").map(PathBuf::from));
+    let (dir, tool) = match given {
+        Some(d) => (d, "shards given".to_string()),
+        None => {
+            let d = root.join("target").join("kovan-mir").join("shards");
+            let (took, adapter, rustc) = super::mir_calls::generate(root, &d)?;
+            (d, format!("{rustc}, adapter {}, {:.0} s", adapter.id(), took.as_secs_f64()))
+        }
+    };
+    let mut resolver = super::code_walk::syn_resolver::SynResolver::new(root, syn_members(all, json));
+    let shards = super::mir_calls::read_shards(&dir)?;
+    let rustc: BTreeSet<String> = shards.values().map(|s| format!("{} ({})", s.rustc, s.adapter)).collect();
+    let rep = super::mir_calls::edges_of_shards(root, shards.values(), &resolver);
+    let mut table: std::collections::HashMap<(String, u32), BTreeSet<(String, u32)>> = std::collections::HashMap::new();
+    for caller in &rep.callers {
+        table.entry(caller.clone()).or_default();
+    }
+    for (a, b, _) in &rep.edges {
+        table.entry(a.clone()).or_default().insert(b.clone());
+    }
+    resolver.set_mir(table);
+    let ws = Workspace::open_with(root, resolver)?;
+    Ok((
+        ws,
+        Generator {
+            backend: Backend::Mir,
+            rust_analyzer: format!(
+                "none (rustc MIR: {}; {tool}): {} shards, {} functions placed, {} not",
+                rustc.into_iter().collect::<Vec<_>>().join(", "),
+                rep.shards,
+                rep.callers.len(),
+                rep.unplaced_callers
+            ),
+        },
+    ))
+}
+
 /// The generator line, with the structural resolver's counts when that is
 /// the backend: a reader sees how much was left unresolved.
 fn with_syn_counts(mut g: Generator, ws: &Workspace) -> Generator {
+    if g.backend == Backend::Mir {
+        if let (Some(c), Some((m, s))) = (ws.syn_counts(), ws.mir_counts()) {
+            g.rust_analyzer = format!(
+                "{}; call sites: {m} answered from the compiler's callees, {s} by the structural rules; {} resolved, {} ambiguous left unresolved, {} outside the workspace",
+                g.rust_analyzer, c.resolved + c.unresolved, c.ambiguous, c.outside
+            );
+        }
+        return g;
+    }
     if let Some(c) = ws.syn_counts() {
         g.rust_analyzer = format!(
             "none (structural, syn): {} calls resolved, {} ambiguous left unresolved, {} unresolved, {} outside the workspace",
@@ -1377,6 +1434,9 @@ pub enum BackendArg {
     Scip,
     /// Structural, from the source (GitHub #2065).
     Syn,
+    /// Call sites from the source, callees from stable rustc's MIR (GitHub
+    /// #2065).
+    Mir,
 }
 
 /// `kovan-cli call-graph-diff <a> <b>`: prints the edge-by-edge comparison

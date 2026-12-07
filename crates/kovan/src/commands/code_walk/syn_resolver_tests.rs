@@ -237,3 +237,77 @@ fn path_and_import_readers() {
     assert!(!is_module("crates/a/src/lib.rs", "geo"));
     assert_eq!(bare_type("crate::a::Foo<T>"), "Foo");
 }
+
+/// Methodology (GitHub #2065): compiler-printed paths, as stable rustc
+/// writes them in MIR, split and placed on the fixture workspace.
+/// `mir_path` keeps the type and trait of a qualified path (the outermost
+/// ` as `, nested qualifiers and `fn(..) -> ..` generics included) and
+/// drops generic arguments. `mir_callee` places an associated function by
+/// its type, a module path by its module, a bare name by uniqueness (the
+/// caller's own crate first), and answers outside for a type the
+/// workspace does not declare the method on, an unreachable crate, and a
+/// std name. `mir_caller` places an impl's method by the `<impl at
+/// file:line>` header, a closure in its function, and a free function.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn compiler_paths_are_placed_where_the_compiler_meant() {
+    let p = mir_path("<<A as IntoIterator>::IntoIter as Iterator>::zip::<B>");
+    assert_eq!((p.self_ty.as_deref(), p.trait_name.as_deref(), p.name.as_str()), (Some("IntoIter"), Some("Iterator"), "zip"));
+    let p = mir_path("Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>");
+    assert_eq!((p.segs.clone(), p.name.as_str()), (vec!["Option".to_string()], "map"));
+    let p = mir_path("<geo::P as Tr>::go");
+    assert_eq!((p.self_ty.as_deref(), p.trait_name.as_deref()), (Some("P"), Some("Tr")));
+    let (_d, r) = workspace();
+    let lib = "crates/alpha/src/lib.rs";
+    let at = |file: &str, text: &str, needle: &str| MirTarget::Here(file.to_string(), line_of(text, needle) + 1);
+    assert_eq!(r.mir_callee(lib, "Grid::cells"), at(lib, ALPHA_LIB, "fn cells"));
+    assert_eq!(r.mir_callee(lib, "Grid::new"), at(lib, ALPHA_LIB, "fn new"));
+    assert_eq!(r.mir_callee(lib, "geo::perimeter"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn perimeter"));
+    assert_eq!(r.mir_callee(lib, "helper"), at(lib, ALPHA_LIB, "fn helper"));
+    assert_eq!(r.mir_callee(lib, "beta::shared::scale"), at("crates/beta/src/shared.rs", BETA_SHARED, "fn scale"));
+    assert_eq!(r.mir_callee(lib, "twin"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn twin"));
+    assert_eq!(r.mir_callee(lib, "beta::View::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
+    assert_eq!(r.mir_callee(lib, "Vec::<u8>::new"), MirTarget::Outside);
+    assert_eq!(r.mir_callee(lib, "gamma_only"), MirTarget::Outside);
+    assert_eq!(r.mir_callee(lib, "Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>"), MirTarget::Outside);
+    let impl_line = line_of(ALPHA_LIB, "impl Grid") + 1;
+    assert_eq!(r.mir_caller(lib, &format!("<impl at {lib}:{impl_line}:1: {impl_line}:10>::cells")), at(lib, ALPHA_LIB, "fn cells"));
+    assert_eq!(r.mir_caller(lib, "caller::{closure#0}"), at(lib, ALPHA_LIB, "pub fn caller"));
+    assert_eq!(r.mir_caller(lib, "geo::area"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn area"));
+}
+
+/// Methodology (GitHub #2065): call sites answered from the compiler's
+/// callees. `caller`'s entry says it calls `Grid::cells` and beta's
+/// `View::render` (as rustc would print them after type inference). Pass:
+/// `g.cells()` and `g.render()`, which the structural rules leave
+/// unresolved, now resolve to those two; `helper()`, which the compiler's
+/// list does not hold, is outside (the list is the whole truth for a
+/// function it covers); a function with no entry (`twice_cells`) is still
+/// answered by the structural rules, and the counts say which was which.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn a_function_the_compiler_covers_is_answered_from_its_callees() {
+    let (d, mut r) = workspace();
+    let root = d.path().to_path_buf();
+    let lib = "crates/alpha/src/lib.rs";
+    let caller = line_of(ALPHA_LIB, "pub fn caller") + 1;
+    let callees: std::collections::BTreeSet<(String, u32)> = [
+        (lib.to_string(), line_of(ALPHA_LIB, "fn cells") + 1),
+        ("crates/beta/src/lib.rs".to_string(), line_of(BETA_LIB, "    pub fn render") + 1),
+    ]
+    .into_iter()
+    .collect();
+    let mut table = HashMap::new();
+    table.insert((lib.to_string(), caller), callees);
+    r.set_mir(table);
+    r.set_mir_caller(lib, caller);
+    assert_eq!(ask(&mut r, &root, "g.cells()", "cells"), Some((lib.to_string(), line_of(ALPHA_LIB, "fn cells"))));
+    assert_eq!(ask(&mut r, &root, "g.render()", "render"), Some(("crates/beta/src/lib.rs".to_string(), line_of(BETA_LIB, "    pub fn render"))));
+    assert_eq!(ask(&mut r, &root, "    helper();", "helper"), Some(("<outside>".to_string(), 0)));
+    assert_eq!(r.mir_counts, (3, 0));
+    r.set_mir_caller(lib, line_of(ALPHA_LIB, "fn twice_cells") + 1);
+    assert_eq!(ask(&mut r, &root, "self.cells()", "cells"), Some((lib.to_string(), line_of(ALPHA_LIB, "fn cells"))));
+    assert_eq!(r.mir_counts, (3, 1));
+}

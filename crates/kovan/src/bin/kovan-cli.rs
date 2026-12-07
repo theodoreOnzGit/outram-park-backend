@@ -1124,6 +1124,7 @@ fn run(command: Command) -> Result<(), String> {
                 (commands::call_graph::BackendArg::Scip, None) => commands::call_graph::CallBackend::Scip(None),
                 (commands::call_graph::BackendArg::Lsp, None) => commands::call_graph::CallBackend::Lsp,
                 (commands::call_graph::BackendArg::Syn, None) => commands::call_graph::CallBackend::Syn,
+                (commands::call_graph::BackendArg::Mir, None) => commands::call_graph::CallBackend::Mir(None),
             };
             match split_dir {
                 Some(dir) => commands::call_graph::run_split(&root, crates, &dir, &backend),

@@ -485,6 +485,23 @@ impl Workspace {
         })
     }
 
+    /// A workspace resolved by a structural resolver already built (GitHub
+    /// #2065: one carrying the compiler's callees, [`super::syn_resolver::SynResolver::set_mir`]).
+    pub(crate) fn open_with(root: &Path, resolver: super::syn_resolver::SynResolver) -> Result<Workspace, String> {
+        let root = dunce::canonicalize(root)
+            .map_err(|e| format!("resolving workspace root {}: {e}", root.display()))?;
+        Ok(Workspace { resolver: Resolver::Syn(resolver), root, files: HashMap::new(), queries: 0 })
+    }
+
+    /// Call sites answered from the compiler's callees, and those left to
+    /// the structural rules, when the resolver carries them.
+    pub(crate) fn mir_counts(&self) -> Option<(usize, usize)> {
+        match &self.resolver {
+            Resolver::Syn(s) => Some(s.mir_counts),
+            _ => None,
+        }
+    }
+
     /// The structural resolver's counts, when that is the resolver.
     pub(crate) fn syn_counts(&self) -> Option<super::syn_resolver::SynCounts> {
         match &self.resolver {
@@ -630,6 +647,10 @@ impl Workspace {
         let positions: Vec<[u32; 2]> = ask.iter().map(|&i| [cands[i].line, cands[i].character]).collect();
         let abs = self.root.join(&file);
         self.queries += positions.len();
+        if let Resolver::Syn(s) = &mut self.resolver {
+            // The compiler's callees are per function (GitHub #2065).
+            s.set_mir_caller(&file, decl.line + 1);
+        }
         if let Resolver::Scip(s) = &mut self.resolver {
             s.body = decl.body;
             let (a, b) = decl.body.unwrap_or((decl.line, decl.line));

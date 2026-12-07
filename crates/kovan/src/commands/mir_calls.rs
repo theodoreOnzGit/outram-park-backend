@@ -385,6 +385,8 @@ pub struct MirReport {
     pub outside: usize,
     pub ambiguous: usize,
     pub unplaced_callers: usize,
+    /// Every function placed (file, 1-based line), with or without calls.
+    pub callers: BTreeSet<(String, u32)>,
     pub edges: BTreeSet<MirEdge>,
 }
 
@@ -433,6 +435,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
                     continue;
                 }
             };
+            rep.callers.insert(caller.clone());
             for (callee, value) in &f.calls {
                 rep.calls += 1;
                 match resolver.mir_callee(&caller.0, callee) {
@@ -606,6 +609,7 @@ pub fn canary(root: &Path) -> Result<(MirAdapter, String), String> {
 pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdapter, String), String> {
     let started = std::time::Instant::now();
     let (adapter, rustc) = canary(root)?;
+    ensure_build_layout(&root.join("target").join("kovan-mir"), &rustc)?;
     if let Err(e) = std::fs::create_dir_all(out) {
         return Err(format!("{}: {e}", out.display()));
     }
@@ -647,6 +651,36 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
             Err(e) => return Err(format!("cargo: {e}")),
         }
         cleaned = true;
+    }
+}
+
+/// How the build folder's dependencies were compiled; a folder made
+/// otherwise is emptied first ([`ensure_build_layout`]).
+pub const BUILD_LAYOUT: &str = "kovan-mir build layout 1: every check-mode compilation with --emit=mir";
+
+/// Empty `build` unless its marker says it was made under [`BUILD_LAYOUT`]
+/// by `rustc`. cargo does not fingerprint `RUSTC_WRAPPER`, so a dependency
+/// checked without `--emit=mir` (an older layout, or a plain `cargo check`
+/// pointed here) would stay "fresh" without the MIR its dependents need
+/// (measured 2026-12-07: "missing optimized MIR for `libm::fma`").
+fn ensure_build_layout(build: &Path, rustc: &str) -> Result<(), String> {
+    let marker = build.join("kovan-mir-layout.txt");
+    let want = format!("{BUILD_LAYOUT}\n{rustc}\n");
+    let have = std::fs::read_to_string(&marker).unwrap_or_default();
+    if have == want {
+        return Ok(());
+    }
+    if build.exists() {
+        if let Err(e) = std::fs::remove_dir_all(build) {
+            return Err(format!("{}: {e}", build.display()));
+        }
+    }
+    if let Err(e) = std::fs::create_dir_all(build) {
+        return Err(format!("{}: {e}", build.display()));
+    }
+    match std::fs::write(&marker, want) {
+        Ok(()) => Ok(()),
+        Err(e) => Err(format!("{}: {e}", marker.display())),
     }
 }
 
@@ -950,5 +984,25 @@ not json"#;
         assert_eq!(back.functions[0].calls, vec![("g".to_string(), false)]);
         assert_eq!(MirAdapter::from_id("mir-text-v1"), Some(MirAdapter::TextV1));
         assert_eq!(MirAdapter::from_id("nope"), None);
+    }
+
+    /// Methodology: the build-folder marker. A folder with no marker (made
+    /// by another layout) is emptied and marked; a marked one is kept; a
+    /// marker naming another rustc empties it again.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn a_build_folder_of_another_layout_is_emptied() {
+        let d = tempfile::tempdir().unwrap();
+        let build = d.path().join("kovan-mir");
+        std::fs::create_dir_all(build.join("release")).unwrap();
+        std::fs::write(build.join("release/old.rmeta"), "x").unwrap();
+        ensure_build_layout(&build, "rustc 1.99.1").unwrap();
+        assert!(!build.join("release/old.rmeta").exists());
+        std::fs::write(build.join("kept"), "x").unwrap();
+        ensure_build_layout(&build, "rustc 1.99.1").unwrap();
+        assert!(build.join("kept").exists());
+        ensure_build_layout(&build, "rustc 1.100.0").unwrap();
+        assert!(!build.join("kept").exists());
     }
 }
