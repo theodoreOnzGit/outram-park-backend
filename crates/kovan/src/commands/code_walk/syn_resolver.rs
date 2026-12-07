@@ -3293,7 +3293,9 @@ impl SynResolver {
             Some(i) => &header[..i],
             None => header,
         };
-        if let Some(at) = base.find("<impl at ") {
+        // The innermost impl (`<impl at a.rs:130..>::deserialize::<impl at
+        // a.rs:133..>::visit_map`, an impl inside a function) holds the method.
+        if let Some(at) = base.rfind("<impl at ") {
             let after = &base[at + "<impl at ".len()..];
             let Some((loc, rest)) = after.split_once('>') else { return MirTarget::Outside };
             let mut parts = loc.split(':');

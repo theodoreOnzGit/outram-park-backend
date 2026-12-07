@@ -173,7 +173,12 @@ pub fn wrapper_main() -> Option<i32> {
                         }
                     });
                 }
-                eprintln!("kovan-cli (rustc wrapper): {name}: its test code does not compile; its shard leaves it out");
+                // Why, in one line: the compiler's first error.
+                let why = match &tried {
+                    Ok(o) => first_error(&String::from_utf8_lossy(&o.stderr)),
+                    Err(e) => e.to_string(),
+                };
+                eprintln!("kovan-cli (rustc wrapper): {name}: its test code does not compile ({why}); its shard leaves it out");
             }
             shard_of = Some((mir, name, src));
         } else {
@@ -361,6 +366,27 @@ fn top_level(s: &str, from: usize, open: char) -> Option<usize> {
 /// The function items named in a MIR local's type (`&fn(f64) -> f64
 /// {target}` -> `target`): each `fn(..)` signature followed by `{path}`.
 /// Closure and coroutine types (`{closure@..}`) are not items.
+/// The first error of a rustc run's diagnostics, in one line: from
+/// `--error-format=json` lines (what cargo asks for), else the first line
+/// starting `error`; empty when there is none.
+fn first_error(stderr: &str) -> String {
+    for line in stderr.lines() {
+        if line.starts_with('{') {
+            match serde_json::from_str::<serde_json::Value>(line) {
+                Ok(v) if v["level"] == "error" => {
+                    let message = v["message"].as_str().unwrap_or("").to_string();
+                    let at = v["spans"].get(0).map(|sp| format!(" at {}:{}", sp["file_name"].as_str().unwrap_or(""), sp["line_start"])).unwrap_or_default();
+                    return format!("{message}{at}");
+                }
+                Ok(_) | Err(_) => {}
+            }
+        } else if line.starts_with("error") {
+            return line.to_string();
+        }
+    }
+    String::new()
+}
+
 /// The function a promoted constant's header belongs to:
 /// `const caller::promoted[0]: &Spec = {` gives `caller`. Any other line
 /// gives `None`.
@@ -1515,6 +1541,18 @@ const TABLE::promoted[0]: &[fn(u8) -> u8; 1] = {
         );
         assert_eq!(fns[2].header, "caller::{closure#0}");
         assert_eq!(fns[2].calls, vec![("helper".to_string(), false)]);
+    }
+
+    /// Methodology: the first error of a failed compilation, from cargo's
+    /// JSON diagnostics or plain text; warnings are skipped.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn the_first_error_is_read_from_json_or_text() {
+        let json = "{\"level\":\"warning\",\"message\":\"unused\",\"spans\":[]}\n{\"level\":\"error\",\"message\":\"cannot find `x`\",\"spans\":[{\"file_name\":\"a.rs\",\"line_start\":3}]}\n";
+        assert_eq!(first_error(json), "cannot find `x` at a.rs:3");
+        assert_eq!(first_error("warning: w\nerror[E0425]: cannot find value\n"), "error[E0425]: cannot find value");
+        assert_eq!(first_error(""), "");
     }
 
     /// Methodology: the wrapper's argument readers on cargo command lines:

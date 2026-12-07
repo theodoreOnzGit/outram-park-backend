@@ -430,6 +430,9 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     let impl_line = line_of(ALPHA_LIB, "impl Grid") + 1;
     assert_eq!(r.mir_caller(lib, &format!("<impl at {lib}:{impl_line}:1: {impl_line}:10>::cells")), at(lib, ALPHA_LIB, "fn cells"));
     assert_eq!(r.mir_caller(lib, "caller::{closure#0}"), at(lib, ALPHA_LIB, "pub fn caller"));
+    // An impl inside a method: the innermost impl holds the method.
+    let outer = format!("<impl at {lib}:{impl_line}:1: {impl_line}:10>::cells::<impl at {lib}:{}:1: {}:10>::twice_cells", impl_line + 1, impl_line + 1);
+    assert_eq!(r.mir_caller(lib, &outer), at(lib, ALPHA_LIB, "fn twice_cells"));
     assert_eq!(r.mir_caller(lib, "geo::area"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn area"));
 }
 
