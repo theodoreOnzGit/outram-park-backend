@@ -632,6 +632,189 @@ impl SynResolver {
     }
 }
 
+/// Where a name the compiler printed (in MIR, GitHub #2065) leads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum MirTarget {
+    /// A workspace function: workspace-relative file, 1-based line of its
+    /// name.
+    Here(String, u32),
+    /// More than one workspace declaration fits.
+    Ambiguous,
+    /// No workspace declaration: std or a dependency.
+    Outside,
+}
+
+/// A compiler-printed path split up (`<geo::P as Tr>::go::<T>`): the type
+/// of a `<X as Trait>::` form, its trait, the path segments before the
+/// name, and the name. Generic arguments are dropped.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct MirPath {
+    pub(crate) self_ty: Option<String>,
+    pub(crate) trait_name: Option<String>,
+    pub(crate) segs: Vec<String>,
+    pub(crate) name: String,
+}
+
+/// `text` without its generic arguments (`<...>` after `::` or after a
+/// path segment). The `>` of an arrow (`fn(u8) -> u8` inside them) is not
+/// a bracket.
+fn strip_generics(text: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0usize;
+    let mut prev = ' ';
+    for c in text.chars() {
+        match c {
+            '<' => depth += 1,
+            '>' if prev == '-' => {}
+            '>' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => out.push(c),
+            _ => {}
+        }
+        prev = c;
+    }
+    out.replace("::::", "::").trim_end_matches("::").to_string()
+}
+
+/// Split a compiler-printed path (module doc of [`MirPath`]).
+pub(crate) fn mir_path(text: &str) -> MirPath {
+    let text = text.trim();
+    let mut out = MirPath::default();
+    let rest = if let Some(inner) = text.strip_prefix('<') {
+        // `<X as Tr>::m`: find the matching `>`.
+        let mut depth = 1usize;
+        let mut end = inner.len();
+        let mut prev = ' ';
+        for (i, c) in inner.char_indices() {
+            let arrow = prev == '-';
+            prev = c;
+            match c {
+                '<' => depth += 1,
+                '>' if arrow => {}
+                '>' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = i;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let q = &inner[..end];
+        match q.split_once(" as ") {
+            Some((ty, tr)) => {
+                out.self_ty = Some(bare_type(&strip_generics(ty)).to_string());
+                out.trait_name = Some(bare_type(&strip_generics(tr)).to_string());
+            }
+            None => out.self_ty = Some(bare_type(&strip_generics(q)).to_string()),
+        }
+        inner.get(end + 1..).unwrap_or("").trim_start_matches("::").to_string()
+    } else {
+        text.to_string()
+    };
+    let mut segs: Vec<String> = strip_generics(&rest).split("::").filter(|s| !s.is_empty()).map(str::to_string).collect();
+    out.name = segs.pop().unwrap_or_default();
+    out.segs = segs;
+    out
+}
+
+impl SynResolver {
+    /// The workspace function a compiler-printed callee names, from a call
+    /// in file `caller_rel` (GitHub #2065: the compiler chose the type and
+    /// the method; this places the declaration). rustc prints a name bare
+    /// only when it is unique, so a bare name fits one declaration.
+    pub(crate) fn mir_callee(&self, caller_rel: &str, callee: &str) -> MirTarget {
+        let p = mir_path(callee);
+        let defs: Vec<&Def> = match self.by_name.get(&p.name) {
+            Some(d) => d.iter().collect(),
+            None => return MirTarget::Outside,
+        };
+        let krate = self.krate_of(caller_rel);
+        let defs: Vec<&Def> = defs.into_iter().filter(|d| self.reachable(caller_rel, krate, d)).collect();
+        if defs.is_empty() {
+            return MirTarget::Outside;
+        }
+        let ty = match (&p.self_ty, p.segs.last()) {
+            (Some(t), _) => Some(t.clone()),
+            (None, Some(last)) if last.chars().next().is_some_and(char::is_uppercase) => Some(last.clone()),
+            _ => None,
+        };
+        let fitting: Vec<&Def> = match &ty {
+            Some(t) => {
+                let in_impl: Vec<&Def> = defs
+                    .iter()
+                    .copied()
+                    .filter(|d| match &d.container {
+                        Container::Impl { self_ty, trait_name } => {
+                            bare_type(self_ty) == t
+                                && p.trait_name.as_ref().is_none_or(|tr| trait_name.as_deref().map(bare_type) == Some(tr.as_str()))
+                        }
+                        _ => false,
+                    })
+                    .collect();
+                if !in_impl.is_empty() {
+                    in_impl
+                } else {
+                    // `<T as Tr>::m` with T generic: the trait's method.
+                    let tr = p.trait_name.clone().unwrap_or_else(|| t.clone());
+                    defs.iter().copied().filter(|d| matches!(&d.container, Container::Trait { name } if *name == tr)).collect()
+                }
+            }
+            None => {
+                let free: Vec<&Def> = defs.iter().copied().filter(|d| matches!(d.container, Container::Free)).collect();
+                match p.segs.last() {
+                    Some(m) if !matches!(m.as_str(), "crate" | "self" | "super") && !p.segs.is_empty() => {
+                        let in_module: Vec<&Def> = free.iter().copied().filter(|d| is_module(&d.rel, m)).collect();
+                        if in_module.is_empty() {
+                            free
+                        } else {
+                            in_module
+                        }
+                    }
+                    _ => free,
+                }
+            }
+        };
+        let local: Vec<&Def> = fitting.iter().copied().filter(|d| Some(d.krate) == krate).collect();
+        let chosen = if local.len() == 1 { local } else { fitting };
+        match chosen.as_slice() {
+            [] => MirTarget::Outside,
+            [d] => MirTarget::Here(d.rel.clone(), d.line + 1),
+            _ => MirTarget::Ambiguous,
+        }
+    }
+
+    /// The workspace function a MIR function header names, in the
+    /// compilation whose source root is `src_rel`. An impl's method carries
+    /// its impl's place (`<impl at crates/x/src/a.rs:5:5: 5:11>::new`): the
+    /// method of that name in that file nearest below the impl's line. A
+    /// free function's (possibly shortened) path is placed within its crate.
+    pub(crate) fn mir_caller(&self, src_rel: &str, header: &str) -> MirTarget {
+        let base = match header.find("::{closure#") {
+            Some(i) => &header[..i],
+            None => header,
+        };
+        if let Some(at) = base.find("<impl at ") {
+            let after = &base[at + "<impl at ".len()..];
+            let Some((loc, rest)) = after.split_once('>') else { return MirTarget::Outside };
+            let mut parts = loc.split(':');
+            let file = parts.next().unwrap_or("").to_string();
+            let line: u32 = match parts.next().map(str::parse::<u32>) {
+                Some(Ok(l)) => l,
+                _ => return MirTarget::Outside,
+            };
+            let name = strip_generics(rest).trim_start_matches("::").split("::").next().unwrap_or("").to_string();
+            let Some(defs) = self.by_name.get(&name) else { return MirTarget::Outside };
+            let best = defs.iter().filter(|d| d.rel == file && d.line + 1 >= line).min_by_key(|d| d.line);
+            return match best {
+                Some(d) => MirTarget::Here(d.rel.clone(), d.line + 1),
+                None => MirTarget::Outside,
+            };
+        }
+        self.mir_callee(src_rel, base)
+    }
+}
+
 #[cfg(test)]
 #[path = "syn_resolver_tests.rs"]
 mod tests;

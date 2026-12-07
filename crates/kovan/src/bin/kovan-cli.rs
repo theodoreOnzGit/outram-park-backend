@@ -528,6 +528,22 @@ enum Command {
         #[arg(long, default_value_t = 10)]
         list: usize,
     },
+    /// Call edges from stable rustc's MIR (GitHub #2065): runs `cargo
+    /// check` with kovan-cli as the rustc wrapper adding `--emit=mir`, places
+    /// each compiler-resolved callee with the structural declaration table,
+    /// and with `--compare` measures the edges against a call-graph document
+    /// (the SCIP one).
+    MirCalls {
+        /// The workspace root.
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// Read MIR files already written here instead of running cargo.
+        #[arg(long)]
+        mir_dir: Option<PathBuf>,
+        /// A call-graph JSON document to compare with.
+        #[arg(long)]
+        compare: Option<PathBuf>,
+    },
     /// One line `<crate> <key>` per workspace member: the cache key of its
     /// call-graph data in the incremental site build (#745). SHA-256 of the
     /// files `cargo package --list` ships, the keys of its workspace
@@ -930,6 +946,11 @@ struct Locator {
 }
 
 fn main() -> std::process::ExitCode {
+    // As `RUSTC_WORKSPACE_WRAPPER` for `mir-calls` (#2065): run rustc and
+    // pass its exit code through, before any argument parsing.
+    if let Some(code) = commands::mir_calls::wrapper_main() {
+        return std::process::ExitCode::from(code.clamp(0, 255) as u8);
+    }
     let cli = Cli::parse();
     match run(cli.command) {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -1109,6 +1130,7 @@ fn run(command: Command) -> Result<(), String> {
                 None => commands::call_graph::run(&root, crates, out, &backend),
             }
         }
+        Command::MirCalls { root, mir_dir, compare } => commands::mir_calls::run(&root, mir_dir, compare),
         Command::CallGraphDiff { a, b, list } => commands::call_graph::run_diff(&a, &b, list),
         Command::CallGraphKeys { workspace, crates } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())

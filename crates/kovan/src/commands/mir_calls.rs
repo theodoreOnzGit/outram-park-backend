@@ -1,0 +1,954 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! **Compiler-verified callees from stable rustc's MIR** (GitHub #2065).
+//!
+//! Everyday kovan finds callees structurally (`code_walk::syn_resolver`):
+//! about nine in ten right, but blind to what needs type inference (a method
+//! on a value other than `self`, trait dispatch). rust-analyzer's SCIP index
+//! sees those, at 9–12 GiB per partition here. This module asks the
+//! compiler itself, on the workspace's own **stable** toolchain: no nightly,
+//! no `-Z` flag, no `rustc_private`, no `RUSTC_BOOTSTRAP`.
+//!
+//! **Built to survive toolchain upgrades** (maintainer, 2026-12-07: "I want
+//! the design pattern to survive when version changes as much as
+//! possible"). rustc's MIR text is not a stable interface, so:
+//!
+//! - **One adapter reads it** ([`MirAdapter`]); everything downstream reads
+//!   kovan's own per-crate [`MirShard`] (schema [`SHARD_SCHEMA`]).
+//! - **A canary checks the adapter before every run** ([`canary`]): a
+//!   built-in crate with known calls is compiled by the toolchain in use and
+//!   must give exactly the expected edges. If no adapter passes, generation
+//!   refuses and says so; callers keep the structural (syn) graph. A wrong
+//!   graph is never written.
+//! - **A new format gets a new adapter beside the old** (the open/closed
+//!   rule): the canary picks the first that passes.
+//! - **Callees are placed by name and type** against kovan's own
+//!   declaration table, never by rustc's path spelling; what does not fit
+//!   one declaration is left unresolved, not guessed.
+//!
+//! Steps:
+//!
+//! 1. **Generation** ([`generate`]): `cargo check --release --workspace
+//!    --all-targets` with kovan-cli as `RUSTC_WRAPPER` ([`wrapper_main`]).
+//!    Every check-mode compilation gets `--emit=mir` (stable): a workspace
+//!    crate's MIR is parsed into its shard; a dependency's is thrown away,
+//!    but asking for it makes rustc put the optimised MIR of the
+//!    dependency's inline and generic functions in its metadata, which a
+//!    workspace crate's `--emit=mir` needs (without it: "missing optimized
+//!    MIR for `libm::fma`", measured 2026-12-07). Workspace crates also get
+//!    `-C opt-level=0`, so MIR inlining cannot erase a call. No LLVM code
+//!    is generated. rustc compiles one crate at a time, so memory is that
+//!    of one rustc, and cargo reruns only what changed: shards are
+//!    incremental with the build.
+//! 2. **Parsing** (the adapter, [`parse_mir_text_v1`]): each `fn <path>(..)`
+//!    header is a function (a closure's calls are its enclosing
+//!    function's); each call terminator `_n = <callee>(..) -> ..` is a
+//!    call; a function item passed as an argument is a function value.
+//! 3. **Placing** ([`super::code_walk::syn_resolver::SynResolver::mir_callee`]):
+//!    the compiler gives the type and the method (`<geo::P as Tr>::go`,
+//!    `geo::area`); the structural declaration table gives file and line,
+//!    within the crates the caller can reach.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use super::code_walk::syn_resolver::{mir_path, MirTarget, SynResolver};
+
+/// The environment variable that turns kovan-cli into the rustc wrapper:
+/// the folder the shards go to.
+pub const MIR_DIR_ENV: &str = "KOVAN_MIR_DIR";
+/// The adapter the canary chose, by [`MirAdapter::id`].
+pub const MIR_ADAPTER_ENV: &str = "KOVAN_MIR_ADAPTER";
+/// The `rustc -V` line the canary ran on, recorded in each shard.
+pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
+/// The version of [`MirShard`]'s layout.
+pub const SHARD_SCHEMA: u32 = 1;
+
+/// A reader of one rustc MIR text format. New formats get new variants;
+/// an existing variant is never changed to fit a new compiler.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MirAdapter {
+    /// `--emit=mir` text as stable rustc 1.99 writes it.
+    TextV1,
+}
+
+impl MirAdapter {
+    /// Every adapter, oldest first; the canary takes the first that passes.
+    pub const ALL: [MirAdapter; 1] = [MirAdapter::TextV1];
+
+    /// The adapter's name, recorded in each shard.
+    pub fn id(self) -> &'static str {
+        match self {
+            MirAdapter::TextV1 => "mir-text-v1",
+        }
+    }
+
+    /// The adapter named `id`.
+    pub fn from_id(id: &str) -> Option<MirAdapter> {
+        MirAdapter::ALL.into_iter().find(|a| a.id() == id)
+    }
+
+    /// Every function of a MIR text dump and its calls.
+    pub fn parse(self, text: &str) -> Vec<MirFn> {
+        match self {
+            MirAdapter::TextV1 => parse_mir_text_v1(text),
+        }
+    }
+}
+
+/// One workspace compilation's calls, in kovan's own layout: what
+/// everything after the adapter reads.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MirShard {
+    /// [`SHARD_SCHEMA`] when written.
+    pub schema: u32,
+    /// [`MirAdapter::id`] of the adapter that read the MIR.
+    pub adapter: String,
+    /// The `rustc -V` line of the compiler that wrote it.
+    pub rustc: String,
+    /// The crate name rustc compiled.
+    pub crate_name: String,
+    /// The compilation's source root as cargo passed it.
+    pub src: String,
+    /// Its functions and their calls.
+    pub functions: Vec<MirFn>,
+}
+
+/// When kovan-cli runs as `RUSTC_WRAPPER` ([`MIR_DIR_ENV`] set and
+/// `argv[1]` a rustc): run that rustc with the extra arguments, write the
+/// shard of a workspace crate, and return the exit code. `None` otherwise
+/// (an ordinary kovan-cli run).
+pub fn wrapper_main() -> Option<i32> {
+    let dir = match std::env::var(MIR_DIR_ENV) {
+        Ok(d) => PathBuf::from(d),
+        Err(_) => return None,
+    };
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let rustc = args.first()?.clone();
+    let stem = Path::new(&rustc).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    if !stem.starts_with("rustc") {
+        return None;
+    }
+    let mut rest: Vec<String> = args[1..].to_vec();
+    let check = is_check_mode(&rest);
+    let primary = std::env::var_os("CARGO_PRIMARY_PACKAGE").is_some();
+    let unit = if check { compilation(&rest) } else { None };
+    let mut shard_of: Option<(PathBuf, String, String)> = None;
+    let mut throwaway: Option<PathBuf> = None;
+    if let Some((name, src)) = unit {
+        let key = format!("{name}{}", unit_suffix(&rest));
+        if primary {
+            let mir = dir.join(format!("{key}.mir"));
+            rest.push(format!("--emit=mir={}", mir.display()));
+            rest.push("-Copt-level=0".into());
+            shard_of = Some((mir, name, src));
+        } else {
+            let mir = dir.join(".deps").join(format!("{key}.mir"));
+            if let Some(parent) = mir.parent() {
+                if let Err(e) = std::fs::create_dir_all(parent) {
+                    eprintln!("kovan-cli (rustc wrapper): {}: {e}", parent.display());
+                }
+            }
+            rest.push(format!("--emit=mir={}", mir.display()));
+            throwaway = Some(mir);
+        }
+    }
+    let status = std::process::Command::new(&rustc).args(&rest).status();
+    let code = match status {
+        Ok(s) => s.code().unwrap_or(1),
+        Err(e) => {
+            eprintln!("kovan-cli (rustc wrapper): running {rustc}: {e}");
+            return Some(1);
+        }
+    };
+    if let Some(mir) = throwaway {
+        // The dependency's MIR text is not needed, only its metadata.
+        let _gone = std::fs::remove_file(mir);
+    }
+    if code != 0 {
+        return Some(code);
+    }
+    if let Some((mir, name, src)) = shard_of {
+        match write_shard(&mir, &name, &src) {
+            Ok(()) => {}
+            Err(e) => {
+                eprintln!("kovan-cli (rustc wrapper): {e}");
+                return Some(1);
+            }
+        }
+    }
+    Some(code)
+}
+
+/// Parse `mir` with the adapter the canary chose and write its shard
+/// beside it (`<key>.shard.json`), removing the MIR text.
+fn write_shard(mir: &Path, name: &str, src: &str) -> Result<(), String> {
+    let id = std::env::var(MIR_ADAPTER_ENV).unwrap_or_default();
+    let adapter = match MirAdapter::from_id(&id) {
+        Some(a) => a,
+        None => return Err(format!("no MIR adapter named {id:?} ({MIR_ADAPTER_ENV}); run through `kovan-cli mir-calls`")),
+    };
+    let text = match std::fs::read_to_string(mir) {
+        Ok(t) => t,
+        Err(e) => return Err(format!("{}: {e}", mir.display())),
+    };
+    let shard = MirShard {
+        schema: SHARD_SCHEMA,
+        adapter: adapter.id().into(),
+        rustc: std::env::var(MIR_RUSTC_ENV).unwrap_or_default(),
+        crate_name: name.into(),
+        src: src.into(),
+        functions: adapter.parse(&text),
+    };
+    let json = match serde_json::to_string(&shard) {
+        Ok(j) => j,
+        Err(e) => return Err(format!("{name}: {e}")),
+    };
+    let out = mir.with_extension("shard.json");
+    if let Err(e) = std::fs::write(&out, json) {
+        return Err(format!("{}: {e}", out.display()));
+    }
+    let _gone = std::fs::remove_file(mir);
+    Ok(())
+}
+
+/// Whether a compilation is `cargo check`'s (`--emit` with metadata and no
+/// link): build scripts and proc macros, which link, are left alone.
+fn is_check_mode(args: &[String]) -> bool {
+    let mut emit = None;
+    for (i, a) in args.iter().enumerate() {
+        if let Some(v) = a.strip_prefix("--emit=") {
+            emit = Some(v.to_string());
+        } else if a == "--emit" {
+            emit = args.get(i + 1).cloned();
+        }
+    }
+    match emit {
+        Some(e) => e.split(',').any(|k| k.starts_with("metadata")) && !e.split(',').any(|k| k.starts_with("link")),
+        None => false,
+    }
+}
+
+/// The crate name and source root of a compilation worth a MIR file: one
+/// with a `--crate-name` and a `.rs` input, not a build script and not a
+/// `--print` query.
+fn compilation(args: &[String]) -> Option<(String, String)> {
+    if args.iter().any(|a| a == "--print" || a.starts_with("--print=")) {
+        return None;
+    }
+    let i = args.iter().position(|a| a == "--crate-name")?;
+    let name = args.get(i + 1)?.clone();
+    if name == "build_script_build" || name.starts_with("build_script_") {
+        return None;
+    }
+    let src = args.iter().find(|a| a.ends_with(".rs") && !a.starts_with('-'))?.clone();
+    Some((name, src))
+}
+
+/// The value of codegen option `opt` (`-C opt=v` or `-Copt=v`).
+fn codegen_value(args: &[String], opt: &str) -> Option<String> {
+    let prefix = format!("{opt}=");
+    for (i, a) in args.iter().enumerate() {
+        let v = if a == "-C" {
+            args.get(i + 1).and_then(|n| n.strip_prefix(prefix.as_str()))
+        } else {
+            a.strip_prefix("-C").and_then(|n| n.strip_prefix(prefix.as_str()))
+        };
+        if let Some(v) = v {
+            return Some(v.to_string());
+        }
+    }
+    None
+}
+
+/// The suffix cargo gives a compilation's outputs (`-C extra-filename`,
+/// `-<hash>`), which also names its shard; `-<metadata>` or `-0` without.
+fn unit_suffix(args: &[String]) -> String {
+    match codegen_value(args, "extra-filename") {
+        Some(v) => v,
+        None => format!("-{}", codegen_value(args, "metadata").unwrap_or_else(|| "0".into())),
+    }
+}
+
+/// One function of a MIR file and what it calls.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MirFn {
+    /// The header's path (`<impl at a.rs:2:1: 2:10>::cells`, `geo::area`,
+    /// `caller::{closure#0}`).
+    pub header: String,
+    /// Callees as printed, with `true` for a function passed as a value.
+    pub calls: Vec<(String, bool)>,
+}
+
+/// The index of the first `open` of `s` at bracket depth 0 (`<>`, `{}`,
+/// `()` and `[]` counted; the `>` of an arrow `->` is not a bracket), from
+/// `from`.
+fn top_level(s: &str, from: usize, open: char) -> Option<usize> {
+    let mut depth: i32 = 0;
+    let mut prev = ' ';
+    for (i, c) in s.char_indices().skip_while(|(i, _)| *i < from) {
+        if c == open && depth == 0 {
+            return Some(i);
+        }
+        match c {
+            '<' | '{' | '(' | '[' => depth += 1,
+            '>' if prev == '-' => {}
+            '>' | '}' | ')' | ']' => depth -= 1,
+            _ => {}
+        }
+        prev = c;
+    }
+    None
+}
+
+/// Every function of a MIR text dump and its calls (module doc, step 2):
+/// [`MirAdapter::TextV1`]. Reads only `fn` headers at column 0 and call
+/// terminators; every other line is skipped.
+pub fn parse_mir_text_v1(text: &str) -> Vec<MirFn> {
+    let mut out = Vec::new();
+    let mut current: Option<MirFn> = None;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("fn ") {
+            if let Some(f) = current.take() {
+                out.push(f);
+            }
+            let end = top_level(rest, 0, '(').unwrap_or(rest.len());
+            current = Some(MirFn { header: rest[..end].to_string(), calls: Vec::new() });
+            continue;
+        }
+        if line == "}" {
+            if let Some(f) = current.take() {
+                out.push(f);
+            }
+            continue;
+        }
+        let Some(f) = current.as_mut() else { continue };
+        let t = line.trim();
+        // `_3 = callee(args) -> [return: bb1, ...];` or `callee(args) -> ...`.
+        let call = match t.split_once(" = ") {
+            Some((lhs, rhs)) if lhs.starts_with('_') && lhs[1..].chars().all(|c| c.is_ascii_digit()) => rhs,
+            _ => t,
+        };
+        let Some(open) = top_level(call, 0, '(') else { continue };
+        let callee = call[..open].trim();
+        if callee.is_empty() || top_level(callee, 0, ' ').is_some() {
+            continue;
+        }
+        let tail = &call[open..];
+        let Some(close) = top_level(tail, 1, ')') else { continue };
+        if !tail[close..].starts_with(") -> ") {
+            continue;
+        }
+        if matches!(callee, "drop" | "assert" | "switchInt" | "resume" | "goto") || callee.starts_with('&') {
+            continue;
+        }
+        f.calls.push((callee.to_string(), false));
+        // Function items passed as arguments: anything not a local or a
+        // constant (`_1`, `move _2`, `copy _3`, `const ..`).
+        let args = &tail[1..close];
+        let mut start = 0usize;
+        let mut pieces = Vec::new();
+        loop {
+            match top_level(args, start, ',') {
+                Some(i) => {
+                    pieces.push(args[start..i].trim().to_string());
+                    start = i + 1;
+                }
+                None => {
+                    pieces.push(args[start..].trim().to_string());
+                    break;
+                }
+            }
+        }
+        for a in pieces {
+            let local = a.starts_with('_') || a.starts_with("move ") || a.starts_with("copy ") || a.starts_with("const ") || a.starts_with('&') || a.is_empty();
+            if !local && a.chars().next().is_some_and(|c| c.is_alphabetic() || c == '<') {
+                f.calls.push((a, true));
+            }
+        }
+    }
+    if let Some(f) = current.take() {
+        out.push(f);
+    }
+    out
+}
+
+/// One function-level edge: caller and callee as (file, 1-based line of the
+/// name), and whether it is a function value.
+pub type MirEdge = ((String, u32), (String, u32), bool);
+
+/// What [`edges_from_dir`] found.
+#[derive(Debug, Clone, Default)]
+pub struct MirReport {
+    pub shards: usize,
+    pub functions: usize,
+    pub calls: usize,
+    pub outside: usize,
+    pub ambiguous: usize,
+    pub unplaced_callers: usize,
+    pub edges: BTreeSet<MirEdge>,
+}
+
+/// The shards (`*.shard.json`) in `dir`, by file stem.
+pub fn read_shards(dir: &Path) -> Result<BTreeMap<String, MirShard>, String> {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(e) => return Err(format!("{}: {e}", dir.display())),
+    };
+    let mut out = BTreeMap::new();
+    for entry in entries {
+        let path = match entry {
+            Ok(e) => e.path(),
+            Err(_) => continue,
+        };
+        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let Some(key) = name.strip_suffix(".shard.json") else { continue };
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        match serde_json::from_str::<MirShard>(&text) {
+            Ok(s) => {
+                out.insert(key.to_string(), s);
+            }
+            // An unreadable shard (an older layout) is as good as missing.
+            Err(_) => continue,
+        }
+    }
+    Ok(out)
+}
+
+/// Every workspace edge of `shards`, placed with `resolver`. The source
+/// root a shard records is made workspace-relative against `root`.
+pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a MirShard>, resolver: &SynResolver) -> MirReport {
+    let mut rep = MirReport::default();
+    for shard in shards {
+        rep.shards += 1;
+        let src = relative_source(root, &shard.src);
+        for f in &shard.functions {
+            rep.functions += 1;
+            let caller = match resolver.mir_caller(&src, &f.header) {
+                MirTarget::Here(file, line) => (file, line),
+                _ => {
+                    rep.unplaced_callers += 1;
+                    continue;
+                }
+            };
+            for (callee, value) in &f.calls {
+                rep.calls += 1;
+                match resolver.mir_callee(&caller.0, callee) {
+                    MirTarget::Here(file, line) => {
+                        rep.edges.insert((caller.clone(), (file, line), *value));
+                    }
+                    MirTarget::Ambiguous => rep.ambiguous += 1,
+                    MirTarget::Outside => rep.outside += 1,
+                }
+            }
+        }
+    }
+    rep
+}
+
+/// `src` (as cargo passed it: relative to the workspace or absolute)
+/// workspace-relative and `/`-separated.
+fn relative_source(root: &Path, src: &str) -> String {
+    let p = Path::new(src);
+    let rel = match p.strip_prefix(root) {
+        Ok(r) => r.to_path_buf(),
+        Err(_) => p.to_path_buf(),
+    };
+    rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+}
+
+/// Every workspace edge in the shards of `dir`.
+pub(crate) fn edges_from_dir(root: &Path, dir: &Path, resolver: &SynResolver) -> Result<MirReport, String> {
+    let shards = read_shards(dir)?;
+    Ok(edges_of_shards(root, shards.values(), resolver))
+}
+
+/// The canary crate (module doc): one call of each kind kovan must read.
+/// Its expected edges are [`CANARY_EDGES`].
+pub const CANARY_SRC: &str = "\
+pub struct Grid;
+impl Grid {
+    pub fn cells(&self) -> usize { 1 }
+    pub fn twice(&self) -> usize { self.cells() * 2 }
+}
+pub trait Area { fn area(&self) -> f64; }
+impl Area for Grid { fn area(&self) -> f64 { 2.0 } }
+pub fn helper(x: u8) -> u8 { x }
+pub fn generic<T: Area>(t: &T) -> f64 { t.area() }
+pub mod geo { pub fn perimeter() -> f64 { 4.0 } }
+pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
+    let _a = Some(1u8).map(helper);
+    let _b: Vec<u8> = v.iter().map(|x| helper(*x)).collect();
+    let _c = g.twice();
+    let _d = <Grid as Area>::area(g) + geo::perimeter();
+    let f: fn(u8) -> u8 = helper;
+    let _e = f(1);
+    generic(g)
+}
+";
+
+/// (caller's name, callee's name, callee's type, callee's trait, passed as
+/// a value) that reading [`CANARY_SRC`]'s MIR must give, as
+/// [`canary_edges`] normalises them.
+pub const CANARY_EDGES: [(&str, &str, &str, &str, bool); 9] = [
+    ("twice", "cells", "Grid", "", false),
+    ("generic", "area", "T", "Area", false),
+    ("caller", "helper", "", "", true),
+    ("caller", "helper", "", "", false),
+    ("caller", "twice", "Grid", "", false),
+    ("caller", "area", "Grid", "Area", false),
+    ("caller", "perimeter", "", "", false),
+    ("caller", "generic", "", "", false),
+    ("caller", "map", "Option", "", false),
+];
+
+/// The edges of a parsed MIR dump, normalised as [`CANARY_EDGES`] lists
+/// them: closures fold into their function; an impl's method is named by
+/// its method name; a path's type is its last capitalised segment.
+pub fn canary_edges(fns: &[MirFn]) -> BTreeSet<(String, String, String, String, bool)> {
+    let mut out = BTreeSet::new();
+    for f in fns {
+        let base = match f.header.find("::{closure#") {
+            Some(i) => &f.header[..i],
+            None => f.header.as_str(),
+        };
+        let caller = match base.rfind(">::") {
+            Some(i) if base.starts_with("<impl at ") => base[i + 3..].to_string(),
+            _ => mir_path(base).name,
+        };
+        for (callee, value) in &f.calls {
+            let p = mir_path(callee);
+            let ty = match (&p.self_ty, p.segs.last()) {
+                (Some(t), _) => t.clone(),
+                (None, Some(s)) if s.chars().next().is_some_and(char::is_uppercase) => s.clone(),
+                _ => String::new(),
+            };
+            out.insert((caller.clone(), p.name, ty, p.trait_name.unwrap_or_default(), *value));
+        }
+    }
+    out
+}
+
+/// The canary's scratch folder, removed on drop.
+struct CanaryDir(PathBuf);
+
+impl Drop for CanaryDir {
+    fn drop(&mut self) {
+        let _gone = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Check the adapters against the toolchain `cargo` would use in `root`
+/// (module doc): compile [`CANARY_SRC`] with `--emit=mir` and return the
+/// first adapter whose reading contains every [`CANARY_EDGES`] entry, with
+/// the `rustc -V` line. `Err` names what each adapter missed.
+pub fn canary(root: &Path) -> Result<(MirAdapter, String), String> {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    let version = match std::process::Command::new(&rustc).current_dir(root).arg("-V").output() {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
+        Ok(o) => return Err(format!("{rustc} -V: {}", String::from_utf8_lossy(&o.stderr).trim())),
+        Err(e) => return Err(format!("{rustc}: {e}")),
+    };
+    let dir = CanaryDir(std::env::temp_dir().join(format!("kovan-mir-canary-{}", std::process::id())));
+    if let Err(e) = std::fs::create_dir_all(&dir.0) {
+        return Err(format!("{}: {e}", dir.0.display()));
+    }
+    let src = dir.0.join("kovan_canary.rs");
+    if let Err(e) = std::fs::write(&src, CANARY_SRC) {
+        return Err(format!("{}: {e}", src.display()));
+    }
+    let mir = dir.0.join("kovan_canary.mir");
+    let out = std::process::Command::new(&rustc)
+        .current_dir(root)
+        .args(["--edition", "2021", "--crate-type", "lib", "--crate-name", "kovan_canary", "-Copt-level=0"])
+        .arg(format!("--emit=metadata,mir={}", mir.display()))
+        .arg("--out-dir")
+        .arg(&dir.0)
+        .arg(&src)
+        .output();
+    match out {
+        Ok(o) if o.status.success() => {}
+        Ok(o) => return Err(format!("{version}: the canary did not compile: {}", String::from_utf8_lossy(&o.stderr).trim())),
+        Err(e) => return Err(format!("{rustc}: {e}")),
+    }
+    let text = match std::fs::read_to_string(&mir) {
+        Ok(t) => t,
+        Err(e) => return Err(format!("{version}: no MIR written ({}: {e})", mir.display())),
+    };
+    let mut misses = Vec::new();
+    for adapter in MirAdapter::ALL {
+        let got = canary_edges(&adapter.parse(&text));
+        let missing: Vec<String> = CANARY_EDGES
+            .iter()
+            .filter(|(c, n, t, tr, v)| !got.contains(&(c.to_string(), n.to_string(), t.to_string(), tr.to_string(), *v)))
+            .map(|(c, n, t, tr, v)| format!("{c} -> {t}{}{tr}::{n}{}", if tr.is_empty() { "" } else { " as " }, if *v { " (value)" } else { "" }))
+            .collect();
+        if missing.is_empty() {
+            return Ok((adapter, version));
+        }
+        misses.push(format!("{}: missed {}", adapter.id(), missing.join(", ")));
+    }
+    Err(format!(
+        "{version} writes MIR no kovan adapter reads ({}); keep the structural (syn) graph, and add an adapter for this format",
+        misses.join("; ")
+    ))
+}
+
+/// Run `cargo check` with kovan-cli as the rustc wrapper (module doc, step
+/// 1), keeping one shard per workspace compilation in `out` and building
+/// into `target/kovan-mir`. Incremental: cargo recompiles only what
+/// changed, a compilation whose shard is missing or stale (another
+/// adapter, rustc or schema) is cleaned and compiled again, and shards of
+/// compilations cargo no longer makes are removed. Returns the wall time,
+/// the adapter and the rustc line.
+pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdapter, String), String> {
+    let started = std::time::Instant::now();
+    let (adapter, rustc) = canary(root)?;
+    if let Err(e) = std::fs::create_dir_all(out) {
+        return Err(format!("{}: {e}", out.display()));
+    }
+    let out = match dunce::canonicalize(out) {
+        Ok(p) => p,
+        Err(e) => return Err(format!("{}: {e}", out.display())),
+    };
+    let mut cleaned = false;
+    loop {
+        let units = cargo_check_units(root, &out, adapter, &rustc)?;
+        let shards = read_shards(&out)?;
+        let stale: BTreeSet<String> = units
+            .iter()
+            .filter(|(key, _)| match shards.get(*key) {
+                Some(s) => s.schema != SHARD_SCHEMA || s.adapter != adapter.id() || s.rustc != rustc,
+                None => true,
+            })
+            .map(|(_, pkg)| pkg.clone())
+            .collect();
+        for key in shards.keys().filter(|k| !units.contains_key(*k)) {
+            let _gone = std::fs::remove_file(out.join(format!("{key}.shard.json")));
+        }
+        if stale.is_empty() {
+            return Ok((started.elapsed(), adapter, rustc));
+        }
+        if cleaned {
+            return Err(format!("{} workspace compilations still have no current shard after a clean: {:?}", stale.len(), stale));
+        }
+        // cargo thinks these are fresh, but their shards are missing or were
+        // written by another reader: compile them again.
+        let mut cmd = cargo_command(root);
+        cmd.args(["clean", "--release"]);
+        for pkg in &stale {
+            cmd.args(["-p", pkg]);
+        }
+        match cmd.status() {
+            Ok(s) if s.success() => {}
+            Ok(s) => return Err(format!("cargo clean of stale compilations failed ({s})")),
+            Err(e) => return Err(format!("cargo: {e}")),
+        }
+        cleaned = true;
+    }
+}
+
+/// `cargo` in `root`, building into `target/kovan-mir`.
+fn cargo_command(root: &Path) -> std::process::Command {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let mut cmd = std::process::Command::new(cargo);
+    cmd.current_dir(root).env("CARGO_TARGET_DIR", root.join("target").join("kovan-mir"));
+    cmd
+}
+
+/// One `cargo check` with the wrapper; returns each workspace check-mode
+/// compilation's shard key (`<crate><suffix>`) with its package id spec.
+fn cargo_check_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) -> Result<BTreeMap<String, String>, String> {
+    let exe = match std::env::current_exe() {
+        Ok(e) => e,
+        Err(e) => return Err(format!("current_exe: {e}")),
+    };
+    let jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
+    let output = cargo_command(root)
+        .args(["check", "--release", "--workspace", "--all-targets", "--message-format=json-render-diagnostics", "-j", &jobs])
+        .env("RUSTC_WRAPPER", &exe)
+        .env_remove("RUSTC_WORKSPACE_WRAPPER")
+        .env(MIR_DIR_ENV, out)
+        .env(MIR_ADAPTER_ENV, adapter.id())
+        .env(MIR_RUSTC_ENV, rustc)
+        .stderr(std::process::Stdio::inherit())
+        .output();
+    let output = match output {
+        Ok(o) => o,
+        Err(e) => return Err(format!("cargo: {e}")),
+    };
+    if !output.status.success() {
+        return Err(format!("cargo check with the MIR wrapper failed ({})", output.status));
+    }
+    let members = workspace_member_ids(root)?;
+    Ok(units_of_messages(&String::from_utf8_lossy(&output.stdout), &members))
+}
+
+/// The package ids of the workspace members (`cargo metadata`).
+fn workspace_member_ids(root: &Path) -> Result<BTreeSet<String>, String> {
+    let json = crate::code_map::run_cargo_metadata(root, false)?;
+    let v: serde_json::Value = match serde_json::from_str(&json) {
+        Ok(v) => v,
+        Err(e) => return Err(format!("cargo metadata: {e}")),
+    };
+    Ok(v["workspace_members"].as_array().map(|a| a.iter().filter_map(|m| m.as_str().map(str::to_string)).collect()).unwrap_or_default())
+}
+
+/// From cargo's JSON messages: each workspace member's check-mode
+/// artifact (a `.rmeta`) as (shard key, package id). The key is the
+/// target's crate name and the artifact's `-<hash>` suffix, as the wrapper
+/// names the shard.
+fn units_of_messages(stdout: &str, members: &BTreeSet<String>) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for line in stdout.lines() {
+        let v: serde_json::Value = match serde_json::from_str(line) {
+            Ok(v) => v,
+            Err(_) => continue,
+        };
+        if v["reason"] != "compiler-artifact" {
+            continue;
+        }
+        let pkg = v["package_id"].as_str().unwrap_or_default().to_string();
+        if !members.contains(&pkg) {
+            continue;
+        }
+        let name = v["target"]["name"].as_str().unwrap_or_default().replace('-', "_");
+        for f in v["filenames"].as_array().into_iter().flatten().filter_map(|f| f.as_str()) {
+            let Some(stem) = f.strip_suffix(".rmeta") else { continue };
+            let Some(i) = stem.rfind('-') else { continue };
+            out.insert(format!("{name}{}", &stem[i..]), pkg.clone());
+        }
+    }
+    out
+}
+
+/// Function-level edges of a call-graph document (the SCIP one), as
+/// (file, line) pairs; FnValue kept apart. Operator edges are left out (MIR
+/// lowers operators on primitive types to no call at all).
+pub fn edges_of_doc(doc: &kovan_common::call_graph::CallGraphDoc) -> BTreeSet<MirEdge> {
+    use kovan_common::call_graph::CallKind;
+    let mut place: BTreeMap<String, (String, u32)> = BTreeMap::new();
+    for c in &doc.crates {
+        for t in c.targets.iter().chain(c.tests.iter()) {
+            for m in &t.modules {
+                for f in &m.functions {
+                    place.insert(f.id.clone(), (m.file.clone(), f.line));
+                }
+            }
+        }
+    }
+    let mut out = BTreeSet::new();
+    for call in &doc.calls {
+        let value = match call.kind {
+            CallKind::Call => false,
+            CallKind::FnValue => true,
+            CallKind::Operator => continue,
+        };
+        if let (Some(a), Some(b)) = (place.get(&call.from), place.get(&call.to)) {
+            out.insert((a.clone(), b.clone(), value));
+        }
+    }
+    out
+}
+
+/// `kovan-cli mir-calls`: generate the shards (unless `--mir-dir` names
+/// a folder of them), place their calls, and with `--compare
+/// <call-graph.json>` measure the edges against that graph.
+pub fn run(root: &Path, mir_dir: Option<PathBuf>, compare: Option<PathBuf>) -> Result<(), String> {
+    let root = match dunce::canonicalize(root) {
+        Ok(r) => r,
+        Err(e) => return Err(format!("{}: {e}", root.display())),
+    };
+    let dir = match mir_dir {
+        Some(d) => d,
+        None => {
+            let d = root.join("target").join("kovan-mir").join("shards");
+            let (took, adapter, rustc) = generate(&root, &d)?;
+            eprintln!("mir-calls: {rustc}, adapter {}: cargo check with --emit=mir took {:.0} s", adapter.id(), took.as_secs_f64());
+            d
+        }
+    };
+    let json = crate::code_map::run_cargo_metadata(&root, false)?;
+    let resolver = super::call_graph::syn_resolver_for(&root, &json)?;
+    let placed = std::time::Instant::now();
+    let rep = edges_from_dir(&root, &dir, &resolver)?;
+    eprintln!(
+        "mir-calls: {} shards, {} functions ({} not placed), {} calls: {} workspace edges, {} outside, {} ambiguous ({:.1} s)",
+        rep.shards,
+        rep.functions,
+        rep.unplaced_callers,
+        rep.calls,
+        rep.edges.len(),
+        rep.outside,
+        rep.ambiguous,
+        placed.elapsed().as_secs_f64()
+    );
+    if let Some(path) = compare {
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        let doc: kovan_common::call_graph::CallGraphDoc = match serde_json::from_str(&text) {
+            Ok(d) => d,
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        let reference = edges_of_doc(&doc);
+        let both = rep.edges.intersection(&reference).count();
+        let only_ref: Vec<&MirEdge> = reference.difference(&rep.edges).collect();
+        let only_mir: Vec<&MirEdge> = rep.edges.difference(&reference).collect();
+        let pct = |a: usize, b: usize| if b == 0 { 0.0 } else { 100.0 * a as f64 / b as f64 };
+        println!("| | edges |\n|---|---|");
+        println!("| reference ({}) | {} |", path.display(), reference.len());
+        println!("| MIR | {} |", rep.edges.len());
+        println!("| both | {} |", both);
+        println!("| reference only | {} |", only_ref.len());
+        println!("| MIR only | {} |", only_mir.len());
+        println!("\nrecall of the reference: {:.2} %, precision against it: {:.2} %", pct(both, reference.len()), pct(both, rep.edges.len()));
+        let n: usize = std::env::var("KOVAN_MIR_LIST").ok().and_then(|v| v.parse().ok()).unwrap_or(12);
+        for (label, list) in [("reference only", &only_ref), ("MIR only", &only_mir)] {
+            println!("\n{label}, first {n}:");
+            for e in list.iter().take(n) {
+                println!("- {}:{} -> {}:{}{}", e.0 .0, e.0 .1, e.1 .0, e.1 .1, if e.2 { " (value)" } else { "" });
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Methodology (GitHub #2065): the parser on MIR text exactly as stable
+    /// rustc 1.99.1 wrote it for a small crate (`--emit=mir`, opt-level 0):
+    /// impl methods, a trait method, a closure, a function passed by value,
+    /// a generic trait call. Pass: every header and every call as printed,
+    /// function values marked, drops and locals not taken for calls.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn the_parser_reads_what_stable_rustc_writes() {
+        let text = "\
+// WARNING: This output format is intended for human consumers only
+fn <impl at lib.rs:2:1: 2:10>::twice(_1: &Grid) -> usize {
+    bb0: {
+        _2 = Grid::cells(copy _1) -> [return: bb1, unwind continue];
+    }
+}
+
+fn caller(_1: &Grid, _2: Vec<u8>) -> f64 {
+    bb0: {
+        _8 = Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>(move _9, helper) -> [return: bb5, unwind: bb9];
+        _10 = <Grid as Area>::area(copy _1) -> [return: bb6, unwind: bb9];
+        drop(_2) -> [return: bb7, unwind continue];
+        _0 = generic::<geo::P>(copy _10) -> [return: bb8, unwind continue];
+    }
+}
+
+fn caller::{closure#0}(_1: &mut {closure@lib.rs:10:26: 10:29}, _2: &u8) -> u8 {
+    bb0: {
+        _0 = helper(move _3) -> [return: bb1, unwind continue];
+    }
+}
+";
+        let fns = parse_mir_text_v1(text);
+        assert_eq!(fns.len(), 3);
+        assert_eq!(fns[0].header, "<impl at lib.rs:2:1: 2:10>::twice");
+        assert_eq!(fns[0].calls, vec![("Grid::cells".to_string(), false)]);
+        assert_eq!(fns[1].header, "caller");
+        assert_eq!(
+            fns[1].calls,
+            vec![
+                ("Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>".to_string(), false),
+                ("helper".to_string(), true),
+                ("<Grid as Area>::area".to_string(), false),
+                ("generic::<geo::P>".to_string(), false),
+            ]
+        );
+        assert_eq!(fns[2].header, "caller::{closure#0}");
+        assert_eq!(fns[2].calls, vec![("helper".to_string(), false)]);
+    }
+
+    /// Methodology: the wrapper's argument readers on cargo command lines:
+    /// a check-mode library compilation gives its crate name and source
+    /// root, a build script and a `--print` query give none; check mode is
+    /// `--emit` with metadata and no link; the shard suffix is `-C
+    /// extra-filename` in both spellings, else `-<metadata>`.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn the_wrapper_reads_cargos_arguments() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let lib = s(&[
+            "--crate-name",
+            "petir",
+            "--edition=2021",
+            "crates/petir/src/lib.rs",
+            "--emit=dep-info,metadata",
+            "-C",
+            "metadata=abc123",
+            "-C",
+            "extra-filename=-def456",
+        ]);
+        assert_eq!(compilation(&lib), Some(("petir".to_string(), "crates/petir/src/lib.rs".to_string())));
+        assert!(is_check_mode(&lib));
+        assert_eq!(unit_suffix(&lib), "-def456");
+        assert_eq!(unit_suffix(&s(&["-Cextra-filename=-x1"])), "-x1");
+        assert_eq!(unit_suffix(&s(&["-Cmetadata=xyz"])), "-xyz");
+        assert!(!is_check_mode(&s(&["--emit=dep-info,metadata,link"])));
+        assert!(!is_check_mode(&s(&["--crate-name", "a", "a.rs"])));
+        assert_eq!(compilation(&s(&["--crate-name", "build_script_build", "build.rs"])), None);
+        assert_eq!(compilation(&s(&["-", "--print=cfg", "--crate-name", "___"])), None);
+    }
+
+    /// Methodology: cargo's JSON messages to shard keys. A workspace
+    /// member's `.rmeta` artifact gives `<crate><-hash>` (dashes in the
+    /// target name become underscores); a dependency's artifact, a
+    /// non-artifact message and a non-`.rmeta` file give none.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn cargo_messages_name_the_shards() {
+        let members: BTreeSet<String> = ["path+file:///w/crates/a#my-crate@0.1.0".to_string()].into_iter().collect();
+        let msgs = r#"{"reason":"compiler-artifact","package_id":"path+file:///w/crates/a#my-crate@0.1.0","target":{"name":"my-crate"},"filenames":["/w/target/kovan-mir/release/deps/libmy_crate-0a1b.rmeta"]}
+{"reason":"compiler-artifact","package_id":"registry+https://x#libm@0.2.16","target":{"name":"libm"},"filenames":["/w/t/libm-99.rmeta"]}
+{"reason":"build-finished","success":true}
+{"reason":"compiler-artifact","package_id":"path+file:///w/crates/a#my-crate@0.1.0","target":{"name":"build-script-build"},"filenames":["/w/t/build_script_build-77"]}
+not json"#;
+        let units = units_of_messages(msgs, &members);
+        assert_eq!(units.len(), 1);
+        assert_eq!(units.get("my_crate-0a1b").map(String::as_str), Some("path+file:///w/crates/a#my-crate@0.1.0"));
+    }
+
+    /// Methodology (the version-survival design): the canary on the
+    /// toolchain this workspace pins. It compiles [`CANARY_SRC`] with
+    /// `--emit=mir` and must find an adapter that reads every
+    /// [`CANARY_EDGES`] entry; a shard round-trips through JSON unchanged.
+    ///
+    /// Result (2026-12-07, rustc 1.99.1): passes with `mir-text-v1`.
+    #[test]
+    fn the_canary_passes_on_the_pinned_toolchain() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let (adapter, rustc) = match canary(root) {
+            Ok(r) => r,
+            Err(e) => panic!("canary: {e}"),
+        };
+        assert_eq!(adapter, MirAdapter::TextV1);
+        assert!(rustc.starts_with("rustc "), "{rustc}");
+        let shard = MirShard {
+            schema: SHARD_SCHEMA,
+            adapter: adapter.id().into(),
+            rustc,
+            crate_name: "c".into(),
+            src: "c.rs".into(),
+            functions: parse_mir_text_v1("fn f() -> () {\n    bb0: {\n        _0 = g() -> [return: bb1, unwind continue];\n    }\n}\n"),
+        };
+        let back: MirShard = serde_json::from_str(&serde_json::to_string(&shard).unwrap()).unwrap();
+        assert_eq!(back, shard);
+        assert_eq!(back.functions[0].calls, vec![("g".to_string(), false)]);
+        assert_eq!(MirAdapter::from_id("mir-text-v1"), Some(MirAdapter::TextV1));
+        assert_eq!(MirAdapter::from_id("nope"), None);
+    }
+}

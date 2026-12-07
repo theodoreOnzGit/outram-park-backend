@@ -443,6 +443,14 @@ fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver
         .collect()
 }
 
+/// The structural resolver for the workspace at `root` (canonical), from
+/// its `cargo metadata` JSON: the declaration table [`super::mir_calls`]
+/// places compiler-resolved callees with (GitHub #2065).
+pub(crate) fn syn_resolver_for(root: &Path, json: &str) -> Result<super::code_walk::syn_resolver::SynResolver, String> {
+    let all = members(root, json)?;
+    Ok(super::code_walk::syn_resolver::SynResolver::new(root, syn_members(&all, json)))
+}
+
 /// A workspace resolved structurally (GitHub #2065): no rust-analyzer.
 fn syn_workspace(root: &Path, all: &[Member], json: &str) -> Result<(Workspace, Generator), String> {
     let ws = Workspace::open_syn(root, syn_members(all, json))?;
