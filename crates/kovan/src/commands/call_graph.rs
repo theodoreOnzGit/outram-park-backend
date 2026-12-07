@@ -377,7 +377,7 @@ pub fn build_using(
                 rust_analyzer: rust_analyzer_version(),
             },
         ),
-        CallBackend::Syn => syn_workspace(&root, &all)?,
+        CallBackend::Syn => syn_workspace(&root, &all, &json)?,
         CallBackend::Scip(file) => {
             let path = match file {
                 Some(p) => p.clone(),
@@ -402,25 +402,50 @@ pub fn build_using(
     Ok(doc)
 }
 
-/// The member crates as the structural resolver needs them: folder and
-/// library names.
-fn syn_members(all: &[Member]) -> Vec<super::code_walk::syn_resolver::SynMember> {
+/// The member crates as the structural resolver needs them: folder,
+/// library names, and the members each can call (its dependency closure
+/// from `cargo metadata`, dev-dependencies included). A closure that cannot
+/// be read leaves that member with no dependencies, so its calls never
+/// resolve across crates (counted outside, never guessed).
+fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver::SynMember> {
+    use kovan_common::code_index::partition::{closure, Metadata};
+    let meta = match Metadata::parse(json) {
+        Ok(m) => Some(m),
+        Err(_) => None,
+    };
+    let name_of_id = |id: &str| -> Option<String> {
+        meta.as_ref().and_then(|m| m.packages.iter().find(|p| p.id == id).map(|p| p.name.clone()))
+    };
     all.iter()
-        .map(|m| super::code_walk::syn_resolver::SynMember {
-            dir: m.dir.clone(),
-            lib_names: m
-                .targets
-                .iter()
-                .filter(|(k, _, _)| *k == TargetKind::Lib)
-                .map(|(_, name, _)| name.replace('-', "_"))
-                .collect(),
+        .map(|m| {
+            let deps: Vec<usize> = match meta.as_ref().map(|meta| closure(meta, std::slice::from_ref(&m.name))) {
+                Some(Ok(ids)) => {
+                    let names: std::collections::BTreeSet<String> = ids.iter().filter_map(|id| name_of_id(id)).collect();
+                    all.iter()
+                        .enumerate()
+                        .filter(|(_, o)| o.name != m.name && names.contains(&o.name))
+                        .map(|(i, _)| i)
+                        .collect()
+                }
+                _ => Vec::new(),
+            };
+            super::code_walk::syn_resolver::SynMember {
+                dir: m.dir.clone(),
+                lib_names: m
+                    .targets
+                    .iter()
+                    .filter(|(k, _, _)| *k == TargetKind::Lib)
+                    .map(|(_, name, _)| name.replace('-', "_"))
+                    .collect(),
+                deps,
+            }
         })
         .collect()
 }
 
 /// A workspace resolved structurally (GitHub #2065): no rust-analyzer.
-fn syn_workspace(root: &Path, all: &[Member]) -> Result<(Workspace, Generator), String> {
-    let ws = Workspace::open_syn(root, syn_members(all))?;
+fn syn_workspace(root: &Path, all: &[Member], json: &str) -> Result<(Workspace, Generator), String> {
+    let ws = Workspace::open_syn(root, syn_members(all, json))?;
     Ok((
         ws,
         Generator {
@@ -472,7 +497,7 @@ pub fn build_from_syn_controlled(
         }
     };
     ctl.phase("reading every function declaration (structural, syn)", 0);
-    let (mut ws, generator) = syn_workspace(&root, &all)?;
+    let (mut ws, generator) = syn_workspace(&root, &all, &json)?;
     let result = build_with(&mut ws, &all, &selected, map.as_ref(), started, ctl);
     let generator = with_syn_counts(generator, &ws);
     ws.close();

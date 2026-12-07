@@ -43,8 +43,16 @@ pub fn caller() {
     twin();
     g.render();
     undefined_here();
+    gamma_only();
+    tested_only();
 }
 ";
+
+/// A crate alpha does not depend on.
+const GAMMA_LIB: &str = "pub fn gamma_only() {}\n";
+
+/// A function only beta's test target can call.
+const BETA_TEST: &str = "fn tested_only() {}\n#[test]\nfn t() {\n    tested_only();\n}\n";
 
 const ALPHA_GEO: &str = "\
 pub fn area() -> f64 {
@@ -87,13 +95,17 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
         ("crates/alpha/src/geo.rs", ALPHA_GEO),
         ("crates/beta/src/lib.rs", BETA_LIB),
         ("crates/beta/src/shared.rs", BETA_SHARED),
+        ("crates/beta/tests/t.rs", BETA_TEST),
+        ("crates/gamma/src/lib.rs", GAMMA_LIB),
     ] {
         std::fs::create_dir_all(p.join(f).parent().unwrap()).unwrap();
         std::fs::write(p.join(f), t).unwrap();
     }
     let members = vec![
-        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()] },
-        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()] },
+        // alpha depends on beta; neither on gamma.
+        SynMember { dir: "crates/alpha".into(), lib_names: vec!["alpha".into()], deps: vec![1] },
+        SynMember { dir: "crates/beta".into(), lib_names: vec!["beta".into()], deps: Vec::new() },
+        SynMember { dir: "crates/gamma".into(), lib_names: vec!["gamma".into()], deps: Vec::new() },
     ];
     let r = SynResolver::new(p, members);
     (d, r)
@@ -138,7 +150,10 @@ fn line_of(text: &str, needle: &str) -> u32 {
 /// none in this file and none imported, which the same-crate rule settles
 /// to alpha's own; `.render()`, declared by two types of another crate.
 /// `g.len()`, `Vec::<u8>::new()` and `std::mem::drop` are outside the
-/// workspace; `undefined_here()` names nothing.
+/// workspace; `undefined_here()` names nothing. Added 2026-12-07 (crate
+/// visibility): `gamma_only()` (a crate alpha does not depend on) and
+/// `tested_only()` (a function of beta's test target) are outside too,
+/// while beta's test resolves its own `tested_only()`.
 ///
 /// Result (2026-12-07): passes.
 #[test]
@@ -146,7 +161,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 12);
+    assert_eq!(r.declarations(), 15);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -167,8 +182,19 @@ fn each_rule_places_a_call_where_a_reader_would() {
     assert_eq!(ask(&mut r, root, "Vec::<u8>::new()", "new"), outside);
     assert_eq!(ask(&mut r, root, "std::mem::drop", "drop"), outside);
     assert_eq!(ask(&mut r, root, "undefined_here", "undefined_here"), outside);
+    // Unreachable (#2065, measured against SCIP): a crate alpha does not
+    // depend on, and a function of another crate's test target.
+    assert_eq!(ask(&mut r, root, "gamma_only()", "gamma_only"), outside.clone());
+    assert_eq!(ask(&mut r, root, "tested_only()", "tested_only"), outside.clone());
+    // Inside beta's own test target the same name resolves.
+    let file = root.join("crates/beta/tests/t.rs");
+    let l = BETA_TEST.lines().position(|t| t.contains("    tested_only();")).unwrap() as u32;
+    let site = r.definitions(&file, &[[l, 4]]).pop().unwrap();
+    assert_eq!(site.len(), 1);
+    assert_eq!(site[0].1, 0);
     assert_eq!(r.counts.ambiguous, 1);
-    assert_eq!(r.counts.resolved, 9);
+    // Nine calls of `caller`, and beta's own `tested_only()`.
+    assert_eq!(r.counts.resolved, 10);
 }
 
 /// Methodology: the path and import readers on their own. `qualifier`

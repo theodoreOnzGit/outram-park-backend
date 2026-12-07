@@ -78,6 +78,10 @@ pub(crate) struct SynMember {
     pub(crate) dir: String,
     /// Its library targets' names (`kovan_common`), as written in paths.
     pub(crate) lib_names: Vec<String>,
+    /// The other members it can call (indexes into the member list): its
+    /// dependency closure, dev-dependencies included (`cargo metadata`).
+    /// A call never resolves into a crate outside it.
+    pub(crate) deps: Vec<usize>,
 }
 
 /// The file whose calls are being resolved: read once per file.
@@ -242,6 +246,25 @@ fn is_module(rel: &str, m: &str) -> bool {
     stem == m || (stem == "mod" && parent == m) || parent == m
 }
 
+/// The target a file of the member at `dir` belongs to, when it is not the
+/// library: `tests/<name>`, `examples/<name>` or `benches/<name>` (a
+/// test, example or bench target, whose functions only that target can
+/// call), or the path itself for anything else outside `src/` (a build
+/// script). `None` for `src/`.
+fn target_of(rel: &str, dir: &str) -> Option<String> {
+    let inner = if dir.is_empty() { rel } else { rel.strip_prefix(&format!("{dir}/")).unwrap_or(rel) };
+    let mut parts = inner.split('/');
+    let first = parts.next().unwrap_or("");
+    match first {
+        "src" => None,
+        "tests" | "examples" | "benches" => {
+            let name = parts.next().unwrap_or("");
+            Some(format!("{first}/{}", name.strip_suffix(".rs").unwrap_or(name)))
+        }
+        _ => Some(inner.to_string()),
+    }
+}
+
 /// Whether file `rel` is a crate root (`lib.rs`, `main.rs`).
 fn is_crate_root(rel: &str) -> bool {
     rel.ends_with("/lib.rs") || rel.ends_with("/main.rs") || rel == "lib.rs" || rel == "main.rs"
@@ -305,6 +328,17 @@ impl SynResolver {
             .filter(|(_, m)| m.dir.is_empty() || rel.starts_with(&format!("{}/", m.dir)))
             .max_by_key(|(_, m)| m.dir.len())
             .map(|(k, _)| k)
+    }
+
+    /// Whether a call in `rel` (of member `krate`) can reach `d`.
+    fn reachable(&self, rel: &str, krate: Option<usize>, d: &Def) -> bool {
+        let Some(k) = krate else { return true };
+        let dir_of = |i: usize| self.members.get(i).map_or("", |m| m.dir.as_str());
+        let theirs = target_of(&d.rel, dir_of(d.krate));
+        if d.krate == k {
+            return theirs.is_none() || theirs == target_of(rel, dir_of(k));
+        }
+        theirs.is_none() && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
     }
 
     fn krate_named(&self, name: &str) -> Option<usize> {
@@ -450,6 +484,16 @@ impl SynResolver {
             _ => return self.outside(),
         };
         let krate = self.krate_of(rel);
+        // Only what this file can reach (Rust's visibility at the crate
+        // level): its own crate, or the library of a crate it depends on;
+        // a test, example or bench target's functions only from that
+        // target. Measured against SCIP (2026-12-07): the workspace-wide
+        // fallback without this gave 61,105 edges SCIP had not, such as
+        // `.to_string()` into a crate the caller does not depend on.
+        let defs: Vec<Def> = defs.into_iter().filter(|d| self.reachable(rel, krate, d)).collect();
+        if defs.is_empty() {
+            return self.outside();
+        }
         let all: Vec<usize> = (0..defs.len()).collect();
         if is_method_call(&text, c) {
             let methods: Vec<usize> = all.iter().copied().filter(|&i| !matches!(defs[i].container, Container::Free)).collect();
