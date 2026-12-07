@@ -59,6 +59,21 @@ struct FileUses {
     globs: Vec<Vec<String>>,
     /// Names of the types, traits and functions it declares.
     declares: std::collections::HashSet<String>,
+    /// The `use` declarations inside its inline `mod name { .. }` blocks,
+    /// which `imports` and `globs` (the file's own module) leave out.
+    inline: Vec<InlineUses>,
+}
+
+/// The `use` declarations of one inline module of a file
+/// (`pub mod prelude { pub use crate::flexpart::decay::decay_constant; }`).
+#[derive(Debug, Default)]
+struct InlineUses {
+    /// The inline module's path below the file's module (`["prelude"]`).
+    path: Vec<String>,
+    /// Every name its `use` declarations bring in, with its path as written.
+    imports: HashMap<String, Vec<String>>,
+    /// The paths its `pub use ..::*` declarations bring in whole.
+    globs: Vec<Vec<String>>,
 }
 
 /// One function declaration of the workspace.
@@ -333,6 +348,58 @@ fn imports_of(text: &str) -> HashMap<String, Vec<String>> {
         }
     }
     out
+}
+
+/// The `use` declarations of every inline `mod name { .. }` of a file,
+/// nested ones included. A file `syn` cannot parse has none.
+fn inline_uses_of(text: &str) -> Vec<InlineUses> {
+    let mut out = Vec::new();
+    match syn::parse_file(text) {
+        Ok(file) => inline_uses_in(&file.items, &mut Vec::new(), &mut out),
+        Err(_) => {}
+    }
+    out
+}
+
+fn inline_uses_in(items: &[syn::Item], path: &mut Vec<String>, out: &mut Vec<InlineUses>) {
+    for item in items {
+        let syn::Item::Mod(m) = item else { continue };
+        let Some((_, content)) = &m.content else { continue };
+        path.push(m.ident.to_string());
+        let mut imports = HashMap::new();
+        let mut globs = Vec::new();
+        for inner in content {
+            if let syn::Item::Use(u) = inner {
+                use_tree(&u.tree, &mut Vec::new(), &mut imports);
+                if !matches!(u.vis, syn::Visibility::Inherited) {
+                    use_globs(&u.tree, &mut Vec::new(), &mut globs);
+                }
+            }
+        }
+        if !imports.is_empty() || !globs.is_empty() {
+            out.push(InlineUses { path: path.clone(), imports, globs });
+        }
+        inline_uses_in(content, path, out);
+        path.pop();
+    }
+}
+
+/// The paths a `use` tree's globs bring in (`a::b::*` gives `a::b`).
+fn use_globs(tree: &syn::UseTree, prefix: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
+    match tree {
+        syn::UseTree::Path(p) => {
+            prefix.push(p.ident.to_string());
+            use_globs(&p.tree, prefix, out);
+            prefix.pop();
+        }
+        syn::UseTree::Group(g) => {
+            for t in &g.items {
+                use_globs(t, prefix, out);
+            }
+        }
+        syn::UseTree::Glob(_) => out.push(prefix.clone()),
+        syn::UseTree::Name(_) | syn::UseTree::Rename(_) => {}
+    }
 }
 
 fn use_tree(tree: &syn::UseTree, prefix: &mut Vec<String>, out: &mut HashMap<String, Vec<String>>) {
@@ -2337,6 +2404,7 @@ impl SynResolver {
                     p.extend(rest.iter().cloned());
                     paths.push(p.join("::"));
                 }
+                paths.extend(self.inline_reexports(&uses, &rest, module, lib));
             }
             for path in paths {
                 let path = self.absolute_use_path(&path, module, lib);
@@ -2395,7 +2463,7 @@ impl SynResolver {
                 }
             }
         }
-        let u = std::sync::Arc::new(FileUses { imports: imports_of(&text), globs: glob_reexports(&text), declares });
+        let u = std::sync::Arc::new(FileUses { imports: imports_of(&text), globs: glob_reexports(&text), declares, inline: inline_uses_of(&text) });
         if let Ok(mut cache) = self.file_uses.write() {
             cache.insert(rel.to_string(), u.clone());
         }
@@ -2461,6 +2529,9 @@ impl SynResolver {
                     p.extend(rest.iter().cloned());
                     paths.push(p);
                 }
+                for p in self.inline_reexports(&uses, &rest, module, lib) {
+                    paths.push(p.split("::").map(str::to_string).collect());
+                }
                 for p in paths {
                     let abs = self.absolute_use_path(&p.join("::"), module, lib);
                     let mut parts: Vec<String> = abs.split("::").map(str::to_string).collect();
@@ -2477,6 +2548,34 @@ impl SynResolver {
             }
         }
         found
+    }
+
+    /// Where the path `rest`, continuing below the module `module` of a
+    /// file, leads through the `use` declarations of the file's inline
+    /// modules: `prelude::decay_constant` below the crate root of a file
+    /// holding `pub mod prelude { pub use crate::flexpart::decay::decay_constant; }`
+    /// leads to `changi::flexpart::decay::decay_constant`. Each path is
+    /// absolute (made so from the inline module it is written in).
+    fn inline_reexports(&self, uses: &FileUses, rest: &[String], module: &[String], lib: &[String]) -> Vec<String> {
+        let mut out = Vec::new();
+        for m in &uses.inline {
+            if rest.len() <= m.path.len() || rest[..m.path.len()] != m.path[..] {
+                continue;
+            }
+            let below = &rest[m.path.len()..];
+            let here: Vec<String> = module.iter().chain(m.path.iter()).cloned().collect();
+            if let Some(path) = m.imports.get(&below[0]) {
+                let mut p = path.clone();
+                p.extend(below[1..].iter().cloned());
+                out.push(self.absolute_use_path(&p.join("::"), &here, lib));
+            }
+            for g in &m.globs {
+                let mut p = g.clone();
+                p.extend(below.iter().cloned());
+                out.push(self.absolute_use_path(&p.join("::"), &here, lib));
+            }
+        }
+        out
     }
 
     /// A `use` path written in the file of module `module` of the crate

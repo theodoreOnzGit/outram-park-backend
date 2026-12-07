@@ -65,7 +65,7 @@ pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// 3 (2026-12-07): examples compiled with `--test`.
 /// 4 (2026-12-07): each compilation's `--cfg` values (features).
 /// 5 (2026-12-07): function items held in locals read as values.
-pub const SHARD_SCHEMA: u32 = 5;
+pub const SHARD_SCHEMA: u32 = 6;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -361,6 +361,37 @@ fn top_level(s: &str, from: usize, open: char) -> Option<usize> {
 /// The function items named in a MIR local's type (`&fn(f64) -> f64
 /// {target}` -> `target`): each `fn(..)` signature followed by `{path}`.
 /// Closure and coroutine types (`{closure@..}`) are not items.
+/// The function a promoted constant's header belongs to:
+/// `const caller::promoted[0]: &Spec = {` gives `caller`. Any other line
+/// gives `None`.
+fn promoted_owner(line: &str) -> Option<String> {
+    let rest = line.strip_prefix("const ")?;
+    if !line.ends_with('{') {
+        return None;
+    }
+    let at = rest.find("::promoted[")?;
+    Some(rest[..at].to_string())
+}
+
+/// Adds a promoted constant's body (whose header is its owner's) to the
+/// owner's calls, keeping each call once, instead of standing as a second
+/// function of the same name. rustc prints a body's promoted constants
+/// after the body. One whose owner is no function read (a `const` or
+/// `static` item's, `const ACETONE::promoted[0]`) is dropped: it is in no
+/// function's body.
+fn merge_promoted(out: &mut Vec<MirFn>, f: MirFn) {
+    match out.iter_mut().rev().find(|g| g.header == f.header) {
+        Some(owner) => {
+            for c in f.calls {
+                if !owner.calls.contains(&c) {
+                    owner.calls.push(c);
+                }
+            }
+        }
+        None => {}
+    }
+}
+
 fn fn_items_in_type(decl: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut from = 0usize;
@@ -391,6 +422,7 @@ fn fn_items_in_type(decl: &str) -> Vec<String> {
 pub fn parse_mir_text_v1(text: &str) -> Vec<MirFn> {
     let mut out = Vec::new();
     let mut current: Option<MirFn> = None;
+    let mut in_promoted = false;
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("fn ") {
             if let Some(f) = current.take() {
@@ -398,12 +430,29 @@ pub fn parse_mir_text_v1(text: &str) -> Vec<MirFn> {
             }
             let end = top_level(rest, 0, '(').unwrap_or(rest.len());
             current = Some(MirFn { header: rest[..end].to_string(), calls: Vec::new() });
+            in_promoted = false;
+            continue;
+        }
+        // A constant rustc promoted out of a function body
+        // (`&Spec { f: target, .. }`, `&[a, b]`) is printed after the
+        // function as `const caller::promoted[0]: &Spec = {`; its calls and
+        // function values are the function's (schema 6).
+        if let Some(owner) = promoted_owner(line) {
+            if let Some(f) = current.take() {
+                out.push(f);
+            }
+            current = Some(MirFn { header: owner, calls: Vec::new() });
+            in_promoted = true;
             continue;
         }
         if line == "}" {
             if let Some(f) = current.take() {
-                out.push(f);
+                match in_promoted {
+                    true => merge_promoted(&mut out, f),
+                    false => out.push(f),
+                }
             }
+            in_promoted = false;
             continue;
         }
         let Some(f) = current.as_mut() else { continue };
@@ -709,6 +758,9 @@ impl Area for Grid { fn area(&self) -> f64 { 2.0 } }
 pub fn helper(x: u8) -> u8 { x }
 pub fn stored(x: u8) -> u8 { x }
 pub fn referenced(x: u8) -> u8 { x }
+pub fn promoted(x: u8) -> u8 { x }
+pub struct Spec { pub f: fn(u8) -> u8 }
+pub fn by_spec(s: &Spec) -> u8 { (s.f)(1) }
 pub fn by_ref(f: &dyn Fn(u8) -> u8) -> u8 { f(1) }
 pub fn generic<T: Area>(t: &T) -> f64 { t.area() }
 pub mod geo { pub fn perimeter() -> f64 { 4.0 } }
@@ -721,6 +773,7 @@ pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
     let _e = f(1);
     let _t: [fn(u8) -> u8; 1] = [stored];
     let _r = by_ref(&referenced);
+    let _p = by_spec(&Spec { f: promoted });
     generic(g)
 }
 ";
@@ -728,8 +781,9 @@ pub fn caller(g: &Grid, v: Vec<u8>) -> f64 {
 /// (caller's name, callee's name, callee's type, callee's trait, passed as
 /// a value) that reading [`CANARY_SRC`]'s MIR must give, as
 /// [`canary_edges`] normalises them.
-pub const CANARY_EDGES: [(&str, &str, &str, &str, bool); 11] = [
+pub const CANARY_EDGES: [(&str, &str, &str, &str, bool); 12] = [
     ("caller", "referenced", "", "", true),
+    ("caller", "promoted", "", "", true),
     ("caller", "stored", "", "", true),
     ("twice", "cells", "Grid", "", false),
     ("generic", "area", "T", "Area", false),
@@ -1418,6 +1472,22 @@ fn caller::{closure#0}(_1: &mut {closure@lib.rs:10:26: 10:29}, _2: &u8) -> u8 {
         _0 = helper(move _3) -> [return: bb1, unwind continue];
     }
 }
+
+const caller::promoted[0]: &Spec = {
+    let mut _0: &Spec;
+    bb0: {
+        _2 = promoted as fn(u8) -> u8 (PointerCoercion(ReifyFnPointer(Safe), Implicit));
+        _1 = Spec { f: move _2 };
+        _0 = &_1;
+        return;
+    }
+}
+
+const TABLE::promoted[0]: &[fn(u8) -> u8; 1] = {
+    bb0: {
+        _2 = stored as fn(u8) -> u8 (PointerCoercion(ReifyFnPointer(Safe), Implicit));
+    }
+}
 ";
         let fns = parse_mir_text_v1(text);
         assert_eq!(fns.len(), 3);
@@ -1433,6 +1503,7 @@ fn caller::{closure#0}(_1: &mut {closure@lib.rs:10:26: 10:29}, _2: &u8) -> u8 {
                 ("<Grid as Area>::area".to_string(), false),
                 ("generic::<geo::P>".to_string(), false),
                 ("stored".to_string(), true),
+                ("promoted".to_string(), true),
             ]
         );
         assert_eq!(fns[2].header, "caller::{closure#0}");

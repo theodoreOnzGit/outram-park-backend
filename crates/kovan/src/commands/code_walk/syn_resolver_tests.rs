@@ -87,6 +87,10 @@ pub struct Other;
 impl Other {
     pub fn render(&self) {}
 }
+
+pub mod prelude {
+    pub use crate::shared::scale;
+}
 ";
 
 const BETA_SHARED: &str = "\
@@ -270,6 +274,8 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     assert_eq!(r.mir_callee(lib, "beta::shared::scale"), at("crates/beta/src/shared.rs", BETA_SHARED, "fn scale"));
     assert_eq!(r.mir_callee(lib, "twin"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn twin"));
     assert_eq!(r.mir_callee(lib, "beta::View::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
+    // Through the `use` inside an inline `pub mod prelude { .. }`.
+    assert_eq!(r.mir_callee(lib, "beta::prelude::scale"), at("crates/beta/src/shared.rs", BETA_SHARED, "fn scale"));
     assert_eq!(r.mir_callee(lib, "Vec::<u8>::new"), MirTarget::Outside);
     assert_eq!(r.mir_callee(lib, "gamma_only"), MirTarget::Outside);
     assert_eq!(r.mir_callee(lib, "Option::<u8>::map::<u8, fn(u8) -> u8 {helper}>"), MirTarget::Outside);
