@@ -1594,7 +1594,13 @@ impl SynResolver {
                     // `pub`, and its module path all `pub mod` or the item
                     // re-exported (`mod gui; pub use gui::*;`).
                     let chain_public = !module.iter().enumerate().any(|(i, seg)| private.contains(&(module[..i].to_vec(), seg.clone())));
-                    let reexported = reexported_names.contains(&f.name) || reexported_modules.iter().any(|g| module.starts_with(g));
+                    // A method is visible with its type: re-exported when
+                    // the type is (`mod uniform; pub use uniform::Uniform;`).
+                    let type_reexported = match &f.container {
+                        Container::Impl { self_ty, .. } | Container::Trait { name: self_ty } => reexported_names.contains(bare_type(self_ty)),
+                        Container::Free => false,
+                    };
+                    let reexported = reexported_names.contains(&f.name) || type_reexported || reexported_modules.iter().any(|g| module.starts_with(g));
                     // Only a library's items are seen by other crates: a
                     // binary's (`src/bin/..`), a test's or an example's never.
                     let in_library = target_of(&rel, &m.dir).is_none() && binary_of(&rel).is_none();
@@ -2488,6 +2494,25 @@ impl SynResolver {
                 } else {
                     in_impl
                 };
+                // `a::<impl T>::m`: the impl is written in module `a`.
+                let in_impl: Vec<&Def> = match p.self_ty.is_some() && !p.segs.is_empty() && by_place(in_impl.clone()).len() > 1 {
+                    true => {
+                        let here: Vec<&Def> = in_impl.iter().copied().filter(|d| self.module_fits(&p.segs, d)).collect();
+                        if here.is_empty() {
+                            in_impl
+                        } else {
+                            here
+                        }
+                    }
+                    false => in_impl,
+                };
+                // `<X as sn::WithInternal>::m` with several traits of that
+                // name: the impls written in the trait's module or importing
+                // the trait from it.
+                let in_impl: Vec<&Def> = match self.of_trait_module(&p, in_impl.clone()) {
+                    Some(here) => here,
+                    None => in_impl,
+                };
                 if !in_impl.is_empty() {
                     // `geo::Direction::new`: the segments before the type are
                     // its module; keep the impls in it when any are.
@@ -2635,7 +2660,7 @@ impl SynResolver {
             .copied()
             .filter(|d| {
                 self.same_compilation(caller_rel, d)
-                    || self.members.get(d.krate).is_some_and(|m| m.lib_names.iter().any(|n| heads.path_heads.contains(n)))
+                    || (d.exported && self.members.get(d.krate).is_some_and(|m| m.lib_names.iter().any(|n| heads.path_heads.contains(n))))
             })
             .collect();
         match by_place(named.clone()).len() {
@@ -3101,12 +3126,48 @@ impl SynResolver {
     /// `a::b::f`, or `krate::a::b` for another crate's) are `d`'s module
     /// path.
     fn module_fits(&self, segs: &[String], d: &Def) -> bool {
-        let lib = self.members.get(d.krate).map(|m| m.lib_names.as_slice()).unwrap_or(&[]);
+        let member = self.members.get(d.krate);
+        let lib = member.map(|m| m.lib_names.as_slice()).unwrap_or(&[]);
+        // A path through the library's name is the library's: not a test's
+        // or an example's module of the same name (`htgr_sim_v1`'s own
+        // `headless::run` beside the library's).
+        if segs.first().is_some_and(|f| lib.contains(f)) {
+            let dir = member.map_or("", |m| m.dir.as_str());
+            let home = dir.is_empty() || d.rel.starts_with(&format!("{dir}/"));
+            if home && (target_of(&d.rel, dir).is_some() || binary_of(&d.rel).is_some()) {
+                return false;
+            }
+        }
         let segs: &[String] = match segs.first() {
             Some(first) if first == "crate" || lib.contains(first) => &segs[1..],
             _ => segs,
         };
         d.module.as_slice() == segs || (!segs.is_empty() && d.module.ends_with(segs))
+    }
+
+    /// Of `in_impl` (several places), those of the trait the compiler named
+    /// by its module (`sn::WithInternal`): written in a module ending with
+    /// it, or in a file importing the trait through it. `None` when the
+    /// trait path has no module, one place fits already, or none would.
+    fn of_trait_module<'a>(&self, p: &MirPath, in_impl: Vec<&'a Def>) -> Option<Vec<&'a Def>> {
+        let full = strip_generics(p.trait_full.as_deref()?);
+        let mut tsegs: Vec<String> = full.split("::").filter(|x| !x.is_empty()).map(str::to_string).collect();
+        let tr = tsegs.pop()?;
+        if tsegs.is_empty() || by_place(in_impl.clone()).len() < 2 {
+            return None;
+        }
+        let here: Vec<&'a Def> = in_impl
+            .iter()
+            .copied()
+            .filter(|d| {
+                self.module_fits(&tsegs, d)
+                    || self.uses_of(&d.rel).imports.get(&tr).is_some_and(|path| path.len() >= 2 && path[path.len() - 2] == *tsegs.last().unwrap_or(&String::new()))
+            })
+            .collect();
+        match here.is_empty() {
+            true => None,
+            false => Some(here),
+        }
     }
 
     /// Whether the printed self type's arguments (`VolField<f64>`) fit an

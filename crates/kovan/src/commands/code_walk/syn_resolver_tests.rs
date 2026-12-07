@@ -130,11 +130,51 @@ pub struct Pair;
 impl Pair {
     pub fn mate(&self) {}
 }
+
+pub mod one {
+    pub struct Rec;
+    impl Rec {
+        pub fn assoc(&self) {}
+    }
+}
+pub mod two {
+    pub struct Rec;
+}
+pub mod three {
+    impl super::two::Rec {
+        pub fn assoc(&self) {}
+    }
+}
+
+pub mod ta {
+    pub trait Wi {
+        fn wi(&self);
+    }
+    impl Wi for crate::View {
+        fn wi(&self) {}
+    }
+}
+pub mod tb {
+    pub trait Wi {
+        fn wi(&self);
+    }
+    impl Wi for crate::View {
+        fn wi(&self) {}
+    }
+}
+
+mod hidden {
+    pub struct Hid;
+    impl Hid {
+        pub fn make() {}
+    }
+}
+pub use hidden::Hid;
 ";
 
 /// A crate alpha depends on but never names, exporting a function of a
 /// name beta exports too.
-const DELTA_LIB: &str = "pub fn spread() {}\npub struct Pair;\nimpl Pair {\n    pub fn mate(&self) {}\n}\n";
+const DELTA_LIB: &str = "pub fn spread() {}\npub struct Pair;\nimpl Pair {\n    pub fn mate(&self) {}\n}\npub struct Hid;\nimpl Hid {\n    pub fn make() {}\n}\n";
 
 const BETA_SHARED: &str = "\
 pub fn scale() -> f64 {
@@ -160,6 +200,8 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
         ("crates/beta/src/test_only.rs", "#[cfg(test)]\npub fn only_in_tests() {}\n"),
         ("crates/beta/tests/helpers/extra.rs", "pub fn helper_extra() {}\n"),
         ("crates/delta/src/bin/dtool.rs", "pub fn dtool_only() {}\nfn main() {}\n"),
+        // An example of alpha's with its own module named like the library's.
+        ("crates/alpha/examples/ex.rs", "mod geo {\n    pub fn perimeter() {}\n}\nfn main() {}\n"),
     ] {
         std::fs::create_dir_all(p.join(f).parent().unwrap()).unwrap();
         std::fs::write(p.join(f), t).unwrap();
@@ -225,7 +267,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 34);
+    assert_eq!(r.declarations(), 44);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -360,6 +402,18 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     // A type printed with no module that two dependencies declare: the
     // one in the crate alpha's file names.
     assert_eq!(r.mir_callee(lib, "Pair::mate"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn mate"));
+    // A path through the library's name is the library's, not the
+    // example's module of the same name.
+    assert_eq!(r.mir_callee("crates/alpha/examples/ex.rs", "alpha::geo::perimeter"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn perimeter"));
+    // `three::<impl two::Rec>::assoc`: the impl written in `three`.
+    let three = line_of(BETA_LIB, "    impl super::two::Rec") + 2;
+    assert_eq!(r.mir_callee(lib, "beta::three::<impl beta::two::Rec>::assoc"), MirTarget::Here("crates/beta/src/lib.rs".to_string(), three));
+    // Two traits named `Wi`: the impl in the named trait's module.
+    let tb = BETA_LIB.lines().enumerate().filter(|(_, l)| l.trim() == "fn wi(&self) {}").map(|(i, _)| i as u32 + 1).last().unwrap();
+    assert_eq!(r.mir_callee(lib, "<beta::View as beta::tb::Wi>::wi"), MirTarget::Here("crates/beta/src/lib.rs".to_string(), tb));
+    // A method of a type a private module holds and the crate re-exports is
+    // visible with it: beta's (named), not delta's.
+    assert_eq!(r.mir_callee(lib, "Hid::make"), at("crates/beta/src/lib.rs", BETA_LIB, "        pub fn make"));
     // A type re-exported under another name is printed by it.
     assert_eq!(r.mir_callee(lib, "beta::Shown::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
     // `fn shared` beside `pub mod shared;` does not hide the module: its
