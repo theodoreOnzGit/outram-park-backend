@@ -435,6 +435,12 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     r.set_active_target("wasm32-unknown-unknown");
     assert_eq!(r.mir_caller(lib, &header), MirTarget::Here(geo.to_string(), opens[0]));
     r.set_active_target("");
+    // A compilation that cannot load beta (its `--extern`s lack it, as a
+    // wasm build lacks a host-only dependency) never places a call there.
+    r.set_active_deps(Some(std::collections::HashSet::new()));
+    assert_eq!(r.mir_callee(lib, "beta::shared::scale"), MirTarget::Outside);
+    r.set_active_deps(None);
+    assert_eq!(r.mir_callee(lib, "beta::shared::scale"), at("crates/beta/src/shared.rs", BETA_SHARED, "fn scale"));
     // A type re-exported under another name is printed by it.
     assert_eq!(r.mir_callee(lib, "beta::Shown::render"), at("crates/beta/src/lib.rs", BETA_LIB, "    pub fn render"));
     // `fn shared` beside `pub mod shared;` does not hide the module: its

@@ -187,6 +187,10 @@ pub(crate) struct SynResolver {
     /// The target of the compilation being placed (a shard's `--target`);
     /// empty for the host ([`Self::set_active_target`]).
     active_target: std::sync::RwLock<String>,
+    /// The members the compilation being placed can load (the closure of
+    /// its `--extern` crates for its target); `None`: not known, every
+    /// dependency ([`Self::set_active_deps`]).
+    active_deps: std::sync::RwLock<Option<std::collections::HashSet<usize>>>,
     /// Per member, the `--cfg` values its compilations had (features).
     crate_cfg: HashMap<usize, std::collections::HashSet<String>>,
     /// Per file: its `use` names, glob re-exports and the items it declares
@@ -1746,6 +1750,7 @@ impl SynResolver {
             host_cfg: std::collections::HashSet::new(),
             target_cfg: HashMap::new(),
             active_target: std::sync::RwLock::new(String::new()),
+            active_deps: std::sync::RwLock::new(None),
             crate_cfg: HashMap::new(),
             aliases,
             renames,
@@ -1802,8 +1807,14 @@ impl SynResolver {
                 && self.target_declares_folder(rel, &d.rel, dir_of(k));
             return theirs.is_none() || self.share_target(rel, &d.rel, dir_of(k)) || shared;
         }
-        // Another crate's library, never its binaries (`src/bin/..`).
-        theirs.is_none() && binary_of(&d.rel).is_none() && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
+        // Another crate's library, never its binaries (`src/bin/..`), and
+        // only one the compilation being placed can load (for its target:
+        // a dependency declared for the host only is not in a wasm build).
+        let loadable = match self.active_deps.read() {
+            Ok(a) => a.as_ref().is_none_or(|set| set.contains(&d.krate)),
+            Err(_) => true,
+        };
+        theirs.is_none() && binary_of(&d.rel).is_none() && loadable && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
     }
 
     fn krate_named(&self, name: &str) -> Option<usize> {
@@ -2436,6 +2447,29 @@ impl SynResolver {
             // A poisoned lock: a placing thread panicked; keep the host.
             Err(_) => {}
         }
+    }
+
+    /// The members the compilation whose calls are placed next can load
+    /// (`None`: every dependency of its crate, as `cargo metadata` says).
+    pub(crate) fn set_active_deps(&self, deps: Option<std::collections::HashSet<usize>>) {
+        match self.active_deps.write() {
+            Ok(mut d) => *d = deps,
+            // A poisoned lock: a placing thread panicked; keep what it held.
+            Err(_) => {}
+        }
+    }
+
+    /// The member whose library is named `name` (`petir`).
+    pub(crate) fn member_of_lib(&self, name: &str) -> Option<usize> {
+        self.krate_named(name)
+    }
+
+    /// Whether the compilation whose source root is `src_rel` is a
+    /// member's library (not a test, example, bench or binary).
+    pub(crate) fn is_library_source(&self, src_rel: &str) -> bool {
+        let Some(k) = self.krate_of(src_rel) else { return false };
+        let dir = self.members.get(k).map_or("", |m| m.dir.as_str());
+        target_of(src_rel, dir).is_none() && binary_of(src_rel).is_none() && !src_rel.ends_with("/main.rs")
     }
 
     /// Whether `d` may be compiled for the active target (the host unless

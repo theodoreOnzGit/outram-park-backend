@@ -53,6 +53,10 @@ use std::path::{Path, PathBuf};
 
 use super::code_walk::syn_resolver::{mir_path, MirTarget, SynResolver};
 
+/// The workspace root, set for the wasm pass: a crate whose manifest is
+/// under it is a workspace crate even when cargo compiles it only as a
+/// dependency ([`wrapper_main`]).
+pub const MIR_WORKSPACE_ENV: &str = "KOVAN_MIR_WORKSPACE";
 /// The environment variable that turns kovan-cli into the rustc wrapper:
 /// the folder the shards go to.
 pub const MIR_DIR_ENV: &str = "KOVAN_MIR_DIR";
@@ -65,7 +69,7 @@ pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// 3 (2026-12-07): examples compiled with `--test`.
 /// 4 (2026-12-07): each compilation's `--cfg` values (features).
 /// 5 (2026-12-07): function items held in locals read as values.
-pub const SHARD_SCHEMA: u32 = 7;
+pub const SHARD_SCHEMA: u32 = 8;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -121,6 +125,10 @@ pub struct MirShard {
     /// the host. Its `cfg` decides which declarations it compiled (schema 7).
     #[serde(default)]
     pub target: String,
+    /// The crates rustc was given with `--extern` (`petir`, `std` aside):
+    /// what this compilation can load (schema 8).
+    #[serde(default)]
+    pub externs: Vec<String>,
     /// Its functions and their calls.
     pub functions: Vec<MirFn>,
 }
@@ -142,7 +150,14 @@ pub fn wrapper_main() -> Option<i32> {
     }
     let mut rest: Vec<String> = args[1..].to_vec();
     let check = is_check_mode(&rest);
-    let primary = std::env::var_os("CARGO_PRIMARY_PACKAGE").is_some();
+    // A workspace crate: one cargo was asked for, or (in the wasm pass,
+    // which asks only for the web packages) any whose manifest is in the
+    // workspace, compiled there as a dependency.
+    let in_workspace = match (std::env::var_os(MIR_WORKSPACE_ENV), std::env::var_os("CARGO_MANIFEST_DIR")) {
+        (Some(root), Some(dir)) => Path::new(&dir).starts_with(Path::new(&root)),
+        _ => false,
+    };
+    let primary = std::env::var_os("CARGO_PRIMARY_PACKAGE").is_some() || in_workspace;
     let unit = if check { compilation(&rest) } else { None };
     let mut shard_of: Option<(PathBuf, String, String)> = None;
     let mut throwaway: Option<PathBuf> = None;
@@ -170,7 +185,7 @@ pub fn wrapper_main() -> Option<i32> {
                         use std::io::Write;
                         let _shown = std::io::stderr().write_all(&o.stderr);
                     }
-                    return Some(match write_shard(&mir, &name, &src, &cfg_args(&rest), &target_arg(&rest)) {
+                    return Some(match write_shard(&mir, &name, &src, &cfg_args(&rest), &target_arg(&rest), &extern_args(&rest)) {
                         Ok(()) => 0,
                         Err(e) => {
                             eprintln!("kovan-cli (rustc wrapper): {e}");
@@ -213,7 +228,7 @@ pub fn wrapper_main() -> Option<i32> {
         return Some(code);
     }
     if let Some((mir, name, src)) = shard_of {
-        match write_shard(&mir, &name, &src, &cfg_args(&rest), &target_arg(&rest)) {
+        match write_shard(&mir, &name, &src, &cfg_args(&rest), &target_arg(&rest), &extern_args(&rest)) {
             Ok(()) => {}
             Err(e) => {
                 eprintln!("kovan-cli (rustc wrapper): {e}");
@@ -226,7 +241,7 @@ pub fn wrapper_main() -> Option<i32> {
 
 /// Parse `mir` with the adapter the canary chose and write its shard
 /// beside it (`<key>.shard.json`), removing the MIR text.
-fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String], target: &str) -> Result<(), String> {
+fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String], target: &str, externs: &[String]) -> Result<(), String> {
     let id = std::env::var(MIR_ADAPTER_ENV).unwrap_or_default();
     let adapter = match MirAdapter::from_id(&id) {
         Some(a) => a,
@@ -244,6 +259,7 @@ fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String], target: &str) 
         src: src.into(),
         cfg: cfg.to_vec(),
         target: target.to_string(),
+        externs: externs.to_vec(),
         functions: adapter.parse(&text),
     };
     let json = match serde_json::to_string(&shard) {
@@ -259,6 +275,28 @@ fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String], target: &str) 
 }
 
 /// The values of a compilation's `--cfg` arguments (`feature="std"`).
+/// The crate names of a rustc command line's `--extern name=path` (and
+/// `--extern name`) arguments, sorted, each once.
+fn extern_args(args: &[String]) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    for (i, a) in args.iter().enumerate() {
+        let spec = match a.strip_prefix("--extern=") {
+            Some(v) => Some(v.to_string()),
+            None if a == "--extern" => args.get(i + 1).cloned(),
+            None => None,
+        };
+        if let Some(spec) = spec {
+            let name = spec.split('=').next().unwrap_or("").trim();
+            // `priv:name` / `noprelude:name` options.
+            let name = name.rsplit(':').next().unwrap_or(name);
+            if !name.is_empty() {
+                out.insert(name.to_string());
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
 /// The `--target` of a rustc command line (`--target x` or `--target=x`);
 /// empty when there is none (the host).
 fn target_arg(args: &[String]) -> String {
@@ -643,11 +681,40 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     for t in &targets {
         resolver.set_target_cfg(t, &target_cfg(root, t));
     }
+    // What each compilation can load: the closure of its `--extern`
+    // crates through the workspace libraries' own, for its target.
+    let mut lib_externs: std::collections::HashMap<(String, String), BTreeSet<String>> = std::collections::HashMap::new();
+    for shard in shards.clone() {
+        if resolver.is_library_source(&relative_source(root, &shard.src)) {
+            lib_externs.entry((shard.target.clone(), shard.crate_name.clone())).or_default().extend(shard.externs.iter().cloned());
+        }
+    }
+    let loadable = |shard: &MirShard, resolver: &SynResolver| -> Option<std::collections::HashSet<usize>> {
+        if shard.externs.is_empty() {
+            return None;
+        }
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut stack: Vec<String> = shard.externs.clone();
+        let mut out = std::collections::HashSet::new();
+        while let Some(name) = stack.pop() {
+            if !seen.insert(name.clone()) {
+                continue;
+            }
+            if let Some(k) = resolver.member_of_lib(&name) {
+                out.insert(k);
+                if let Some(next) = lib_externs.get(&(shard.target.clone(), name.clone())) {
+                    stack.extend(next.iter().cloned());
+                }
+            }
+        }
+        Some(out)
+    };
     // First every compiled function's place: a callee must be one of them
     // (or bodiless), which rules out declarations configured out.
     let mut compiled = std::collections::HashSet::new();
     for shard in shards.clone() {
         resolver.set_active_target(&shard.target);
+        resolver.set_active_deps(loadable(shard, resolver));
         let src = relative_source(root, &shard.src);
         for f in &shard.functions {
             if let MirTarget::Here(file, line) = resolver.mir_caller(&src, &f.header) {
@@ -667,6 +734,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     for shard in shards {
         rep.shards += 1;
         resolver.set_active_target(&shard.target);
+        resolver.set_active_deps(loadable(shard, resolver));
         let src = relative_source(root, &shard.src);
         for f in &shard.functions {
             rep.functions += 1;
@@ -707,7 +775,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
                 rep.calls += 1;
                 // The same callee text from the same file places the same
                 // way: placed once.
-                let key = (caller.0.clone(), callee.clone(), shard.target.clone());
+                let key = (caller.0.clone(), callee.clone(), format!("{}|{}", shard.target, shard.externs.join(",")));
                 let placed = match memo.get(&key) {
                     Some(t) => t.clone(),
                     None => {
@@ -736,6 +804,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     }
     // Later questions (the graph's own call sites) are the host's.
     resolver.set_active_target("");
+    resolver.set_active_deps(None);
     rep
 }
 
@@ -1065,6 +1134,7 @@ fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &
         cmd.args(["--example", ex]);
     }
     let output = cmd
+        .env(MIR_WORKSPACE_ENV, root)
         .env("RUSTC_WRAPPER", &exe)
         .env_remove("RUSTC_WORKSPACE_WRAPPER")
         .env(MIR_DIR_ENV, out)
@@ -1829,6 +1899,7 @@ const TABLE::promoted[0]: &[fn(u8) -> u8; 1] = {
         assert_eq!(target_arg(&s(&["--target", "wasm32-unknown-unknown"])), "wasm32-unknown-unknown");
         assert_eq!(target_arg(&s(&["--target=wasm32-unknown-unknown"])), "wasm32-unknown-unknown");
         assert_eq!(target_arg(&lib), "");
+        assert_eq!(extern_args(&s(&["--extern", "petir=/t/libpetir.rmeta", "--extern=noprelude:uom=/t/x.rmeta", "--extern", "petir=/t/b"])), vec!["petir".to_string(), "uom".to_string()]);
         assert_eq!(cfg_args(&s(&["--cfg", "feature=\"std\"", "--cfg=test"])), vec!["feature=\"std\"".to_string(), "test".to_string()]);
         assert_eq!(compilation(&s(&["--crate-name", "build_script_build", "build.rs"])), None);
         assert_eq!(compilation(&s(&["-", "--print=cfg", "--crate-name", "___"])), None);
@@ -1876,6 +1947,7 @@ not json"#;
             src: "c.rs".into(),
             cfg: vec!["feature=\"std\"".into()],
             target: "wasm32-unknown-unknown".into(),
+            externs: vec!["petir".into()],
             functions: parse_mir_text_v1("fn f() -> () {\n    bb0: {\n        _0 = g() -> [return: bb1, unwind continue];\n    }\n}\n"),
         };
         let back: MirShard = serde_json::from_str(&serde_json::to_string(&shard).unwrap()).unwrap();
