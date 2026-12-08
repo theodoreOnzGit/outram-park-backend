@@ -48,10 +48,14 @@
 #                    cached by the partition's content key (#1672)
 #   index-unify      `kovan-cli scip-merge --plan`: refuses an incomplete or
 #                    overlapping set, so an incomplete index is never used
-# `callgraph` uses the merged index when index-unify succeeded, else runs the
+# ~~`callgraph` uses the merged index when index-unify succeeded, else runs the
 # monolithic `rust-analyzer scip` as before (the fallback kept until the
 # partitioned index has matched it on several builds; plan Phase G,
-# crates/kovan/docs/partitioned-indexing.md).
+# crates/kovan/docs/partitioned-indexing.md).~~ **CORRECTED 2026-12-08:**
+# `callgraph` builds from rustc's MIR and no longer waits for these jobs; its
+# fallback, if MIR fails, is the monolithic `rust-analyzer scip`. The
+# partition jobs still run, but nothing in this workflow reads the merged
+# index now.
 #
 # Separate from `fast tests`: a broken page fails this workflow only.
 
@@ -254,12 +258,17 @@ jobs:
 
   # ── callgraph: web-kovan's call graph ──────────────────────────────────────
   callgraph:
-    # The merged index when index-unify succeeded; otherwise the monolithic
-    # fallback below (index-unify failing never stops the site build).
+    # ~~The merged index when index-unify succeeded; otherwise the monolithic
+    # fallback below (index-unify failing never stops the site build).~~
+    # CHANGED 2026-12-08 (maintainer): starts at once, no `needs:`. The graph
+    # comes from rustc's MIR, which needs no SCIP index; waiting on
+    # index-plan -> index-partition -> index-unify cost ~27 min of the 107-min
+    # deploy run 47990907568. If MIR fails, data.sh falls back to the
+    # monolithic `rust-analyzer scip` in this job (swap below). The partition
+    # jobs still run but no longer feed this job.
     # ~~`if: always()`~~ `!cancelled()` (2026-11-19): `always()` also runs on a
     # cancelled run, so cancelling one fell through to the monolithic fallback
     # and held the `pages` concurrency slot for ~40 min (run 44532371114).
-    needs: index-unify
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # ~~90~~ 150 (2026-12-08): the MIR backend took 70 of the 90 minutes on its
@@ -318,23 +327,10 @@ jobs:
       # scratch disk (/mnt). If it is still not enough, data.sh says so in
       # the log, as a warning annotation and on the page, and publishes the
       # last cached graphs of the crates that changed (Leak Before Break).
-      - uses: actions/download-artifact@v4
-        if: needs.index-unify.result == 'success'
-        with:
-          name: index-merged
-          path: index-merged
-      - name: Use the merged partition index
-        if: needs.index-unify.result == 'success'
-        run: |
-          echo "KOVAN_SCIP_FROM=$PWD/index-merged/merged.scip" >> "$GITHUB_ENV"
-          echo "call graph from the partitioned index (GitHub #1668)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Monolithic fallback (index-unify did not succeed)
-        if: needs.index-unify.result != 'success'
-        run: |
-          echo "::warning title=web-kovan call graph::the partitioned index did not complete; running the monolithic rust-analyzer scip"
-          echo "call graph from the MONOLITHIC fallback: index-unify ${{ needs.index-unify.result }}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Swap for rust-analyzer scip
-        if: needs.index-unify.result != 'success'
+      # ~~The merged partition index (index-unify) or the monolithic
+      # fallback~~ (removed 2026-12-08: this job no longer waits for the
+      # partitions). The swap is always added, for data.sh's SCIP fallback.
+      - name: Swap for rust-analyzer scip (data.sh's fallback if MIR fails)
         run: |
           free -m
           dir=/mnt; [ -d /mnt ] && [ -w /mnt ] || dir=/
@@ -353,8 +349,9 @@ jobs:
         # `cargo check --emit=mir` passes for the default build, wasm32 and
         # every feature on; 99.86 % of rust-analyzer's graph plus ~32,000
         # calls it cannot type, crates/kovan/docs/mir-calls.md). If that
-        # fails, data.sh says so loudly and builds the graph from the
-        # partitioned SCIP index above (or the monolithic fallback), as before.
+        # fails, data.sh says so loudly and builds the graph from
+        # ~~the partitioned SCIP index above (or the monolithic fallback)~~ a
+        # monolithic `rust-analyzer scip` in this job (2026-12-08).
         # KOVAN_INDEX_BUDGET applies only to the LSP backend
         # (KOVAN_CALL_GRAPH_BACKEND=lsp), kept for comparison.
         env:
