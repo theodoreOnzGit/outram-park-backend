@@ -2,6 +2,15 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/fem1d"
+test_ids = [
+    "crates/tampines/src/fem1d/eigen.rs::a_singular_matrix_is_refused",
+    "crates/tampines/src/fem1d/eigen.rs::eigensystem_satisfies_the_jacobian_of_eq_290",
+    "crates/tampines/src/fem1d/eigen.rs::sign_matrix_matches_eqs_293_to_298_and_survives_rest",
+    "crates/tampines/src/fem1d/mod.rs::finite_volume_is_the_default_and_both_build",
+    "crates/tampines/src/fem1d/pipe.rs::area_slope_is_the_derivative_of_the_profile",
+    "crates/tampines/src/fem1d/pipe.rs::diaphragm_node_and_one_step_per_stabilisation",
+    "crates/tampines/src/fem1d/pipe.rs::mass_solves_and_initial_condition_checks",
+]
 
 [module."eigen.rs"]
 path = "crate::fem1d::eigen"
@@ -577,3 +586,18 @@ name = "physical_flux"
 qual = "physical_flux"
 hash = "sha256:88270861aab54c8171e40bec440f45a32d7b1a52e2b6c58cfe364f3a52c2309c"
 doc_hash = "sha256:00aa5b491d0c0057cb207562784d2d1d1bf97fadbc5b69713a5f5561349d567e"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]
+failed = []

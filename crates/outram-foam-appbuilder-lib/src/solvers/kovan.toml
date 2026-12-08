@@ -3,7 +3,25 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/solvers"
 test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy.rs::euler_step_conserves_energy",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy.rs::steady_slab_is_linear_and_balances",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy.rs::thermo_diffusivity_and_units",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy.rs::upwind_inflow_values_and_mixing_cup",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy_radiation.rs::first_step_cooling_from_zero_g_matches_the_linearised_formula",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy_radiation.rs::radiation_is_off_by_default_and_a_bad_model_is_refused",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy_radiation.rs::radiative_equilibrium_leaves_t_unchanged",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy_radiation.rs::solver_freq_follows_the_time_index",
+    "crates/outram-foam-appbuilder-lib/src/solvers/energy_view_factor.rs::view_factor_is_off_by_default_and_isothermal_enclosure_exchanges_nothing",
+    "crates/outram-foam-appbuilder-lib/src/solvers/non_orthogonal.rs::corrected_sngrad_is_exact_for_a_linear_field",
+    "crates/outram-foam-appbuilder-lib/src/solvers/non_orthogonal.rs::limited_correction_follows_upstream_limiter",
+    "crates/outram-foam-appbuilder-lib/src/solvers/non_orthogonal.rs::restamped_vector_laplacian_matches_the_scalar_non_orthogonal_one",
+    "crates/outram-foam-appbuilder-lib/src/solvers/non_orthogonal.rs::scheme_decoding_matches_upstream_table",
     "crates/outram-foam-appbuilder-lib/src/solvers/schemes.rs::backward_ddt_matches_the_bdf2_formula",
+    "crates/outram-foam-appbuilder-lib/src/solvers/schemes.rs::cell_limited_gradient_matches_hand_values",
+    "crates/outram-foam-appbuilder-lib/src/solvers/schemes.rs::ddt_corr_scheme_dispatches_to_the_matching_partner",
+    "crates/outram-foam-appbuilder-lib/src/solvers/schemes.rs::deferred_linear_div_adds_the_exact_central_difference_correction",
+    "crates/outram-foam-appbuilder-lib/src/solvers/schemes.rs::linear_div_is_the_fully_implicit_central_operator",
+    "crates/outram-foam-appbuilder-lib/src/solvers/schemes.rs::linear_upwind_matches_hand_values_and_is_exact_for_linear_fields",
     "crates/outram-foam-appbuilder-lib/src/solvers/schemes.rs::unimplemented_schemes_error_rather_than_falling_back",
 ]
 
@@ -772,12 +790,30 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
     "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
 ]
 failed = []
 

@@ -2,6 +2,37 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/htr10_rz"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::air_properties_against_coolprop",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::assembled_region_map_matches_the_cited_extents",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::base_case_defaults_are_pinned",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::boundary_emissivities_hand_values",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::coarse_fpic_closes_the_plant_energy_balance",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::coarse_solves_close_the_energy_balance",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::core_volume_matches_tab_2_3",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::gas_network_conserves_mass_and_energy",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::pebble_profile_is_the_full_sphere_limit",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::power_map_copy_matches_the_input_sheet",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::power_map_integral_and_mapping",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::rpv_cavity_convection_hand_value",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::tabulated_properties_reproduce_the_input_sheet",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::thermocouple_copy_matches_the_input_sheet_and_parses",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::custom_power_map_equal_to_fpic_reproduces_the_tabulated_case",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::dummy_pebble_conductance_hand_value",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::dummy_pebbles_lag_the_bed_and_conserve_energy",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::fuel_pebble_conductance_hand_value",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::gas_picard_converges_on_the_10cm_mesh_with_the_loop_stopped",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::importance_weighted_moderator_reading",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::lagged_fuel_zone_lags_and_agrees_at_steady_state",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::moderator_readings_at_steady_state",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::natural_circulation_needs_buoyancy",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::steady_and_steps_on_the_2x_mesh",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::steady_outer_iteration_on_the_finest_mesh",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::three_megawatt_power_maps_match_the_input_sheet",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::transient_core_conserves_energy",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::transient_core_defaults_are_pinned",
+    "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::upwind_half_cell_gas_rise_in_the_bed",
+]
 
 [module."flow.rs"]
 path = "crate::htr10_rz::flow"
@@ -2320,3 +2351,40 @@ qual = "upwind_half_cell_gas_rise_in_the_bed"
 hash = "sha256:8d4cfeb10e70b442b125fdd380ca477af774e025dcfb3f3f47f392aaa6a2ed62"
 doc_hash = "sha256:7fecf3ee81f019ec9f63260b34748944ca70c9a6b1fd27954a43eb904a693746"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+]
+failed = []

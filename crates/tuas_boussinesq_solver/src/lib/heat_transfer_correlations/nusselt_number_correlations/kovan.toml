@@ -39,6 +39,24 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::submitted_controls_survive_the_round_trip",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::trip_reset_is_consumed_not_latched",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/free_convection_correlations.rs::churchill_chu_data_forms_rayleigh_and_rejects_bad_inputs",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/free_convection_correlations.rs::churchill_chu_large_prandtl_limit",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/free_convection_correlations.rs::churchill_chu_matches_hand_calculation",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/free_convection_correlations.rs::churchill_chu_zero_rayleigh_is_0_825_squared",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/free_convection_correlations.rs::grashof_number_matches_hand_calculation",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/free_convection_correlations.rs::new_nusselt_correlation_variants_dispatch",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/graetz_th_c1.rs::a1_the_first_graetz_eigenvalue_gives_3_6568",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/graetz_th_c1.rs::a2_the_developed_laminar_constants_round_the_exact_values",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/graetz_th_c1.rs::a3_the_high_graetz_modes_follow_the_asymptotics",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/graetz_th_c1.rs::b1_b2_the_developing_correlations_reach_the_developed_limits",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/graetz_th_c1.rs::b3_report_developing_wall_temperature_against_graetz",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/graetz_th_c1.rs::b4_report_the_graetz_mean_against_the_leveque_asymptote",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/graetz_th_c1.rs::c1_report_gnielinski_against_dittus_boelter",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/liquid_metal.rs::data_struct_and_nusselt_correlation_dispatch",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/liquid_metal.rs::each_correlation_matches_its_hand_computed_value",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/liquid_metal.rs::peclet_below_one_is_clamped_to_one_as_upstream",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/liquid_metal.rs::schad_branches_meet_at_peclet_150",
+    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/msre_th1_tm4079.rs::th1_tuas_default_against_tm4079_by_regime",
     "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/tests.rs::du_correlation_empirical_test",
     "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/tests.rs::du_interpolated_correlation_empirical_test",
     "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/nusselt_number_correlations/tests.rs::du_nusselt_enum_correlation_empirical_test",
@@ -870,8 +888,8 @@ doc_hash = "sha256:5bb1a69f5f1d21d5ab2b8c6d796c019305992cb354bd697fb41ccb98488bb
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#36",
@@ -879,6 +897,24 @@ passed = [
     "#38",
     "#39",
     "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
+    "#52",
+    "#53",
+    "#54",
+    "#55",
+    "#56",
+    "#57",
+    "#58",
 ]
 failed = []
 

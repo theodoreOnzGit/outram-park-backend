@@ -2,6 +2,24 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/cv_network"
+test_ids = [
+    "crates/tampines/src/cv_network/tests.rs::a_closed_gas_network_conserves_and_equalises",
+    "crates/tampines/src/cv_network/tests.rs::a_failed_newton_step_falls_back_and_commits_nothing",
+    "crates/tampines/src/cv_network/tests.rs::a_manometer_oscillates_at_the_hand_frequency",
+    "crates/tampines/src/cv_network/tests.rs::a_round_off_toggle_converges_by_newton",
+    "crates/tampines/src/cv_network/tests.rs::a_straddling_junction_moves_both_phases",
+    "crates/tampines/src/cv_network/tests.rs::a_vacuum_breaker_holds_its_opening_difference",
+    "crates/tampines/src/cv_network/tests.rs::a_vent_to_a_boundary_closes_and_loose_coupling_conserves",
+    "crates/tampines/src/cv_network/tests.rs::a_volume_drains_dry_inside_a_network",
+    "crates/tampines/src/cv_network/tests.rs::external_sources_sinks_heats_and_a_valve_close",
+    "crates/tampines/src/cv_network/tests.rs::gas_flux_keeps_each_species_on_its_own_energy_reference",
+    "crates/tampines/src/cv_network/tests.rs::iterate_switches_are_default_and_the_ablation_is_the_old_network",
+    "crates/tampines/src/cv_network/tests.rs::large_implicit_steps_are_stable_and_first_order",
+    "crates/tampines/src/cv_network/tests.rs::newton_path_flows_on_a_mark_i_stand_in",
+    "crates/tampines/src/cv_network/tests.rs::the_newton_steps_scalar_solve_brackets_its_root",
+    "crates/tampines/src/cv_network/tests.rs::time_order_on_a_smooth_case",
+    "crates/tampines/src/cv_network/tests.rs::volume_reports_and_pool_heat_at_an_elevation",
+]
 
 [module."mod.rs"]
 path = "crate::cv_network"
@@ -694,3 +712,27 @@ qual = "volume_reports_and_pool_heat_at_an_elevation"
 hash = "sha256:d24626e9642af4a7cacc0c857fd3f784d64e2fcaccd764b7d9227d12030554b0"
 doc_hash = "sha256:44a5c1bc6a0d58fc7553b0dde357410ff6389554060215174a8cedf8e6a02478"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []

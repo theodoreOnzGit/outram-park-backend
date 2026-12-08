@@ -8,16 +8,27 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/thermr/coherent.rs::cross_section_is_s_over_e_and_sawtooths",
     "crates/njoy-outram-park-fork/src/thermr/coherent.rs::interpolated_cross_section_is_bracketed",
     "crates/njoy-outram-park-fork/src/thermr/coherent.rs::out_of_range_temperature_is_an_error",
+    "crates/njoy-outram-park-fork/src/thermr/coherent.rs::rdelas_keeps_the_last_match_and_falls_back_to_base",
     "crates/njoy-outram-park-fork/src/thermr/coherent.rs::zero_below_first_bragg_edge",
+    "crates/njoy-outram-park-fork/src/thermr/effective_temperature.rs::an_untabulated_material_or_temperature_keeps_the_physical_temperature",
+    "crates/njoy-outram-park-fork/src/thermr/effective_temperature.rs::graphite_296_k_is_the_general_atomic_value",
+    "crates/njoy-outram-park-fork/src/thermr/effective_temperature.rs::the_second_atom_tables_are_read",
     "crates/njoy-outram-park-fork/src/thermr/incoherent_elastic.rs::cross_section_is_positive_and_falls_with_energy",
+    "crates/njoy-outram-park-fork/src/thermr/incoherent_elastic.rs::debye_waller_honours_the_tab1_law",
     "crates/njoy-outram-park-fork/src/thermr/incoherent_elastic.rs::debye_waller_interpolates_and_clamps",
     "crates/njoy-outram-park-fork/src/thermr/incoherent_elastic.rs::equiprobable_cosines_are_ordered_forward_peaked_and_bounded",
     "crates/njoy-outram-park-fork/src/thermr/incoherent_elastic.rs::equiprobable_cosines_fall_back_to_uniform_at_zero_energy",
+    "crates/njoy-outram-park-fork/src/thermr/incoherent_elastic.rs::iel_dwa_holds_ends_within_ten_percent_and_refuses_beyond",
+    "crates/njoy-outram-park-fork/src/thermr/incoherent_elastic.rs::iel_record_agrees_with_the_analytic_helpers_to_rounding",
     "crates/njoy-outram-park-fork/src/thermr/inelastic.rs::bound_cross_section_is_physical",
     "crates/njoy-outram-park-fork/src/thermr/inelastic.rs::cross_section_rises_toward_free_gas_limit",
     "crates/njoy-outram-park-fork/src/thermr/inelastic.rs::double_differential_nonnegative_and_finite",
     "crates/njoy-outram-park-fork/src/thermr/inelastic.rs::inelastic_cross_section_is_positive_and_finite",
+    "crates/njoy-outram-park-fork/src/thermr/inelastic.rs::lasym1_reads_the_signed_beta",
+    "crates/njoy-outram-park-fork/src/thermr/inelastic.rs::teff_honours_the_tab1_law_and_calcems_range",
+    "crates/njoy-outram-park-fork/src/thermr/mf3_grid.rs::first_point_is_shaded_down",
     "crates/njoy-outram-park-fork/src/thermr/mf7.rs::al27_has_both_elastic_and_inelastic",
+    "crates/njoy-outram-park-fork/src/thermr/mf7.rs::calcem_temperature_walk",
     "crates/njoy-outram-park-fork/src/thermr/mf7.rs::coherent_elastic_bragg_edges_are_monotone",
     "crates/njoy-outram-park-fork/src/thermr/mf7.rs::inelastic_s_alpha_beta_grid_is_consistent",
     "crates/njoy-outram-park-fork/src/thermr/mf7.rs::lthr2_incoherent_elastic_only",
@@ -25,6 +36,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/thermr/mf7.rs::select_temperature_interpolates_between_points",
     "crates/njoy-outram-park-fork/src/thermr/mf7.rs::select_temperature_refuses_out_of_range",
     "crates/njoy-outram-park-fork/src/thermr/mf7.rs::select_temperature_snaps_within_njoy_tolerance",
+    "crates/njoy-outram-park-fork/src/thermr/scattering.rs::coherent_elastic_is_not_divided_by_natom",
     "crates/njoy-outram-park-fork/src/thermr/temperature_thinning.rs::accumulator_reports_max_rms_and_worst_point",
     "crates/njoy-outram-park-fork/src/thermr/temperature_thinning.rs::bracket_finds_the_kept_neighbours",
     "crates/njoy-outram-park-fork/src/thermr/temperature_thinning.rs::byte_model_matches_the_graphite_tape",
@@ -1615,8 +1627,8 @@ hash = "sha256:a0998d4cf5fc831ded4b71b9eee98b3f21969b5324f1f808f42fd9a320be9d62"
 doc_hash = "sha256:0a2c4dcabd2d0c83a6f571b80cc0f5e611899e2fc32a7d5f234e09837196e070"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1645,6 +1657,18 @@ passed = [
     "#23",
     "#24",
     "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
 ]
 failed = []
 

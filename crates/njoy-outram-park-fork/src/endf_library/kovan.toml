@@ -2,6 +2,14 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/endf_library"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/endf_library/tests.rs::a_mixed_folder_reads_as_its_main_library",
+    "crates/njoy-outram-park-fork/src/endf_library/tests.rs::fuzzy_matching_prefers_substrings",
+    "crates/njoy-outram-park-fork/src/endf_library/tests.rs::generated_ace_reads_back_by_header",
+    "crates/njoy-outram-park-fork/src/endf_library/tests.rs::headers_name_their_library_and_identity",
+    "crates/njoy-outram-park-fork/src/endf_library/tests.rs::the_layout_is_read_from_the_names",
+    "crates/njoy-outram-park-fork/src/endf_library/tests.rs::zips_and_uploads_index_like_folders",
+]
 
 [module."generate.rs"]
 path = "crate::endf_library::generate"
@@ -567,3 +575,17 @@ qual = "zips_and_uploads_index_like_folders"
 hash = "sha256:9b0ba95b501f98f80c29e613672b6480a224fe1a20ffe359cce958d9f0d4c86e"
 doc_hash = "sha256:c49f5e18b2d45b6db3e415c047783d9e579b664dd077c39c2f5664441e824124"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]
+failed = []

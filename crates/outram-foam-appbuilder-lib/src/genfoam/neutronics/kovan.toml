@@ -6,6 +6,14 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/mod.rs::dispatch_kind_and_keff_across_variants",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/mod.rs::point_kinetics_model_steps",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/mod.rs::scaffolds_report_not_implemented",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::a_non_adjustable_clock_keeps_its_step",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::adjust_time_step_false_leaves_the_clock_alone",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::calc_keff_scales_and_clamps_like_calc_keff_h",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::power_variation_limits_the_next_step",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::sp3_limits_the_step_from_the_first_step_on",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::the_clock_starts_at_the_dictionary_step_and_stops_before_end_time",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::the_loop_runs_to_the_end_time_and_reports_every_step",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/pseudo_time.rs::the_step_grows_by_the_factor_until_a_write_time_is_near",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/state.rs::keff_round_trips_through_uom",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/state.rs::new_allocates_group_fields_with_unit_flux",
 ]
@@ -666,8 +674,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -675,6 +683,14 @@ passed = [
     "#2",
     "#3",
     "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
 ]
 failed = []
 

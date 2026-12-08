@@ -2,6 +2,29 @@ schema_version = 1
 kind = "code_folder"
 crate = "kembangan"
 dir = "crates/kembangan/src/rustbca"
+test_ids = [
+    "crates/kembangan/src/rustbca/local_change_tests.rs::entropy_seed_panics_without_std",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::every_copied_file_carries_the_provenance_header",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::lazylock_replacements_match_upstream_tables",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::ls_constant_lookup_still_panics_past_the_table",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::mean_ionisation_lookup_still_panics_past_z_max",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::no_rand_crate_paths_remain",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::no_transcendental_method_calls_remain",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::same_seed_gives_a_bit_identical_cascade",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::screening_length_lookup_still_panics_past_z_max",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::seeded_cascades_are_pinned_across_the_rng_swap",
+    "crates/kembangan/src/rustbca/local_change_tests.rs::std_only_constructs_are_gated",
+    "crates/kembangan/src/rustbca/tests.rs::test_geometry",
+    "crates/kembangan/src/rustbca/tests.rs::test_momentum_conservation",
+    "crates/kembangan/src/rustbca/tests.rs::test_particle_advance",
+    "crates/kembangan/src/rustbca/tests.rs::test_quadrature",
+    "crates/kembangan/src/rustbca/tests.rs::test_rotate",
+    "crates/kembangan/src/rustbca/tests.rs::test_spherical_geometry",
+    "crates/kembangan/src/rustbca/tests.rs::test_surface_binding_energy_barrier",
+    "crates/kembangan/src/rustbca/tests.rs::test_surface_refraction",
+    "crates/kembangan/src/rustbca/tests.rs::test_triangle_contains",
+    "crates/kembangan/src/rustbca/tests.rs::test_triangle_distance_to",
+]
 
 [module."bca.rs"]
 path = "crate::rustbca::bca"
@@ -2856,3 +2879,32 @@ qual = "test_triangle_distance_to"
 hash = "sha256:f2e46850aa3bf3dc58b5ee82b5ee09affd4734c0d297803b1a4e379be0fa52ec"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+]
+failed = []

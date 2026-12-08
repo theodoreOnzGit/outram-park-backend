@@ -175,6 +175,8 @@ test_ids = [
     "crates/petir/src/wgsl/mirror_sinint.rs::the_kernel_is_faithful_but_the_argument_is_not",
     "crates/petir/src/wgsl/mirror_sinint.rs::the_shader_and_this_mirror_agree",
     "crates/petir/src/wgsl/mirror_sinint.rs::the_shape_and_the_domain_survive_f32",
+    "crates/petir/src/wgsl/mirror_svd3.rs::degenerate_inputs_take_faers_exits",
+    "crates/petir/src/wgsl/mirror_svd3.rs::matches_the_f64_port_on_a_general_matrix",
     "crates/petir/src/wgsl/mirror_synchrotron.rs::the_f32_cost_is_cancellation_at_the_branch_boundary",
     "crates/petir/src/wgsl/mirror_synchrotron.rs::the_f32_cost_is_what_it_was_measured_to_be",
     "crates/petir/src/wgsl/mirror_synchrotron.rs::the_precision_constant_is_retargeted",
@@ -5446,8 +5448,8 @@ doc_hash = "sha256:56c8e58c8452955e8790d33a58ab4760a99f8d5b15af5dfbedf9d819c6c29
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#43",
@@ -5592,6 +5594,8 @@ passed = [
     "#182",
     "#183",
     "#184",
+    "#185",
+    "#186",
 ]
 failed = []
 

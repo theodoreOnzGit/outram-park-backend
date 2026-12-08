@@ -10,6 +10,14 @@ test_ids = [
     "crates/raffles/src/scram/mocus.rs::a_wide_and_of_ors_produces_exactly_two_to_the_n_cut_sets",
     "crates/raffles/src/scram/mocus.rs::an_atleast_gate_expands_to_its_combinations",
     "crates/raffles/src/scram/mocus.rs::the_result_does_not_depend_on_declaration_order",
+    "crates/raffles/src/scram/pba.rs::complement_envelope_clamp_identities",
+    "crates/raffles/src/scram/pba.rs::frechet_encloses_independence_and_bad_inputs_are_rejected",
+    "crates/raffles/src/scram/pba.rs::kn_matches_cbox_binomial_in_the_interior",
+    "crates/raffles/src/scram/pba.rs::precise_inputs_reduce_to_probability_formulas",
+    "crates/raffles/src/scram/pbox_tree.rs::connectives_and_refusals",
+    "crates/raffles/src/scram/pbox_tree.rs::edge_construction_encloses_independent_result",
+    "crates/raffles/src/scram/pbox_tree.rs::precise_tree_reduces_to_probability_formula",
+    "crates/raffles/src/scram/pbox_tree.rs::repeated_events_are_refused_or_bounded",
 ]
 
 [module."alignment.rs"]
@@ -2432,8 +2440,8 @@ hash = "sha256:839bb4c3b958838f5d78a0305d285380e2649e8aff42543f6d11a07745ac8d58"
 doc_hash = "sha256:9b5ee0bb285e447c574f8a1e1fb4dd1b192ce9d9c21d1d0a31d02e6cc0b221f6"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -2443,6 +2451,14 @@ passed = [
     "#4",
     "#5",
     "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
 ]
 failed = []
 

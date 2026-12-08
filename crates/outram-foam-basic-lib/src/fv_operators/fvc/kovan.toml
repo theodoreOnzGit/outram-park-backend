@@ -3,11 +3,26 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/fv_operators/fvc"
 test_ids = [
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::consistent_and_antisymmetric_under_reversal",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::energy_constructors_set_the_documented_pair",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::identical_states_give_zero_dissipation",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::mach_blend_monotone_and_clamped",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::matches_pre_refactor_hybrid_copy_bit_for_bit",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::sod_interface_flux_matches_hand_evaluation",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::supersonic_one_sided_is_upwind",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::supersonic_reverse_is_upwind_from_the_right",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::velocity_component_maps_interior_and_boundaries",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::wave_speed_measures_match_hand_values",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::backward_coeffs_constant_step_are_exact_bdf2",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::backward_coeffs_variable_step_differentiate_a_quadratic_exactly",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::backward_corr_constant_step_matches_hand_value",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::backward_corr_without_old_old_is_euler_bit_for_bit",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::coeff_limits_large_correction_to_zero",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::consistent_phi_gives_zero_correction",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::nonzero_correction_for_inconsistent_phi",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/div.rs::div_flux_nonzero",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/div.rs::div_flux_of_uniform_inoutflow_is_zero",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/div.rs::div_limited_linear_is_div_upwind_takes_the_upwind_cell",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/div_tensor.rs::linear_symm_tensor_div_is_x_row",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/div_tensor.rs::linear_tensor_div_is_x_row",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/flux.rs::buoyancy_flux_downward_gravity",
@@ -19,9 +34,12 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_least_squares.rs::uniform_field_has_zero_gradient",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_vec.rs::linear_field_gives_transpose",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_vec.rs::uniform_field_zero_grad",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_vec_corrected.rs::linear_field_has_exact_gradient_on_the_boundary_faces",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/interpolate.rs::linear_field_midpoint_weight",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/interpolate.rs::linear_weight_projects_on_the_face_normal_as_upstream",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/interpolate.rs::uniform_field_interpolates_exactly",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/interpolate.rs::vv_cyclic_interpolates_across_seam",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/linear_upwind.rs::linear_field_is_reproduced_exactly_for_either_flux_sign",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/muscl.rs::linear_field_reconstructs_to_central_value",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/muscl.rs::upwind_limiter_returns_cell_values",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/muscl.rs::vanleer_clamps_at_discontinuity",
@@ -31,6 +49,8 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad.rs::uniform_field_zero_gradient",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad.rs::vv_cyclic_sn_grad_across_seam",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad.rs::vv_fixed_gradient_reports_prescribed_gradient",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad_corrected.rs::correction_vector_is_zero_on_an_orthogonal_face_and_not_on_a_tilted_one",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad_corrected.rs::limited_scheme_is_bounded_by_the_corrected_one_and_zero_limit_is_uncorrected",
 ]
 
 [module."central_upwind.rs"]
@@ -1087,8 +1107,8 @@ hash = "sha256:f4591737fc4a776f8cd24ef1dae26e03ba41b14dd8027b32c0638a3dd17e94e4"
 doc_hash = "sha256:86ac1f49f5b9a22bfa0b51998e42f9d4fb206e387b891478027f06b82236ef87"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1119,6 +1139,26 @@ passed = [
     "#25",
     "#26",
     "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
 ]
 failed = []
 

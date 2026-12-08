@@ -2,6 +2,20 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/wmp/generate"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::complex_division_is_smiths",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::conjugate_labels",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::eigvals_pairs_positive_imaginary_first",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::interp_matches_numpy_rules",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::linspace_matches_numpy_rules",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::pairwise_sum_blocks",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::peaks_count_plateaus_once",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::piece_ranges_cover_the_grid_and_follow_the_piece_rule",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::qr_and_lstsq_solve_a_fit",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::synthetic_chain_reproduces_its_input",
+    "crates/njoy-outram-park-fork/src/wmp/generate/tests.rs::vectfit_recovers_known_poles",
+    "crates/njoy-outram-park-fork/src/wmp/generate/trace_server.rs::kernel_server_protocol_matches_library_calls",
+]
 
 [module."fit.rs"]
 path = "crate::wmp::generate::fit"
@@ -824,3 +838,23 @@ name = "windowing"
 qual = "windowing"
 hash = "sha256:1444157ed713e9ffccab13ba2d01c7c452903cc6e5d3fc2d332068e4c9e5a107"
 doc_hash = "sha256:d72a716991c68672304c74ee6e925565b5c38ead5869d0904f69c50da7d8203e"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+]
+failed = []

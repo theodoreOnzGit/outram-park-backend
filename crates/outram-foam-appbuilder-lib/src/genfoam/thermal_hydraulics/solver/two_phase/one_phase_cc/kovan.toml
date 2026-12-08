@@ -2,6 +2,23 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/flow.rs::reynolds_power_is_a_power_law_plus_a_constant",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/pimple.rs::first_piso_residual_pair_and_final_inner_iter",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/pimple.rs::flag_at_iteration_four_runs_four_and_finals_only_the_last",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/pimple.rs::flag_at_the_last_iteration_leaves_the_stale_flag_and_the_next_step_runs_nothing",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/pimple.rs::rel_tol_is_inert_and_the_control_ablation_matches_no_control",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/pimple.rs::relaxation_lookup_exact_then_pattern_then_default",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/pimple.rs::stock_control_selects_final_in_the_last_iteration",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/pimple.rs::without_residual_control_runs_every_outer_iteration_and_never_selects_final",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/turbulence.rs::a_quad_face_distance_is_the_perpendicular_one_inside_and_the_edge_one_outside",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/turbulence.rs::blender_names_round_trip_and_unknown_names_are_none",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/turbulence.rs::epsilon_blenders_follow_their_formulas",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/turbulence.rs::nut_max_equals_stepwise_away_from_the_crossing_and_the_smooth_blenders_reach_the_log_value",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/turbulence.rs::point_triangle_distance_covers_face_edge_and_vertex_regions",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/turbulence.rs::wall_coefficients_new_recomputes_the_sublayer_intersection",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solver/two_phase/one_phase_cc/turbulence.rs::y_plus_lam_is_the_fixed_point_of_the_log_law_intersection",
+]
 
 [module."flow.rs"]
 path = "crate::genfoam::thermal_hydraulics::solver::two_phase::one_phase_cc::flow"
@@ -806,3 +823,26 @@ qual = "y_plus_lam_is_the_fixed_point_of_the_log_law_intersection"
 hash = "sha256:1af18cca4a8e3d2c8873b36d27144a8fcadced175baec4df3daadcd63b91a080"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+]
+failed = []

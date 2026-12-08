@@ -2,6 +2,15 @@ schema_version = 1
 kind = "code_folder"
 crate = "teh-o-prke"
 dir = "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor"
+test_ids = [
+    "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor/tests.rs::driveline_map_default_errors_out_of_range",
+    "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor/tests.rs::driveline_matches_upstream_algorithm_on_tutorial_inputs",
+    "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor/tests.rs::each_linear_term_is_coefficient_times_deviation",
+    "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor/tests.rs::fast_doppler_closed_form",
+    "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor/tests.rs::inputs_are_validated",
+    "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor/tests.rs::linear_terms_match_separable_and_compose",
+    "crates/teh-o-prke/src/feedback_mechanisms/fast_reactor/tests.rs::sign_conventions",
+]
 
 [module."tests.rs"]
 path = "crate::feedback_mechanisms::fast_reactor::tests"
@@ -147,3 +156,18 @@ qual = "tutorial_driveline"
 hash = "sha256:f0ee49693830adfd2bf348b06debd4dbccf44b12305d827e4cba33f647f09b37"
 doc_hash = "sha256:b10466dbf7185cff50dc9f9a86cb66b6a32b7a720ebae79132761057c7be0216"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]
+failed = []

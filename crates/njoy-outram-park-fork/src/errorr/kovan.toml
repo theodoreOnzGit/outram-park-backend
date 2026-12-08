@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/errorr"
 test_ids = [
+    "crates/njoy-outram-park-fork/src/errorr/colaps.rs::union_grid_splits_flux_by_width",
     "crates/njoy-outram-park-fork/src/errorr/covadd.rs::dummy_sections_follow_mf32",
     "crates/njoy-outram-park-fork/src/errorr/covariance.rs::real_tape_mf33_mt1_and_mt2_structural_invariants",
     "crates/njoy-outram-park-fork/src/errorr/covariance.rs::synthetic_mf33_round_trip_matches_hand_built_rows",
@@ -14,6 +15,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/errorr/driver.rs::defaults_match_njoy",
     "crates/njoy-outram-park-fork/src/errorr/driver.rs::run_is_not_ported",
     "crates/njoy-outram-park-fork/src/errorr/driver.rs::selector_enums_round_trip",
+    "crates/njoy-outram-park-fork/src/errorr/gendf.rs::text_round_trip_and_ngchk_condense",
     "crates/njoy-outram-park-fork/src/errorr/gridd.rs::derived_coefficients_identity",
     "crates/njoy-outram-park-fork/src/errorr/gridd.rs::merge_inserts_skips_and_windows_like_upstream",
     "crates/njoy-outram-park-fork/src/errorr/gridd.rs::uniong_unions_and_clips_to_user_range",
@@ -21,6 +23,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/errorr/grpav.rs::flux_vector_fill_without_total",
     "crates/njoy-outram-park-fork/src/errorr/grpav.rs::grpav_constant_xs_one_over_e",
     "crates/njoy-outram-park-fork/src/errorr/grpav.rs::xs_sampler_reproduces_gety1_idioms",
+    "crates/njoy-outram-park-fork/src/errorr/grpav4.rs::u1lele_row_follows_matrixej",
     "crates/njoy-outram-park-fork/src/errorr/math.rs::cleb_1_1_0_known_value",
     "crates/njoy-outram-park-fork/src/errorr/math.rs::cleb_integer_pow_quirk_is_zero",
     "crates/njoy-outram-park-fork/src/errorr/math.rs::cleb_selection_rules_zero",
@@ -36,6 +39,11 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/errorr/math.rs::ethrinv_diagonal",
     "crates/njoy-outram-park-fork/src/errorr/math.rs::ethrinv_singular_errors",
     "crates/njoy-outram-park-fork/src/errorr/math.rs::eunfac_l0_identity",
+    "crates/njoy-outram-park-fork/src/errorr/mf31.rs::union_group_xs_reads_word_two",
+    "crates/njoy-outram-park-fork/src/errorr/mf34.rs::grpav4_gendf_collapse_and_rdlgnd",
+    "crates/njoy-outram-park-fork/src/errorr/mf35.rs::mf35_kernels_follow_upstream",
+    "crates/njoy-outram-park-fork/src/errorr/standards.rs::card11_redefines_the_first_match",
+    "crates/njoy-outram-park-fork/src/errorr/standards.rs::windows_follow_lty",
     "crates/njoy-outram-park-fork/src/errorr/weight.rs::illegal_iwt_is_rejected",
     "crates/njoy-outram-park-fork/src/errorr/weight.rs::iwt6_matches_errorr_shape_and_stops",
     "crates/njoy-outram-park-fork/src/errorr/weight.rs::tabulated_weight_steps_and_warns",
@@ -2385,8 +2393,8 @@ doc_hash = "sha256:9e92b467cfc883c6a0cc1cbf7875cef335b08c753eafe10838483675bee9f
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -2426,6 +2434,14 @@ passed = [
     "#34",
     "#35",
     "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
 ]
 failed = []
 

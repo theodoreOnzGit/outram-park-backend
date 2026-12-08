@@ -3,13 +3,18 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/purr"
 test_ids = [
+    "crates/njoy-outram-park-fork/src/purr/pendf.rs::dictionary_nc_is_upstreams_formula_not_the_line_count",
+    "crates/njoy-outram-park-fork/src/purr/pendf.rs::list_rows_pad_the_last_row_with_zeros",
     "crates/njoy-outram-park-fork/src/purr/tables.rs::f64s_round_trip_exactly",
+    "crates/njoy-outram-park-fork/src/purr/tables.rs::nunx_indices_follow_purrs_stride",
+    "crates/njoy-outram-park-fork/src/purr/tables.rs::purr_grid_is_njoy2016s",
     "crates/njoy-outram-park-fork/src/purr/tests.rs::ladder_neutron_widths_average_to_the_mean_width",
     "crates/njoy-outram-park-fork/src/purr/tests.rs::ladder_spacing_has_the_wigner_mean_and_width",
     "crates/njoy-outram-park-fork/src/purr/tests.rs::line_shape_selects_the_same_tier_as_upstreams_index_ranges",
     "crates/njoy-outram-park-fork/src/purr/tests.rs::line_shape_tiers_reproduce_uw2_to_each_approximations_accuracy",
     "crates/njoy-outram-park-fork/src/purr/tests.rs::rng_matches_gfortran_rann_oracle",
     "crates/njoy-outram-park-fork/src/purr/tests.rs::rng_never_returns_zero_and_stays_in_unit_interval",
+    "crates/njoy-outram-park-fork/src/purr/tests.rs::sample_ladder_is_the_first_ladder_of_probability_table",
     "crates/njoy-outram-park-fork/src/purr/wfun.rs::doppler_table_is_exact_at_its_own_nodes",
     "crates/njoy-outram-park-fork/src/purr/wfun.rs::doppler_table_reproduces_uw2_to_biquadratic_interpolation_error",
     "crates/njoy-outram-park-fork/src/purr/wfun.rs::doppler_table_tolerates_the_closed_tier_edges",
@@ -856,8 +861,8 @@ hash = "sha256:ad92fbcf4418aeb0595a803996a698ca5d0f0722e8516d07c08e797eb0b4f418"
 doc_hash = "sha256:d76c6be433f06d30f54ef77bda9c1da1f81a88a7e5515955e273f3e99336241b"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -872,6 +877,11 @@ passed = [
     "#9",
     "#10",
     "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
 ]
 failed = []
 

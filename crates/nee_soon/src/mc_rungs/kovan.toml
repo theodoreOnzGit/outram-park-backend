@@ -2,6 +2,17 @@ schema_version = 1
 kind = "code_folder"
 crate = "nee_soon"
 dir = "crates/nee_soon/src/mc_rungs"
+test_ids = [
+    "crates/nee_soon/src/mc_rungs/godiva.rs::the_sphere_is_the_benchmark_sphere",
+    "crates/nee_soon/src/mc_rungs/hst009.rs::the_case_is_the_benchmark_model",
+    "crates/nee_soon/src/mc_rungs/htr10_core.rs::codes_counts_and_the_wire_form",
+    "crates/nee_soon/src/mc_rungs/htr10_core.rs::the_dem_cut_is_the_rungs_cut",
+    "crates/nee_soon/src/mc_rungs/jemima.rs::the_case_is_the_benchmark_model",
+    "crates/nee_soon/src/mc_rungs/lumped.rs::the_lump_sits_inside_its_cell",
+    "crates/nee_soon/src/mc_rungs/natu.rs::the_bar_is_natural_uranium",
+    "crates/nee_soon/src/mc_rungs/triso.rs::the_layout_and_cell_hold_their_counts",
+    "crates/nee_soon/src/mc_rungs/ugraphite.rs::the_cube_holds_the_pebble_mixture",
+]
 
 [module."godiva.rs"]
 path = "crate::mc_rungs::godiva"
@@ -1398,3 +1409,20 @@ qual = "the_cube_holds_the_pebble_mixture"
 hash = "sha256:155d7ae232e71043ac1257eed25ae783653c34af7154c0340ed8d30290056c43"
 doc_hash = "sha256:5cce75af6b2ac7fa53411846c1fadf5c2c2e8abea84b5d44f7a8e5a6deae9019"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+]
+failed = []

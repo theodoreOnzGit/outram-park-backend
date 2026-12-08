@@ -356,3 +356,10 @@ qual = "try_run"
 hash = "sha256:15a7e57ea11e11cf6a941f04c7dba0e07fd688ab2933495dfdcf10601961bb77"
 doc_hash = "sha256:d51902b1d98ab60f7aabc52fa5145bec0da93da0bbcc6dfd418d27ee7f2a4f04"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

@@ -12,9 +12,12 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/gamg.rs::gamg_warm_start_returns_immediately",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/gauss_seidel.rs::diagonal_system_one_iter",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/gauss_seidel.rs::solves_diagonally_dominant_system",
+    "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/gauss_seidel.rs::upstream_form_matches_the_reference_form_to_rounding",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/krylov_solve.rs::every_method_preconditioner_pair_solves_an_asymmetric_system",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/krylov_solve.rs::ilu0_needs_no_more_iterations_than_unpreconditioned",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/krylov_solve.rs::warm_start_from_the_answer_costs_no_iterations",
+    "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/pbicgstab_dilu.rs::fixed_iteration_count_is_honoured_with_zero_tolerance",
+    "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/pbicgstab_dilu.rs::solves_a_1d_laplacian_to_tolerance",
 ]
 
 [module."conjugate_gradient.rs"]
@@ -523,8 +526,8 @@ hash = "sha256:0cccbba9d21a07610eeb59fcb234353b888489626b1ee659f21c2a92fcf03c38"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -539,6 +542,9 @@ passed = [
     "#9",
     "#10",
     "#11",
+    "#12",
+    "#13",
+    "#14",
 ]
 failed = []
 

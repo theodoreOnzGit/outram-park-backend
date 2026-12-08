@@ -2,6 +2,24 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/multiphase_1d/seven_equation"
+test_ids = [
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::a_closed_tube_conserves_phase_masses_species_and_total_energy",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::a_fluid_at_rest_in_a_variable_area_duct_stays_at_rest",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::a_noncondensable_pulse_rides_the_gas_in_the_seven_equation_model",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::a_two_phase_shock_tube_reproduces_both_exact_riemann_solutions",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::defaults_are_physics_on_and_each_ablation_is_explicit",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::edwards_gs1_in_the_hem_limit",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::edwards_prediction_basis_saturation_pressures",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::ransom_water_faucet_matches_the_analytic_void_profile",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::relaxation_conserves_energy_produces_entropy_and_reaches_equilibrium",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::relaxing_pressure_alone_leaves_complex_characteristics",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::stiffened_gas_helpers_are_consistent",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::the_instantaneously_relaxed_model_carries_sound_at_wood_speed",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::the_relaxed_pressure_quadratic_satisfies_the_volume_constraint",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::the_water_air_interface_shock_tube_is_refused_by_cell_centred_p_int",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::two_fluid_on_edwards_for_comparison",
+    "crates/tampines/src/multiphase_1d/seven_equation/tests.rs::uniform_pressure_and_velocity_survive_a_void_discontinuity",
+]
 
 [module."tests.rs"]
 path = "crate::multiphase_1d::seven_equation::tests"
@@ -247,3 +265,27 @@ qual = "water_sa"
 hash = "sha256:f8faeeed0e865b28580cef97b2d9a01e7a439266a34a30ad34736c8690055c5b"
 doc_hash = "sha256:8f5a053538082d68c57a076beff32dc6a3032841ee798a75d664c4ee33123976"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []

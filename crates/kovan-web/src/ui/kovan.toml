@@ -4,15 +4,20 @@ crate = "kovan-web"
 dir = "crates/kovan-web/src/ui"
 test_ids = [
     "crates/kovan-web/src/ui/bar.rs::an_unreviewed_function_is_red",
+    "crates/kovan-web/src/ui/bar.rs::pending_a_workspace_test_is_not_amber",
     "crates/kovan-web/src/ui/bar.rs::stamp_is_disabled_while_blocked_bottom_up",
+    "crates/kovan-web/src/ui/canvas.rs::the_dark_palette_keeps_the_original_card_colours",
+    "crates/kovan-web/src/ui/canvas.rs::under_a_light_theme_the_cards_are_light_and_readable",
     "crates/kovan-web/src/ui/ivv.rs::lines_show_pass_reasons_links_flag_and_warnings",
     "crates/kovan-web/src/ui/mod.rs::a_drill_in_is_not_undone_by_the_next_frame_natively",
     "crates/kovan-web/src/ui/mod.rs::focused_crate_follows_the_view",
     "crates/kovan-web/src/ui/mod.rs::navigate_opens_a_function_once_the_map_is_loaded",
     "crates/kovan-web/src/ui/mod.rs::quick_stamp_queues_a_reconfirm_request",
+    "crates/kovan-web/src/ui/mod.rs::run_this_test_queues_a_host_request_for_a_test_only",
     "crates/kovan-web/src/ui/mod.rs::selected_function_and_open_later_for_the_host",
     "crates/kovan-web/src/ui/mod.rs::set_stamps_replaces_the_stamp_states_read_by_the_views",
     "crates/kovan-web/src/ui/mod.rs::stamp_queues_a_host_request_in_desktop_mode_only",
+    "crates/kovan-web/src/ui/mod.rs::the_web_page_starts_in_gruvbox_dark_and_desktop_keeps_the_host_theme",
     "crates/kovan-web/src/ui/source.rs::identifiers_are_split_with_their_columns",
     "crates/kovan-web/src/ui/syntax_ui.rs::job_keeps_the_text",
 ]
@@ -1035,8 +1040,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1051,6 +1056,11 @@ passed = [
     "#9",
     "#10",
     "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
 ]
 failed = []
 

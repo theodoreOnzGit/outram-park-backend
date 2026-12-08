@@ -9,6 +9,11 @@ test_ids = [
     "crates/raffles/src/estimators/mod.rs::degenerate_inputs",
     "crates/raffles/src/estimators/mod.rs::hand_computed_values",
     "crates/raffles/src/estimators/mod.rs::propagation",
+    "crates/raffles/src/estimators/normality.rs::dagostino_pearson_matches_scipy",
+    "crates/raffles/src/estimators/normality.rs::invalid_input_is_an_error",
+    "crates/raffles/src/estimators/normality.rs::moments_match_hand_calculation_and_scipy",
+    "crates/raffles/src/estimators/normality.rs::size_at_alpha_005_matches_scipy_and_is_mildly_liberal",
+    "crates/raffles/src/estimators/normality.rs::uniform_windows_are_rejected_more_often_than_nominal",
     "crates/raffles/src/estimators/seed_consistency.rs::band_matches_published_quantiles",
     "crates/raffles/src/estimators/seed_consistency.rs::degenerate_inputs_are_refused",
     "crates/raffles/src/estimators/seed_consistency.rs::group_bookkeeping",
@@ -606,8 +611,8 @@ doc_hash = "sha256:d5f759965b1e4ad7e30470c233864f9dece9ee533fb7feeacf6c57f2195a1
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -624,6 +629,11 @@ passed = [
     "#11",
     "#12",
     "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
 ]
 failed = []
 

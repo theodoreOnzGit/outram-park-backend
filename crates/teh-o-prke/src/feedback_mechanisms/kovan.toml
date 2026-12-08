@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "teh-o-prke"
 dir = "crates/teh-o-prke/src/feedback_mechanisms"
+test_ids = [
+    "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::fuel_table_matches_existing_sqrt_law_at_nodes",
+    "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::linear_only_reproduces_existing_coefficient_feedback",
+    "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::moderator_terms_hand_evaluation",
+    "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::scram_term_hand_evaluation",
+    "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::tables_validate_inputs",
+]
 
 [module."fast_reactor.rs"]
 path = "crate::feedback_mechanisms::fast_reactor"
@@ -622,10 +629,16 @@ doc_hash = "sha256:a9570d065982b28cfd24d687a0f880732be0ff4881b6bdbe95afcdacf3b60
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
 failed = []
 
 [targeted_run]

@@ -302,3 +302,10 @@ qual = "star_velocity"
 hash = "sha256:e387bc50542ebcc481e1729cb923fe8343754c3a2e7ab47a755a178cfd50f50d"
 doc_hash = "sha256:6907a5ecf21fc83aa24d915564dad610fd1eb4edfcda28cd995008727b47209c"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

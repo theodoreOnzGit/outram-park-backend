@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/flow_path"
+test_ids = [
+    "crates/tampines/src/flow_path/tests.rs::check_valve_and_vacuum_breaker",
+    "crates/tampines/src/flow_path/tests.rs::gas_and_liquid_choking",
+    "crates/tampines/src/flow_path/tests.rs::gravity_and_phase_selection",
+    "crates/tampines/src/flow_path/tests.rs::inertia_steady_loss_and_first_order_transient",
+    "crates/tampines/src/flow_path/tests.rs::transient_second_order_is_a_tanh_addition_identity",
+]
 
 [module."mod.rs"]
 path = "crate::flow_path"
@@ -252,3 +259,16 @@ qual = "transient_second_order_is_a_tanh_addition_identity"
 hash = "sha256:411aadd3e5d4cf18a3856465497c4605ab48abbc46a9969eb01accd1876bb075"
 doc_hash = "sha256:83b3621b17c1ede5fa8d18f1008586638fb040d24b07e5de3de6f11875b4bf8d"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

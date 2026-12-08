@@ -2,6 +2,15 @@ schema_version = 1
 kind = "code_folder"
 crate = "teh-o-prke"
 dir = "crates/teh-o-prke/tests"
+test_ids = [
+    "crates/teh-o-prke/tests/genfoam_pointkinetics_vs_upstream.rs::default_error_policy_differs_from_upstream_only_where_documented",
+    "crates/teh-o-prke/tests/genfoam_pointkinetics_vs_upstream.rs::feedback_terms_against_upstream_correct_reactivity",
+    "crates/teh-o-prke/tests/genfoam_pointkinetics_vs_upstream.rs::initial_precursor_state_matches_upstream_equilibrium",
+    "crates/teh-o-prke/tests/genfoam_pointkinetics_vs_upstream.rs::petir_ln_is_the_doppler_mismatch",
+    "crates/teh-o-prke/tests/genfoam_pointkinetics_vs_upstream.rs::prke_step_against_upstream_solve_point_kinetics",
+    "crates/teh-o-prke/tests/genfoam_pointkinetics_vs_upstream.rs::set_state_rejects_wrong_group_count",
+    "crates/teh-o-prke/tests/msre_n4_circulation_loss_tm1626.rs::n4_lumped_circulation_loss_against_tm1626",
+]
 
 [module."genfoam_pointkinetics_vs_upstream.rs"]
 path = "test:genfoam_pointkinetics_vs_upstream"
@@ -329,3 +338,18 @@ qual = "n4_lumped_circulation_loss_against_tm1626"
 hash = "sha256:ddd9a711192fc8f79206eb2e687cad77e41962ee4314e09031d4e96db88feb51"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]
+failed = []

@@ -2,6 +2,29 @@ schema_version = 1
 kind = "code_folder"
 crate = "nee_soon"
 dir = "crates/nee_soon/src/htr10_th_transient"
+test_ids = [
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::coastdown_flow_follows_speed_then_baffle_closes",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::coupled_initial_state_is_steady",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::data_copies_match_the_input_sheet",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::delayed_sets_and_bypass_splits",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::helical_coil_steam_generator_in_the_loop",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::kinetics_is_critical_at_reference_and_xenon_builds",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::lofc_atws_base_case_against_the_measured_trace",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::lofc_atws_sensitivity_cases",
+    "crates/nee_soon/src/htr10_th_transient/tests.rs::natural_circulation_with_the_baffle_open",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::neutron_source_is_default_and_sets_the_subcritical_floor",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::part_b_data_copies_and_parsers",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::richardson_recovers_a_known_order",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_cavity_convection_cases",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_coupled_initial_state_and_coastdown",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_crw_cases",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_lofc_base_against_the_measured_traces",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_lofc_geometric_mesh_study",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_lofc_mesh_check",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_lofc_mesh_diagnostics",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_lofc_sensitivity_cases",
+    "crates/nee_soon/src/htr10_th_transient/tests_rz.rs::rz_short_term_feedback_cases",
+]
 
 [module."data.rs"]
 path = "crate::htr10_th_transient::data"
@@ -1036,3 +1059,32 @@ name = "run_lofc"
 qual = "run_lofc"
 hash = "sha256:8852ae0934f936a70b2f89caed68b51f953f376af0f9af8b8288aee751522b15"
 doc_hash = "sha256:414ed3e06c96481690e81be98dec80590c9217e6147446caad8877c266946dcb"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+]
+failed = []

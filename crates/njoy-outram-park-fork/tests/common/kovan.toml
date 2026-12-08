@@ -21,3 +21,10 @@ qual = "run_njoy_dated"
 hash = "sha256:be23180196b73103fc1b89df11e66c721fc62c4d2cda74d3afa3da92b3544205"
 doc_hash = "sha256:569d3cc7496436d1735854cf164dcd913cc2c4a9b247b5f70c842f225d689a50"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

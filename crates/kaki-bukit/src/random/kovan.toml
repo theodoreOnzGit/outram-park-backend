@@ -2,6 +2,12 @@ schema_version = 1
 kind = "code_folder"
 crate = "kaki-bukit"
 dir = "crates/kaki-bukit/src/random"
+test_ids = [
+    "crates/kaki-bukit/src/random/mod.rs::constructors_check_as_upstream",
+    "crates/kaki-bukit/src/random/mod.rs::lrint_ties_to_even",
+    "crates/kaki-bukit/src/random/mod.rs::mt19937_ten_thousandth_output",
+    "crates/kaki-bukit/src/random/mod.rs::the_wrapper_forwards_to_its_engine",
+]
 
 [module."boost_tables.rs"]
 path = "crate::random::boost_tables"
@@ -654,3 +660,15 @@ name = "unit_normal"
 qual = "unit_normal"
 hash = "sha256:b1f385cb0d765c0bc50ec385207e74aa70f2dcf6ae2280a94cfb780c4d1bbf70"
 doc_hash = "sha256:23642807b1caae6699250ed61c76cc7428dcc34277389677e780135a2547020a"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
+failed = []

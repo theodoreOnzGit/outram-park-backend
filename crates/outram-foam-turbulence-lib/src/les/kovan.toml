@@ -3,8 +3,18 @@ kind = "code_folder"
 crate = "outram-foam-turbulence-lib"
 dir = "crates/outram-foam-turbulence-lib/src/les"
 test_ids = [
+    "crates/outram-foam-turbulence-lib/src/les/deltas.rs::max_delta_xyz_and_iddes_on_a_line",
+    "crates/outram-foam-turbulence-lib/src/les/deltas.rs::van_driest_pieces",
+    "crates/outram-foam-turbulence-lib/src/les/dynamic_k_eqn.rs::uniform_velocity_gives_zero_kk_and_finite_coefficients",
+    "crates/outram-foam-turbulence-lib/src/les/dynamic_lagrangian.rs::uniform_velocity_has_no_strain_and_zero_nut",
+    "crates/outram-foam-turbulence-lib/src/les/k_eqn.rs::correct_keeps_k_positive_and_finite",
+    "crates/outram-foam-turbulence-lib/src/les/k_eqn.rs::nut_and_dissipation_follow_k_and_delta",
+    "crates/outram-foam-turbulence-lib/src/les/pointwise.rs::maps_and_tensor_algebra_are_consistent",
     "crates/outram-foam-turbulence-lib/src/les/smagorinsky.rs::correct_gives_finite_nonneg_nut_scaling_with_strain",
     "crates/outram-foam-turbulence-lib/src/les/smagorinsky.rs::delta_is_cube_root_of_volume",
+    "crates/outram-foam-turbulence-lib/src/les/wale.rs::correct_gives_finite_nonnegative_nut",
+    "crates/outram-foam-turbulence-lib/src/les/wale.rs::nut_is_zero_without_velocity_gradient",
+    "crates/outram-foam-turbulence-lib/src/les/wale.rs::pure_shear_gives_zero_nut",
 ]
 
 [module."deltas.rs"]
@@ -933,12 +943,22 @@ hash = "sha256:7743f1eb9250d67c211d1b3920a217851a26e61cf86cad83d28d59a85eb4446b"
 doc_hash = "sha256:c12c56d52a63581bc47fc515a59c45aa1a82da051c42f85e688b6fea4f9f501c"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
     "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
 ]
 failed = []
 

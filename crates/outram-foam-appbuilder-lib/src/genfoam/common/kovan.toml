@@ -12,7 +12,10 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/common/interpolate_table.rs::linear_between_knots",
     "crates/outram-foam-appbuilder-lib/src/genfoam/common/interpolate_table.rs::next_and_last_point",
     "crates/outram-foam-appbuilder-lib/src/genfoam/common/interpolate_table.rs::step_holds_previous_value",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/common/rbf.rs::both_solves_reproduce_the_data_and_agree_to_round_off",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/common/rbf.rs::duplicate_points_are_singular",
     "crates/outram-foam-appbuilder-lib/src/genfoam/common/time_profile.rs::constant_profile_is_flat",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/common/time_profile.rs::esi_and_foundation_forms_agree_to_round_off_and_at_knots",
     "crates/outram-foam-appbuilder-lib/src/genfoam/common/time_profile.rs::length_mismatch_rejected",
     "crates/outram-foam-appbuilder-lib/src/genfoam/common/time_profile.rs::non_ascending_times_rejected",
     "crates/outram-foam-appbuilder-lib/src/genfoam/common/time_profile.rs::start_time_offset_shifts_query",
@@ -501,8 +504,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -521,6 +524,9 @@ passed = [
     "#13",
     "#14",
     "#15",
+    "#16",
+    "#17",
+    "#18",
 ]
 failed = []
 

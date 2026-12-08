@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/broadr/joint"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/broadr/joint/nppmt.rs::the_list_is_matched_in_order_and_a_missing_mt_stalls_it",
+    "crates/njoy-outram-park-fork/src/broadr/joint/thinb.rs::a_line_thins_to_its_ends_and_the_top_is_copied",
+    "crates/njoy-outram-park-fork/src/broadr/joint/thinb.rs::a_walk_below_thnmax_is_refused",
+]
 
 [module."nppmt.rs"]
 path = "crate::broadr::joint::nppmt"
@@ -67,3 +72,14 @@ name = "thinb_one_page"
 qual = "thinb_one_page"
 hash = "sha256:720a8343f41f70e21f6f39f4ceed23a2c7e06c5ffe8fdf1c487fc43d9c9283c5"
 doc_hash = "sha256:30118bd763c42bcafec14848c920349bf63c88f1f6a43e0824faf89dfb2ffb9a"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []

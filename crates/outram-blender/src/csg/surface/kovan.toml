@@ -3,6 +3,8 @@ kind = "code_folder"
 crate = "outram-blender"
 dir = "crates/outram-blender/src/csg/surface"
 test_ids = [
+    "crates/outram-blender/src/csg/surface/quartic_oqs.rs::four_complex_roots",
+    "crates/outram-blender/src/csg/surface/quartic_oqs.rs::four_real_roots",
     "crates/outram-blender/src/csg/surface/tests.rs::plane_reflect",
     "crates/outram-blender/src/csg/surface/tests.rs::plane_sense_distance_normal",
     "crates/outram-blender/src/csg/surface/tests.rs::quadric_matches_sphere",
@@ -1119,8 +1121,8 @@ hash = "sha256:75972d17e086ca8042c7672c0eec46f247a5d8e9e1fdab55e7053d1c231e0f0f"
 doc_hash = "sha256:ff0cabd2e1d6c7d61a0d0786fb5c0509eec8c2e1f13576775ec794435806c478"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1145,6 +1147,8 @@ passed = [
     "#19",
     "#20",
     "#21",
+    "#22",
+    "#23",
 ]
 failed = []
 

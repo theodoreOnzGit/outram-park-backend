@@ -20,6 +20,7 @@ test_ids = [
     "crates/kovan-common/src/call_graph/modules.rs::test_attributes_are_recognised",
     "crates/kovan-common/src/call_graph/split.rs::each_crate_gets_its_own_calls_and_no_source",
     "crates/kovan-common/src/call_graph/split.rs::items_are_split_without_source_and_searchable",
+    "crates/kovan-common/src/call_graph/split.rs::test_code_is_searchable_and_marked",
     "crates/kovan-common/src/call_graph/upstream.rs::key_value_bare_upstream_gitlab",
     "crates/kovan-common/src/call_graph/upstream.rs::key_value_commit_in_version_two_files",
     "crates/kovan-common/src/call_graph/upstream.rs::key_value_triso_atops",
@@ -1210,8 +1211,8 @@ doc_hash = "sha256:218025e9f3043b572e96f6b26753c602044bfee7c56e07df19e33e5d5bd04
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1238,6 +1239,7 @@ passed = [
     "#21",
     "#22",
     "#23",
+    "#24",
 ]
 failed = []
 

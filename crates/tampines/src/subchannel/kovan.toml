@@ -2,6 +2,14 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/subchannel"
+test_ids = [
+    "crates/tampines/src/subchannel/tests.rs::identical_channels_have_no_crossflow_and_match_the_hand_pressure_drop",
+    "crates/tampines/src/subchannel/tests.rs::mixing_is_on_by_default_and_its_ablation_leaves_the_channels_unmixed",
+    "crates/tampines/src/subchannel/tests.rs::three_channel_bundle_conserves_energy_and_mass",
+    "crates/tampines/src/subchannel/tests.rs::turbulent_mixing_decays_the_temperature_difference_at_the_analytic_rate",
+    "crates/tampines/src/subchannel/tests.rs::unequal_inlet_flow_redistributes_by_crossflow_at_the_linear_rate",
+    "crates/tampines/src/subchannel/tests.rs::unusable_problems_are_refused",
+]
 
 [module."mod.rs"]
 path = "crate::subchannel"
@@ -707,3 +715,17 @@ hash = "sha256:e9fdd9697f9d5b74e5cd2bbfc3e5762d4f277e68bde2e3dca705466355f410f1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 physical_interface = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]
+failed = []

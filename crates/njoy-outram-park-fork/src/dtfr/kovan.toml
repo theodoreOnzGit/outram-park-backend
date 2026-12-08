@@ -16,6 +16,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/dtfr/input.rs::claw_defaults_match_fortran",
     "crates/njoy-outram-park-fork/src/dtfr/input.rs::selectors_round_trip",
     "crates/njoy-outram-park-fork/src/dtfr/input.rs::standard_edits_positions",
+    "crates/njoy-outram-park-fork/src/dtfr/plots.rs::e_without_scale_factor",
     "crates/njoy-outram-park-fork/src/dtfr/table.rs::group_ordering_inverts",
     "crates/njoy-outram-park-fork/src/dtfr/table.rs::linear_index_and_accessors",
     "crates/njoy-outram-park-fork/src/dtfr/table.rs::scatter_positions_reduced_band",
@@ -864,8 +865,8 @@ doc_hash = "sha256:eda5e79b451451d447546829344c994cb0ba78fbea1516f2cef82fc061b11
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -886,6 +887,7 @@ passed = [
     "#15",
     "#16",
     "#17",
+    "#18",
 ]
 failed = []
 

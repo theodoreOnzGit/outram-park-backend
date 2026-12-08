@@ -3,6 +3,12 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/groupr"
 test_ids = [
+    "crates/njoy-outram-park-fork/src/groupr/charged_elastic.rs::amplitude_expansion_of_a_constant_residual",
+    "crates/njoy-outram-park-fork/src/groupr/continuum.rs::getwtf_iwt4_is_thermal_one_over_e_fission",
+    "crates/njoy-outram-park-fork/src/groupr/continuum.rs::law7_groups_are_the_maxwellian_integrals",
+    "crates/njoy-outram-park-fork/src/groupr/continuum.rs::law9_through_photon_sed_is_sed_feed_bit_for_bit",
+    "crates/njoy-outram-park-fork/src/groupr/conver.rs::mt452_is_copied_to_456_only_without_455_and_456",
+    "crates/njoy-outram-park-fork/src/groupr/file4.rs::cm_isotropic_converts_to_forward_lab_moments",
     "crates/njoy-outram-park-fork/src/groupr/file4.rs::gauss64_table_integrates_polynomials",
     "crates/njoy-outram-park-fork/src/groupr/file4.rs::legendre_records_interpolate_and_go_isotropic_below",
     "crates/njoy-outram-park-fork/src/groupr/file4.rs::slide_keeps_stale_high_order_coefficients",
@@ -10,6 +16,8 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/groupr/fission_matrix.rs::invalid_inputs_rejected",
     "crates/njoy-outram-park-fork/src/groupr/fission_matrix.rs::separable_matrix_row_sums_and_proportionality",
     "crates/njoy-outram-park-fork/src/groupr/fission_matrix.rs::watt_group_chi_normalizes_and_is_fast",
+    "crates/njoy-outram-park-fork/src/groupr/flux_table.rs::getflx_interpolates_each_sigma_zero_and_order",
+    "crates/njoy-outram-park-fork/src/groupr/flux_table.rs::getunr_without_table_returns_minus_one",
     "crates/njoy-outram-park-fork/src/groupr/gaminr_matrix.rs::bad_spectrum_is_rejected",
     "crates/njoy-outram-park-fork/src/groupr/gaminr_matrix.rs::conservation_under_varying_flux_and_yield",
     "crates/njoy-outram-park-fork/src/groupr/gaminr_matrix.rs::file15_spectrum_normalizes_to_one",
@@ -21,6 +29,8 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/groupr/gendf.rs::record_fields_are_in_endf_slots",
     "crates/njoy-outram-park-fork/src/groupr/gendf.rs::tape_image_round_trips_and_rejects_truncation",
     "crates/njoy-outram-park-fork/src/groupr/gendf.rs::vector_section_round_trips",
+    "crates/njoy-outram-park-fork/src/groupr/genwtf.rs::genwtf_iwt1_stores_the_tab1_and_refuses_a_short_card",
+    "crates/njoy-outram-park-fork/src/groupr/genwtf.rs::tabulated_zero_weight_stop",
     "crates/njoy-outram-park-fork/src/groupr/input.rs::card2_selectors_round_trip",
     "crates/njoy-outram-park-fork/src/groupr/input.rs::default_deck_matches_njoy_init",
     "crates/njoy-outram-park-fork/src/groupr/input.rs::ign_adapter_matches_errorr",
@@ -62,6 +72,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/groupr/slowing_down.rs::multi_moderator_zero_source_matches_homogeneous",
     "crates/njoy-outram-park-fork/src/groupr/slowing_down.rs::slowing_down_infinite_dilution_returns_weight",
     "crates/njoy-outram-park-fork/src/groupr/slowing_down.rs::slowing_down_reduces_to_bondarenko_pure_absorber",
+    "crates/njoy-outram-park-fork/src/groupr/spectrum.rs::polynomial_nu_is_summed_term_by_term",
     "crates/njoy-outram-park-fork/src/groupr/two_body.rs::hydrogen_band_spans_all_lower_groups",
     "crates/njoy-outram-park-fork/src/groupr/two_body.rs::isotropic_heavy_elastic_p0_fractions_sum_to_one",
     "crates/njoy-outram-park-fork/src/groupr/unresolved.rs::bondarenko_flux_limits",
@@ -4817,8 +4828,8 @@ doc_hash = "sha256:ccea03719461a35a94a42d3bb095bd3b8fb3a3ed0e483cc4730431ad3ca2e
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -4900,6 +4911,17 @@ passed = [
     "#76",
     "#77",
     "#78",
+    "#79",
+    "#80",
+    "#81",
+    "#82",
+    "#83",
+    "#84",
+    "#85",
+    "#86",
+    "#87",
+    "#88",
+    "#89",
 ]
 failed = []
 

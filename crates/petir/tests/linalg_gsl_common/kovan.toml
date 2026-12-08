@@ -97,3 +97,10 @@ qual = "rel_diff"
 hash = "sha256:97242f259ec00975492f26d5030b27526a8a3ad17b319a706925cebe5d8098ed"
 doc_hash = "sha256:6a1b3c7009be62f103026ca4b50fbf4997252072ae29f825c1e6fd4bab5ddcee"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

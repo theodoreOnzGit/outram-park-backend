@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "nee_soon"
 dir = "crates/nee_soon/src/htr10_mgxs/cells"
+test_ids = [
+    "crates/nee_soon/src/htr10_mgxs/cells/tests.rs::rings_out_of_range_are_refused",
+    "crates/nee_soon/src/htr10_mgxs/cells/tests.rs::seker_clusters_hold_seker_packing_and_the_core_fuel_rule",
+    "crates/nee_soon/src/htr10_mgxs/cells/tests.rs::single_pebble_holds_the_core_pebble_at_simple_cubic_packing",
+]
 
 [module."tests.rs"]
 path = "crate::htr10_mgxs::cells::tests"
@@ -63,3 +68,14 @@ qual = "within"
 hash = "sha256:0aeb2127d8f96097dbe47893700474c2a6b0047f775678e21340122e4a07135d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []

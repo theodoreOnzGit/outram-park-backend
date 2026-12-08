@@ -2,6 +2,16 @@ schema_version = 1
 kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/faer_dense"
+test_ids = [
+    "crates/petir/src/faer_dense/kernels.rs::faer_hypot_is_the_scaled_three_way_form",
+    "crates/petir/src/faer_dense/kernels.rs::strided_and_contiguous_norms_agree_to_rounding",
+    "crates/petir/src/faer_dense/simd.rs::batch_assignment_follows_simd_iter",
+    "crates/petir/src/faer_dense/simd.rs::chunking_matches_faer_simd_ctx",
+    "crates/petir/src/faer_dense/simd.rs::reduce_sum_pairs_lanes_as_pulp_v3",
+    "crates/petir/src/faer_dense/svd.rs::reconstructs_a_general_3x3",
+    "crates/petir/src/faer_dense/svd.rs::svd3_is_svd_square_in_row_major",
+    "crates/petir/src/faer_dense/svd.rs::zero_matrix_gives_identity_vectors_and_bad_input_errors",
+]
 
 [module."kernels.rs"]
 path = "crate::faer_dense::kernels"
@@ -525,3 +535,19 @@ qual = "zero_matrix_gives_identity_vectors_and_bad_input_errors"
 hash = "sha256:5e76ed8e39f00e3b581d8924ebcc513e056d41737d1136e6657f3bcded04d219"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+]
+failed = []

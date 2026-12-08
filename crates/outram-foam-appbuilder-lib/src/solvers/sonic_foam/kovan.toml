@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/solvers/sonic_foam"
+test_ids = ["crates/outram-foam-appbuilder-lib/src/solvers/sonic_foam/mod.rs::momentum_diffusion_follows_the_hbya_closed_form"]
 
 [module."esi.rs"]
 path = "crate::solvers::sonic_foam::esi"
@@ -386,10 +387,10 @@ doc_hash = "sha256:19bac146eb82bbec32eadbf34c411d0c6811dc1b177313b8428ed4c82b522
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
-passed = []
+passed = ["#0"]
 failed = []
 
 [targeted_run]

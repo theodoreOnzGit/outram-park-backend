@@ -3,19 +3,24 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/thermophysics/thermo"
 test_ids = [
+    "crates/outram-foam-basic-lib/src/thermophysics/thermo/e_const.rs::es_is_cv_integral_and_gas_cp_is_cv_plus_r",
+    "crates/outram-foam-basic-lib/src/thermophysics/thermo/e_const.rs::liquid_cv_has_no_departure",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_const.rs::cp_is_constant",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_const.rs::ha_roundtrip",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_const.rs::hs_plus_hc_equals_ha",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::const_poly_cp",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::entropy_increases_with_temperature",
+    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::esi_form_offsets_to_href_and_leaves_hf_out_of_ha",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::ha_roundtrip",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::hs_plus_hc_equals_ha",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::linear_poly_cp",
+    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_power.rs::power_law_integrates_to_hs_and_s",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_tabulated.rs::cp_from_table",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_tabulated.rs::entropy_increases_with_temperature",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_tabulated.rs::ha_from_table_at_knot",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_tabulated.rs::ha_roundtrip",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_tabulated.rs::hs_plus_hc_equals_ha",
+    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_tabulated_esi.rs::cp_hs_ha_consistent",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::cp_at_300k_is_reasonable",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::cp_both_ranges_are_reasonable",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::ha_roundtrip",
@@ -23,6 +28,7 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::newton_crosses_tcommon_discontinuity",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::newton_t_max_clamp_returns_err",
     "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::newton_t_min_clamp_returns_err",
+    "crates/outram-foam-basic-lib/src/thermophysics/thermo/janaf.rs::temperature_clamp_option",
 ]
 
 [module."e_const.rs"]
@@ -1512,8 +1518,8 @@ doc_hash = "sha256:1164e7cc3c00f70ced212953f68b0a0bff364b1d1bc0ecde4ea0818f6369b
 physical_interface = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1536,6 +1542,12 @@ passed = [
     "#17",
     "#18",
     "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
 ]
 failed = []
 

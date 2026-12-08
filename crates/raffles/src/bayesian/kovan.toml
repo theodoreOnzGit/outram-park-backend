@@ -19,6 +19,12 @@ test_ids = [
     "crates/raffles/src/bayesian/mod.rs::outside_the_support_is_negative_infinity",
     "crates/raffles/src/bayesian/mod.rs::prior_draws_reproduce_the_marginals",
     "crates/raffles/src/bayesian/mod.rs::standard_normal_draws_are_standard_normal",
+    "crates/raffles/src/bayesian/raven_mcmc.rs::adaptive_metropolis_recovers_a_correlated_gaussian_posterior",
+    "crates/raffles/src/bayesian/raven_mcmc.rs::configuration_and_replay_errors",
+    "crates/raffles/src/bayesian/raven_mcmc.rs::linear_likelihood_and_nan_ratio_follow_raven",
+    "crates/raffles/src/bayesian/raven_mcmc.rs::metropolis_recovers_the_conjugate_posterior",
+    "crates/raffles/src/bayesian/raven_mcmc.rs::ravens_clamp_biases_a_posterior_near_a_bound_and_rejection_does_not",
+    "crates/raffles/src/bayesian/raven_mcmc.rs::tune_scaling_table",
     "crates/raffles/src/bayesian/transitional.rs::a_malformed_tempering_criterion_is_refused",
     "crates/raffles/src/bayesian/transitional.rs::a_prior_that_never_overlaps_the_data_is_an_error",
     "crates/raffles/src/bayesian/transitional.rs::a_singular_covariance_is_regularised_and_counted",
@@ -1020,8 +1026,8 @@ hash = "sha256:925f2aa40babee81e243651392da9b88e4dd18bf7584ec3a886c0a862479814a"
 doc_hash = "sha256:05654e37bc33aedff557da53ce3135fe48619ae9f6d0b95241b3c8e0ce061481"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1058,6 +1064,12 @@ passed = [
     "#31",
     "#32",
     "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
 ]
 failed = []
 

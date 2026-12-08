@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/surrogate/polynomial_chaos"
+test_ids = [
+    "crates/raffles/src/surrogate/polynomial_chaos/grid.rs::index_sets_grids_and_conversions",
+    "crates/raffles/src/surrogate/polynomial_chaos/mod.rs::polynomial_chaos_refuses_bad_input",
+    "crates/raffles/src/surrogate/polynomial_chaos/mod.rs::polynomial_chaos_reproduces_polynomials_exactly",
+    "crates/raffles/src/surrogate/polynomial_chaos/special.rs::special_functions_and_rules_against_closed_forms",
+    "crates/raffles/src/surrogate/polynomial_chaos/special.rs::the_core_rounding_matches_std",
+]
 
 [module."grid.rs"]
 path = "crate::surrogate::polynomial_chaos::grid"
@@ -443,3 +450,16 @@ qual = "the_core_rounding_matches_std"
 hash = "sha256:4f47070de718b88aeddd94fdd55b7d49b1382061a26f0a27aae7e404f13e613e"
 doc_hash = "sha256:d004e36312c49d5c588582ba4ab83ccce3dc9c4d132718968a40176acd979317"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "kembangan"
 dir = "crates/kembangan/src"
 crate_root = true
+test_ids = ["crates/kembangan/src/lib.rs::scope_names_materials_damage"]
 
 [module."lib.rs"]
 path = "crate"
@@ -23,3 +24,10 @@ qual = "scope_names_materials_damage"
 hash = "sha256:bb52249934fd267e3fe6cfcaa9ad649c48ce66ca6b9322e3027e0786b1f6735e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = ["#0"]
+failed = []

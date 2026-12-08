@@ -3,14 +3,31 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/integration"
 test_ids = [
+    "crates/petir/src/integration/cquad.rs::downdate_removes_a_node",
+    "crates/petir/src/integration/cquad.rs::smooth_singular_and_nonfinite_integrands",
+    "crates/petir/src/integration/fixed.rs::bad_parameters_are_refused",
+    "crates/petir/src/integration/fixed.rs::every_type_integrates_its_weight_moment_exactly",
+    "crates/petir/src/integration/fixed.rs::one_point_rules_and_imtqlx_edge",
     "crates/petir/src/integration/gauss_legendre.rs::degenerate_inputs_are_handled",
     "crates/petir/src/integration/gauss_legendre.rs::gauss_legendre_agrees_with_gsl_gauss_kronrod",
     "crates/petir/src/integration/gauss_legendre.rs::gauss_legendre_is_exact_to_degree_two_n_minus_one",
     "crates/petir/src/integration/gauss_legendre.rs::newton_cotes_diverges_on_runge_and_gauss_legendre_does_not",
     "crates/petir/src/integration/gauss_legendre.rs::newton_cotes_reproduces_trapezoid_and_simpson",
     "crates/petir/src/integration/gauss_legendre.rs::the_table_lookup_covers_its_documented_range",
+    "crates/petir/src/integration/glfixed.rs::exact_to_degree_and_points_ordered",
+    "crates/petir/src/integration/glfixed.rs::ltbl_is_one_minus_reciprocal",
+    "crates/petir/src/integration/qagi.rs::closed_forms_and_refusals",
+    "crates/petir/src/integration/qagp.rs::break_points_and_refusals",
     "crates/petir/src/integration/qags.rs::qelg_on_a_short_table_returns_the_last_entry",
     "crates/petir/src/integration/qags.rs::subinterval_too_small_flags_only_degenerate_intervals",
+    "crates/petir/src/integration/qawc.rs::principal_values_and_refusals",
+    "crates/petir/src/integration/qawo.rs::qawo_and_qawf_closed_forms",
+    "crates/petir/src/integration/qawo.rs::setters_recompute_the_moments",
+    "crates/petir/src/integration/qawo.rs::table_moments_match_the_closed_form_at_level_zero",
+    "crates/petir/src/integration/qaws.rs::weights_and_refusals",
+    "crates/petir/src/integration/qcheb.rs::expansion_of_x_squared_has_known_coefficients",
+    "crates/petir/src/integration/qng.rs::rules_escalate_and_refuse",
+    "crates/petir/src/integration/romberg.rs::converges_and_refuses",
 ]
 
 [module."cquad.rs"]
@@ -2651,8 +2668,8 @@ hash = "sha256:f60364afa5b4efadcafdc38b625f2b76bed9411df2fe44592239df4bf9614ea4"
 doc_hash = "sha256:67fc01e66cec106fbc115ee9488ae3b4e0c0d867a78f6bd8c93e7b70e299be52"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -2663,6 +2680,23 @@ passed = [
     "#5",
     "#6",
     "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
 ]
 failed = []
 

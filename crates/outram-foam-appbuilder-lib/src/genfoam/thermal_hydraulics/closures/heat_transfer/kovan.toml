@@ -3,6 +3,23 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer"
 test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::gorenflo_t_chf_is_the_wall_temperature_that_delivers_the_critical_heat_flux",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::nusselt_upstream_order_and_earlier_order_agree_to_a_few_ulp",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_below_saturation_and_below_onset_return_the_forced_convection_coefficient",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_chf_post_chf_branches_hand_over_the_chf_bool_to_the_vapour_side",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_chf_pre_chf_equals_the_trace_model_with_the_documented_dmdtw",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_chf_without_a_leidenfrost_model_has_no_hysteresis_zone",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_film_condensation_uses_the_literal_blend",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_negative_wall_to_fluid_difference_uses_the_literal_minus_one_milli",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_nucleate_boiling_is_the_cubic_superposition_and_writes_the_subcooled_term",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::a_knot_returns_the_table_entry_and_a_midpoint_the_mean",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::a_missing_key_and_a_bad_method_are_reported",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::cachard_liquid_is_radiation_plus_film_conduction_and_writes_h_gamma",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::cachard_upstream_binds_the_pitch_to_the_pressure",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::out_of_range_queries_are_upstreams_error_policy",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::the_field_valued_interpolation_agrees_with_the_scalar_table",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::the_rod_bundle_and_large_diameter_corrections",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/chf_table_tests.rs::the_shipped_table_has_the_shape_its_axes_say",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/tests.rs::basu_onb_nonzero_htc_reproduces_formula",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/tests.rs::basu_onb_zero_htc_limit_is_saturation_temperature",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/tests.rs::chen_flow_enhancement_factor",
@@ -1236,8 +1253,8 @@ test = true
 physical_interface = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1274,6 +1291,23 @@ passed = [
     "#31",
     "#32",
     "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
 ]
 failed = []
 

@@ -3,6 +3,12 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/acer"
 test_ids = [
+    "crates/njoy-outram-park-fork/src/acer/ace_set.rs::tables_are_found_by_header_and_temperature",
+    "crates/njoy-outram-park-fork/src/acer/acefix.rs::blank_comment_keeps_and_suffix_applies",
+    "crates/njoy-outram-park-fork/src/acer/acefix.rs::comment_replaced_everything_else_kept",
+    "crates/njoy-outram-park-fork/src/acer/acelcp_ext.rs::elastic_recoil_matches_njoy2016",
+    "crates/njoy-outram-park-fork/src/acer/acelcp_ext.rs::law6_grid_is_a_normalised_phase_space_distribution",
+    "crates/njoy-outram-park-fork/src/acer/acelcp_ext.rs::law6_heating_matches_njoy2016",
     "crates/njoy-outram-park-fork/src/acer/acensd.rs::forward_peaked_law_is_normalised_and_accurate",
     "crates/njoy-outram-park-fork/src/acer/acensd.rs::isotropic_row_is_three_points",
     "crates/njoy-outram-park-fork/src/acer/angular.rs::finalize_normalises_and_builds_cdf",
@@ -23,6 +29,15 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/acer/fortran_fmt.rs::f0_has_trailing_point",
     "crates/njoy-outram-park-fork/src/acer/fortran_fmt.rs::mantissa_carry_renormalises",
     "crates/njoy-outram-park-fork/src/acer/fortran_fmt.rs::mantissa_is_correctly_rounded_not_divided",
+    "crates/njoy-outram-park-fork/src/acer/newsuff.rs::short_name_is_right_shifted_and_nonstandard_kept",
+    "crates/njoy-outram-park-fork/src/acer/newsuff.rs::suffix_replaced_in_place",
+    "crates/njoy-outram-park-fork/src/acer/phnfix.rs::a_zaid_suffix_is_refused",
+    "crates/njoy-outram-park-fork/src/acer/phnplo.rs::photon_names_keep_ten_columns",
+    "crates/njoy-outram-park-fork/src/acer/phnplo.rs::xtag_moves_only_on_the_wide_pages",
+    "crates/njoy-outram-park-fork/src/acer/photon_angular.rs::chekit_folds_a_two_region_step_into_one_histogram",
+    "crates/njoy-outram-park-fork/src/acer/photon_angular.rs::isotropic_is_none",
+    "crates/njoy-outram-park-fork/src/acer/photon_angular.rs::ptleg_bins_are_equiprobable",
+    "crates/njoy-outram-park-fork/src/acer/photon_angular.rs::xat_first_terms",
     "crates/njoy-outram-park-fork/src/acer/read.rs::a_corrupt_value_is_an_error_not_a_silent_zero",
     "crates/njoy-outram-park-fork/src/acer/read.rs::a_direct_access_type2_library_is_read",
     "crates/njoy-outram-park-fork/src/acer/read.rs::a_library_of_type1_tables_is_read_table_by_table",
@@ -33,6 +48,8 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/acer/read.rs::the_ace_2_header_is_read",
     "crates/njoy-outram-park-fork/src/acer/read.rs::thermal_zaid_has_no_numeric_form",
     "crates/njoy-outram-park-fork/src/acer/read.rs::unknown_class_letter_is_an_error_not_a_guess",
+    "crates/njoy-outram-park-fork/src/acer/tabize.rs::a_lin_lin_table_is_left_alone",
+    "crates/njoy-outram-park-fork/src/acer/tabize.rs::a_log_log_panel_is_subdivided",
 ]
 
 [module."ace_set.rs"]
@@ -5258,8 +5275,8 @@ hash = "sha256:b5700ca5f414a93205c5354f74d21782e1e0787b2da7b385baef757c6b5a3b6b"
 doc_hash = "sha256:623822ac333a32321cf07b073a50edcc67d15017f91f73c5b63e4a37b1d859dd"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -5292,6 +5309,23 @@ passed = [
     "#27",
     "#28",
     "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
 ]
 failed = []
 

@@ -16,6 +16,7 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/xs/tests.rs::rejects_non_reference_first_state",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/xs/tests.rs::rejects_out_of_range_indices",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/xs/tests.rs::scattering_matrix_reproduces_reference",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/xs/tests.rs::upstream_unparametrised_chi_keeps_the_reference_chi_at_any_state",
 ]
 
 [module."error.rs"]
@@ -846,8 +847,8 @@ hash = "sha256:aa85c733a2feefc746416627661c2dc0a6eeb6ac242a251449669b6f02cac360"
 doc_hash = "sha256:961cbc13195a94d800311901e0d4a3d9887cf579beabd98ccdede26f04386f0c"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -863,6 +864,7 @@ passed = [
     "#10",
     "#11",
     "#12",
+    "#13",
 ]
 failed = []
 

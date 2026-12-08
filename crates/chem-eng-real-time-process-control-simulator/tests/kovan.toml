@@ -2,6 +2,14 @@ schema_version = 1
 kind = "code_folder"
 crate = "chem-eng-real-time-process-control-simulator"
 dir = "crates/chem-eng-real-time-process-control-simulator/tests"
+test_ids = [
+    "crates/chem-eng-real-time-process-control-simulator/tests/octave_differential.rs::case1_discrete_simulation_vs_octave",
+    "crates/chem-eng-real-time-process-control-simulator/tests/octave_differential.rs::case2_c2d_vs_octave",
+    "crates/chem-eng-real-time-process-control-simulator/tests/octave_differential.rs::case2_c2d_vs_pkg_control_430_matched",
+    "crates/chem-eng-real-time-process-control-simulator/tests/octave_differential.rs::case2_d2c_error_parity",
+    "crates/chem-eng-real-time-process-control-simulator/tests/octave_differential.rs::case2_d2c_vs_octave",
+    "crates/chem-eng-real-time-process-control-simulator/tests/octave_differential.rs::case3_dcgain_vs_octave",
+]
 
 [module."octave_differential.rs"]
 path = "test:octave_differential"
@@ -233,3 +241,17 @@ qual = "run_port"
 hash = "sha256:2ac33d3b564ab737c86654f97713ec4c4eddcf504d4b495cd440589fce0f99f0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]
+failed = []

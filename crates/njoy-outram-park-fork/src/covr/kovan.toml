@@ -40,6 +40,10 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/covr/input.rs::shade_levels_rejects_non_increasing",
     "crates/njoy-outram-park-fork/src/covr/mod.rs::run_rejects_empty_case_list",
     "crates/njoy-outram-park-fork/src/covr/mod.rs::run_reports_not_ported",
+    "crates/njoy-outram-park-fork/src/covr/plot.rs::axis_limits",
+    "crates/njoy-outram-park-fork/src/covr/plot.rs::levels_and_patterns",
+    "crates/njoy-outram-park-fork/src/covr/plot_label.rs::deck_34_labels",
+    "crates/njoy-outram-park-fork/src/covr/plot_label.rs::levels_and_unknown_mts",
     "crates/njoy-outram-park-fork/src/covr/tape.rs::classifies_mfcov33_tape",
     "crates/njoy-outram-park-fork/src/covr/tape.rs::placeholder_is_none_and_missing_subsection_errors",
     "crates/njoy-outram-park-fork/src/covr/tape.rs::present_mts_lists_mf3_sections_in_order",
@@ -1506,8 +1510,8 @@ doc_hash = "sha256:47597a64a99ad58e7d09bc840c9605f5499fb516e0a23caa9a95d684a2807
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1552,6 +1556,10 @@ passed = [
     "#39",
     "#40",
     "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
 ]
 failed = []
 

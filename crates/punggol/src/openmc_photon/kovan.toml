@@ -2,6 +2,35 @@ schema_version = 1
 kind = "code_folder"
 crate = "punggol"
 dir = "crates/punggol/src/openmc_photon"
+test_ids = [
+    "crates/punggol/src/openmc_photon/tests.rs::ablations_remove_their_physics",
+    "crates/punggol/src/openmc_photon/tests.rs::atomic_relaxation_paths",
+    "crates/punggol/src/openmc_photon/tests.rs::bremsstrahlung_photons_respect_energy_and_cutoff",
+    "crates/punggol/src/openmc_photon/tests.rs::calculate_xs_interpolates_and_sums",
+    "crates/punggol/src/openmc_photon/tests.rs::compton_doppler_fallbacks",
+    "crates/punggol/src/openmc_photon/tests.rs::compton_energy_ratio_limits",
+    "crates/punggol/src/openmc_photon/tests.rs::compton_energy_ratio_nan_branches",
+    "crates/punggol/src/openmc_photon/tests.rs::compton_scatter_with_and_without_doppler",
+    "crates/punggol/src/openmc_photon/tests.rs::correct_physics_is_default",
+    "crates/punggol/src/openmc_photon/tests.rs::deferred_treatment_records_charged_seam_without_ttb",
+    "crates/punggol/src/openmc_photon/tests.rs::electron_and_positron_reactions",
+    "crates/punggol/src/openmc_photon/tests.rs::klein_nishina_obeys_compton_formula_in_both_branches",
+    "crates/punggol/src/openmc_photon/tests.rs::matrix_shapes",
+    "crates/punggol/src/openmc_photon/tests.rs::pair_production_conserves_energy",
+    "crates/punggol/src/openmc_photon/tests.rs::photon_below_cutoff_is_killed",
+    "crates/punggol/src/openmc_photon/tests.rs::photon_reactions_each_channel",
+    "crates/punggol/src/openmc_photon/tests.rs::process_charged_secondary_branches",
+    "crates/punggol/src/openmc_photon/tests.rs::profile_cdf_inverse_round_trip_and_cap",
+    "crates/punggol/src/openmc_photon/tests.rs::profile_tail_round_trip",
+    "crates/punggol/src/openmc_photon/tests.rs::rayleigh_scatter_is_a_cosine",
+    "crates/punggol/src/openmc_photon/tests.rs::search_helpers_follow_std_bounds",
+    "crates/punggol/src/openmc_photon/tests.rs::stack_size_of_toy_cascade",
+    "crates/punggol/src/openmc_photon/tests.rs::tabulated1d_interpolation_laws_and_clamp",
+    "crates/punggol/src/openmc_photon/ttb_tables.rs::init_bremsstrahlung_gives_tables_of_the_right_shape",
+    "crates/punggol/src/openmc_photon/ttb_tables.rs::prepare_element_truncates_at_the_cutoff",
+    "crates/punggol/src/openmc_photon/ttb_tables.rs::spline_integrates_a_smooth_function",
+    "crates/punggol/src/openmc_photon/ttb_tables.rs::sternheimer_and_density_effect_basic_behaviour",
+]
 
 [module."bremsstrahlung.rs"]
 path = "crate::openmc_photon::bremsstrahlung"
@@ -984,3 +1013,38 @@ qual = "toy_element"
 hash = "sha256:37a934cbea1c9b62783d0224a82340be261347719327c6f1340723269705d90c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+]
+failed = []

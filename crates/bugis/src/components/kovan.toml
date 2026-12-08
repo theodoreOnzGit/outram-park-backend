@@ -8067,3 +8067,10 @@ qual = "opening_grades_grey_to_green_and_draws"
 hash = "sha256:e62100a0003b84fdf43dd0d462eaf99f3d56b7143256fa11cfe06f1cec286fcb"
 doc_hash = "sha256:4e688e2775fc2ec214864b6e3988003c45ed664f35c283ad7899ffe2e930d500"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

@@ -13,8 +13,18 @@ test_ids = [
     "crates/nee_soon/tests/htr10_geometry_integrity.rs::the_reflector_covers_every_zone_the_model_can_reference",
     "crates/nee_soon/tests/htr10_geometry_integrity.rs::the_tile_assignment_agrees_with_the_continuum_split",
     "crates/nee_soon/tests/htr10_geometry_integrity.rs::the_triso_array_matches_the_adjudicated_geometry",
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
+    "crates/nee_soon/tests/htr10_rod_bank_insertion.rs::the_bank_withdrawn_is_the_record_and_k_falls_as_it_goes_in",
+    "crates/nee_soon/tests/htr10_single_pebble_vs_dh_universe.rs::csg_single_pebble_matches_the_dh_universe_pebble",
     "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
+    "crates/nee_soon/tests/mgxs_from_monte_carlo.rs::condensed_constants_run_through_the_multigroup_kernel",
     "crates/nee_soon/tests/mgxs_from_monte_carlo.rs::mgxs_from_a_monte_carlo_run_satisfies_neutron_balance",
+    "crates/nee_soon/tests/mgxs_multiplicity_infinite_medium.rs::multiplicity_closes_the_infinite_medium_eigenvalue",
+    "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::compositions_are_the_cited_ones_and_gaps_are_left_out_unrenormalised",
+    "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::every_arm_assembles_and_the_assembled_fractions_match_table_3_3",
+    "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::pins_fit_and_analytic_fractions_match_arc228_table_3_3",
+    "crates/nee_soon/tests/system_coupling.rs::coupled_matches_monolithic_and_loose_coupling_is_first_order",
+    "crates/nee_soon/tests/system_coupling.rs::the_feedback_through_the_port_is_the_hand_doppler",
 ]
 
 [module."coupling_api.rs"]
@@ -651,8 +661,8 @@ doc_hash = "sha256:614582c40f29a057ebf729aaff344467c4a4c69bbfbcfab7c5bc6216d607c
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -667,6 +677,16 @@ passed = [
     "#9",
     "#10",
     "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
 ]
 failed = []
 

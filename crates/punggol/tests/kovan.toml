@@ -2,6 +2,16 @@ schema_version = 1
 kind = "code_folder"
 crate = "punggol"
 dir = "crates/punggol/tests"
+test_ids = [
+    "crates/punggol/tests/decay_photon_vs_openmc.rs::ni_chain_matches_openmc",
+    "crates/punggol/tests/decay_photon_vs_openmc.rs::simple_decay_chain_matches_openmc",
+    "crates/punggol/tests/f32_math_vs_gfortran.rs::f32_math_vs_gfortran",
+    "crates/punggol/tests/f32_math_vs_gfortran.rs::f32_powi_vs_gfortran",
+    "crates/punggol/tests/f32_math_vs_gfortran.rs::f64_math_vs_gfortran",
+    "crates/punggol/tests/openmc_photon_multi_element_vs_openmc.rs::sample_element_picks_by_cumulative_macro_cross_section",
+    "crates/punggol/tests/openmc_photon_multi_element_vs_openmc.rs::two_element_material_against_compiled_openmc",
+    "crates/punggol/tests/openmc_photon_vs_openmc.rs::photon_samplers_against_compiled_openmc",
+]
 
 [module."decay_photon_vs_openmc.rs"]
 path = "test:decay_photon_vs_openmc"
@@ -356,3 +366,19 @@ qual = "photon_samplers_against_compiled_openmc"
 hash = "sha256:77b93d0fe031d1472f7a4b0ee0f925a3eba75f9b25171234f77e09e0b23257b1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+]
+failed = []

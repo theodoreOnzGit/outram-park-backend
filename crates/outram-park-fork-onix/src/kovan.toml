@@ -9,6 +9,7 @@ test_ids = [
     "crates/outram-park-fork-onix/src/chain.rs::xs_flux_applies_1e_minus_24",
     "crates/outram-park-fork-onix/src/cram.rs::clamp_zeros_small_and_negative",
     "crates/outram-park-fork-onix/src/cram.rs::dimension_mismatch_is_reported",
+    "crates/outram-park-fork-onix/src/cram.rs::petir_errors_map_onto_cram_errors",
     "crates/outram-park-fork-onix/src/cram.rs::single_nuclide_exponential_decay",
     "crates/outram-park-fork-onix/src/driver.rs::build_matrix_two_step_decay_chain",
     "crates/outram-park-fork-onix/src/driver.rs::capture_off_diagonal_uses_rate",
@@ -19,8 +20,10 @@ test_ids = [
     "crates/outram-park-fork-onix/src/nuclide.rs::zamid_round_trip_u235",
     "crates/outram-park-fork-onix/src/reactions.rs::alpha_drops_z2_a4",
     "crates/outram-park-fork-onix/src/reactions.rs::beta_minus_raises_z",
+    "crates/outram-park-fork-onix/src/reactions.rs::daughters_equal_the_four_onix_tables",
     "crates/outram-park-fork-onix/src/reactions.rs::fission_has_no_single_daughter",
     "crates/outram-park-fork-onix/src/reactions.rs::ngamma_captures_a_neutron",
+    "crates/outram-park-fork-onix/src/reactions.rs::states_above_one_have_no_daughter",
 ]
 
 [module."chain.rs"]
@@ -628,8 +631,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -649,6 +652,9 @@ passed = [
     "#14",
     "#15",
     "#16",
+    "#17",
+    "#18",
+    "#19",
 ]
 failed = []
 

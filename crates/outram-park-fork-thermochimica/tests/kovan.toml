@@ -2,6 +2,15 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-fork-thermochimica"
 dir = "crates/outram-park-fork-thermochimica/tests"
+test_ids = [
+    "crates/outram-park-fork-thermochimica/tests/thermochimica_differential.rs::default_upstream_tolerance_bounds_the_agreement",
+    "crates/outram-park-fork-thermochimica/tests/thermochimica_differential.rs::gas_constant_difference_shows_through_in_literal_mode",
+    "crates/outram-park-fork-thermochimica/tests/thermochimica_differential.rs::ideal_cases_match_tightened_upstream",
+    "crates/outram-park-fork-thermochimica/tests/thermochimica_differential.rs::out_of_reach_cases_are_the_known_gaps",
+    "crates/outram-park-fork-thermochimica/tests/thermochimica_differential.rs::print_tables",
+    "crates/outram-park-fork-thermochimica/tests/thermochimica_differential.rs::reference_parses_with_every_case_in_both_modes",
+    "crates/outram-park-fork-thermochimica/tests/thermochimica_differential.rs::rkmp_cases_match_tightened_upstream",
+]
 
 [module."thermochimica_differential.rs"]
 path = "test:thermochimica_differential"
@@ -335,3 +344,18 @@ qual = "upstream_assemblage"
 hash = "sha256:64ebd51497219eba69834189b9ab909206464ff6e079cb82199522e418cc7112"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]
+failed = []

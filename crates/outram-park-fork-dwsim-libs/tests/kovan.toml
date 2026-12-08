@@ -15,6 +15,8 @@ test_ids = [
     "crates/outram-park-fork-dwsim-libs/tests/flowsheet_import.rs::three_phase_separator_reproduces_hand_read_values",
     "crates/outram-park-fork-dwsim-libs/tests/flowsheet_import.rs::wind_turbine_reproduces_hand_read_values_and_pins_a_known_gap",
     "crates/outram-park-fork-dwsim-libs/tests/prelude_workflow.rs::crude_workflow_needs_only_the_prelude",
+    "crates/outram-park-fork-dwsim-libs/tests/upstream_activity_parity.rs::nrtl_matches_upstream_gamma_mr",
+    "crates/outram-park-fork-dwsim-libs/tests/upstream_activity_parity.rs::uniquac_matches_upstream_gamma_mr",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_column_parity.rs::rigorous_column_tracks_upstream_dwsim_to_the_kij_difference",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_conversion_parity.rs::liquid_phase_reaction_gap_is_recorded",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_conversion_parity.rs::overspecified_group_reaches_exact_optimum",
@@ -35,10 +37,13 @@ test_ids = [
     "crates/outram-park-fork-dwsim-libs/tests/upstream_gibbs_parity.rs::default_path_matches_within_its_penalty_residual",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_gibbs_parity.rs::lagrange_path_matches_once_its_pressure_term_is_included",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_gibbs_parity.rs::modelling_choices_have_recorded_costs",
+    "crates/outram-park-fork-dwsim-libs/tests/upstream_petroleum_parity.rs::petroleum_correlations_match_upstream_property_methods",
+    "crates/outram-park-fork-dwsim-libs/tests/upstream_petroleum_parity.rs::walther_gap_is_libm_vs_petir_only",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_pfr_parity.rs::heterogeneous_catalytic_bed_matches_upstream",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_pfr_parity.rs::liquid_isomerisation_reproduces_upstream_truncated_segments",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_pfr_parity.rs::steam_reforming_matches_upstream",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_pfr_parity.rs::vapour_isomerisation_matches_upstream",
+    "crates/outram-park-fork-dwsim-libs/tests/upstream_shortcut_parity.rs::shortcut_column_matches_upstream_fug",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_sourwater_parity.rs::co2_bearing_case_closes_balances",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_sourwater_parity.rs::henry_volatilities_match_upstream",
     "crates/outram-park-fork-dwsim-libs/tests/upstream_sourwater_parity.rs::pristine_upstream_hs_closure_defect_is_recorded",
@@ -1432,8 +1437,8 @@ doc_hash = "sha256:9be215629031bc6ce8847119e0e25c295526faee51ea34e4667b99686fd75
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1480,6 +1485,11 @@ passed = [
     "#41",
     "#42",
     "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
 ]
 failed = []
 

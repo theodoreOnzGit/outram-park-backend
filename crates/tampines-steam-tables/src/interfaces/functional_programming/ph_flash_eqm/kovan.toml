@@ -39,6 +39,8 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::submitted_controls_survive_the_round_trip",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::trip_reset_is_consumed_not_latched",
+    "crates/tampines-steam-tables/src/interfaces/functional_programming/ph_flash_eqm/mod.rs::hem_c_subcooled_liquid_is_a_liquid_speed",
+    "crates/tampines-steam-tables/src/interfaces/functional_programming/ph_flash_eqm/mod.rs::hem_c_two_phase_is_finite_and_lower",
 ]
 
 [module."boundaries_between_single_phase_regions.rs"]
@@ -320,10 +322,13 @@ doc_hash = "sha256:1f28dd04dadd4edbbaad1f971be4ce63f6cd7b62dc6cdc989c1891ccdbbbd
 physical_interface = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
-passed = []
+passed = [
+    "#36",
+    "#37",
+]
 failed = []
 
 [targeted_run]

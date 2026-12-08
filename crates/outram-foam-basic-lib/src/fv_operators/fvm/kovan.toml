@@ -7,6 +7,7 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/d2dt2.rs::d2dt2_no_spatial_terms_continues_linearly",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/d2dt2.rs::d2dt2_of_quadratic_returns_constant_acceleration",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_coeff_diagonal_is_coeff_times_volume_over_dt",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_coeff_old_splits_new_and_old_coefficients",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_coeff_solves_to_old_when_no_spatial_terms",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_diagonal_is_volume_over_dt",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_solves_to_old_when_no_spatial_terms",
@@ -38,6 +39,7 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_corrected.rs::geometry_reports_the_expected_angle_and_reduces_when_orthogonal",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_corrected.rs::limited_scheme_interpolates_between_the_two_extremes",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_corrected.rs::orthogonal_scheme_reproduces_the_uncorrected_matrix",
+    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_corrected.rs::port_original_geometry_agrees_with_upstream_form_to_round_off",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_vec.rs::laplacian_vec_1d_linear_profile",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_vec.rs::vv_ami_nonconformal_laplacian_vec_conserves",
     "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_vec.rs::vv_cyclic_laplacian_vec_conserves",
@@ -884,8 +886,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -930,6 +932,8 @@ passed = [
     "#39",
     "#40",
     "#41",
+    "#42",
+    "#43",
 ]
 failed = []
 

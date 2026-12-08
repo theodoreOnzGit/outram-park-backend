@@ -2,6 +2,24 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/hem"
+test_ids = [
+    "crates/tampines-steam-tables/src/hem/tests.rs::choked_break_needs_a_break_model_and_failed_steps_roll_back",
+    "crates/tampines-steam-tables/src/hem/tests.rs::errors_display_their_values",
+    "crates/tampines-steam-tables/src/hem/tests.rs::gh1102_break_flow_tends_to_bernoulli_as_dp_vanishes",
+    "crates/tampines-steam-tables/src/hem/tests.rs::gh1102_choked_transition_is_continuous_for_cold_liquid",
+    "crates/tampines-steam-tables/src/hem/tests.rs::gh1102_choked_transition_is_continuous_for_edwards_liquid",
+    "crates/tampines-steam-tables/src/hem/tests.rs::gh1102_cold_liquid_low_dp_break_flow_is_unchoked_bernoulli",
+    "crates/tampines-steam-tables/src/hem/tests.rs::iapws97_break_flow_branches",
+    "crates/tampines-steam-tables/src/hem/tests.rs::iapws97_errors_outside_its_envelope",
+    "crates/tampines-steam-tables/src/hem/tests.rs::iapws97_rho_e_inversion_round_trips_in_every_phase",
+    "crates/tampines-steam-tables/src/hem/tests.rs::ideal_gas_closure_round_trips",
+    "crates/tampines-steam-tables/src/hem/tests.rs::ideal_gas_rejects_bad_input_and_has_no_break_model",
+    "crates/tampines-steam-tables/src/hem/tests.rs::invalid_inputs_are_rejected",
+    "crates/tampines-steam-tables/src/hem/tests.rs::reconstruction_matches_basic_lib_reconstruct_pos_neg",
+    "crates/tampines-steam-tables/src/hem/tests.rs::reservoir_and_fixed_pressure_ends_conserve_with_bookkeeping",
+    "crates/tampines-steam-tables/src/hem/tests.rs::uniform_flow_is_stationary_and_mirror_symmetry_is_kept",
+    "crates/tampines-steam-tables/src/hem/wall_friction.rs::friction_factor_follows_colebrook_and_is_continuous",
+]
 
 [module."eos.rs"]
 path = "crate::hem::eos"
@@ -2047,3 +2065,27 @@ name = "zigrang_sylvester"
 qual = "zigrang_sylvester"
 hash = "sha256:3b4ae63ee934c1eae5dcf99411ca095a48040c3fd6feef2741d97029f52b8c60"
 doc_hash = "sha256:3f9d0d320c5cec71045ca26c71cd7190418080915db639dcddcd79d10c496b7c"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []

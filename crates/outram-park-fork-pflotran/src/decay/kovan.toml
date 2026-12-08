@@ -9,6 +9,9 @@ test_ids = [
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::constructor_rejects_branchings_over_one",
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::constructor_rejects_nonpositive_half_life",
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::converging_branching_chain_general_integrator",
+    "crates/outram-park-fork-pflotran/src/decay/mod.rs::cram48_expm_and_bateman_agree_on_the_radon_chain",
+    "crates/outram-park-fork-pflotran/src/decay/mod.rs::cram48_expm_and_exact_agree_on_the_stiff_thorium_c_branch",
+    "crates/outram-park-fork-pflotran/src/decay/mod.rs::cram48_is_the_default_solver",
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::decay_rejects_length_mismatch_and_bad_dt",
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::secular_equilibrium",
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::single_nuclide_matches_exponential_law",
@@ -16,6 +19,20 @@ test_ids = [
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::three_member_chain_matches_bateman",
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::two_member_chain_matches_bateman_daughter",
     "crates/outram-park-fork-pflotran/src/decay/mod.rs::zero_dt_is_identity",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::backward_euler_is_first_order_and_conservative",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::backward_euler_local_error_is_half_lambda_dt_squared",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::decay_constants_match_upstreams_half_life_card",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ported_lu_solves_and_refuses_a_zero_row",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_guards_refuse_self_ancestry_and_equal_rates",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_implicit_against_the_vectorised_o2_build",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_implicit_is_backward_euler_to_its_newton_tolerance",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_implicit_matches_compiled_upstream_bit_for_bit",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_implicit_reports_where_upstream_hangs_or_aborts",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_implicit_skips_an_inventory_of_ones",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_three_generation_ignores_branching_like_upstream",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_three_generation_is_exact_for_depth_three",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_three_generation_matches_compiled_upstream_bit_for_bit",
+    "crates/outram-park-fork-pflotran/src/decay/upstream_tests.rs::ufd_three_generation_truncation_is_second_order_at_fixed_time",
 ]
 
 [module."mod.rs"]
@@ -701,8 +718,8 @@ doc_hash = "sha256:f8632651a7366dc49f9199b6da7b9b19961c74233959d6fd9f221a72bffc8
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -718,6 +735,23 @@ passed = [
     "#10",
     "#11",
     "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
 ]
 failed = []
 

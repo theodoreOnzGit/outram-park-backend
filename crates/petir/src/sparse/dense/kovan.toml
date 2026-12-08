@@ -2,6 +2,17 @@ schema_version = 1
 kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/sparse/dense"
+test_ids = [
+    "crates/petir/src/sparse/dense/factor.rs::llt_reconstructs_spd_matrices_and_rejects_indefinite_ones",
+    "crates/petir/src/sparse/dense/factor.rs::partial_pivoting_lu_reconstructs_the_matrix",
+    "crates/petir/src/sparse/dense/matmul.rs::every_kernel_computes_a_product",
+    "crates/petir/src/sparse/dense/matmul.rs::lower_and_scatter_destinations",
+    "crates/petir/src/sparse/dense/trsm.rs::solves_lower_and_upper_systems_of_every_blocking",
+    "crates/petir/src/sparse/dense/vs_faer.rs::llt_is_bit_identical_to_faer",
+    "crates/petir/src/sparse/dense/vs_faer.rs::matmul_is_bit_identical_to_faer",
+    "crates/petir/src/sparse/dense/vs_faer.rs::partial_pivoting_lu_is_bit_identical_to_faer",
+    "crates/petir/src/sparse/dense/vs_faer.rs::triangular_solves_are_bit_identical_to_faer",
+]
 
 [module."factor.rs"]
 path = "crate::sparse::dense::factor"
@@ -576,3 +587,20 @@ qual = "triangular_solves_are_bit_identical_to_faer"
 hash = "sha256:8509a300670d36ff955f42cf80112c31f74de41b08019b76f6639f5bad1b3c07"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+]
+failed = []

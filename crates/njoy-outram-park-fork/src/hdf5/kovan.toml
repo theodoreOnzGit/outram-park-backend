@@ -3,6 +3,11 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/hdf5"
 test_ids = [
+    "crates/njoy-outram-park-fork/src/hdf5/collision_track.rs::file_names_follow_upstream",
+    "crates/njoy-outram-park-fork/src/hdf5/collision_track.rs::files_write_read_and_wrong_files_are_refused",
+    "crates/njoy-outram-park-fork/src/hdf5/collision_track.rs::the_datatype_is_upstreams_struct",
+    "crates/njoy-outram-park-fork/src/hdf5/collision_track.rs::upstream_fixture_decodes_to_h5dumps_values",
+    "crates/njoy-outram-park-fork/src/hdf5/collision_track.rs::upstream_fixtures_round_trip_bit_for_bit",
     "crates/njoy-outram-park-fork/src/hdf5/cross_sections_xml.rs::a_duplicate_name_is_refused",
     "crates/njoy-outram-park-fork/src/hdf5/cross_sections_xml.rs::missing_attributes_are_named",
     "crates/njoy-outram-park-fork/src/hdf5/cross_sections_xml.rs::one_entry_can_provide_several_names",
@@ -27,6 +32,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/hdf5/nuclide_read.rs::a_file_this_crate_wrote_reads_back",
     "crates/njoy-outram-park-fork/src/hdf5/nuclide_read.rs::a_threshold_reaction_round_trips_and_refills_the_grid",
     "crates/njoy-outram-park-fork/src/hdf5/nuclide_read.rs::nu_total_interpolates_and_clamps",
+    "crates/njoy-outram-park-fork/src/hdf5/nuclide_read.rs::products_read_back_as_the_laws_that_were_written",
     "crates/njoy-outram-park-fork/src/hdf5/nuclide_write.rs::a_fissile_nuclide_writes",
     "crates/njoy-outram-park-fork/src/hdf5/nuclide_write.rs::a_fissionable_nuclide_without_total_nu_is_refused",
     "crates/njoy-outram-park-fork/src/hdf5/nuclide_write.rs::a_law_the_dependency_cannot_express_is_refused_with_its_mt",
@@ -1873,8 +1879,8 @@ doc_hash = "sha256:d860e4f34495090999f9ca7dd98dfef371cc34141314ebfe8065fd7a22154
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1923,6 +1929,12 @@ passed = [
     "#43",
     "#44",
     "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
 ]
 failed = []
 

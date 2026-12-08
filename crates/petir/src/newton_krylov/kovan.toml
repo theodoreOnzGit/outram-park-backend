@@ -2,6 +2,16 @@ schema_version = 1
 kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/newton_krylov"
+test_ids = [
+    "crates/petir/src/newton_krylov/gmres.rs::iteration_cap_is_reported_as_not_converged",
+    "crates/petir/src/newton_krylov/gmres.rs::solves_a_nonsymmetric_system_with_and_without_restart",
+    "crates/petir/src/newton_krylov/gmres.rs::zero_rhs_returns_zero_immediately",
+    "crates/petir/src/newton_krylov/mod.rs::absolute_test_applies_at_iteration_zero",
+    "crates/petir/src/newton_krylov/mod.rs::exhausted_budget_and_bad_input_are_errors",
+    "crates/petir/src/newton_krylov/mod.rs::preconditioned_with_the_exact_jacobian_needs_one_gmres_iteration",
+    "crates/petir/src/newton_krylov/mod.rs::step_length_test_can_end_the_solve",
+    "crates/petir/src/newton_krylov/mod.rs::zero_direction_gives_zero_product",
+]
 
 [module."gmres.rs"]
 path = "crate::newton_krylov::gmres"
@@ -430,3 +440,19 @@ qual = "zero_direction_gives_zero_product"
 hash = "sha256:3ea9b7afb336dca75f6283b0e3b625de0f4805178962f892a487c14d6dca9a67"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+]
+failed = []

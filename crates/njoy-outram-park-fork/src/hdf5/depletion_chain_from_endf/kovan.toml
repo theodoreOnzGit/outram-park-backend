@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_from_endf"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_from_endf/tests.rs::chain_from_the_full_sublibraries",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_from_endf/tests.rs::cs137_decay_record",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_from_endf/tests.rs::decay_mode_codes_read_like_python",
+]
 
 [module."tests.rs"]
 path = "crate::hdf5::depletion_chain_from_endf::tests"
@@ -53,3 +58,14 @@ qual = "tapes_in"
 hash = "sha256:16d9aae150cae40f9e8f33daa2cccf035e2eb5a4af9b85bbf89cc91bc5856320"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []
