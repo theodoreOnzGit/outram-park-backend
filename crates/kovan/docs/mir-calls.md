@@ -20,9 +20,16 @@ adapter, comparisons) and `src/commands/code_walk/syn_resolver.rs`
    cannot remove a call, and examples get `--test` so their test modules are
    compiled (with a fallback when that test code does not compile). Every
    target's `required-features` are turned on, except the system-BLAS
-   benchmark. No LLVM code is generated.
+   benchmark. No LLVM code is generated. **A second pass compiles the wasm
+   side** (added 2026-12-07) when `wasm32-unknown-unknown` is installed:
+   `cargo check --target wasm32-unknown-unknown --keep-going` over the
+   libraries holding wasm-only code and every Pages demo (the `-p` and
+   `--example` of each `crates/*/web/*/build.sh`, as
+   `scripts/check-wasm-demos.sh` reads them); workspace crates compiled
+   there only as dependencies get shards too (`KOVAN_MIR_WORKSPACE`). A unit
+   that does not build for wasm is left out and said so.
 2. **One adapter reads rustc's MIR text** (`MirAdapter::TextV1`) into kovan's
-   own per-compilation shard (`MirShard`, schema ~~4~~ 6, in
+   own per-compilation shard (`MirShard`, schema ~~4~~ ~~6~~ 8, in
    `target/kovan-mir/shards`). The adapter reads only function headers, call
    terminators, function-pointer coercions, ~~and nothing else~~ the
    function items named in a local's type (`let _3: &fn(u8) -> u8
@@ -66,7 +73,20 @@ adapter, comparisons) and `src/commands/code_walk/syn_resolver.rs`
    - **scope.** A `cfg(test)` item of a library is reachable only from its
      own test build, another crate's binary never, a `tests/<folder>/` module
      only from the targets declaring `mod <folder>;`, and a crate's own
-     module named `core` is not std's.
+     module named `core` is not std's;
+   - **per compilation** (schema 7–8). A shard records its `--target` and
+     its `--extern` crates: its `cfg` is evaluated against that target's
+     `rustc --print cfg` (so of a wasm and a native `save_file` the one it
+     built), only declarations it compiles are candidates (never the
+     wasm-only `wasm_par` stand-in from a host build), and it reaches only
+     the workspace libraries in the closure of its externs for that target
+     (a wasm build never reaches a host-only dependency);
+   - **the caller's own spelling.** Of several fitting declarations: the
+     one the caller file's own written path reaches
+     (`dhoby_ghaut::web_demo::lesson::parse::<R>(..)`), or its own `use` of
+     a type (through the target root's imports: `use sembawang::bwr_mark1
+     as physics;`), or the one in the caller's own compilation (an
+     example's `app::App` beside the crate binary's).
 5. **The graph.** The same builder as the structural index walks each
    function's call sites and answers each from that function's compiler
    callees. A site whose name fits several of them (`a.get()` and `b.get()`
@@ -97,19 +117,20 @@ side records at that call (`classify_against_index`, and for the graph a
 script over the raw placement dump, `KOVAN_MIR_DUMP`).
 
 **Results (2026-12-07, after the parity work; quote these).** Same clone, same
-reference, after the adapter and placement changes listed above (each
+reference, after the adapter, placement and wasm changes listed above (each
 measured on its own; MIR-only edges that each change added were read and
-found right, those it removed wrong). Final run: kovan at this branch's
-head after "methods of an impl inside a function".
+found right, those it removed wrong). Final run: kovan at "the caller's
+written path, its own compilation, one trait's impls"; 1,347 host and 52
+wasm32 shards.
 
 | | Edges in both | Reference only | MIR only | Recall of the reference |
 |---|---|---|---|---|
-| Call graph (`call-graph-diff`, SCIP graph as reference) | ~~163,910~~ 163,926 | ~~264~~ 248 | ~~31,634~~ 31,642 | ~~99.84 %~~ **99.85 %** |
-| Function edges against the SCIP index | | | | ~~99.37 %~~ 99.38 % |
+| Call graph (`call-graph-diff`, SCIP graph as reference) | ~~163,910~~ ~~163,926~~ 163,948 | ~~264~~ ~~248~~ 226 | ~~31,634~~ ~~31,642~~ 31,995 | ~~99.84 %~~ ~~99.85 %~~ **99.86 %** |
+| Function edges against the SCIP index | | | | ~~99.37 %~~ ~~99.38 %~~ 99.43 % |
 | Structural index (syn) against the SCIP graph, for comparison (measured at "a let-bound local shadows a function") | 107,629 | 56,545 | 10,404 | 65.56 % |
 
-(The struck values are this section's first version, published the same day
-before the last five placement fixes.)
+(The struck values are this section's earlier versions, published the same
+day before the later fixes and the wasm pass.)
 
 The structural row moved too: two defects found here were shared by every
 backend. An attribute holding a bracket in a string
@@ -119,27 +140,34 @@ hiding 6 functions; and a call of a `let`-bound closure
 name. The reference graph was built before both fixes, so it lacks those 6
 functions' edges.
 
-**The 248 edges only the SCIP graph has**, by what the compiler's output says
+**The 226 edges only the SCIP graph has**, by what the compiler's output says
 about that call (`arbiter.py` over `KOVAN_MIR_DUMP`):
 
 | Verdict | Edges | Reading |
 |---|---|---|
-| The compiler has no call of that name in that function | 123 | 57 are function values: sampled ones are locals the reference took for functions (`k`, `m`, `jobs`) or `let _ = f;` statements MIR drops as dead. The 66 calls were not all read; earlier samples were dead branches MIR removes and rust-analyzer misreads |
-| The caller was not compiled on this host | 45 | MIR-side gap. 17 are example tests that do not compile (`delta_tracking_web/tests.rs:23` misses the field `urr_seed`; an `mc_studio` test calls `r_powi` without importing its trait), 14 wasm-only code (`js_sys`, `JsValue`), 14 GPU, system-BLAS or non-default-feature code (kembangan's `rustbca-std`) |
-| The compiler resolved it outside the workspace | 44 | 40 rust-analyzer misreads (29 inherent `f64::sqrt` put on petir's trait, 11 `format!` taken for a workspace `format`); 4 MIR-side (2 `Mul<Radioactivity>` impls, whose argument is uom's alias, which placing cannot see; one `cfg(test)` alternative; one wasm-only method) |
+| The compiler has no call of that name in that function | 124 | Calls absent from the compiled code. All 66 calls were read on 2026-12-07: dead branches MIR removes even at `opt-level=0` (`let calc = false; if calc { .. }`), match arms under a disabled `cfg` (`#[cfg(feature = "parallel")] ComputeBackend::CpuMulti => ..`, which rust-analyzer resolves), calls inside `cfg(target_arch = "wasm32")` blocks of functions also built natively, and rust-analyzer misreads. The 58 function values sampled are locals the reference took for functions (`k`, `m`, `jobs`) or `let _ = f;` statements MIR drops |
+| The compiler resolved it outside the workspace | 42 | 39 rust-analyzer misreads (29 inherent `f64::sqrt` put on petir's trait, 10 `format!` taken for a workspace `format`); 3 MIR-side (2 `Mul<Radioactivity>` impls, whose argument is uom's alias, which placing cannot see; one `cfg(test)` alternative) |
+| The caller was not compiled | 31 | MIR-side gap, none of it code a default build compiles: 17 are example tests that do not compile at all (#2066: `delta_tracking_web/tests.rs:23` misses `urr_seed`; an `mc_studio` test calls `r_powi` without its trait), 14 are behind features neither this build nor the reference's own project file turns on (kembangan's `rustbca-std`, outram-foam-basic-lib's `parallel` and GPU tests, the system-BLAS bench, GPU examples); rust-analyzer's index holds references inside such items anyway |
 | The compiler calls another workspace function of that name | 28 | sampled ones rust-analyzer's (12 are its four `RungBuilder` impls where the compiler calls `DataBuilder`'s) |
-| MIR left it ambiguous | 8 | MIR-side gap |
+| MIR left it ambiguous | 1 | MIR-side gap (`parse::<rungs::Rung>` in one demo) |
 
-So at most 57 edges (0.03 % of the reference) are calls the compiler compiled
-and this index does not place (8 ambiguous, 45 uncompiled callers, 4
-outside), and 17 of those are example tests that do not compile at all; the
-123 "no call" edges are calls absent from the compiled code.
+So every call a default build compiles is placed except 4 (1 ambiguous, 3
+outside): 0.002 % of the reference. The rest is code no build of this
+configuration compiles, or rust-analyzer's mistakes.
 
-Against the index (`--compare`): 165,514 edges in both, 1,038 only in the
-index, 32,006 only in MIR, by what the index holds at the call: nothing
-30,611; another function 64; another function at some calls, nothing at
-others 895; the same function attributed to a function around it 249; no
-token of that name 187.
+**Tried and rejected (2026-12-07): answering the compiler's missing calls
+from the source.** For calls with no compiler callee of that name, the
+structural answer was tried (bare calls only, the caller's crate or an
+imported name, parameters and closure arguments excluded). Of 113 edges it
+added, 30 were rust-analyzer's and the others read were wrong (`m(x)` from a
+tuple-bound closure placed in petir's `sparse`). The compiler index stays
+what the compiler built.
+
+Against the index (`--compare`): ~~165,514~~ 165,597 edges in both,
+~~1,038~~ 955 only in the index (99.43 % recall), 32,598 only in MIR, by
+what the index holds at the call: nothing 31,177; another function 82;
+another function at some calls, nothing at others 902; the same function
+attributed to a function around it 249; no token of that name 188.
 
 **Results (2026-12-07, first measurement; superseded by the table above,
 kept as the record of where the work started).**
@@ -193,14 +221,17 @@ ones sampled were rust-analyzer's, or the index's own token was a definition.
 | Generation after a commit (incremental) | 189 s | 1.6 GB | 2.8 GB |
 | Every workspace crate recompiled, dependencies kept (a shard schema change) | 370 s | 2.2–2.3 GB | 3.9–4.1 GB |
 | Call graph from the shards (`call-graph --backend mir`) | 250–275 s (271 s after the parity work) | 1.76 GB | 2.2 GB |
-| Placing the shards' calls (`mir-calls --compare`, after the parity work) | 30–40 s | | |
+| Placing the shards' calls (`mir-calls --compare`, after the parity work) | 30–40 s (53–67 s with the wasm shards) | | |
+| Generation with the wasm pass, every workspace crate recompiled (schema change) | 857 s | | |
+| Generation with the wasm pass, nothing changed | 85 s | | |
 | For comparison, the semantic index (`--semantic`, 26 partitions) | about 82 min of rust-analyzer | 9.2 GB | |
 
-**Interpretation.** The compiler's callees reach ~~99.15 %~~ **99.85 %**
-of rust-analyzer's graph; of the 248 edges they do not reach, at most 57 are
-calls the compiler compiled that this index does not place, and the rest are
-rust-analyzer's mistakes or code that is not compiled. They also find
-~~31,783~~ 31,642 edges rust-analyzer does not, almost all calls whose
+**Interpretation.** The compiler's callees reach ~~99.15 %~~ ~~99.85 %~~
+**99.86 %** of rust-analyzer's graph; of the 226 edges they do not reach, 4
+are calls a default build compiles that this index does not place, and the
+rest are rust-analyzer's mistakes or code no build of this configuration
+compiles. They also find ~~31,783~~ ~~31,642~~ 31,995 edges rust-analyzer
+does not, almost all calls whose
 receiver rust-analyzer could not type, at a fifth of the memory. **Quote the
 call-graph row of the first table**; the index row is the instrument used to
 sort the differences, not a second result.
