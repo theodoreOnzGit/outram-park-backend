@@ -49,21 +49,21 @@ name = "PitzerBinaryParams"
 qual = "PitzerBinaryParams"
 item = "type"
 shape = "struct"
-hash = "sha256:e878f01d169db617b5997724976da58b5dd89c543bb7337d0cf88141e080c4e2"
+hash = "sha256:0d5a4ed2c0e5bc765ee2a4924ce6060f342829e391429a993bbe8e3d7f52f9ff"
 doc_hash = "sha256:4ac7dcc9a4b55d07c0d9fa36decbcdbac046d31a8bddaa97d8be5360cf125095"
 
 [[module."mod.rs".function]]
 id = "fn:c59cda4d2edf3ad4"
 name = "b_gamma"
 qual = "PitzerBinaryParams::b_gamma"
-hash = "sha256:bd7e5493c940f528a31622f7052de5e073d042f723035403fac16420151cbcc4"
+hash = "sha256:9a00c0912cedf19b364f55cbc4ab0f892d8116c7e2a945f8dfdd267b096dec84"
 doc_hash = "sha256:88aefff9daf73e56d9d2da373412f07d955e1678afc4b1124c4221720576e477"
 
 [[module."mod.rs".function]]
 id = "fn:e1c645ad2b16cde7"
 name = "b_phi"
 qual = "PitzerBinaryParams::b_phi"
-hash = "sha256:6413fb2cf0f0d6705e43bdfbcfd7ce42174f0491dc7e849201ff5e391244942d"
+hash = "sha256:9b846533779d9ab64b4c467a445a15646250ea9c0dc5f9d787b8a5b4c1c4ae81"
 doc_hash = "sha256:7d49adccabcee77810263d9fa702e59b7231482d89925f3399b493bc8f51ee9d"
 
 [[module."mod.rs".function]]
@@ -77,7 +77,7 @@ doc_hash = "sha256:8dbe0da4fdaecf486d1c0223023299ce587fc58c7621c2c95ad647c971c93
 id = "fn:70a5692f0bffcf57"
 name = "f_gamma"
 qual = "PitzerBinaryParams::f_gamma"
-hash = "sha256:29b72172cd73e1c4e58983a7734a51f091d4b8b53f8424b00de8ccc5121fc987"
+hash = "sha256:c1451b99fbfc298ebce8c7c18e9f7ce0f90f1ae265ae3534c9c18719e3bca52b"
 doc_hash = "sha256:c1af56ce0a5c7f593b6993eb651affdeaece735cf757a3b8496dfc3dab001b60"
 
 [[module."mod.rs".function]]
@@ -98,7 +98,7 @@ doc_hash = "sha256:3cc26b10bcce20dcb2f13cb55707ea44a4f86bf6707b0be6de0f1c72f53de
 id = "fn:3d74f520e2e1a1da"
 name = "mean_activity_coefficient"
 qual = "PitzerBinaryParams::mean_activity_coefficient"
-hash = "sha256:f1e19bc80c380bdf10bd22e6261e80b0c1a1677117983ebe4b9b67d311adee98"
+hash = "sha256:e9d31b9e48ba0b7018311389638d4804b9f2ce5b08284e1044f97f937fe676f8"
 doc_hash = "sha256:b16046dd36da49d01a5dfa5b198b766cc568838ba63c56a57fcf98df06cf7108"
 
 [[module."mod.rs".function]]
@@ -119,7 +119,7 @@ doc_hash = "sha256:a84c0147ca5234d9490022f9a15d2fc565a9e9a4852017f40b305f7f27b32
 id = "fn:0dbea16d219a6d2a"
 name = "osmotic_coefficient"
 qual = "PitzerBinaryParams::osmotic_coefficient"
-hash = "sha256:a4d0e399660f77ce179f03e2274b42ff3860caeeb33aba5339ce922ad046256d"
+hash = "sha256:214312ba27cfa25e18701dd312d20e9112ecbb07c7ad654cff56d402334e0b94"
 doc_hash = "sha256:f5dd8a402d791954b51bc8d9ad195bb5dee2612d8525a944c5ab3f5afc2098c0"
 
 [[module."mod.rs".function]]
@@ -187,8 +187,8 @@ doc_hash = "sha256:1b86ecfc5a7c5484863f6c79fb570e83c9e75768888e05d081ab1106ee828
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

@@ -3,15 +3,39 @@ kind = "code_folder"
 crate = "outram-foam-cli"
 dir = "crates/outram-foam-cli/src"
 crate_root = true
-test_ids = [
-    "crates/outram-foam-cli/tests/mechanics_code_to_code.rs::genfoam_and_offbeat_agree_on_the_clamped_thermoelastic_bar",
-    "crates/outram-foam-cli/tests/mechanics_code_to_code.rs::the_agreement_and_the_convergence_order_survive_refinement",
-    "crates/outram-foam-cli/tests/mechanics_code_to_code.rs::the_two_codes_agree_through_a_transient_elastic_response",
-    "crates/outram-foam-cli/tests/mechanics_code_to_code.rs::the_two_codes_disagree_on_the_thermal_load_at_a_dirichlet_boundary",
-    "crates/outram-foam-cli/tests/mesh_tools.rs::block_mesh_cavity_roundtrip",
-    "crates/outram-foam-cli/tests/mesh_tools.rs::ideas_unv_to_foam_single_hex",
-    "crates/outram-foam-cli/tests/mesh_tools.rs::poly_dual_mesh_box_roundtrip",
-]
+
+[module."cfmesh.rs"]
+path = "crate::cfmesh"
+
+[[module."cfmesh.rs".function]]
+id = "fn:ac9f317090c6f4a8"
+name = "CfMeshRun"
+qual = "CfMeshRun"
+item = "type"
+shape = "struct"
+hash = "sha256:231cafae9135088094912b3b681fc7facbcfcc37dee6c8925193712ea08e45b1"
+doc_hash = "sha256:78e242155a1ac803a0c6ba55ec84aeb1e213b8d11d7edde0eb8730501d698aa9"
+
+[[module."cfmesh.rs".function]]
+id = "fn:e9a8240f1ed1febd"
+name = "cfmesh_main"
+qual = "cfmesh_main"
+hash = "sha256:57f6499dd44b45e1862a8c4df190e19967c01fb1b5d4c7982f5a05c6bf8090e3"
+doc_hash = "sha256:a37a288cb97bd9edfa35fc648deb5120323ae6200f678b3608c036d0b570514b"
+
+[[module."cfmesh.rs".function]]
+id = "fn:c47b2e46227a7bbb"
+name = "read_surface"
+qual = "read_surface"
+hash = "sha256:e5ab4c135917ba3e856b8afe03d27924ddd75b65d9ed1f009ea6a353a22d7825"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."cfmesh.rs".function]]
+id = "fn:130d36b5480ba861"
+name = "run_cfmesh"
+qual = "run_cfmesh"
+hash = "sha256:07e7323dece21385da837e1b2930736ae0f72cd37b8ceec264d4ae71033ec073"
+doc_hash = "sha256:39b4bc1c7d09c832f5b8d7935a79bb02c649503cd2b77ed46456f269e8d4daa6"
 
 [module."lib.rs"]
 path = "crate"
@@ -42,6 +66,38 @@ hash = "sha256:ae61987894a6e59423a8f61fa80efe738c3d965640e7afb8510c3d0a8e27e9e2"
 doc_hash = "sha256:0db2aa9d1f0c20dad2e28cc84ad68e1a7aed2adf6ba74e648dfef8471ffc42d2"
 
 [[module."lib.rs".function]]
+id = "fn:858a9fa0909afa38"
+name = "FlavourArgs"
+qual = "FlavourArgs"
+item = "type"
+shape = "struct"
+hash = "sha256:79f990417d409381b245f6e031b8345ce83b34981191696b16ecfd9a7820dd0e"
+doc_hash = "sha256:acfd9077282f7676dbdc15021e701c8c3ea28a40debe300f2e3245b312bcab5e"
+
+[[module."lib.rs".function]]
+id = "fn:bdad2f6d9f2bf774"
+name = "WriteFlavour"
+qual = "WriteFlavour"
+item = "type"
+shape = "enum"
+hash = "sha256:daca773d49b03b3bb2a331985d91996e991dd09483990b66a123614b20602c17"
+doc_hash = "sha256:3073da0d306a23d8851d9f0b3c67a81ef3454a68101d630c9c0ed39b0b390b56"
+
+[[module."lib.rs".function]]
+id = "fn:47bd3ab3ad9c74a7"
+name = "parse"
+qual = "WriteFlavour::parse"
+hash = "sha256:9a754cda8b3f7fede1d8e39c99470d35309d1a1badbc0f70eb27db9d19513728"
+doc_hash = "sha256:6514f823d84dae011804f5d10fc1f5e40ef84357ffd4ee0638143a55b529723e"
+
+[[module."lib.rs".function]]
+id = "fn:182c1e21f0531b9c"
+name = "flavour_args"
+qual = "flavour_args"
+hash = "sha256:95614640cfcad4fd5afd4221ce536df114d598efd14660521c216e6c9c5e569c"
+doc_hash = "sha256:29487f2f3dfe071e20fa374404f677d0264b80d4ecb1ba4b354c762ac631eeaa"
+
+[[module."lib.rs".function]]
 id = "fn:6c5d1589368c5199"
 name = "openfoam_args"
 qual = "openfoam_args"
@@ -55,19 +111,152 @@ qual = "openfoam_argv"
 hash = "sha256:45880dfb355cf165f985ed11944860fb132308cee320aa2d721362d6e98312e3"
 doc_hash = "sha256:c21bfb97ade5a244fe9d1c26b0fc731c82a770d8bd24e6ae7ab230b04d8ac167"
 
+[[module."lib.rs".function]]
+id = "fn:a5c49a1adb4b5c0b"
+name = "write_precision"
+qual = "write_precision"
+hash = "sha256:c463a7d40d833806bccf588eddc23cfaca5e135fe7412938ac4af3ee93f197fc"
+doc_hash = "sha256:4933b4a9ff3e1d3eb2ecea5d98978858b52ba57445a99fde87d42a9df6ba3ae6"
+
+[[module."lib.rs".function]]
+id = "fn:d38cc9d99bb51bb5"
+name = "write_run_fields"
+qual = "write_run_fields"
+hash = "sha256:0377fb5409e7ed007daa564354dec9efe1a4efb053b02c4ee228eab67be181ed"
+doc_hash = "sha256:a98cc342853426fc686f00f733952427cd0d697e2d5ad57a9dcfcf2c2bbadf23"
+
+[module."set_fields.rs"]
+path = "crate::set_fields"
+
+[[module."set_fields.rs".function]]
+id = "fn:c3d5ecf61efc5d4d"
+name = "FieldValue"
+qual = "FieldValue"
+item = "type"
+shape = "enum"
+hash = "sha256:7adaffe2460f7283fc34a573679e13a0845ae6ce6be4d7962f39f4dbafae30b4"
+doc_hash = "sha256:6a010864bb5023e8dcb137c8e42fee0846d204c8a94e3ea9ca1b75b02f4b232b"
+
+[[module."set_fields.rs".function]]
+id = "fn:4db9718510468227"
+name = "SetFieldsReport"
+qual = "SetFieldsReport"
+item = "type"
+shape = "struct"
+hash = "sha256:6ac80cb0282f7a486357a7370cdb093c20009ab08933f498212f8f64d0ef6c3d"
+doc_hash = "sha256:734707379dbb22b5992136be4b1df2b01e62fb6d83631b8dec2b374439d0daca"
+
+[[module."set_fields.rs".function]]
+id = "fn:7beb3b8afffc2e30"
+name = "field_value_triples_parse_and_unsupported_types_are_reported"
+qual = "field_value_triples_parse_and_unsupported_types_are_reported"
+hash = "sha256:733875a07a0c6528b3a398d1a39ba91f891762fe9a1df7927e5c0ce71ea82171"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."set_fields.rs".function]]
+id = "fn:3e5bac8de32ed845"
+name = "list_entry"
+qual = "list_entry"
+hash = "sha256:9aa97b6754e3c9378e97f5c37f470bb7510d255af7b39a6f3af714c4103f17b7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."set_fields.rs".function]]
+id = "fn:bb9226751b16cda5"
+name = "parse_field_values"
+qual = "parse_field_values"
+hash = "sha256:7340377bfe6d9c1e4431eb9a1ee4746c109afe13c5ac453f50a4ff9697d657ba"
+doc_hash = "sha256:9f61c25ac2e67ab8477d909667cdb62e78ddf193b59c6ed84d2212bdf3d42b5a"
+
+[[module."set_fields.rs".function]]
+id = "fn:f3170dec942c8279"
+name = "region_list"
+qual = "region_list"
+hash = "sha256:a1eb91f8abf5c05dd59d860c48159955f0b4f51eb421607a69bba79ca76135c8"
+doc_hash = "sha256:031c4dceea70f1f487a86a20c015173f719525556be4ac488fa9af48da4d6c94"
+
+[[module."set_fields.rs".function]]
+id = "fn:1207f34183a1284b"
+name = "regions_pair_keywords_with_dictionaries"
+qual = "regions_pair_keywords_with_dictionaries"
+hash = "sha256:3b5f5b64e5c0925fae83722de68c2c4c51a647001dbb317d83b43bf9af32d086"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."set_fields.rs".function]]
+id = "fn:6e5e1b3ad9621a2d"
+name = "run_set_fields"
+qual = "run_set_fields"
+hash = "sha256:7d83a82b04307b49157c41bb6b8622715fd495c48f65c720d654b550816c09f2"
+doc_hash = "sha256:fb55511a86cd8a0e8f07dbfe02c5beb9e7b38e2d3f4c036f983463f655b6a541"
+
+[[module."set_fields.rs".function]]
+id = "fn:68f8a80f604ce350"
+name = "set_one"
+qual = "set_one"
+hash = "sha256:418d815d1701458ead96391500b0de4660056649c67ec438f11977c54a29537b"
+doc_hash = "sha256:88e5f958d0ade835528301bfda791df25a47ff721f814364e5aa57293c4d4166"
+
+[[module."set_fields.rs".function]]
+id = "fn:fa33aa3274844390"
+name = "start_time_name"
+qual = "start_time_name"
+hash = "sha256:9933466e912daa923803d0bbcb5a86d544a7779255a3f8c8d7f05cc22d6ae49c"
+doc_hash = "sha256:836de0151773feb401ae0305ba7b6ecf35b8090f6ccac5f9186b472d0c6c1233"
+
+[module."topo_set.rs"]
+path = "crate::topo_set"
+
+[[module."topo_set.rs".function]]
+id = "fn:20e745033a80443d"
+name = "TopoSetReport"
+qual = "TopoSetReport"
+item = "type"
+shape = "struct"
+hash = "sha256:61f31e695d2c3bd58b80ccd6edcd4e652ab82cae9a9e029e311168d976b80971"
+doc_hash = "sha256:58ff45503b467217c0e9ca3341b854a9794b0f491ca5cbfb17744b9768dedf8b"
+
+[[module."topo_set.rs".function]]
+id = "fn:4964c99cd86f1ae9"
+name = "action_dicts"
+qual = "action_dicts"
+hash = "sha256:114b488e60ebbd4022316c81e79e054bdcb52ac76498095174e592b62091a508"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."topo_set.rs".function]]
+id = "fn:42b1f0f441fa14fe"
+name = "actions_list_parses_and_label_file_round_trips"
+qual = "actions_list_parses_and_label_file_round_trips"
+hash = "sha256:3b71da151ec69d4f45f0d9c3e53cbdc6abbe0bab5528ce594591be96aaa86232"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."topo_set.rs".function]]
+id = "fn:74a4ad6cf07ed0c9"
+name = "read_label_set"
+qual = "read_label_set"
+hash = "sha256:ad2ccabde63de46210aa28f7fe7c55e0df3cacebd1ac66d87ebea3a27246d718"
+doc_hash = "sha256:3a1133c076d19096c8aad0cbc74572add759d76d3df8e8372c8fe3ad8e4eda2f"
+
+[[module."topo_set.rs".function]]
+id = "fn:3418811c91fa0f3c"
+name = "run_topo_set"
+qual = "run_topo_set"
+hash = "sha256:63ab46794a82115cee6536db90e57d5c9168ceb1e2f6850dd73aed75dc1b8093"
+doc_hash = "sha256:e57f51441a8047c438a84e1ee5d384c16ccbdf0f5bd9b85f1b22e99519c5c4ba"
+
+[[module."topo_set.rs".function]]
+id = "fn:8db59b83c89b7df6"
+name = "word"
+qual = "word"
+hash = "sha256:e9f180fca79ce354e8a9622908a9af44a7cb4ec1f4099638375b46415071ead5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-]
+passed = []
 failed = []
 
 [targeted_run]

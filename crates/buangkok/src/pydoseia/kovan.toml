@@ -3,9 +3,6 @@ kind = "code_folder"
 crate = "buangkok"
 dir = "crates/buangkok/src/pydoseia"
 test_ids = [
-    "crates/buangkok/src/coefficients.rs::cs137_carries_ba137m_in_secular_equilibrium",
-    "crates/buangkok/src/coefficients.rs::missing_coefficients_are_none_not_zero",
-    "crates/buangkok/src/coefficients.rs::shipped_coefficients_match_the_reports",
     "crates/buangkok/src/pydoseia/assessment.rs::plume_maxima_take_the_first_largest_and_skip_nan",
     "crates/buangkok/src/pydoseia/assessment.rs::sums_follow_numpy_and_pandas",
     "crates/buangkok/src/pydoseia/dcf.rs::age_bracket_boundaries_follow_upstream",
@@ -25,36 +22,13 @@ test_ids = [
     "crates/buangkok/src/pydoseia/nuclide.rs::progeny_units_use_a_365_day_year",
     "crates/buangkok/src/pydoseia/plume_rise.rs::upstream_stable_rise_ignores_class_e",
     "crates/buangkok/src/pydoseia/plume_rise.rs::wake_never_drops_below_a_third",
-    "crates/buangkok/src/pydoseia/plume_shine/tables.rs::missing_nuclide_gets_the_placeholder_line",
     "crates/buangkok/src/pydoseia/quadpack.rs::endpoint_singularity_uses_extrapolation",
     "crates/buangkok/src/pydoseia/quadpack.rs::polynomial_is_exact",
     "crates/buangkok/src/pydoseia/quadpack.rs::triple_integral_of_a_product",
     "crates/buangkok/src/pydoseia/units.rs::dose_unit_conversions_round_trip",
-    "crates/buangkok/tests/changi_puff_train_vs_plume.rs::gate_1_changi_train_equals_the_independent_age_sum",
-    "crates/buangkok/tests/changi_puff_train_vs_plume.rs::gate_2_train_vs_plume_matches_the_derived_residual",
-    "crates/buangkok/tests/changi_puff_train_vs_plume.rs::report_the_sigma_fit_difference",
     "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::accident_external_band_against_table_9_whole_body",
     "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::normal_operation_external_band_against_table_7",
-    "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::the_ba137m_branching_agrees_with_the_decay_library",
     "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::the_external_dose_is_linear_in_the_release",
-    "crates/buangkok/tests/plume_mass_flux_conservation.rs::every_crosswind_plane_carries_the_whole_release",
-    "crates/buangkok/tests/plume_mass_flux_conservation.rs::the_image_is_present_whole_line_carries_twice_the_release",
-    "crates/buangkok/tests/plume_shine_petir_vs_quadpack.rs::petir_qags_matches_the_quadpack_reference_within_the_requested_tolerance",
-    "crates/buangkok/tests/plume_shine_petir_vs_quadpack.rs::plain_qag_measurement_on_the_fixture_cases",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::decay_constants_match_the_fixture_half_life_rows",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::every_fixture_value_is_reproduced_within_its_group_tolerance",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_age_bracket_shift_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_calm_correction_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_ingestion_driver_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_daughter_lookup_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_gamma_line_lookup_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_sector_width_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_intended_zeroing_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_petir_qag_instead_of_dqagse_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_single_counted_summary_ingestion_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_true_ln2_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::petir_plume_shine_also_reproduces_the_fixture",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::upstream_hukkoo_self_test_table_is_reproduced_exactly",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::a_below_floor_dose_rate_field_is_announced",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::at_10_mwth_the_graph_is_unchanged_and_the_nrc_line_is_never_scaled",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_bounding_overlays_are_the_tables_columns",
@@ -934,7 +908,7 @@ physical_interface = true
 id = "fn:6f4d01156c1f2a04"
 name = "height_correction_factor"
 qual = "height_correction_factor"
-hash = "sha256:92351cb77c20ba13360d51169589edfbff138a0cb9bc7e086247e8b76876a70e"
+hash = "sha256:28f5cdcf191cade3313555cb1f69af08a6d269f32d6bcc7969c928bece429060"
 doc_hash = "sha256:8ac8b3dad29ddc5c687b9c07ccaf934a10a262ea7d8aa7fd38aa66e034ea62b3"
 physical_interface = true
 
@@ -949,7 +923,7 @@ doc_hash = "sha256:57ae2a7f94b261a1adeca59cab6c9815612b3ff353446b925b790ef423545
 id = "fn:76983f69c573f51d"
 name = "master_equation_sector_averaged"
 qual = "master_equation_sector_averaged"
-hash = "sha256:1cda1e0d1e590b92b915fb0e33f9b0af9b4bc31415e4dbd591c1fa631007a6df"
+hash = "sha256:09a91641aec883c7d7fd833014c3e60ce4fb56fc61c870223ab12e9ffa190c87"
 doc_hash = "sha256:dfa5a953bcd83075c4a817d5fcc1cefc8cf25b278d2e42089b623fa17ba11b1e"
 physical_interface = true
 
@@ -957,7 +931,7 @@ physical_interface = true
 id = "fn:e2c685003a6052f8"
 name = "master_equation_single_plume"
 qual = "master_equation_single_plume"
-hash = "sha256:d9264da5e7b2115107c6c101e1b95d3fc25e0c0a48eb79e244ec11c40c1780c8"
+hash = "sha256:ac99097e0db46b131dc369a54374a4dad23f1733bc6324456c266888c5e9b34a"
 doc_hash = "sha256:d35c84a59e95cea3ea2d21f4cf9d467c2ee5b60c75dd541d45baa22f1fad15e6"
 physical_interface = true
 
@@ -979,7 +953,7 @@ doc_hash = "sha256:9d63459c012290493cfef86eb4286849bb7e7444d4cdc47bc41c2030450e9
 id = "fn:5353b1aa1085e35c"
 name = "sigma_y"
 qual = "sigma_y"
-hash = "sha256:90823fc7676ebb94ec5f8835cb593525b5a729616615c54acfbcd30a96de6a9c"
+hash = "sha256:36eb3f308e4b4735a1e52617250ab7ad3d89e14d18a52b76a1575182ac67b7ff"
 doc_hash = "sha256:e7582380d1749baf30eda696dce984de76f7e8a35d835408a4ba560cd9d18a51"
 physical_interface = true
 
@@ -987,7 +961,7 @@ physical_interface = true
 id = "fn:48262d2d4e3d44f9"
 name = "sigma_z"
 qual = "sigma_z"
-hash = "sha256:d93e1185394e0bc464a2d1f8974766b50ed9338a3b9f19ec5c2ac007b6b8ec85"
+hash = "sha256:a86797519e9856d591162979769e098179573a733b3d875858f963f223511b24"
 doc_hash = "sha256:66073b1f0430608c277faf25f74c41781efe6f9bf89b3ddad763a36a73f04641"
 physical_interface = true
 
@@ -1076,7 +1050,7 @@ doc_hash = "sha256:cd32d311c0a6665e1d2c465e58ef0b324df1d9d473aea6c282cdb7fc4a0d9
 id = "fn:7e50f68d990949ab"
 name = "effective_buildup_time_s"
 qual = "effective_buildup_time_s"
-hash = "sha256:97d0a7f69ef177bbe59f16d1618834fa71b95826bcb1b9b41b7d4f50fb778652"
+hash = "sha256:7321b3eebddd8ecb3127050b97f35f61d6028c4682b3ceafc4c7e9e875d4245e"
 doc_hash = "sha256:e5a29ee803c2f08fd0d6a186f059ebe6c171b69d13ca7f3dd04d0ac249b58943"
 
 [[module."dose.rs".function]]
@@ -1362,8 +1336,8 @@ doc_hash = "sha256:16fc273ab00a2d8f6cc73c0ecda0c6c0d171e4d3a5245e596041b1e2f324d
 id = "fn:2a1b77f80424cd2e"
 name = "speed_distribution"
 qual = "speed_distribution"
-hash = "sha256:51d1258b492e7631c77c1687b9cc55ac5672b69c22a13838a1069ab981afd5ef"
-doc_hash = "sha256:092c01fa89308abb1fb52076c9a3d20ba4e9a00c9ff39583491f729a806ddcd0"
+hash = "sha256:067aefef5c6e95f21415a1dbd23c689739ef44d157254d875063ac0007422a1d"
+doc_hash = "sha256:6ea02b9cfaac68be6d05a97f15fceebb480ea78bd6c0a22b2d6a5dfa76c695d3"
 
 [[module."met.rs".function]]
 id = "fn:c35dc11f16889f22"
@@ -1491,7 +1465,7 @@ doc_hash = "sha256:7dc17ed0a63d0ea79a4a3e20b8dc82a0df66f268999ca900d40c2ac3baead
 id = "fn:884a27b51bfcd9b9"
 name = "pw"
 qual = "pw"
-hash = "sha256:06cdaa575f7279ce8a6ae0d4c9f1e45b44f56b9d5457dcf5ad0b672ecc5ae772"
+hash = "sha256:944c0f7291a221ce98b5f953929ed8e76d088fa504e192edfd332a47559b6e06"
 doc_hash = "sha256:bde2db489102773a7ede587da4d3664c29f0dacd027f50094d22554067900b75"
 
 [[module."plume_rise.rs".function]]
@@ -1596,7 +1570,7 @@ doc_hash = "sha256:7a1d270e28da677b8b3169100003604e64c6a275b795a52eb3c3a65eba17a
 id = "fn:de1543e140209736"
 name = "dqk21"
 qual = "dqk21"
-hash = "sha256:f342e5dc24d8012a012059c6d5c1262f07cd620352bf006ea5b59bec698fd843"
+hash = "sha256:2fb080fb7638cf1dd70f2f921778f89f0bb18fddac6ad78c42ab7fc54f8fb418"
 doc_hash = "sha256:7139b8d665bf7d58dd5cdd2df0f91c30abec9fbc00fe31f189fa612d37a060e8"
 
 [[module."quadpack.rs".function]]
@@ -1693,8 +1667,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -1720,6 +1694,23 @@ passed = [
     "#20",
     "#21",
     "#22",
+]
+failed = []
+
+[targeted_run]
+commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
+cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+suite = "targeted"
+passed = [
+    "#23",
+    "#24",
+    "#25",
+    "#75",
+    "#76",
+    "#77",
+]
+failed = []
+targets = [
     "#23",
     "#24",
     "#25",
@@ -1749,26 +1740,6 @@ passed = [
     "#49",
     "#50",
     "#51",
-]
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = [
-    "#30",
-    "#31",
-    "#33",
-    "#101",
-    "#102",
-    "#103",
-]
-failed = []
-targets = [
-    "#30",
-    "#31",
-    "#33",
     "#52",
     "#53",
     "#54",
@@ -1795,30 +1766,4 @@ targets = [
     "#75",
     "#76",
     "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
-    "#99",
-    "#100",
-    "#101",
-    "#102",
-    "#103",
 ]

@@ -6,22 +6,6 @@ test_ids = [
     "crates/outram-park-fork-coolprop/src/humid_air/mod.rs::water_vapor_h_at_0c_matches_latent_heat_of_vaporization",
     "crates/outram-park-fork-coolprop/src/humid_air/virials.rs::b_aa_and_b_ww_match_literature_ballpark",
     "crates/outram-park-fork-coolprop/src/humid_air/virials.rs::cross_term_derivatives_match_finite_difference_of_values",
-    "crates/outram-park-fork-coolprop/tests/humid_air_derivatives.rs::compressibility_factor_physical",
-    "crates/outram-park-fork-coolprop/tests/humid_air_derivatives.rs::cp_dry_air_matches_ashrae",
-    "crates/outram-park-fork-coolprop/tests/humid_air_derivatives.rs::cp_moist_air_matches_ashrae",
-    "crates/outram-park-fork-coolprop/tests/humid_air_derivatives.rs::cv_dry_basis_and_mayer_relation",
-    "crates/outram-park-fork-coolprop/tests/humid_air_derivatives.rs::humid_air_basis_conversions_exact",
-    "crates/outram-park-fork-coolprop/tests/humid_air_derivatives.rs::internal_energy_equals_h_minus_pv",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::cp_and_volume_vs_ashrae_simplified_formula",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::dew_point_below_triple_point_is_rejected_as_input_too",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::entropy_dry_air_h_near_zero_at_0c_ashrae_convention",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::entropy_thermodynamic_consistency_ds_dt_eq_cp_over_t",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::out_of_range_below_triple_point_is_rejected",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::round_trip_r_to_w_to_r",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::saturation_identity_tdp_twb_equal_t",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::tdp_and_twb_as_input_keys_round_trip_r",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::unsupported_input_triple_is_rejected_not_wrong",
-    "crates/outram-park-fork-coolprop/tests/humid_air_reference.rs::wet_bulb_vs_stull_2011_and_ordering",
 ]
 
 [module."mod.rs"]
@@ -155,14 +139,14 @@ doc_hash = "sha256:d30644cca0f8b53774f427b3a2cd6a0a02ed7d66eaf7454e35682e3737529
 id = "fn:044fc3b68fb4c144"
 name = "ideal_gas_molar_entropy_air"
 qual = "ideal_gas_molar_entropy_air"
-hash = "sha256:41c88ebf16b57235056bed6dcb49a6bbb3e92338d16ba4256a87d2c01d1ae3b5"
+hash = "sha256:cb42e979c46628dc1d6c1d7a9f10e59840ce4d2d4c52eeb2106d9442ba3c0a5c"
 doc_hash = "sha256:cd61a177e53d5d58cf35b823f46a553b348f97fb8c5135a1b779cc0d7d3194ce"
 
 [[module."mod.rs".function]]
 id = "fn:c6dc4cdad8d79e3d"
 name = "ideal_gas_molar_entropy_water"
 qual = "ideal_gas_molar_entropy_water"
-hash = "sha256:b5fa3393d5e9bef997a430f40d0611d0fb9b4f2d1cbfd0871f8b36caa72204df"
+hash = "sha256:391458a2e642ca1ac66e44fbe39aa8fafb1b40bab61d6cf6e2c5153077060995"
 doc_hash = "sha256:49cee6cf0e78578ca4b7bf2b9859ba44a962519dcfb21766ec27367b2ebb2259"
 
 [[module."mod.rs".function]]
@@ -197,7 +181,7 @@ doc_hash = "sha256:70e999980bc77773855355deadd2db4b7a14868c1a1399d9995cad6a74709
 id = "fn:44092eface4dc1fd"
 name = "molar_entropy"
 qual = "molar_entropy"
-hash = "sha256:474bbb5ebe7001b8ff3c014a0ec1249da75c05c3367e18c848e6f75bd8bfeb22"
+hash = "sha256:7302ec84078171448e648e6e2b8fbf4a5e4e978adb0ff7a33961e6ece1394a98"
 doc_hash = "sha256:5cdf16b17e83607a76eb3775ee1eb0ab430b92c6ccc433c07fd130705e03822d"
 
 [[module."mod.rs".function]]
@@ -300,21 +284,21 @@ doc_hash = "sha256:5d9e681385c7015cb10aa2a12394449adfe0773c8ab451a019079bf29d4a7
 id = "fn:35d52f556f388edc"
 name = "enhancement_factor"
 qual = "enhancement_factor"
-hash = "sha256:410a15c54c94877d568916e9084bd80ee1d8fbcb79167b87f909c948ac014742"
+hash = "sha256:a14df669c68cdf79486e248482ee474e115a0149f75998c88f194568a64721c9"
 doc_hash = "sha256:11447a5f5bf9c914f5ce08d9ebcb6d386acca733d5b2b6b23c9595a74b4dcef2"
 
 [[module."saturation.rs".function]]
 id = "fn:e2bac404b93999d7"
 name = "henry_constant"
 qual = "henry_constant"
-hash = "sha256:faa2d8ba906e457629a0a28a306a51da84921f88607ff7a0b894cc59734ce42a"
+hash = "sha256:4d3e1e64db8be06310f68f93fa9f6ec404e16ed64e97e0d28d702247ae1ce798"
 doc_hash = "sha256:66f0220b7c2edecd7e7dd46459f87a59a7632239ece3136d8a915738eff80760"
 
 [[module."saturation.rs".function]]
 id = "fn:662f279cbe1d4230"
 name = "isothermal_compressibility"
 qual = "isothermal_compressibility"
-hash = "sha256:9f73459abdb839a8036cd9ef14659acfa902f48e282cc89c6875fd38d5066236"
+hash = "sha256:c41e3fb443abeb525c5bff10640a239901addc0868eec957ac19ccd84f54256d"
 doc_hash = "sha256:502ba517a6ecabbb3aa892e6eae231a49231879335e9174afd537490b663ac60"
 
 [[module."saturation.rs".function]]
@@ -338,7 +322,7 @@ path = "crate::humid_air::virials"
 id = "fn:fa1a480ad71b0f26"
 name = "b_aa"
 qual = "b_aa"
-hash = "sha256:4e342ff2f30c752384df09701beb728c0b8dcbb4eb14cefd36412a1e2be45e44"
+hash = "sha256:6df430b27e28b3fa48455604a62266214d2868ef46bc937160c7583ca84f6197"
 doc_hash = "sha256:4119246abba976678076f3f580827271527bfbe661d3aa8dc4dfae48e90b0df3"
 
 [[module."virials.rs".function]]
@@ -353,56 +337,56 @@ test = true
 id = "fn:6d501269c125d96c"
 name = "b_aw"
 qual = "b_aw"
-hash = "sha256:779eed95c0f774827bf02938c69d3f5f58a9a2f9b13cd9d5b83b514664f5a3e9"
+hash = "sha256:4626be9d2cbae109e814bf2ca37e069ad2e11eb0a27147ce5951b6f49eb16429"
 doc_hash = "sha256:1c284e8592db36f7ed5f3d11fafb042b5de0d796a516fe715cd155d83ca58825"
 
 [[module."virials.rs".function]]
 id = "fn:4bdf06b831e6e751"
 name = "b_mix"
 qual = "b_mix"
-hash = "sha256:1080ad3886c91bf740cc92ce9c825dba209f82f7ce2f1042fa3a9f5abebf8c53"
+hash = "sha256:9058f19b5a8dd7c940aa220e2cac72134bd9afa977fa8387d9d57bb5463d47ef"
 doc_hash = "sha256:ce7236b4c5fd38512b8d077ea479004f5f53621d3c5fffaffaba74fc2fbbab8b"
 
 [[module."virials.rs".function]]
 id = "fn:a5c9cb87f698d570"
 name = "b_ww"
 qual = "b_ww"
-hash = "sha256:db345040618f731c5853e8da1fa45a231d1b200428854529d3516f8dda6268fa"
+hash = "sha256:ecea45c2850834c3e3869aef52f29d5ef2e612dfbaaabee23c751ef387da6354"
 doc_hash = "sha256:81ed8e9fa268c5838a5bb3da7fb2c2951674d96f572c62accfe2cd5f96aa1561"
 
 [[module."virials.rs".function]]
 id = "fn:88c60d5b752b6a20"
 name = "c_aaa"
 qual = "c_aaa"
-hash = "sha256:bcb22ae92477088d0d3ad9fb64ecd0563abd5ec51a3f96371b8b10f4612ac016"
+hash = "sha256:1ea7461fe77428b4c58da30a3094036a3b35a9963422b2523dd8c8532230ea68"
 doc_hash = "sha256:9e570ba4507e7364e2da11b9fa7e413c9a95a7428e0dd354c6d7a7c65048db10"
 
 [[module."virials.rs".function]]
 id = "fn:3d45fdb0b573de77"
 name = "c_aaw"
 qual = "c_aaw"
-hash = "sha256:8f29bd9d9b9e0b9988b57fde899e24ce2842aae00e28c67d668d52d2f3007167"
+hash = "sha256:4cf8ae4c2baeb51a20434fa793b44baced250a3db200d1473a629466a64fb8c0"
 doc_hash = "sha256:a79aba513b072f21a9448384d750676412125f36f5d4c5ea7e3333b34d82007a"
 
 [[module."virials.rs".function]]
 id = "fn:0bba44d953b6dc07"
 name = "c_aww"
 qual = "c_aww"
-hash = "sha256:ae73dc132784d5d80facbcc9a2ac1f31ce5093b7dff10e018f7773cb99514e69"
+hash = "sha256:ce2fec4f79e55c02827fcee1afd94ae7abcfedfdc2526390bb974026c9894a60"
 doc_hash = "sha256:634dc63a53a5402d8bf42dca7cdba053ab96ece9b9910dad44926640362071e8"
 
 [[module."virials.rs".function]]
 id = "fn:84678cd424de8974"
 name = "c_mix"
 qual = "c_mix"
-hash = "sha256:d25003c0027970280bc792ca1c6d05da9f04f1cc12f6611cfd94f7a1498a03df"
+hash = "sha256:ae7bd31196a32ee5e4c2343c243c110758c2adc8e325bbf90b5c49107dc7b37a"
 doc_hash = "sha256:9a393073ae65da94a53bc19005283ef71710099eac88e5ed2bcae7798c16368b"
 
 [[module."virials.rs".function]]
 id = "fn:04fd77362f2f5453"
 name = "c_www"
 qual = "c_www"
-hash = "sha256:cebaaa2254d024143793f173be248c1bb87dcefb339d6fa1c4062288d59c1c4e"
+hash = "sha256:a90b67cb794953b1593bfb7e01f1e66c82d07139546af9d9d377dd505c4d26cb"
 doc_hash = "sha256:03b70e85c5d470877abe87904d59adf0321ea1996bd336bc18d219b4c2fbf083"
 
 [[module."virials.rs".function]]
@@ -417,63 +401,63 @@ test = true
 id = "fn:e3dc955466d280cf"
 name = "d_b_aa_dt"
 qual = "d_b_aa_dt"
-hash = "sha256:ae1b1571fef18037ad0210d4b5992a3efeb63a5a33361a726118de642d998a50"
+hash = "sha256:744c45adaed47bcdca4b26d7ee1a50fb3fe135385b3fbc2c11583e938fb2d6df"
 doc_hash = "sha256:529ffceeee70fbe5617bd3bcffdd1d5a6648c84c7de1f4ce9d5e2f4bbb237bcc"
 
 [[module."virials.rs".function]]
 id = "fn:a101a0bf3953d30d"
 name = "d_b_aw_dt"
 qual = "d_b_aw_dt"
-hash = "sha256:385dd790ed5def87e389e379d87b568e06fc5eddea74a9aad92fa2fdfea84449"
+hash = "sha256:90f227222fadb5e34ab92cde78539a9a387965713ff2cfa72b2035f1d2a0ccf9"
 doc_hash = "sha256:e4f7b2948ed42a8399338ed9185a39ac46d0c0f0eddefd698a3dac3b0a3b34c3"
 
 [[module."virials.rs".function]]
 id = "fn:07be0796bd219422"
 name = "d_b_mix_dt"
 qual = "d_b_mix_dt"
-hash = "sha256:f828928bef1c4c01bf20fd851b0d2a9ff5c303ee485f760dec6760a855980707"
+hash = "sha256:138edaa353137dbcdc66c8f3619a4b2104a6fa59175cc43e063cb3dcdb2b0234"
 doc_hash = "sha256:bac62cde1b8e097f84d3f99682615fc2232b0f136b2dd554d5bccdba21c66a93"
 
 [[module."virials.rs".function]]
 id = "fn:094dc0ec4eba26b7"
 name = "d_b_ww_dt"
 qual = "d_b_ww_dt"
-hash = "sha256:13931fa4d5db1a51e5e0fd970b5112b402514e99e8d934345933e305e92e52ef"
+hash = "sha256:abb32fd9ff6fd56d416f8b39f9870178c4de58bb8750e4fbc679ed79f3aea11f"
 doc_hash = "sha256:dc9171d362b9d68eff46d1c0bb350655e2cdf9f40e2c85c91944f3a7a4942ba2"
 
 [[module."virials.rs".function]]
 id = "fn:3972ed56547b1ace"
 name = "d_c_aaa_dt"
 qual = "d_c_aaa_dt"
-hash = "sha256:79f080bbcd870d534da2bce0c652bc95848e4eedc0405636dd8e276f52af0b0a"
+hash = "sha256:44762dab05367db66d5ba422bde63542b8505594a081a3fa316d6e3a1dd6bdda"
 doc_hash = "sha256:bc38265fc88cabedfeef844789c4477886647a52cc0b34a93e48887936347df6"
 
 [[module."virials.rs".function]]
 id = "fn:83dfc1a8f2eca354"
 name = "d_c_aaw_dt"
 qual = "d_c_aaw_dt"
-hash = "sha256:00aa9da94cac6f7639c438def29195da2676c6a0930a52977c3ce20ed9bc6b5f"
+hash = "sha256:0fde87219ae390787d6666db977e64aa4ad16ea23335fd2672f9a15f14aa752b"
 doc_hash = "sha256:068b51799459e235c6b39a46b2c18f8908a829c262cf74a30498cbf13b00f198"
 
 [[module."virials.rs".function]]
 id = "fn:3d0965bf59c1464a"
 name = "d_c_aww_dt"
 qual = "d_c_aww_dt"
-hash = "sha256:e09df506ce50ba597bd5de31a59031caf33458ba32245e5cf28bebc9395c4bc3"
+hash = "sha256:78c866046b3f19b754ea5437efad765597a5aab357d4418e0dabff15acd71cec"
 doc_hash = "sha256:7a29cf12ddf896f56c7b97ef3230ee5cc65c91b0b1937545592bad533119825f"
 
 [[module."virials.rs".function]]
 id = "fn:ce90da226a0f42e1"
 name = "d_c_mix_dt"
 qual = "d_c_mix_dt"
-hash = "sha256:35f8fe8d912e4dbda0ac55f4b188c2094d30cd44870a2478b00501a0c1d1fcaa"
+hash = "sha256:df15a50bd6df1a395ff7b7841b4e142ed2aab4a31b6c446b51b84c1b74afed44"
 doc_hash = "sha256:52c5e71041f2c6e732dca2c98c501a6fc82b055bff905672f0086d60b4df76ce"
 
 [[module."virials.rs".function]]
 id = "fn:6b6273c8d396b1c1"
 name = "d_c_www_dt"
 qual = "d_c_www_dt"
-hash = "sha256:cddfdc48f0fb5fbd49a2edb69dfa1668041ba30c23337a419758c480bf18e4e0"
+hash = "sha256:d99eb6ab09e10d990cae8ae77c9e3edd6ddff264b68fdcfc682fb3cfc75e72d6"
 doc_hash = "sha256:ce555ac74ee642e43236cbac508a902631649c0db0f97677b334751d2df1335c"
 
 [[module."virials.rs".function]]
@@ -485,29 +469,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
     "#1",
     "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
 ]
 failed = []
 

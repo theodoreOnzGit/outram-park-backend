@@ -11,11 +11,4063 @@ test_ids = [
     "crates/kaki-bukit/tests/dependency_policy.rs::the_std_feature_is_additive_only",
     "crates/kaki-bukit/tests/fuel_cycle.rs::a_malformed_hierarchy_is_rejected",
     "crates/kaki-bukit/tests/fuel_cycle.rs::a_simulation_with_no_requests_is_a_no_op",
-    "crates/kaki-bukit/tests/fuel_cycle.rs::an_exhausted_source_stops_trading_and_retires",
     "crates/kaki-bukit/tests/fuel_cycle.rs::mine_to_repository",
     "crates/kaki-bukit/tests/fuel_cycle.rs::summaries_dispatch_through_the_enum",
     "crates/kaki-bukit/tests/fuel_cycle.rs::the_tighter_constraint_is_the_one_that_binds",
 ]
+
+[module."cycamore_differential_conversion.rs"]
+path = "test:cycamore_differential_conversion"
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:becc86b8e008862d"
+name = "c01_basic"
+qual = "c01_basic"
+hash = "sha256:4e8a57e09b8516392972705541fc32d6250f2e4553f146352599c87c02d72f2c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:b711b76d9c2680c0"
+name = "c02_input_capacity"
+qual = "c02_input_capacity"
+hash = "sha256:08288152ed84805e69b2d5fe90f94d53cd274c163fddc49299a48ec5850a69c9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:4ad848624c8b42d5"
+name = "c03_two_incommods"
+qual = "c03_two_incommods"
+hash = "sha256:eb717a96788429bdddb63f4fc9db214f6e976254787c6a19ab6215dddd8cab51"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:3a97a5edf1475f17"
+name = "c04_competing_sinks"
+qual = "c04_competing_sinks"
+hash = "sha256:9c6471abd483dd6ef65ac46dae1f68287a38cff331568ab77c1188c121b87871"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:d1acf8f9e9ee7990"
+name = "c05_defaults"
+qual = "c05_defaults"
+hash = "sha256:6d263a2ce70aa6c467afd5b82d3f5d34ee63938216fbd6f8e3b93a7f3be016e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:f52bda8d9cd1665e"
+name = "c06_chain"
+qual = "c06_chain"
+hash = "sha256:1036da6a8327ae0993a10ec381428b8358e36f82b9b4e45d8599b1594169e8ba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:5d226a368676bffc"
+name = "c07_zero_throughput"
+qual = "c07_zero_throughput"
+hash = "sha256:313e71557533c72abc689f1cd8c482dace6ef579144ee32179e28d3729664c28"
+doc_hash = "sha256:9b9983c84d6c7945d1d3aab8ee0d662916d1bd50b22d4ad3d569fc8f7ea844b9"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:fdebe3c6eabcbb1e"
+name = "c08_full_chain"
+qual = "c08_full_chain"
+hash = "sha256:ededaf499ac7bf26c7434dbff5d88652b3119567c9ccfd6b646adbfdb49ac307"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:64d84f5c754d639a"
+name = "c09_competing_sources"
+qual = "c09_competing_sources"
+hash = "sha256:7117d4a03b0688ab9b185d9ab86b7ba652657287930dd9cf2ebb50bc751f6359"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:6f0db3498305d64c"
+name = "cap"
+qual = "cap"
+hash = "sha256:4e1c2e4af872086dd6c507b67532102a11b06a99dbb3fac20e6c18e781954e6e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:54f34c5b7b0376a1"
+name = "csv"
+qual = "csv"
+hash = "sha256:46251e546c1da39d491f8bb77910aed347ad097622ae9c17e998b53393365da8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_conversion.rs".function]]
+id = "fn:aad386fae693e98d"
+name = "cv"
+qual = "cv"
+hash = "sha256:a0b6d2c02a335f1cd57b1b011223f59aeb260b37851086b26e29205cc9fc650f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_deployinst.rs"]
+path = "test:cycamore_differential_deployinst"
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:b0f2faf45c2cf6f6"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:39c0ea73916aa777141dacbd7df2d14758b0d0898ec3cfad31a375afabca10fe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:511333b7882ef6fe"
+name = "base"
+qual = "base"
+hash = "sha256:f16d2aaee1c3fc85df89976b289bef9855f9ba1f77c4e7f34bf383d83647e82c"
+doc_hash = "sha256:2a81cef2c9e1661ba68b22c5e0843b704968cdd2da0803918df679c6945fa549"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:88a0845a541e8f22"
+name = "d01_basic"
+qual = "d01_basic"
+hash = "sha256:acefac2b50004089a630b2456befe3aa148e4d5583e6677f5f3fef7c573d8621"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:df96fade773e0fb2"
+name = "d02_n_build"
+qual = "d02_n_build"
+hash = "sha256:27ee17a270198f3f9bfb6b3b7b588a0396c97243a2c935d43307e786b25aefd8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:989628af5de2daf9"
+name = "d03_same_proto_many_times"
+qual = "d03_same_proto_many_times"
+hash = "sha256:6cbfb57e2d96c53d4dd4d4904e8ce0efebbcb0592d21bd228d37d1b553d9c102"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:73058c9939f9eb02"
+name = "d04_lifetimes"
+qual = "d04_lifetimes"
+hash = "sha256:ae1f33ad80313fee401b76117f0090383d4b15c27020291abf6cb53ca4936953"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:e72bc15ffdddd7a1"
+name = "d05_lifetime_zero_negative"
+qual = "d05_lifetime_zero_negative"
+hash = "sha256:e8d6077b3ab61e74049e251e69c5d4fe310d2e1a155c1ab182486746176d84e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:b5d4ce9373ff44c6"
+name = "d06_proto_lifetime_override"
+qual = "d06_proto_lifetime_override"
+hash = "sha256:ae86eceacae147157c3a83d80c23d11f83f0858e4a8e47c4a04628fbf4d12786"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:bfe24ad8e4dd3bee"
+name = "d07_deployyear"
+qual = "d07_deployyear"
+hash = "sha256:42dfe39088d2bc29c589b887828b851611c80658e8bfc168883a64b3d383854c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:43b9c129c2891109"
+name = "d08_build_time_zero"
+qual = "d08_build_time_zero"
+hash = "sha256:646e4ee1a78e70835fd2d9a142977ac3e77d2bdf0687ab259102a96937274b28"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:790946c02191f76f"
+name = "d09_deployyear_before_start"
+qual = "d09_deployyear_before_start"
+hash = "sha256:440a0f67ea5be026b66a4e557e1d758aebe8e1081853ca524a080c04a1be0381"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:37da8467893aeb5c"
+name = "d10_beyond_sim_end"
+qual = "d10_beyond_sim_end"
+hash = "sha256:0fde245bcda8e07e350c1da5c7eae14fa6fb604bd35a4f61a3610c6ca0696eed"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:da070bdb427dc317"
+name = "d11_exit_beyond_end"
+qual = "d11_exit_beyond_end"
+hash = "sha256:c2ae6874da543af2879b763f4e2838f12afb955d4cd77f72ddf1d33570de3acd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:c82a6f57fd38ad99"
+name = "d12_initial_facility_decommission"
+qual = "d12_initial_facility_decommission"
+hash = "sha256:3b508fe6ee3b68e58bef1786ee7eec52dc11ec1add4b94a557a963244803175b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:8c3f336e25e8a431"
+name = "d13_two_insts_same_lifetime_proto"
+qual = "d13_two_insts_same_lifetime_proto"
+hash = "sha256:7df13d704137db63135b0fb3523ba9603dc779b1fad701e29943ce0cf7bb1cc3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:d205c5efaa4e9407"
+name = "d14_missing_prototype"
+qual = "d14_missing_prototype"
+hash = "sha256:c8bea64a1bb18f27906dd9a55df0ae21135466795fdd951db8b8c90de6b4cfa4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:9a644281cd5ec177"
+name = "d15_exhausted_source_stays"
+qual = "d15_exhausted_source_stays"
+hash = "sha256:ee96ca90ae3cb779152bc2796f5a369e97a2a260a17d9e8e08700e28fe504920"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:13669ef2d6ad6c09"
+name = "d16_zero_n_build_at_time_zero"
+qual = "d16_zero_n_build_at_time_zero"
+hash = "sha256:fe6ebec86b6bfc689b5e8f1b037ef23983dc1cca45c953b221e8be9144c89d35"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:331464c0ba603c85"
+name = "d17_two_deployinsts"
+qual = "d17_two_deployinsts"
+hash = "sha256:b74f76ac30b12fca88652eea1746db69fc003388abc90b3399d0f20709720ad3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:9aea557905a6e40b"
+name = "deploy"
+qual = "deploy"
+hash = "sha256:166c5a5e64ac4de92a1031d386dcb98c0ea6e6e8c68a29aeb5224931a962d3cf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:4c21b2160eec683b"
+name = "ok_case"
+qual = "ok_case"
+hash = "sha256:b73de674ff44d76918c83150a9f64abc814d7d0469d89321f20483d486422e84"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:6201d96ffeae0bd1"
+name = "one"
+qual = "one"
+hash = "sha256:e28365a0647076c27269c4652aece9c4738a112afee5d8b123aa0c73a5b0289b"
+doc_hash = "sha256:c689abc361febc01b7f18a7ac040289483ab0529b11e9d12aa8beaa40e9c8e84"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:1aa9d246ea06b355"
+name = "read"
+qual = "read"
+hash = "sha256:1f2d3fa8a1d6626569ee547550246b797010df0335908b59776e42922e16ed79"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_deployinst.rs".function]]
+id = "fn:0de707dcb017693b"
+name = "run_one"
+qual = "run_one"
+hash = "sha256:4b65bfe0df40e2e59c7ff0fc4769b171248c84e356923f7a42b7d50797b0438f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_enrichment.rs"]
+path = "test:cycamore_differential_enrichment"
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:8360e38282babfe4"
+name = "Fac"
+qual = "Fac"
+item = "type"
+shape = "enum"
+hash = "sha256:a5bdbecb8080b6cbe1ac028fd430d5af785f7d6be0b9fd6ade35ef660f30bbe2"
+doc_hash = "sha256:b293e0594537bf67fb28669b960167ed5d83b40807fb7e79ae03d13932ec5ae9"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:19beb61f8f6fbbb0"
+name = "case"
+qual = "case"
+hash = "sha256:fb70b8393908e9765e043b544779809b12fed262418c050fa0ed666dd3e3b984"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:d720bb55298c5320"
+name = "context"
+qual = "context"
+hash = "sha256:80182aea444886a29cc481e562b90d5fdd69bd02139c3d000e355df5f91084a9"
+doc_hash = "sha256:d26aead5caece4b418ab9640dcb8d6d82dde72f61fceae0cac1f5c8875d843fd"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:852630c93cc45ec3"
+name = "e01_basic"
+qual = "e01_basic"
+hash = "sha256:892c9aa8f414f564be658ab8d1441bd5ceb91e5f14db9ada32ebcdb86b900fd9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:356273cfcdc74b3b"
+name = "e02_swu_limited"
+qual = "e02_swu_limited"
+hash = "sha256:c0daf2a0ca34c6366eb76b8e72157df3dfc5088f640a823242a37be54f4004b0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:4fcdff5cd544dc31"
+name = "e03_feed_inventory_cap"
+qual = "e03_feed_inventory_cap"
+hash = "sha256:d3c7f2a601166909b74ed299ac0ce761a481f06a4d1ea04c54ba7ca5cf8896d9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:83ad3060c404f95b"
+name = "e04_initial_feed_only"
+qual = "e04_initial_feed_only"
+hash = "sha256:7e0806ede77d5dcbe1c26a2f3bc2a89d4fc66008ba050b04ec6ed0d7a6049fe5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:9d5c672b58d84c42"
+name = "e05_tails_trade"
+qual = "e05_tails_trade"
+hash = "sha256:1e9dac35c1277bb7c4f9246284b640a408c5f8da5d353483f294c280575ccc32"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:09b34b6158a69a8d"
+name = "e06_max_enrich"
+qual = "e06_max_enrich"
+hash = "sha256:c4fa14fe0c91731bc903da2c2d70f5455eb922801a6170d1415b2e3e9635c891"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:2f8c2ee9d727cb98"
+name = "e07_multi_requesters_swu"
+qual = "e07_multi_requesters_swu"
+hash = "sha256:5b3ce12ec3801a4257012c94d100b5ea967979e4cbce613d69c1dd429680e754"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:c3c5e0c776ce74e3"
+name = "e08_order_prefs_on"
+qual = "e08_order_prefs_on"
+hash = "sha256:f3f32f38257f35bdeedcf53dbb70db1322f14be92313656ffc9214439968a5c9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:75cdad6ab5af8a53"
+name = "e09_order_prefs_off"
+qual = "e09_order_prefs_off"
+hash = "sha256:ade527a520ec34ce5e1f713f0d12f523dead4640f51e7f8dbed8bfa8a215496d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:ee2958621e64b9cf"
+name = "e10_oxide_feed"
+qual = "e10_oxide_feed"
+hash = "sha256:1516d6ddafb876d8b585a613ca652040f4777a46d713ab9be7e3e2cedd545d99"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:7b754491f750621d"
+name = "e11_chain_two_stage"
+qual = "e11_chain_two_stage"
+hash = "sha256:c67c34546b11f1c0c76bb7fe3c32ea73e971477f1e8e9dfa6a2556f481efb715"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:21bc8eb0bc260707"
+name = "e12_two_enrichers"
+qual = "e12_two_enrichers"
+hash = "sha256:2f856357ab20ce30a38695c7897ec480d262ed6980c4e126eec7f8271a2eff09"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:d56802074564f8a4"
+name = "e13_invalid_requests"
+qual = "e13_invalid_requests"
+hash = "sha256:d9c9939c99aba29a0123544865305ed211c8dd7c35ea031d3dd11df122600e5b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:ab7440ac0c340c47"
+name = "e14_source_throughput_limited"
+qual = "e14_source_throughput_limited"
+hash = "sha256:18b941a638626ea9482e7885a39916aea7146bd27e35e212ac5f91da08e83b28"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:9cdfc3aedc5280ae"
+name = "e15_atom_basis"
+qual = "e15_atom_basis"
+hash = "sha256:dabe8fa3f2f614a21cbf2bf8b6ffc857bbb9583afee2ab85107b8d834135e423"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:46518ac550636d1d"
+name = "e16_partial_tails"
+qual = "e16_partial_tails"
+hash = "sha256:d3143b6c6978df40d4a84f6e3534a85b6752bd7119d005ebc54c43877d0a6d86"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:48b5ba6873047219"
+name = "enr"
+qual = "enr"
+hash = "sha256:f62c82497602d0f630ea96e1417baefda7a1810c109a01b2b59e2f9003c0dfdd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:d5ff5f9c8531bb62"
+name = "enr_default"
+qual = "enr_default"
+hash = "sha256:443c25ee30611f0b0f00080df536b4bb55e61395519e1a0ee6c951d0f17d6c54"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:a0225d918dcc9d84"
+name = "parse_enrichments"
+qual = "parse_enrichments"
+hash = "sha256:66f2d35e33fbcd28e48e9232ee5b1919643f5318d90ee692412754ffd07bdd0d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:7fe185e7c0144590"
+name = "port_enrichments"
+qual = "port_enrichments"
+hash = "sha256:fc3538f5e59b6a51341c8f878a04b8c1f40c7277942d897330bec732cb55f8e8"
+doc_hash = "sha256:037ef00cec1c6565ca9dc84e918581ca24cd92905d03d5c6e4278f58a8252748"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:f331f5f57b9566f4"
+name = "pyne_masses"
+qual = "pyne_masses"
+hash = "sha256:e61a65903b852103e70edc54baaa004d1ce4fdbe2228bbd05f5bc130560aa709"
+doc_hash = "sha256:c8657245229dabb4de067700fd5ce4111d57f7968a2956797f6868ecff3f409f"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:b17bffefba83fdf3"
+name = "recipe"
+qual = "recipe"
+hash = "sha256:ef00b6c117ac90dbf5ab4913d8a37af911eb5a13f79f441a10708402f4f527d8"
+doc_hash = "sha256:ac9a855be3672d605c702ebc5531da427be890466fa23f6596dc188bad674525"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:479e3b07a851fdcf"
+name = "run"
+qual = "run"
+hash = "sha256:86979f628e37ff5c0fb412f32d785d5ed2c18f726aea8781fdcab97f01f2cdc1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:1522e48906c6af89"
+name = "snk"
+qual = "snk"
+hash = "sha256:426c75b6db76d33d9b15475ff33cb7d18037e49d784d64a70f5c42740269e801"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:514017d0099258f6"
+name = "sort_enr"
+qual = "sort_enr"
+hash = "sha256:cf79091047c9bd136687681b6bc260e3ced1cae40f86be1db175514ffe3e8d3f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_enrichment.rs".function]]
+id = "fn:954b9df1a3e5ebc5"
+name = "src"
+qual = "src"
+hash = "sha256:5e1adf49747b9b1dad4ea0a378a8c67b6453f3132e28ac60aff0c0bdd9e164cb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_fuelfab.rs"]
+path = "test:cycamore_differential_fuelfab"
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:f9297a49d6fa501b"
+name = "PU239"
+qual = "PU239"
+item = "const"
+shape = "const"
+hash = "sha256:2592d19a7e5af9f28d9b8eb2d8474e276ea66fcf3e954d29a5a3e9961de1a18d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:515fba6b44011e3c"
+name = "PU240"
+qual = "PU240"
+item = "const"
+shape = "const"
+hash = "sha256:53872bef78dd72463f169320bac235095f784ab2ae0b644f396dfce4649c7f73"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:4943bc215b4ea5f6"
+name = "PU241"
+qual = "PU241"
+item = "const"
+shape = "const"
+hash = "sha256:c6b3a9d801acb8d7d321ec5fbc518a617cc123df9db1588cc21c5940b7a2b922"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:26c296c7fdb49117"
+name = "PU242"
+qual = "PU242"
+item = "const"
+shape = "const"
+hash = "sha256:e97bd4f848180bbadcdb80fb37b959ed176517f2aac69844ea4dac7aa8394d45"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:cca2972dc9129ca6"
+name = "PU244"
+qual = "PU244"
+item = "const"
+shape = "const"
+hash = "sha256:03d7d6f0f4a641430f3df4183e7ecca19921342a8497b07fb5af63eb1d387f6d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:c38b32673bdcf5b6"
+name = "TH"
+qual = "TH"
+item = "const"
+shape = "const"
+hash = "sha256:1bc7d926f8347372abda4f40da288f1543a4da954f6d7a096439a3186d21a1a4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:d684b125adbde794"
+name = "U235"
+qual = "U235"
+item = "const"
+shape = "const"
+hash = "sha256:0ab8d7c695ff9c7c4839cf0abb6e83b3e2c7a248cd878f2dc288befe88b5f0f0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:32376ab70091b16f"
+name = "U238"
+qual = "U238"
+item = "const"
+shape = "const"
+hash = "sha256:d0b203559a379a925585b36c9fe19e9fc30537802a6d77da4f2d5b6f9782327f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:9525cff6d13a6c93"
+name = "ZR90"
+qual = "ZR90"
+item = "const"
+shape = "const"
+hash = "sha256:a0836be3fc169c0700aff8a08d3a245bc2dd72787446961a59301ea071709a58"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:a56becb469a1e135"
+name = "basic"
+qual = "basic"
+hash = "sha256:0c6e1ba229753591e2d208ffba01864bfece3e28803ecf471503572879f6149c"
+doc_hash = "sha256:7b242badb7301ce2d84b9b8faac574584541f5d936c0f3d610b1e33d6ea857b3"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:30903d7b6658b52d"
+name = "build"
+qual = "build"
+hash = "sha256:8e509b0ebcc6b5212c57d47f69bda8119d08ede513a4caf1a442df483c282c45"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:80826d3b19161976"
+name = "c01_thermal"
+qual = "c01_thermal"
+hash = "sha256:b0902e1ca0e03dee167a1e6656b9596d32bd11d1b93b065d22458a970a95e063"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:9046024e597b073f"
+name = "c02_fast"
+qual = "c02_fast"
+hash = "sha256:997fcec6de6b1f783e52638651faace3abafee83a9c9a9f6983e9cabe7b66b5e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:8114b18c62d33c68"
+name = "c03_fill_limited"
+qual = "c03_fill_limited"
+hash = "sha256:610aa3c3056c9e594ad46b9ea97e57444d87916a75022de97a14835dabb5625e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:1963e634864ca306"
+name = "c04_fiss_limited"
+qual = "c04_fiss_limited"
+hash = "sha256:72c8f473e6a598ee85850a3c62c89f935ce96082b329fa6e550572056a92627f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:4a9f2832cdfd8a26"
+name = "c05_throughput"
+qual = "c05_throughput"
+hash = "sha256:a8d30990ec240d98b8fdab44337dd06d47a68d816b92ea239337b33d5936f925"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:2b3068fe819f000c"
+name = "c06_fiss_prefs"
+qual = "c06_fiss_prefs"
+hash = "sha256:40cfa6ab1014d690637b548e8713bb925cf8c920915f2afaa3b6c42726f12e43"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:623710823c6a8e1a"
+name = "c07_fill_mutual"
+qual = "c07_fill_mutual"
+hash = "sha256:63bd0e6026754f112edaed254005f18650ddf4fdd9c638fc22037936c5334da2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:1ade04c3005cd3b0"
+name = "c08_topup_swap"
+qual = "c08_topup_swap"
+hash = "sha256:76962323db73371a97d2627c359590c28f432461f3aafa5e9b2d1e8feac422f9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:45fd4cbcf946da6c"
+name = "c09_topup_idle"
+qual = "c09_topup_idle"
+hash = "sha256:bab0d76b249d2eb04e40ac6a1322d4ae642ba1156c7bfcfc12ce8cf05ed81268"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:72d71a56b41dc089"
+name = "c10_topup_limited"
+qual = "c10_topup_limited"
+hash = "sha256:a52896669cf0e10693e8b178e84a28acf0e11df60de4542f7ebd0d20c48e249a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:bd750da055393566"
+name = "c11_impossible"
+qual = "c11_impossible"
+hash = "sha256:f27bcf67e0f8b40a92c67c39b63b6a85ec1450e17d832eac97a64e1da1803b3b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:d14a3a81b673a216"
+name = "c12_straight_fill"
+qual = "c12_straight_fill"
+hash = "sha256:096d38d23af7b3909fd32f28ca80df5f564c6d1f02bde2067a10674edd79a977"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:d399b1ee4202ec91"
+name = "c13_straight_fiss"
+qual = "c13_straight_fiss"
+hash = "sha256:3e5d99b7edb1c164914f6574596273eaaea87b38f4842fd10b03d766ad1b35db"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:848785b651a63c2e"
+name = "c14_zero_throughput"
+qual = "c14_zero_throughput"
+hash = "sha256:5675c36e439d5dd05eea45786e1a4c89613ca5d7b15dc1c4f0c38e0a992b5118"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:e8da857a63099826"
+name = "c15_mox_chain"
+qual = "c15_mox_chain"
+hash = "sha256:37586996eebba2b62ddb2f05e06c3c66748864b8967032ae6805ba088ca16ab8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:572f63cd8fc2cf18"
+name = "c16_no_fiss_recipe"
+qual = "c16_no_fiss_recipe"
+hash = "sha256:a9d5689187552a8b8fe2591ff856b07a7995cdad01482df788eb8f0aaf56ff7a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:e55439a2c78e17a0"
+name = "c17_competing"
+qual = "c17_competing"
+hash = "sha256:6c359f3c44d16ce52a8ff363898f2d189f4d79f0703169423b3e7ab9b494c72b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:72c60f0779ee7542"
+name = "c18_homogenous"
+qual = "c18_homogenous"
+hash = "sha256:b9ec8179b3590286999194bbd9a835b1d11a344c785baa9ad51c958bdb694408"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:0317ee298287148d"
+name = "c19_pu244"
+qual = "c19_pu244"
+hash = "sha256:01c08cd3d7eeba3291a114aa0a608c4de5d40b4d5371bbb849c00a690a1a6e63"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:7242e0bd9710b1d3"
+name = "c20_blank_sink_fails_in_both_codes"
+qual = "c20_blank_sink_fails_in_both_codes"
+hash = "sha256:5f4394349ce78a2045e68cbfcb027e26438a3a1557e521ce512c4b1506ca77b1"
+doc_hash = "sha256:ec12f300e48b630a6f406959e0e7095db3ae3a69309d0888c0e68d22ecc0f3e2"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:62d835304af2d659"
+name = "c21_resonance"
+qual = "c21_resonance"
+hash = "sha256:1e397410e080d487b45b493e52eace5a8c77d4c4120c4ff452c65d537ac8eec6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:d09e17ef5edb856b"
+name = "case"
+qual = "case"
+hash = "sha256:c8558d71e216507dabd6abc89ae9efc4226fb1c8f1ec23b0a75896cbfa50da0f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:08620fc92599a75a"
+name = "context"
+qual = "context"
+hash = "sha256:1794069984d2d96923c514b53dec5e35d51321467648181f65af588d45110700"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:a0099779de75431b"
+name = "csv"
+qual = "csv"
+hash = "sha256:e413e8c26b2d62431eeeb13ac876c0a008e7334d9be6440044a750ddb04263d6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:677f382f2925d0f6"
+name = "fab"
+qual = "fab"
+hash = "sha256:1608462e0a3edae5e7636af136cce49ff03ef8749cc37c703b2ba9d1afae1a52"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:ba1854f549cca335"
+name = "ff"
+qual = "ff"
+hash = "sha256:f99b1f1bb803d211d409fed0f049e2cad82ee26cbba993eae12949f76b6b01ab"
+doc_hash = "sha256:32a43a45a86c8feda4e98474baae28015fa276aeb7858abd5e1ec7427e882e9f"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:1b763b74b54539a6"
+name = "masses"
+qual = "masses"
+hash = "sha256:4121dba0039a1d6fac44260f27a9cc712ebbd1a5cefb9a646e1a3f13610c8253"
+doc_hash = "sha256:83babf0f9076d35d3d9e1e2419842e5d38b2f3f2317209034aa2ca59ff95c0d6"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:64af62d891a34164"
+name = "natu_pu"
+qual = "natu_pu"
+hash = "sha256:3f6db8cb280f2649d9ef75b60e0508aa2bcaaa77b3f4298e354b916bcae5c32f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:67265b873c013746"
+name = "recipes"
+qual = "recipes"
+hash = "sha256:3cd2e14007e7e4bc6d73cc462380298e8a4449d8be7b45f47bf098d26d1f5d52"
+doc_hash = "sha256:c16e9108d79f78d15e0a7174e234dcabfa7ff3d3188a024a8d7d34b5d7a64eb3"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:33db8fcf11d479a2"
+name = "run"
+qual = "run"
+hash = "sha256:7becdf124cfd6c0882d39248b2f480788d28fb5750051f7251c5c7c01fdfd478"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:38c3b9351503142f"
+name = "snk"
+qual = "snk"
+hash = "sha256:7e32beea02b0454835d107a955165a405c239c89ed5cfbdcec43143f7a950f04"
+doc_hash = "sha256:f756bf13fd72b47a9b86e2a76239cbe9740efcec16003bf5c7e1c583a99a123b"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:7e60839edab68327"
+name = "src"
+qual = "src"
+hash = "sha256:2b49ae3ef05909311a00793488f517a745859757820e52a93c8229a5631895e3"
+doc_hash = "sha256:97920b1ee5c4e31e5639c28410ad0e579704194dcb2b1165e0eb4ba278f4ebe9"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:3498d0ff5f4f0b8f"
+name = "swap_deck"
+qual = "swap_deck"
+hash = "sha256:99c823d6e3770262444f88ac358dd17084a27ffd0f86649f2f48ae5e06d084f5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:ed56fb9dfa11cc7e"
+name = "thr"
+qual = "thr"
+hash = "sha256:219f8358832a76b1d74df13aac555e60f1c779ecdecd8694ad3dc58c14c02c2f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:0ea5d089ba4a062d"
+name = "topup"
+qual = "topup"
+hash = "sha256:c0c4f4ad7676476a307c05377da8cc8c4520e55245aa86086f3d663eae45db90"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:b8c7250b0228efe9"
+name = "with"
+qual = "with"
+hash = "sha256:1bca5e5f79da7e3eedde30aa503514e259eeea52cc21b0df74ee6741d5fef942"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_fuelfab.rs".function]]
+id = "fn:80fb423d63d5ee28"
+name = "xs"
+qual = "xs"
+hash = "sha256:b847a770baee8b2437ff22694029c39eb59bf043a89cc33f142e387507b814d6"
+doc_hash = "sha256:1f5ef2b6ed67bf6ca6e50ea9fd8d7f710e6cac0b0889ec32cbd0ebcee8a2245a"
+test = true
+
+[module."cycamore_differential_growthregion.rs"]
+path = "test:cycamore_differential_growthregion"
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:5caed2f2dabdbf42"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:27acf55cf31e1c392a0353bccc5eca5ba80062fe9bd1dd8e853e363933da12be"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:55815f3bc74d72e3"
+name = "a3_b5"
+qual = "a3_b5"
+hash = "sha256:abd597b8fe269bf39590021dfbe8f938d5dcb3659ee6b32dda875ed3de4c7d4b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:d57fa151191a1782"
+name = "a_k"
+qual = "a_k"
+hash = "sha256:636392f6244a2ddb8c7c67139493e42e177fef0077ada4083ea25acbce7d8b7e"
+doc_hash = "sha256:126e7a6d0f36022a3010acd49fa7153906dd73b0d8387aea532b02b42ce0fbb9"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:42c9837c0ab5efe7"
+name = "done"
+qual = "done"
+hash = "sha256:b73de674ff44d76918c83150a9f64abc814d7d0469d89321f20483d486422e84"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:ca4eb39139634824"
+name = "g01_upstream_growth_xml"
+qual = "g01_upstream_growth_xml"
+hash = "sha256:a71dca27a953620ed8573b24f1ae77885b6ac31eeb4b731fa099def18206aead"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:0638eccf4617b1e0"
+name = "g02_exponential"
+qual = "g02_exponential"
+hash = "sha256:0975345937e0b7ef9e4afd41416f85c091d82c208f93dedde1f6aa3fac4916c1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:fb6299df3b6d29c1"
+name = "g03_exponential_intercept"
+qual = "g03_exponential_intercept"
+hash = "sha256:e7db15d9359d85ade2b803722110dcec9b2514d40b817d752342c97325bdab97"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:7a23acd8d0bf5067"
+name = "g04_piecewise_continuous"
+qual = "g04_piecewise_continuous"
+hash = "sha256:72e396c1ced9142f0650916896d6511df8c3f46ca252c79ef6af712fce9af8a3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:e57a3b5d252b647e"
+name = "g05_piecewise_late_start"
+qual = "g05_piecewise_late_start"
+hash = "sha256:305f0de6e371be2fd30e18c2cce6bd095b140c445fad4733cb96ada11a88c309"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:c4ac08517d5ff566"
+name = "g06_two_prototypes_unique_optimum"
+qual = "g06_two_prototypes_unique_optimum"
+hash = "sha256:a5f2c88cde7481292184e03c5ee9e88145113aa76eddd21cdd7d628074e03023"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:84215df224379de7"
+name = "g07_tie_between_prototypes"
+qual = "g07_tie_between_prototypes"
+hash = "sha256:09e6312835edc2c7fed39c58f79bf96ad774ace26848ceee42f2a2c0137ba7a7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:fc892df2d74e3f73"
+name = "g08_two_commodities_two_managers"
+qual = "g08_two_commodities_two_managers"
+hash = "sha256:60c2e57cda502a52f8b9e88988a073ec23278ffbf29b025d29a3d8d09c0576ce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:cd45f14eee481def"
+name = "g09_no_builder"
+qual = "g09_no_builder"
+hash = "sha256:f0b7f39e7d56eb35809dae274d4566f082d859d3c0de8664eb48c28aaf1e36ef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:9c133e4a7120cb9e"
+name = "g10_decreasing_demand"
+qual = "g10_decreasing_demand"
+hash = "sha256:c325048ffd1b73d5e9149b907dcaa4e297b393334c6bfc3358c3a5982bdaee7a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:7590cdab338200b9"
+name = "g11_unknown_function_type"
+qual = "g11_unknown_function_type"
+hash = "sha256:88d4fcf7a561a316353e9b6573d213ee06cdf8513789923591bf85ba5b920a62"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:cf993234a72c4f79"
+name = "g12_piecewise_out_of_order"
+qual = "g12_piecewise_out_of_order"
+hash = "sha256:981551dd4eab63486a527088751d93ed46ec5190a8ab9ec191d191419dab2230"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:c3e960aa2bfb99ba"
+name = "g13_noninteger_capacity_sum"
+qual = "g13_noninteger_capacity_sum"
+hash = "sha256:a7bc30949a2644602104a4497b94ff9c76883fd80f2589db88a70f9b183af0c6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:ad9bcf37f6ec5d8a"
+name = "ok"
+qual = "ok"
+hash = "sha256:ae6f7fdeef18a5e26bf5ee5c1ff49dace21a6889d4a83b2f5cb851f4d6f63f30"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:b7096a4a3d117bf9"
+name = "one_manager"
+qual = "one_manager"
+hash = "sha256:61b56e06333a7895180c47e58feb6bf722ec0fb432e0ca2ece9965a60b91078c"
+doc_hash = "sha256:57be639e7ef167eac965204da021e617b4a5ea0aad0e7fac4dfa2b21d1138708"
+test = true
+
+[[module."cycamore_differential_growthregion.rs".function]]
+id = "fn:8368fdf2e2e85752"
+name = "read"
+qual = "read"
+hash = "sha256:1f2d3fa8a1d6626569ee547550246b797010df0335908b59776e42922e16ed79"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_managerinst.rs"]
+path = "test:cycamore_differential_managerinst"
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:b2200a5d7bb60baa"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:18c6910c9151cad5d792ff96475a41c97625d6941be7da59297767324690ab2b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:bcfe0fec6a165297"
+name = "ab12"
+qual = "ab12"
+hash = "sha256:e2875fd6d39b2e8514a87ccb5dc18edbb2deade6628e86a8650a0e3d359b4df8"
+doc_hash = "sha256:4ed245804ad22cf7d3afe7caaf29953fe8f8c4dd9f58dd2e85a115a880d42613"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:491b5c4280d67fe9"
+name = "done"
+qual = "done"
+hash = "sha256:b73de674ff44d76918c83150a9f64abc814d7d0469d89321f20483d486422e84"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:f3893ccf5539732a"
+name = "m01_sink_prototype_ignored"
+qual = "m01_sink_prototype_ignored"
+hash = "sha256:ae5563b5a4da9164a325bbf2406e1d47a7d25d91711953bfd110ad484a7eeaba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:c599246e60e77780"
+name = "m02_initial_facilities_counted"
+qual = "m02_initial_facilities_counted"
+hash = "sha256:7ecc1612a2036628dcf211ec045d214f03f4b1674d5f719263e9aa9874ebc4a9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:888d0f1fe51551fa"
+name = "m03_two_managers"
+qual = "m03_two_managers"
+hash = "sha256:21fd84a57bd8c69e39bc6e699b9eb5c2242d5ed71c1fc102d7411354a40c7e8e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:e489bf1a694e640b"
+name = "m04_duplicate_prototype"
+qual = "m04_duplicate_prototype"
+hash = "sha256:f03d36595dc1f76bac017893644d516bd6fe7ef52061968212c92014a175a48f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:749425735fe166fe"
+name = "m05_null_region"
+qual = "m05_null_region"
+hash = "sha256:059be84b338ac9448815d361413713d4113b46afe0169201b4d5dae7a0523fcd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:db70499ec06cc083"
+name = "m06_missing_prototype"
+qual = "m06_missing_prototype"
+hash = "sha256:a66bef8682fa79cbfb460e6b206588ed4ce6817c2e16b67ef3742d4c5e9bdba9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:b90aff86fd667798"
+name = "m07_lifetime_decommission_rebuild"
+qual = "m07_lifetime_decommission_rebuild"
+hash = "sha256:40687ee90a22f6958015087d05629fec46ba88d03ac994a60f9ae6a667723085"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:3b57974c33402dd5"
+name = "m08_deployinst_supply_counts"
+qual = "m08_deployinst_supply_counts"
+hash = "sha256:b65cb7ea8f24b192a065ca5922b9d8d490a10667b5966fe290632ef55a37c803"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:5385e9bccf1620f9"
+name = "m09_deployinst_initial_not_counted"
+qual = "m09_deployinst_initial_not_counted"
+hash = "sha256:76e6e648822b71010fc95274ec2da0aa7028bdf75eeb8eb07dcc66997f70120c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:09442fcba13521db"
+name = "manager"
+qual = "manager"
+hash = "sha256:b8520290c5f3a83a2cca8ee29659200cde032813ed6ad283997b6385cb2bb94a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:44840ac4be91bca4"
+name = "ok"
+qual = "ok"
+hash = "sha256:ae6f7fdeef18a5e26bf5ee5c1ff49dace21a6889d4a83b2f5cb851f4d6f63f30"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:5cb88860f5e583b2"
+name = "read"
+qual = "read"
+hash = "sha256:1f2d3fa8a1d6626569ee547550246b797010df0335908b59776e42922e16ed79"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_managerinst.rs".function]]
+id = "fn:109c756796b3463f"
+name = "region"
+qual = "region"
+hash = "sha256:81e2b30c5508ca8a4219ce55356ec31238c884151f7e7f5b40b6b975144aa21e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_mixer.rs"]
+path = "test:cycamore_differential_mixer"
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:c8738ad8deb6f82f"
+name = "csv"
+qual = "csv"
+hash = "sha256:56717008678b992d6641fa74a1df2e043c5a22248a1e65d35cdb5fb993e7e0ff"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:5c6520ad187e026a"
+name = "m01_two_streams"
+qual = "m01_two_streams"
+hash = "sha256:c975d267a4745f2646c11ca822ec546097334d084c751a48e15b979114e12389"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:4d36dfa1a956eae8"
+name = "m02_renormalise"
+qual = "m02_renormalise"
+hash = "sha256:d0f2031966d0f8da1fdfd6ff4d9f83383d7e5e43182008ad5893d33e43aa0076"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:772365d984c55358"
+name = "m03_three_streams_prefs"
+qual = "m03_three_streams_prefs"
+hash = "sha256:79cc8ee950159ced74ae1783b65a0c208fb28ea0258300efb88084277152984b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:8ab39be1abe32e77"
+name = "m04_throughput"
+qual = "m04_throughput"
+hash = "sha256:11abe74bb4b48e6577904126bf283b7c8ef6b70833dd768a66681543bb2c96b1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:64219aea7d544cfb"
+name = "m05_out_buf"
+qual = "m05_out_buf"
+hash = "sha256:8c9565ab04a55d8d2090b8e544393e83f0edc95efed86660afb2804688c418fb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:26e11dba269d54ab"
+name = "m06_source_limited"
+qual = "m06_source_limited"
+hash = "sha256:97bb24265ad8d55a586659504ee9cb85c5e73bcd6a08041a5bf70ae197ce5f98"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:51a48ddacc75e756"
+name = "m07_zero_ratios"
+qual = "m07_zero_ratios"
+hash = "sha256:cdb80e0f111a9252f68a3659d301263c21a270a2aa09c2787784bcd7af897a7b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:334a09a4b988ff15"
+name = "m08_shared_commodity"
+qual = "m08_shared_commodity"
+hash = "sha256:aa091068918c4aff8875f7af6d8b1317adc70a34eb284eb4345ae5950376a837"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:e915c80b547c482b"
+name = "m09_competing_sinks"
+qual = "m09_competing_sinks"
+hash = "sha256:0100c68334b4255614dcf1ce719d53a54889066541bc556dc6b4bd8aac718d23"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:6de8a1ce135693ed"
+name = "m10_chain_storage"
+qual = "m10_chain_storage"
+hash = "sha256:3db1fba0db10d6ed623b0300a5a8f99f9794faa8f8e7eae934f94a1e4f6e8f6b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:c81cfff2bb2246b2"
+name = "mx"
+qual = "mx"
+hash = "sha256:84cf0f39492d315b21dc334b147db72d0ca6ab54a761717f34b4053c29eea09f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_mixer.rs".function]]
+id = "fn:c2a6900e3b689296"
+name = "two"
+qual = "two"
+hash = "sha256:0c1981532252b973a6563b1401bad0b2c3bdf29f2e5fcfd2fe74965c9227470c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_packaging.rs"]
+path = "test:cycamore_differential_packaging"
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:33567b2d3ad21415"
+name = "Decl"
+qual = "Decl"
+item = "type"
+shape = "enum"
+hash = "sha256:f01bb5595c9c393515ac1c69236ac2ed30c48e9ff534c753ec8ea66a172e0524"
+doc_hash = "sha256:b774ce25be6e35a31f170cedc6b5b8a6ff016a4b5f500618a2552b8edcfb60bd"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:5e7bb74c09b60808"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:bcb59247c21d648c11529959d88e247f211605bea01bd1f18972a48be43c5294"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:101b9e9f46b5cb1e"
+name = "PkgRow"
+qual = "PkgRow"
+item = "type"
+shape = "alias"
+hash = "sha256:368405105597f8526b4257a424ed162d08277533250587dc52e6019197ed930f"
+doc_hash = "sha256:7416f119287eb67cd5b66f65e2942be7efb6ddb19b0e4852666cbf47dc5fb0a1"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:f70c091932a0d099"
+name = "R"
+qual = "R"
+item = "const"
+shape = "const"
+hash = "sha256:a127738ed0a38e2f80b93fe1b34923a36a992991a58f26674537e688940d2e81"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:a7438d2003dac7e1"
+name = "U"
+qual = "U"
+item = "const"
+shape = "const"
+hash = "sha256:57426026d3d526154717c51bce8930c95179e052c657a7d0f19bf95e3a8bea63"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:b83d11f931a87d07"
+name = "case"
+qual = "case"
+hash = "sha256:2c31b1a4eef885e28d6904c1aae3c8315f7df270620ee168ccf6af0e148ff435"
+doc_hash = "sha256:4202fa1aaf5a346bb5441ab47de275a797d648446dcea74bbb90ca15c7832265"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:77635c67ec4503bc"
+name = "case_remainder_order"
+qual = "case_remainder_order"
+hash = "sha256:853c25863458b652b417eff5581f64d173d58831842159a0354cdaf8194cd623"
+doc_hash = "sha256:9e9e811982922680e4408cb0c154c624d1dd41b65889b75ebe7ee5bb7231bea5"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:412e263823aace01"
+name = "case_seeded"
+qual = "case_seeded"
+hash = "sha256:42995ec572b628c4b971f8d19c2fe7104d74561630fb2174120594508fbbcb1b"
+doc_hash = "sha256:f940350cf65f01bb61c0113dd899fd8b6134bdc55348f649fc5c6663b92ca82d"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:1621b0bcfaac99f2"
+name = "context_seeded"
+qual = "context_seeded"
+hash = "sha256:ffc62bad5e4c63312d174f84a3b814c53ad157e840e252be023683554b114715"
+doc_hash = "sha256:3d709ba80194e098a16c197ea7213f95eab4fdc056876e28312f73995625791c"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:f98cf7fc9433129b"
+name = "csv"
+qual = "csv"
+hash = "sha256:ea12353136679cfdc6d6b6e9246a2856eb0c7471b8a8b1f1814d7e48066cd77b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:0fc0f90a74a8b950"
+name = "in_recorded_order"
+qual = "in_recorded_order"
+hash = "sha256:fb93cf1fc2cf218fa45dc5ba0a1ee54c440e63e517fef78a7c1ecd9b7dd4ddd7"
+doc_hash = "sha256:870d431cdd2fa0b4f3100b75b1b7e997366b7b72fda747e68203f6ee82cf513d"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:6a276e8f6b6c0ed1"
+name = "lwr"
+qual = "lwr"
+hash = "sha256:7408aa6a846708e138ffc70ad1f83f84e9deaa7e4ecdb2bfe89252f774e56ad7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:f113af4ab1f0b63c"
+name = "p01_source_first"
+qual = "p01_source_first"
+hash = "sha256:203efc65fa41d8946ddb257a769498d0e25a9b21eb2329bd1c81758aabda4aac"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:f68312f5aee84c02"
+name = "p02_source_equal"
+qual = "p02_source_equal"
+hash = "sha256:2560f5815db914c80af133b3a65406b5e93d67aa5a8d0d3a2abf008373e95c18"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:f56ba78277ad119f"
+name = "p03_equal_no_solution"
+qual = "p03_equal_no_solution"
+hash = "sha256:05126c2f4e1df2f9fc36a9d778c6387b73e11bdc1b0700b68619ceb3234494ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:9cfdc8be2761bde2"
+name = "p04_fill_min_refuses"
+qual = "p04_fill_min_refuses"
+hash = "sha256:cfd5bf22bfa067aa3c78f7af9bc1d552953a76d0b7c69e845f89e1f96886c8a0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:d51d3ef9d389525b"
+name = "p05_partial_refused"
+qual = "p05_partial_refused"
+hash = "sha256:5c48857705fb0202e15f05d6f97b3f26cd824497a1ea2871707f82e6960beac7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:b6cbc79a919fa545"
+name = "p06_tu_first"
+qual = "p06_tu_first"
+hash = "sha256:bf325b59e956761097efce3449c89786c74a74adbdeaac643695e45fc8da2f57"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:01029292c04af1b5"
+name = "p07_tu_equal"
+qual = "p07_tu_equal"
+hash = "sha256:6bbeb063d2dcb5609f475e7591e382d7a7e7d8df60c8ba8399dcf00c999c7923"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:4c86f7b8bc024d7d"
+name = "p08_tu_hybrid"
+qual = "p08_tu_hybrid"
+hash = "sha256:122b1d0b85f9e5b469bcdb920b84d2f785adc9cd5d22915ac864b156f7c7f2ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:aca566cdc3fa151e"
+name = "p09_tu_trade_cut"
+qual = "p09_tu_trade_cut"
+hash = "sha256:c0789f73ce5dafa5478b4ef1a44cd3a5d2dc940b56b5a588f519e61faef49612"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:d3ce42266ce56ffa"
+name = "p10_storage_pkg"
+qual = "p10_storage_pkg"
+hash = "sha256:6787e6203cdbb5fe0c82039935baa89bd7d4bc3b88764b1399ed3dc3d554525d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:a8dcaaa5593a0c52"
+name = "p11_storage_pkg_tu"
+qual = "p11_storage_pkg_tu"
+hash = "sha256:681ad23d0c5225b28dd3ca55d155a9dbc6b27068517973d09d3fcb308ab5674d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:2a51c0f72ad5aa77"
+name = "p12_storage_quantize_pkg"
+qual = "p12_storage_quantize_pkg"
+hash = "sha256:8950e05dc032a7b5b74c258e2d2f8e9c1a5ef79bf1c1d3943598188e0a5eef8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:e2ef12ae7c055d66"
+name = "p13_storage_quantize_bad"
+qual = "p13_storage_quantize_bad"
+hash = "sha256:c584f9fd803251e2b12fe5f419da76376683c3b8a9212b71ed7b649dbc8ae286"
+doc_hash = "sha256:24e9e95771061c4bc600c37abbeb398c09195d8ec3035dcaa2b42115c1a20039"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:410fadfc428e0abd"
+name = "p14_reactor_keep"
+qual = "p14_reactor_keep"
+hash = "sha256:8b857c56b36282ce31355c6c72df8bd75717006f2ea5923af133d86bcf23ffc4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:ae06b51090895ea9"
+name = "p15_reactor_strip"
+qual = "p15_reactor_strip"
+hash = "sha256:90b206a508a0c4742cf4a5ad30e328900cc43521be42fbd457684dceb933b711"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:eb57e0f2e7912abc"
+name = "p16_sink_keep_false"
+qual = "p16_sink_keep_false"
+hash = "sha256:da9f0ca708f0223b2a19158c94b3360d335cc6ad46e9114d12eac6e725e902cf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:c759cd7431771b72"
+name = "p17_tu_unpackaged"
+qual = "p17_tu_unpackaged"
+hash = "sha256:79499d6d1d28a7b7c9e7f210da8aeb1b9cf176c9f00d8f7da3b3296356e40814"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:ed76c5dc04a5cc58"
+name = "p18_storage_strips_incoming"
+qual = "p18_storage_strips_incoming"
+hash = "sha256:06adc2cc688d1019d1f52db1e0344083fd05b03cadf4d34a4617a1ce515461e0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:c4ed1b7119531a77"
+name = "p19_uniform_refused"
+qual = "p19_uniform_refused"
+hash = "sha256:c8eb3bd58480cabe929bae2ad5f2a5ad075f6999435dc428f1618bc063fe2c67"
+doc_hash = "sha256:d45c25a214fe4847a52885077994ac67edc6e2b9eab6b49c5e776190597273a2"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:2d40830a248f7b33"
+name = "p20_source_normal"
+qual = "p20_source_normal"
+hash = "sha256:27b5da9c9adeaf0eb34e33ee40e53798c0198e075e6bf832b4aa6d7b372cf209"
+doc_hash = "sha256:eb2a10ac0f8aed72cfd76955612f32944bda7935bd768d2f9b40bd1e9e26ee9b"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:a3724d1376476bdd"
+name = "p21_storage_normal"
+qual = "p21_storage_normal"
+hash = "sha256:202a4a941c2c93db588faecc962a5b956b8e91f03bf95aee0cdc5666245c94d2"
+doc_hash = "sha256:0968027872ac1563874c833df1f73c20a704c1457ba1da2ac226e0d5c35553e6"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:7f3f77caa6e1cf2e"
+name = "parse_pkg"
+qual = "parse_pkg"
+hash = "sha256:a1b12af2ecafec9f7bed9343d4ab4d6cb9063abeeff55f889569622c69d5ae3c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:7692d15b9fef9e52"
+name = "port_pkg"
+qual = "port_pkg"
+hash = "sha256:bb15bd233319e5f4225b00cde1d9d1c3646298e09f1e487862abadca74056a6a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:fd5f3a3a1c8d5f2d"
+name = "recipe"
+qual = "recipe"
+hash = "sha256:652d1039785c143ec96046fd9e7af43f23881745eca8e45cafb956c5d2165b16"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:ae8bb229c46915a4"
+name = "replay_sales"
+qual = "replay_sales"
+hash = "sha256:7cd98f730b571d3ad687753c2c98fbcf463da71eecda79349ec33a9dcf3e0683"
+doc_hash = "sha256:3dd5a976b27ae641259769f523dcd854ea83d461148419a79fab25bf1f1a078f"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:cd903e6705aa9293"
+name = "snk"
+qual = "snk"
+hash = "sha256:19c8aaa392f044aa915b525fa5ce1471fa8649fe03a2946b9f590b4342f4a861"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:e0f4e24238565deb"
+name = "src"
+qual = "src"
+hash = "sha256:d93092346c77130678359929eacc7cf08da3b7d090bf79650f60a446709d7dbe"
+doc_hash = "sha256:bf4a1fd8509d5c30d9ce2977333fc96669bd59767ca59eeefc6510589e9fc0cf"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:9ebb29984603d10f"
+name = "sto"
+qual = "sto"
+hash = "sha256:58a6e92c0e8bdbc5eb9797bdcc8fa7deded98a59d8af2b4a2788f7cef44fbb2e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:4e2738e61b82b593"
+name = "try_run"
+qual = "try_run"
+hash = "sha256:35de54207be651a4c0a5a63f4c9a8f8c07cf794cf2e94cf5d174dbd483bc5dab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_packaging.rs".function]]
+id = "fn:c015d58f596b2b21"
+name = "try_run_seeded"
+qual = "try_run_seeded"
+hash = "sha256:e82ffa799eeb9c4e0548d38834f35beed96070f15321d3f44089abdda083ce0a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_reactor.rs"]
+path = "test:cycamore_differential_reactor"
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:4104dc53c7f48174"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:7eedae358dc7206e703753b95d5cdc59c74a36857e5599ca287bd865961884d8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:4081874e8f91d271"
+name = "SPENT_DEFAULT"
+qual = "SPENT_DEFAULT"
+item = "const"
+shape = "const"
+hash = "sha256:ff8a792d1de782b1db2a113e970271ca6a8dea94f4e8e027b7e4fe3f3453f473"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:265956e4b7a43792"
+name = "case"
+qual = "case"
+hash = "sha256:39f25de79b187ee78e8368b7d2a8eae302ff1abd2c6b6fb7e4639d20f1ffaaac"
+doc_hash = "sha256:5ac3412d764e69996c79a9f0c34386279a7c8388b1e513e20a11d317e1c9e618"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:e5d4673f82c4df49"
+name = "context"
+qual = "context"
+hash = "sha256:ba634c0cf811ed601968635dbc134ae4b48cc6aa407198500e040e027e6b3aa9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:103d1a3b55f9948e"
+name = "csv"
+qual = "csv"
+hash = "sha256:ea12353136679cfdc6d6b6e9246a2856eb0c7471b8a8b1f1814d7e48066cd77b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:9efa90eaea643c98"
+name = "cyclus_events"
+qual = "cyclus_events"
+hash = "sha256:f6f51c69a793fdd40b8b4db55d0eb4d252253032c625dc841e6a4f4b08454543"
+doc_hash = "sha256:6c07830239995bf7e4e2df3691ee6c1eb9e49d4fbfd5da4326105e0d76d85500"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:18038371ea5895d1"
+name = "cyclus_exited"
+qual = "cyclus_exited"
+hash = "sha256:6f457ac67bb5bd6ff5431397f53cc08dd454baf24d9868926c732abaaeae5881"
+doc_hash = "sha256:091f4a56f9d02c7a3cc83bb0ff50bbd260910f2640bf6fb2e164b68ffc23344b"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:b61e37898aafb4c2"
+name = "cyclus_series"
+qual = "cyclus_series"
+hash = "sha256:443414d70ae5fc19c830354558188aa872776a8b589c1d64ebe316d96fec6d40"
+doc_hash = "sha256:12ab3908170ed23117fdd18a70c1a06c25d123cfbb39f92198ad7cb3c28a76d3"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:8be0cd205fdddd49"
+name = "m2"
+qual = "m2"
+hash = "sha256:6ce8cbc769080e068b8f952fa6cd6b0aba9fa61910c5ad5015d34ce75e902ca5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:8b126868404abe53"
+name = "parse_f64"
+qual = "parse_f64"
+hash = "sha256:fdc3a55b2bcdb2347b6f53a72cf9b1d59622829c99d0f31ad259b5079b94cf4f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:a4a6d3bf8ce147e8"
+name = "parse_i64"
+qual = "parse_i64"
+hash = "sha256:39a3e9d506707b58ad2a38b5ff2733e78b64aea7c303981c47eded6146881b8f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:ce39cab9c3bb9d2e"
+name = "r01_basic"
+qual = "r01_basic"
+hash = "sha256:c7d19965eb0fd9d2e3243314d71d81e2fdfdec6854fd74c7026b4c90e084d752"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:1eeb5c2b50e43b47"
+name = "r02_jit_refuel0"
+qual = "r02_jit_refuel0"
+hash = "sha256:06bc8f52324b242d6222a00167fe1c4a72b4579f428c79a9d6369efdd029b4f3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:eca7640ef0f9b640"
+name = "r03_fresh_buffer"
+qual = "r03_fresh_buffer"
+hash = "sha256:167c64f7dd26e7ad25e52643717ca4f5051e7442270f92302f14a773616151ed"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:66676a91b11df9f0"
+name = "r04_short_supply"
+qual = "r04_short_supply"
+hash = "sha256:d480bacbb53f62a45709d54f713fe593dc04f19e3e66163c607c02e032c90982"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:a02719eec672ad06"
+name = "r05_multi_fuel"
+qual = "r05_multi_fuel"
+hash = "sha256:b1b290754ca2278d14e03abd845e29fb98b58515add521e8690fb0a1f490056f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:564a65e4fe33a7ab"
+name = "r06_pref_change"
+qual = "r06_pref_change"
+hash = "sha256:c6b7561939437817a8a02716df8ec5373a18d6665bee3004a7848c71f8978824"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:497ac451d8b08dc7"
+name = "r07_recipe_change"
+qual = "r07_recipe_change"
+hash = "sha256:62229654fd6812f8999ff651c724b6177482a20d56320fa9b40ff2f954954152"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:c6c405f46ff68e2a"
+name = "r08_spent_full"
+qual = "r08_spent_full"
+hash = "sha256:93865d1d6645e2f25a18002bfef9a9cf14c042f8e8288cfe3bdd8dc4e9113de4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:ac6cf6906eae06f6"
+name = "r09_decom_half"
+qual = "r09_decom_half"
+hash = "sha256:03222da178dd40bb9400e890eee695bf49ee1da1dcd210dbebb5b17e5a9af255"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:75e3df74b1d54c32"
+name = "r10_decom_all"
+qual = "r10_decom_all"
+hash = "sha256:4b0287605fa3e21d1d8d27151976d3780ad413b6eee44fa5a633cf7905327f30"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:636d7a6ed3750c4e"
+name = "r11_initial_inv"
+qual = "r11_initial_inv"
+hash = "sha256:2de12a240ac76e00a38998e3b93813220ee0060e89c1fabf1ad3c638ce2f7423"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:502b84dfcf72bb0d"
+name = "r12_competing"
+qual = "r12_competing"
+hash = "sha256:221a77ec77dc9f5f55b10638861032f9b2b1ae3552896996898d91756df4a771"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:13a1c65e04fb9550"
+name = "r13_competing_tie"
+qual = "r13_competing_tie"
+hash = "sha256:b656cb4e0d8df725e36fb23ee05ef249037fa0e3216ff304dba9b3981ede28d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:2c65453fb12dbfa2"
+name = "r14_once_through"
+qual = "r14_once_through"
+hash = "sha256:dbd1590ffb8ceda97161a1e79b0ced92c209045308366661f0583f8d635c9a25"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:03334c2bde1e8df3"
+name = "r15_cycle_step_power"
+qual = "r15_cycle_step_power"
+hash = "sha256:49feca665c78ddcc6fdcb396544802d4cb13600ed62c71286e88cf7f2d6a11f2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:7223f2aba59d2b7a"
+name = "r16_no_fuel_lifetime"
+qual = "r16_no_fuel_lifetime"
+hash = "sha256:96533c82c5b42497112fc6706c80c950b7e21713ae018aa0e3f33a65eb496ed9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:8fdffae7311c8bad"
+name = "reactor"
+qual = "reactor"
+hash = "sha256:f14f4baf59b3ea9a2a932f20777c8bfaa3d5d669aa8edc61dc14e708f2a6e39a"
+doc_hash = "sha256:7d4b31caf1d9018535ef57698dedb96410433b7c2c2cf05f59d760cc5b120e2c"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:bbc8aff61f71c9e9"
+name = "recipes"
+qual = "recipes"
+hash = "sha256:7acd3c866526a47b04a0db0e2039c8ba063e6742536c234c762577588ae13f79"
+doc_hash = "sha256:ab205b0ad2c38d273b20d83944ce5c7f5a4c5d7ec540d9280bbc3b7789afb837"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:36f7778f1c2ef880"
+name = "rk"
+qual = "rk"
+hash = "sha256:8c71aa9303ea43076db755101ef9f303f390f439f66047e9aa20c7513899dc11"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:074c184c05b5dc55"
+name = "run"
+qual = "run"
+hash = "sha256:91e4a667da6b3386a61bfe937fe155c12113845705354815fc499dfca66cf735"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:ada2911b183046bc"
+name = "snk"
+qual = "snk"
+hash = "sha256:b64d53cb88093e8c5cecb3c9489273be998ae764033237566aed7aac1e19a649"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:a62a6d25a310ea90"
+name = "src"
+qual = "src"
+hash = "sha256:3bd966e1bf7917a8d2f81e177d52e297a35ad52ef1c04b6b08da22ea2ac9f6ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor.rs".function]]
+id = "fn:a06548a2bc881b43"
+name = "u1"
+qual = "u1"
+hash = "sha256:30cbe4e435cee832685ec5be83f81a31a5de0e20782da2fe86c24a82ca3c2044"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_reactor_deployed.rs"]
+path = "test:cycamore_differential_reactor_deployed"
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:eb927f96bfd0b9ef"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:740b0e321dbec25b668f34b606029c40cbfb00b1d4219a16a85649dfc69744ca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:f3299014e689019c"
+name = "lwr"
+qual = "lwr"
+hash = "sha256:fa76473f272ae0bdc8a1682ab2ee6611ece5b58b90f95d479fb73584344c5a8f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:17e5fda549dd398e"
+name = "q01_deploy_lifetime"
+qual = "q01_deploy_lifetime"
+hash = "sha256:b1797f2002e3c3ee50e8544544c3bd8fd787bb15d1674a612eb04ec4c12de1f2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:44aa01fe3d95985c"
+name = "q02_proto_lifetime"
+qual = "q02_proto_lifetime"
+hash = "sha256:dd25230bf9194a1647507d425fb8b8c1c7ccc61290c6d19387299c6a4be503b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:088d2f3bfc09e4be"
+name = "q03_both_lifetimes"
+qual = "q03_both_lifetimes"
+hash = "sha256:ff13fad65211e8ecbcde8bf62f82ba8c600916dc868045102eb0ce1a43f619da"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:596b99c71f8cec59"
+name = "q04_proto_lifetime_inherited"
+qual = "q04_proto_lifetime_inherited"
+hash = "sha256:2c16fb0fbd8523f59eddc97732872a0d09ca5f6f4be98c2f80081b529cb40dbd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:a512720275a2cbfa"
+name = "read"
+qual = "read"
+hash = "sha256:1f2d3fa8a1d6626569ee547550246b797010df0335908b59776e42922e16ed79"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:9d15595ac127521f"
+name = "run"
+qual = "run"
+hash = "sha256:cf1deec38dd2d05895faa40b4b9012b2ae9d5751f74f9e0b810c404e1aea15c1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_reactor_deployed.rs".function]]
+id = "fn:61a092c7cebd6e0f"
+name = "sim"
+qual = "sim"
+hash = "sha256:7462a7a853c48d29b1e9887f1145789390a9b4a7e82ff0cdbc9de3068c99a9ff"
+doc_hash = "sha256:63ebc3c67b3739791dcb0a7f4441df8b1da61c7954f07504b1f7b4621db575db"
+test = true
+
+[module."cycamore_differential_separations.rs"]
+path = "test:cycamore_differential_separations"
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:4cfb140882841ebd"
+name = "AM"
+qual = "AM"
+item = "const"
+shape = "const"
+hash = "sha256:29b9283458dfc504a9c182cbf0aa65dd795d8afaa9a0cd3a400e0c17b4e383d8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:7b450197102f372b"
+name = "AM241"
+qual = "AM241"
+item = "const"
+shape = "const"
+hash = "sha256:cdd9d544418a215d37a18d39ba992c0ff640d1fe15d7429b13dc217f3c71122e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:092453514aa00af7"
+name = "CS"
+qual = "CS"
+item = "const"
+shape = "const"
+hash = "sha256:b77d55b990b90ae6c2bc3c932122ac31a916296f49017fb403df80bf44f3da10"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:0e6dd3fb8a08658c"
+name = "D"
+qual = "D"
+item = "const"
+shape = "const"
+hash = "sha256:e3dfa251c54dfb61a597e0d9bd234e6684eace907360300435888ac74d13830d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:7e42a958d1f5b313"
+name = "Effs"
+qual = "Effs"
+item = "type"
+shape = "alias"
+hash = "sha256:718bc9f8a755489f5b5896546907c8a280c8d2ac9b0c6dd617e5429a07b8142f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:5a367c04f2d6e1d1"
+name = "Group"
+qual = "Group"
+item = "type"
+shape = "alias"
+hash = "sha256:a14f470bb0bac8c019876053048b6abe438f9e316897478789a26b7ed003eae4"
+doc_hash = "sha256:153622bedff8fea239759751a1baf14935adc72055893f6dd007e0097f5122ad"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:7d6dda2020d5a118"
+name = "LARGE"
+qual = "LARGE"
+item = "const"
+shape = "const"
+hash = "sha256:87d6b7ddfd6816aa09383175a44580d6ab7c99a36ed5fd2802e3c60994678e3a"
+doc_hash = "sha256:01b978e90acb05f77e934253bb693ee342b8e2d16562d065345724322dff00b6"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:2902354f67d7f88b"
+name = "PU"
+qual = "PU"
+item = "const"
+shape = "const"
+hash = "sha256:a37e09d2567603e27ec59afb51745207eb2d291f21bd1bbdd53e16b43d3f26f0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:77bacb14cb774cf5"
+name = "PU239"
+qual = "PU239"
+item = "const"
+shape = "const"
+hash = "sha256:2592d19a7e5af9f28d9b8eb2d8474e276ea66fcf3e954d29a5a3e9961de1a18d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:71ae5adbf84ad16b"
+name = "PU241"
+qual = "PU241"
+item = "const"
+shape = "const"
+hash = "sha256:c6b3a9d801acb8d7d321ec5fbc518a617cc123df9db1588cc21c5940b7a2b922"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:e6b19a48423770c3"
+name = "SR"
+qual = "SR"
+item = "const"
+shape = "const"
+hash = "sha256:a137857d7ffeab3a682026fbf23cb91504cbb08479c50187094576f5e40875b0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:a573d7871169b662"
+name = "U"
+qual = "U"
+item = "const"
+shape = "const"
+hash = "sha256:607918e629524ac0953e0d869e44be1d415ab82235f34803aebe373739dab4f3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:367b30a0c5bd44c9"
+name = "U235"
+qual = "U235"
+item = "const"
+shape = "const"
+hash = "sha256:0ab8d7c695ff9c7c4839cf0abb6e83b3e2c7a248cd878f2dc288befe88b5f0f0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:8277b17701fb5e69"
+name = "build"
+qual = "build"
+hash = "sha256:216c1065ac4a7f04bad41562871a3862558e70e4e7d2d4018905ed71c74dd22d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:594d337d163a02ac"
+name = "case"
+qual = "case"
+hash = "sha256:ea460b62e777b8cb7c916677fbc27304634fbed29cd3b0da3d7b40a75ff4c8e1"
+doc_hash = "sha256:e9974480c2274f224a71991e445a79b05b55ee0957d9b77073331760391d4c56"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:a61e4830613e2527"
+name = "context"
+qual = "context"
+hash = "sha256:09084eb00e1418d7e0b038489e7d45edab553a17423c722b27d3ba8db8c06936"
+doc_hash = "sha256:640823fdce833ac00d64e0f9bf6e573be3ba5192e79141f35984660d6b994481"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:548aadff183fde45"
+name = "ev"
+qual = "ev"
+hash = "sha256:ca5aaf52dadcd8656028db7788f35b4f5188d2a4c5ec131f4e1cd27691aeb378"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:de3ea54d4f9e6f95"
+name = "failed"
+qual = "failed"
+hash = "sha256:5c05b00c96727d5f172482879d558a66f36e5488d95b458e3dc3a151039f32c7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:64766803a735e3e6"
+name = "failing_case"
+qual = "failing_case"
+hash = "sha256:8c4a97579830e63948b20d3a52b1a15781ea70ca0ab043843c9f6598c0c5839b"
+doc_hash = "sha256:b8285b167191d83d3bbb625d892914f383fbbbed0d7ff460f67cd14abd1ddd31"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:bc96a5f35e53c140"
+name = "in_group"
+qual = "in_group"
+hash = "sha256:4c7c3f9fc3ed80afc184e4d79854263ecb903843579da8cd8a7042093a82e239"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:b2a991181846d42c"
+name = "nuclide_masses"
+qual = "nuclide_masses"
+hash = "sha256:1d084627e1a2adf9fef8ec534d5be5d5c5d8d3a33a360b4cc4bf2897ac2d1925"
+doc_hash = "sha256:055dccc2f3dabf3c71be2aff8bbf2a376293c959d094841791a544978169cbb2"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:278ec4fa1a85c45c"
+name = "parse_events"
+qual = "parse_events"
+hash = "sha256:599de1b8be7c6afc9d742ecfe8784954ddcc67621921b9a31e4164668056507f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:5a5074937ee929db"
+name = "port_events"
+qual = "port_events"
+hash = "sha256:6c2d281ed4d10a58a17f755b36baf829ac4d60c333c17591def0f211b5c02636"
+doc_hash = "sha256:7ad2ed345229e4ad5de58512598691d692656d30d8aefbf04f36165824b688de"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:27ac076e31500fbe"
+name = "read"
+qual = "read"
+hash = "sha256:de8ca43329686bb25ab4ecc2169c8eb9dbb3e3f9d28e2576df312ac18e618482"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:a86663877e17d45d"
+name = "recipe"
+qual = "recipe"
+hash = "sha256:788e13301f8f4917cbb7233dfc36b08b02406cd9e14edd5ccd0b50aa65cc6497"
+doc_hash = "sha256:3807e4a486a11d658dbd60cb7511f249a60e1d3b001eb9eb846baa9b8744aa2e"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:0dc7adc6d848f5d6"
+name = "rows"
+qual = "rows"
+hash = "sha256:89c514a5473db88b83b6dd330c5b5fad50b0fc6fa8f8c868c5b27fdb87e50ff4"
+doc_hash = "sha256:06a7ed4248898695ba010d6c1223464dd70882fbb749c736340883e39a4aea4c"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:f456595867975173"
+name = "run_ok"
+qual = "run_ok"
+hash = "sha256:a10f73063811553af3d36786fbbd84ae88363abeacfa3feffc1174b26bce8185"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:78f3f7f86aab2702"
+name = "run_split"
+qual = "run_split"
+hash = "sha256:90b28090219418714f090716aa5f549e3d896684937a4f1ac10c3a93dcc098b2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:4f87e400fbc27814"
+name = "s01_element_efficiencies"
+qual = "s01_element_efficiencies"
+hash = "sha256:d008c66b5847b07f64f3bae0f729f06b07bf4984442f136e6fb23f0f28e6088a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:a92a1492d8bb043b"
+name = "s02_nuclide_efficiencies_override_element"
+qual = "s02_nuclide_efficiencies_override_element"
+hash = "sha256:33b3b7954661295293f15a64e067c46bddc79a84ecdd722ae91e77fcec9a8d7f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:39868bf688b0ffb1"
+name = "s03_efficiencies_sum_to_one"
+qual = "s03_efficiencies_sum_to_one"
+hash = "sha256:3abf97e7c4a717b34541909a581f89dd1463682ed188d7dab1c6dc8280cb1af0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:e4460fc85d0180a5"
+name = "s04_default_throughput_feedbuf_limits"
+qual = "s04_default_throughput_feedbuf_limits"
+hash = "sha256:af5ed3dfbdf5c89133226445e7d8daf4ef537a21fbf31d28e24db0edf9fabf8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:66835796fbd599cc"
+name = "s05_two_feed_commodities_with_prefs"
+qual = "s05_two_feed_commodities_with_prefs"
+hash = "sha256:9676d28f4ff816807f5bf3ff951496e9937a747351da11e4747b2f1f2ee722b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:862ac5d803f018a9"
+name = "s06_feed_recipe"
+qual = "s06_feed_recipe"
+hash = "sha256:9f4ddfa57a5ff8ec261eaf8ba5be7d93cba8bbb9155b82b1da85cb18fd71ac66"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:9979a9dab026bca6"
+name = "s07_stream_buffer_fills_and_halts"
+qual = "s07_stream_buffer_fills_and_halts"
+hash = "sha256:2ec3761af7b00dffe3254106c723ae070532adeeded3e4b8280274d4adae3ea2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:ceb78aa15d72566b"
+name = "s08_partial_separation_every_step"
+qual = "s08_partial_separation_every_step"
+hash = "sha256:7f701ec2a61b140e507be5cd2d15c5deb918098284413244cccf19f8d7f39e39"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:d8629b64c12c7f95"
+name = "s09_custom_leftover_commodity"
+qual = "s09_custom_leftover_commodity"
+hash = "sha256:2eeb6c777e93fb2e13f559725f332b2b9125a5fa944aebd881405aca5ded5fd7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:02cefcf54bdf7862"
+name = "s10_leftover_buffer_overflow_throws"
+qual = "s10_leftover_buffer_overflow_throws"
+hash = "sha256:5ff1a1f28509898b06cc46254008a23f78dcce3a16b85585798aca2edd747384"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:311b0f03b7155151"
+name = "s11_chain_source_separations_separations_sinks"
+qual = "s11_chain_source_separations_separations_sinks"
+hash = "sha256:02020ca447b890bda7af4e574db652c4d99eab9d39f2f1d7d3492177f72aa5cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:9316fdca27dd07b0"
+name = "s12_two_separations_compete_for_feed"
+qual = "s12_two_separations_compete_for_feed"
+hash = "sha256:4c6b2cf2949d7ffbce84fd2b47c2b4ae8495e3266242d24ac5daa62d2ecc6732"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:b6639eaf27595e8c"
+name = "s13_several_sinks_on_one_stream"
+qual = "s13_several_sinks_on_one_stream"
+hash = "sha256:56b052fb9e53178bccfaa5972f3065ad19df975f1aa5fbbaea004f2c42dfbc75"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:d282dfcbe2d06b47"
+name = "s14_zero_throughput_throws"
+qual = "s14_zero_throughput_throws"
+hash = "sha256:c7d7038774106cfeeac33cd8b8e0ed06d1aa56847b25e4c691876c30b2d30dc1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:404c1f5f7680ce19"
+name = "s15_element_and_nuclide_double_count_throws"
+qual = "s15_element_and_nuclide_double_count_throws"
+hash = "sha256:5b52d9306d7a7d506543ec7900c2bf0a3f3685fccb99a3e77b13b95d350f405f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:1f7046ac717ca83d"
+name = "s16_cumulative_efficiency_above_one_throws"
+qual = "s16_cumulative_efficiency_above_one_throws"
+hash = "sha256:649b2f19f42d7260375f212ff2c3b924ce35295bc8a10a941f01a00fda1717b8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:19c4438e25067002"
+name = "s17_leftover_commodity_shared_with_a_stream"
+qual = "s17_leftover_commodity_shared_with_a_stream"
+hash = "sha256:8141a048e1cf18cfbb0e4fee5caffd7dc2ac2f1bcf6f5e2b69a6d663d717d776"
+doc_hash = "sha256:118f709c25edc45448ab037775e56861c9c520365eac0cc501f9e71556e813b4"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:70361caf21dcbbf5"
+name = "s18_zero_size_stream_buffer_never_separates"
+qual = "s18_zero_size_stream_buffer_never_separates"
+hash = "sha256:6723cfa00ff5bae42ed3e7e08b4713f60821c30010769ce8b1a6520a4e8cde9f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:322792ebf0b30bbf"
+name = "s19_duplicated_stream_last_wins"
+qual = "s19_duplicated_stream_last_wins"
+hash = "sha256:ed47f5dd5e9d38c17998503c2c2af694e441584605fe6e7656550b376e2b62be"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:d4639b3de104d72c"
+name = "s20_default_leftover_commodity_upstream_backend_failure"
+qual = "s20_default_leftover_commodity_upstream_backend_failure"
+hash = "sha256:527251c596cbd36700b0ee08281f0d39bf41677655ffcfe0adc4d434419d4ddd"
+doc_hash = "sha256:b75109474adf77c7bfbecdf1ec91240d5bb19c7a2367b232a39b97ec07292e60"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:2795dbae62df424f"
+name = "sep"
+qual = "sep"
+hash = "sha256:45524774a9b7ae4983af9068a732d3a95b11904a689dbe9de4fc0fd2da3b0232"
+doc_hash = "sha256:18fbbd5a627cf6ae7380dd009756e636bf2b7b93903b5ca926f82e3f6e94154b"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:4dec349d3bf1360d"
+name = "sepw"
+qual = "sepw"
+hash = "sha256:47c48d0d67bb89b4ffce26984e9a8c98840bf7d3cf4076774741d0d8643d3a96"
+doc_hash = "sha256:7cc8c57235c0d43f52f1a0bd640e53b9438efb7d4b5846b1f6fbf7eb301d5b34"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:d69fcad6c04370a3"
+name = "snk"
+qual = "snk"
+hash = "sha256:77d4293dc2a2f7db810948b249c5e2a860016baf53bd0b4ce7d1a2ee0441b135"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:f1f4c37855f47892"
+name = "src"
+qual = "src"
+hash = "sha256:0b1b8014d2274f8b99292132e0475de8f2592f9388bddf6b7538ac225ca3f530"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_separations.rs".function]]
+id = "fn:bf4b1259824fa6cd"
+name = "tx"
+qual = "tx"
+hash = "sha256:f36fe43cfee536abe5d925aee55036d7e4ef8b76e0b8fbd6370714e4ec20551e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_source_sink.rs"]
+path = "test:cycamore_differential_source_sink"
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:192649db35e56ca5"
+name = "c1a"
+qual = "c1a"
+hash = "sha256:900933018d5ed76104e4b2d444b1632f46777fea0d1ab43eb1fe07b6e21a8729"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:3fa75ea03b842d23"
+name = "c1b"
+qual = "c1b"
+hash = "sha256:1c30f5a59f557f889303e2ffc8b0fb8587b37cd45239007db4f0e4ef680de51f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:93f2e04cd82b833e"
+name = "c2a"
+qual = "c2a"
+hash = "sha256:4ca08cf142e46b4ea5a63bc30b97b763c9c91ef6a326ca258a6ec53ba0a169e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:4a9c795e5edb40ef"
+name = "c2b"
+qual = "c2b"
+hash = "sha256:cab749268efea66dc839d6cadf197dafc7c807288e74759e69482dd7d4eb67a6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:0917f00e71c815aa"
+name = "c2c"
+qual = "c2c"
+hash = "sha256:909b44b2b335e39fc4d97cea0eb6ff27d41d97158634d41edec5dafc88e0070f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:22b6b345a2554cc5"
+name = "case"
+qual = "case"
+hash = "sha256:f106c35bfbd5646fca4d08fec316541f1b49421c15d83971265f90ae62b2c03e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:60885ba50684a1e1"
+name = "run"
+qual = "run"
+hash = "sha256:a23697e851792474ce4c0e1d8ddb66566c6fe987ec03501b2bbd2993c5fe77bb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:bc805d70cc351162"
+name = "snk"
+qual = "snk"
+hash = "sha256:57ec5650be6fe78bd8b795f5bd84b2a387ae0f2927951e32ce5e2132c40a927f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_source_sink.rs".function]]
+id = "fn:1840c847d35e0f3a"
+name = "src"
+qual = "src"
+hash = "sha256:f8be17769fd58d4298635d6e9517286d3e8dfb4c917400bf9de0e8de13955520"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_storage.rs"]
+path = "test:cycamore_differential_storage"
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:02cae1eff7da5e7c"
+name = "csv"
+qual = "csv"
+hash = "sha256:74cee13c5068cde83e070a73dc90be30a3c8ad5d63bb0be4cf1f674f171cc10e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:fbf208c2366e90e9"
+name = "rt"
+qual = "rt"
+hash = "sha256:0ff88357f1da841784ee652c4f1b6107ad354d723f4ba341834ea39028d8300c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:a71c0ae0013ceaa7"
+name = "s01_default"
+qual = "s01_default"
+hash = "sha256:0ea9acf4af2c89eba25714b725eda3b0392da1f7f6cd72ad19f38c9fac11aa16"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:a6cad7beec137933"
+name = "s02_residence"
+qual = "s02_residence"
+hash = "sha256:9835d6054288217dcd2bb06094ec69020e0f9174a54da54d7319ef623ce41514"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:c5d7f5dc02a02ca2"
+name = "s03_throughput"
+qual = "s03_throughput"
+hash = "sha256:c0213c24da60c4248f19b6834e3b840fd13187a158ddfdf866496e706b7c15fe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:8415fe9c6f3f3267"
+name = "s04_max_inv"
+qual = "s04_max_inv"
+hash = "sha256:4a8c400ef74e5dde5aa7380438d4c6b4cb65573c5277172c9fa58300e307839d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:73d4e1de46699767"
+name = "s05_discrete"
+qual = "s05_discrete"
+hash = "sha256:d11b9beafcb3420550d57af43b8045d861cef3e44c234e99e496c7d3b835bb3d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:0dca4748525eb5ea"
+name = "s06_continuous_mix"
+qual = "s06_continuous_mix"
+hash = "sha256:80b3825b76f146d230af1da37cb00edfd6cd4fa2bf41dbfd6046e7c413d04ca9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:7a5ccf7658b2ba6b"
+name = "s07_prefs"
+qual = "s07_prefs"
+hash = "sha256:308ff0e5c7822c3e3df09cbd25c96614697054412c89aa9fd149525d3e4788bf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:faca4680fec2cae1"
+name = "s08_in_recipe"
+qual = "s08_in_recipe"
+hash = "sha256:3655e53da0ec87ea726eafbc75d6ab15ce6eb0ed3ced7606f84b7b2d51ac9dbe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:d4180e87fd9f3565"
+name = "s09_sell_quantity"
+qual = "s09_sell_quantity"
+hash = "sha256:c20ed160280aefc0f4e352731f228723d7273fd43336c1046bc52d7d597cc7f1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:7565e042b6c85612"
+name = "s10_ss"
+qual = "s10_ss"
+hash = "sha256:2f1de686017606b20ccf325902806b4887262a03da76c49f02e6c87832380889"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:387cad90820f3a74"
+name = "s11_rq"
+qual = "s11_rq"
+hash = "sha256:678dfa85e5c14d0a3cee973e179a7a17861c282f698556692c7b300b3dce8d85"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:f084cbf7dc0236ec"
+name = "s12_cumulative_cap"
+qual = "s12_cumulative_cap"
+hash = "sha256:7aae8003d2cca345e6fb4f584433e255674bcf1ccf8958413d67e8dd183a50a5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:4deee475d28d276a"
+name = "s13_active_dormant"
+qual = "s13_active_dormant"
+hash = "sha256:6d5ef8b0095d9060abb9e39c0adca0cbdefe1c6a49c65d42547bf42aa7c44b8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:1c97a80ef7a5e2b2"
+name = "s14_buying_size"
+qual = "s14_buying_size"
+hash = "sha256:c553fa6d0519a164024f8e522a92ef281892b8deb217d0a82708329be6910275"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:4ceb619619431b0e"
+name = "s15_competing"
+qual = "s15_competing"
+hash = "sha256:2701b994c58e6e869bcbf9823011dc4459d29dbcfb317548e29201d380729659"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:9746f33762639700"
+name = "s16_chain"
+qual = "s16_chain"
+hash = "sha256:63df633c0a3c5364867173ac231651ab37053124f68d76d5ae0d22a122abe46e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:2e89efe7a6fd42e1"
+name = "s17_zero_throughput"
+qual = "s17_zero_throughput"
+hash = "sha256:6926d7af1eb98db85d47d95f9966eb4dc02c9f1c5684383c8dd01bef2c7954d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:30410fdc52f6713b"
+name = "s18_cumulative_nodormant"
+qual = "s18_cumulative_nodormant"
+hash = "sha256:2e199db313c0fdc1e73cc1b65fb01bdf2b9b4949163138679c2de5664f4ab63e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage.rs".function]]
+id = "fn:e868ff59ea0614ad"
+name = "st"
+qual = "st"
+hash = "sha256:b8b80772dc1c38bf8699ead8b27483b31f258483f257f5bd64d8e1e84ce4d41c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_storage_random.rs"]
+path = "test:cycamore_differential_storage_random"
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:36a12f12b109984e"
+name = "bpad"
+qual = "bpad"
+hash = "sha256:06686b9bb613c389b76ee3de9a67f26f8611b538e443006859177f0a275ade53"
+doc_hash = "sha256:10f85bb2f9ec42635ceb763317826b01f78bd90b6612a3191bfa27543d38b2d4"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:c9a34a69f01e286f"
+name = "case"
+qual = "case"
+hash = "sha256:eb46d8f3770bbf9d74ce568a9b7a42ca9bb29bfcf9d722793cd1037da6cca18c"
+doc_hash = "sha256:7730e8e7955a9e395427cb0f27097844b741cb42adf3f1ef2f5cd297e4130b10"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:fd7d2beaae8b82b4"
+name = "fixed_active"
+qual = "fixed_active"
+hash = "sha256:0cf67774eab4743461a932d3bc83f39f298d13a8fa019b66559164bef333b38e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:f6814d0ff7ce0ef1"
+name = "fixed_dormant"
+qual = "fixed_dormant"
+hash = "sha256:dc63656f0b1a4ba0819286b04a5d3adbedb10fe7c25f1210120d3a1bbad87d2d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:9ed479bed06e0f43"
+name = "r01_size_uniform"
+qual = "r01_size_uniform"
+hash = "sha256:a97cee452a7688a4c8b310f1c51f705baab8a9e9e1e5e9fa8b8b59ba1c6c4c1f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:330e3a3a46f1bdb5"
+name = "r02_size_uniform_seed42"
+qual = "r02_size_uniform_seed42"
+hash = "sha256:7a697198f7ec7d63bca7bfb14a38a2544105ec255aa0fbedb7eb49c45013ff4d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:f968ccaf696b5e34"
+name = "r03_size_normal"
+qual = "r03_size_normal"
+hash = "sha256:d1ca0223a9abdbd9698d90edaea529c6dfd73aa88c4e5aa0808b9986d953489f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:e5d452ef9e422ca6"
+name = "r04_size_normal_bounds"
+qual = "r04_size_normal_bounds"
+hash = "sha256:4d35c4eb97b82bede5ad3ee977238a8a7fff2bcc1e8e8bc4b94051c4f821047b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:17df514b7b4a42bb"
+name = "r05_active_uniform"
+qual = "r05_active_uniform"
+hash = "sha256:0347e8b0e0a00ac75d4a52f5f48ac9233d7864d205e841be95601b0f39a0ffff"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:fd5bc63ebbe5c309"
+name = "r06_dormant_uniform"
+qual = "r06_dormant_uniform"
+hash = "sha256:7cce375cdde55900fe3a622253a12f9a9daa3fd708ddb96b12887a2366a680b0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:659615d90f3944a9"
+name = "r07_active_normal"
+qual = "r07_active_normal"
+hash = "sha256:bc2c5df025f4ad546cac8d2a92ffa28f54b17f7c478277c2d6cf876cf186212c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:ffca9e20341dca1c"
+name = "r08_dormant_normal"
+qual = "r08_dormant_normal"
+hash = "sha256:257535342d6ea0a2d7b2dd7f3dbf6cd1313221df1909f3e61d691a2b98576b07"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:234a454639031bb4"
+name = "r09_active_binomial"
+qual = "r09_active_binomial"
+hash = "sha256:0b67816a499a4a7343c84e9a7d915efcf18889d4d7940f8beb7423d7444db870"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:1a25a0fc1d684958"
+name = "r10_dormant_binomial"
+qual = "r10_dormant_binomial"
+hash = "sha256:c12af6afd29837aeb374ed7483526e86fefe7dddedd44f69c9de3f9d874a3ae3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:8ee2195665d5d2df"
+name = "r11_active_disruption"
+qual = "r11_active_disruption"
+hash = "sha256:fe0395537c566b0832da2db93a015ad13f240278800adf3442df62df992cc031"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:87f21facf05a4206"
+name = "r12_dormant_disruption"
+qual = "r12_dormant_disruption"
+hash = "sha256:d2602917ee1612280ea8f9638ffc7a32ad0af3310ccbc04968d7b3c0efaece8e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:eeafffc466b0dc40"
+name = "r13_all_random"
+qual = "r13_all_random"
+hash = "sha256:d665a7c304d4e75ff30900ec13951abe17185ae2e7dd176093ed22f455176958"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:f068a3698c9c1d00"
+name = "r14_cumulative_dormant_uniform"
+qual = "r14_cumulative_dormant_uniform"
+hash = "sha256:b54984c31f9b76bc0f95f7c7c5917f351731dd730f7a666041d68e4f95ff5b13"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:5a814e9336b8ca1e"
+name = "r15_cumulative_dormant_binomial"
+qual = "r15_cumulative_dormant_binomial"
+hash = "sha256:12f499631685cba2954a3bde8bb0cb54a7ae6256874f5650436e1403ccdcb601"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:f9f20efef49a8e0a"
+name = "r16_active_binomial_p1"
+qual = "r16_active_binomial_p1"
+hash = "sha256:491a36fd8a7fc0cc047f1a5525783aa95e94ca443e861f3e3583386df0eb7bd3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:d1a79fc66221b1bb"
+name = "r17_two_random_storages"
+qual = "r17_two_random_storages"
+hash = "sha256:c41ebb6b1a1b8a956b423f8142b8ad1ddca51577bb60e014caa5335793dbde67"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:828d46ab9c8454fa"
+name = "r18_size_uniform_default_seed_explicit"
+qual = "r18_size_uniform_default_seed_explicit"
+hash = "sha256:86d855a22753e8b1e3746f72173712bdf83a938cc1ac784f2b331044d44e5296"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:9ffd8ca5c64f033a"
+name = "read"
+qual = "read"
+hash = "sha256:8ddf5c153de2eb11c01764265fc3d1fce41ce9cb5eaef32f6503588007172f45"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:563313f61383dc04"
+name = "run"
+qual = "run"
+hash = "sha256:1747c5e322c596a1646fb2cafd8bff593cebcd1c8ff7c4f1f6cb57e34a474562"
+doc_hash = "sha256:28c48c8e3b4a72d0aeaf0571db5f0632bb78d6e95b80ec3d1be831b57688ab60"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:eefc3e9d493d3bae"
+name = "size_uniform"
+qual = "size_uniform"
+hash = "sha256:05216cdcc2e284e2fe71c0219cfce4bcccd45da5ba86b2a451ff01585fbbfb7f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:87059806d28c9bf1"
+name = "snk"
+qual = "snk"
+hash = "sha256:d453e3dd16d96e258d4cbd7fa87651531c9757e9e32fe6440025e6a88fad2c78"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:9e35fe341cc4a3cb"
+name = "src"
+qual = "src"
+hash = "sha256:597d76f31a7731075b7944bd8dbe8a1f17434fcc225d4ac1273d49db0ef47326"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:240c386b8d7a1391"
+name = "sto"
+qual = "sto"
+hash = "sha256:02b7f303a93468906ff3e0e7c8921e84ada7ba3484a0e5a25990877a4896a989"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_storage_random.rs".function]]
+id = "fn:fd004402520588ba"
+name = "three"
+qual = "three"
+hash = "sha256:4458581165dd77e9cd689338d52b89face29945c83317a896c16085e0e247002"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cycamore_differential_tiny_trades.rs"]
+path = "test:cycamore_differential_tiny_trades"
+
+[[module."cycamore_differential_tiny_trades.rs".function]]
+id = "fn:4748c463a7822941"
+name = "case"
+qual = "case"
+hash = "sha256:a22dac3a1fc435c6fb2e4f89677640eb9544f4682960ca0caa5d724f93eed4a9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_tiny_trades.rs".function]]
+id = "fn:b8bc10cb3512aa46"
+name = "run"
+qual = "run"
+hash = "sha256:3131bc310e2edb34d8d15ad18308d31f86145263a69f9ff14f74baeb52ab98e2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cycamore_differential_tiny_trades.rs".function]]
+id = "fn:483a3315170a2590"
+name = "t1"
+qual = "t1"
+hash = "sha256:b4999af1574fa3c9456f56fbe70d1ad8d0fed196e5739d79da76f69150d43ec8"
+doc_hash = "sha256:df56aa67517497056b920dbd53f52a7dfd719f146b15449453ee9b367c280211"
+test = true
+
+[[module."cycamore_differential_tiny_trades.rs".function]]
+id = "fn:73d5279013fe1dc1"
+name = "t2"
+qual = "t2"
+hash = "sha256:b6cbe406e96bdfbd8a99f2cd85f806f2aff00cd42e1d3a72f31beea5faf22940"
+doc_hash = "sha256:cba70218d7154e58f623a0861b3b54bae424349ebc1dea7366171f4585b356a2"
+test = true
+
+[[module."cycamore_differential_tiny_trades.rs".function]]
+id = "fn:49325740f8181d38"
+name = "t3"
+qual = "t3"
+hash = "sha256:b23e8f3355081a4c11c86f0033e9acca0b08a5b88a1d9a16c303a8d026fdf608"
+doc_hash = "sha256:a2156cc742e72545d16d5a235b61bdae86deced1bdd25be7e5abc48f025eb9cb"
+test = true
+
+[[module."cycamore_differential_tiny_trades.rs".function]]
+id = "fn:c119be8aaace0b69"
+name = "t4"
+qual = "t4"
+hash = "sha256:f81fb2407821f44f18989934257960e41ff2e679ab7c399742e70bde112028be"
+doc_hash = "sha256:c5becdedd877f14300a4c2c2e6b76b59a628126f8edb4f81db5bf32d486016d3"
+test = true
+
+[[module."cycamore_differential_tiny_trades.rs".function]]
+id = "fn:a42749fae1573394"
+name = "t5"
+qual = "t5"
+hash = "sha256:aa01275d4110472eb9ba3aedffc5459552fc0c1774d1c93031c08c495dae8071"
+doc_hash = "sha256:40f2f599516dce85f6897ebfdf72235977af9fe85e9d452d8aeef8b8c3e26869"
+test = true
+
+[module."cyclus_differential.rs"]
+path = "test:cyclus_differential"
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:e7638da34e4dcf9d"
+name = "Outcome"
+qual = "Outcome"
+item = "type"
+shape = "struct"
+hash = "sha256:950f78b11386e9401ddea2c1dc93eab3e7a12b62381f0d4c939b48595f3a85f6"
+doc_hash = "sha256:a240d8243d925f8beefec069b1c6b09013c299812483ba31f8dbcc1da2ff1db7"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:ee161ff205a5f65d"
+name = "Row"
+qual = "Row"
+item = "type"
+shape = "alias"
+hash = "sha256:15ab1108cf14a0318feb913fb3c146e87b446274cdda981f010f91e4810a7f04"
+doc_hash = "sha256:bf3681b36dbed5ce61272854d5048803b34a150593b30709e558383f30533baa"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:659f4a35e99e2612"
+name = "build"
+qual = "build"
+hash = "sha256:bf7e704d25011ebfe30a8886295b2d8f58b9dc8792d3b35720544926e446a0b5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:521b82c4ba40dce0"
+name = "c1a_source_to_sink_inventory_runs_dry"
+qual = "c1a_source_to_sink_inventory_runs_dry"
+hash = "sha256:5b48c58a9f84f28d0ee4e315aeb74509539e0f346001eebc78a76dabd60f73b3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:3cb40cbcd17169ab"
+name = "c1b_sink_inventory_fills_with_inexact_sums"
+qual = "c1b_sink_inventory_fills_with_inexact_sums"
+hash = "sha256:acb4a79949b3d147fe40e03302564126ca7341ff2a5630d383a51118a00e5d95"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:9d0a722ce84e3631"
+name = "c2a_two_sinks_equal_preference"
+qual = "c2a_two_sinks_equal_preference"
+hash = "sha256:55f2a975476c227cc8f8b1d7917f498d81ba0119d197467e772a1f0302c744bc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:fdae1444393e8ee5"
+name = "c2b_two_sinks_unequal_preference"
+qual = "c2b_two_sinks_unequal_preference"
+hash = "sha256:3b4e8c56400dac1dab9914f69dd7574d02fdffba219a80b511e7c96a4f9dce46"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:f39d6026a8c6ef83"
+name = "c2c_two_sources_one_sink"
+qual = "c2c_two_sources_one_sink"
+hash = "sha256:4835afeabae251d7e0121eb0a42ea3a14431e84755086ac9f8551db74a47b994"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:c78a4af0d065a686"
+name = "compare"
+qual = "compare"
+hash = "sha256:4a5760354152fc65aa9567c66a5beec71c40ad5cdc435f0f56d392801c1767eb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:86a1b79c7205c690"
+name = "key"
+qual = "key"
+hash = "sha256:bad80e1ed34d14efa2c023b1a7caa0db83d3bbd8267232e2fb8a8a8e835bd82e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:d4d8d58a21571143"
+name = "parse"
+qual = "parse"
+hash = "sha256:cc6b3be5dd56ff1a0929281ccc8791cfed82cffd0368724802d5bde0545efb06"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:5f15276c798add68"
+name = "port_rows"
+qual = "port_rows"
+hash = "sha256:08f4eb36ac678b06ac742e5fdb29f46d0ad3f7cb03e5fc48bf04d8f3d0a1e6be"
+doc_hash = "sha256:143f4d50797927c023355e7d7c5de08bcd40c554bc905b4fe26ebc567b98fa2f"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:4fa820775788881c"
+name = "run_case"
+qual = "run_case"
+hash = "sha256:8018cf35bad78204fdce5d14e5fad43e3987d17ee1c3a4c13a3abad9b42430b3"
+doc_hash = "sha256:b2ab1e2e450861f4eb994d1690f918d2dfd358fb52d7da17e07ef54a42aff041"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:33b9238ce9658b49"
+name = "same_row"
+qual = "same_row"
+hash = "sha256:9a2379069e1c1b50cec688fa877b5488ecf7dc77dace761a95988e1342dff9c7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:ea99fe00f4dfb872"
+name = "snk"
+qual = "snk"
+hash = "sha256:0618c003d7a25f12677fe1d28b282360c0f50554b719f99fb0a2c54bc51eb09a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential.rs".function]]
+id = "fn:a0f953ad17c8d8fa"
+name = "src"
+qual = "src"
+hash = "sha256:18091bbf68297f3b16b6161c9b072939e9c9fbb6c8fbed1243c66c8aef0a9280"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cyclus_differential_toolkit.rs"]
+path = "test:cyclus_differential_toolkit"
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:41a730373854f5e6"
+name = "TOOLKIT"
+qual = "TOOLKIT"
+item = "const"
+shape = "const"
+hash = "sha256:ca1877b90d8d88a53d06e4276650e2969b562647177c4fadfa196f7b76091905"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:c118125b4eb1cc92"
+name = "c3a_kahan_sum_matches_cyclus"
+qual = "c3a_kahan_sum_matches_cyclus"
+hash = "sha256:9da14f0a68b513e12e51aac23f500cb65fa856d6cd1d1fb3c4d5b574f52f6839"
+doc_hash = "sha256:dc961562de54e8e0543bdd63275cb77f2088a691f8d03e44e3fc677ff6056b3b"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:385e3fd9f5950ab5"
+name = "c3b_comp_math_matches_cyclus"
+qual = "c3b_comp_math_matches_cyclus"
+hash = "sha256:697ffde866360977e6023e5b3b79547510d770ed5971c21f7733064612d2adb2"
+doc_hash = "sha256:10cf3ec0c0330a9f4b01f455580277b96c0149685fe09d096e103b410dac3447"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:f3c17c27f0469adc"
+name = "c3c_decay_cram_matches_cyclus_composition_decay"
+qual = "c3c_decay_cram_matches_cyclus_composition_decay"
+hash = "sha256:b7856e6d5eac00c9d64fd85a0d0d56f2c41c6759f58c931cf08a6dc38fcbfaa3"
+doc_hash = "sha256:89c428915b092b5d3f032df35bc88a39b092fbc47f5d99cdce3bd4733084b809"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:4bfc16482d4ae0e2"
+name = "c3d_decay_taylor_matches_cyclus_decayer"
+qual = "c3d_decay_taylor_matches_cyclus_decayer"
+hash = "sha256:00028e4db594067b2c658608a8c922f5981da782b1eeff99179ed1a2ea3a1bc2"
+doc_hash = "sha256:f310008a987cbbc09819797148b6974792b2fef1fb4c1a2a82f2aa92428c40ed"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:83a56455b5eec2f9"
+name = "c3e_cyclus_decayer_freezes_fast_nuclides"
+qual = "c3e_cyclus_decayer_freezes_fast_nuclides"
+hash = "sha256:220dabfd82347ea7be8cc0d7dc528df03940a95764258ad3c809d0adbf32dc9c"
+doc_hash = "sha256:5efc3f67a20c1021ae0cdd9779f736e6215a7847a7c1cd750bb49c2418a1b086"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:e71bde6fb4703405"
+name = "c4_enrichment_matches_cyclus"
+qual = "c4_enrichment_matches_cyclus"
+hash = "sha256:c4b599df942c9a44fee1a2b8fac8730888643b596553aeb76b473647a7ddd8ed"
+doc_hash = "sha256:31e0b3b3c0b45d6427387f6ef586583d4838505d578a15f8b913f692e26ab588"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:3c8d6bca97f625b4"
+name = "comp"
+qual = "comp"
+hash = "sha256:a7d472ae30104506729c8fc3337bf1c3a1da80f8c8a7d0cc140bc295c2e28124"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:8c8ddc50749d0852"
+name = "compare_decay"
+qual = "compare_decay"
+hash = "sha256:fe762cd1efeae9e821ca22fd882548306a9a788653c7357a66710f285968139d"
+doc_hash = "sha256:2fb2bf7b08c08727da505e1bb75197d94971e3207e13bf7151653008a30e9c8e"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:e359376b14e97fdc"
+name = "decay_setup"
+qual = "decay_setup"
+hash = "sha256:f2af053b4b2480c08eab1a2de56d509eab714c6bd0bd26e2b020357a95a18b6b"
+doc_hash = "sha256:3c95887e481b6ab9a943d31642dba87f12215d09f53293b4e624bd9e0e88adae"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:8e2b98f57cdf1ba8"
+name = "lines"
+qual = "lines"
+hash = "sha256:03e36dcf3e344c7442b674702608192488671dd0d3cb4d85968cc23976a232b9"
+doc_hash = "sha256:58b139d62a0e12c76a28796f81919ea8e414fda08f386186c3de57b1d953abcd"
+test = true
+
+[[module."cyclus_differential_toolkit.rs".function]]
+id = "fn:0d0e705a17d0b656"
+name = "rel"
+qual = "rel"
+hash = "sha256:be7b94d3422adef92ea595fa1f187770bd880c1d6254b07b97ac20c3dea54922"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cyclus_exchange_differential.rs"]
+path = "test:cyclus_exchange_differential"
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:807b15515290f909"
+name = "GArc"
+qual = "GArc"
+item = "type"
+shape = "struct"
+hash = "sha256:bcadc82d0b24881a369fc8875f93575873865f897903d57314de37ffd41d9aa4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:0f783af4c74b3d27"
+name = "GNode"
+qual = "GNode"
+item = "type"
+shape = "struct"
+hash = "sha256:ab99a0b53018da01d60187230813b2d49c450eb50d52668c8c138a5e97146881"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:9e7660411b6b7257"
+name = "GRes"
+qual = "GRes"
+item = "type"
+shape = "struct"
+hash = "sha256:9658222fef80002411d17147a65821ed3ea869697954de5a430c6625fa17188d"
+doc_hash = "sha256:c5051fae14a20a6dbe929c1b50cafad98116c8c85b007f479f9d61ff6ba44da2"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:24193674173ff1e6"
+name = "GSpec"
+qual = "GSpec"
+item = "type"
+shape = "struct"
+hash = "sha256:73d54e4a4bac6b1d55e500887b8c27be3d27bcc1f10251f7b844f0e7dec72227"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:bd5e7c031d006b61"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:740ecd7be0b54f0e1ed0bbb1eb6f57ad847d1b37778db0fae7e184c682f5d0b3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:41abfeedd56c190e"
+name = "TCase"
+qual = "TCase"
+item = "type"
+shape = "struct"
+hash = "sha256:3be90786e2c3d7a19f33092dcc84eb099fa11504c66217131455a3731b7fcb3f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:271db3e044555fa5"
+name = "TPort"
+qual = "TPort"
+item = "type"
+shape = "struct"
+hash = "sha256:7a2db0dd65023ba86dda763b034e56d0e58d52f48ab9c32f6e30289951f72352"
+doc_hash = "sha256:7dbe1a5ea825e6c66aaf5c45a569df6442d24c505c843d9ec4b880ae7fceef86"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:435119e4aa38a539"
+name = "Tally"
+qual = "Tally"
+item = "type"
+shape = "struct"
+hash = "sha256:5d5448b58e2e578bde9f73152a860bab59ed180fbc34d030256dbd51f6563b80"
+doc_hash = "sha256:fbe64e5e213e30f80b901beb7f4c45904c6d940fb43753949a6dbe71d8c3fd24"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:0c832b07a14c65fb"
+name = "add"
+qual = "Tally::add"
+hash = "sha256:e2a90dad5f861646117c9d5b24c64e4e79fb6a56205588c1bc1fb2b0897820f5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:0599eaeac703e8c0"
+name = "address_order_changes_avg"
+qual = "address_order_changes_avg"
+hash = "sha256:112ff0f65cde417ef085ea02a3a55bf59f5b91a389ddc4a474222f9ffd32849c"
+doc_hash = "sha256:fd1579f3f242346764b56da43c0526a708dab73b52f811415036c30be2a0a3d7"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:ae4ba3f231f0dd59"
+name = "build_graph"
+qual = "build_graph"
+hash = "sha256:4cd7c6c88033b2acb1dc23f2f81563053d1398450b0f2a41f3d51d99b5ded8ea"
+doc_hash = "sha256:7436712c20023c9576deeeb8ad0706a3ccb7e20e64bd388530bbeb1674d6aac0"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:d330c0333d3b839b"
+name = "caps"
+qual = "caps"
+hash = "sha256:6a8173c4e6ac09ad2d05c7fff4a70dab40d23af1ca431ce3aa0e1cd56b614308"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:8fcb850f7c4558b4"
+name = "converter"
+qual = "converter"
+hash = "sha256:78f3358451e5284de91b3fcd3a8a8912915d5433fc7f1c071d7115842c1630b5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:3972b60aeb3f4c92"
+name = "cyc_limits_match_libcyclus"
+qual = "cyc_limits_match_libcyclus"
+hash = "sha256:c442993ccbfb42caf9c2326efd6a9510fd9dc0304a693f0b0f1040230cedaf2e"
+doc_hash = "sha256:b484d035c993840f2859aa8d8041c69db363d109d7aaaee72e805f19243a07b0"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:d72a439924fa7783"
+name = "greedy_solver_matches_libcyclus"
+qual = "greedy_solver_matches_libcyclus"
+hash = "sha256:ada4c8d53ff22ae54f308ef87eb8ba1fa4e2282686a411a0bfbe417a1f9b90fd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:ba8b91ca761ef4b3"
+name = "hx"
+qual = "hx"
+hash = "sha256:8ec3c6de9d08d580dbddd967288cb02073a875bfa8471570f7c34cc8a895364d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:6f7ef3dc470be79c"
+name = "idx"
+qual = "idx"
+hash = "sha256:29d41ce45280d5ee4d0e7142287045cd74fd021bf8b3481d4444b984ad03ab77"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:5f1b70b13a92a3d4"
+name = "int"
+qual = "int"
+hash = "sha256:36e9fa4428c94a5c2dbf3ba18c3c969e607efae2235ae72ffdf92c1be1dbeaba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:b9af06927eebea79"
+name = "parse_graphs"
+qual = "parse_graphs"
+hash = "sha256:c14e26737cb1bc87ed9b4732859250450b567952ff6569c005c1b9d73e163a06"
+doc_hash = "sha256:c46cda1b35ececcdea2d835e03aa89642f5f41aa6bf609cd76e41e8c9bb390a8"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:39e41f1d7c3f6aac"
+name = "parse_trans"
+qual = "parse_trans"
+hash = "sha256:99b339cad96f5690b6f455d5fd09b1e3d072d593096ce0c7aa06b8a31a804ea6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:c1d583d93a527ae5"
+name = "port_result"
+qual = "port_result"
+hash = "sha256:2c9e393a9ede1dc85693e48615e81b06c466d538c82b246f18e64ab2bd871834"
+doc_hash = "sha256:050be59db4a0b992a4f478132fa8246654619a9db086bbb280383d6f90db7849"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:40f9fd889a78e253"
+name = "port_translate"
+qual = "port_translate"
+hash = "sha256:29f25b578c5c4fde191648b75fea4ad6471eef24798657b0ce1c5d0e0e9df67b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:c1322e72840abbf6"
+name = "product"
+qual = "product"
+hash = "sha256:9182f757462b973e5b0e9ed6131f3349a7e3dda316e9726e34cb7b62c0983375"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:651b174bca94c632"
+name = "rel"
+qual = "rel"
+hash = "sha256:0f6add58506135740245482f4378babe92d911f9c8d7ff364f2ac4bc0fc1c17c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:39e87e3e359e67a8"
+name = "setup"
+qual = "setup"
+hash = "sha256:1d9c232c66b23aa0595568eaff5e42ac9940c49cef12bc6aa992de6595388050"
+doc_hash = "sha256:7d563c1afbc9df840720b20afadb4ca8a2d19909736aad3e8edce95c764a649a"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:64101a7e6f8403f1"
+name = "solver_for"
+qual = "solver_for"
+hash = "sha256:cf1ba923822e34beb1765a4e3d478512ef9931b4c2d33f7890b412f9a24243dd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_exchange_differential.rs".function]]
+id = "fn:da2583f3ca387813"
+name = "translation_matches_libcyclus"
+qual = "translation_matches_libcyclus"
+hash = "sha256:1181cff3af7c731b3077d64ac4e917ae93bd1eb9823ace2770f80c0272d9e0fd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cyclus_kernel_differential_gaps_decay.rs"]
+path = "test:cyclus_kernel_differential_gaps_decay"
+
+[[module."cyclus_kernel_differential_gaps_decay.rs".function]]
+id = "fn:dc57f8165f6c7182"
+name = "data"
+qual = "data"
+hash = "sha256:699496701c551326443652c16be0064a61624f5131927878ffbd95fd7d233c46"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_gaps_decay.rs".function]]
+id = "fn:ac84de430d01a2ee"
+name = "g8_tracked_decay_matches_cyclus"
+qual = "g8_tracked_decay_matches_cyclus"
+hash = "sha256:6c4df5e725bc2117834a6bd852597f91711c669bf2fde2008625c20aef0dcf4d"
+doc_hash = "sha256:cf93551b777a5df4f0ff71dc32ac90c50086878d126211b3213892e814e8b16d"
+test = true
+
+[[module."cyclus_kernel_differential_gaps_decay.rs".function]]
+id = "fn:25e5f6cc21e3b207"
+name = "norm"
+qual = "norm"
+hash = "sha256:8a465b7e6a2a2182aa5b38eb581613ea7a61f4a6e6876103ffa2ab5707d4e22a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_gaps_decay.rs".function]]
+id = "fn:6146e166546a1b59"
+name = "pair"
+qual = "pair"
+hash = "sha256:f8397ed533a5bd51a027c6e6e01005d7b53458942782bedcd3c1247a464bd102"
+doc_hash = "sha256:2033747aa3550ae26c259b09ed41c1025a08bc74084f1f977834c29f70996507"
+test = true
+
+[module."cyclus_kernel_differential_gaps_toolkit.rs"]
+path = "test:cyclus_kernel_differential_gaps_toolkit"
+
+[[module."cyclus_kernel_differential_gaps_toolkit.rs".function]]
+id = "fn:a6cf6ef9ebbb3e8e"
+name = "g5_position_to_string_matches_cyclus"
+qual = "g5_position_to_string_matches_cyclus"
+hash = "sha256:24a06934836ff3f62aca4d21a540d4b2e7213b9fe9b8bdefbcc289a8fdb22b48"
+doc_hash = "sha256:b07b863c75055b7f609569555195902ed538ea22652cbe50c5b5b5cac7f35360"
+test = true
+
+[[module."cyclus_kernel_differential_gaps_toolkit.rs".function]]
+id = "fn:931f5a7708691c7b"
+name = "g6_squash_matches_cyclus"
+qual = "g6_squash_matches_cyclus"
+hash = "sha256:558f4d82779ba11ba18d187f9fae493d3e2a2e16e41a1947169154f0370aef55"
+doc_hash = "sha256:962c52b5b967afb8463742aa0cf4e91a2f4815f4f4ceba91f575e709c8b4a1ea"
+test = true
+
+[[module."cyclus_kernel_differential_gaps_toolkit.rs".function]]
+id = "fn:965bd1acea3830b8"
+name = "g7_commodity_recipe_context_matches_cyclus"
+qual = "g7_commodity_recipe_context_matches_cyclus"
+hash = "sha256:4983238c37ba2027315415e1018c18f3c51b4b2963604b01c47becb6c14d24f5"
+doc_hash = "sha256:459517c3f71e47f1b6f4d0197bcf2f17a02a18ff237300fdf19de2e25166ac8a"
+test = true
+
+[[module."cyclus_kernel_differential_gaps_toolkit.rs".function]]
+id = "fn:0221bdb98f0f8998"
+name = "hex"
+qual = "hex"
+hash = "sha256:10424baeedf8a33ba0d519baf10fd2812598319011cfa1376708f868db6b2fee"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_gaps_toolkit.rs".function]]
+id = "fn:dc8ce4bd371b621c"
+name = "masses"
+qual = "masses"
+hash = "sha256:662fc7d9a6a2311f886160dc509243c1a784605e8b3de31ed86d83423f1acaa2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cyclus_kernel_differential_nuclide_comp.rs"]
+path = "test:cyclus_kernel_differential_nuclide_comp"
+
+[[module."cyclus_kernel_differential_nuclide_comp.rs".function]]
+id = "fn:879077a1e8c815d7"
+name = "p1_p3_nucname_matches_pyne"
+qual = "p1_p3_nucname_matches_pyne"
+hash = "sha256:22dad8a07fa2f03b57b432567699a552abd0aabb9804db5b029790c6c190b9be"
+doc_hash = "sha256:69304abbea34e381ef18fe131554b5d8cca3183553c8fe9f313ce350fc4925ed"
+test = true
+
+[[module."cyclus_kernel_differential_nuclide_comp.rs".function]]
+id = "fn:bd16c7fb046b28bd"
+name = "p4_composition_failure_outcomes"
+qual = "p4_composition_failure_outcomes"
+hash = "sha256:3481a9d582194e97e03aff52a9b581a8cd07ba9d9944f57795dfcff15db689a7"
+doc_hash = "sha256:784a95e879394732c4fdc0b01e86315e042d796645a5cc74e3146be3e23760f4"
+test = true
+
+[[module."cyclus_kernel_differential_nuclide_comp.rs".function]]
+id = "fn:b45b2a9a71d4d8fa"
+name = "p4_p5_composition_matches_cyclus"
+qual = "p4_p5_composition_matches_cyclus"
+hash = "sha256:1d1be84cb049be38ef8fbc21d60a59b9082ebc6962497626fa17562a132ecb0b"
+doc_hash = "sha256:14a7dae4c8fa1d5c0b89e87b93b1637d984139499315ab7f910a1c5e1f8a0d70"
+test = true
+
+[[module."cyclus_kernel_differential_nuclide_comp.rs".function]]
+id = "fn:6c95e1634cf92444"
+name = "p6_comp_math_matches_cyclus"
+qual = "p6_comp_math_matches_cyclus"
+hash = "sha256:cd0ed719452f0f1df5422ac6ccd4366417805ebb0c78f69b01d38b58527317e3"
+doc_hash = "sha256:67ac08df6e88c70b5be872574449a1e4b35305230ade2d36933e64e08bbe2652"
+test = true
+
+[[module."cyclus_kernel_differential_nuclide_comp.rs".function]]
+id = "fn:424670fd397882d1"
+name = "pyne_masses"
+qual = "pyne_masses"
+hash = "sha256:5f18befe834c1fb6be1ab0d62e2ee59d60f523bf5e86ef257a7cf489770e9a17"
+doc_hash = "sha256:7e1f486cfce4e8d587e12ed3f753cfd72e416842b4c98bcc75450830a11d8e0b"
+test = true
+
+[module."cyclus_kernel_differential_nucname.rs"]
+path = "test:cyclus_kernel_differential_nucname"
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:10162613b72d0ea1"
+name = "Tally"
+qual = "Tally"
+item = "type"
+shape = "struct"
+hash = "sha256:8141a7f8b8c81dcdc9dcfb5919a18319e66787be8a09105d40df3fa7baab21aa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:eb85cc3e54538b64"
+name = "check"
+qual = "Tally::check"
+hash = "sha256:4d6e0682e85e346c2fdaa9cc5a2b8e2c83662a926bc9dfd999f0b45212cde7c3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:8a1b88bde068a51f"
+name = "err_token"
+qual = "err_token"
+hash = "sha256:f8d2e30a056d79ed868a4c23505ef41515b44475412058b9f5ed03a50a0656c9"
+doc_hash = "sha256:287c3d1fa9551b1562be1c2d9bfa4ef15c52878c7e358ca462a6ccd870e9a517"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:76e33854abf2a26c"
+name = "g1_int_converters_match_pyne"
+qual = "g1_int_converters_match_pyne"
+hash = "sha256:7507fbf5ad4b564611bfa6831bdf0b273390d72216cfdbc9e1762ed75cd9690f"
+doc_hash = "sha256:ef6371410f0ed7b9afb945cef028682a53bb40ba26c3aa2441cf04b2e4ae7228"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:313f8d00285a98d8"
+name = "g3_string_converters_match_pyne"
+qual = "g3_string_converters_match_pyne"
+hash = "sha256:4e96d6e060a1dfb47c686e60c5fc2019838a01425902740494052388454093e9"
+doc_hash = "sha256:4403f6b6fca2cc24e977cf3f671b6d6ebbc694eda2d64279666e4fec0415b971"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:abf8d3a11fd2f38c"
+name = "state_map"
+qual = "state_map"
+hash = "sha256:db997f7980fcaa9d306075929b8f923f975f5d3ce171d9490c4e79f486f3b622"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:d012e3776481bbe3"
+name = "token_bool"
+qual = "token_bool"
+hash = "sha256:f2c3c070ad420e838089cdd71cfbcc1ce263732f8ecedb5d2f3bff8778916f02"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:f12fc832e9cb4f55"
+name = "token_int"
+qual = "token_int"
+hash = "sha256:59643665a3767bbc4f531b4a8df48994cc444cb605cf537ad3d68a783948ad31"
+doc_hash = "sha256:ced0dc6e50ecdeb6ced89d7b68902ee145ec2f7e76c34421945d8b3840f7a86b"
+test = true
+
+[[module."cyclus_kernel_differential_nucname.rs".function]]
+id = "fn:8d5fcbb3e002de81"
+name = "token_str"
+qual = "token_str"
+hash = "sha256:d55eeed93df87f8ddb9851388d1f667e45ebc9d4433822666433bbd68f537831"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cyclus_kernel_differential_resources.rs"]
+path = "test:cyclus_kernel_differential_resources"
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:526c1bb6cf8b22b2"
+name = "cmp_material"
+qual = "cmp_material"
+hash = "sha256:537290d1b42c1493d5bcbcab7dee9348726d51aec6cb74f8f4237f764bc77242"
+doc_hash = "sha256:86ff9d8c9572a3f34b1cb3096e977111dbb8af9de9630fb22ec8760ea6215bc3"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:38889db92a64f811"
+name = "fractions"
+qual = "fractions"
+hash = "sha256:ec64d78b34410294ff74f830d7be674a0c4138b3c8cf0d34db5e727dc8a21bbc"
+doc_hash = "sha256:9783ad97c0647960550387654c4265669b43ab1ff20d85c7a20e4484d8f30532"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:9b3204ded210310d"
+name = "from_mass"
+qual = "from_mass"
+hash = "sha256:ec577edcb7167db39b09e7ce98680f3180971fe614046ab25ca72ff313fd7f37"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:9661213b891e7c8f"
+name = "material"
+qual = "material"
+hash = "sha256:4aa5372ca5ef330d13e204330920a2b2d6bffafc995505fe92b96c419d0f8b06"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:66c3bb9b595ebc78"
+name = "p10_p11_res_buf_sequences_match_cyclus"
+qual = "p10_p11_res_buf_sequences_match_cyclus"
+hash = "sha256:a5c86288f3b18e18801d09563e6a0feca9c8907fc1770ace02995a022a6e35e5"
+doc_hash = "sha256:bdc1eb453c9a0ec66235d584e30e48123a75d2fb892826a06fdc73ef24dc9ba2"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:1a155fa2304f6d9c"
+name = "p12_p14_mat_query_matches_cyclus"
+qual = "p12_p14_mat_query_matches_cyclus"
+hash = "sha256:0167e14dfd459d06f23cb0bbee6b29a54bd39e3234828f63f459bcd07130aaa0"
+doc_hash = "sha256:e467b5e8801347922dc01fdae33cfc8d90053e4f0b6f30ce475d17ce37dd6cf3"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:239440556310f455"
+name = "p21_total_inv_tracker_matches_cyclus"
+qual = "p21_total_inv_tracker_matches_cyclus"
+hash = "sha256:2faabd1d6f9ecde8745c5541c1c2b59d361d9a0b095b842cba468728b921b909"
+doc_hash = "sha256:3d327a7b65c9e9cd5f62ede8929926b3df04e5d6cab3fcc9cbb5c385dcdf1197"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:708479b39b266ce5"
+name = "p7_equal_but_distinct_compositions"
+qual = "p7_equal_but_distinct_compositions"
+hash = "sha256:88a9aabec29fb339a6502bb84d50139f3e125d1678d65416a99769a78f12426d"
+doc_hash = "sha256:4801de13ef312e21eee33101c99b602dad4003b3fd90f34d302603d9b915c480"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:91c53379460e8d06"
+name = "p7_material_sequences_match_cyclus"
+qual = "p7_material_sequences_match_cyclus"
+hash = "sha256:ed85ba56561ce64a7ff6d8b5f5325f42c53d5995400f931dafaf2e87e2be4000"
+doc_hash = "sha256:991e57b6d6c829e0f7f99014834b1bd5641577bd22050cdc013faaaa346fe3cd"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:8ab1bf4a724fdd29"
+name = "p7_same_object_compositions"
+qual = "p7_same_object_compositions"
+hash = "sha256:2729904dd9057b52ca6ec0b0fe2df333628621673dd6eaf3c267bee6ebb53244"
+doc_hash = "sha256:12f7d5e90422009c671a0fa410fe570207273560029458aa4857608735bfe797"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:205a2fddcca641df"
+name = "p8_p9_acceptance_divergences"
+qual = "p8_p9_acceptance_divergences"
+hash = "sha256:1100f84aa031cd069a7bf6363f81373dd25785e31ad668228f663647339e62f8"
+doc_hash = "sha256:7d8ef9b6e17329ac6ace623ec7eafe0207b04edafaca3dd6c69f3877abf17f30"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:d47a3297a5b16fa6"
+name = "p9_product_sequences_match_cyclus"
+qual = "p9_product_sequences_match_cyclus"
+hash = "sha256:9902fdeb1672f1076cc5fa48858dc5ffd8e71d6a95e93f34c78feefee6b697d7"
+doc_hash = "sha256:837d4129d37dd0cc0309c18db283c3819de37eabd4ef68d1b2fd58f992714c33"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:baebf2eeb8bd259b"
+name = "pool"
+qual = "pool"
+hash = "sha256:924ebc78f6d69d039c103d5944a03661d1ea5e6d7e0e87f99ca0b0aecb4ba079"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:b226051e7fb89159"
+name = "pyne_masses"
+qual = "pyne_masses"
+hash = "sha256:5f18befe834c1fb6be1ab0d62e2ee59d60f523bf5e86ef257a7cf489770e9a17"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_resources.rs".function]]
+id = "fn:de49b653030d502a"
+name = "quants"
+qual = "quants"
+hash = "sha256:1d4bdf05c9e3569cb485049b02e2f9b5c37bde24031ad0e3ac6f5f3c8a62dca6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cyclus_kernel_differential_toolkit.rs"]
+path = "test:cyclus_kernel_differential_toolkit"
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:0ac54a8ce6f219b9"
+name = "bits_u64"
+qual = "bits_u64"
+hash = "sha256:d273c79e4784328d2f72a7f17d2871e786cfc1e37a8302502e7dd8ed375a20b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:7907fb65c36159bf"
+name = "fixture_has_every_section"
+qual = "fixture_has_every_section"
+hash = "sha256:2e3e75239140cadaa7b9c760dffb9a8c35d1d2a18ca9a8dca5ca40a8b8575b7f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:a482113dbe32267e"
+name = "libm_attribution"
+qual = "libm_attribution"
+hash = "sha256:86abcbd6cb905d1a8c23677c3681053549ad65801fde39c1eec36f7089bd5ef7"
+doc_hash = "sha256:520b4c86790534720a683e6df4a5e3d93ebc22456a6ad589a663d98d2351a13a"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:ad8b055f0a180e1e"
+name = "max_abs_frac_diff"
+qual = "max_abs_frac_diff"
+hash = "sha256:783ea825c22fce0fe1a550543ee305647a181d0ff6a1bb2651e309d107eb6f46"
+doc_hash = "sha256:12926958da472cb500c614d411cd63c2e63a06dc5a0841834d94bd0bc624cc87"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:a357565370e81b8a"
+name = "p15_p17_position_matches_cyclus"
+qual = "p15_p17_position_matches_cyclus"
+hash = "sha256:cbd53e367dc3b3e0b0e5f95ac069ef5b16d8c8aa8d31edff0048b515a4cf5a6e"
+doc_hash = "sha256:9e343e440924518ebe827ebd1b944de975a82f61292cbe02aa01a90f8fe6f94d"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:bd594ce233f93cc6"
+name = "p18_p19_symbolic_matches_cyclus"
+qual = "p18_p19_symbolic_matches_cyclus"
+hash = "sha256:41ee541b6396c1d3bb6700e24e0fa2d0a74f2fe82ec9906f8bfc3bb1c48b5773"
+doc_hash = "sha256:85f76bd910e87fa759a4ba583399005df274494ef4d348ed516deb99d9087318"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:c63557a695f8e220"
+name = "p20_commodity_order_matches_cyclus"
+qual = "p20_commodity_order_matches_cyclus"
+hash = "sha256:074e2d4ee39b0a5bd6b7caa74eb4cf9eafe5a4e8d28762af71cb5f95bb8ee582"
+doc_hash = "sha256:79d3b0f9a4f04da3bdc47f27ac3642c92672ca48901b4dad73adba75c8c46d3e"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:f452385f4adc0ef5"
+name = "p22_decay_constant_matches_pyne"
+qual = "p22_decay_constant_matches_pyne"
+hash = "sha256:9915896e340af5c310c768f76e35202d55c0927bfc15b2a8b26d196d6bcdec89"
+doc_hash = "sha256:650a52e1d8e3aa190aecda9d1195b696a107573a43b989290b915496b4966ad9"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:c436476b65bfc79c"
+name = "p23_decay_material_vs_cyclus"
+qual = "p23_decay_material_vs_cyclus"
+hash = "sha256:d00bbbaebe595805bfdf3c733b7719011d0e4cb2481046657fd2e872a745a072"
+doc_hash = "sha256:70759415e04925e450e792949d154154b0667615a5a9000dfef58ddcae3b8e45"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:e63a9f1c5404536a"
+name = "p24_uniform_taylor_vs_cyclus"
+qual = "p24_uniform_taylor_vs_cyclus"
+hash = "sha256:e9ce907b78609f74fc3c512cb4041b943776c2a8885944900ee683fe18b5b9df"
+doc_hash = "sha256:a573efe6a77092c037a7fed701a3cd13eaffbd58d5874b433ff48cf4b0b3cf17"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:e483d13a59ac1fed"
+name = "unhex"
+qual = "unhex"
+hash = "sha256:addd11fe5dfdcd2c8f6cdbce1181bf1387cb13ac43bd6e3374d661cbf9228ae5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_kernel_differential_toolkit.rs".function]]
+id = "fn:cad779e54c318aff"
+name = "xs"
+qual = "xs"
+hash = "sha256:6d98807f3827a0197818fbc6f46bddf3899cc2e6375a49730fa0721991ac5491"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."cyclus_random_differential.rs"]
+path = "test:cyclus_random_differential"
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:3e22c7a14badab6a"
+name = "Draw"
+qual = "Draw"
+item = "type"
+shape = "enum"
+hash = "sha256:1b1e76b777094b24c371cc0dc306d2c4a53903866f95a4bc36241e804ffd553d"
+doc_hash = "sha256:8e399010bcfc4d98b6a9f41e9988e1bfae12b97c0512392e90dde40f1e50187b"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:797755ae1392c9ac"
+name = "OUT"
+qual = "OUT"
+item = "const"
+shape = "const"
+hash = "sha256:db22ab6553e3a76a359dbe8143b4673211d1171804785cee31b7b6063f737b55"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:926413ab381d3dde"
+name = "Tally"
+qual = "Tally"
+item = "type"
+shape = "alias"
+hash = "sha256:f91394dcb263f1d69dc49f46b2a6cbb21cf3d75c46e012436a6b4b09ad63508e"
+doc_hash = "sha256:eb098ec442e17f2a9bfe9ab656fc9b4396039aa5a655999599d9d392a9f6d466"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:29e6eb67377f081a"
+name = "boost_tables_are_bit_identical"
+qual = "boost_tables_are_bit_identical"
+hash = "sha256:65d2b66a8d059837968c8e7d6e753719a2e19e65a60a37cc19d330921b2be4d6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:e48023fd3a67edb2"
+name = "context_owns_the_stream"
+qual = "context_owns_the_stream"
+hash = "sha256:b5feeeb0f2b7a2945d7b982aca85eba096dfd349488c87fdfc3e0d1569535502"
+doc_hash = "sha256:e9dc1c1d686f544e1c19d505c5db29b3acccd9c5acb8a71382f8f07309ce29cf"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:9107c47022b08178"
+name = "dec"
+qual = "dec"
+hash = "sha256:d4856d62af1a30c7d2dbaaaca77cae7749bfae22416ea906a50a4332a713b464"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:f8a96c992913bf79"
+name = "draw"
+qual = "draw"
+hash = "sha256:421cac6e9a002c31d2f13b95eec364f34aa1ece6b6b83474aba7de6ea15d9032"
+doc_hash = "sha256:c63c8a609cac22d0715a682e48ee6e96ea5044f2e8f95b6b0b5fb820ecaa8b64"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:fe7149dfd9a1be56"
+name = "every_block_is_bit_identical"
+qual = "every_block_is_bit_identical"
+hash = "sha256:f7d778de927bd8d7d986e6d71158dff2b1d1434261ab4db8e5a31efdcf7fb707"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:6198949cc1e4b717"
+name = "f"
+qual = "f"
+hash = "sha256:ae54947bd03ba6797692098d6a68bc2f764f80ad9497cdc8f760ee740dedbd5a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:f6a460be08af1294"
+name = "hex"
+qual = "hex"
+hash = "sha256:b0ab3dc356bf7dbaba07ba60966df505a0591cf69bbac2bfc8ade51ba0259dd4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:0215d5882b6ac529"
+name = "interleaved_stream_is_bit_identical"
+qual = "interleaved_stream_is_bit_identical"
+hash = "sha256:50719119b9d7f5e5bfb6b52b0eeca2049c643ba96d2bacbdeba1da108ba178a0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:06f84cee0113bcaf"
+name = "is_real"
+qual = "is_real"
+hash = "sha256:b38bce4680eecef371f2318cba3977b8cf271b9ec1c72efe4b4685d088e47fe2"
+doc_hash = "sha256:15d7ee435d60d473c849be76e93a0fc5eae47f5c00771cfb738ce5a319403705"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:bd071d45894bf99a"
+name = "ok"
+qual = "ok"
+hash = "sha256:3be52ce93d5d5f63bb74a079b78be8289ee79b5a8ee99fe8a0d065a6ddbdd35b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."cyclus_random_differential.rs".function]]
+id = "fn:33cf6b3bcf542893"
+name = "ulps"
+qual = "ulps"
+hash = "sha256:0ba5736b2bf3063125fa1070234ecfd90456eb786b7c10039c28fa51e6b3ca20"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [module."dependency_policy.rs"]
 path = "test:dependency_policy"
@@ -104,11 +4156,11 @@ doc_hash = "sha256:1e664a812e02fc4bf44fd382e9a919e78b477477cfed3a74ece48f49527c8
 test = true
 
 [[module."fuel_cycle.rs".function]]
-id = "fn:d963134a2aff856d"
-name = "an_exhausted_source_stops_trading_and_retires"
-qual = "an_exhausted_source_stops_trading_and_retires"
-hash = "sha256:ab378c74b758751c841770d544f2c6d3dee3813acd552a4e526e22a14aa263f5"
-doc_hash = "sha256:86d6fa6117c715caa5a39b0e208931124962ec5ff6c6c5de4669c2f6f45af747"
+id = "fn:fc9e7a70a6ede173"
+name = "an_exhausted_source_stops_trading_and_stays"
+qual = "an_exhausted_source_stops_trading_and_stays"
+hash = "sha256:4bcd175e2d8377ceb603d2fd5b226011a954d0d6b814b91769c0a6296b607047"
+doc_hash = "sha256:bbfb0117d21390e449b133196aa7ed66669f7f34e8e0dd609bfeebdd1a849b03"
 test = true
 
 [[module."fuel_cycle.rs".function]]
@@ -144,8 +4196,8 @@ doc_hash = "sha256:7b319a3a7a7a83efecdb47875003cbe602a948941d048a9e282166ce5b810
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -159,7 +4211,6 @@ passed = [
     "#8",
     "#9",
     "#10",
-    "#11",
 ]
 failed = []
 

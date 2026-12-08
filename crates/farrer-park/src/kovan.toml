@@ -17,14 +17,6 @@ test_ids = [
     "crates/farrer-park/src/bc.rs::elimination_is_exact_and_symmetric",
     "crates/farrer-park/src/bc.rs::penalty_error_falls_like_one_over_beta",
     "crates/farrer-park/src/bc.rs::uniform_traction_integrates_to_the_total_load",
-    "crates/farrer-park/src/crystal/flow.rs::flow_and_hardening_parameters_are_range_checked",
-    "crates/farrer-park/src/crystal/flow.rs::hardening_clamps_at_saturation_and_never_produces_nan",
-    "crates/farrer-park/src/crystal/flow.rs::latent_hardening_limits",
-    "crates/farrer-park/src/crystal/flow.rs::power_law_derivative_matches_a_central_difference",
-    "crates/farrer-park/src/crystal/flow.rs::power_law_is_odd_and_zero_at_zero",
-    "crates/farrer-park/src/crystal/orient.rs::improper_matrices_are_rejected",
-    "crates/farrer-park/src/crystal/orient.rs::orientation_constructors_agree_and_are_proper_rotations",
-    "crates/farrer-park/src/crystal/orient.rs::rotating_a_symmetric_tensor_preserves_its_invariants",
     "crates/farrer-park/src/dof.rs::dof_numbering_round_trips",
     "crates/farrer-park/src/dof.rs::pattern_is_symmetric_sorted_and_has_a_full_diagonal",
     "crates/farrer-park/src/dof.rs::single_element_pattern_is_dense",
@@ -75,34 +67,6 @@ test_ids = [
     "crates/farrer-park/src/tensor.rs::symm_tensor_round_trip",
     "crates/farrer-park/src/tensor.rs::von_mises_limits",
     "crates/farrer-park/src/tensor.rs::work_conjugacy",
-    "crates/farrer-park/tests/analytical.rs::cantilever_tip_deflection_against_beam_theory",
-    "crates/farrer-park/tests/analytical.rs::thick_walled_cylinder_against_lame",
-    "crates/farrer-park/tests/crystal.rs::consistent_tangent_against_richardson_extrapolated_jacobian",
-    "crates/farrer-park/tests/crystal.rs::crystal_plasticity_in_the_finite_element_solver",
-    "crates/farrer-park/tests/crystal.rs::crystal_stiffness_rotation_invariants",
-    "crates/farrer-park/tests/crystal.rs::fatemi_socie_fatigue_indicator_parameter",
-    "crates/farrer-park/tests/crystal.rs::frame_indifference_under_rigid_rotation",
-    "crates/farrer-park/tests/crystal.rs::polycrystal_aggregate_approaches_isotropy",
-    "crates/farrer-park/tests/crystal.rs::schmid_factors_and_resolved_shear_identity",
-    "crates/farrer-park/tests/crystal.rs::single_crystal_single_slip_against_schmid_yield_stress",
-    "crates/farrer-park/tests/crystal.rs::slip_system_geometry_invariants",
-    "crates/farrer-park/tests/locking.rs::fully_plastic_limit_load_full_integration_over_predicts_bbar_does_not",
-    "crates/farrer-park/tests/locking.rs::nearly_incompressible_hex8_locks_under_full_integration_but_not_under_bbar",
-    "crates/farrer-park/tests/locking.rs::nearly_incompressible_quad4_locks_under_full_integration_but_not_under_bbar",
-    "crates/farrer-park/tests/locking.rs::shear_locking_in_quad4_is_measured_and_bbar_does_not_cure_it",
-    "crates/farrer-park/tests/mms.rs::mms_convergence_linear_elements",
-    "crates/farrer-park/tests/mms.rs::mms_convergence_quadratic_elements",
-    "crates/farrer-park/tests/mms.rs::mms_convergence_three_dimensional",
-    "crates/farrer-park/tests/patch.rs::patch_test_all_element_types",
-    "crates/farrer-park/tests/patch.rs::patch_test_holds_under_bbar",
-    "crates/farrer-park/tests/patch.rs::patch_test_penalty_is_limited_by_the_penalty_factor",
-    "crates/farrer-park/tests/plane_stress.rs::plane_stress_j2_equibiaxial_against_closed_form",
-    "crates/farrer-park/tests/plane_stress.rs::plane_stress_j2_uniaxial_against_closed_form",
-    "crates/farrer-park/tests/plane_stress.rs::plane_stress_matches_transformed_plane_strain",
-    "crates/farrer-park/tests/plane_stress.rs::thin_plate_uniaxial_tension_plane_stress_and_plane_strain",
-    "crates/farrer-park/tests/plasticity.rs::consistent_tangent_by_numerical_perturbation",
-    "crates/farrer-park/tests/plasticity.rs::newton_converges_quadratically_with_the_consistent_tangent",
-    "crates/farrer-park/tests/plasticity.rs::uniaxial_j2_against_closed_form",
 ]
 
 [module."assembly.rs"]
@@ -174,21 +138,21 @@ name = "BodyForce"
 qual = "BodyForce"
 item = "type"
 shape = "enum"
-hash = "sha256:6e55cafc21b8bb4c49e3e5730484c521a4991983b443fce0d47e0833dbbbeb3e"
+hash = "sha256:da236b5ce809f1557be2f6acba5caead46a7ea570199394c12b76fc23acd1793"
 doc_hash = "sha256:29398195c7516d0e0efe9200a10e9fa4fcc91e33dbbd5778506e40fc0cc3060a"
 
 [[module."assembly.rs".function]]
 id = "fn:0d7dd464a17ae8b8"
 name = "at"
 qual = "BodyForce::at"
-hash = "sha256:648e2cbcd0c730a6afc9fc998bdb9dc60285e2319491ed2e228bda117691e30c"
+hash = "sha256:78dc507dcac69e5f8cd1a72b8d68a8c364f0f07d6dc53e3ffa4fee6833d2279b"
 doc_hash = "sha256:74ed41829df978911fd0e961bd22b5298d335bfcb0fbb91c9e5b97ff9a0fbed4"
 
 [[module."assembly.rs".function]]
 id = "fn:4c2809cdd2a8bf5b"
 name = "manufactured_solution"
 qual = "BodyForce::manufactured_solution"
-hash = "sha256:1d8176d6c19d7cb596d363c1f51b58db0bc86ef97276b7f2c57ba2d033309b2c"
+hash = "sha256:50b077b8771e2ca5c3be2a48f053b2187c3cf985552c84250d6490dbf18763a1"
 doc_hash = "sha256:d8d8d11dbf70ed59889a15ecdea03a90c078f962d997bf94923f05680f6db548"
 
 [[module."assembly.rs".function]]
@@ -222,7 +186,7 @@ name = "System"
 qual = "System"
 item = "type"
 shape = "struct"
-hash = "sha256:42dc89b556e898e1fff964631afb9aef1a1b460817b720f317236c83ed2a5694"
+hash = "sha256:c0aa910b6c9a30c442898686b3a23ee6c5d81e442ed487b196566201a8871f1f"
 doc_hash = "sha256:47052deae3fa6980415376154da1f9e7f0c897cd36754eef18c426d49a54ae7a"
 
 [[module."assembly.rs".function]]
@@ -264,7 +228,7 @@ doc_hash = "sha256:18fa9ef4c8c335d64604b564ed1c5910929893b167ed6c71f5044829a6fd0
 id = "fn:d188780f4c261834"
 name = "manufactured_errors"
 qual = "System::manufactured_errors"
-hash = "sha256:7be6c2dd05d500224fbd73d529ac5654ac19a31a77b5ebcd12af1aa55ea5a5b0"
+hash = "sha256:5fa79c0760c3644ea95ec2c982e798442e7e2bd93c71bd31bf4e591a3dd1ab08"
 doc_hash = "sha256:2a36e172509cab7307c668bc18bfe42b5da2e0a3cc1938455e86fecd4f4d2cfa"
 
 [[module."assembly.rs".function]]
@@ -1009,7 +973,7 @@ name = "Result"
 qual = "Result"
 item = "type"
 shape = "alias"
-hash = "sha256:2c281d47c204e22bf55d1e286b2a4aab2c597d0086aeb971379d43f19b3fda6c"
+hash = "sha256:79a545b776e7f8cddc20a3f63586c25a2701b99d9dd07686a5bd9972aad3e99e"
 doc_hash = "sha256:611b53e01ebc1b16804a5a405cf7871af023654a8437f64225d57349a03c45f7"
 
 [module."fatigue.rs"]
@@ -1079,14 +1043,14 @@ name = "FatemiSocie"
 qual = "FatemiSocie"
 item = "type"
 shape = "struct"
-hash = "sha256:4ab5102311f3c0832af95117a5135a59ccc5b9053e8cb3292b7d38df99199131"
+hash = "sha256:d3f0ca904b020441ad75867f73dd0484075feb3e65c403eaf607dd51d425909f"
 doc_hash = "sha256:bc81c094dc3b7e50edcfa873e7ebefcf684d40bca5b18ebaaeabd666a4c7d80f"
 
 [[module."fatigue.rs".function]]
 id = "fn:8a325685ad53bf1e"
 name = "fip"
 qual = "FatemiSocie::fip"
-hash = "sha256:2c0f0cf99dc7a928a1d311b352ea94da4b90bf5d89fbc6a54baeb0cc2ed84c19"
+hash = "sha256:4b3827563b29ee4c713f7779fa11586b2c6df06fe1d851d16d174f790ec818be"
 doc_hash = "sha256:ed4c0e9113c4d1c1f04ecddf40ebd81c70836e882b148418dd4d83054c52ec59"
 
 [[module."fatigue.rs".function]]
@@ -1130,7 +1094,7 @@ doc_hash = "sha256:bfae152b7d832d68aa41d91ea470bc7048a9f6a8ead5fde12d65eb91a643d
 id = "fn:2ff617e876593c9f"
 name = "rank_regions"
 qual = "rank_regions"
-hash = "sha256:d51d6973eb78b286ae203cd597f7fa838fe68532de37681e72320b63ac6bce9c"
+hash = "sha256:28e345a62e948d1ab61ba60da7059021cd2a68ef818dd0eb94aadaffc9ba0d09"
 doc_hash = "sha256:0cada5feb69ce742d9f970041bf655ed89f0d97075dd0df9af5cd21210b4db73"
 
 [[module."fatigue.rs".function]]
@@ -1727,7 +1691,7 @@ test = true
 id = "fn:d9c8dcc82a1902c8"
 name = "annulus_area_converges_second_order"
 qual = "annulus_area_converges_second_order"
-hash = "sha256:e38e550df7099742edbc7ddc0d80faa99105ba19d6d727941f80d0c1bcc2e07f"
+hash = "sha256:7f4a9fc5570aa848f69e110d2ff3f15955bab3efc3e7e539bce8336231a13e5b"
 doc_hash = "sha256:d044781fe8d828150f182407ffbe237a8e668af76f9a675bd267f1629673e900"
 test = true
 
@@ -1735,7 +1699,7 @@ test = true
 id = "fn:4baf99c3e7685b8d"
 name = "annulus_inner_facets_cover_the_arc"
 qual = "annulus_inner_facets_cover_the_arc"
-hash = "sha256:74b041af1f5cb4143c126a2e7b2cbf69082c6e15811b35bd43f23dcbcc781dcb"
+hash = "sha256:00732ef871019f1e994d07c4cca4a67837877a36051da77a0794056047bd67f7"
 doc_hash = "sha256:054fca2c97f878952ce6cb3911c2e596b1a620678234e280ed6183cf69fbc87c"
 test = true
 
@@ -1794,7 +1758,7 @@ doc_hash = "sha256:54a19817bb0006593f3c1ea0512088b9b440617291c7b7ca6d07d4e11f664
 id = "fn:73449699774587a6"
 name = "quarter_annulus_quad4"
 qual = "quarter_annulus_quad4"
-hash = "sha256:b8cf1cc2000de166651699b502be8feeb42e2542e0d0645b100bae9d1ad95a36"
+hash = "sha256:0232b63fdc38f6a11ce95692015c815e7d9bb5ff0ea809ca66e8aa1ffc4526f9"
 doc_hash = "sha256:157d824fd81f108ea5f4710057ab361ed1a5487fcc099ce4aaa7865fae4a5469"
 
 [[module."mesh.rs".function]]
@@ -1829,7 +1793,7 @@ doc_hash = "sha256:ed8ad38a708e55141e410f3e9af4b6c933286c88ad213a66843ba8b8a18f2
 id = "fn:a4ff830c2dd7303e"
 name = "tri3_to_tri6"
 qual = "tri3_to_tri6"
-hash = "sha256:268774867c8f600bc6587272c517818d8e068cb55a2c6c57adb3d17a09fd4066"
+hash = "sha256:5e404b225d8d801f58b968ea1b486647ff4cc420a001f1562c50345d1d0e5cab"
 doc_hash = "sha256:27bcc658329603ff3f9d06e4cae7d1dbb60dff7f6455610ea85d8a2de074013d"
 
 [[module."mesh.rs".function]]
@@ -2029,7 +1993,7 @@ doc_hash = "sha256:1d24483aa07b6bd1b1c37e8ec202fc479ffdacda9e6cb97633892e98acb22
 id = "fn:a99105cbd1b0e135"
 name = "tensor_product_exactness_orders_hold"
 qual = "tensor_product_exactness_orders_hold"
-hash = "sha256:8fcb4af0e9ac3b4b4b8c1cd68f6f7ff097139775431f671c00a38c880a92f724"
+hash = "sha256:f7f7723dc6cb40b02682103010848fb960341e86edc68ff4c4c69140a3bb198c"
 doc_hash = "sha256:afc81337ef5e1bbe794de9d38645db8f9b9808397f9ed26f4ea7e77dae11c5c5"
 test = true
 
@@ -2045,7 +2009,7 @@ test = true
 id = "fn:d9080ffe657a3e88"
 name = "tetrahedron_exactness_orders_hold"
 qual = "tetrahedron_exactness_orders_hold"
-hash = "sha256:c0c79db6e7be12dd7d0a98e4ee10658ea908b0d9ed7b9a1937c1f9317c4a1a87"
+hash = "sha256:f0e663af192f82291d8c806dff4541166fdac852349f20b7fdb0619b82bc2760"
 doc_hash = "sha256:c058a4552e6117275044e4282fc89a91e5308772e176d5bd0c534396df07ed57"
 test = true
 
@@ -2060,7 +2024,7 @@ doc_hash = "sha256:d217b22a21577b3ced61cd386ea2b52bdf5cbf428901702ed03577bff9e34
 id = "fn:d7cfd1fe44543739"
 name = "triangle_exactness_orders_hold"
 qual = "triangle_exactness_orders_hold"
-hash = "sha256:3c2d1b786c9da57ee17dbd4456b547ef924f118b066ab9fdef930ec8aeb153c2"
+hash = "sha256:c7cfb9bd18dcbad3b933a2baefaad7b254e1f608216d98a87a2f7a767761175a"
 doc_hash = "sha256:c1126ee6c95ae29f8c009f9306f8aabf9e5d22ae5ccf1b0476bb11274fa13def"
 test = true
 
@@ -2083,7 +2047,7 @@ doc_hash = "sha256:759124af1ffc24256154392b02d6fb4680b281bc5dd8b63a843704d8fb12c
 id = "fn:458d96a0b0742333"
 name = "triangle_rules_are_not_better_than_claimed"
 qual = "triangle_rules_are_not_better_than_claimed"
-hash = "sha256:95b4a60982adfaa2f4cf49fbf055e4d5cc4b6596336f422ad50ea8ce5b7ffb9c"
+hash = "sha256:ad8e2aa44f5e28b53ca8f35e994ce2a1c0b4ca7fe01b5cd2e7a1c32ceda33680"
 doc_hash = "sha256:2222f1673dd8fbaee436e9184e68b8255ecd7fced729d50a638533dda8fc901d"
 test = true
 
@@ -2129,21 +2093,21 @@ name = "LoadStepReport"
 qual = "LoadStepReport"
 item = "type"
 shape = "struct"
-hash = "sha256:8a6740463c34ffbc739902aaef70766de416f5cfe65dc7603ed432bcf1600ee9"
+hash = "sha256:63a8ef21d563b89d8d7d7f65c4044c4a46b62cd6aee2cb18f91ec6a0fe752ff9"
 doc_hash = "sha256:5d3fe1090570ec771812fb535b64c5b37e0ac4bcc1c6c63640668093310efad0"
 
 [[module."solver.rs".function]]
 id = "fn:470706380bfee113"
 name = "observed_order"
 qual = "LoadStepReport::observed_order"
-hash = "sha256:f81f6318cf20397f4634ce528914c4de1c630fb61e0ebeccd8b28ff61f5e1d15"
+hash = "sha256:509342f9af165b35d810e89a0f04a1bfe11a767c20604779c8d71e7aece59ce1"
 doc_hash = "sha256:77f0c8be07e18f665a457fa03d48ed80c3b620b5677f455a6a824ccc773e2991"
 
 [[module."solver.rs".function]]
 id = "fn:d3831fb9e0b4fe86"
 name = "observed_order_above"
 qual = "LoadStepReport::observed_order_above"
-hash = "sha256:8ad71fa914bfe52d5eb057ee9e96c76629be09fbc5708b153a21bd2542096b59"
+hash = "sha256:0be554a298bcdcc36449eef285b07e54f7fc7ad339a3ee5e6a8038c9df23845a"
 doc_hash = "sha256:791281be59d48a285b84c34400e2e98ad337b09d381563e3bf43d624ec36300f"
 
 [[module."solver.rs".function]]
@@ -2192,7 +2156,7 @@ test = true
 id = "fn:34b727b510e878d4"
 name = "newton_step"
 qual = "newton_step"
-hash = "sha256:814b6bf2a7e201700f487b4daa8d883f515e239bf38f0946cbbcdcce02c7f03a"
+hash = "sha256:04ee9274c2022c278e9a5032b80b9a5c7f79ea2b0c35c2a3ed3f2f13d797f355"
 doc_hash = "sha256:a8a6c524b8a1499a4db84917972dc830112e76b8b134988e040159752c7ed804"
 
 [[module."solver.rs".function]]
@@ -2731,8 +2695,8 @@ doc_hash = "sha256:bcd432bb76519b04a0e6d5d6a7fc715fb059f4e7a85ad915dde83a97ac69c
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -2798,42 +2762,6 @@ passed = [
     "#60",
     "#61",
     "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
 ]
 failed = []
 

@@ -100,7 +100,7 @@ impl Physics {
             id: VOID as i32 + 1,
             name: "Helium coolant (void)".into(),
             components: Vec::new(),
-            temperature: model::TEMPERATURE_K,
+            temperature_kelvin: model::TEMPERATURE_K,
         });
         let t = dhoby_ghaut::web_demo::platform::now_s();
         let majorant = Majorant::bounding(

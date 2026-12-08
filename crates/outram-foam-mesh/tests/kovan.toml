@@ -54,6 +54,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."block_mesh.rs".function]]
+id = "fn:58d8a55107e4b51b"
+name = "block_mesh_is_reproducible_build_to_build"
+qual = "block_mesh_is_reproducible_build_to_build"
+hash = "sha256:d37764350f92552b4d33e749a40ed763cf5ace10132b1e2d88c0afc2a546d4b8"
+doc_hash = "sha256:0ec3b203f6a3124bddc483b212994bddd23abb8bba9d06cf548add9564bece82"
+test = true
+
+[[module."block_mesh.rs".function]]
 id = "fn:477f11ab118ceae0"
 name = "cavity_dict_parse_fields"
 qual = "cavity_dict_parse_fields"
@@ -89,7 +97,7 @@ test = true
 id = "fn:e8ba986ea8e56b9c"
 name = "cavity_poly_mesh_round_trips_and_is_cartesian"
 qual = "cavity_poly_mesh_round_trips_and_is_cartesian"
-hash = "sha256:e2521ccaf461623be8d8139f61db24e6e7d6bb74436a8f9cb5ee8334797f01c5"
+hash = "sha256:cb27e6fb2e9631aa3cb770de96193229a4ee427aea9908246f8e5b2d7bcf2e69"
 doc_hash = "sha256:69c55698ee1471276d63aa22fdaea2acf5b4afe3a9d1b319ddab4cd93742a163"
 test = true
 
@@ -123,6 +131,662 @@ name = "two_block_face_merge"
 qual = "two_block_face_merge"
 hash = "sha256:8b83acc932eadf48674bd0be0a7506e646557a203ef2b4c86be273bfce615267"
 doc_hash = "sha256:34f11411fd83e94d200eab258541442dbe0d482fe31ed61a8cea56b155dd53bf"
+test = true
+
+[module."block_mesh_curved_edges.rs"]
+path = "test:block_mesh_curved_edges"
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:0a296c8712eae77f"
+name = "PITZ"
+qual = "PITZ"
+item = "const"
+shape = "const"
+hash = "sha256:215379525c278330045ac76f4de5847c37fbf1453ad444d634426d7ddbad3d01"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:e8ccf1994521dfce"
+name = "T3A"
+qual = "T3A"
+item = "const"
+shape = "const"
+hash = "sha256:fcf6a17159c986e3015a8cb9c7638b882d6e976007ae77f0b4e59f96a473bda7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:b4e76bbf70c09a83"
+name = "annulus_dict"
+qual = "annulus_dict"
+hash = "sha256:a3f10b3fa4e912eb49acd1866aea9cad4a08810b0e92b386eb75e5f224d05ba5"
+doc_hash = "sha256:7f0fef57c50d8db0e0ecab418fd34966416b9305e8dfdf222be7a8fa5f3ae9b7"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:78ad13109fb66110"
+name = "arc_angle_axis_circle_and_helix"
+qual = "arc_angle_axis_circle_and_helix"
+hash = "sha256:f7dbeb70930ca5ac34f00262ccbc41533819bbffaac9072ce150a59034993102"
+doc_hash = "sha256:e226fccc0aef54f35f7da7ec8b7e5943a0ce453d8b9fcf105cc13ee73658a7cd"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:877c33d55db572ac"
+name = "arc_point_on_the_chord_is_an_error"
+qual = "arc_point_on_the_chord_is_an_error"
+hash = "sha256:7edb83ff0444e50870c504cc7a3ab55c15bfa11b6a481fd01879eb13fd75ed78"
+doc_hash = "sha256:04b678d6ecffc5a679455e0ef71ff36b77cc26771ff299520fde82ede0a204fa"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:a9cf4f770ffc5292"
+name = "block_zone_names_become_cell_zones"
+qual = "block_zone_names_become_cell_zones"
+hash = "sha256:125def444ae510eec77b29bd197903248b61d8e76e86e1b2340e6979c414979b"
+doc_hash = "sha256:d0e52d3bb202693667f12b6337e303db6f154c404b94a769a7fe9421dc50251b"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:2c1c7b7c846deb0a"
+name = "c45"
+qual = "c45"
+hash = "sha256:7b3aeeb0fab6c3ebf9ff92b40c147ba056cf61f4eca4f73ddabbedb7f6cc9041"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:78c0d93e3e955852"
+name = "catmull_rom_interpolates_knots"
+qual = "catmull_rom_interpolates_knots"
+hash = "sha256:87467079f079257107b30e54bbd827a5cbbe63b2778793d85bf3b509cffbcaab"
+doc_hash = "sha256:bd70d3ce4ae04ef090a2fadf0851aec1b015abc16ea656ce3021ac92e37a51ec"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:356c0157ed12f29c"
+name = "default_patch_name_and_type"
+qual = "default_patch_name_and_type"
+hash = "sha256:02b7077c0f69f61eb9cfb5ba61eb6a595fe377472f316f10f656cfc829a55401"
+doc_hash = "sha256:92aed06e4200a4b0831e6c7f5a7880c25dc8b2495c1caeb2b41d1fbb5199b339"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:3a3c50f24bd7289b"
+name = "knots"
+qual = "knots"
+hash = "sha256:64fa5f2ba0e20ac5b28189947c5a35b892ab6b61101f2f41f4f0d7d70b5dfd4a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:10f17b188768540d"
+name = "pitz_daily_steady_units_and_variables"
+qual = "pitz_daily_steady_units_and_variables"
+hash = "sha256:b8e8206d8461a507eb19abc77ca2d39d94b1784b391ab7fa57dad90c0b03aeb3"
+doc_hash = "sha256:4de133bb5b31b14858296fcbbe6b09ed28eb7204e378ea660d6d84115a36ee10"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:70ffb31d52c775eb"
+name = "polyline_passes_through_knots"
+qual = "polyline_passes_through_knots"
+hash = "sha256:a2038f757c74301098918aab7fc3bfb3b776c304bc89dc61e3b08532ac6e9e2b"
+doc_hash = "sha256:8bc205788ffb85c50c6241b208152a15860f93c691ae8250621818d64691ba04"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:640aaee6ad1c5d47"
+name = "quarter_annulus_nodes_on_circles_and_closed_form_volume"
+qual = "quarter_annulus_nodes_on_circles_and_closed_form_volume"
+hash = "sha256:bcfc382bb1b4e6494fcf834bfb334fd39fdf5d80f62870d4808df926e78815b4"
+doc_hash = "sha256:7a1042d25c9472df166e11d5ec97d683052d976503084241921e7d4677655728"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:bf62ba512720a9c8"
+name = "resolve"
+qual = "resolve"
+hash = "sha256:3a32fb9b5cac6388e1d58fe8c8deaeaced2667b35dd0121cace96c11e57a672c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:99e10af989ea5367"
+name = "reversed_edge_orientation_gives_the_same_points"
+qual = "reversed_edge_orientation_gives_the_same_points"
+hash = "sha256:457563d6f3cd1a63da0bc6fdab864b3e36a6012748e2ee63d67f4ceaa275a258"
+doc_hash = "sha256:9056259be85d154ee877a9335a58c39044b1d474fd55fda287f06342aa7cfa45"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:220d458b63e0ee7e"
+name = "spline_on_a_line_is_distance_parameterised"
+qual = "spline_on_a_line_is_distance_parameterised"
+hash = "sha256:d506e9307986bef1a6d38f0239460eacb9b34ea19cf597df3ad8efd5e67ef33c"
+doc_hash = "sha256:efa314912325d2bdc02449b6cb501caedec829bde491c257efbd2dad1ce2b849"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:ccd09b77d37725f3"
+name = "t3a_tutorial_builds_with_its_arcs"
+qual = "t3a_tutorial_builds_with_its_arcs"
+hash = "sha256:22da2a0a93fab70d669c288fb3d167a7572f43e28ed83593c8633f8f79224d87"
+doc_hash = "sha256:78a3237aad1ab261bb51c65d8444a8234abb688508a5d131410517d28822d566"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:8e66cc5c29e9e2ce"
+name = "units_keyword_and_conflicts"
+qual = "units_keyword_and_conflicts"
+hash = "sha256:769ae25dd688c94006832981245fc78dc68b15c2209b13df6d621e57eba34f3a"
+doc_hash = "sha256:ad9d3a3cb27aab7583eeb99fd6edd9f5f65cbf7ccd147373250665bf689faaf5"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:4728853b8bf513ec"
+name = "unsupported_keywords_are_errors"
+qual = "unsupported_keywords_are_errors"
+hash = "sha256:acee42511b32b9221c109454ac5f4bf94cff4d74f8cd1be28238a05ea35c6b51"
+doc_hash = "sha256:e62b10f6fb63d1282405b687922d9f361654ee9e9860be80cc5aeb0836c87e7f"
+test = true
+
+[[module."block_mesh_curved_edges.rs".function]]
+id = "fn:65199b0f26b4c4d3"
+name = "without_edges_the_block_is_straight_sided"
+qual = "without_edges_the_block_is_straight_sided"
+hash = "sha256:58e7bab78b41b615514c3d3e93e152628efd5b7e9fa7fe2c066811e3477ff6e3"
+doc_hash = "sha256:6627924aced814259d685a01659759621c2aa7745a1d18a278a5b291e0316566"
+test = true
+
+[module."block_mesh_esi_v2506.rs"]
+path = "test:block_mesh_esi_v2506"
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:442a50573f6948ab"
+name = "bits"
+qual = "bits"
+hash = "sha256:51a293b72ea31c6148af018cf9b15caaeb7df5cbd35ace1ed90c741f944f9360"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:5508a5c3c3096c84"
+name = "esi_block_mesh_arc_dicts_differ_only_at_pinned_trig_points"
+qual = "esi_block_mesh_arc_dicts_differ_only_at_pinned_trig_points"
+hash = "sha256:c39d7243b2d1e36ca95aadbb4b76acc43f23cd782866fccef12d157a8ca72ec7"
+doc_hash = "sha256:44812d163ee2151462d17154a45e067a8f3a28b1791fe1dfb1caef6fe3dc5bdd"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:7e47b43c89476841"
+name = "esi_block_mesh_is_bit_identical_on_curves_and_grading"
+qual = "esi_block_mesh_is_bit_identical_on_curves_and_grading"
+hash = "sha256:797f813e5f74422faa23e61aad6c4d49aa745a781ef11ee30e89c71018ebfe24"
+doc_hash = "sha256:46445d6fde7eb2963164268be400fc24871ecf31a213f89f761389ef77f24611"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:8f802bd6bf5cbad2"
+name = "esi_block_mesh_topology_matches_the_binary"
+qual = "esi_block_mesh_topology_matches_the_binary"
+hash = "sha256:b78f6a117b5fee475673894b05228456501a03ca34193de024a64636c0be7cbc"
+doc_hash = "sha256:677dbe642e8355a246a82c8d47839ca4614dcad5f2bce1fc2e05fc2fc3cd56e1"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:140bb556773a43a4"
+name = "esi_flavour_reaches_dicts_without_geometry"
+qual = "esi_flavour_reaches_dicts_without_geometry"
+hash = "sha256:e295025a8202c1c5611f508828fc04682c7222d48ddf2b679f06e4eae1acb75d"
+doc_hash = "sha256:fae5e73c18f67510d3d5e46e3725f1af0ed0b943f603880f581e9fe97092d732"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:f6b741b37d22846f"
+name = "esi_mesh"
+qual = "esi_mesh"
+hash = "sha256:c25b6768c2bd9ff36a48b307d4875ea89efc16d8466c5eea3c17170187d88f75"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:edce863b0da49762"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:07239db87672f852d0bd0c2f795b42231cdab7bf3fa7e29eb3c807fbf48b994e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:8a5c41ab1d38ca5b"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:c7e8d3deab3be5772e6718e09233d1fdf015e20aa09ad450461e6d1c2aabe7ce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:7074dd2bd8c42d96"
+name = "hash_bits"
+qual = "hash_bits"
+hash = "sha256:15fc4600e6c4b6198ee44dfda305f54e6c777f6caaab45478b3cd3937b08e519"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_esi_v2506.rs".function]]
+id = "fn:c508368cb46adf04"
+name = "topology_hash"
+qual = "topology_hash"
+hash = "sha256:c529879be48231c64e72171c75d8cc50d3c6a684ecd489ff42e5575113c74595"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."block_mesh_projection.rs"]
+path = "test:block_mesh_projection"
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:48f4262fcc178286"
+name = "CUBE"
+qual = "CUBE"
+item = "const"
+shape = "const"
+hash = "sha256:d66e0f7ccb8709c7ec1c5aaae4acf9f4b192aa0cf6c323856dc135b26b82f211"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:da17b2156eb9caa8"
+name = "boundary_points"
+qual = "boundary_points"
+hash = "sha256:9722b9e4afb627bb2e9e4260db6852b341e94ce30a9844122455ad863a7be640"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:9dcc9e265fc3ef28"
+name = "build"
+qual = "build"
+hash = "sha256:ab831460ab78a64636bad779459753dd9fd35412e2b2d1dcd42991ee25d662fb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:0a4ca6dd3466f684"
+name = "faces_parse_and_find_curved_faces"
+qual = "faces_parse_and_find_curved_faces"
+hash = "sha256:18565874c086318c61c04551f4e1b67098f599a278c21c3536ca75522a3b810b"
+doc_hash = "sha256:7bfafb06445394b3a35383430136dc6475ff03d45bec4ac94260588b46cacf7a"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:f473dc24908ea316"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:07239db87672f852d0bd0c2f795b42231cdab7bf3fa7e29eb3c807fbf48b994e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:33902b5f2560cbce"
+name = "mag"
+qual = "mag"
+hash = "sha256:b6e01ed0683b2ff65f2bb06194c6b35a5d265eff6bd73e01b27493021fe0e854"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:c3d18349ffa31499"
+name = "off_torus_count"
+qual = "off_torus_count"
+hash = "sha256:510b290dd4d44470364db3ee15fcb605d0abcb316b25c8e427817cc0dcdfd02f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:0f72c76a0807a06a"
+name = "p1_surfaces_closed_form"
+qual = "p1_surfaces_closed_form"
+hash = "sha256:fe16834b7a96164c3235ae68bf1057af1d827be680d0dd54f7cef044aa1bab2a"
+doc_hash = "sha256:1432bac7a6f29a4fe215b4ffef80a95f9f9c2530bdb7cae2a3f5f941dcd40141"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:d57f2c822e5781d6"
+name = "p2_to_p6_v2506_flavour_matches_the_binary_bit_for_bit"
+qual = "p2_to_p6_v2506_flavour_matches_the_binary_bit_for_bit"
+hash = "sha256:433aafd8ed31d540254a64755b931a6c0e22ffd3ab68fdbc2e5554193006616e"
+doc_hash = "sha256:f9d8aed2536d96377beb63757a8ecb57d1c0a42e2e7f239d772ccfb0fa98470b"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:182808941636f6ee"
+name = "p3_projected_edge_nodes_on_sphere"
+qual = "p3_projected_edge_nodes_on_sphere"
+hash = "sha256:ae2699a30502c7f42b8771584af18c42f2d849dec178053eae01a7bd6817b47a"
+doc_hash = "sha256:e68364517e95402b8a3854e15b44a39346cf7d8ef10fc0d12b98aedf0226bc97"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:9a9602c3b0de46d3"
+name = "p4_dev_and_v2506_face_loops_differ_as_predicted"
+qual = "p4_dev_and_v2506_face_loops_differ_as_predicted"
+hash = "sha256:83bbd51a3a2750cdbb32a3ce15cb5b2fb8678ff793e521d016c000f0c3e29950"
+doc_hash = "sha256:377dfbd60339420aff8b076d1070db69386d0c2205811b0044c2c35d7993ae2b"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:e17811775daff35d"
+name = "p5_cylinder_faces"
+qual = "p5_cylinder_faces"
+hash = "sha256:7eafba240e58b44492bd1fd3101277426a99e11bdc4d49d697a3528cf96bb0f6"
+doc_hash = "sha256:30a34d8a7d23f57d0b244180aa078a6ceace9e1530dac630d961ca7cd6ca05d6"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:ac3fb30ca53a64fe"
+name = "p6_two_surface_edge_on_both"
+qual = "p6_two_surface_edge_on_both"
+hash = "sha256:73dd655f4dfaf31311e2fa88068accbd10aca2118bad1ed05b42d8a1e9f23d44"
+doc_hash = "sha256:d267bf76b3c0a04571d0270e19776d50a8b3a09623ed30d759d93d184860c043"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:f3cf6adcad1cf3f8"
+name = "p7_sweep_torus_and_sphere"
+qual = "p7_sweep_torus_and_sphere"
+hash = "sha256:2ac00e817e9b18d32b0404ebb84c89274eac1e625838cec005fe2abbd6cbb7c8"
+doc_hash = "sha256:2d177b9167b59fd39c1b5d54ece39c8b5f134ff2870e3f057133c1195b021ebc"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:f71ae1a106dd1aeb"
+name = "p7b_sweep_twist_error_does_not_shrink_with_rows"
+qual = "p7b_sweep_twist_error_does_not_shrink_with_rows"
+hash = "sha256:719558b3edd06bdbdb20e9ba6d83dad594ad62aa86e7cc3bbbb68a6bb4c0dce0"
+doc_hash = "sha256:a4749a67f686d4c5444f3a5c811137c329f9db089dc3460dae4b62a21c730184"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:7bf3754313a0062b"
+name = "p8_plain_dicts_do_not_touch_projection"
+qual = "p8_plain_dicts_do_not_touch_projection"
+hash = "sha256:58ea522266b5f9f566e30690b3310d99163694aa718aadbf0cfb9208071304fb"
+doc_hash = "sha256:216652d07913b8cd423e6b526e08c032b1a2fa95918d53ec09e4b1300af3e1f4"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:c0d847328b0f0b01"
+name = "p9_nothing_is_silently_skipped"
+qual = "p9_nothing_is_silently_skipped"
+hash = "sha256:7872d06bde0d83196b116ff464e20f4d7405cd625867a3b5be64a1c82962f46e"
+doc_hash = "sha256:84c6a8bed243cf1120cc05f033dddbaa9ff047398fbadec643a342be1715a76a"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:27e693dfab3a2297"
+name = "points_hash"
+qual = "points_hash"
+hash = "sha256:f898216b64ca561eb7fb33659b0f4cab056ed408b47da7e472fc7690ab8bd35d"
+doc_hash = "sha256:960ec17ce895c5908071cb74eb809e44bd0c1ed49352ce80fcc0cb70c804ef28"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:7a463d43e61ab977"
+name = "projected_dome_grows_the_block"
+qual = "projected_dome_grows_the_block"
+hash = "sha256:c7ef260b14745211e2b65819db223cc53687cdd1f57b99795142044f0b680e7e"
+doc_hash = "sha256:da9c2f908da15a019ae85fc0f8886466b8dd742a2b4d0cc3bdabd02e3799a8e9"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:a60f966c64629079"
+name = "projected_flat_face_is_a_no_op"
+qual = "projected_flat_face_is_a_no_op"
+hash = "sha256:a3491b88f4973c7cf8aeeb3f82989caff17c8f17a26a4fb464b0ae5f4ec361ad"
+doc_hash = "sha256:953570310fdfe9fb10256b0c790a328ee89c95bb351e54a1454610641a22d01b"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:8e5299424eac04ed"
+name = "refuses"
+qual = "refuses"
+hash = "sha256:8d660b26eeb4ca5d011ea227565e75136a791f7583f843d17c5096111c29266d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_projection.rs".function]]
+id = "fn:5e3f97b7aa3423a0"
+name = "torus_residual"
+qual = "torus_residual"
+hash = "sha256:6398ec360b9fc8ce2b96a8dc3ab2690cafbe0d8d03f0f18a5080ac8b1a81102a"
+doc_hash = "sha256:384120c5ec5972d6457c90358c6e4639d8c2168c6c7a0f0b95756cae82a6a6ef"
+test = true
+
+[module."block_mesh_upstream_numbering.rs"]
+path = "test:block_mesh_upstream_numbering"
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:7254503e82413057"
+name = "CAVITY"
+qual = "CAVITY"
+item = "const"
+shape = "const"
+hash = "sha256:3be75cb6e5ef746605073dd9b9457eb5623c3bfe48913a63ad37be72d67af83a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:6de43752268a12b4"
+name = "PITZ"
+qual = "PITZ"
+item = "const"
+shape = "const"
+hash = "sha256:215379525c278330045ac76f4de5847c37fbf1453ad444d634426d7ddbad3d01"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:9973f388bc247936"
+name = "T3A"
+qual = "T3A"
+item = "const"
+shape = "const"
+hash = "sha256:fcf6a17159c986e3015a8cb9c7638b882d6e976007ae77f0b4e59f96a473bda7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:e3355286330ec6c5"
+name = "area"
+qual = "area"
+hash = "sha256:c540eeb3709279509f65d7c5461b959fc047481dc6529ee1e99dfacb015eadb3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:cc963e635ac2ecf1"
+name = "assert_poly_mesh_invariants"
+qual = "assert_poly_mesh_invariants"
+hash = "sha256:d5aa106c079acc377399e16bee824fd1e7984cf42077d546943aaefcb4e66936"
+doc_hash = "sha256:224caef3ff15ac943729c57b8b9b78d6846bc49f21f79aa7e71b1c8eb5d601ef"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:740645276e6401fd"
+name = "block_mesh_check_rejects_bad_edges"
+qual = "block_mesh_check_rejects_bad_edges"
+hash = "sha256:8dbebbee3a0f14cfff2079bd2fb118fe9232d41fd5051e2291ca1d86fddbb615"
+doc_hash = "sha256:26d733b74dc5e75b7e65496d66f5b9503e5f75896df2b472aeff85882428f615"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:9dfd76cacd1e8cec"
+name = "cavity_numbering_follows_upstream"
+qual = "cavity_numbering_follows_upstream"
+hash = "sha256:60ea5fc7a37a646dfc09d5d59f76a8c31f227b6a5e9506e3dca2c49873a75081"
+doc_hash = "sha256:e208c355cffccef2ae6e796bc898728f0c92c2a4ea032efbc2456dd1b9dd3a08"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:ba0fbb7fb2fb6ff5"
+name = "collapsed_hex_gives_prisms"
+qual = "collapsed_hex_gives_prisms"
+hash = "sha256:dbeb0bd7edb8029c6965df92377a4754586235057cbbaf9d5aa7d140723ccd0d"
+doc_hash = "sha256:31ad0f9d4757352bc2b0d4e531c5bca237154a238f086bfe9ee1cd38ae9df44d"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:1b19812a0184e3be"
+name = "merge_follows_block_topology_not_coordinates"
+qual = "merge_follows_block_topology_not_coordinates"
+hash = "sha256:1b58a4b53c05e2115fe756e18d361c66d748f06535971a51be03c7ab87d77b88"
+doc_hash = "sha256:0ac335e4012e6649efd028c760855c83582b9fbd765b0342ad6cabcca175fe51"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:5a2c0b4023a66978"
+name = "named_vertices_blocks_and_block_face_entries"
+qual = "named_vertices_blocks_and_block_face_entries"
+hash = "sha256:30311f0744c77ebd6c1db77db826c956ac4555bd933a0b4bed074165abf7b551"
+doc_hash = "sha256:ab67141ea28a617ecd8057bf9da2ecf77bfdfdcdf8c2fad8b85ed7dbdbe83d87"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:b907ce3e0dc5ae30"
+name = "patch_face_outside_every_block_is_refused"
+qual = "patch_face_outside_every_block_is_refused"
+hash = "sha256:a32ce78ff5d2f949efa36c9ee5789f8a9d0be65e3fa05b62a369dd8afdf0157e"
+doc_hash = "sha256:b4edd3b2d8fe56768d959050b4465b52e2917f8aa74aa3b61a5ec1b3b21c02dd"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:c209428cca6f28d9"
+name = "tutorial_meshes_satisfy_polymesh_invariants"
+qual = "tutorial_meshes_satisfy_polymesh_invariants"
+hash = "sha256:532b68866e8cd5657050e43a920cf23bca1eab218b6aa1d694f1cbf2617db2bf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."block_mesh_upstream_numbering.rs".function]]
+id = "fn:ad71beaecf3e533c"
+name = "two_blocks"
+qual = "two_blocks"
+hash = "sha256:efbd459d831c97e5f28808ada713901d61539157040a9a63db667cc330d185d8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."check_mesh_consolidation.rs"]
+path = "test:check_mesh_consolidation"
+
+[[module."check_mesh_consolidation.rs".function]]
+id = "fn:0799ace9987bad3e"
+name = "GOLDEN"
+qual = "GOLDEN"
+item = "const"
+shape = "const"
+hash = "sha256:48a54f547caf66b239e219557e023443be697789a00b4a8f37070f9ee6711540"
+doc_hash = "sha256:b10b625b2def8bcfa618388bcb6c948365367beccd3422c3e98f78141e887ace"
+test = true
+
+[[module."check_mesh_consolidation.rs".function]]
+id = "fn:25f64e15113e0462"
+name = "as_topology"
+qual = "as_topology"
+hash = "sha256:09bddf9f29fa84fa5aadd838b0f289f427a61a3d6368a9a75cf214e2250f240a"
+doc_hash = "sha256:01b8dc163bb0a47366603349fd1ef9eea26bda98b97e2ca86ce9546b119c186f"
+test = true
+
+[[module."check_mesh_consolidation.rs".function]]
+id = "fn:22f9670a1dfbeba9"
+name = "check_mesh_consolidation_is_bit_identical"
+qual = "check_mesh_consolidation_is_bit_identical"
+hash = "sha256:a9b2f75603f5a6e843f4689d8851ebf519897850b37f816c35985562b2023400"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."check_mesh_consolidation.rs".function]]
+id = "fn:2f0f7d3d86a44fce"
+name = "fingerprint"
+qual = "fingerprint"
+hash = "sha256:28e500c4242aafe5219b1d459d3dd9e6645a7fd27b0924583d5dfbc12b23e9d5"
+doc_hash = "sha256:1740bc5b30b0d578783c61124f53dc9facc59ee17a47fa46d1c6ef43464906a0"
+test = true
+
+[[module."check_mesh_consolidation.rs".function]]
+id = "fn:d4b90475a2a70e62"
+name = "jittered_grid"
+qual = "jittered_grid"
+hash = "sha256:f94457309b131fa3d2c07153cdff0fb14476ad3e3996f1bbb3b2750daf3afd66"
+doc_hash = "sha256:86796900ac3682f309e27e10b8a30291d35e196c70c54fcdcd9ea62bee83a4e2"
+test = true
+
+[[module."check_mesh_consolidation.rs".function]]
+id = "fn:1972f4ea4065700e"
+name = "mix"
+qual = "mix"
+hash = "sha256:bd53248c02657afb15004804075bdf61d8aa712ff2f1727a923832b20b845c50"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."check_mesh_esi_v2506.rs"]
+path = "test:check_mesh_esi_v2506"
+
+[[module."check_mesh_esi_v2506.rs".function]]
+id = "fn:16f8205b3281924c"
+name = "dir"
+qual = "dir"
+hash = "sha256:34e14dec5178d6f3cdd69171faf08e4970b8ea6c83a5d7c9b4b97e484e92bddb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."check_mesh_esi_v2506.rs".function]]
+id = "fn:65da64bc048f1784"
+name = "esi_check_mesh_fields_are_bit_identical_to_the_probe"
+qual = "esi_check_mesh_fields_are_bit_identical_to_the_probe"
+hash = "sha256:e317dcee8ea4fddb14d9a5157286fae9b94a516f8ac5fcd44b7509c7ec02fdf7"
+doc_hash = "sha256:f78e99496ee98a9135e5d0f0a3c63e2c19e0772368ed7197254ae5d5aa2edcbf"
+test = true
+
+[[module."check_mesh_esi_v2506.rs".function]]
+id = "fn:ec44e94d96b0d981"
+name = "esi_check_mesh_summary_equals_the_printed_numbers"
+qual = "esi_check_mesh_summary_equals_the_printed_numbers"
+hash = "sha256:7909ca29ff7dd44ca6e77de220606d9574a4b8a3fb8d4876cda2737a68709f7a"
+doc_hash = "sha256:7f9dd40f121e7965d10a8158dbbc12d304ffb69716be0cc5e798b094c8888a64"
+test = true
+
+[[module."check_mesh_esi_v2506.rs".function]]
+id = "fn:a025038c0d4b5212"
+name = "flat"
+qual = "flat"
+hash = "sha256:3f1edd7b99beae3a3f3e42660c6c5bc01bb0d11331989de761938ca9e032e886"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."check_mesh_esi_v2506.rs".function]]
+id = "fn:0b727e3a444edffa"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:178c2cd16573da4c8720c091c9d3e52cfb32881990db76af916f98603f830b53"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."check_mesh_esi_v2506.rs".function]]
+id = "fn:8f1d5726604a8141"
+name = "geometric_d_removes_the_empty_patch_normal"
+qual = "geometric_d_removes_the_empty_patch_normal"
+hash = "sha256:cebbc66ebdaa9fe64549a784f4fb2b6855d2561b985c0daa1ef66cd08f79756a"
+doc_hash = "sha256:84bd9b6302b273d45b140e80364366db4adc4971e4dcee331aba704c53978ec7"
+test = true
+
+[[module."check_mesh_esi_v2506.rs".function]]
+id = "fn:e1fee33c73ac18a6"
+name = "load"
+qual = "load"
+hash = "sha256:4df88161a36342e6860e5a912815a83618d406bf171ef0554ab6c26954780324"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [module."cyclic_snapping.rs"]
@@ -214,6 +878,256 @@ hash = "sha256:65850b89bc8955302f8f41d102eadfb301f85f5a6f5f0ac91ac4d0e62bafa0a2"
 doc_hash = "sha256:006ba59877da30ef045a9bd0d9159843e07e6b566f304ec42b3ced5232ac5683"
 test = true
 
+[module."decompose_par_esi_v2506.rs"]
+path = "test:decompose_par_esi_v2506"
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:21841dd97429fc3c"
+name = "Variant"
+qual = "Variant"
+item = "type"
+shape = "struct"
+hash = "sha256:74149fbe6031292095e54e079b715825f5bd91eec75adfc5dad260857e3649e2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:f3601ef89dde7e0d"
+name = "addressing_is_a_partition_with_mirrored_processor_patches"
+qual = "addressing_is_a_partition_with_mirrored_processor_patches"
+hash = "sha256:f037510ceb1df699abb8f1ac616c7acf5eedbd858b9ca949670643133b144f38"
+doc_hash = "sha256:ab37765cae2287ac47eb3131ccdd1b6503819e094f3fab2122606f142e9bd274"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:0724a86ee1cd3300"
+name = "decomposer"
+qual = "decomposer"
+hash = "sha256:ba8831c864e2c194b5eb6428ab748dbfe9f2f2a18e31563328cc7a4997098368"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:c117785e95998817"
+name = "esi_decompose_par_is_byte_identical_on_every_variant"
+qual = "esi_decompose_par_is_byte_identical_on_every_variant"
+hash = "sha256:185f6811beb1dcc117e0e342cf75f725051ec90c7ba8a1924f2f796f4f4169cb"
+doc_hash = "sha256:bb82fbacb288fa340dda1ecfcdb82707ae17ea649419ef87e39b3f83e3e5a900"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:83cd97be453af50d"
+name = "fixtures"
+qual = "fixtures"
+hash = "sha256:ac00c7a91ae92bbb0f99b63553aa8591c319cbb30478b045bc9bc24244cc12f7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:4043e44d4a0c9bc3"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:5842c8cf0eae0f2e0f34c8703f1d2ce1e3ddf6f8ad54bb5b1f00294d351275a3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:b2c53e60cd4e645c"
+name = "hash_tree"
+qual = "hash_tree"
+hash = "sha256:9dd36d94fd9f591ba6e0b2c4979e41481fd1a59c52b42f1519cbeb5f0ade05fb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:8b6956d3d7b0e265"
+name = "processor_boundary_writer_checks_its_neighbour_list"
+qual = "processor_boundary_writer_checks_its_neighbour_list"
+hash = "sha256:af59edb179559787890170bad80da3163a2186a4b41841c925bb75fca8d30cd7"
+doc_hash = "sha256:68a040d638f242fd253eadbc423c7738ea32a747c292d9785d4013d13dd8a387"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:a01d05530c7fadd4"
+name = "temp_case"
+qual = "temp_case"
+hash = "sha256:bdee17fc63a5a141fbb4fa9f4b410b2d5a603b4dd5e2aafc5c8da27995c73f18"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:a208d14dd86b05a3"
+name = "unsupported_inputs_are_refused_not_guessed"
+qual = "unsupported_inputs_are_refused_not_guessed"
+hash = "sha256:1be74f0881250ecc39823101309c2fe4f54478e71ce4264ffb3ed114aad55f31"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:cc113223d2661d80"
+name = "v"
+qual = "v"
+hash = "sha256:f64740383b633b648e383b14562b01c906461c1a19b5b6135653a3bdfefd4f12"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."decompose_par_esi_v2506.rs".function]]
+id = "fn:b7b7d0ed4d019f58"
+name = "variants"
+qual = "variants"
+hash = "sha256:bee6e4f3f63ad9cc1937ecd9cf7d04f4e55b5aed85102a6d2070066fb5261316"
+doc_hash = "sha256:1c98d2dbad523841124e3e1a3fb5bbd0a621ca73fa4de446fc56f06ab6eab527"
+test = true
+
+[module."dynamic_mesh_esi_v2506.rs"]
+path = "test:dynamic_mesh_esi_v2506"
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:06324250039381e2"
+name = "DELTA_T"
+qual = "DELTA_T"
+item = "const"
+shape = "const"
+hash = "sha256:f12d53df162d97b5c14e423d547aafe0154243b252bb55f705532f33cde36e4f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:1104d8ec5aa8af58"
+name = "FIELDS"
+qual = "FIELDS"
+item = "const"
+shape = "const"
+hash = "sha256:11476a18a57a3a90364bf5b447a75123a3d4e3c3a2d74467d541f9838ced2909"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:b89e6ade0639c225"
+name = "MESHES"
+qual = "MESHES"
+item = "const"
+shape = "const"
+hash = "sha256:4eca4bf4536a0848156530c4f495c5d0a187343cd85606886658356e1f86c927"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:d7ea32f4b8e9352a"
+name = "MOTIONS"
+qual = "MOTIONS"
+item = "const"
+shape = "const"
+hash = "sha256:13619ad95653a9513514c27e18b2d61b441cd28e86fa02bfe26b3a3ec183521e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:74e65a75d6de36ca"
+name = "TIMES"
+qual = "TIMES"
+item = "const"
+shape = "const"
+hash = "sha256:c313c9dfec5eedd2aae75a961eed38c6de84380d9a9622e8c04a9f8bc0da7375"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:aa2ed47348aff0d8"
+name = "crate_dir"
+qual = "crate_dir"
+hash = "sha256:0c37a2a229ac90bb8439f43c5b3ce2dff3fc5d743f8fd2513a3f4e548eefb826"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:d31ebf19ff65e1d5"
+name = "flat"
+qual = "flat"
+hash = "sha256:3f1edd7b99beae3a3f3e42660c6c5bc01bb0d11331989de761938ca9e032e886"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:fb00ad53b14b847f"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:178c2cd16573da4c8720c091c9d3e52cfb32881990db76af916f98603f830b53"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:703aea8f8538c14c"
+name = "geometric_conservation_law_holds_for_every_cell"
+qual = "geometric_conservation_law_holds_for_every_cell"
+hash = "sha256:2feb2512c1e69348281ccd4e43b86ef28d5eadc0a17e156180d40f930b76be2a"
+doc_hash = "sha256:b0338b72106aaffdfa7b510132d134e8b91aabd3173ca8c0841e9dc5f33a47af"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:b0e78a795c53314f"
+name = "load"
+qual = "load"
+hash = "sha256:4f27c68a0e7e5a09275fa9c4977bba7d01cec76793def2cc3845f9aa895c61c6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:1f9e5a96bb3e4961"
+name = "motion"
+qual = "motion"
+hash = "sha256:f5c8ebb803eb9666ded05d47c19b5518468e44f72049e7b6c2e2e24cde7da9b8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:de03c934f8c48662"
+name = "raw_probe_text_is_reproduced_value_by_value_when_available"
+qual = "raw_probe_text_is_reproduced_value_by_value_when_available"
+hash = "sha256:2d8dd91028d59487277d0a59eaa22bcc249a7f85a498974023c435080d437b78"
+doc_hash = "sha256:60cff4903c9a2cc80e41d2c31a601082d8064f7bb3bcb0d4bf271b8dd6adecbc"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:7f30fd45b0895748"
+name = "read_probe"
+qual = "read_probe"
+hash = "sha256:0e6572cb4825668541449635c46d7eadccfbac5d9740d8590394434ec315ef71"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:369106195a31da37"
+name = "regenerate_hash_table"
+qual = "regenerate_hash_table"
+hash = "sha256:655f66c4f5da6fffc0399adad188feae437f1c288b35b57445f7da2c7e38071f"
+doc_hash = "sha256:59c6c2b82835072316a30633e83751ec1fedd5c2d5a90e6183c93ebb7d0eee71"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:e0b2e39f9315d3c5"
+name = "run"
+qual = "run"
+hash = "sha256:0412fee25390ed6363bdf28e92f6bd1c2bd7adac701abcf7190cfafbff33a1cf"
+doc_hash = "sha256:2bd7577149cbde194006887288a18c73fe199f0034c47686fca059e0018674bf"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:53828b9738811dba"
+name = "solid_body_motion_and_mesh_phi_are_bit_identical_to_the_probe"
+qual = "solid_body_motion_and_mesh_phi_are_bit_identical_to_the_probe"
+hash = "sha256:cb00d8b126d3d6d40a6d481610039340ccba8ba8b1d076c71e69aa9be8e1ad45"
+doc_hash = "sha256:9a97dec5dbf48fcef20cec96f7b64a34ff71bfce859fc2e5526e7cd77621f6c0"
+test = true
+
+[[module."dynamic_mesh_esi_v2506.rs".function]]
+id = "fn:93237cf9dac9558a"
+name = "table_path"
+qual = "table_path"
+hash = "sha256:3e7708b80eaedaf2a5d8a76f7267bde86f171f0bb747d10c51e5a76f475701ae"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."ideas_unv_to_foam.rs"]
 path = "test:ideas_unv_to_foam"
 
@@ -259,6 +1173,161 @@ hash = "sha256:5fcc6a08e05608fce2ce7330481342194f9f221f9b9b3d0e7daaf6dc15132fbb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[module."particle_tracking_esi_v2506.rs"]
+path = "test:particle_tracking_esi_v2506"
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:f20d60660bc9475c"
+name = "COLUMNS"
+qual = "COLUMNS"
+item = "const"
+shape = "const"
+hash = "sha256:ef5c9272c632599c89db7c6acdea1cb77887a3e9583d96967c193e8735ce8c98"
+doc_hash = "sha256:4e5fd510952cbe5eedc6763cad127dd3d5b9f53e4dca217155498b2eb552e8b4"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:57ecefa4c552249f"
+name = "Lcg"
+qual = "Lcg"
+item = "type"
+shape = "struct"
+hash = "sha256:9afc2db2cba02c25db89a4addd091a293e5da05670d7eeae2c87f3e3976d22b7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:1f7ca4ab0db6bc34"
+name = "direction"
+qual = "Lcg::direction"
+hash = "sha256:50cd20dd8ce4f3b11f82592f05dce0abe88ff0409cdfb4f2f9f4a59dc13283eb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:21c9d17c242de6bc"
+name = "next"
+qual = "Lcg::next"
+hash = "sha256:997a99cbd0698e10ce8f287a336649e49a34033ae3a0ea7172a28b23d52eb6f8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:814fbc4bd7b41431"
+name = "range"
+qual = "Lcg::range"
+hash = "sha256:b6ba38bcfd5e5b5b2cb2896d01571655a5e55cedb7ac60252769c634093c25fc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:8b00f1623bd8b29e"
+name = "MESHES"
+qual = "MESHES"
+item = "const"
+shape = "const"
+hash = "sha256:4eca4bf4536a0848156530c4f495c5d0a187343cd85606886658356e1f86c927"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:f47652823a247341"
+name = "Tally"
+qual = "Tally"
+item = "type"
+shape = "struct"
+hash = "sha256:2c0326a9acaf63f84a5de4e1e8844f81a56c8d7fdf597f787959d60072845822"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:2a5429325178ceba"
+name = "compare"
+qual = "compare"
+hash = "sha256:7e58f064d1e333c50dc436244509136502f1df2b281116ff709ac75bf9e3713d"
+doc_hash = "sha256:b3b3d52194d900cc663f6c5d643c7a845bd126125c84348d3645eba003651328"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:e6b0b11b492393cf"
+name = "crate_dir"
+qual = "crate_dir"
+hash = "sha256:0c37a2a229ac90bb8439f43c5b3ce2dff3fc5d743f8fd2513a3f4e548eefb826"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:8b60f9beacc6c746"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:09f1c59248369054e248023de9ccb008f020c0115e9f59c3cfb345dcd8e7e39e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:b17e3fe5ce70bc6d"
+name = "generate_script"
+qual = "generate_script"
+hash = "sha256:59d032f10ab996333b14153583d0fd46c8f02549b37764445904c3dab1771c99"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:55597a9dbedd6c91"
+name = "load"
+qual = "load"
+hash = "sha256:4f27c68a0e7e5a09275fa9c4977bba7d01cec76793def2cc3845f9aa895c61c6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:6661d908c183cc7e"
+name = "locating_without_a_cell_is_an_error"
+qual = "locating_without_a_cell_is_an_error"
+hash = "sha256:ba855a2389d074b1176a46ab0809ac5eebe67c5128bdc8d5e6973f557b0d2e95"
+doc_hash = "sha256:44b50ec7e87bf4c5a3e7b9f7a651db0a786c5d0963fb0cc92fe49e2b59c4c7ef"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:f002caa2a269816c"
+name = "particle_tracking_is_bit_identical_with_esi_v2506"
+qual = "particle_tracking_is_bit_identical_with_esi_v2506"
+hash = "sha256:f4004a9f2cae8ee101337c79ad8d3ee0f991f16938a84585b6a21d18ea33d48f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:7269e8090ce3a261"
+name = "regenerate_scripts"
+qual = "regenerate_scripts"
+hash = "sha256:9a0654237dae917f1fe4f3e318a041f740bf9e5a7d8904be97bc6dfb507318cf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:709d0c5b43f2ef90"
+name = "replay"
+qual = "replay"
+hash = "sha256:0641c373d749da5dfc281ea9fa2f539a464bf878a5f39c70b56cc5a90207f1f8"
+doc_hash = "sha256:0eed7e3ad53e4b709a6fb96717cfcce5a94a36612d95e9dfc000885db96f7fbd"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:5e178dee03a28b45"
+name = "tet_base_points_exist_for_all_faces"
+qual = "tet_base_points_exist_for_all_faces"
+hash = "sha256:9c436b8aafb4dd691bfff1e508a1f0b3bd5a554cf638c83619753473180e5f14"
+doc_hash = "sha256:5f8dff768bfea9cd73d47882a999f302078efe95fde79186b0f5d58a0b4ec811"
+test = true
+
+[[module."particle_tracking_esi_v2506.rs".function]]
+id = "fn:2b9c2099539a4d7e"
+name = "tracked_particles_have_valid_barycentric_coordinates"
+qual = "tracked_particles_have_valid_barycentric_coordinates"
+hash = "sha256:273b18eef87a1785df5783437f030d0a7affc1feff6349e8adc9c12adb6706d9"
+doc_hash = "sha256:fef9bd33bae7696368c9ee3319c2514924b7d7e2ca825c2470a414f27ec3f4cc"
+test = true
+
 [module."poly_dual_mesh.rs"]
 path = "test:poly_dual_mesh"
 
@@ -278,6 +1347,14 @@ name = "all_points"
 qual = "all_points"
 hash = "sha256:c2d4e96dd2f70fd734ce70e344593bd5ccc705c71930b11b052111d6eaf1a787"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh.rs".function]]
+id = "fn:41e5089465416f26"
+name = "boundary_faces_one_per_point_per_sector"
+qual = "boundary_faces_one_per_point_per_sector"
+hash = "sha256:2b81fe4a0d13676338ce3a920a33c3c84abffd521671a8bb74d9dac98a74c5d1"
+doc_hash = "sha256:7e47f0de5176443eef450f9ff5577fab9b66c5e5ce6a53ba333858b96ae5d023"
 test = true
 
 [[module."poly_dual_mesh.rs".function]]
@@ -316,7 +1393,7 @@ test = true
 id = "fn:b72c7f902701ecc1"
 name = "dual_quality_is_exactly_orthogonal_on_a_uniform_block"
 qual = "dual_quality_is_exactly_orthogonal_on_a_uniform_block"
-hash = "sha256:565dbffed92593776434d9a2728446e9dce1bbae0bb9b0ec9882f7c845716964"
+hash = "sha256:4dcb01505cb152485c002c0b6e9fc5f83f10a9ca40468193d9d2c207a7cb3fa6"
 doc_hash = "sha256:8c0e58375e3ba0b40d6e9b63e00480a5a5957c18b61a05fc9555a28c8b001331"
 test = true
 
@@ -348,8 +1425,190 @@ test = true
 id = "fn:2a0ed67b7c372aa3"
 name = "large_feature_angle_cuts_corners_and_loses_volume"
 qual = "large_feature_angle_cuts_corners_and_loses_volume"
-hash = "sha256:01faba7553134d62a7346651db4a48116fe23616e6914e470af690472a17f42e"
-doc_hash = "sha256:f42ea51af2766b2d6771c21a8c953ede0870ada7952f711f6c1a1cf5bb2cf3a1"
+hash = "sha256:b64e62c4ee5048263e114899023d6657c2854a0e4407925318d85d1a605fb79b"
+doc_hash = "sha256:87e5646e6eb5fa04ee968c15cefa0ac3d7811e1fec898dcc3c53f50cd3c6afde"
+test = true
+
+[module."poly_dual_mesh_esi_v2506.rs"]
+path = "test:poly_dual_mesh_esi_v2506"
+
+[[module."poly_dual_mesh_esi_v2506.rs".function]]
+id = "fn:2ebdfe2e9f51111b"
+name = "dual"
+qual = "dual"
+hash = "sha256:25e7f5f4be305051454d717f41b6594a28fc36346b04badff5dcb0c7cf87cce7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_esi_v2506.rs".function]]
+id = "fn:01441e82a3ff1683"
+name = "esi_poly_dual_mesh_matches_the_binary_on_curved_and_graded_blocks"
+qual = "esi_poly_dual_mesh_matches_the_binary_on_curved_and_graded_blocks"
+hash = "sha256:afc872fae62d4095571a9c4b9c2c67eb0e7fd7106d4eab7ab9a998a6b7f14739"
+doc_hash = "sha256:eed269c6f28ae26549c4d2039f0bcb0a6f73da756eba5926ca343c40c6c5fab7"
+test = true
+
+[[module."poly_dual_mesh_esi_v2506.rs".function]]
+id = "fn:539d2ecb64eb49b5"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:07239db87672f852d0bd0c2f795b42231cdab7bf3fa7e29eb3c807fbf48b994e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_esi_v2506.rs".function]]
+id = "fn:7244b23dce180e2f"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:c7e8d3deab3be5772e6718e09233d1fdf015e20aa09ad450461e6d1c2aabe7ce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_esi_v2506.rs".function]]
+id = "fn:25cc5cabfe71d2a9"
+name = "points_hash"
+qual = "points_hash"
+hash = "sha256:2b0cd0036b1827cd6891e52184726b226c5fac9ad48eca36a4740f47d5105c9b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_esi_v2506.rs".function]]
+id = "fn:25f77b847d669ee3"
+name = "topology_hash"
+qual = "topology_hash"
+hash = "sha256:c529879be48231c64e72171c75d8cc50d3c6a684ecd489ff42e5575113c74595"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."poly_dual_mesh_upstream.rs"]
+path = "test:poly_dual_mesh_upstream"
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:cb4f41adb5c36f08"
+name = "bad_face_zone_label_is_rejected"
+qual = "bad_face_zone_label_is_rejected"
+hash = "sha256:55432f7e2238ba9dbad7836eae19b725528a707cb54d8f5671c28eefcfa2f576"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:1bf61fabf8b45bc4"
+name = "block_3x3x3_upstream_mode_counts_and_geometry"
+qual = "block_3x3x3_upstream_mode_counts_and_geometry"
+hash = "sha256:c8c96b4015aaf4534d288bb6a398cb5e3bc0ef3f3cb52515f882b6265b602550"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:90d5748373d17bf6"
+name = "cell_centres_of_a_two_cell_block_are_the_cell_midpoints"
+qual = "cell_centres_of_a_two_cell_block_are_the_cell_midpoints"
+hash = "sha256:7a3dfe9b01f10eda0463a0cd312a3545ff082aa025d4bceab275a2dd06700199"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:072659b2f969d630"
+name = "centre_formulas_agree_on_planar_faces_and_differ_in_how_they_round"
+qual = "centre_formulas_agree_on_planar_faces_and_differ_in_how_they_round"
+hash = "sha256:f3dadfa5bf69a99d80f535129713a15eb9beb9fa48a0cd9303d6b97b6ba0261c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:9bb6bf8a4475cc64"
+name = "check_valid"
+qual = "check_valid"
+hash = "sha256:61a1b328b06812334955baab0538046c3cdfc743c9853a51ef08970f358fae31"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:2c3207134beecd0a"
+name = "concave_multi_cells_split_the_inner_corner_points"
+qual = "concave_multi_cells_split_the_inner_corner_points"
+hash = "sha256:7e10fc3683b395c38960088f01a857bfeb4c68201adabf37a077471f859bf18b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:7cc43da6189106b7"
+name = "default_mode_is_unchanged_by_the_upstream_mode_existing"
+qual = "default_mode_is_unchanged_by_the_upstream_mode_existing"
+hash = "sha256:4c031c4f33688cbc08b16eefbd2367aee4c9ee78dfc4aac881018eb9bdc4938a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:37a7fc87cfae2063"
+name = "edge_numbering_follows_calc_edges_for_ordered_points"
+qual = "edge_numbering_follows_calc_edges_for_ordered_points"
+hash = "sha256:aba48d2655498c40a4716dcc344a3ff88f08d1eb63c243f0d9a5409215b9f138"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:fd309988d1919e40"
+name = "esi_centres_option_runs_and_gives_a_valid_dual"
+qual = "esi_centres_option_runs_and_gives_a_valid_dual"
+hash = "sha256:76cf51bc3b568e65f91afff61f4e968c60b41418dce5353194683c19df7677aa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:f2dba6a86bfcdc54"
+name = "esi_reserve_sizes_the_table_for_twice_the_entries"
+qual = "esi_reserve_sizes_the_table_for_twice_the_entries"
+hash = "sha256:5ae2c437bdb2827a0b628cc703b32151a4c2410314e8a4f59ab6b3ee46570b52"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:0173994a8159a1a5"
+name = "face_zones_are_preserved_by_default_and_ignored_when_disabled"
+qual = "face_zones_are_preserved_by_default_and_ignored_when_disabled"
+hash = "sha256:b47fc086490ef6ed0c8d080b79340edcb82cf2f6a23979cd5e833dd6f4ebe440"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:0754d0cb9883e14d"
+name = "hash_set_toc_follows_the_openfoam_table"
+qual = "hash_set_toc_follows_the_openfoam_table"
+hash = "sha256:64b05c474035092aa0f5d61230ea4ca23ae6af8ee99794f687aeca5050637d48"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:03d56e5673ee596b"
+name = "l_shape"
+qual = "l_shape"
+hash = "sha256:bfbdc76ccb8d6c221082b84a45cb4c370e235ca66d3780f09e015d7eaa47dc1d"
+doc_hash = "sha256:7514b934681574573f51db2a7d18d12834c1e646c1cf254f59d63397c5b80da7"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:378e11f5c48a4e9e"
+name = "n_internal"
+qual = "n_internal"
+hash = "sha256:78415922f86f473b194674a12b5899764f685e8b85f2a14a07b862bbbfc966cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:7bfdd9b2c3075401"
+name = "split_all_faces_gives_several_faces_between_two_cells"
+qual = "split_all_faces_gives_several_faces_between_two_cells"
+hash = "sha256:936750f030d7f6f999b4675603eccec639aa37ca158729cc4faaf95a2e7ce5c1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."poly_dual_mesh_upstream.rs".function]]
+id = "fn:b4713d71ecbf9fd1"
+name = "subset"
+qual = "subset"
+hash = "sha256:599a316db87aec8f2e48ac6375452e11e5c381a5149fb480311e9c3a512c061f"
+doc_hash = "sha256:7456db90c811b788e54b79903ba5baefb306349a1aca85ac8b2b64704b213606"
 test = true
 
 [module."snappy_hex_mesh.rs"]
@@ -465,7 +1724,7 @@ test = true
 id = "fn:834be64503338614"
 name = "sphere_soup"
 qual = "sphere_soup"
-hash = "sha256:f51bdd62fde18f9ac050f41b60d4b072469a6cc70f62f5c85244ba43c54534e5"
+hash = "sha256:cddc50ee9f59c07f6029fac61c57c19218a42f07fc8db89102760a965293ddc2"
 doc_hash = "sha256:d5a77de74fa0c7f595b2683d25d93d832568bcf84070489728ed45a83d287e64"
 test = true
 
@@ -477,9 +1736,1247 @@ hash = "sha256:dce9ca7f6803d3d2547fc03b740043aba3cfa265344f7743576a8d752465d6df"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[module."snappy_hex_mesh_esi_feature.rs"]
+path = "test:snappy_hex_mesh_esi_feature"
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:1cd13dd209b1c1a9"
+name = "ESI_DIGESTS"
+qual = "ESI_DIGESTS"
+item = "const"
+shape = "const"
+hash = "sha256:e1f995d34754f94181902019cd653ca464a951f06b05abea5ede9f21441c6db9"
+doc_hash = "sha256:92fe058077552ebd30c398a26a8b8a2ae3292db4f252fa0c68c944d50bd00877"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:0f392815b51a04ef"
+name = "FIXTURES"
+qual = "FIXTURES"
+item = "const"
+shape = "const"
+hash = "sha256:fd19b89c0b35062c0088e40e33f7441683d91ed65a005df5de9cadb4c139c5c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:1c3194b3018f013f"
+name = "canon"
+qual = "canon"
+hash = "sha256:0d40229060a9b8f07084114f446c4f97e938778ce3d6f57899a1ef60affe2d5f"
+doc_hash = "sha256:752bf992cd54891de8f12394efda3d373456b7e3e1b4d26bd713700f523339b7"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:fd37fa3f76fcf0a9"
+name = "chained_iterations"
+qual = "chained_iterations"
+hash = "sha256:e84445611c5b7f3a331a492e91ed7751ed900ba5fde7ecff10437d284a1cbff2"
+doc_hash = "sha256:7dd4838ea23a7f9b7c6c2b67550146df893415dfd9b3cd7c03defa32e393a67f"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:6ea9c59616de8859"
+name = "compare"
+qual = "compare"
+hash = "sha256:2b8b04e926d98b64b55519df6a1b6157e4e5156b1591637ffe97fa8b3c7be040"
+doc_hash = "sha256:3c9080e4aa9342a5aa9e03ab072faa4dab772f791f3aefaaab09169c495b0520"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:e23801f79492029b"
+name = "digest"
+qual = "digest"
+hash = "sha256:6c04b84562a987c5acd114ae2be959d96ed129c89a62c1a706e7af612f968334"
+doc_hash = "sha256:52755c8c70545874f9b43bbfc3acc006f3b070659a0caa522e789dd229fca39e"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:0422bdb8347e3807"
+name = "esi_mesh"
+qual = "esi_mesh"
+hash = "sha256:f7d25e5d4035daf91b5ef8438e8ca71474e75ec81f849a29fcf9e749922bb0a0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:9653ec8225f1289f"
+name = "extended_edge_mesh_reader"
+qual = "extended_edge_mesh_reader"
+hash = "sha256:af19a736c71a4244feabdb1a33a3fe5e99a59d37e0dd6c850d000bc2a6e0e9ce"
+doc_hash = "sha256:1dd7f3dd1a5acae4186dd60740b40164f132341fc5ee5dd48bd671f8cba76bae"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:19f91a5b9a9b6cbb"
+name = "feature_set"
+qual = "feature_set"
+hash = "sha256:80a15165f0049b9a7785949bbbf46205eac047a6d09aeaece4b506b0d6aee479"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:213ba88855451865"
+name = "final_mesh_against_esi"
+qual = "final_mesh_against_esi"
+hash = "sha256:515d58d01ace7af6692e67f2971483638260677a574983d390874aff7d5f3cd5"
+doc_hash = "sha256:39772e1fde75333009ca2344870430150146bd1cc9ebe6c3f62c9de9fae7def8"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:7ba4aad69b9dea20"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:1406003a7acde4b44bcccc49a3bd54555c383a8039e32d446cae080457950cca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:5326e8c387babe19"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:058ffec484dc17825000c9cfdb8cfd40da9d19736904432c7d1d4fcf338ff156"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:18a967f7662500c1"
+name = "iteration_zero_against_esi"
+qual = "iteration_zero_against_esi"
+hash = "sha256:f6a82dfc2dd413c9c39ddace0d737c8f5ddf0d0759f408315de95e2f030b3e13"
+doc_hash = "sha256:0a55a096ba18ab2feb8f93107418641b82c2e2ebbf21204fd954ae3292377f55"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:76876141727eab56"
+name = "iteration_zero_multi_region_counts_against_esi"
+qual = "iteration_zero_multi_region_counts_against_esi"
+hash = "sha256:e25bcb7a6415ba17d6636a7fb4b3a9379ccf5473e9dc949953f09463385409d2"
+doc_hash = "sha256:77bfff79a869e0418c2d6c3dc0b559b2dc1dc5aaedf4e799ab2928040dd28bd3"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:57c772f838e46811"
+name = "lines"
+qual = "lines"
+hash = "sha256:6960224f97ff89d05fd7277639b22b7901da141038b0dd12eddb3a3d3bfac3c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:ce3c94c836adeb52"
+name = "octree_and_brute_force_agree_except_at_ties"
+qual = "octree_and_brute_force_agree_except_at_ties"
+hash = "sha256:a1f633f77303a53826aafb3f008eebc8b3c808b09f0cdba1c5d9ba5d7b9d635d"
+doc_hash = "sha256:8621e3a6d334d273321381cf39355cb36ade1035a67ca3c875bad89eb2ed22ac"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:442273c1ca5120a0"
+name = "snap_setup"
+qual = "snap_setup"
+hash = "sha256:703eb6d9434fb2de017003a6940d4dcd2cbae9fec93d5e31fea3e8a77513c94f"
+doc_hash = "sha256:cb4f1c78ce76be1287ac8bdc1e4e745c5e52a3c9133b4b364334acca66259e78"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:3346afcbdaca590e"
+name = "ten_morph_iterations_chained_against_esi"
+qual = "ten_morph_iterations_chained_against_esi"
+hash = "sha256:72b0caf31ba62994b81a76c4a54d3f2d0a336bfd35da461ff24bf6f04f1d432b"
+doc_hash = "sha256:c8dd5e32d3239ac363d94aa2afc500af64b4d7eb32ba670ea12c85c7b0b1a195"
+test = true
+
+[[module."snappy_hex_mesh_esi_feature.rs".function]]
+id = "fn:f6dab0f6599b2aa9"
+name = "vectors"
+qual = "vectors"
+hash = "sha256:9f00c28da70dd5a940b8f59c10bf8f51acce01179ecbdddd5be1698e119ba5fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."snappy_hex_mesh_esi_flange.rs"]
+path = "test:snappy_hex_mesh_esi_flange"
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:71f42ded79acd3a2"
+name = "FIXTURES"
+qual = "FIXTURES"
+item = "const"
+shape = "const"
+hash = "sha256:fd19b89c0b35062c0088e40e33f7441683d91ed65a005df5de9cadb4c139c5c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:617f8a4319d3153e"
+name = "FaceRecord"
+qual = "FaceRecord"
+item = "type"
+shape = "alias"
+hash = "sha256:33add310723e42584399ee42ea55e2e8ec5e006602019825fc93214686c82c52"
+doc_hash = "sha256:6bc31ca9476a8b6aac51f3235f2eddac7de1cb86deeca6e6b6599c3dda70cf8b"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:933b464e1e0fcb28"
+name = "Key"
+qual = "Key"
+item = "type"
+shape = "alias"
+hash = "sha256:443fd76606c97c21d975915f3c12ebccc4647db6a1a35defded86df72a091b1e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:fb188442e3fefc48"
+name = "ORG"
+qual = "ORG"
+item = "const"
+shape = "const"
+hash = "sha256:c6dda5c5c96269d76ebd26b7a06063b9c613d771c1601d5a9a871fe79feec1c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:8ac7f71a5422e6d4"
+name = "SIZE0"
+qual = "SIZE0"
+item = "const"
+shape = "const"
+hash = "sha256:fe571c018162e933e4528c6cfefdd43c833a34cf010c39bcd57438e31c0fd535"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:10d548c73a05f706"
+name = "canonical_ring"
+qual = "canonical_ring"
+hash = "sha256:8bf9e7cc36b83575e700c2ddd61a9de1fa1fc5362761e2459bc375fa9aa30ec7"
+doc_hash = "sha256:602314672e020d40e1b38596da396b3bf6a0876d38b4bae57937dc610cbe281f"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:934d5434b6acf5cb"
+name = "castellate_esi_split_mesh_cells"
+qual = "castellate_esi_split_mesh_cells"
+hash = "sha256:40f7b15818216ef9289700d6cd4634526dc362e909789b3ae1604c72a225d5d6"
+doc_hash = "sha256:714596a00de41c8fb210ac11bcaef0d5351a2fb47432cb3b72b7571e1379e457"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:499ef55c083a1574"
+name = "controls"
+qual = "controls"
+hash = "sha256:239d409aad0a9a66fb6a4f7ba57a2586983ba6347d42c3c8652dc62d22e8b4f4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:e7834d5ef844d8a8"
+name = "esi_baffle_order"
+qual = "esi_baffle_order"
+hash = "sha256:cd18c14abf7d2153cd7203ed317be341ea1fedd6590c59c928c7a652df2e55aa"
+doc_hash = "sha256:7d26c9738a460fee1c1b58f8ffd08bfcef0c19c5ec6bfb1e144b76c1dba96295"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:e7273b640f347ebd"
+name = "esi_cells"
+qual = "esi_cells"
+hash = "sha256:a1aeead918795b3f5785447a2c4264ba84d01e7be6b1e66adabef34a020409eb"
+doc_hash = "sha256:882869d9caa422bf5a94a36a883fa6e52badd911af27c854e85df1d9f93b4c00"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:e219c82f0fa3cf45"
+name = "face_record"
+qual = "face_record"
+hash = "sha256:523cfdf7f0fbcb3a43403a49037da96fa49b133aaa72b174e7024f114fcee517"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:0e9e22dfd16d7dbd"
+name = "final_cells_residual_against_esi_is_pinned"
+qual = "final_cells_residual_against_esi_is_pinned"
+hash = "sha256:7ba8a9a2ad967f578056d21929c48b5428dd1f7536503f7d65295f334a3a4d98"
+doc_hash = "sha256:59d8971e14a50260ddaf0f3ec21ed60919d4c538fd57e34acf4d2beb7bdd112f"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:5d38b3c0bae04beb"
+name = "final_mesh_faces_equal_esi_per_face"
+qual = "final_mesh_faces_equal_esi_per_face"
+hash = "sha256:0de6eda4eb1a81a597dedae5bb8774aeeff838193040974a6028236f522933fe"
+doc_hash = "sha256:3435585b5b120830292c874baa7ee9380a5b9af97d1a4bd7f624a6db90d0168a"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:03fa7230650c324b"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:1406003a7acde4b44bcccc49a3bd54555c383a8039e32d446cae080457950cca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:0f2cee1763992bc4"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:058ffec484dc17825000c9cfdb8cfd40da9d19736904432c7d1d4fcf338ff156"
+doc_hash = "sha256:76f32c7b657b5fe93234d259b462ad1888470c6b875ae244d7294ac9d6e0a44d"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:04c1200e8e8bfb10"
+name = "int_lines"
+qual = "int_lines"
+hash = "sha256:6960224f97ff89d05fd7277639b22b7901da141038b0dd12eddb3a3d3bfac3c4"
+doc_hash = "sha256:f7de06c9f54fb931ac97b5c50ff38b5803ee5887b023b7f12e7a6eb70cad5afc"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:daced8268b520836"
+name = "key"
+qual = "key"
+hash = "sha256:7584c64b3728b45deb4e59b6505fcfa1ed9472ca7b69995945a730568c32500a"
+doc_hash = "sha256:b4c966f9b7bd61d45f8fb14a34414eae6c1581e4d384fc4eeee7bc07f8034d88"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:ae2406de0fc63df8"
+name = "keys"
+qual = "keys"
+hash = "sha256:778f800ad27b606403ee31c6b4ce542fec7f6887fb150daa3f0936c3cb47e345"
+doc_hash = "sha256:b368dbeaa52906f88f99719f5d0672beb1b1d950a03d43272825d41fc528b1ad"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:32fa73f168d4d7f6"
+name = "level_of"
+qual = "level_of"
+hash = "sha256:f597874ab66c5c57bfb6147194ab7bcd57ab1bd6f80cb939c919b0c35f8c0054"
+doc_hash = "sha256:a75dd2c0e04f46fb2d686d5f757666b73c4750a75734b93c6d4dd4d454b02d41"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:382eaab95b3cd49a"
+name = "plain_double_precision_reader_effect_is_pinned"
+qual = "plain_double_precision_reader_effect_is_pinned"
+hash = "sha256:85033ada800f876ade572c4ed7a8a925bca86f5182589f3896ac68b6fc97343b"
+doc_hash = "sha256:ebc153a0efb2ed301162a3546c3aaaf4bd333390e269ddcf60c500899e37e56a"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:6b04a27749397323"
+name = "problem_faces_in_esi_cell_order_equal_esi"
+qual = "problem_faces_in_esi_cell_order_equal_esi"
+hash = "sha256:e6b2fb6b07f86b172e17ae01ae522c3ef5cc2e9d06b6d76f22aae8b05fbc2395"
+doc_hash = "sha256:615f4c9568acf6dbad7964fa90423b7daa60c140e80e081e7d1756e3a5bead65"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:eef5f3faca30b129"
+name = "region_patches_against_esi"
+qual = "region_patches_against_esi"
+hash = "sha256:a7c115e0413cdc7caa8fe5a23abcf9eab79f68d37c4138e246d2ab4b02b232c4"
+doc_hash = "sha256:4e026e01068e91f6c7c4a6ff609780f9e848252e772e958a54f8e406d16ebd7e"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:a27a1f9f19a30b05"
+name = "round2_stages_equal_esi"
+qual = "round2_stages_equal_esi"
+hash = "sha256:21532eea2266b1d37be164d1235154513d74ab6927a42b154be762f3800256b0"
+doc_hash = "sha256:5da441df89fd0e259a083df6188b084638383911525727d6b6a3126cc67f5f88"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:c5b79aeb14418203"
+name = "stage1_surface_only_refine_equals_esi"
+qual = "stage1_surface_only_refine_equals_esi"
+hash = "sha256:0f45cc3a02dedc5e97d1aa30fe86d00c0f5f2b632bba2be98c9cc94f16598018"
+doc_hash = "sha256:adfa83fbc89eae71f23d424a3546818e73eb8dc24776eea36b172a24b872b434"
+test = true
+
+[[module."snappy_hex_mesh_esi_flange.rs".function]]
+id = "fn:590b00ffdf191c6a"
+name = "upstream_surface"
+qual = "upstream_surface"
+hash = "sha256:53616416fdb017f8ef3f6387036378d71fccda28e276ace00c0f74ded53743de"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."snappy_hex_mesh_esi_layers.rs"]
+path = "test:snappy_hex_mesh_esi_layers"
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:c9f79c65ae04c5e7"
+name = "EDGE0_LEN"
+qual = "EDGE0_LEN"
+item = "const"
+shape = "const"
+hash = "sha256:974faa390a9920aa69f21c0b2c9234c6ae52737d86c6697cef322258bc7f5c0b"
+doc_hash = "sha256:d3cab38fb4411b9ecfc13398e0c1a69ce7de45af6d921ce82f2aabc053921adb"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:879f53a2c40b09b4"
+name = "FIXTURES"
+qual = "FIXTURES"
+item = "const"
+shape = "const"
+hash = "sha256:fd19b89c0b35062c0088e40e33f7441683d91ed65a005df5de9cadb4c139c5c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:4595e09c0ac3fdbb"
+name = "cmp_f"
+qual = "cmp_f"
+hash = "sha256:9314692045f4f311dbb7c0f05cba7f7dc9baf3efc233ce27ba87eddb443c6ae0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:068a604bb8f3814e"
+name = "compare_layer_mesh"
+qual = "compare_layer_mesh"
+hash = "sha256:a2484004cc404ab2ca8395230ff12e75f2902846083c01f9f2d20b2b8e0e53fb"
+doc_hash = "sha256:90622228a48866671e65c582282631558ed108e214a4d7487e95c04ad547bcaf"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:6d1fb17589326e2c"
+name = "feature_cos"
+qual = "feature_cos"
+hash = "sha256:9a45caf48090678b0bb5a931e42aad611bd61db06a0128b8adb4704d0ab1ea22"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:b4aef69500352816"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:1406003a7acde4b44bcccc49a3bd54555c383a8039e32d446cae080457950cca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:caf4439b99942ecc"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:058ffec484dc17825000c9cfdb8cfd40da9d19736904432c7d1d4fcf338ff156"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:e81dd24e7c27a201"
+name = "layer_dict"
+qual = "layer_dict"
+hash = "sha256:ad2908f06ab52bb0b5933f2e0bf64f135b63232592792632bf9446d8fbacb19f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:2d0f66e6f3fd5d89"
+name = "layer_loop_against_esi"
+qual = "layer_loop_against_esi"
+hash = "sha256:f0fab85209f85dbae42372538df8b84fb4625b856dfe9eb2b63e7386cfeb71bd"
+doc_hash = "sha256:7009128e2556dc7833f14ff6d94c3cbc409b1b402d7895b29d595f77837edeab"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:c48c0d1d0e4354e2"
+name = "layer_parameters_and_point_set_up_against_esi"
+qual = "layer_parameters_and_point_set_up_against_esi"
+hash = "sha256:32c1bbfb3f7f536e30b5535ed6e528088d77acdec6648349bf654e08f799e754"
+doc_hash = "sha256:9069145c92d51ec652e6553ab5572eaaea5f09ea7818dfe026f7e6d2fccf1d3c"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:394781efa21d833c"
+name = "lines"
+qual = "lines"
+hash = "sha256:6960224f97ff89d05fd7277639b22b7901da141038b0dd12eddb3a3d3bfac3c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:d1204a46faea9b20"
+name = "loop_input"
+qual = "loop_input"
+hash = "sha256:8864067864bb8cc37e9a039e18626f0717718a88ac9cbbc96d5b1f466d0f3957"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:f6b9ca29bcefae5a"
+name = "medial_axis_first_iteration_against_esi"
+qual = "medial_axis_first_iteration_against_esi"
+hash = "sha256:61065b19d44416414f37327c99c9ba0b91ad3ba13c002be2dc72139409e518fb"
+doc_hash = "sha256:ea6d2b19178d5b8d4f3bfdd75a27a4ccca0d43ef149c31ea110fb5ff692b14ce"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:0cadd5f962974274"
+name = "medial_stages_against_esi_dump"
+qual = "medial_stages_against_esi_dump"
+hash = "sha256:ce6d03dda101326e9bac0f69b59f22ac4b999377c1e0277061137f3ca4e03128"
+doc_hash = "sha256:b3a98b16684c464f3ea877655f7f9879a08c6f14041314f1471564b86cdb6f43"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:89ffca3ab0e01594"
+name = "mesh81"
+qual = "mesh81"
+hash = "sha256:55a0f25a9a40920b8f99599d38b53c52ff165ecaa0b7b03b7333e3a39b13d681"
+doc_hash = "sha256:80df99ca9b5b078b9405f3523f10d02925a6f37ef560def0a6393d9a6bae2bfd"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:cda4fa016d01d48d"
+name = "mesh83"
+qual = "mesh83"
+hash = "sha256:2be327364511c25afb4f4d8e5a4a420553218651117de88f402c4895f3f2e683"
+doc_hash = "sha256:b6806a11c9f7c968fd1923a9329aac089fade9e034bc3d87493cf3b09cab2e3b"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:6eca3e5dfeead818"
+name = "pre_layer_merge_against_esi"
+qual = "pre_layer_merge_against_esi"
+hash = "sha256:9e37437aa51d29a307ef1e88381ad87a72327f6b99f61c30fed812641f938aa9"
+doc_hash = "sha256:1dd1002622f79b956a1a657126afa64fab66244e9037d7f1a2ccdf3a216c97d0"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:303f2ee59b3acf01"
+name = "rad"
+qual = "rad"
+hash = "sha256:18dd26adf034444863a05ab33c9022a9445a4a1139706e6e1be13ffb986899dc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:4762185ff363186f"
+name = "raw_f64"
+qual = "raw_f64"
+hash = "sha256:2976ace8e556ab10bdb69ed04368ce7975d7d07198cd30257b6f6444769f18e6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers.rs".function]]
+id = "fn:ea6b9fb4a256785a"
+name = "vectors"
+qual = "vectors"
+hash = "sha256:9f00c28da70dd5a940b8f59c10bf8f51acce01179ecbdddd5be1698e119ba5fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."snappy_hex_mesh_esi_layers_multi.rs"]
+path = "test:snappy_hex_mesh_esi_layers_multi"
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:7e4f2fcc370cc3d3"
+name = "Case"
+qual = "Case"
+item = "type"
+shape = "struct"
+hash = "sha256:18124b2ec3af3a270dece5d5403f38d7397aafbc7109e3560ac20f847b988171"
+doc_hash = "sha256:4c4085c3467bf8da0b6976d6aab54de6fe29def0414fd7d80dc19653d24f44c1"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:3e66513de2b8d97b"
+name = "EDGE0_LEN"
+qual = "EDGE0_LEN"
+item = "const"
+shape = "const"
+hash = "sha256:974faa390a9920aa69f21c0b2c9234c6ae52737d86c6697cef322258bc7f5c0b"
+doc_hash = "sha256:c29b06b730e89efd51cb9c3697f963a19db0a29603c56f5db32db1ad033b933c"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:087c18359bacee74"
+name = "FIXTURES"
+qual = "FIXTURES"
+item = "const"
+shape = "const"
+hash = "sha256:fd19b89c0b35062c0088e40e33f7441683d91ed65a005df5de9cadb4c139c5c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:8872117a6a7af34a"
+name = "OLD_START"
+qual = "OLD_START"
+item = "const"
+shape = "const"
+hash = "sha256:00a250b08feb9330a2e7f05611965f7bddb066f7c65d8ae683cb208f2477c32f"
+doc_hash = "sha256:4d1ebf85f732e005821daa5ae8d0217c69f249ba01b9929de55f3f79bd0890ea"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:3dc7514a06bf92af"
+name = "R10_START"
+qual = "R10_START"
+item = "const"
+shape = "const"
+hash = "sha256:d11eeaa95fa0305bdf02836763e0121fafe7ae8185d9d9cc33d674908ac2fca5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:7ee858bfa466a218"
+name = "Ref"
+qual = "Ref"
+item = "type"
+shape = "struct"
+hash = "sha256:f736bc764c1e063c83d11e82e32a438fca7d64e34a36da52a2020426b58f0db3"
+doc_hash = "sha256:6b0a773ad1f0eaee5d2d238e12496021d8034a620556f0057e50610b6abbd417"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:0572a48e1864e0ea"
+name = "Run"
+qual = "Run"
+item = "type"
+shape = "struct"
+hash = "sha256:c2b604780be201ad2b27f54a3edd6e7cc14a99146bdd4cb9917b1ca6dcbe7b24"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:76b1d177d47cc86d"
+name = "base_case_from_old_start"
+qual = "base_case_from_old_start"
+hash = "sha256:6ba1ed3fe7426d685f5eb2ef4f7079739d7b4eefaa421c355c2063ef51e5c37a"
+doc_hash = "sha256:ff9ec05915852c6035ec6dff6c412f2782036d0b25e6c6638ca308fa3c4415b6"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:93d838f0ebbb28ab"
+name = "base_case_from_rebuilt_esi"
+qual = "base_case_from_rebuilt_esi"
+hash = "sha256:b7a0131f3ab97ceef19808427d838175e7a9b3e76e9400e7cf3283f7951713bf"
+doc_hash = "sha256:8cafbf10ff858b43532a7f5abab4ce01cf356f5ab9e794557e5694fd1265a205"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:bec25f4a6bf899ed"
+name = "check_table"
+qual = "check_table"
+hash = "sha256:64d4874438758671359b4f1abf2487b740c219fd51259a08489f315d5577ea37"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:65487d4cd9c368d7"
+name = "compare"
+qual = "compare"
+hash = "sha256:18d67c318ecc5daf0dac049e1b58586aa9ac3623c9b5973f0a37f4ba0782c6f9"
+doc_hash = "sha256:6faee33dbdb3a589b3284df2664b6b4b36e2239864c59121a99bfa069d682e9e"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:4f97646dae9115e4"
+name = "compare_outer"
+qual = "compare_outer"
+hash = "sha256:d99fe03a74f93139799378a470e18e0f21e0aef17f3b39c055c668e518ba14bb"
+doc_hash = "sha256:ebc51aa842d8e5300491afcb4d6901b2999eab3a0e28700304a7a106d8d3530b"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:44eea76b71e18670"
+name = "dump"
+qual = "dump"
+hash = "sha256:bb19ea783a1687d7265042fb404fbeff3a37d1d3eb597a8ba11062d660ea1638"
+doc_hash = "sha256:97f9f987bccabaf9e0adcb104645605db1233bd603276ff8b196acc53bd4c5c7"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:d95bff07708343af"
+name = "face_bytes"
+qual = "face_bytes"
+hash = "sha256:ece765e1b0927ab9d2de65b5753ed0d40cf4c806af4d07c2d59177d5ddc1ba52"
+doc_hash = "sha256:cc08836c2cce5fa9cb608966023ee1f9bf3cbffc07903df14bfdee3e38e9900a"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:91ed5a64a35fb1e6"
+name = "feature_cos"
+qual = "feature_cos"
+hash = "sha256:b2f8c5c3fd36ea49daaa5edc74a44b41f712c834d089d61d07fb5fde01f9b7a6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:ae7f1b44b69401e4"
+name = "final_mesh"
+qual = "final_mesh"
+hash = "sha256:94b2217c0634999041ad78373c3e51785a519295e2c7a7bf8a54de6c951e1220"
+doc_hash = "sha256:e03294036ec478157bddde1b71f0a4472c15101eaa8b11dc5a64b9760d099367"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:b9c4a528937120ac"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:1406003a7acde4b44bcccc49a3bd54555c383a8039e32d446cae080457950cca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:ad881c649eac632c"
+name = "fnv1a"
+qual = "fnv1a"
+hash = "sha256:acea3f38cfa7b9802f1b39be20d9ef4424edc61ba13c25e9e5f0e09b52ca0f55"
+doc_hash = "sha256:cdddfc0cccd81d00854c15b6875a7af63bd554398616662a746af51b9533dfd7"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:d2d0d5c058ef3e16"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:058ffec484dc17825000c9cfdb8cfd40da9d19736904432c7d1d4fcf338ff156"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:916fb95ba9c7cbde"
+name = "lines"
+qual = "lines"
+hash = "sha256:6960224f97ff89d05fd7277639b22b7901da141038b0dd12eddb3a3d3bfac3c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:bf6176e3ec1cd68e"
+name = "loop_input"
+qual = "loop_input"
+hash = "sha256:47a49493b7267e0b95f2dda70f45b7adb0ade5a4ecfaf93132c92131b53de6c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:f6a83861c7b975a9"
+name = "mesh81"
+qual = "mesh81"
+hash = "sha256:80108325c625620dfa71de53d39badf472a99bbf4c90a1bf70bfce7e209cca74"
+doc_hash = "sha256:cade6568c93e41ce6693fd95eae650f78f35c10ed72e8feed0cbaceb33bc4fc0"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:0714a0838eeb9456"
+name = "mesh83"
+qual = "mesh83"
+hash = "sha256:b39a5906805b6c120cbf41b6882b31dc7d525b822e5087823e250539514b3dfa"
+doc_hash = "sha256:b11c59e450c809fd11e2651118e62edd6a4c1115cf4a2c1703ca7973cb3daa6a"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:867e4b6cc5d6ed73"
+name = "outer2_three_layers_second_slice_truncated"
+qual = "outer2_three_layers_second_slice_truncated"
+hash = "sha256:f31125b5359696284aa9a013bcf41874eb7d6d49ed779ba015d5aab7add8445f"
+doc_hash = "sha256:e5539f95a8af28673297d58d918211a119b196448318f89a46d91bd4d986216c"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:63fda71d9a6950ce"
+name = "outer2_two_layers_second_slice_extruded"
+qual = "outer2_two_layers_second_slice_extruded"
+hash = "sha256:886efde9bd27a4db2ff77840daba8869cf10273556e572c856702f45c60cd309"
+doc_hash = "sha256:8c6574b91dd03223842c2843466f1b3805b13fbb01b1f9f75c04f64e49ad3195"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:da528b1eab0c49b1"
+name = "point_bytes"
+qual = "point_bytes"
+hash = "sha256:3e081fca56579dab046204f3b72fa8b6f3ab844b9c2e1dd99d1ea9c70decd6c6"
+doc_hash = "sha256:70fafff7cdf6f268cad13ea95b66cad2dc1bf6c2c8e2cd96a2fde404d47127ae"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:c350346c89eceb75"
+name = "rad"
+qual = "rad"
+hash = "sha256:18dd26adf034444863a05ab33c9022a9445a4a1139706e6e1be13ffb986899dc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:accbe1ab6abdf149"
+name = "relaxed_from_old_start"
+qual = "relaxed_from_old_start"
+hash = "sha256:66f8893e76bf986a865a67d67878e5469e2f6dbc4f5fb1916b109a9d5b608c46"
+doc_hash = "sha256:a4d61f1481af45516a852927b135268fd6613418a4c06012569b7b39c9c9680f"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:56f55b9f3f34a4cb"
+name = "relaxed_quality_path_against_esi"
+qual = "relaxed_quality_path_against_esi"
+hash = "sha256:8a0949c028ddb23329da1dddf25911b539fb98148914bcf5ad56948cb58e8251"
+doc_hash = "sha256:9590d33f09e476e7b15dc9e83283b7dbf00eb28893ef7181ade653e003249b62"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:adc755dcd2609174"
+name = "run_case"
+qual = "run_case"
+hash = "sha256:a446338af0ed2eb0ef78f6ec4b954e2d93aba211703d6f94a2029f3bd4c8dd59"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:8197317cd7cf0422"
+name = "run_outer"
+qual = "run_outer"
+hash = "sha256:e9f0d4894739f2e0146752d6fd53bfdedfa4c367d3de5f1dd07d9b4c55753bfc"
+doc_hash = "sha256:1500b47deca5807ea8b0917737b6d43834530791f22cc9e92c81cfba0a6f6f56"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:3e7a6220976ad129"
+name = "tail"
+qual = "tail"
+hash = "sha256:f9bc998d3dc4031d84b0c6a097a57b14a0f3474a532241c3088bf6577f9a102c"
+doc_hash = "sha256:0aba2ffe45726a70057c823d104c7bb41d2ea23ef325568a0a7ab3eae275f125"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:9594244f8deeb885"
+name = "three_layers_expansion_1p2_against_esi"
+qual = "three_layers_expansion_1p2_against_esi"
+hash = "sha256:8eb2aa60dbfc5a32fd2c576718686919c2fdfd4b8784ad6542fbd7371813a4f2"
+doc_hash = "sha256:d9f257640436138eeda77f9121aa812d114d36ad241bab9a35cc4e0fa41aea00"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:af8973881c979a8e"
+name = "three_layers_from_old_start"
+qual = "three_layers_from_old_start"
+hash = "sha256:14595363593e93a5d7ec56e1a83ac082c388e57bb0cd2a6429f996b9eccaead8"
+doc_hash = "sha256:f4f357f640fca78462611f51423d4dcb6f1932d344dccde46814d2698c503f87"
+test = true
+
+[[module."snappy_hex_mesh_esi_layers_multi.rs".function]]
+id = "fn:2172a24edf3a69d4"
+name = "vectors"
+qual = "vectors"
+hash = "sha256:9f00c28da70dd5a940b8f59c10bf8f51acce01179ecbdddd5be1698e119ba5fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."snappy_hex_mesh_esi_merge.rs"]
+path = "test:snappy_hex_mesh_esi_merge"
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:c1ef5a264cc0e0e5"
+name = "FIXTURES"
+qual = "FIXTURES"
+item = "const"
+shape = "const"
+hash = "sha256:fd19b89c0b35062c0088e40e33f7441683d91ed65a005df5de9cadb4c139c5c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:85560ffe33025c96"
+name = "canon"
+qual = "canon"
+hash = "sha256:0d40229060a9b8f07084114f446c4f97e938778ce3d6f57899a1ef60affe2d5f"
+doc_hash = "sha256:752bf992cd54891de8f12394efda3d373456b7e3e1b4d26bd713700f523339b7"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:c33d818f236e0c30"
+name = "esi_mesh36"
+qual = "esi_mesh36"
+hash = "sha256:34729d8f8d143611c95202335e6bc96bc48843585e108616e751f4b93596e54d"
+doc_hash = "sha256:949e0891d38b501e103a9429e141e0b5c31f08e37404ec3b958201ff067013d0"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:568dc96fa64ca2e2"
+name = "feature_cos"
+qual = "feature_cos"
+hash = "sha256:9a45caf48090678b0bb5a931e42aad611bd61db06a0128b8adb4704d0ab1ea22"
+doc_hash = "sha256:fe724be349a4d97c6856b582fafcfd9bd5a5b2e0b05bed5a18936d3be359bb35"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:bf182d8db4770680"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:1406003a7acde4b44bcccc49a3bd54555c383a8039e32d446cae080457950cca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:abceb6ef0bb07ed7"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:058ffec484dc17825000c9cfdb8cfd40da9d19736904432c7d1d4fcf338ff156"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:be6c34e406135371"
+name = "lines"
+qual = "lines"
+hash = "sha256:6960224f97ff89d05fd7277639b22b7901da141038b0dd12eddb3a3d3bfac3c4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:7609d82c46c5e44c"
+name = "lowest_label_master_is_refuted_by_esi_numbering"
+qual = "lowest_label_master_is_refuted_by_esi_numbering"
+hash = "sha256:6bd302beb6e866766641147ace7b38cc7e3800cda215b13fe39c4b87d158272e"
+doc_hash = "sha256:ae9d9acac9453907fcf9577dc2f25f2ac8e72108105935efbf6b2bdad78f5550"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:75e428c17851430c"
+name = "merge_faces_and_edges_against_esi"
+qual = "merge_faces_and_edges_against_esi"
+hash = "sha256:88dd4f03654585bdc25e78dceefac94a198140e82bc328febef88ce7bd71124f"
+doc_hash = "sha256:09f1796af2530d4dde8e0b9174b94327b63f01fee07aeb8ce60ea24c851460db"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:21b6aec232439365"
+name = "repatched"
+qual = "repatched"
+hash = "sha256:3c138a88677fdc61f561ae77b4bc41fa010a722acbfaa88d7b67f3c6b8d4d235"
+doc_hash = "sha256:f18da479bf19c2aabaa737c38108ba69d8f8b98194b11655dd86a6770150ad05"
+test = true
+
+[[module."snappy_hex_mesh_esi_merge.rs".function]]
+id = "fn:3747d0752ff00f24"
+name = "vectors"
+qual = "vectors"
+hash = "sha256:9f00c28da70dd5a940b8f59c10bf8f51acce01179ecbdddd5be1698e119ba5fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."snappy_hex_mesh_esi_scale.rs"]
+path = "test:snappy_hex_mesh_esi_scale"
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:f4f180fd477081d8"
+name = "FIXTURES"
+qual = "FIXTURES"
+item = "const"
+shape = "const"
+hash = "sha256:fd19b89c0b35062c0088e40e33f7441683d91ed65a005df5de9cadb4c139c5c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:1377dd9fa59d0912"
+name = "compare"
+qual = "compare"
+hash = "sha256:2b8b04e926d98b64b55519df6a1b6157e4e5156b1591637ffe97fa8b3c7be040"
+doc_hash = "sha256:3c9080e4aa9342a5aa9e03ab072faa4dab772f791f3aefaaab09169c495b0520"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:abc3a7a8182ecee3"
+name = "esi_mesh"
+qual = "esi_mesh"
+hash = "sha256:f7d25e5d4035daf91b5ef8438e8ca71474e75ec81f849a29fcf9e749922bb0a0"
+doc_hash = "sha256:4e1a39275778256692f5cacb8bf256a405b4da40a2f5f9ae7e30432c0f3861a5"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:22b3a28fb666eee8"
+name = "esi_sets"
+qual = "esi_sets"
+hash = "sha256:302d1ce49138f645d60c1f114eec5c46b9d89fc129508bbe167c112c30c9dafa"
+doc_hash = "sha256:fd48f9e6484faf226487f8865eef7e95f419f596ad9da2c6a751c2ae7b9390fa"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:d271f3099c33541d"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:1406003a7acde4b44bcccc49a3bd54555c383a8039e32d446cae080457950cca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:af893740b48df2e7"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:058ffec484dc17825000c9cfdb8cfd40da9d19736904432c7d1d4fcf338ff156"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:904f2bacf6b5ef0b"
+name = "nine_face_checks_against_esi"
+qual = "nine_face_checks_against_esi"
+hash = "sha256:6daec774d192703d33d9e090e25578323ff58284a875858c35e45f90e570e290"
+doc_hash = "sha256:0c792c52b14278581e732ae687eda0c6f7d0d91da6eb4b2920de15a3b7901f2b"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:8c423501a1d52d3d"
+name = "repatch_to_surface_against_esi"
+qual = "repatch_to_surface_against_esi"
+hash = "sha256:bacda600031fd48135430e986e6531ff70696c7edccb3a982b2333def6f1c325"
+doc_hash = "sha256:f53fe5a34695f3fd1dfaff4e54a24d21f21b495cfa09de97d6b04a38bbae7b5e"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:80dcd35f871a104b"
+name = "run_scale"
+qual = "run_scale"
+hash = "sha256:bb1c8e73f3fd506465edc4139b087465434dfad3638485fbde10cca5729ccbdf"
+doc_hash = "sha256:c853cc29cc9644cfc4955d74697166289b456a727a74c09df603ff0f174d8fdf"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:3550a781c9b1d543"
+name = "scale_mesh_against_esi"
+qual = "scale_mesh_against_esi"
+hash = "sha256:b3c81b3f809c0fb0321a601f6dc0c7c29925ae1fa542fb44ab18c526b6a5cee5"
+doc_hash = "sha256:11d8ebd4d8dc234d7b62583ce5b0545b63f4e61f53d96a60e044c6a7d8ada642"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:1413bb658293b730"
+name = "set_of"
+qual = "set_of"
+hash = "sha256:edbd1dda0fbdef281a2570872ec680284187ea39b7ac8acfec88331341e1c389"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:9cb904697e12dbfe"
+name = "unscaled_patch_points_reading_is_refuted"
+qual = "unscaled_patch_points_reading_is_refuted"
+hash = "sha256:cdebefb34d7db05cff32dfabbdc4d7870c3020423e9199be40e35697f17c6647"
+doc_hash = "sha256:48603e223d79e8ed0bce5827601baff5720ca78a29f3f8fa88de177bea902eeb"
+test = true
+
+[[module."snappy_hex_mesh_esi_scale.rs".function]]
+id = "fn:55b64b10ac4093e2"
+name = "vectors"
+qual = "vectors"
+hash = "sha256:9f00c28da70dd5a940b8f59c10bf8f51acce01179ecbdddd5be1698e119ba5fa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."snappy_hex_mesh_esi_snap.rs"]
+path = "test:snappy_hex_mesh_esi_snap"
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:cc9fea1dafc53eed"
+name = "FIXTURES"
+qual = "FIXTURES"
+item = "const"
+shape = "const"
+hash = "sha256:fd19b89c0b35062c0088e40e33f7441683d91ed65a005df5de9cadb4c139c5c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:1586d755279240e7"
+name = "compare"
+qual = "compare"
+hash = "sha256:2b8b04e926d98b64b55519df6a1b6157e4e5156b1591637ffe97fa8b3c7be040"
+doc_hash = "sha256:2c8d029221d58b7e36cdd03af14e5821dd48b1ec0eceb95f50f8288ccc45bf5c"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:27780cd63c31ee92"
+name = "esi_castellated"
+qual = "esi_castellated"
+hash = "sha256:e68ca1896812b311b4302c4422e08b93a61d6b83ca8fe8ceb3cf27aa9f448337"
+doc_hash = "sha256:cf4de5d23e59b3ee52ad787452475da1b6293023e8380874193b73319e8660ce"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:9527dee7be97fe22"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:1406003a7acde4b44bcccc49a3bd54555c383a8039e32d446cae080457950cca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:0fcabdb7b0c3285b"
+name = "gunzip"
+qual = "gunzip"
+hash = "sha256:058ffec484dc17825000c9cfdb8cfd40da9d19736904432c7d1d4fcf338ff156"
+doc_hash = "sha256:76f32c7b657b5fe93234d259b462ad1888470c6b875ae244d7294ac9d6e0a44d"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:73c70f0ec4222df0"
+name = "pre_smooth_patch_iterations_against_esi"
+qual = "pre_smooth_patch_iterations_against_esi"
+hash = "sha256:03cc7d44deff5c6ea4a71372d7477424ab9e30a63cb71b236e2f51868a2dad91"
+doc_hash = "sha256:672b6c4fe519572bb54e41a79bc1c45a6ae9364648fa8f0f2d21a22975bdd34a"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:46382dbe6754e3c9"
+name = "smooth_displacement_against_esi"
+qual = "smooth_displacement_against_esi"
+hash = "sha256:941f01ee59e79f51a4880ee69d12dbf1888e50ddac52286a6db56c5420a58133"
+doc_hash = "sha256:e0981e59ea976c09031f91855d5d84706e245b03ef8f9aa5e180c99956a7a2f1"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:9aed8d7bc0e3b057"
+name = "surface_displacement_against_esi"
+qual = "surface_displacement_against_esi"
+hash = "sha256:d9ddec91d6b6cf392d8b6a75a8987fbdf4bd2af50d31bfb0009d90542a26b4bc"
+doc_hash = "sha256:aca15d22358ef82ebe54f0e3cb4ec282b55da4c62c547a64a3292a6f45e24e28"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:bac9b377474a9531"
+name = "upstream_surface"
+qual = "upstream_surface"
+hash = "sha256:53616416fdb017f8ef3f6387036378d71fccda28e276ace00c0f74ded53743de"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."snappy_hex_mesh_esi_snap.rs".function]]
+id = "fn:a7ece3899d725dd9"
+name = "vectors"
+qual = "vectors"
+hash = "sha256:9f00c28da70dd5a940b8f59c10bf8f51acce01179ecbdddd5be1698e119ba5fa"
+doc_hash = "sha256:9dfc5b4753e69da653cb21e85108a17988f5c1f97abdfe6f6c212c3ab962e078"
+test = true
+
+[module."upstream_dev_852527377c7e.rs"]
+path = "test:upstream_dev_852527377c7e"
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:97abb0674ec13d15"
+name = "block_mesh"
+qual = "block_mesh"
+hash = "sha256:76a2a62d3d500a9f84c5d8a3778b09072d2162eef25c5a2c3cb9cff00de14b51"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:cdbd4f53a4b18f4b"
+name = "boundary_residuals"
+qual = "boundary_residuals"
+hash = "sha256:e21d5ebe5333c8de6c902ddb55e7a3c624c4fa90514ccc2a5cb4fbfc8dec443c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:306e2f4870cd68f5"
+name = "cavity_dict"
+qual = "cavity_dict"
+hash = "sha256:cf2d11691a3f2992d9331aeffa2ec6a61ad43218cbe453ab29197082df163ac0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:2f32801d56a84998"
+name = "dev_block_mesh_matches_the_dev_binary"
+qual = "dev_block_mesh_matches_the_dev_binary"
+hash = "sha256:01b5c74f85770eb57972955d035cd9ab6037ecd487273dd479350c7d630aa672"
+doc_hash = "sha256:aec398d0b3bc143ec8cce1024171f5f982baacda9df7c9c5a541117afb13dadb"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:7eb18aa28276f305"
+name = "dev_block_mesh_petir_trig_differences_are_pinned"
+qual = "dev_block_mesh_petir_trig_differences_are_pinned"
+hash = "sha256:d1630e5d9406f7607b86599f8f04133153ed1fc67a60f57af0ee2d11f9fbc79c"
+doc_hash = "sha256:2a01f21da81a934b86add80f55720cbbc54f8df7ce134d1164ba50193abcd24b"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:a7af04b0938ee450"
+name = "dev_dual_pin_discriminates_the_esi_flavour"
+qual = "dev_dual_pin_discriminates_the_esi_flavour"
+hash = "sha256:dc3729f7df586623196db38c6baa99decee3a5542aa3afa5c24be7e272e941f1"
+doc_hash = "sha256:a570886afc3f90045911013a6ebe2f09eb8b79f3b9a6bfab29ca77e0758856ee"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:8a137a8aebd29240"
+name = "dev_poly_dual_mesh_matches_the_dev_binary"
+qual = "dev_poly_dual_mesh_matches_the_dev_binary"
+hash = "sha256:a8d4e45ba9bf734c4db694a83b574efc9d64d10a677cf177087cf9d40145fa54"
+doc_hash = "sha256:a5c472d13b54f00b9e5913bcce21b102c8c149a49a11b7004219e7dc8a36ef59"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:2c8de340302370ea"
+name = "dev_sweep_torus_is_not_exact_in_the_binary_either"
+qual = "dev_sweep_torus_is_not_exact_in_the_binary_either"
+hash = "sha256:1e8412c2943ca6e16090a01252360f8289ff281c8ad0b48b611aa24485ddbaf9"
+doc_hash = "sha256:aa20fddaed8b14f10b7b3b7a8628bcab13ce8b3f9e76b915d15eca28927710c8"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:13db64a70a0d4b40"
+name = "fixture"
+qual = "fixture"
+hash = "sha256:07239db87672f852d0bd0c2f795b42231cdab7bf3fa7e29eb3c807fbf48b994e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:24afd69d178073bd"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:c7e8d3deab3be5772e6718e09233d1fdf015e20aa09ad450461e6d1c2aabe7ce"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:8aef2f8815280fa1"
+name = "points_hash"
+qual = "points_hash"
+hash = "sha256:2b0cd0036b1827cd6891e52184726b226c5fac9ad48eca36a4740f47d5105c9b"
+doc_hash = "sha256:960ec17ce895c5908071cb74eb809e44bd0c1ed49352ce80fcc0cb70c804ef28"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:e1fb968d79bcf2c6"
+name = "primal"
+qual = "primal"
+hash = "sha256:054a20415209878d5c9168fdc071d4a8797f83bb8284c6d288fafbf8b991e6b9"
+doc_hash = "sha256:dff62f881392251e0083a81679a29366e3595e7bd61978370fb2fb1ae263265a"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:4e3219d5107f35de"
+name = "topology_hash"
+qual = "topology_hash"
+hash = "sha256:c529879be48231c64e72171c75d8cc50d3c6a684ecd489ff42e5575113c74595"
+doc_hash = "sha256:6a357b795e1ae033608d03e3dab0b226a2055abc1ebd66dfce727282bfb09ae5"
+test = true
+
+[[module."upstream_dev_852527377c7e.rs".function]]
+id = "fn:b2b89ff7e841164a"
+name = "torus_residual"
+qual = "torus_residual"
+hash = "sha256:6398ec360b9fc8ce2b96a8dc3ab2690cafbe0d8d03f0f18a5080ac8b1a81102a"
+doc_hash = "sha256:384120c5ec5972d6457c90358c6e4639d8c2168c6c7a0f0b95756cae82a6a6ef"
+test = true
+
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

@@ -3,11 +3,6 @@ kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/bayesian"
 test_ids = [
-    "crates/raffles/src/abc.rs::a_smaller_tolerance_tightens_the_posterior",
-    "crates/raffles/src/abc.rs::abc_matching_the_observed_sample_size_recovers_the_right_width",
-    "crates/raffles/src/abc.rs::an_oversampled_simulator_makes_the_posterior_over_confident",
-    "crates/raffles/src/abc.rs::rejection_abc_agrees_with_the_sampler_based_route",
-    "crates/raffles/src/abc.rs::rejection_abc_is_reproducible",
     "crates/raffles/src/bayesian/case_studies.rs::the_eigenvalue_problem_finds_both_of_its_exact_modes",
     "crates/raffles/src/bayesian/case_studies.rs::the_models_match_their_upstream_formulas",
     "crates/raffles/src/bayesian/case_studies.rs::the_spring_mass_posterior_matches_its_closed_form",
@@ -42,7 +37,6 @@ test_ids = [
     "crates/raffles/src/bayesian/transitional.rs::the_two_tempering_criteria_reach_the_same_posterior",
     "crates/raffles/src/bayesian/transitional.rs::tmcmc_ensemble_matches_the_matlab_ensemble",
     "crates/raffles/src/bayesian/transitional.rs::tmcmc_matches_the_conjugate_normal_posterior",
-    "crates/raffles/src/model_selection.rs::model_selection_picks_the_model_the_data_came_from",
 ]
 
 [module."case_studies.rs"]
@@ -52,7 +46,7 @@ path = "crate::bayesian::case_studies"
 id = "fn:c30edbef72495280"
 name = "eigenvalue_partner"
 qual = "eigenvalue_partner"
-hash = "sha256:f8946eaf5908472d54d1cd2d1c0a4923214e4b7c28387eb658bb0972e1610e92"
+hash = "sha256:388a9e4d7f0b2fc49fccde27be128b7225abe80e7b8d9fe349bec7090580297b"
 doc_hash = "sha256:9d35e627bfec61c300e15728b864632d69448cdb98c3cece5472c62645e7b766"
 
 [[module."case_studies.rs".function]]
@@ -66,7 +60,7 @@ doc_hash = "sha256:3353ef32575e21fc99e4c079fd72646f1b96ddc256b4f22f9b0a375756956
 id = "fn:7f5de59df88bab47"
 name = "the_eigenvalue_problem_finds_both_of_its_exact_modes"
 qual = "the_eigenvalue_problem_finds_both_of_its_exact_modes"
-hash = "sha256:3391c1873688dab9378f5d829b7914634672efd7237e38fc844636440787271a"
+hash = "sha256:b92ac9e564a397f1781942591f8b39d8832ab32ed019d8577130402db75722e9"
 doc_hash = "sha256:076af9c831a2c5a1d9f023cb662776d72b1308bad31b1d5e0926a49bea4dfa88"
 test = true
 
@@ -126,7 +120,7 @@ name = "EnsembleMove"
 qual = "EnsembleMove"
 item = "type"
 shape = "struct"
-hash = "sha256:0ae0cbf7077e0de66e1b00eba89ede50303f78188b009035ea0b9a864b8da40f"
+hash = "sha256:213fa39e7a6a384331d8fc92980d52528cd2e296a89236fd1ceb1cef639b41df"
 doc_hash = "sha256:9338d8d7e5932d8f4b3faa57c2bcb6c64a1e6cfa17e501a0d4fad59d10098a8e"
 
 [[module."mcmc.rs".function]]
@@ -140,7 +134,7 @@ doc_hash = "sha256:ddc4b99e6ca04b99ae3a4c6ca720428801b30f1d7431385f714febf9da918
 id = "fn:a08c37425fbb50cd"
 name = "draw_stretch"
 qual = "EnsembleMove::draw_stretch"
-hash = "sha256:3a2e6f404e0d6707d59609a4694fa33b7e9f69a88a72426367bcaf4683cd85e1"
+hash = "sha256:a7b47d6044f3eabe33ce045d2c04025dca396177d7711e95659c662d98e8c355"
 doc_hash = "sha256:90bc22703d132c1c3d8e7a86076091fea5ec379026c9965c3a2ab28eb98e926c"
 
 [[module."mcmc.rs".function]]
@@ -161,7 +155,7 @@ doc_hash = "sha256:1902fe548bba3a98a2071a50473b0f9aa944e7f7b1390a0413e69448d2d1e
 id = "fn:aa19a95d1b20e51a"
 name = "sweep"
 qual = "EnsembleMove::sweep"
-hash = "sha256:707e36d58464bdbed678ae6c15179afb2f3762ad7c5515cde4f9bdda8e1c191c"
+hash = "sha256:40c2a3eadf99197fdf091079115cde6f26567cc45e63c964d75650b92cc103bd"
 doc_hash = "sha256:38479b339de95004176cdeeaa2def528c88964adc674e608cdaf5d2778d4a763"
 
 [[module."mcmc.rs".function]]
@@ -170,7 +164,7 @@ name = "MetropolisHastings"
 qual = "MetropolisHastings"
 item = "type"
 shape = "struct"
-hash = "sha256:016767c796e9573f07a52c6d5d190eb18af99cc6f1c2d126567b95d57b5082e0"
+hash = "sha256:94ef4226bdc296e3384af8d46072f592496566a2a5f2b96d0482c1c13d164cfd"
 doc_hash = "sha256:9683a485fba54898c30bf5531db828c5fcfc806b3899c931acbeb6f020e67881"
 
 [[module."mcmc.rs".function]]
@@ -191,7 +185,7 @@ doc_hash = "sha256:c9d4faf5d57b4a3a27fe1a5618f41d50efae0b0a49d45f8f25a3d31800b91
 id = "fn:f92318a17c9b507b"
 name = "step"
 qual = "MetropolisHastings::step"
-hash = "sha256:22bb3dbedacb4ea7050c8583eb336a3db07f1083cb2eeb428058916dc2b52ed1"
+hash = "sha256:aa80e85d22d930648ce4487b9103e3f2e588751a23a4e74a76e9efd824fce087"
 doc_hash = "sha256:aff783e2b56b3025bba60810b750aff34d18e17936a5d4de43572c9f3ed0bb0b"
 
 [[module."mcmc.rs".function]]
@@ -238,7 +232,7 @@ test = true
 id = "fn:20b2bb195d1534fa"
 name = "mean_and_sd"
 qual = "mean_and_sd"
-hash = "sha256:5a074ed5a8b144f4e17618ad6e6d49e16845e143523aeacd81c29e54ac197205"
+hash = "sha256:1ac882b32fb0566c958d37ed5d48d505e38cfab435639b5bc905571946b5f8a1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -283,7 +277,7 @@ name = "IndependentPrior"
 qual = "IndependentPrior"
 item = "type"
 shape = "struct"
-hash = "sha256:c13682e8d85e38c9ca42e1c080db1eff1a637b56134189da556242ad8e96b5ad"
+hash = "sha256:a3fd2e52ee334481ed8913371020d782fd619b86238a7d699babdae4b64a7195"
 doc_hash = "sha256:0595307847fb0ef9f1b5179df86030549da98c5c2460c16bf08e5837499defda"
 
 [[module."mod.rs".function]]
@@ -297,7 +291,7 @@ doc_hash = "sha256:97e319665e796316eeffb5343a7a001b898da0a4d231ae0d196719792c279
 id = "fn:f7109317cb44afa1"
 name = "ln_pdf"
 qual = "IndependentPrior::ln_pdf"
-hash = "sha256:a778fd2d0af5e5093a5891f3a0011d42ec5e803b3b566bf2ced0bcd7cdc5b901"
+hash = "sha256:fa608b3ecb14b3c1b2255ec799c0a2debdc24f8c692e76438bc75a2e4466fddb"
 doc_hash = "sha256:ee5677b5d12a7ec187c7877f01683651e29e5c9135ba3bd891c3af49c1aef3e5"
 
 [[module."mod.rs".function]]
@@ -348,7 +342,7 @@ doc_hash = "sha256:39439a4ce2fc87ec1ca1e60b30ab661c74574d6f676188c8642223a0cf623
 id = "fn:b473dcff0d606371"
 name = "joint_log_density_is_the_sum_of_marginals"
 qual = "joint_log_density_is_the_sum_of_marginals"
-hash = "sha256:ad60d433f805a7b7182e4a3034fb20159ffc535dfc1edfe5596e564b89be6594"
+hash = "sha256:cd72940550d211911d7324aa04d12148d6155ddfd7920ff632870178c360e6d8"
 doc_hash = "sha256:987f8e061f4b6438a68874cf67a815349727ce86f0d00fb3e73c18c044202a6f"
 test = true
 
@@ -372,7 +366,7 @@ test = true
 id = "fn:02558867b94992a8"
 name = "prior_draws_reproduce_the_marginals"
 qual = "prior_draws_reproduce_the_marginals"
-hash = "sha256:0fe3ca6ff56f9d7259d56bd2d81272c14ac34ae62e3fc739f1e46f6a732b5df5"
+hash = "sha256:18976a5f4959a63c9b60afe4140c7cd522e0258685631ea23b6f0a289948cb6a"
 doc_hash = "sha256:2c55bdb1f61650929b4352ac5e08b525202b6f4e7b536098a4a25345697b9940"
 test = true
 
@@ -387,7 +381,7 @@ doc_hash = "sha256:5d8666004ca34e3b21142c930e56bedcb98ab7e9ef3673fb0c8fd6a7b3b24
 id = "fn:9d56f13c8ded47b7"
 name = "standard_normal_draws_are_standard_normal"
 qual = "standard_normal_draws_are_standard_normal"
-hash = "sha256:c67b17fdcf2db3a9db63fb723c5aca653fa1fcef4384d23b1dd691a39e0936e4"
+hash = "sha256:5de2480ae27a3f05a7963612e708d313949f8ded86ce1650ca59dde0b3a963ef"
 doc_hash = "sha256:413fa2c740953a3ab6d113564d9c957b4fb9018183685446526321dec0edecdd"
 test = true
 
@@ -397,6 +391,246 @@ name = "two_parameter_prior"
 qual = "two_parameter_prior"
 hash = "sha256:b27b1d6fef6efc8414e2824a538200cc51274f1285d6f287ee34bc27750bb986"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."raven_mcmc.rs"]
+path = "crate::bayesian::raven_mcmc"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:b7a9b14c9e5cb301"
+name = "BoundHandling"
+qual = "BoundHandling"
+item = "type"
+shape = "enum"
+hash = "sha256:e792d4931d3b8d7bc8fda867189dfc546786d752eef88632ecf2e4fd09f720a6"
+doc_hash = "sha256:1290f4fbd18811a23c156b719df309a144b2487ab32fc9ebaf2b5f9f5997261b"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:f66015f1035fbc0e"
+name = "Draws"
+qual = "Draws"
+item = "type"
+shape = "enum"
+hash = "sha256:7cfad4cd17fae21b77494993c07ec23ffa70b5991fd2b8a5656821e1d106e127"
+doc_hash = "sha256:31add81f71fa582f709e47e326671051d0cffe871c75a4eae32c0ade1641be15"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:63f43c1de640b0ef"
+name = "LikelihoodForm"
+qual = "LikelihoodForm"
+item = "type"
+shape = "enum"
+hash = "sha256:4c9672eb4959b34ea38945e1c800f18162cd84235ad833b7e7348c5fd0689d5b"
+doc_hash = "sha256:3632d885303765f9ccb3a4b5092f852a18c225110ff09eb750303d845c65e4a8"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:15dd5bdfe4c7ee69"
+name = "RAVEN_DEFAULT_PROPOSAL_FRACTION"
+qual = "RAVEN_DEFAULT_PROPOSAL_FRACTION"
+item = "const"
+shape = "const"
+hash = "sha256:6638a1db30c07440295f9257c2dbdaec04baa2e20f6638b42d7a911514280f30"
+doc_hash = "sha256:b378cad754ac9931a682cfb72719284f36efbc9583ebc985abc44abb0e23bc82"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:04b9a13004e35eed"
+name = "RAVEN_OPTIMAL_ACCEPTANCE"
+qual = "RAVEN_OPTIMAL_ACCEPTANCE"
+item = "const"
+shape = "const"
+hash = "sha256:a77c6f74639d889c9a0964a1cee5b81c8a9cf1e257ccd10e4199888466d41537"
+doc_hash = "sha256:ca2888810b3822248a78162201b96e8a9b21d5b1754eedb05ebf99268563cccc"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:776b6541fdc2d7dd"
+name = "RavenMcmcConfig"
+qual = "RavenMcmcConfig"
+item = "type"
+shape = "struct"
+hash = "sha256:190e6d780189b124e739d704466f32c112a03d773c12461ca2d94dffcd970335"
+doc_hash = "sha256:57aea84c7037535a0b06bc79074ecd40876c7ef5c6c2bbd90a668a63f45c72ec"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:3676e72e676d9c15"
+name = "adaptive_metropolis"
+qual = "RavenMcmcConfig::adaptive_metropolis"
+hash = "sha256:b6ef2a7fac3bc30b69f5063fe15b355c6af164de60ee5e0d2eb7af759e71490a"
+doc_hash = "sha256:ee6682c93c895263746c580f3741522c67b64ea269fa56d0f00a3098b967097c"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:31f658646659aadd"
+name = "metropolis"
+qual = "RavenMcmcConfig::metropolis"
+hash = "sha256:bad08f2a5637ee493aad74a974134906e2391dacb9a2bdce58c866e2acecb4be"
+doc_hash = "sha256:0fdace6ded06b56a4969b79cb12927ad904a994562e9ee3a43c3beabc55e6848"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:6e0cecfe51914be6"
+name = "validate"
+qual = "RavenMcmcConfig::validate"
+hash = "sha256:43cc49f9fc5822327999798a7c7d764d20516ed2b3b1ca4ee4951bf34d221c2f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:8d0c7c95acb9adcd"
+name = "RavenMcmcKind"
+qual = "RavenMcmcKind"
+item = "type"
+shape = "enum"
+hash = "sha256:f7596b51ddad8f94cbd960f1d016edc50cc742b43a0d112651018b58a454f16d"
+doc_hash = "sha256:90a6629b660bc2b238cb0ae763a64b00b7aa4071cd52b94a9bb84c6309cd8fc5"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:68033de3f34a29ff"
+name = "RavenMcmcResult"
+qual = "RavenMcmcResult"
+item = "type"
+shape = "struct"
+hash = "sha256:1b4ace20f654cfb0308a1c0bfea399ce029e49a3752c7d6cba4f0fc8d11afed7"
+doc_hash = "sha256:2f7caa83111dbc9efd145da5d0962537c40ee22c70858623c4f3cc0f6f1a0a3d"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:6545f4ce9c180f87"
+name = "accept_rate"
+qual = "RavenMcmcResult::accept_rate"
+hash = "sha256:10902b0689ad3a2e5490cd4ee3fd1d74b81a951ef9a846dae9187aa8ab54e397"
+doc_hash = "sha256:c5d986ce8c95c5de53e70aa396af4315e8e5537e08a7c60662d425527b28cc87"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:4dbaabeccda170bf"
+name = "samples"
+qual = "RavenMcmcResult::samples"
+hash = "sha256:17e5bb3396ffd776eefba38d746a002439b05e2508ee67e877a2f17bdf52f6aa"
+doc_hash = "sha256:c3ae2b790b7035d65ce084e0dbb2d6872137da3ba7ccc05f6115418ad5f6b5f0"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:a0f65ea7cfee6352"
+name = "RavenStep"
+qual = "RavenStep"
+item = "type"
+shape = "struct"
+hash = "sha256:a0d5028b56417f8138240686f0bcd6ec77ed9a67bcf8ad99e087e8866eeb436b"
+doc_hash = "sha256:3e5a4f0d6a1c8195a1997299137be3917752d4c056e67093bc896e6ceba1e19e"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:ed08cc212ae62a62"
+name = "Stream"
+qual = "Stream"
+item = "type"
+shape = "struct"
+hash = "sha256:24e636de468577db4ebf509f767140bf14557d036068306b0704dbdcc91288f4"
+doc_hash = "sha256:656364ce3a62e477d3f24ba451e830908259a6863f42f7a92eab84f5e9c21dbf"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:7608deb442563b3a"
+name = "is_lcg"
+qual = "Stream::is_lcg"
+hash = "sha256:fa0c999e00506cbb29e32052ffe3ffe4511575a1a3fb0c0454eb3e6fb95adcf2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:ab66a9bbf0c4f3c0"
+name = "proposal"
+qual = "Stream::proposal"
+hash = "sha256:6da3fdf06a8d05f5a842a6866d028dfe985b95b30636937a5aebb5b211020005"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:0166dc670ec25dcb"
+name = "uniform"
+qual = "Stream::uniform"
+hash = "sha256:9bdb5293b7150d78197d93e2969d8cfb4dfd8d2de0e3847d04acde7d23633cdb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:01d7786ec0f94f70"
+name = "adaptive_metropolis_recovers_a_correlated_gaussian_posterior"
+qual = "adaptive_metropolis_recovers_a_correlated_gaussian_posterior"
+hash = "sha256:e540e597d0f7c1de78a0dd8d477b4f60a1483b149b7d60ee662f53d4733dc07e"
+doc_hash = "sha256:8dd1782f5e63a40f67139b7688f3ab3fb14a4c2c92dc07f0b8c84e79fd714a11"
+test = true
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:35b0d784e30ed82c"
+name = "colouring"
+qual = "colouring"
+hash = "sha256:dc53d5752ab6109c178ac70065470b139175057892b0f1878792d0fde1535134"
+doc_hash = "sha256:bb06759f04ef7997e192f4a011afcb8271c61a9808db37d518811349cad8b2ab"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:73f0306cb382fac4"
+name = "configuration_and_replay_errors"
+qual = "configuration_and_replay_errors"
+hash = "sha256:892a0fa9f4b71e45cc15f870f88c261ec1e72f8e0222bb9f5e01836e67fbf7c8"
+doc_hash = "sha256:f0c4b2bb6ce8901562f819283d8875b7ef804530fa513dc4d1f8cfcec9d95a3c"
+test = true
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:a40d499392462168"
+name = "linear_likelihood_and_nan_ratio_follow_raven"
+qual = "linear_likelihood_and_nan_ratio_follow_raven"
+hash = "sha256:5f0e1857955407460d7529f00e1ffa72c1795f49fdd2d18c807682e29cd3eefc"
+doc_hash = "sha256:9fdd8a3e0f92d1543e340810c1cf9fbd4b7a6cb274aadb4b9c13042502427079"
+test = true
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:8c91676f22e91e93"
+name = "metropolis_recovers_the_conjugate_posterior"
+qual = "metropolis_recovers_the_conjugate_posterior"
+hash = "sha256:af65ce0b1577dad94e58e12e99e3ea09419a60dc218b2c4a2dbe9aa9a7581e2d"
+doc_hash = "sha256:e9bebf40d1fd5254f5cc827aab9d9c0d3b7f7ec3ef3526d93a66e13dec06f147"
+test = true
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:d3c95e5345886fbe"
+name = "normal"
+qual = "normal"
+hash = "sha256:fdd1e6b17f6f3a61dee161ce3e4d060309ddb7a5ba61607a6adf97faf5a0064f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:938cc19ee69a2553"
+name = "prior_std"
+qual = "prior_std"
+hash = "sha256:88b02c7b03e833beccc3c13dfb3d60cd26d0d7b05513214fd038fd69fbdc126e"
+doc_hash = "sha256:4915910527a1fae1a3bd332114dc89ce5857544f7a20df8d3f492eceba2b8fdf"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:d861511c3b9dd457"
+name = "python_min_zero"
+qual = "python_min_zero"
+hash = "sha256:9e14c9e24f5bff5acc3ce0d0b1d137955829a6ca198c4e465430502fa8e5ddd2"
+doc_hash = "sha256:e7d6a3959da8d082e6f1c1fbe96d1b52f8db1eac5687b40141db68950bc84d43"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:bde8fed0c8a51319"
+name = "raven_mcmc"
+qual = "raven_mcmc"
+hash = "sha256:6be4a0c47e08b229e17f3a79cda13ba10aaadfa2023b516d1048082152ab0a99"
+doc_hash = "sha256:04e6ddeb4f2bf2cbdfff8a36154a161948ad7b4728526486c1c6d02778dfd62f"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:d22cf53bcd3d6c88"
+name = "ravens_clamp_biases_a_posterior_near_a_bound_and_rejection_does_not"
+qual = "ravens_clamp_biases_a_posterior_near_a_bound_and_rejection_does_not"
+hash = "sha256:d8ba60f9a525b0b7e23a6cc1b23f9c159c9bab642a299293d71ba1352ce55ccf"
+doc_hash = "sha256:3cbb2ae1830d97e5f41f6a75f72f4b23559c2fe50f9dc8d6c4679fba065ebf61"
+test = true
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:b511656617dd646e"
+name = "tune_scaling"
+qual = "tune_scaling"
+hash = "sha256:93e0937b689a24692373e0e1624ad665a534bc4a4653a6044a8a267eae243752"
+doc_hash = "sha256:5278dfc02bf26fd3b26ed76543ccb04f166a61173d091eb23bcb5163377ecdb7"
+
+[[module."raven_mcmc.rs".function]]
+id = "fn:2cf54e525e008c67"
+name = "tune_scaling_table"
+qual = "tune_scaling_table"
+hash = "sha256:1a0556ee722dfe3b44c5ebe33d5649093be5ddab2db9480b8bd84330857fd830"
+doc_hash = "sha256:0c037915915c7ceda18935c08cc78ab2c1f9997c08f81179580074b2dedc8481"
 test = true
 
 [module."transitional.rs"]
@@ -514,7 +748,7 @@ name = "TransitionalResult"
 qual = "TransitionalResult"
 item = "type"
 shape = "struct"
-hash = "sha256:167ac9351b70160dec607aba37237cb833315487de6c52179f9d3781ba2e1f62"
+hash = "sha256:d7a86d9205b733710c4237afd22f7811c636c8a2274878cae6556765b051f28c"
 doc_hash = "sha256:6142164812d6354bd8806033f410f993217a613dc674af071d3bb0b43b25a03c"
 
 [[module."transitional.rs".function]]
@@ -528,7 +762,7 @@ doc_hash = "sha256:f255d1d415a89ad6f275b3e67182f6120a7599d097fd41c936c8fc8da37f3
 id = "fn:e1b08fd5b847a17f"
 name = "posterior_std_dev"
 qual = "TransitionalResult::posterior_std_dev"
-hash = "sha256:08083a687f2757fafc569586309838a47617d29b176f521b75171eedda904976"
+hash = "sha256:85abc0cb774bd42d80610f68ca2d874fc6d07180b083a33f52f71e7566bdedea"
 doc_hash = "sha256:8320f4f8a18b17b45e2081d2c293bb7fb4d3946c92b19554a66ad65365dbf8f8"
 
 [[module."transitional.rs".function]]
@@ -559,7 +793,7 @@ test = true
 id = "fn:b0f145dc839a8e99"
 name = "cholesky"
 qual = "cholesky"
-hash = "sha256:f0d0de455c4e14f51c3aa57fe6de6f7e524dc00dd7772ee4adb3a3a879d989eb"
+hash = "sha256:79c5670fbd9c55fe89740c31623c6ac51e15e5b37540332bde6e67ec212c6cfb"
 doc_hash = "sha256:73dd01fffd81cb499fd4b0199268e04d758fe8c715189d8871fce26fd3964442"
 
 [[module."transitional.rs".function]]
@@ -581,7 +815,7 @@ doc_hash = "sha256:20c9e4d2ffef078e5c666e616c63c628175122959e3feaea892fa0834543e
 id = "fn:48bb347327b11634"
 name = "conjugate_ln_likelihood"
 qual = "conjugate_ln_likelihood"
-hash = "sha256:06014a2781e1678e4108b846caefc948832d9b201470c9be3e2ba0b6d4004b3d"
+hash = "sha256:7cedd4aa4e21f5f9d6f195823002c1d6c93342309955080d393db548ec3e0eed"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -589,7 +823,7 @@ test = true
 id = "fn:2bcc947ba20f03b1"
 name = "conjugate_reference"
 qual = "conjugate_reference"
-hash = "sha256:3fd9ef145b07e5357e32754cf47873a4330e684a7926814c9d75383bc238e684"
+hash = "sha256:8be48c12cd2e2670d4cc2385f172d6e657fea0b8ef1d647cc9a589a445ef7d75"
 doc_hash = "sha256:5ca0226bb87124a1134fa54cc17f72f8b914e261f627fdd4a37993ad9153343e"
 test = true
 
@@ -605,7 +839,7 @@ test = true
 id = "fn:15e96d5451ecaca6"
 name = "cross_check_ln_l"
 qual = "cross_check_ln_l"
-hash = "sha256:d72e9368dbf4e1d7fed974c845b9a6374c99b7b27a7445d659396e1d03020a5a"
+hash = "sha256:6c064aa3a0f31358ea3f52f29d088c59bcaa3cc482b15d25bc597582c6518b89"
 doc_hash = "sha256:ed0d8d12be0f0ebb2a0d7c2caef0263ca93ed53f1519d3bc44a898c706cbddbf"
 test = true
 
@@ -621,7 +855,7 @@ test = true
 id = "fn:15321aabebb492f6"
 name = "effective_sample_size_and_weight_cov_are_the_same_criterion"
 qual = "effective_sample_size_and_weight_cov_are_the_same_criterion"
-hash = "sha256:504d62e052a54c892682507b459f6e0bbc3679e239c043950a07da6f32ae73ec"
+hash = "sha256:1f9e800444ac64f3bffad4ef9c1c1d44ad3632065e56ac46bfea366aac0d3ad5"
 doc_hash = "sha256:831709aa1b0e5242bd7715a9f2319f823c81d2938f3780107e14ee3f48c986de"
 test = true
 
@@ -637,7 +871,7 @@ test = true
 id = "fn:4678ac424d6bb6c3"
 name = "evidence_carries_the_occam_factor_of_a_wider_prior"
 qual = "evidence_carries_the_occam_factor_of_a_wider_prior"
-hash = "sha256:4c6e30c94af1255536e2e22122d07df37f36d10ea81e7be40f9b86d01e9de1df"
+hash = "sha256:18add9ac2d498fa323e3aedfcd839cb09c2707cca8211229ec75038c1037ac0b"
 doc_hash = "sha256:474ccf7974881c68bb42de9a3a6423bdfcaa5d3a52b8aea9dee0db61acb68a9f"
 test = true
 
@@ -645,7 +879,7 @@ test = true
 id = "fn:3d087b47c0afd8db"
 name = "evidence_increment_matches_the_matlab"
 qual = "evidence_increment_matches_the_matlab"
-hash = "sha256:bb3d0749e15098f84f4be1d28461566331c28798847204e22e480cb8b1f56a53"
+hash = "sha256:84981f649a78940b5075eca98c4ba6a9ed5b2742a962390f94ebcce2c1aa3f28"
 doc_hash = "sha256:60d16851d18b3b3dde71a9cc83decdc00c8af7a66de8ccbfcb88e9128767eb98"
 test = true
 
@@ -653,7 +887,7 @@ test = true
 id = "fn:94eb7e2e55022d6a"
 name = "run_transitional"
 qual = "run_transitional"
-hash = "sha256:9d039b13a9a6fc3668b29393fad4efc7b7ccbf0dd16f3a79fa750df40e2d57d2"
+hash = "sha256:907ac2c59255c7fe9f894cd935c69cbb072432fd9244810879fa79163c31bda8"
 doc_hash = "sha256:0b55f0e0ffd20ebf846366f0073a309c57404ab0a8618f3dd11940f6969a4426"
 
 [[module."transitional.rs".function]]
@@ -697,7 +931,7 @@ doc_hash = "sha256:e478c726539592c74e2dab8b43f7392e72351de84157f0c35fbfbe9688daf
 id = "fn:73f8506f7158450e"
 name = "temcmc_ensemble_matches_the_matlab_ensemble"
 qual = "temcmc_ensemble_matches_the_matlab_ensemble"
-hash = "sha256:51094facceac1d5253e174551be30dde52e24d73b43ba5fc2cd29c52eb6647d0"
+hash = "sha256:dd4b35dde6e8ba45509cc05c8819bc04ad657464c7990e01f92e5a994066ed74"
 doc_hash = "sha256:434f78f0f20d3900d40d9748eb5b7178604a6c32ffc611eb12ace9d29b09ed59"
 test = true
 
@@ -705,7 +939,7 @@ test = true
 id = "fn:d5d41bf41c5eeb83"
 name = "temcmc_finds_all_four_himmelblau_peaks"
 qual = "temcmc_finds_all_four_himmelblau_peaks"
-hash = "sha256:5f14cee53b125a2141910ed7102b8ea3243caad24489a10b1f6c22c839e3b50a"
+hash = "sha256:22be0ac4e19f2869928191441bdc6e245d3fd9e5ab9d9af3db2b7f402b6fe69b"
 doc_hash = "sha256:5132bc74768c4f6eafded8b260ef5da4ac8f207e2ba7229f5cac79c92a7349e7"
 test = true
 
@@ -752,7 +986,7 @@ doc_hash = "sha256:f07e730817b8aeed7167ee559423f43b3356a7bc535116663ca8fc11f10a1
 id = "fn:c2b2f29984ca835a"
 name = "tmcmc_ensemble_matches_the_matlab_ensemble"
 qual = "tmcmc_ensemble_matches_the_matlab_ensemble"
-hash = "sha256:127b6800236027556571adeeb7a7536d99e614776dbe77501ebafa017b96b82b"
+hash = "sha256:80f357510704d95231a27fbc62d660cb4dd4505afae2ffe056fb7f9337851e26"
 doc_hash = "sha256:fe8c68a6d9cc9513d0a51b56e79c590e13db7f35248147c4dfcd93ae21910925"
 test = true
 
@@ -768,14 +1002,14 @@ test = true
 id = "fn:3becee1ce250439b"
 name = "weight_cov"
 qual = "weight_cov"
-hash = "sha256:02291d480e6733fcdc455b67e5f3cf0b6971086921b6171684a5fb04a8edc9eb"
+hash = "sha256:c0f1f3581331711c4a5d0b54a8ca11aff54db37f736bd75ff7a2e8b8e6c61169"
 doc_hash = "sha256:7012b46aa87484bae0569b961a454b22898f90fb2b4e5c36b1736f3cfb8122ec"
 
 [[module."transitional.rs".function]]
 id = "fn:810e57709d03d977"
 name = "weight_ess"
 qual = "weight_ess"
-hash = "sha256:c2e4e5c9c4192636cead7a704b119cbe0b86f879004dfaff27364e34a28bf55d"
+hash = "sha256:448e68a6749cc750dc4660d6f29c06f39b33d297f55d17933e1df351f1455b5e"
 doc_hash = "sha256:d217a99cb889b3747a23f4b0192fe0c7e5a7948dd9c70a5412e72ec0bc27aebc"
 
 [[module."transitional.rs".function]]
@@ -786,8 +1020,8 @@ hash = "sha256:925f2aa40babee81e243651392da9b88e4dd18bf7584ec3a886c0a862479814a"
 doc_hash = "sha256:05654e37bc33aedff557da53ce3135fe48619ae9f6d0b95241b3c8e0ce061481"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -824,12 +1058,6 @@ passed = [
     "#31",
     "#32",
     "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
 ]
 failed = []
 

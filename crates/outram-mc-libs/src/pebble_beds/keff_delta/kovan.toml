@@ -1,0 +1,59 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/pebble_beds/keff_delta"
+
+[module."distributed.rs"]
+path = "crate::pebble_beds::keff_delta::distributed"
+
+[[module."distributed.rs".function]]
+id = "fn:ae2b84c7d19be4ef"
+name = "any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit"
+qual = "any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit"
+hash = "sha256:2821af144a0f9fe7d8d3d214272ff65e874167de6edf8edab96a0c13c9526710"
+doc_hash = "sha256:1bf1f4a97a411dbddf842653e1cd124bd5a8c4db24bdbb96b0cd4de9c26994c8"
+test = true
+
+[[module."distributed.rs".function]]
+id = "fn:759695da23a1e9a4"
+name = "from_wire"
+qual = "from_wire"
+hash = "sha256:cedf3aaebbf4602f92a06b034ecbb58208f0b1afd868a50ba48c0a5efe11900e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."distributed.rs".function]]
+id = "fn:c57d51fca5a5b0a8"
+name = "initial_source"
+qual = "initial_source"
+hash = "sha256:00cf9acf24fa67ebf3d611b8a6814502e0845abfa9c0bc8b7b79f1fbe2772d32"
+doc_hash = "sha256:c82dd36f53fdd6ed378bf3971ad26b8ae6339a4b21d7dcce93294bf3e1f43ac7"
+
+[[module."distributed.rs".function]]
+id = "fn:bcdb2ee4d8614ea8"
+name = "model"
+qual = "model"
+hash = "sha256:8871608644463513f68e273e84c3b3171efc0b57d7bc035ecf8a30e10b16c21e"
+doc_hash = "sha256:ef79fbda74aab337d5aadca145bf70bbc80c0aa3d3b23eef7fa044a8954a239f"
+test = true
+
+[[module."distributed.rs".function]]
+id = "fn:d3433042d50d7f0a"
+name = "query"
+qual = "query"
+hash = "sha256:b5ed7147511f7a586534d241618e0b062fad0882de557ca4023612b982f231d5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."distributed.rs".function]]
+id = "fn:2618929b6735bd40"
+name = "to_wire"
+qual = "to_wire"
+hash = "sha256:5bfb8b9aaa3f414b2d69b07c8835b22a386c0ea06773b717b3f416a602ee45b8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."distributed.rs".function]]
+id = "fn:4dac09289fa42426"
+name = "transport_chunk"
+qual = "transport_chunk"
+hash = "sha256:02df93a6a5fbb9a6b7d5d29a7edf7f9aa2c87531a064aab4508dadae826dec28"
+doc_hash = "sha256:f295e7901a3befe75c49be3e4297e37d47e301d504a5b6253b814ed69475fc15"

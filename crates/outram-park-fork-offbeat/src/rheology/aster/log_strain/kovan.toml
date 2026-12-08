@@ -62,7 +62,7 @@ test = true
 id = "fn:e92b37540edc2eaf"
 name = "pure_dilatation_matches_the_closed_form"
 qual = "pure_dilatation_matches_the_closed_form"
-hash = "sha256:671cd31521c757079766ec7a9f2ff6d05dc389a9af50d52eaa52a50a1252f403"
+hash = "sha256:d6dd442c85c4cc7e4aba7875869023d9e50dbfa733a505cab8d4adab1f463dc8"
 doc_hash = "sha256:54e60fc83975ea73b163849cd99aca7c02149e98a66c4fe3b9f3eee99bd83316"
 test = true
 
@@ -78,7 +78,7 @@ test = true
 id = "fn:22ce629a4d3fe84c"
 name = "the_wrapped_stress_is_objective"
 qual = "the_wrapped_stress_is_objective"
-hash = "sha256:911607b03945311fdbc6ec166e57e87ac0217f3683f8d9f1063a59aa5ba7f2d0"
+hash = "sha256:7af47b721a694b11291f6045811c302f98c49b4b88a2bcf135c3a20978590aca"
 doc_hash = "sha256:4939111405919619ba7c7c90c5c00c462261d8ca0a88a17d6bd2b0dc344d6185"
 test = true
 
@@ -94,13 +94,13 @@ test = true
 id = "fn:afa98448e1d16e0d"
 name = "uniaxial_stretch_matches_the_closed_form"
 qual = "uniaxial_stretch_matches_the_closed_form"
-hash = "sha256:0c6f04ce576bcb8bc32afe828ff1ea185770cf0a94757849354bc2581cf9e0a4"
+hash = "sha256:6676ee754e9374e51dc74cfbfd80ac80cfb604fceb49caeb78ecc04b36a6def3"
 doc_hash = "sha256:55f65b47fbf4a55cb062d80233bbdae22d2b1ddf84a175b914584c9f2ebbb7e9"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

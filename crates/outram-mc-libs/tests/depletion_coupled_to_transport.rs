@@ -221,7 +221,7 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             Material {
                 id: 1,
                 name: "fuel".into(),
-                temperature: 293.6,
+                temperature_kelvin: 293.6,
                 components: vec![
                     NuclideComponent {
                         nuclide_idx: 0,
@@ -236,7 +236,7 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             Material {
                 id: 2,
                 name: "moderator".into(),
-                temperature: 293.6,
+                temperature_kelvin: 293.6,
                 components: vec![NuclideComponent {
                     nuclide_idx: 2,
                     atom_density: 6.6e-2,

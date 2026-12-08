@@ -2,16 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles"
-test_ids = [
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/joule_thomson.rs::superheated_steam",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_choked_flow_overexpanded.rs::dry_steam_test_overexpanded",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_choked_flow_overexpanded.rs::validate_against_cengel_choked_flow_nozzle",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_choked_flow_overexpanded.rs::validate_against_cengel_isentropic_steam_nozzle",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_subsonic_flow.rs::dry_steam_test",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_subsonic_flow.rs::wet_steam_test",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/diverging_nozzle_perfectly_expanded_supersonic.rs::diverging_nozzle_perfectly_expanded_subsonic_dry_steam",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/diverging_nozzle_perfectly_expanded_supersonic.rs::diverging_nozzle_perfectly_expanded_supersonic_dry_steam",
-]
+test_ids = ["crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/joule_thomson.rs::superheated_steam"]
 
 [module."differential_nozzle_equations.rs"]
 path = "crate::steam_turbine_equations::converging_diverging_nozzles::differential_nozzle_equations"
@@ -55,7 +46,7 @@ path = "crate::steam_turbine_equations::converging_diverging_nozzles::diverging_
 id = "fn:f357b2b40e3a9e84"
 name = "calculate_isentropic_exit_pressure_velocity_and_state_subsonic"
 qual = "calculate_isentropic_exit_pressure_velocity_and_state_subsonic"
-hash = "sha256:ad13bd8be64403179dbaacd3183f12a6a41cb3a7b37cc7d7391863bf6404a4cb"
+hash = "sha256:432699d503cfa7127700d789e4be0c94e753cb10e55ad3d7fa16d57ec6c5e1a1"
 doc_hash = "sha256:123709bb402aa8a176f521b4c8846e5603c5f42c29e6c27d3372f2eb70d24e9f"
 physical_interface = true
 
@@ -63,7 +54,7 @@ physical_interface = true
 id = "fn:62e3270d1f8f4c71"
 name = "calculate_isentropic_exit_pressure_velocity_and_state_supersonic"
 qual = "calculate_isentropic_exit_pressure_velocity_and_state_supersonic"
-hash = "sha256:caa586d583f3666e047f2f6ffcfa3977b33cee3da4b76b8868d4dd474f9d71aa"
+hash = "sha256:e9d9ec63472ca2758bb960a541b52dd3b3e1784d22f79a6ddf65daeecada97fb"
 doc_hash = "sha256:aad909bd6f383d5da8259222b8a360389dd02d9d6da3b08e30799b61878b3924"
 physical_interface = true
 
@@ -71,7 +62,7 @@ physical_interface = true
 id = "fn:6fca7bd3ec35636a"
 name = "guess_velocity_and_state_for_diverge_nozzle_from_choked_throat"
 qual = "guess_velocity_and_state_for_diverge_nozzle_from_choked_throat"
-hash = "sha256:174da2879c033beeda8fc340e19a54ef68cdaa84da16d730a2cb568d1b9215b4"
+hash = "sha256:8921c3d1b5a4b00425ba14fe49ead7abb57b1bd52a75454330dc25e71493919d"
 doc_hash = "sha256:71ca8d9c47b65b618345f8739242bcd87a27cfe2b657b8ca54a70c82742ffed9"
 physical_interface = true
 
@@ -101,7 +92,7 @@ path = "crate::steam_turbine_equations::converging_diverging_nozzles::joule_thom
 id = "fn:9ffd9c2de58f734d"
 name = "get_outlet_velocity_and_state_joule_thomson"
 qual = "get_outlet_velocity_and_state_joule_thomson"
-hash = "sha256:97720879027cbdf34fa2eaea738c4178c14083b5fd4cd5f9dd6caa62a4998a6f"
+hash = "sha256:5d414bbc624e1fec0ffabc39611c0d06a39f172b50aec9899ddb49ecb6958252"
 doc_hash = "sha256:d29a520ed575338b23e8d7dc70ddd2eb25b16e19935467de2f0f94a51d3b79af"
 physical_interface = true
 
@@ -120,7 +111,7 @@ path = "crate::steam_turbine_equations::converging_diverging_nozzles"
 id = "fn:92d91433ebb2fb4d"
 name = "calculate_velocity_mass_flowrate_and_state_in_cd_nozzle"
 qual = "calculate_velocity_mass_flowrate_and_state_in_cd_nozzle"
-hash = "sha256:b4dc3c52d3e27f3228e2b569a1c27ad97da10eb8f94387167926d98a95e5ffad"
+hash = "sha256:f9286b898a3f6fe098de585ec9768811445a08a8c97ea0ec92cc76ec644c5f53"
 doc_hash = "sha256:fa263f9502a0cd014230fe3b8a1da69d101a1b853df2bf5b5c8bbf998b0553fb"
 physical_interface = true
 
@@ -147,7 +138,7 @@ physical_interface = true
 id = "fn:5c77aff58afdc8ed"
 name = "_print_graph_pts_for_outlet_pressure_and_force_balance_isentropic"
 qual = "_print_graph_pts_for_outlet_pressure_and_force_balance_isentropic"
-hash = "sha256:dbee263d8e5820fe7877006a20f215f31136ca9fe31518a74e6a159b2445ae2e"
+hash = "sha256:ba9ce25db6ef82a4326e0d66679ddf46efefe3bef93f13d216aac52b88b001b7"
 doc_hash = "sha256:2f45bd385f0322ff246f51101ccd62eb0f7dbd5c30c37e1bde2fccbcfd804d70"
 physical_interface = true
 
@@ -160,19 +151,10 @@ doc_hash = "sha256:4f7b46f9f0b15df57fec604105452b0d368f9b79d0dcb219938ff80d594e2
 physical_interface = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-]
+passed = ["#0"]
 failed = []
 
 [targeted_run]

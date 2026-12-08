@@ -135,7 +135,7 @@ fn materials() -> Vec<Material> {
     let fuel = Material {
         id: 1,
         name: "fuel (U235)".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 0,
             atom_density: 0.025626,
@@ -145,7 +145,7 @@ fn materials() -> Vec<Material> {
     let fuel2 = Material {
         id: 2,
         name: "fuel2 (U238)".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 1,
             atom_density: 0.025303,
@@ -155,7 +155,7 @@ fn materials() -> Vec<Material> {
     let water = Material {
         id: 3,
         name: "water".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 2,

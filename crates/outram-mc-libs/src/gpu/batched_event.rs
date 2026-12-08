@@ -1340,7 +1340,7 @@ mod tests {
         let material = Material {
             id: 1,
             name: "Godiva".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,

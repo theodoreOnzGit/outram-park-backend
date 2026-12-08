@@ -109,7 +109,8 @@ impl Seen {
 pub(super) struct CachedReview {
     pub(super) seen: Seen,
     pub(super) cached_at: SystemTime,
-    pub(super) file: ReviewMdFile,
+    /// Shared with every [`super::Workspace`] loaded from it (GitHub #2060).
+    pub(super) file: std::sync::Arc<ReviewMdFile>,
 }
 
 /// One folder's refreshed index and what it was computed from.
@@ -130,7 +131,8 @@ pub(super) struct CachedFolder {
     pub(super) head: Option<String>,
     /// Ids of the `kovan.toml` on disk (the priors).
     pub(super) prior_ids: BTreeSet<String>,
-    pub(super) fresh: FolderIndex,
+    /// Shared with every [`super::Workspace`] loaded from it (GitHub #2060).
+    pub(super) fresh: std::sync::Arc<FolderIndex>,
 }
 
 impl CachedFolder {
@@ -191,9 +193,16 @@ impl CachedFolder {
 #[derive(Debug, Clone, Default)]
 pub(super) struct RootCache {
     /// Folder -> its parsed `review.md`.
-    pub(super) reviews: BTreeMap<String, CachedReview>,
-    /// Folder -> its refreshed index.
-    pub(super) folders: BTreeMap<String, CachedFolder>,
+    ///
+    /// Behind an `Arc` since GitHub #2060: [`take`] copies the cache on
+    /// every [`super::load_workspace`] (every stamp step, background
+    /// refresh, "Need you" check and review-mode open). Deep-copied, that
+    /// was 939 folders and ~72,000 functions each time, and on a 16 GB
+    /// machine the kovan process grew from 5 GB to 18 GB during stamping
+    /// until the kernel killed it (2026-12-06). Now it copies pointers.
+    pub(super) reviews: BTreeMap<String, std::sync::Arc<CachedReview>>,
+    /// Folder -> its refreshed index (an `Arc`, as `reviews`).
+    pub(super) folders: BTreeMap<String, std::sync::Arc<CachedFolder>>,
     /// How many folders the last load had to refresh (the rest were
     /// reused).
     pub(super) refreshed_last: usize,

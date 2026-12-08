@@ -3,8 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sn"
 test_ids = [
-    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/mod.rs::dispatch_kind_and_keff_across_variants",
-    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/mod.rs::scaffolds_report_not_implemented",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sn/quadrature.rs::level_symmetric_sets_reproduce_sphere_moments",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sn/tests.rs::scaffold_reports_not_implemented",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sn/tests.rs::sn_approaches_diffusion_limit",
@@ -195,6 +193,125 @@ qual = "WithInternal::with_internal"
 hash = "sha256:dbfc4f7672bcc5bce954bd028b2fa564989e72e00e31a4e6934246aa5aeccee6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
+[module."pseudo_time.rs"]
+path = "crate::genfoam::neutronics::sn::pseudo_time"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:0a6b2c9d78eb96c9"
+name = "SnPseudoTimeSettings"
+qual = "SnPseudoTimeSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:84e9a84a3330cd8eeb91306d9a6066fa8611621da42235fbba5ea65ef5131272"
+doc_hash = "sha256:59287b71f10a25a5cc66a3c689b1b7de922ef81d497b47bab01c17736e3b6930"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:2a52ce0179a04584"
+name = "default"
+qual = "SnPseudoTimeSettings::default"
+hash = "sha256:bd8af6697ccb91310b43ae541aa3ee18bce19b6163bc44aef60e546256ac1d9e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:4fc3024e4fb4517b"
+name = "SnPseudoTimeSolver"
+qual = "SnPseudoTimeSolver"
+item = "type"
+shape = "struct"
+hash = "sha256:c2a7209eef577d72d0e19c789ea6d36a49fff81651fedd5b8191ca9a191a76fd"
+doc_hash = "sha256:f5afd9ca43360f09ff67d45d5f18422dd3c4e14ec716679c95b2332da4784899"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:15af2c804abba4fe"
+name = "eigenvalue_step"
+qual = "SnPseudoTimeSolver::eigenvalue_step"
+hash = "sha256:b716d26ba9b1999c0931a6418f14af3d075fa84027790c3820f0f1a9a59b3ed3"
+doc_hash = "sha256:f130d91a996378b494df13e689ca74cb307441c8b7795e003d7084028d2033ea"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:e137bb1e67223d6f"
+name = "eigenvalue_time_step"
+qual = "SnPseudoTimeSolver::eigenvalue_time_step"
+hash = "sha256:f0f1c4c86038033bee8f475ab5c3e740f66d9fb7b96252e2d8146a61761ccf3e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:fed025d4d778e179"
+name = "flux"
+qual = "SnPseudoTimeSolver::flux"
+hash = "sha256:07b55606e6717fb21b033ea94a7a9a60fca63f64b03b2a0dafaed4b164c014a2"
+doc_hash = "sha256:4393a97bd04997be9ae2a3b79f6b8e3c877203af56481334a1bce2e81a06ad52"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:9930b1a867b462e6"
+name = "k_eff"
+qual = "SnPseudoTimeSolver::k_eff"
+hash = "sha256:dd1d61cc9f24e325d8cab1646b85f66213d82ee800d047e8e73f11c1c7745ead"
+doc_hash = "sha256:297b8106163b636f7eea97b1b0ef39d36d6e9b8077a7eb0761f8d5ae3ab904ee"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:6cc38eda0c804639"
+name = "moment_coefficient"
+qual = "SnPseudoTimeSolver::moment_coefficient"
+hash = "sha256:f893b9695a64bf6d98093210508eba936629279c0b55e76446fef027eecf6127"
+doc_hash = "sha256:3a5cda0a8116cdc5ff7e2ab38fd6a2d1e31a2701f93f69fdec7f7981d148b47f"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:05f18b6be8c3e72f"
+name = "new"
+qual = "SnPseudoTimeSolver::new"
+hash = "sha256:6ca5e05514803a83f918b086eef0cf7fbcc3d1018ceb2f818443b779c697e8af"
+doc_hash = "sha256:0f468831c1acd28baacc149e0206a835efbe5d44791e2d62ff6aaeb5e5a7056c"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:4ce340efab20fbeb"
+name = "power"
+qual = "SnPseudoTimeSolver::power"
+hash = "sha256:5c14294d28532550341687073c33b0b88a2f1531246b5f2c8013fbc96af50205"
+doc_hash = "sha256:c368c6bedf0402f79311a66a01e5fa04182f750c61c67bd0136b466e28fc0527"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:3bfbaaf563d77c39"
+name = "pseudo_time_max_delta_t"
+qual = "SnPseudoTimeSolver::pseudo_time_max_delta_t"
+hash = "sha256:e3cd671692667c31061e472f2e474d811f93e22b7ea6f35ab6a69ccc4e7368d9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:cedc3d86c69490c2"
+name = "pseudo_time_power"
+qual = "SnPseudoTimeSolver::pseudo_time_power"
+hash = "sha256:4106c7eca55cb3d8d9066fcccc3ba05f9ea21b2879d761dc612d560b0ad9c93d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:c2f72ade15ab03e3"
+name = "quadrature"
+qual = "SnPseudoTimeSolver::quadrature"
+hash = "sha256:bca3e5702644dc62b3c73c4620bf2d3fdc7ff8707db13af54b314d9d7dd0a046"
+doc_hash = "sha256:05da8e3a7b4af0f883903e4907ce0e891c576f3f4de171f7c990f6cdebafc7bc"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:555c0a1c50393e1a"
+name = "scale_all"
+qual = "SnPseudoTimeSolver::scale_all"
+hash = "sha256:aa24afd16cf4e05d00d081a7248b285030f294fd2efa5188fc8c46e13b364bda"
+doc_hash = "sha256:0be4201c4085e777c7c69308163772e409d9f8eb58a32a87f011cfc34d6f40c4"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:f99886ee24d0736e"
+name = "update_scalar_fluxes"
+qual = "SnPseudoTimeSolver::update_scalar_fluxes"
+hash = "sha256:327fb27c6052f9d31964b5e16cd6497c5810d21a14541e8906268c517d305241"
+doc_hash = "sha256:e7fffb1de8283e34b801bc79bb970f359ab79b28b948d2ba6cab9c84fb5ccdbd"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:3a8a3e6c5811746e"
+name = "field_like_zero_gradient"
+qual = "field_like_zero_gradient"
+hash = "sha256:d2653a7ee55a826bd078de7a2f2e9bb66c78c11b62a3d65feb40fdb0a6ce66c5"
+doc_hash = "sha256:0ec9d08a99a593e8b170f692d55d13e4f93ff62c7fe755c207761fa3a4e92bf6"
+
 [module."quadrature.rs"]
 path = "crate::genfoam::neutronics::sn::quadrature"
 
@@ -292,6 +409,129 @@ name = "level_symmetric_sets_reproduce_sphere_moments"
 qual = "level_symmetric_sets_reproduce_sphere_moments"
 hash = "sha256:eb7a97d1102595a8857a8ddde1ab7f8705f07fc8486eec431ed2ddc319fa4b89"
 doc_hash = "sha256:795360ac61c67ddf9fad673bdaccb98bfd44622d28fd030b2ea82ef5ed13a727"
+test = true
+
+[module."quadrature_set.rs"]
+path = "crate::genfoam::neutronics::sn::quadrature_set"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:14fc1d14e861d3e8"
+name = "OCTANTS"
+qual = "OCTANTS"
+item = "const"
+shape = "const"
+hash = "sha256:ed1cb961426f6ae328ab4c9095dae9e29017b80dc35420004627485f6bfd63a4"
+doc_hash = "sha256:fd58a9ce71b444f294b20dafbef737f1b5c43f89f02e70f7d08e4569d93691d0"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:62f34f7de4e7e047"
+name = "QuadratureSet"
+qual = "QuadratureSet"
+item = "type"
+shape = "struct"
+hash = "sha256:1bc65eced4534de7167aaec09a744e587ac4a96666118e70616f44ade25f281c"
+doc_hash = "sha256:a8b9641383169c1164c46c0ef3afa059f6d86314a92a579deac175cb506a500b"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:1a35c865d65ca443"
+name = "direction_count"
+qual = "QuadratureSet::direction_count"
+hash = "sha256:b2439aa9c84362a1c90d14f489cf5532033a0933d3b99294e84d50b83b830314"
+doc_hash = "sha256:6d8701be708acd4ddc3245a7c29da1fb4c5d5d0ce566adf05a638f52d01e1a98"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:9f492c1d343882ae"
+name = "face_phi"
+qual = "QuadratureSet::face_phi"
+hash = "sha256:4f050237580cbd53e938843ba7e580787c64b373539f03aeee914d7d2d6b0233"
+doc_hash = "sha256:ad194e6bf04e1386039b366e65d7d9434093e6a40bd2b01bb61f908b930ec364"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:32b5828ee76f75b4"
+name = "from_octant"
+qual = "QuadratureSet::from_octant"
+hash = "sha256:1838d19eb8028222a945f0100946b04e5896ad9addf858484cb86f5e280886e2"
+doc_hash = "sha256:20c7cff7066b7f880744c37cd75ee85509449a81a18a63a791d2cf0d59cddb61"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:de8b4763c9ce38ff"
+name = "legendre_matrices"
+qual = "QuadratureSet::legendre_matrices"
+hash = "sha256:dbbe1274232dfddaa3311207f3eb3adca4c89bb81adb43fc4dde7eae153a838e"
+doc_hash = "sha256:bc90e31a4891f87ef8ba8b4a7d43ae0b78c434d08499d42e02c45af2d6d894ea"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:6979789fd8e90664"
+name = "read"
+qual = "QuadratureSet::read"
+hash = "sha256:f3460caaff8a12efe94f19b3c433431dcb8514250d89185a0bbf982b5bd27e4f"
+doc_hash = "sha256:e7c1992b232eb621de1bc1b05c388ff6313cf5ced05c5b957e905d509a755e37"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:7cdaf7cd79b7039a"
+name = "versors"
+qual = "QuadratureSet::versors"
+hash = "sha256:8106b56c9add89fb139d969c46936af63b031e28c5b9c7273dfe9eee9d9a0b78"
+doc_hash = "sha256:c9ff29420497fc44c592c6a45b5366cc633c0ee9a7cabede339cc42f7466dec5"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:70a849650c10cb27"
+name = "weights"
+qual = "QuadratureSet::weights"
+hash = "sha256:4bfd695434d6cd98cb873400df277ee86914c448b95257891b8326aa2ab39026"
+doc_hash = "sha256:71189acf7b190611f0058ff605059bd1223312680841f0fcd70b5cebb85843b4"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:bc96c94383e8c935"
+name = "godiva"
+qual = "godiva"
+hash = "sha256:68f9f7211e43870ce8ce086f5c9befc14bd19548f6def457c212293f71e06369"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."quadrature_set.rs".function]]
+id = "fn:0474a5e4eb2390f4"
+name = "legendre_matrices_are_symmetric_with_unit_diagonal_in_p0_and_p1"
+qual = "legendre_matrices_are_symmetric_with_unit_diagonal_in_p0_and_p1"
+hash = "sha256:d0505cfdbdca602c04636b37b7a0487f3859d44659837ebe3748a930c3214fa5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."quadrature_set.rs".function]]
+id = "fn:24745e8190377b33"
+name = "legendre_poly"
+qual = "legendre_poly"
+hash = "sha256:d290c2c47e376a410ff47ef7946d78b8f72e22edbb4930e71d853c1c71194e8f"
+doc_hash = "sha256:90b422aedd470a556da4710d402e0500764cb69d4cb510c0dbf866a1753c2b89"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:7ca47c078656f71b"
+name = "octant_list"
+qual = "octant_list"
+hash = "sha256:43164b9460a208c1fcbeee91466b140ef22aa2d0f4f3544ccd731c5f6fe30d92"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:7e5960b032ba09a6"
+name = "parse_err"
+qual = "parse_err"
+hash = "sha256:cac3ae88d06e57b21a8680031e7ef245bca023b294e7aeddb718d1df43a0510f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."quadrature_set.rs".function]]
+id = "fn:e11324bf7119b741"
+name = "reads_the_godiva_quadrature_set_dictionary"
+qual = "reads_the_godiva_quadrature_set_dictionary"
+hash = "sha256:0b660970df3ed7ad89626617119a9cab3648a3ac67a1600828d411397ca01377"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."quadrature_set.rs".function]]
+id = "fn:2d93fc73f63ee663"
+name = "replicates_eight_octants_and_normalises"
+qual = "replicates_eight_octants_and_normalises"
+hash = "sha256:513441df0200a36d93b4d86fa942129e46b079a65c8c35805225ab02a559f832"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [module."sweep.rs"]
@@ -405,8 +645,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -415,8 +655,6 @@ passed = [
     "#3",
     "#4",
     "#5",
-    "#6",
-    "#7",
 ]
 failed = []
 

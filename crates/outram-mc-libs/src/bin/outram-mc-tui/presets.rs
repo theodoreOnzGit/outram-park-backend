@@ -328,7 +328,7 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
     let material = Material {
         id: 1,
         name: variant_name(variant).into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components,
     };
 
@@ -403,7 +403,7 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     let uo2 = Material {
         id: 1,
         name: "UO2".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -431,14 +431,14 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     let zirc = Material {
         id: 2,
         name: "Zircaloy".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: zr_components,
     };
     let n_h2o = 0.033427; // rho=1.0 g/cm3, M=18.015 g/mol H2O.
     let water = Material {
         id: 3,
         name: "water (free-gas H, no S(a,b))".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 8,
@@ -654,13 +654,13 @@ fn build_pebble_bed(tmsr: bool) -> Result<BuiltCase, String> {
         Material {
             id: 1,
             name: "HEU kernel".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: fuel_components,
         },
         Material {
             id: 2,
             name: matrix_name.into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: matrix_components,
         },
     ];

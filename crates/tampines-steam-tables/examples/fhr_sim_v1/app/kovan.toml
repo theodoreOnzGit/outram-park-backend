@@ -24,7 +24,7 @@ doc_hash = "sha256:05c1f790602727e494c4b0061fcf288c7b4f4052fcc9a030b2fafe7b89c27
 id = "fn:a081bae8affb5b6c"
 name = "ui"
 qual = "FHRSimulatorApp::ui"
-hash = "sha256:4fbb7e89be66a19d2434bb1a8292472a644a7aa04c433edf3ac9b6f2c79c6cd5"
+hash = "sha256:f441e9d9b1057d2648f5b184f55946d73d495913b8a014fa20969442b802807a"
 doc_hash = "sha256:b582ab9c4712fc1dbdfe425b9eb4cb806dfc87f9ca904ab0c49fbcad65755b06"
 
 [[module."mod.rs".function]]
@@ -45,8 +45,8 @@ hash = "sha256:ef342d41c50163e18ee4f5475d0ee286faba5ff25f9a46221a1536f72ad91481"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "sembawang"
 dir = "crates/sembawang/src/bwr_mark1/containment_network"
+test_ids = ["crates/sembawang/src/bwr_mark1/containment_network/drawing.rs::the_drawing_shows_what_the_network_holds"]
 
 [module."drawing.rs"]
 path = "crate::bwr_mark1::containment_network::drawing"
@@ -122,3 +123,10 @@ qual = "the_drawing_shows_what_the_network_holds"
 hash = "sha256:31cc8fe7546dcb7b34c3a1b7ad4e1335e5abfd041a70ee051da1ee7e62afc0fd"
 doc_hash = "sha256:e76b7e8337622b2be9aaaa9d3f4239bf7fc30a34f18bc0133d77b35dcf85ccd3"
 test = true
+
+[test_run]
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+suite = "full"
+passed = ["#0"]
+failed = []

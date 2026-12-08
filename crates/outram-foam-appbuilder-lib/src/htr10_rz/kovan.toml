@@ -1,0 +1,2322 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-appbuilder-lib"
+dir = "crates/outram-foam-appbuilder-lib/src/htr10_rz"
+
+[module."flow.rs"]
+path = "crate::htr10_rz::flow"
+
+[[module."flow.rs".function]]
+id = "fn:8df9c9f4ad221013"
+name = "BypassSplit"
+qual = "BypassSplit"
+item = "type"
+shape = "struct"
+hash = "sha256:8160093696f6892ab14817a163476d5b2aa6b9aa5fbf50ccf0e581c22b487eec"
+doc_hash = "sha256:2de8e84b33c468a559d372ebaaa23de07f0d95f4e90ffd38c3cef468f62c550a"
+
+[[module."flow.rs".function]]
+id = "fn:687b630ffdc2e047"
+name = "check"
+qual = "BypassSplit::check"
+hash = "sha256:5f85284dda68c8956605ce5800b47e02321ce75056f06b335ff52ea2f75b66f6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."flow.rs".function]]
+id = "fn:c1ec993974ada328"
+name = "default"
+qual = "BypassSplit::default"
+hash = "sha256:d507e84db6da5d43ac5f72cb27581198ae8a076a5fd0761565efec5be86d1e98"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."flow.rs".function]]
+id = "fn:4d27c41a0ee560e0"
+name = "fractions"
+qual = "BypassSplit::fractions"
+hash = "sha256:2fda6b016a5a34d29d2ef74a1c5066c5b85b4b374fa6ede6b75c4fc293bea606"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."flow.rs".function]]
+id = "fn:005c4a9c38cfc022"
+name = "gao_2002"
+qual = "BypassSplit::gao_2002"
+hash = "sha256:5fdf444525e6c4d98b545be095f2784d3d5887f94c8015b6ec927f2e1a8cd0ba"
+doc_hash = "sha256:5c9fe2bf2ba664f4d6cfc0d91699ebfa2a06f0db1b488a6c341f9fe093714b6f"
+
+[[module."flow.rs".function]]
+id = "fn:0aa82244e0a8ddfd"
+name = "no_leakage"
+qual = "BypassSplit::no_leakage"
+hash = "sha256:2e44f6373328ad9a214847f9f7b605465f8a6e90b025fa0a60cd1121594a988e"
+doc_hash = "sha256:cc93cc5da967feccbd1388ceec2a9baac46b10f176649645cb2511788dfc14a5"
+
+[[module."flow.rs".function]]
+id = "fn:2d33cce69b549496"
+name = "of"
+qual = "BypassSplit::of"
+hash = "sha256:0f457aad2410bb781eedd52b690638964d289999c967570d677c9144326edf88"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."flow.rs".function]]
+id = "fn:67f1c39f417719a7"
+name = "tecdoc_1694"
+qual = "BypassSplit::tecdoc_1694"
+hash = "sha256:0421059c39beb436cfa8d3ece6023a68096ef1afcfaa288aa4d24054b39fa64e"
+doc_hash = "sha256:d5f1b2d0080ae3660e760686f4646e01e3f418dc4a187befeda835cacd4ea0a3"
+
+[[module."flow.rs".function]]
+id = "fn:23bf85cd33546a5a"
+name = "ChainNode"
+qual = "ChainNode"
+item = "type"
+shape = "struct"
+hash = "sha256:40bb40f1d4643401247710bef159012fbb7c688a7ee3d4f4cf7517f42ed29b18"
+doc_hash = "sha256:a2c07bcd2bda73db45e5695ca80d192b622556c554db25bfc8ec72e639c6c8af"
+
+[[module."flow.rs".function]]
+id = "fn:9d3b0f876838715a"
+name = "FlowKind"
+qual = "FlowKind"
+item = "type"
+shape = "enum"
+hash = "sha256:cf2a757938feafba676703f064eff81f95af3c497eebf3d735da57fef0168b4e"
+doc_hash = "sha256:c40fb64aa9cbcab9c47d12963e8b962cdc0590a6d9bcc8a37a3f50b78b708d9c"
+
+[[module."flow.rs".function]]
+id = "fn:54332ce02eee55fb"
+name = "FlowRegion"
+qual = "FlowRegion"
+item = "type"
+shape = "struct"
+hash = "sha256:60c4c6dcafc06381d17b40148b3ad2ad3f792bcd3317a2077ae2c72600bdbf56"
+doc_hash = "sha256:452a714b48b6cb385399a3e8df100028ecdc86ca525d50a292e53c7a15148838"
+
+[[module."flow.rs".function]]
+id = "fn:43a66206174590ab"
+name = "area_density"
+qual = "FlowRegion::area_density"
+hash = "sha256:3eea1c4a140511cee8a574ee04f9ed57ea9f1d67858f0f10fe7780dd9bf45c44"
+doc_hash = "sha256:29bad26059252811b50a38a28bb27187df730fd485357e770872348a2c3328b3"
+
+[[module."flow.rs".function]]
+id = "fn:2ff00abb97cad867"
+name = "hydraulic_diameter_m"
+qual = "FlowRegion::hydraulic_diameter_m"
+hash = "sha256:f5195dce5a79d8a6a1049278d8288a880e4fb7cf787f9b1804611c17922b60c6"
+doc_hash = "sha256:0caaa49f6cae45ce3cf38740d1b96719cac9648e97317137993b6eee070c26eb"
+
+[[module."flow.rs".function]]
+id = "fn:b125ee1482a3a6c1"
+name = "GAS_DENSITY_TOLERANCE_K"
+qual = "GAS_DENSITY_TOLERANCE_K"
+item = "const"
+shape = "const"
+hash = "sha256:55d394d84f8ae8e8b7b62d22983bcd61ec9c413646cd105fd4cfbfad660c1da8"
+doc_hash = "sha256:5c68f2336b9ff6429e0f0ebd6bba122dce1ad2a35965a602574100944d0f5106"
+
+[[module."flow.rs".function]]
+id = "fn:a66bbf6d7979e8fb"
+name = "GRAVITY"
+qual = "GRAVITY"
+item = "const"
+shape = "const"
+hash = "sha256:faf5517249a098b5e7a65a74119361cdefbbe61b0233824f906e1130f0e6431f"
+doc_hash = "sha256:d4b51eaa8dcb63d59a95eb50cf7a8398de47e5e5cdb4480236e20670107ce498"
+
+[[module."flow.rs".function]]
+id = "fn:6c30bb2d66892ed3"
+name = "G_FLOOR"
+qual = "G_FLOOR"
+item = "const"
+shape = "const"
+hash = "sha256:f364de570f9746c8f4685ca69afaa49ee498675814ee7c46edbdee7b1eb1818d"
+doc_hash = "sha256:720d185ffefacfe54146a62445481f8b209a5b05ebe75e6e06d91f232b30fb49"
+
+[[module."flow.rs".function]]
+id = "fn:01982870d23d84ee"
+name = "Gas"
+qual = "Gas"
+item = "type"
+shape = "struct"
+hash = "sha256:7367759b7e77cd3d467c620b2f9f26e1092015b5e6275e18a3ac6e5061544bc1"
+doc_hash = "sha256:4d42557cbd365747259d84af47d1d441cb346aa45e41414a525434622f2bbeeb"
+
+[[module."flow.rs".function]]
+id = "fn:3c6de264ad6bd8f3"
+name = "GasFace"
+qual = "GasFace"
+item = "type"
+shape = "struct"
+hash = "sha256:3febe1b110044760eb63626011f10d9bae8998574bb1d34a3e2617e78322a0bf"
+doc_hash = "sha256:ec5714f5a1b0df277b5e5c06d2debd19b09d51b23593e0c61427990f702505e3"
+
+[[module."flow.rs".function]]
+id = "fn:cc8b9bf9d636738d"
+name = "GasNetwork"
+qual = "GasNetwork"
+item = "type"
+shape = "struct"
+hash = "sha256:fbabe7ea746ee14b602e888e4c418a0fffea6e667578ed7068ff252824189b3f"
+doc_hash = "sha256:ce2acfaa1d7d3fb49ad843e7b044414b9d5cbc49734e4c434f50d92397d15242"
+
+[[module."flow.rs".function]]
+id = "fn:b9e1c0ceaaf20ebc"
+name = "build"
+qual = "GasNetwork::build"
+hash = "sha256:3b6ab07a11a7bb8d4fae257f0136ba9e5e0a7a00d8c511bec4752493ac54cfdb"
+doc_hash = "sha256:4eb35e36fca46e0c2740632d89fc1a254a19832a3345de5c43956f8e1033c4fe"
+
+[[module."flow.rs".function]]
+id = "fn:12798a6da09bff6c"
+name = "cell_flow"
+qual = "GasNetwork::cell_flow"
+hash = "sha256:1d672deef3444592dcc8488b1b82d12936b05bad800d47906eb8522e82255e0d"
+doc_hash = "sha256:cf58f1c55f2bb90cc174764d65d000c3ccc39dd11b6bdcc6c995b015c30ad1e6"
+
+[[module."flow.rs".function]]
+id = "fn:281d891cc8c4ddd1"
+name = "chain_nodes"
+qual = "GasNetwork::chain_nodes"
+hash = "sha256:bf0680f363cdd4e2c71cad33189ce61365c40a0028cea074b9d87d325c126c34"
+doc_hash = "sha256:ecd25f04de3cdc1e029d24e5249032132f4a4b649605b07528ecc64c0eb51ad4"
+
+[[module."flow.rs".function]]
+id = "fn:21137fc116b96080"
+name = "has_buoyancy"
+qual = "GasNetwork::has_buoyancy"
+hash = "sha256:9996feb011e09ef70b332a434e41854d8ba36e3b1d7987228647c0b1d7942a58"
+doc_hash = "sha256:fde799f3574bd606d9089814eda96063befb9cc178d7ea9d43b6ff0503479c7b"
+
+[[module."flow.rs".function]]
+id = "fn:466af487af634bb5"
+name = "n_chain_nodes"
+qual = "GasNetwork::n_chain_nodes"
+hash = "sha256:e749373ab5577631a3ef896e287605e4d641771515fec2ac69f553e28bb306c0"
+doc_hash = "sha256:4551a224912ddbd165fd1cd9515936202c9b60cf0ec2c859b1e6ffcdb5a428c0"
+
+[[module."flow.rs".function]]
+id = "fn:7d82f076879dc134"
+name = "n_gas_cells"
+qual = "GasNetwork::n_gas_cells"
+hash = "sha256:9f72fd6e07e1e4a350008ee2c6ff5e0ae477744fdd3801ebe762ce6efb5ffbda"
+doc_hash = "sha256:aa5dff419838f7fcf003144681938da622907e9ed9084def12d378763ddf857c"
+
+[[module."flow.rs".function]]
+id = "fn:bf19dd6255a6a850"
+name = "split"
+qual = "GasNetwork::split"
+hash = "sha256:8f53b65d7c99699c8bd72697deeb556f4a0003aa68ca34ca8290b3421d12d1c8"
+doc_hash = "sha256:fa968c9598890fec6f94c30b6b668500e696e21d6c8d4f126b1f979e24994484"
+
+[[module."flow.rs".function]]
+id = "fn:7c935e383d82a45a"
+name = "without_buoyancy"
+qual = "GasNetwork::without_buoyancy"
+hash = "sha256:1b61f8c4a871ad3caab9665a00cd58a91014761d902cf8c5b92da992466c654f"
+doc_hash = "sha256:3805b3ae186282eedcc7f667b9f237fe14f2d4277cbc239fe3065006e721aa71"
+
+[[module."flow.rs".function]]
+id = "fn:d90b47c166849cba"
+name = "GasState"
+qual = "GasState"
+item = "type"
+shape = "struct"
+hash = "sha256:a5070c13dbfdb56e5934439fbae7e907effd1cd433e9ae6395eec886710730d1"
+doc_hash = "sha256:229b6cdba6bd2d48a216bd8406dc4471152350aea5c8f084df921384e96c3bc6"
+
+[[module."flow.rs".function]]
+id = "fn:ffa4da8c1aba4720"
+name = "HELIUM_CP"
+qual = "HELIUM_CP"
+item = "const"
+shape = "const"
+hash = "sha256:0f62513fdb31d019fa686602a8fb724b0284e5e48f837e77e6843fc72d6a17bf"
+doc_hash = "sha256:f57a040f5e764f52c861e7402714ab5d29de26ed7873d5c4157637de2dcfe18f"
+
+[[module."flow.rs".function]]
+id = "fn:01fd325f58e46c6e"
+name = "OperatingPoint"
+qual = "OperatingPoint"
+item = "type"
+shape = "struct"
+hash = "sha256:2edc752fda93d33621f854e340a689662be2db508594df57e36c012d24aef376"
+doc_hash = "sha256:4530748cb59b2ba035f09555ceffe5f595f6492c505c5ec42cb18b4544405f58"
+
+[[module."flow.rs".function]]
+id = "fn:91c91b382e4a5144"
+name = "fpic_as_run"
+qual = "OperatingPoint::fpic_as_run"
+hash = "sha256:1b85c9770d5e88c485370a1aee218d061594c77300255aeb45b3dda7004be0fa"
+doc_hash = "sha256:aec9c67481b27a1ce85ca15c148c7542a56cacf29a61d183fc93be746202c13a"
+
+[[module."flow.rs".function]]
+id = "fn:a7d950f8c53d5f94"
+name = "fpic_energy_balance_flow"
+qual = "OperatingPoint::fpic_energy_balance_flow"
+hash = "sha256:278d8ca1677e47932b605c0f408392d9ecc6b2a7d44ca40f2c3122435c034691"
+doc_hash = "sha256:cab01d04979bccdbdb260372cf3ca01b089b917d7f5edf6bf0749b8dbfe8089e"
+
+[[module."flow.rs".function]]
+id = "fn:af65f8af3ec97f9f"
+name = "fpic_specification"
+qual = "OperatingPoint::fpic_specification"
+hash = "sha256:c48a12b3f7f24fbb3d4d6f9411e7b5d2f1936408b761d5590f25b7877767cb13"
+doc_hash = "sha256:7ae8896028c128fb10635ab9a936e354b9c61df0f813694efd416841a465bd95"
+
+[[module."flow.rs".function]]
+id = "fn:ee6b4f659354fa55"
+name = "PEBBLE_DIAMETER_M"
+qual = "PEBBLE_DIAMETER_M"
+item = "const"
+shape = "const"
+hash = "sha256:cfb21a0cdc71cd52621a8915a4d15092621527c852cba6d7aa433043f1343af5"
+doc_hash = "sha256:38d49e96705799e5d7040e593684fa2eb9593ad076d96d1072e470577a80ba1e"
+
+[[module."flow.rs".function]]
+id = "fn:f815916d06f74b05"
+name = "Stream"
+qual = "Stream"
+item = "type"
+shape = "enum"
+hash = "sha256:c40ed47ce1d23de7a94f46dfb92f22ed6b1f6ed2a5a31cd6aeaa15cc192b341b"
+doc_hash = "sha256:eb51ad9da2cceddaf495b22d8d6d6e65fd7d56376208cadfb6a5f49e19a37849"
+
+[[module."flow.rs".function]]
+id = "fn:91950621a3ff30fe"
+name = "connected"
+qual = "connected"
+hash = "sha256:10b6334624d973b658f508b085f8db169dffa6a91da2eb4f26b236777f225560"
+doc_hash = "sha256:8c31c39ea487c2af237a7bd9d0e67eab560ad76a2c9e486c1d67e9f690ca09f6"
+
+[[module."flow.rs".function]]
+id = "fn:d459e4c80a9451f8"
+name = "exchange_coefficient"
+qual = "exchange_coefficient"
+hash = "sha256:a6b55cc35c8270f813957f004369c2b2ef50a6b1c723e563505e8ec4ec75b8b7"
+doc_hash = "sha256:649352d1dc3a757fdd47a60bcf9dcb368cfeb3d1aef3fb0ebc7bb3495be13d86"
+
+[[module."flow.rs".function]]
+id = "fn:626a6021e3808583"
+name = "flow_region"
+qual = "flow_region"
+hash = "sha256:eb2dc91c7f8596e0bf9e40868512e083f587fb3666e6749d234fbfec0028f912"
+doc_hash = "sha256:471775737d596b2642f1169650b23dad72cbf2fb2d89a620912fa8e5a907f4ee"
+
+[[module."flow.rs".function]]
+id = "fn:a8774cf1ff2946c6"
+name = "gas"
+qual = "gas"
+hash = "sha256:08181bdd75d691910f458c884d7f7295c7aa1d685ff9a20ba976bfd3682d6341"
+doc_hash = "sha256:0113829c98e4769f306f4a72788b7f75c99d6e697a3b377cea736c6969355ac0"
+
+[[module."flow.rs".function]]
+id = "fn:6624c5c34a04ac82"
+name = "in_2d_domain"
+qual = "in_2d_domain"
+hash = "sha256:74825dfbf89362260e90d5adf0f6d8b04394e41e777ba99eda6502404b87d72c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."flow.rs".function]]
+id = "fn:64f9a8603f59a0ad"
+name = "resistance"
+qual = "resistance"
+hash = "sha256:115f2212cd805bab7fdb9ef2a1320f714d3246bccde684fc1f2b16d0f79bcd5e"
+doc_hash = "sha256:2979a60fabfcc91a4def8890e1c16f554bebb36811d7400eee0dc81308db89f2"
+
+[[module."flow.rs".function]]
+id = "fn:9ebb38b25a49885f"
+name = "resistance_change"
+qual = "resistance_change"
+hash = "sha256:12c11bbef98f62c542a9339d118c7bf1584becbdae7e967c879c999726dad93a"
+doc_hash = "sha256:0de1cecb5d9cead2a575abffd87050ddbd135e7ecdaf9a817cdad3f800353565"
+
+[[module."flow.rs".function]]
+id = "fn:f8e72ba32cd7bc80"
+name = "solve_gas"
+qual = "solve_gas"
+hash = "sha256:5a9deeb41df731cf10ed46d797be627f045fabd2497adf4488cb74d8a3752648"
+doc_hash = "sha256:cdee5ab051cafd88493becae9c32404b26cdfd6e9268288fd0728ae5924c24d6"
+
+[[module."flow.rs".function]]
+id = "fn:3300edb30034a827"
+name = "solve_gas_consistent"
+qual = "solve_gas_consistent"
+hash = "sha256:1b0d454adbcb43f68e3774d110f3bc94c4780d3ae2ca39f0b8c5ac552a97c750"
+doc_hash = "sha256:538933cdf9606821fa2bb9c696e8c698206aae991fa317dd7ad2cb6c5faed798"
+
+[module."fpic.rs"]
+path = "crate::htr10_rz::fpic"
+
+[[module."fpic.rs".function]]
+id = "fn:b51c572407e69497"
+name = "FpicOptions"
+qual = "FpicOptions"
+item = "type"
+shape = "struct"
+hash = "sha256:ead4509a84dbc1b0aa6b1bbf341286bd50329bbe900bdb69836a9fab54070d84"
+doc_hash = "sha256:811f74a1e749ceb9d8d0f8972435ce3c48a2c338644ff55c8cfc9c458e1c9461"
+
+[[module."fpic.rs".function]]
+id = "fn:0f7ac9a1ff5514a1"
+name = "default"
+qual = "FpicOptions::default"
+hash = "sha256:6754e041c81c5b8f8000382c49183544d0d73c376138a86cd555de1a315bce5b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."fpic.rs".function]]
+id = "fn:f93d52b01a75a9bf"
+name = "FpicResult"
+qual = "FpicResult"
+item = "type"
+shape = "struct"
+hash = "sha256:6ef8a42a49f65ae6ac6e33a190b62b66f0d004ae57cbfa10abfba780fedd7775"
+doc_hash = "sha256:ba2a8530faaeb4ade76ece9e1c485e009d85242a5dca6bd30a8a5397209d301c"
+
+[[module."fpic.rs".function]]
+id = "fn:9cd0e6fa02c169bd"
+name = "Htr10FpicModel"
+qual = "Htr10FpicModel"
+item = "type"
+shape = "struct"
+hash = "sha256:5b3de8da08ff58a4088b53e5afb947be9bb78b4d685b7def6402a837e2d278e8"
+doc_hash = "sha256:772e43845c2818a7f291203fab6b14a7912df6a5754e6cb8192661c14c7fe637"
+
+[[module."fpic.rs".function]]
+id = "fn:9f8b3759fc991cb7"
+name = "build"
+qual = "Htr10FpicModel::build"
+hash = "sha256:14c1e708f5fed26c5ea0082f31de03105413763cfeddc20d412edab4c937bfeb"
+doc_hash = "sha256:407a1c97b25c8839897367ddb287712d61583cbeb44ae4cd71082a1c5baed9bb"
+
+[[module."fpic.rs".function]]
+id = "fn:04200738080a821e"
+name = "gas"
+qual = "Htr10FpicModel::gas"
+hash = "sha256:b46cddaf90f05026ddf4f80619cb606168d1b9de129504261a2f0ecf9dc9d80b"
+doc_hash = "sha256:5bd33c55ecb7cb12f775b4545182ecd2616874150fea64462e3e8ec823f5bba7"
+
+[[module."fpic.rs".function]]
+id = "fn:278fdc821c3473cb"
+name = "network"
+qual = "Htr10FpicModel::network"
+hash = "sha256:6b7c23e61d190cb10caf0c266ee024a346a986296e869448a7565f9a1a651711"
+doc_hash = "sha256:1d38ac12ed3810639f339ec57f4909323cdf689db1093c509a6c069a098e72ea"
+
+[[module."fpic.rs".function]]
+id = "fn:8eb6b5b3db5215b3"
+name = "reading"
+qual = "Htr10FpicModel::reading"
+hash = "sha256:bad20aaaaf7d793f303ff8fe9040f720ab074956816e9fdd97264ebe89809885"
+doc_hash = "sha256:670a887171a9ee27b94d22eb540bdaa0aa21a74d25cf57b99f93da4160da8cec"
+
+[[module."fpic.rs".function]]
+id = "fn:ed13b7f335d037ed"
+name = "report"
+qual = "Htr10FpicModel::report"
+hash = "sha256:2b8fc3e559bf8438af6e2ed6a3d0791929bc61bc23749857d955ea9a2b1ed04a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."fpic.rs".function]]
+id = "fn:0d06adb36061394a"
+name = "solid"
+qual = "Htr10FpicModel::solid"
+hash = "sha256:2437a0fc3029fa985fa0caaa7c2d9a8fc0271b2b80e81ceeff951e7f23e83326"
+doc_hash = "sha256:3cd9bf95e20aab587fce4088e0ef9774a42641fd9c528a7286e1afd032dc6610"
+
+[[module."fpic.rs".function]]
+id = "fn:78c74945bd1b259b"
+name = "solid_temperatures"
+qual = "Htr10FpicModel::solid_temperatures"
+hash = "sha256:2074c8f76551344b9d2ae614f7cfa339c1d131373a08621ffeb6d6c2d282eb1d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."fpic.rs".function]]
+id = "fn:e050091b58baa790"
+name = "solve"
+qual = "Htr10FpicModel::solve"
+hash = "sha256:3751cba3a811417aaac951c576e9600f6650c1c4620868ae5253fe044f163d25"
+doc_hash = "sha256:50771302fd0b18c22381ef90f59e981f418ce5c388ed278d6028f8cb3cb17e13"
+
+[[module."fpic.rs".function]]
+id = "fn:a78f4ad33a6f801b"
+name = "Instrument"
+qual = "Instrument"
+item = "type"
+shape = "enum"
+hash = "sha256:3ed92f743f091a5a23336b45347d14757720d56a3a8efc6583b2a566e37f09f2"
+doc_hash = "sha256:5306d58f46c4b41b2b49a4211a158e37af549030f9ab5a4b8c5ea9ccb901bba4"
+
+[[module."fpic.rs".function]]
+id = "fn:b2c81f8f6cd53f38"
+name = "PARTICIPANTS"
+qual = "PARTICIPANTS"
+item = "const"
+shape = "const"
+hash = "sha256:7c6fe0dc43595c2a8f50e388b30b43199007a88921a9665fdf9028bc81ca2709"
+doc_hash = "sha256:e75e619455e118e6993764a80920f88c7fee42c88fffd936af8b5ae4fd8000a0"
+
+[[module."fpic.rs".function]]
+id = "fn:69101cc6cd72e8e1"
+name = "TC_CSV"
+qual = "TC_CSV"
+item = "const"
+shape = "const"
+hash = "sha256:1533a572d041c7a1d6e621a82ca70d15dce8ce4e7229eb9eef282b9272282469"
+doc_hash = "sha256:f8229571ed9bf8bed35fc3ce204bab517777b407a5ecd5d105db32e4ef0facba"
+
+[[module."fpic.rs".function]]
+id = "fn:969d4dab4877cc1b"
+name = "Thermocouple"
+qual = "Thermocouple"
+item = "type"
+shape = "struct"
+hash = "sha256:ccd052ae96a4072b57292b1c859dadcc37330c4a818fa290506437abe4853f89"
+doc_hash = "sha256:6de6eda46a88e30e7cfa92ce0ac9746c276d1b35fb76903fd55d8c9a18ba6fef"
+
+[[module."fpic.rs".function]]
+id = "fn:9d97034a39bc2529"
+name = "participant_range"
+qual = "Thermocouple::participant_range"
+hash = "sha256:013abf6fba15f8f3a7e6a235bef2cf17c5c871d89eb87a76ed3e3fd6aa5e1bbb"
+doc_hash = "sha256:a092415fccbf6801ec4ae9c66f7ef0f5036708f62137fb0da39592fb51b381ed"
+
+[[module."fpic.rs".function]]
+id = "fn:2c84d1bab3895174"
+name = "ThermocoupleReading"
+qual = "ThermocoupleReading"
+item = "type"
+shape = "struct"
+hash = "sha256:8311ba3fd1fb9ce8fdf35ac4a9878175f71ee37d65a6885afafa72fb0e0e3377"
+doc_hash = "sha256:0515075efead61e7cf08e86a12e95660908a1ceb61b2ee6e8efaf0fe6a1d2344"
+
+[[module."fpic.rs".function]]
+id = "fn:97eeec91082ff3dd"
+name = "inside_participant_range"
+qual = "ThermocoupleReading::inside_participant_range"
+hash = "sha256:f75330e2bd0ddc72d06a57b905fe34c7a3927ede2f6a3223c4df54f396d76e0c"
+doc_hash = "sha256:ed214f3dcd89171d893cddd18a20ace435238924c7d9a1f0b358ca62be63076d"
+
+[[module."fpic.rs".function]]
+id = "fn:96538de6e31066bd"
+name = "residual"
+qual = "ThermocoupleReading::residual"
+hash = "sha256:5fc40c35283a9e09911a2b7589c2d85746fef286ddc24093e09fe1ae8403be3b"
+doc_hash = "sha256:63bb5d4057672c9bd460fc45a157a34e4eefd8ae85957afc58262a812ceadeeb"
+
+[[module."fpic.rs".function]]
+id = "fn:acdca9c359fa6e99"
+name = "capacity_rate"
+qual = "capacity_rate"
+hash = "sha256:c9b745649e90c18a72d6b0388ae11aab1405242fa451e9bbdf702e2fe341754e"
+doc_hash = "sha256:40679ac726462084153d53bd2f6c85f0574c1ecf0e0cfa7d80d6efd18e93a174"
+
+[[module."fpic.rs".function]]
+id = "fn:75e885d0cdccedc3"
+name = "reading_at"
+qual = "reading_at"
+hash = "sha256:797b2cca093cc2b026f34496ac9369fe45ce77f09ff92a0b84f20539fd51ec29"
+doc_hash = "sha256:468686c7c7200a375c261c0a26cdd80d57488c5fca5e04eae1ade4865529f4c1"
+
+[[module."fpic.rs".function]]
+id = "fn:1c65feffccdef4b3"
+name = "thermocouples"
+qual = "thermocouples"
+hash = "sha256:a971db98766f070ca5f4512a11d44d0e0f02986ed8150d1bcac486b8b3fc78e0"
+doc_hash = "sha256:e3f3e0cd1ba409883e7968abd8607ac7377ba5cc2fc5e651acb0b679a6cd972a"
+
+[module."geometry.rs"]
+path = "crate::htr10_rz::geometry"
+
+[[module."geometry.rs".function]]
+id = "fn:bc4402d0cd2f0912"
+name = "ANNULAR_PATH"
+qual = "ANNULAR_PATH"
+item = "const"
+shape = "const"
+hash = "sha256:97ffc720b436fd12d40cf1e213b2f5a7c32876216a4345899e10ef16d52d9cf5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:30257639a57243e2"
+name = "AXIAL_LINES_CM"
+qual = "AXIAL_LINES_CM"
+item = "const"
+shape = "const"
+hash = "sha256:7dcf851cbfd446aa4ed615d081e2e8c7c2ddd57f01ca7714a6b3c97708ff9a51"
+doc_hash = "sha256:ff2c562370a95334c90ed4ad547274ee395024235c7a91d49c74bc1cacbdca0a"
+
+[[module."geometry.rs".function]]
+id = "fn:e5f8acd08edb1117"
+name = "BED"
+qual = "BED"
+item = "const"
+shape = "const"
+hash = "sha256:55922d70fee2703be4265116e6b7736a8c01671da5c41425a21a905ab4c7b72d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:e1d006aaad4d8381"
+name = "BOTTOM_ANNULAR_HE"
+qual = "BOTTOM_ANNULAR_HE"
+item = "const"
+shape = "const"
+hash = "sha256:9aa918d88123a09d83d7ab8df4cc84e6526e58bed44f3197a57a69b62bcb6f1f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:57a6053e8785df10"
+name = "BOTTOM_HE_CAVITY"
+qual = "BOTTOM_HE_CAVITY"
+item = "const"
+shape = "const"
+hash = "sha256:3a694fd2f037cbb151a906a100782868d984600f7f12191a59c9b27be33c58a7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:ef16e7674bee2197"
+name = "BOTTOM_REFL_SOLID"
+qual = "BOTTOM_REFL_SOLID"
+item = "const"
+shape = "const"
+hash = "sha256:31c418ec61a3c28dbebb5aea005f339a98d4900573ea32feced81b0fd3178d5e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:4ae4214010660e5d"
+name = "BOTTOM_ROUNDING_HE"
+qual = "BOTTOM_ROUNDING_HE"
+item = "const"
+shape = "const"
+hash = "sha256:195505e110f154121880ffaa75607928433b275f7030a0909f2dc51548302d27"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:db3cfcafa8a869e1"
+name = "BOTTOM_STEEL_1"
+qual = "BOTTOM_STEEL_1"
+item = "const"
+shape = "const"
+hash = "sha256:de68589bd30e906af9eab4a434c6c95df83cd85ca0f38d9e78a3a4ab8e66f7c3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:5d251dc5ff7db8e2"
+name = "BOTTOM_STEEL_2"
+qual = "BOTTOM_STEEL_2"
+item = "const"
+shape = "const"
+hash = "sha256:3469f4514418554829ec27ccf8cbd4d54d1455dbfd514712806de98a1ce5013e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:cf42c356675ee14e"
+name = "CARBON_BRICK"
+qual = "CARBON_BRICK"
+item = "const"
+shape = "const"
+hash = "sha256:5d847a8fda7180bb94a194e84161e64a71028a28dfadd272861db5b35db810d0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:d5cbf1626a521532"
+name = "CORE_ENTRY_PLENUM"
+qual = "CORE_ENTRY_PLENUM"
+item = "const"
+shape = "const"
+hash = "sha256:25f5a95148158280c66a1deb877e1489f46856359165c823df43c43eaf95a76f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:a5bdbce60a8c4256"
+name = "CORE_VESSEL"
+qual = "CORE_VESSEL"
+item = "const"
+shape = "const"
+hash = "sha256:bc81e6c905955f789820e4ccbc2c553c08c0b3626f46d26876204a9fe749da57"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:1701f3d7880f8fc9"
+name = "CR_EXIT_THROTTLE"
+qual = "CR_EXIT_THROTTLE"
+item = "const"
+shape = "const"
+hash = "sha256:46a5f97335330076919b22792d9322ee293bf5a6f55ed23727d9fb55366ae94c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:5f978ee217a96b4c"
+name = "CR_RING"
+qual = "CR_RING"
+item = "const"
+shape = "const"
+hash = "sha256:7de2928f91964ccdb15b9e11085118907ab9bd75ab27528aed6f5024582721d6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:5777dbc57880bacf"
+name = "CitedRect"
+qual = "CitedRect"
+item = "type"
+shape = "struct"
+hash = "sha256:ee8d9fb3c91079401b8596bc5968d7ced1690ef5ece4af47be35599516fa7620"
+doc_hash = "sha256:c25a7344c7657fffa024c3f02c6e96c7d8db1c905f883151b65ed6eb0f8773e3"
+
+[[module."geometry.rs".function]]
+id = "fn:09b3214b034c0a7c"
+name = "CoreVesselPlacement"
+qual = "CoreVesselPlacement"
+item = "type"
+shape = "enum"
+hash = "sha256:cb852ec67bbf56291a08f3b497ea65161aa1ac311078e6432bb036246e587412"
+doc_hash = "sha256:4bd2711ba626367fefbaac85e9f7cbf3688d4f602e4ccb069a07e8a6acd7b329"
+
+[[module."geometry.rs".function]]
+id = "fn:69ad8b11299d0ea1"
+name = "DISCHARGE_THROTTLE"
+qual = "DISCHARGE_THROTTLE"
+item = "const"
+shape = "const"
+hash = "sha256:7c481d858735a42d493f11fad7f47c2cafbf5ba54f5944ae290f416ce5b9fb1c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:ca0c73a120ae13b0"
+name = "DISCHARGE_TUBE"
+qual = "DISCHARGE_TUBE"
+item = "const"
+shape = "const"
+hash = "sha256:dfd6097af5d799936417997cbe65bc6f338feea5baaa175ebc086db8fe475856"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:831159f6be9e6e76"
+name = "ExtentConfidence"
+qual = "ExtentConfidence"
+item = "type"
+shape = "enum"
+hash = "sha256:122de8c047b862e435d9ef68e07423a77b93c869b41425ce9247b4b534a543d1"
+doc_hash = "sha256:6bb62462497e1020ffb6e111d91e540205fe6efbae1be4b565ec82efb33f34c8"
+
+[[module."geometry.rs".function]]
+id = "fn:f75809bc43602863"
+name = "GAP_BRICK_VESSEL"
+qual = "GAP_BRICK_VESSEL"
+item = "const"
+shape = "const"
+hash = "sha256:6cb28ff9bf76b2d4518d7502acb958500aae447d76dfe45ed20c08cfe95188a8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:3769519edfea80a3"
+name = "GAP_VESSEL_RPV"
+qual = "GAP_VESSEL_RPV"
+item = "const"
+shape = "const"
+hash = "sha256:729d235ec994b2c49125bfe24c3129482734552ee61814ea2817f7a0c934cc44"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:f60171a3c1a3dbdf"
+name = "HE_ENTRY_PATH"
+qual = "HE_ENTRY_PATH"
+item = "const"
+shape = "const"
+hash = "sha256:4641a3c8659bb5d7e02a140b8a40000e16cfcff1d0ae4b1fbecad533bcd5d651"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:28bba42cd63e2024"
+name = "HOT_PLENUM"
+qual = "HOT_PLENUM"
+item = "const"
+shape = "const"
+hash = "sha256:71d11b5092b6b271b6e71f65f11c2be06aaa3972f0055da0ad35bc1056ef01f6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:77e49481baf5ff34"
+name = "LEAK_STEEL"
+qual = "LEAK_STEEL"
+item = "const"
+shape = "const"
+hash = "sha256:4b08e352beb1c339715245f0141a72e16680add330bb9ffa4843142ef8819233"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:24dc78891bd032bd"
+name = "LOWER_BOTTOM_REFL"
+qual = "LOWER_BOTTOM_REFL"
+item = "const"
+shape = "const"
+hash = "sha256:84de5d85a4acececec3cc5e5adb92cc1478fe38cc3a7525026af9faecdabf62c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:ffef91873c2c49cb"
+name = "N_REGIONS"
+qual = "N_REGIONS"
+item = "const"
+shape = "const"
+hash = "sha256:9e128c6b227ddf97e24bdfe615fba8206899c64e4888efce812359ea20f983ca"
+doc_hash = "sha256:2157cd7f7ac50b6acfae2a337d7cf24f434fe548c12391005d4338e5f564ad23"
+
+[[module."geometry.rs".function]]
+id = "fn:74d4b3ff85ed4ea6"
+name = "RISERS"
+qual = "RISERS"
+item = "const"
+shape = "const"
+hash = "sha256:e88d304eca91608047cd8f2c2583152859b824dfe51939cc6ff4af5a3067b5fe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:8fa63b081d479089"
+name = "RPV"
+qual = "RPV"
+item = "const"
+shape = "const"
+hash = "sha256:92e5ce1065e6f0125c779c7592e9b90a8bc922ca8d5690cc00fde11b8b2e2326"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:86490bdb5c83020e"
+name = "RegionSpec"
+qual = "RegionSpec"
+item = "type"
+shape = "struct"
+hash = "sha256:8bf7035b749dc4b94a17f3c48e84ce5a4c32688700f6d62900d3304cce268027"
+doc_hash = "sha256:411295e9c6898c2fe0616754666744b2da851cbd90dc071ac9440b39d35167da"
+
+[[module."geometry.rs".function]]
+id = "fn:04ccb27643b9f59e"
+name = "SIDE_GRAPHITE"
+qual = "SIDE_GRAPHITE"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:3220b580b361908c"
+name = "SIDE_INNER_GRAPHITE"
+qual = "SIDE_INNER_GRAPHITE"
+item = "const"
+shape = "const"
+hash = "sha256:0ac7657dcb87c35a1b0cf812b2acbba9e1b473ef90a1dc1562af2a67f231afd2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:67af44bd4f4ca5c7"
+name = "SMALL_PLENUM"
+qual = "SMALL_PLENUM"
+item = "const"
+shape = "const"
+hash = "sha256:8a63391c02fb54e5ebc01d249fa83a511a990f5410c764ab12c1200399a64cc6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:e578dd24b4ed9522"
+name = "TOP_BOTTOM_GRAPHITE"
+qual = "TOP_BOTTOM_GRAPHITE"
+item = "const"
+shape = "const"
+hash = "sha256:1fba0217c1208464f6c0a2ea135aa119eb08f382185bf5d94d463b493951c232"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:e83eaa0bef5db0c3"
+name = "TOP_FLOW_ZONE"
+qual = "TOP_FLOW_ZONE"
+item = "const"
+shape = "const"
+hash = "sha256:e53ee85ef7f7dc221d9c6e2cd324ba753ca07d896ce218501dfcda560f1fdded"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:59326ce1aadeb4c3"
+name = "TOP_HE_CAVITY"
+qual = "TOP_HE_CAVITY"
+item = "const"
+shape = "const"
+hash = "sha256:f12ae51ea7090db72a889f3f1d3d114cbf30699ab7ad7b89c2e28f25794b48eb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:140a5f6f91d578a8"
+name = "TOP_PLENUM"
+qual = "TOP_PLENUM"
+item = "const"
+shape = "const"
+hash = "sha256:436b264b2f8ccd5c7f5895a2c488f4ced49c7cd84e063d229c6cfcc3f89186db"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:9e33fa8cb1120d28"
+name = "UPPER_BOTTOM_REFL"
+qual = "UPPER_BOTTOM_REFL"
+item = "const"
+shape = "const"
+hash = "sha256:e71188550680b8ca1f603958f1eb01f4101a8088dedc7e2fdbc0054fe2d63f89"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."geometry.rs".function]]
+id = "fn:05930b9f0874793e"
+name = "radial_lines_cm"
+qual = "radial_lines_cm"
+hash = "sha256:1d85a54b37f56de3e8c1af7e00abae9971fc9dc64bce7501496c372b0e63bf5e"
+doc_hash = "sha256:13aef3a31067b6fe3320720ec9d3cf774954fd1ea187ab64621bd7c48484f282"
+
+[[module."geometry.rs".function]]
+id = "fn:2fec1602f32bfc29"
+name = "region_at_cm"
+qual = "region_at_cm"
+hash = "sha256:78ed532fcbc977d8d27f6f2f97eccc3cd0f59a23f9341dfe4d8f38ac86719c0e"
+doc_hash = "sha256:373071216d02b035874f3adb1f303c9e3fbf898383561a72327f254c8ee087f4"
+
+[[module."geometry.rs".function]]
+id = "fn:bf02e06d8d87e8b0"
+name = "region_rects"
+qual = "region_rects"
+hash = "sha256:27857f83828ed1fdcfc8db85e17ca251646ff9a2dfcfe7e7c3bdc887e27e8522"
+doc_hash = "sha256:035705ed8f702f84bb88be9ce18b4d7e0cab63e64a5af5c82685a232c6cd52bc"
+
+[[module."geometry.rs".function]]
+id = "fn:4f8d2d51d8974481"
+name = "regions"
+qual = "regions"
+hash = "sha256:2dce7581eea71505ec08d26b68a876961bdd13e54b2f2a9c20ed60681d6ec954"
+doc_hash = "sha256:bc0a486e40001638ac51ddb8e144920aa66164227ae8a3e54858f3a5bf8326ac"
+
+[module."materials.rs"]
+path = "crate::htr10_rz::materials"
+
+[[module."materials.rs".function]]
+id = "fn:c718457661fd6dbd"
+name = "CarbonBrickConductivity"
+qual = "CarbonBrickConductivity"
+item = "type"
+shape = "enum"
+hash = "sha256:a80ec4f3fa092c694d724865c045ea1326cb125d2af3ab27bad5942078304cd6"
+doc_hash = "sha256:e76741cab8aed2de8544fa288d275c1303c091477da83cfcfbd9654d3bdb053d"
+
+[[module."materials.rs".function]]
+id = "fn:5d66d361a2600a98"
+name = "MaterialOptions"
+qual = "MaterialOptions"
+item = "type"
+shape = "struct"
+hash = "sha256:c4c8de1d667ae38ed2899f1fe1bc21282ff2beed868608eba61d3dcf75670f55"
+doc_hash = "sha256:0ddfb78680937158ee3999c2d56b464b7d244e0141e20e43360f462d5bc7dea4"
+
+[[module."materials.rs".function]]
+id = "fn:8eefc66e3bf3f161"
+name = "default"
+qual = "MaterialOptions::default"
+hash = "sha256:8ef0a08dc65b9aae034947141de378b059a3d509b4093d063e25c9a182b3b93c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."materials.rs".function]]
+id = "fn:a0f765f883f5a1a3"
+name = "RegionMaterial"
+qual = "RegionMaterial"
+item = "type"
+shape = "enum"
+hash = "sha256:b2a745bf4a67149a5d87325f6a2f87083c608f64e8eb099a44f97942232f62ed"
+doc_hash = "sha256:f7b00a2d5d59a90b74f71aa1955ba8818cc1ab00d62e284a34d7c5d8b309b076"
+
+[[module."materials.rs".function]]
+id = "fn:0d0f8780bce5a347"
+name = "conductivity_model"
+qual = "RegionMaterial::conductivity_model"
+hash = "sha256:4439feaf56e52467330a2a4b6718e09d4a841608398952a6b46c6b0971ea1c8c"
+doc_hash = "sha256:bdf41adc3e5221de0f632defe019f6ea71e6ef41c8f2d382db3001c35c365035"
+
+[[module."materials.rs".function]]
+id = "fn:4c7a37fe46123a91"
+name = "conductivity_si"
+qual = "RegionMaterial::conductivity_si"
+hash = "sha256:7eacf0f7d058475114c63137203e641c39ef498d987a89f9499867f6aa65150f"
+doc_hash = "sha256:8f5fcd61bb39296f78be75c9c28ce3f68c3062afe53ec401a361402fc9abb61b"
+
+[[module."materials.rs".function]]
+id = "fn:4924321c1d6b3a97"
+name = "heat_capacity_model"
+qual = "RegionMaterial::heat_capacity_model"
+hash = "sha256:d817f7d522c124f8f273e398a4b536af2296669b1527ca715118aba1e95fdce4"
+doc_hash = "sha256:c85cbdebb33fe8f8d81bf6137e4acaed43fc34488a33bc8d3cebdaf81674ecfb"
+
+[[module."materials.rs".function]]
+id = "fn:1aac3d489ea3f42c"
+name = "heat_capacity_si"
+qual = "RegionMaterial::heat_capacity_si"
+hash = "sha256:34517fe9735f52186d0438ab12999731181ccd2b13fe5df7a3a68e4087d6f613"
+doc_hash = "sha256:138320d2aad8f3211f07c7779e39d4080e699be57455813f3a0e151173288986"
+
+[[module."materials.rs".function]]
+id = "fn:c4d1c649007c83a7"
+name = "table"
+qual = "RegionMaterial::table"
+hash = "sha256:52810ced6f830c1cf65025ab442cc43f9c406b626f10060432e81f7c12a682dd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."materials.rs".function]]
+id = "fn:5bf04267d111da80"
+name = "valid_range_kelvin"
+qual = "RegionMaterial::valid_range_kelvin"
+hash = "sha256:a2787f2da325ce2d0faa81a0f1343619d58a1fbbd5710b347c1db788ca9b93b9"
+doc_hash = "sha256:4bee311d862824236e61a928d58dc651c245e8924d72feee73d77de16b2a9829"
+
+[[module."materials.rs".function]]
+id = "fn:826eefc270566f1d"
+name = "SIGMA"
+qual = "SIGMA"
+item = "const"
+shape = "const"
+hash = "sha256:cb8e9a4a49513cc82551eacdb616d8c621def265dc3593d0c9ace55257686434"
+doc_hash = "sha256:26fd5f2bcf07947912e930759bb5606c8880a8234eb7c42d2ec19007f5555bb8"
+
+[[module."materials.rs".function]]
+id = "fn:573f156413b7eec9"
+name = "SideReflectorBelow300C"
+qual = "SideReflectorBelow300C"
+item = "type"
+shape = "enum"
+hash = "sha256:76ed482b184e6950ed824d2bec6ad135e69b53e579c0df67cc6fd7d406f7eb70"
+doc_hash = "sha256:c3b5b53cbdd000333b80767df9f1022ef3c5a133004ed00e75649c29345025e7"
+
+[[module."materials.rs".function]]
+id = "fn:dbe0b5cd0bbd5bac"
+name = "T_HI"
+qual = "T_HI"
+item = "const"
+shape = "const"
+hash = "sha256:1be1a5b5bd6a1750eae1047bc48c5957fcec9ea79d3c3f4fd9de33f5a21faa1a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."materials.rs".function]]
+id = "fn:b87398930b1ca765"
+name = "T_LO"
+qual = "T_LO"
+item = "const"
+shape = "const"
+hash = "sha256:f4ca8025a3e5be82641e923b882b519d5f91bfd96bbf29d346f689c5e354a9e4"
+doc_hash = "sha256:35cd65114ae9615ed103715eaf2bbd82ec1df3e4f02b2f21b3f10f76d436495f"
+
+[[module."materials.rs".function]]
+id = "fn:32f634759cf2be0a"
+name = "T_STEP"
+qual = "T_STEP"
+item = "const"
+shape = "const"
+hash = "sha256:ae2c297afe4ee0f76dbe59db60c57dc9c7c65095975951d7f9393439ff3fdf77"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."materials.rs".function]]
+id = "fn:6b796768ce52cb15"
+name = "closure_err"
+qual = "closure_err"
+hash = "sha256:de9bf81fc093ec651d4e96776811b886ab7e678dcc1d1f2dc507988177775be3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."materials.rs".function]]
+id = "fn:5a3547a153e2ba17"
+name = "graphite_c"
+qual = "graphite_c"
+hash = "sha256:f967f9dd74aa443f55bcd9e246b978b3a11c67fd976ecf4dea8f1c02109168b7"
+doc_hash = "sha256:d408fc5a0c6914eaf0e613dbac8db5ad3d5c08af2e076e3fb92e0fa9b65d054b"
+
+[[module."materials.rs".function]]
+id = "fn:28142edb9fe3e860"
+name = "helium_c"
+qual = "helium_c"
+hash = "sha256:ba1354ddbd3061917b8ef7649c9eef3ea62076161ea9f66bb787685c69d620a5"
+doc_hash = "sha256:5ac24cb3e1e2edfc0a8ecf20dfeb170e7d9f5e30b21fc8da8528bc81e6827eed"
+
+[[module."materials.rs".function]]
+id = "fn:c1321fd39ac45b9d"
+name = "helium_k"
+qual = "helium_k"
+hash = "sha256:02b59a1e634800b8a644d8e8fed2834bd58d71fdfe7b90a06d69eb42f9df373b"
+doc_hash = "sha256:c24b9be673eb35b00a4bc35a3ff72bcc32c8c6cc64646e4ed19277c4781618af"
+
+[[module."materials.rs".function]]
+id = "fn:aec04d54e9037c9f"
+name = "kel"
+qual = "kel"
+hash = "sha256:2de9550e1d79058458d4295da9ae3d52b883dcd4a56fe71871de8833cb8c7cc0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."materials.rs".function]]
+id = "fn:e6896771432a4469"
+name = "steel_c"
+qual = "steel_c"
+hash = "sha256:9d63865f3102beca2327503f3026c2015068d1fb669287a483544ad8366bbfaf"
+doc_hash = "sha256:2b8aaebad2291398f11faecf0b0194dde8d79fb5fdab0d3084d93692e2a516c5"
+
+[[module."materials.rs".function]]
+id = "fn:33407c797f46f24d"
+name = "structural_k"
+qual = "structural_k"
+hash = "sha256:f9683919d9f2e82066ddb4978ff6ebb99644de870146ca0ef3482718dd284f71"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."materials.rs".function]]
+id = "fn:7391069499b04256"
+name = "zero_dose"
+qual = "zero_dose"
+hash = "sha256:a259d38d29ebffa8a4ef2072f003245a9e9aa1dd6aada36b959885826b6f1cf4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[module."mod.rs"]
+path = "crate::htr10_rz"
+
+[[module."mod.rs".function]]
+id = "fn:c83777719ac97146"
+name = "Htr10RzError"
+qual = "Htr10RzError"
+item = "type"
+shape = "enum"
+hash = "sha256:9833c6816046a9d010a3e7a085a692f8e8a89d0e13950eef39f7ad382bc862e0"
+doc_hash = "sha256:cfeee9cc770af857f1539c9722231a7e2b7401d4bc477cd4a88b7de8d0fb597e"
+
+[module."model.rs"]
+path = "crate::htr10_rz::model"
+
+[[module."model.rs".function]]
+id = "fn:97388242fd46000d"
+name = "CAVITY_AIR_PRESSURE_PA"
+qual = "CAVITY_AIR_PRESSURE_PA"
+item = "const"
+shape = "const"
+hash = "sha256:fca6e0210279f461d8c9f3c08b877e6d67479de2a34b197770ae0260eaf6064a"
+doc_hash = "sha256:4d87c0710912b3b898153e4ff7cd906c77f6e106302e900cc6499408e475f789"
+
+[[module."model.rs".function]]
+id = "fn:5576f48dfacbd9c6"
+name = "CAVITY_EMISSIVITY"
+qual = "CAVITY_EMISSIVITY"
+item = "const"
+shape = "const"
+hash = "sha256:060449a8ed13698202b6ba25733bb2316e00cd33304f300c8b0ecd2cb7d944b2"
+doc_hash = "sha256:5a8525dcfd523dbf2962ad4ae2a6c0c025bdd1a114d97a4aaf20bc6784786dfa"
+
+[[module."model.rs".function]]
+id = "fn:2d31525251077ff4"
+name = "HeadBoundary"
+qual = "HeadBoundary"
+item = "type"
+shape = "enum"
+hash = "sha256:d20355ef7859b464e9cdc04d8ce4a85bea7c0cfd866223576d8e057c62a92fc4"
+doc_hash = "sha256:75c629cdf1acd603fc3a820491926b601a53b59c9464f8bae9225f5b6f461f73"
+
+[[module."model.rs".function]]
+id = "fn:fec0f7ae123c7de0"
+name = "condition"
+qual = "HeadBoundary::condition"
+hash = "sha256:fd5876cf0e2f51739640724362dea83a12227272dafe8cc01a9f1b8de6002326"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."model.rs".function]]
+id = "fn:1b0803fec9b4bc36"
+name = "Htr10RzCase"
+qual = "Htr10RzCase"
+item = "type"
+shape = "enum"
+hash = "sha256:ab460162cede870c32848e389ca79e756f0c1f5380c5f6f03e72bdea02bc7c2c"
+doc_hash = "sha256:6ce343a8cc736baf9dc223aef00eb3440c5f25d8f15dbcfc6685485d8c2011ec"
+
+[[module."model.rs".function]]
+id = "fn:748e4df843b12b43"
+name = "Htr10RzModel"
+qual = "Htr10RzModel"
+item = "type"
+shape = "struct"
+hash = "sha256:9fc2ad79585495b9808d32482d19084c0467eda54978a7438dca49941df6cb5d"
+doc_hash = "sha256:b0a424c94bd7491b3f3f73354dc58abe421889fc5c94c55f3a9339dd93cd4d2d"
+
+[[module."model.rs".function]]
+id = "fn:514e86c99bf3cd81"
+name = "bed_mean_k"
+qual = "Htr10RzModel::bed_mean_k"
+hash = "sha256:7cb3093aaea81035fd23fa5079336b756f4116b3b3c85780aaa0fcef3aefc518"
+doc_hash = "sha256:aa9a93096dd31f704f6d51327b94fb3d9f60fb71573b841687a9815a8aac84d9"
+
+[[module."model.rs".function]]
+id = "fn:96062a7174b72255"
+name = "build"
+qual = "Htr10RzModel::build"
+hash = "sha256:eaa62c54d24386a2825ab5e9ef313725a3d29a433f5cdc6229c5c4af132e3396"
+doc_hash = "sha256:efd871e4123b1e5135b0eff2bc5d67e3bfc81bad013e3af3f42ac1e5162785f6"
+
+[[module."model.rs".function]]
+id = "fn:53f4df53aa5792cb"
+name = "cell_power_density"
+qual = "Htr10RzModel::cell_power_density"
+hash = "sha256:85d3b7106f32075ad56e982a171f0e51df64484b53f63be4745f80a4c4706d62"
+doc_hash = "sha256:fcced40dfe7985b407670ca76123090104b968186940c9527e2bb1ea97587012"
+physical_interface = true
+
+[[module."model.rs".function]]
+id = "fn:a9ae7d0c760d0106"
+name = "field"
+qual = "Htr10RzModel::field"
+hash = "sha256:8d366595165e01799ac8f758e0b0719786ccdcb351ca2d8bd03cc67ad345911e"
+doc_hash = "sha256:793c197e45b1bbdc3526676d7885116eccf568d37044d6ea969b1fe0133c1d33"
+
+[[module."model.rs".function]]
+id = "fn:6fdbc68e7163b863"
+name = "field_mut"
+qual = "Htr10RzModel::field_mut"
+hash = "sha256:b66e71031bf1bc1346c2bb8ba958056ce2fa1accc9f3138eb7988996e640199d"
+doc_hash = "sha256:28cde3fe2bf32186165dfcdb2325c5c765d20c6d4fef80b83abb676a06f29fca"
+
+[[module."model.rs".function]]
+id = "fn:402d40be615ae798"
+name = "options"
+qual = "Htr10RzModel::options"
+hash = "sha256:cb93ba9d9df61ceabafd929d4f80a5c45f888e43fde8e143ba6a9b58921d74ef"
+doc_hash = "sha256:86af688ec3796d13ac5d3e7da7d7aafa01ffdcb587e5ee78c8820365a79dd64a"
+
+[[module."model.rs".function]]
+id = "fn:5229c20f49198999"
+name = "regions"
+qual = "Htr10RzModel::regions"
+hash = "sha256:680f237e33c7cb41e34545b7ac87582d4bac69b57895dd7172acbdf824860316"
+doc_hash = "sha256:0fc402ad0ce9f97cd429325c26dd5a9053a76177e36e5e94eb6644d16427593a"
+
+[[module."model.rs".function]]
+id = "fn:fd7d53e38c3cfc6f"
+name = "report"
+qual = "Htr10RzModel::report"
+hash = "sha256:7e59f6cce3673df769e602bdfb1c501f9b8f61cbf88956e3f66b8e06e89029cd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."model.rs".function]]
+id = "fn:6fdc8ef4f5638731"
+name = "set_power"
+qual = "Htr10RzModel::set_power"
+hash = "sha256:cd125aad152af6fd4ae1629af1ed5a20dc6e9e9ae5580c67ce5347a6ba58a166"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."model.rs".function]]
+id = "fn:c24bfe955f2bb005"
+name = "solve_steady"
+qual = "Htr10RzModel::solve_steady"
+hash = "sha256:5ef33162e1d061317cc9fa4332ee4e9246f1e01deddc7c2274982947beba79a3"
+doc_hash = "sha256:ca9e283a135594fa3ff651a350dbc92ace45872392b63c20b99cbf2e3597af31"
+
+[[module."model.rs".function]]
+id = "fn:5388525841b1dff9"
+name = "temperature_at_cm"
+qual = "Htr10RzModel::temperature_at_cm"
+hash = "sha256:bc9185390ca268760dadce38398cf0d8543d22c1d9d6accf2adc96110dd71b7f"
+doc_hash = "sha256:f7f47ec38d5bd8a992eca81f19c20b531df63c29204faf37582036f906e946e4"
+physical_interface = true
+
+[[module."model.rs".function]]
+id = "fn:5beffbac77512d8c"
+name = "Htr10RzOptions"
+qual = "Htr10RzOptions"
+item = "type"
+shape = "struct"
+hash = "sha256:d15fd85fd828ae208d1757e39fcbe70d480684e21598104d3e63e68c3c97c400"
+doc_hash = "sha256:e1561a42846b8a4092e58ab13375ff3092a6a2ff119229e9d7f22a0652e7237f"
+
+[[module."model.rs".function]]
+id = "fn:260aec996f5883fd"
+name = "default"
+qual = "Htr10RzOptions::default"
+hash = "sha256:578d399edaf1eb63cecbfc15aa6c67916d9bc10548563c47c87533dd2c94134f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."model.rs".function]]
+id = "fn:8c27bc39424352c3"
+name = "rpv_side_boundary"
+qual = "Htr10RzOptions::rpv_side_boundary"
+hash = "sha256:cdfcb35f2cda19491449d6fabdd374ceb3bdfc7ffa17207b06ec780c262e2382"
+doc_hash = "sha256:b10ada800a09e0969e9474e55550534c713489efa30f8afa8a71aa4d02d346a8"
+
+[[module."model.rs".function]]
+id = "fn:ef39f191c940eb65"
+name = "with_refinement"
+qual = "Htr10RzOptions::with_refinement"
+hash = "sha256:8eb12977298a3ac6f27fd195d3769a0ca4a31e6d0b9774072f52de55035df08d"
+doc_hash = "sha256:7e5e28ece53f86f3022bf5a21dfb72270f4202466c5ea9e139ae5d6f58ceeffa"
+
+[[module."model.rs".function]]
+id = "fn:9abea7488d659973"
+name = "without_cavity_convection"
+qual = "Htr10RzOptions::without_cavity_convection"
+hash = "sha256:127a7b4e77d06b09ee2db9a6d9a17dbdd8c5ff8a3fcd2485ef3283c00804949c"
+doc_hash = "sha256:f79d865cf06466e08effbfb51b86bc45f3aab0da24700edd3dd4e8c096628b7e"
+
+[[module."model.rs".function]]
+id = "fn:5e71f174f36af209"
+name = "Htr10RzResult"
+qual = "Htr10RzResult"
+item = "type"
+shape = "struct"
+hash = "sha256:f9b0a0bec9d9c0fdbd9a7a6918a257c195efca690f6ed0c6bee077a97c2d7e75"
+doc_hash = "sha256:149c8bb23ca219abd6551d901abb65e7b3e7bb779c4c2934a1cb17df7203c67d"
+
+[[module."model.rs".function]]
+id = "fn:88db37c13d78e2dc"
+name = "range_flags"
+qual = "Htr10RzResult::range_flags"
+hash = "sha256:7832d91f31078b852c49d41c03abd61ab3bf47835d6cf1d5a59e81281fd1bfff"
+doc_hash = "sha256:292c6c6348a6df075ae31c1101eda419aeb557dceede15e59fea2f101be9144b"
+
+[[module."model.rs".function]]
+id = "fn:15b31510dbc6927e"
+name = "INSULATING_PLATE_RADIUS_M"
+qual = "INSULATING_PLATE_RADIUS_M"
+item = "const"
+shape = "const"
+hash = "sha256:4c8f4b623160212a24d876a209e66773bd58f0ee829e0c6541973386d74e1989"
+doc_hash = "sha256:533240ee12c375d55d2d30391fcb1f9e85a1b11de0c7e4b653f3bc95b205615c"
+
+[[module."model.rs".function]]
+id = "fn:8e49587a12eb8080"
+name = "RCCS_RADIUS_M"
+qual = "RCCS_RADIUS_M"
+item = "const"
+shape = "const"
+hash = "sha256:a58bcee61603b45dd3b57a4a5dc9b1a4cba6c2107e6336b10fa86e39de1e0ac5"
+doc_hash = "sha256:5421a43eb2af93410795229411b097af365ef0d2a91f6ebb1be9b38f6e24e25b"
+
+[[module."model.rs".function]]
+id = "fn:d063430900dab868"
+name = "RCCS_TEMPERATURE_K"
+qual = "RCCS_TEMPERATURE_K"
+item = "const"
+shape = "const"
+hash = "sha256:f6dc584b541d7bf910f3978f1cd3d28c84d3d2b98000b06904a59471b9f096e6"
+doc_hash = "sha256:4e4a2ac393b2d77e7051759bd27dc3e24591137df0b47d87e591d2e9c69c946a"
+
+[[module."model.rs".function]]
+id = "fn:36cf21193ca0a8ad"
+name = "RPV_OUTER_RADIUS_M"
+qual = "RPV_OUTER_RADIUS_M"
+item = "const"
+shape = "const"
+hash = "sha256:2a3328057ba8300f28004381f5e49c008fab084445345bfd3b6a3a6a5da52305"
+doc_hash = "sha256:119c1f8ad075a27ba726aa06406037155218c5ed995f39424ca3ce038519efe7"
+
+[[module."model.rs".function]]
+id = "fn:6eec5f2c186dd163"
+name = "RPV_SIDE_HEIGHT_M"
+qual = "RPV_SIDE_HEIGHT_M"
+item = "const"
+shape = "const"
+hash = "sha256:236bbd30b90fbc0c05d82de6a9ce53f84be937bb44eaef169a652ae6d42502fe"
+doc_hash = "sha256:82d2ce93e3bb13b5c6cc45c03e644c05aabe0a2238cec8eeab3efd21d50a47e1"
+
+[[module."model.rs".function]]
+id = "fn:53395084d6d1383b"
+name = "RccsView"
+qual = "RccsView"
+item = "type"
+shape = "enum"
+hash = "sha256:ccde81d964684c0004a5527a4e5cad759444ed67fe6d9c8f3f1a5bf218330236"
+doc_hash = "sha256:7686e9aec837e1e98abe523bbd7934e24795dfbf4caf207df9ed43e29c666f0f"
+
+[[module."model.rs".function]]
+id = "fn:d1620b233b2eee55"
+name = "effective_emissivity"
+qual = "RccsView::effective_emissivity"
+hash = "sha256:8ffceed49b2de29c20c0d8e7f7eefd333503f6ce18992587c2649b9c47a71e0e"
+doc_hash = "sha256:cad5c968c0360523edec233c4c74b9e95f28f58e6ffd0223f3a9b081353a3c00"
+
+[[module."model.rs".function]]
+id = "fn:4cccb91d822ce444"
+name = "RegionTemperatureRange"
+qual = "RegionTemperatureRange"
+item = "type"
+shape = "struct"
+hash = "sha256:939506a2c12109c25f81829c3f372d42f8bcb073e7961a625f03c6418ad9634a"
+doc_hash = "sha256:1c33d59051b2d11b5bb1e19aba7692b00d9bb8329bb457316eb8099e0658501d"
+
+[[module."model.rs".function]]
+id = "fn:a370c5677c249928"
+name = "axis"
+qual = "axis"
+hash = "sha256:f324ed1db925c7de150a7602755dce3423d0a3bd34a8d71a7ee4ddfbe7044072"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."model.rs".function]]
+id = "fn:dd5a4b30f6a978ec"
+name = "build_mesh"
+qual = "build_mesh"
+hash = "sha256:de1d0fff9455b8825052f060cb19e910a9fce7cd744049465f89c7ade67a827c"
+doc_hash = "sha256:c4878927ba1f8d93ac4b8bab1410b72466ae687c9c930f7e0705fc2dd3e497c2"
+
+[[module."model.rs".function]]
+id = "fn:efffee4ecbd6cf8d"
+name = "rpv_cavity_enclosure"
+qual = "rpv_cavity_enclosure"
+hash = "sha256:70be85d1c77168fd9e51dc2442d2815ae3fbfc8de5976d2785c2936cf4449b4d"
+doc_hash = "sha256:cfffb3314d3da35aa96f032f413f205de7263c0fbb45e9094067cd02615a8b04"
+
+[module."pebble.rs"]
+path = "crate::htr10_rz::pebble"
+
+[[module."pebble.rs".function]]
+id = "fn:9cae67750682c941"
+name = "CENTRE_ZONE_RADIUS_M"
+qual = "CENTRE_ZONE_RADIUS_M"
+item = "const"
+shape = "const"
+hash = "sha256:7a7c3d66e664dde196b0f7c44e17bb0ddf7772162b8ec01a3a6d166993d580fc"
+doc_hash = "sha256:6e266ee907e3014288d087ba12e990ee860044144d99f8754d84594be6859f40"
+
+[[module."pebble.rs".function]]
+id = "fn:76a7814481ce0052"
+name = "CORE_RADIUS_LIMIT_M"
+qual = "CORE_RADIUS_LIMIT_M"
+item = "const"
+shape = "const"
+hash = "sha256:f455e7931cceb1b9f09f1f6c3663c9a0159164fb15a67d37813fda3bffba5b86"
+doc_hash = "sha256:295263716cff2e8cd6a6c1b463a28aafebd57b8bfe6b3fe79109b463f3c189c3"
+
+[[module."pebble.rs".function]]
+id = "fn:9556b168aa6e9b69"
+name = "PebbleMatrix"
+qual = "PebbleMatrix"
+item = "type"
+shape = "enum"
+hash = "sha256:494cc82c923a39d08af1662d2021e3c452a60cfa4d3a9621e93be2d7f425787b"
+doc_hash = "sha256:01fef1a65b38e0bd181aa2daaaaf3edf091bf790035c6ba60734c7ecd6b8b379"
+
+[[module."pebble.rs".function]]
+id = "fn:86bdd02dbedb3656"
+name = "PebbleProfile"
+qual = "PebbleProfile"
+item = "type"
+shape = "struct"
+hash = "sha256:431f404a2777fc173c9c7357aedf8bfce49cab266e6b1834fce6ed5d8d57ce56"
+doc_hash = "sha256:20e78df69075ecdce81072a66bf268a972900039e889a0e1b71ed03a4f0d5047"
+
+[[module."pebble.rs".function]]
+id = "fn:c5b38bcd720a825d"
+name = "htr10_pebble"
+qual = "htr10_pebble"
+hash = "sha256:d74221ed36520ac9d6ba8515603d4f64d61ad18462ec901f348ee5b7b3b2194a"
+doc_hash = "sha256:f5cb517d80142e6d2069bef4d4d10df19a7ba9d157954520300024b820976689"
+
+[[module."pebble.rs".function]]
+id = "fn:0f97150a59dd32b0"
+name = "pebble_profile"
+qual = "pebble_profile"
+hash = "sha256:555668469ede6184d1da2eb83d74a77acc9e6427b039498570ee115633739c52"
+doc_hash = "sha256:3d87cef8335505afe01cba406338062681bb6f06cd06a2020a13c6bd90fab04e"
+
+[[module."pebble.rs".function]]
+id = "fn:03b64afca59eb931"
+name = "tab29_k"
+qual = "tab29_k"
+hash = "sha256:f58c34160d739fd5be00d1b077e5e1a9b1927f9c948aec5fab786bed6f2bdfa4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."power_map.rs"]
+path = "crate::htr10_rz::power_map"
+
+[[module."power_map.rs".function]]
+id = "fn:17b665885ab9bb9a"
+name = "CSV"
+qual = "CSV"
+item = "const"
+shape = "const"
+hash = "sha256:2ced0c122331a0d12023a35ab72a702fef6551fee2cb79717db2da272f5ffc0b"
+doc_hash = "sha256:9467a625958e94cc24f3ffa0a3142c9dc16ca4b9fe58b25dcbb42fe44d19514f"
+
+[[module."power_map.rs".function]]
+id = "fn:6a2718967676c97d"
+name = "CSV_CRW"
+qual = "CSV_CRW"
+item = "const"
+shape = "const"
+hash = "sha256:6ee4f3b4248fd9dc00e34291f2cdc6b569bd8a2c958bc5d0cc0eafe9bba0c4f7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."power_map.rs".function]]
+id = "fn:8202a4fec59229ba"
+name = "CSV_LOFC"
+qual = "CSV_LOFC"
+item = "const"
+shape = "const"
+hash = "sha256:b52f6ff3eb3593f70269978ce774a610dd3c2218248182e12cee07959ac6f3a5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."power_map.rs".function]]
+id = "fn:39a7378bebad2ace"
+name = "PowerMapCell"
+qual = "PowerMapCell"
+item = "type"
+shape = "struct"
+hash = "sha256:d788eaeeaff4cf952e2587a9d75266f8a3f13ea86d4f6c10c30d5c568e45c709"
+doc_hash = "sha256:e061b156a3c7bd82fc14db79bcdfd9ab08f97b9dc3a6cb123c6f299304a53bad"
+
+[[module."power_map.rs".function]]
+id = "fn:731c196efa05c91b"
+name = "cell_average_w_per_m3"
+qual = "cell_average_w_per_m3"
+hash = "sha256:9c4bf66059070fb1d64230c44bf85100dca1bc12de2742f2574636e5569467fa"
+doc_hash = "sha256:df08ff0f33d91e0691212b68255d11ece21c7b8c505de3f6931c380c4f098da8"
+
+[[module."power_map.rs".function]]
+id = "fn:e6931bae085e8396"
+name = "crw_power_map"
+qual = "crw_power_map"
+hash = "sha256:c56606587183175af9f1df040f2a557a3ff61dc91a42b86122368b364f534619"
+doc_hash = "sha256:d481ef9d22af58c0a8f5e478b213bce1b47b313e29f8aee1590986437d283783"
+
+[[module."power_map.rs".function]]
+id = "fn:9acc1d021aae6f94"
+name = "fpic_power_map"
+qual = "fpic_power_map"
+hash = "sha256:1ac33b90ed329b1596a3ccd51bfa01d89eeaeabf977a2de62be6e4534e233b5b"
+doc_hash = "sha256:b4a4bf2894a5ba5fc816eee10d069ae133ea8d1019fc70436297261d2dd12f03"
+
+[[module."power_map.rs".function]]
+id = "fn:12af88a04fac517e"
+name = "lofc_power_map"
+qual = "lofc_power_map"
+hash = "sha256:e5a5c54046907181dd9a36afcda43431c9e9bd4043338db6bd1ee3e40141c4ac"
+doc_hash = "sha256:8e25bd3e7174bfe420eacbe9f770b0f71958da1704791242c0b7f29a30685ad6"
+
+[[module."power_map.rs".function]]
+id = "fn:bc70d6fa1d0c1285"
+name = "map_power_w"
+qual = "map_power_w"
+hash = "sha256:3408072b88a00d34b81f9ec07025d2ff3980e0a1a04b9127f0c1a56e060b049e"
+doc_hash = "sha256:dcd17b6524b8085e10e29cffe44c0471f28d8a593898ef6fe883894b17f41c17"
+
+[[module."power_map.rs".function]]
+id = "fn:19cff2253323a721"
+name = "parse"
+qual = "parse"
+hash = "sha256:c9a45d75934c2cb296438d370955637cbd2a8aeb20cbd8996ded69aece8596b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."tests.rs"]
+path = "crate::htr10_rz::tests"
+
+[[module."tests.rs".function]]
+id = "fn:f6a51635ffafdf8c"
+name = "air_properties_against_coolprop"
+qual = "air_properties_against_coolprop"
+hash = "sha256:ed6996dd104d3ffc4e813680ceaa0f6bdc4dfa46ab6a70ed24190a52fd0be7ff"
+doc_hash = "sha256:94c31d1eb632a73fb6e911e462d4403c8b11e95e7a58b1700a61d3e7413b9c12"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5d15ed00939ece7e"
+name = "assembled_region_map_matches_the_cited_extents"
+qual = "assembled_region_map_matches_the_cited_extents"
+hash = "sha256:e0202ca54e868f80c74b8e808ed9f4471580ec952f456345003ae9286626b94b"
+doc_hash = "sha256:f3283a46fee8d9fa708355952165b87bdb7dd4d1e957b4c2277ac854792f035e"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:ed1dffa3a96fc460"
+name = "base_case_defaults_are_pinned"
+qual = "base_case_defaults_are_pinned"
+hash = "sha256:9f6c97a324009f0c11548c46fefb8d67b45e1586ae0fdbfe741a88ae34f32b7a"
+doc_hash = "sha256:9f2b8518ad4e769b11dbcfd7bcb0ff4a6accbeb52c818a048ff8f6aaa05200c0"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:67ecd70463ba0b2c"
+name = "boundary_emissivities_hand_values"
+qual = "boundary_emissivities_hand_values"
+hash = "sha256:35526d655941183fd34e24c6786fb3986b329e2e7237251c85b2e162c98e28a2"
+doc_hash = "sha256:1f790e45b06d9d8abbb7b42fa1db021f0f1fd8dbdfe1e59bfc9d0e984fb2a48f"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:c90efd94d1d29da7"
+name = "coarse_fpic_closes_the_plant_energy_balance"
+qual = "coarse_fpic_closes_the_plant_energy_balance"
+hash = "sha256:5e7037062180d67de9a43592a60fbc9fa6d8817e691528ae7981ce5de5c34991"
+doc_hash = "sha256:ba1413ad415c27d312021ef59263f401a5057200cb754491ab09eee19c7f4197"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:fa2a8524378efb36"
+name = "coarse_net"
+qual = "coarse_net"
+hash = "sha256:8965a37f1cf31d7e96af20ee68e601597f010fd71139e56e2b32d05d36260cbd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:0b1a1a896be83f99"
+name = "coarse_solves_close_the_energy_balance"
+qual = "coarse_solves_close_the_energy_balance"
+hash = "sha256:d0dfa3c35fe54333e52669d7bfc33cb431a41fe2ebd4fc7098057bf27f62207b"
+doc_hash = "sha256:4cff64f9a0adbee9bb0ac0343aecea4e0abc78dedb784e65b1638bebc5a4f225"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:981fa6d5becd9bc1"
+name = "core_volume_matches_tab_2_3"
+qual = "core_volume_matches_tab_2_3"
+hash = "sha256:9b3f2de6188d90aa67b01d8d70ad68df59fbae2cc45adca8c90b7060c93e46ff"
+doc_hash = "sha256:e529ee2895c116bbb25150ce756171f519dc5c2bd27915a05f290191e496133e"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:4ba0ad8155811a9e"
+name = "gas_network_conserves_mass_and_energy"
+qual = "gas_network_conserves_mass_and_energy"
+hash = "sha256:1467b0b565f8375f1b2faa527f9ed1ec83fc76a553cd4cdb3ff51d91ba27e40b"
+doc_hash = "sha256:18af94ba1d9edb19df0412963317b71f94d04b0c412cc9a46356812ed8171559"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:55a452d7ba74ffb3"
+name = "kel"
+qual = "kel"
+hash = "sha256:2de9550e1d79058458d4295da9ae3d52b883dcd4a56fe71871de8833cb8c7cc0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:76318e40cb852dc2"
+name = "pebble_profile_is_the_full_sphere_limit"
+qual = "pebble_profile_is_the_full_sphere_limit"
+hash = "sha256:4a3558c9a9b014d43be0ca7cbd266b0a5b638d206653f08a34180280d24652d8"
+doc_hash = "sha256:afaf71368d4e25276dd064c57c8697c4ef27d2e428f8582aaf851910ba166dc0"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:b0d4036911854e99"
+name = "power_map_copy_matches_the_input_sheet"
+qual = "power_map_copy_matches_the_input_sheet"
+hash = "sha256:5b764b8a06cb4622a0308d69e92dbc886f9cf5763d9d41306170e7ed598e8010"
+doc_hash = "sha256:af8cffde1be23307b8b2cc3aa3de685184b49f77ea79fb93bab1adcbb11d0a89"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:66b592018b90e842"
+name = "power_map_integral_and_mapping"
+qual = "power_map_integral_and_mapping"
+hash = "sha256:52248e1c8d9ab40f7e997b81e1a056e48ec8b74b036e879679a95d23338a3ffd"
+doc_hash = "sha256:8892592a151143a42461c0bc3fd5388017c513d67bd1aa11a06940172440d1e7"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3a85751df53ccda9"
+name = "rpv_cavity_convection_hand_value"
+qual = "rpv_cavity_convection_hand_value"
+hash = "sha256:ef0f61b25d42bca8672b521cee854fdc30eea25a8d935551e8b9237e98c0ea8f"
+doc_hash = "sha256:78a3af009a66f98956f9cc4273470d09402f94be60a9526c401c318f41a6e793"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:78a48bbb1bce53a4"
+name = "tabulated_properties_reproduce_the_input_sheet"
+qual = "tabulated_properties_reproduce_the_input_sheet"
+hash = "sha256:508aff9752db1ce78c0035e1e5ee122eda3f1d858a06ec6e80893656944249a5"
+doc_hash = "sha256:936e82c0353330e77756ff0cadecee5a4b97a9e53d29c1e50d69234f4e7312e1"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d492549465db7c38"
+name = "thermocouple_copy_matches_the_input_sheet_and_parses"
+qual = "thermocouple_copy_matches_the_input_sheet_and_parses"
+hash = "sha256:a0a6afbfcd8144fc17c9aef1c01e0863bcbef8fe124c494741e982e8c08efaa1"
+doc_hash = "sha256:bdf9222ece15a65b6f7c5e14c52a6a9bc9421d06a754c9c5c8df729c089e408c"
+test = true
+
+[module."transient.rs"]
+path = "crate::htr10_rz::transient"
+
+[[module."transient.rs".function]]
+id = "fn:c5a549091c83e704"
+name = "AS_RUN_FUEL_PEBBLES"
+qual = "AS_RUN_FUEL_PEBBLES"
+item = "const"
+shape = "const"
+hash = "sha256:f718f572332d163fcba4720716691d48436d38ba7b385dced46d7328015d1809"
+doc_hash = "sha256:ffa25ff28e207f013bda12eae005855df698a33bf061000b238d98b2e8f2b698"
+
+[[module."transient.rs".function]]
+id = "fn:d8d2c493c4485a41"
+name = "AS_RUN_MIXED_DUMMIES"
+qual = "AS_RUN_MIXED_DUMMIES"
+item = "const"
+shape = "const"
+hash = "sha256:8e1588d16eb43d55344d6cc79daf3e1882235f0ee7ec6c006f396e5b0494273e"
+doc_hash = "sha256:d0d39348462aafdd04a60f0e7e38ed25ace2eb97df5449d95ee710041fd8fafd"
+
+[[module."transient.rs".function]]
+id = "fn:a7e03dc82d2193f8"
+name = "CoreFeedbackTemperatures"
+qual = "CoreFeedbackTemperatures"
+item = "type"
+shape = "struct"
+hash = "sha256:e2bb31699edadbe3a1c146118577509f66df1520352d6ccf08c6d27f90b9af0d"
+doc_hash = "sha256:11ff6b81e6805af1248a8e124d8fdd735d817cc4497a261f92a2b2584dd15e7a"
+
+[[module."transient.rs".function]]
+id = "fn:e5fa54f1ace7e6fe"
+name = "CoreStepReport"
+qual = "CoreStepReport"
+item = "type"
+shape = "struct"
+hash = "sha256:f2e0a5210a491a7f15ff1d5e0515b84bb847817d2ecef97e4820569988f8dae2"
+doc_hash = "sha256:ac6fa35631a22f3042f0d3dc6a46b1eabf1ac4c952392d02d6f63b7116a30089"
+
+[[module."transient.rs".function]]
+id = "fn:b8205d4959f5125a"
+name = "DummyPebbleModel"
+qual = "DummyPebbleModel"
+item = "type"
+shape = "enum"
+hash = "sha256:fa40290b7951073291cfc5bf99a66a53b20bf9df533bbd3757fa7f985a80bfc1"
+doc_hash = "sha256:cb2df8c051ab74d922002f915747c3ac356bc5749fbc92a116e4c636b67d841c"
+
+[[module."transient.rs".function]]
+id = "fn:ac701682907db3e9"
+name = "FuelZoneModel"
+qual = "FuelZoneModel"
+item = "type"
+shape = "enum"
+hash = "sha256:7b5ab3756490ae2ac7d900e1fda8d3ffe607ac729dbc8ac80792be757d8e465e"
+doc_hash = "sha256:50e181d4250ecd44fb384bc4e776801a27cb63fbbfe7568196d8e1417f095e0b"
+
+[[module."transient.rs".function]]
+id = "fn:3435a38a5de6039f"
+name = "Htr10RzTransientCore"
+qual = "Htr10RzTransientCore"
+item = "type"
+shape = "struct"
+hash = "sha256:c5c819993d9b92460ff88946be60048c54ac10a622818909e878feaa891f2fc6"
+doc_hash = "sha256:f8653e2f470645cc4a446cda9fcd752909fd6d9c3c41fd10c778a757c581d850"
+
+[[module."transient.rs".function]]
+id = "fn:9bea300d0450f922"
+name = "build"
+qual = "Htr10RzTransientCore::build"
+hash = "sha256:05750f156557ca79293fcfb34db771127588166f6bdcb37990d1be6ec569c3be"
+doc_hash = "sha256:c507900a64d2764ec78ab762c420a465215b5816ed06b13cc1ddf21cf0e3842f"
+
+[[module."transient.rs".function]]
+id = "fn:1c7f30998ed4da11"
+name = "build_with_power_map"
+qual = "Htr10RzTransientCore::build_with_power_map"
+hash = "sha256:03864428959820b1870e3ad88ac9b07b7a4c4278ef5c602571521249a1f83538"
+doc_hash = "sha256:cc78f78cfaa3e0539c9e05ef2e99ebd1be193184fd86df6f5600ea962440fb9c"
+
+[[module."transient.rs".function]]
+id = "fn:0cc6f640ea9dba48"
+name = "captured_power_fraction"
+qual = "Htr10RzTransientCore::captured_power_fraction"
+hash = "sha256:8d5e3b852b33ee232bd82b7f35d290d65c4d7498b557bc3a32ac6d197bda07c2"
+doc_hash = "sha256:15ff4e209a3bbea37e38ac7c8342edf25435df53ef0479a64c9a496a29d4f9b2"
+
+[[module."transient.rs".function]]
+id = "fn:d008332e52c08656"
+name = "cell_power_density"
+qual = "Htr10RzTransientCore::cell_power_density"
+hash = "sha256:85d3b7106f32075ad56e982a171f0e51df64484b53f63be4745f80a4c4706d62"
+doc_hash = "sha256:86fd2ad0a025ce3c5667caca8e80409982f8e0b68071fafef7d18c052097a698"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:94c28a4de3594e41"
+name = "circulation"
+qual = "Htr10RzTransientCore::circulation"
+hash = "sha256:84387b5f96400134e638206e43211ce2e853650d8e53704d33e88630968ea955"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."transient.rs".function]]
+id = "fn:a11fe989326174aa"
+name = "dummy_temperature"
+qual = "Htr10RzTransientCore::dummy_temperature"
+hash = "sha256:40befc5a12a6d9792326b74ccbcbfdbeedf2e5ea911640065ef815ba8beb842e"
+doc_hash = "sha256:e10c4876ee3d70a042a200ca4cafc5e79e470058cf66f84ed3eeac705eb017c4"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:bf07e5becb8dda3a"
+name = "enthalpy_update"
+qual = "Htr10RzTransientCore::enthalpy_update"
+hash = "sha256:72d16ab1e2c32a39e8d315b15e731b79366cff523ba116aca974b3751a60f482"
+doc_hash = "sha256:26d31115bf409c359600f2450e0e674dc755380a8da99c6472e2c3cdc9986ac3"
+
+[[module."transient.rs".function]]
+id = "fn:d6295fc48e1e5292"
+name = "exchange"
+qual = "Htr10RzTransientCore::exchange"
+hash = "sha256:31c1f521e94a1096f13829183fab389f4dbdb1dc1376bab876b3d270b049c0fb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:45d2651389ea572c"
+name = "feedback"
+qual = "Htr10RzTransientCore::feedback"
+hash = "sha256:7f07d093202b6b0a9fc33898c3c62a82c147d8b7dd1778eff14c1094e0c23ac7"
+doc_hash = "sha256:5a0e7b8729b8198d301eb9f1fd46d091083df67e53923086ff0b77a72edc712a"
+
+[[module."transient.rs".function]]
+id = "fn:56ed140325942ed3"
+name = "forced_path_gravity_head"
+qual = "Htr10RzTransientCore::forced_path_gravity_head"
+hash = "sha256:1f2200aec2052c6b190a1ea09774866239ee5a8a588b8bdee32284d913a6112e"
+doc_hash = "sha256:887c12169e4297175d7531f9a3a98db38e54385957fc4c24cecf8254f3719523"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:bdecb94a356ab903"
+name = "fuel_temperature"
+qual = "Htr10RzTransientCore::fuel_temperature"
+hash = "sha256:d269b20d543a31896bcc985b9c027ea16c6292b1c33f5394c53a34115ab48a35"
+doc_hash = "sha256:4bc6586ab7e98eb390e9c5fcf318e0bff0ff95d74079375e55899b803b443cbf"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:624af216664cd601"
+name = "fuel_zone_heat_capacity"
+qual = "Htr10RzTransientCore::fuel_zone_heat_capacity"
+hash = "sha256:afad7d0d53565fb9f54e98d26a2649741efd75033cf24732c4a34d5cc79f0ca1"
+doc_hash = "sha256:8986c9b3d2722dfaff8dde66011bda8ff8df9a530cd70ca7195acbe946ef906a"
+
+[[module."transient.rs".function]]
+id = "fn:e80cac1026cbbdd0"
+name = "g_dummy"
+qual = "Htr10RzTransientCore::g_dummy"
+hash = "sha256:c4f4e555a232217946ac50575d5c208cf661bdeb757dc1e21d6ae64092e5ec1d"
+doc_hash = "sha256:153f1a3351ead62d9c3eebf88747446b64f3080677affbc56c77178253cb3183"
+
+[[module."transient.rs".function]]
+id = "fn:f9e54488febc81df"
+name = "g_fuel"
+qual = "Htr10RzTransientCore::g_fuel"
+hash = "sha256:d34e83419dbb7fd240576fe6e0f7f67414e315d3ed7405af71c43fb793708b1a"
+doc_hash = "sha256:9da93ca0e8ced6765421bf812e49c1bf1182d5923810d1eec62b200bd917a9db"
+
+[[module."transient.rs".function]]
+id = "fn:9a1f9154e7d5c1ac"
+name = "gas"
+qual = "Htr10RzTransientCore::gas"
+hash = "sha256:b46cddaf90f05026ddf4f80619cb606168d1b9de129504261a2f0ecf9dc9d80b"
+doc_hash = "sha256:52272abb0e4f19aaa1c133bc56b073bcd99233432326620edf34398b9b63951c"
+
+[[module."transient.rs".function]]
+id = "fn:9cd4732f4703bab6"
+name = "heated_cells"
+qual = "Htr10RzTransientCore::heated_cells"
+hash = "sha256:fab7cc524b35ce512e6c15f215111b842fde15be216d75131a7e2b6afdf819ab"
+doc_hash = "sha256:6260071aaf29f48cf99f59d6227bd3e3cc1a7b62bf9c8eacda65fb93fdfa9b67"
+
+[[module."transient.rs".function]]
+id = "fn:9b771b249ca30c4d"
+name = "network"
+qual = "Htr10RzTransientCore::network"
+hash = "sha256:6b7c23e61d190cb10caf0c266ee024a346a986296e869448a7565f9a1a651711"
+doc_hash = "sha256:1d38ac12ed3810639f339ec57f4909323cdf689db1093c509a6c069a098e72ea"
+
+[[module."transient.rs".function]]
+id = "fn:e10dc26e46155d2c"
+name = "options"
+qual = "Htr10RzTransientCore::options"
+hash = "sha256:47dceb9021953d5c9dfe6bbf3a1e00d633ec9f1552131bddbc3c8f2eab7ad267"
+doc_hash = "sha256:b9571bd98466def3844642ff99311a2cc01d29fb519865a4b6d2edf9c84b1834"
+
+[[module."transient.rs".function]]
+id = "fn:62ffba7630d96645"
+name = "pebble_mean_temperature"
+qual = "Htr10RzTransientCore::pebble_mean_temperature"
+hash = "sha256:f32a32dbcca2ff1d75fb1697ca6db2d3665a747160fae24fc155a0c5fe87ba92"
+doc_hash = "sha256:fa69c27c496ee456e5661927e9c8124080ae1ec47ff4dd8cb774bfbd5ae332f8"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:47f228cf532c4adc"
+name = "quasi_steady_fuel"
+qual = "Htr10RzTransientCore::quasi_steady_fuel"
+hash = "sha256:e71d3be777bd6ee1f270a092b03160fe7c414a84d86bfffac89c41a8e33d7ff0"
+doc_hash = "sha256:6c443104f39810b8bed90222052470686c080e603e0740c24bdb7feb5c6e22e9"
+
+[[module."transient.rs".function]]
+id = "fn:bd705fc90ad21929"
+name = "reading"
+qual = "Htr10RzTransientCore::reading"
+hash = "sha256:bad20aaaaf7d793f303ff8fe9040f720ab074956816e9fdd97264ebe89809885"
+doc_hash = "sha256:c941ad34524b37b0cdcfc003321a2d86b6cdfc9b0403826d697ac9ccd9b77e63"
+
+[[module."transient.rs".function]]
+id = "fn:1203f633ff9956af"
+name = "report"
+qual = "Htr10RzTransientCore::report"
+hash = "sha256:e3bd73e080561fe1d0aa2eb8e2566b5a74350c9788ee2a6ee58a2e28b7663179"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."transient.rs".function]]
+id = "fn:1fa76bae59c00437"
+name = "set_power_map"
+qual = "Htr10RzTransientCore::set_power_map"
+hash = "sha256:26c257c14e2dff61304689de51381847f4c5840a6866ef0ff695a4286104004c"
+doc_hash = "sha256:f9980c01c889ed64c4a7512ec0e7c0758d952eeb9be53e5a7df247a63ff09470"
+
+[[module."transient.rs".function]]
+id = "fn:4daa4db426484e8f"
+name = "set_solid_linear_tolerance"
+qual = "Htr10RzTransientCore::set_solid_linear_tolerance"
+hash = "sha256:6366289a9bdca9188fbc944f8183ed464a50203986eeb26f0c2947c3a6e5a6d2"
+doc_hash = "sha256:280bc09fd7e54ecc0c59258fd6ceb020aa4290a8498b9796ebbba3b7df4d1005"
+
+[[module."transient.rs".function]]
+id = "fn:112412768cdde604"
+name = "set_source"
+qual = "Htr10RzTransientCore::set_source"
+hash = "sha256:57a0fd400a79642abc80ecf401cf56a1176e6e995953341f79789915999c987b"
+doc_hash = "sha256:5d084748decd3ab2ad40e03be0d3044da1cb78a2639c95f40c8903d02275e8ca"
+
+[[module."transient.rs".function]]
+id = "fn:da229d122b9ef3ff"
+name = "solid"
+qual = "Htr10RzTransientCore::solid"
+hash = "sha256:2437a0fc3029fa985fa0caaa7c2d9a8fc0271b2b80e81ceeff951e7f23e83326"
+doc_hash = "sha256:3cd9bf95e20aab587fce4088e0ef9774a42641fd9c528a7286e1afd032dc6610"
+
+[[module."transient.rs".function]]
+id = "fn:dee7ce810c7b5c03"
+name = "solve_steady"
+qual = "Htr10RzTransientCore::solve_steady"
+hash = "sha256:827713014f9154a58b50eac528337fa74908f7b5da40769545e392d046519912"
+doc_hash = "sha256:4bcb38937995758db61d69c80eba67a49cd2adbfc27c799ce4e249deb5e3d956"
+
+[[module."transient.rs".function]]
+id = "fn:7bc16a40e5b14a39"
+name = "solve_steady_with_progress"
+qual = "Htr10RzTransientCore::solve_steady_with_progress"
+hash = "sha256:dcf45e4de45f2cd8d4d55c2463b5f3f2316a1854d25e44f161844da3ffcac836"
+doc_hash = "sha256:18de0edd2807357d6ec6e858484550bfa6ebb7d21b5151a734bce4ff4cf6f57f"
+
+[[module."transient.rs".function]]
+id = "fn:59416f73f6a3228f"
+name = "steady_history"
+qual = "Htr10RzTransientCore::steady_history"
+hash = "sha256:4d46f132b020224c70c8fac5d7cd6f156b9fddaf4fc3e7e85a70a3402c07228a"
+doc_hash = "sha256:6ce2d15b0e2845621bc8b98f1a58190849ac12fb4b2333842606b3ebad6e6923"
+
+[[module."transient.rs".function]]
+id = "fn:ac114d651fe52070"
+name = "step"
+qual = "Htr10RzTransientCore::step"
+hash = "sha256:59702a5d3e85801c6ff321b3218d7283e851095b9dd4875f7906a71162750e6f"
+doc_hash = "sha256:13023bc8ff8047f4aab5b5eecdf061929ab018a454e7244c2534d6c00753d432"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:b0d7d985be7913be"
+name = "step_with_graphite_sink"
+qual = "Htr10RzTransientCore::step_with_graphite_sink"
+hash = "sha256:e7ba90d4273998a2e19a76ac2ad06efe615ddb78c7538d661623c19f5bddf580"
+doc_hash = "sha256:4eeed53e5e6099a99e5477139e76619b4cd936c0107a9532e0e54ad0645dbd65"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:05c53ea7925a4bae"
+name = "stored_energy"
+qual = "Htr10RzTransientCore::stored_energy"
+hash = "sha256:20aa0b22c0db0583f03d157d8f237ebc97f870d310a72cce041d19ea169f82f9"
+doc_hash = "sha256:33dca089360c4d52d87794cbc7dfca4ccc5beda58e9ab52318a255eea08e6c5f"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:f43676bbdefbbadd"
+name = "t_solid"
+qual = "Htr10RzTransientCore::t_solid"
+hash = "sha256:2074c8f76551344b9d2ae614f7cfa339c1d131373a08621ffeb6d6c2d282eb1d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."transient.rs".function]]
+id = "fn:0deb96984f944cdf"
+name = "time"
+qual = "Htr10RzTransientCore::time"
+hash = "sha256:80a4a889242158843fbf3d7b3543db987dca36cba8cddd9b73355796d3b30fbf"
+doc_hash = "sha256:f2125eafd0f6bf1d7f4e4aca3587d52c5ca44737b395a7bb8469245afb3524d3"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:499f771e726763d5"
+name = "unit_source"
+qual = "Htr10RzTransientCore::unit_source"
+hash = "sha256:c2ad19f0a169e72756bd86f5703dfe2fa5694b3017c6387bb3b9a68349acc5c0"
+doc_hash = "sha256:fdee752ceec296678b0c39138cc81558c4a5bb1761a436d44d7ff1e071674ecc"
+
+[[module."transient.rs".function]]
+id = "fn:2a5e47cfaeabeb27"
+name = "ModeratorTemperature"
+qual = "ModeratorTemperature"
+item = "type"
+shape = "enum"
+hash = "sha256:1a721a0fcb158af5b3dcf4980fbcf4055942113e38f5fb220f7ec8a571bbc95e"
+doc_hash = "sha256:eafd74058f6c87d4a3bf517c4255ef42388d5f557496b35b745c1e88a511ba99"
+
+[[module."transient.rs".function]]
+id = "fn:e58320207c24c5c0"
+name = "NaturalCirculation"
+qual = "NaturalCirculation"
+item = "type"
+shape = "struct"
+hash = "sha256:28bd65812d4ffaa3b936a06f248ef3afb00a82d2e824d935e58cb0aed68a447f"
+doc_hash = "sha256:d0417ef6e40331f8d58bac3d0281c16be86397c51933b8c557efe9b5bec5e45a"
+
+[[module."transient.rs".function]]
+id = "fn:edb27a62ec4f861a"
+name = "PACKING"
+qual = "PACKING"
+item = "const"
+shape = "const"
+hash = "sha256:73fcd2389290dac0b6c70701f83073c850bf939e068bd1d266ab0960436a07cd"
+doc_hash = "sha256:244cb62065788bc93aead4be7783821df971e3fc3bf18cd6b2c649603ff39dd1"
+
+[[module."transient.rs".function]]
+id = "fn:e9265aa77fb97911"
+name = "PI"
+qual = "PI"
+item = "const"
+shape = "const"
+hash = "sha256:a830c1cb9c1bf2c276e8daefa2ec9ec59ba9525f1bc3fa032c5e99ba6141302a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."transient.rs".function]]
+id = "fn:96685ba50eb8cc4a"
+name = "PowerShape"
+qual = "PowerShape"
+item = "type"
+shape = "enum"
+hash = "sha256:2035da2216ebe9a259e5053caa08c8a2c3a68268cff904cc5cca1483f817d88a"
+doc_hash = "sha256:759b1abb2749c8cfdd4185224a96028fb6e939333fca92851df87ce3ed7bd48e"
+
+[[module."transient.rs".function]]
+id = "fn:66bd46f1f5c46dd7"
+name = "map"
+qual = "PowerShape::map"
+hash = "sha256:985fe1bc97898d8c55f7144cd3bc093ceaffe4e172003096abe7f14ae57f681a"
+doc_hash = "sha256:27b1645efad4c0a833590bd02dc17521ac3ec77f6f75194e280967fae936cdb6"
+
+[[module."transient.rs".function]]
+id = "fn:643c748cfd15da28"
+name = "R_FUEL_ZONE"
+qual = "R_FUEL_ZONE"
+item = "const"
+shape = "const"
+hash = "sha256:ec70efad960f7bb37d2114e28f22c764a2a6af41a2bcb28ecd1e1f6815499ee5"
+doc_hash = "sha256:525d7f723284a471abab58701006bdd0ba9a5c6608e9c3301eabb71ea4a4ea2c"
+
+[[module."transient.rs".function]]
+id = "fn:69055fb5864c4188"
+name = "R_PEBBLE"
+qual = "R_PEBBLE"
+item = "const"
+shape = "const"
+hash = "sha256:311bbc934011ec7c39903a6cd1c68311c7c420c92e695aad8f01bb7fded831a7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."transient.rs".function]]
+id = "fn:0886c46bb132705a"
+name = "ReflectorAverage"
+qual = "ReflectorAverage"
+item = "type"
+shape = "enum"
+hash = "sha256:e2850af6f8182bcf29bf1beb05d71c22eb31dde0fdb3b25567a1b9abce9e3a8d"
+doc_hash = "sha256:d65580df706fc4cee3759781710b80ab96d0199db08dd0a5277be7f0bdd1cedd"
+
+[[module."transient.rs".function]]
+id = "fn:8868dd7020cc0b3a"
+name = "SteadyOuterPass"
+qual = "SteadyOuterPass"
+item = "type"
+shape = "struct"
+hash = "sha256:fadffb00e978cdba7fecade29f8f5c73db6739f0ef9c081422c696c498e33d84"
+doc_hash = "sha256:9d9e2c06b056cfab49f62549c575b5cea7624cf70c200c29377d0f3e0e115c28"
+
+[[module."transient.rs".function]]
+id = "fn:97e89d01f5a04e69"
+name = "TransientCoreOptions"
+qual = "TransientCoreOptions"
+item = "type"
+shape = "struct"
+hash = "sha256:bff745ebff2b33d97cd4451d76f8de4474ec7e0079c6881446c7f89cce7a154a"
+doc_hash = "sha256:1ef361155fd8465d9bb3e3ffe83988cd0e878c5de82e7dce6eef0dbc5c8bc3b7"
+
+[[module."transient.rs".function]]
+id = "fn:1053a14a0c2d0fe4"
+name = "htr10_crw"
+qual = "TransientCoreOptions::htr10_crw"
+hash = "sha256:5d9a36e90128e853920744bfc14d97f498d0f8f4210b2364cc18a4af01041ebe"
+doc_hash = "sha256:2b547ae5d785d76aa236a7c2bc7cc49f0e5e6207c6fba92a81aca94e4ab0222b"
+
+[[module."transient.rs".function]]
+id = "fn:f239ba235394b60b"
+name = "htr10_lofc"
+qual = "TransientCoreOptions::htr10_lofc"
+hash = "sha256:8507c057b53c841de36720ad817767ed00665be98e287df2cac471e20abf601c"
+doc_hash = "sha256:180530b824adbd4e10931175971b40230d018d423a34a37a8e95851a085a7aaa"
+
+[[module."transient.rs".function]]
+id = "fn:0ab56cc48975bb7a"
+name = "with_all_pebble_graphite_moderator"
+qual = "TransientCoreOptions::with_all_pebble_graphite_moderator"
+hash = "sha256:6f9c754b09ea468fd3665d2e0d8142beeeac66878790dddb867dc269679ffd7d"
+doc_hash = "sha256:dc6e3be03b5fd9bea0d9947ca0711557df1d201aecf41d5aa25908c15011466c"
+
+[[module."transient.rs".function]]
+id = "fn:70eb1d03e462e5b1"
+name = "with_importance_weighted_moderator"
+qual = "TransientCoreOptions::with_importance_weighted_moderator"
+hash = "sha256:cf4666daadd6d8874ce2ae734b1c370122d28e4bb07453ba936d3f82e1b6efa4"
+doc_hash = "sha256:dbb31975009be36ff3f4a03da12e84adc35c5ca14846ada2ffbd114f04d34b9e"
+
+[[module."transient.rs".function]]
+id = "fn:f224dbaae782fbc8"
+name = "with_max_cell"
+qual = "TransientCoreOptions::with_max_cell"
+hash = "sha256:e723bb45e1a2b3cde5bde5b06ec522b4fe13f76b1fb6f5397b58d1fe5078ac76"
+doc_hash = "sha256:292309aa354b2d291029cae1dbcb3ac8659f421ee94b40af7aec6cf84a657857"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:382bda894d0da195"
+name = "with_moderator_outside_fuel_zones"
+qual = "TransientCoreOptions::with_moderator_outside_fuel_zones"
+hash = "sha256:ac68b33169d3e4e7b0cea732f9c9854065508869fcf6cc12a9595d9e16a9fe1f"
+doc_hash = "sha256:601f640fc85395025f69f400fa104d3792d4bac95ff1e8dfb4a4c26636693dc7"
+
+[[module."transient.rs".function]]
+id = "fn:aed4741511033a4e"
+name = "with_quasi_steady_fuel"
+qual = "TransientCoreOptions::with_quasi_steady_fuel"
+hash = "sha256:2c3ce174ce70193f8fd05e6e311cb1c1dc31ec1e60fdaace76a64fe302479413"
+doc_hash = "sha256:04a18c090ba5d3dc6d136bd7919b8523624727180c4fb6dc19b817f0e9d0d169"
+
+[[module."transient.rs".function]]
+id = "fn:111694dec6462d47"
+name = "with_refinement"
+qual = "TransientCoreOptions::with_refinement"
+hash = "sha256:2e572adaa2d125a7af4a19113aff5427917476f0beacd28d18bc1959fdeb0139"
+doc_hash = "sha256:df368266fe9e676cd3f1a086ed70da70021d087ca7a2d6dd3da8449569ec9ba0"
+
+[[module."transient.rs".function]]
+id = "fn:9db597cda24a7b6f"
+name = "without_buoyancy"
+qual = "TransientCoreOptions::without_buoyancy"
+hash = "sha256:a069f70c21815fefbfb75f08dc3f59cb596de3fc04ae047bff93c6dd17a01181"
+doc_hash = "sha256:e31a2c12eb9d74d1a65b26ec55cc0d2d6cf76013e29503b0d962a95852b1e8eb"
+
+[[module."transient.rs".function]]
+id = "fn:1c13cb05d3975c16"
+name = "without_dummy_pebble_lag"
+qual = "TransientCoreOptions::without_dummy_pebble_lag"
+hash = "sha256:e3add4caa250b9437450f833164608c2bc4b9aca892fbf9680944ec5d7f48086"
+doc_hash = "sha256:c862540f700f9567373773e4a02d610fc69b744d3edfb081b2a2668b75bd3a5c"
+
+[[module."transient.rs".function]]
+id = "fn:9a356a8d6db2753a"
+name = "dummy_pebble_conductance"
+qual = "dummy_pebble_conductance"
+hash = "sha256:1e7f3f91bb4ed75ecd637c170b77e37dfe5d7e853757255f26b0d4cb7a422ff9"
+doc_hash = "sha256:e25f39bb8e9b5daac38d2820bff36f74350506389b799e1d1137cbe8ab4b51a8"
+
+[[module."transient.rs".function]]
+id = "fn:7e39c372a6f5459e"
+name = "fuel_pebble_conductance"
+qual = "fuel_pebble_conductance"
+hash = "sha256:51421545ce5d20d06cd6e63baa9cdf2661d3ae36628c0ad0f896d246ef5932ac"
+doc_hash = "sha256:7a3b20373837e8d7b3839e684fd5726cd84a965371631d8449ec6a3515757b41"
+
+[[module."transient.rs".function]]
+id = "fn:c51ce52a9d3d8e0f"
+name = "graphite_fractions"
+qual = "graphite_fractions"
+hash = "sha256:163909fe1f23b5572c07b4efc4c1f7da5893d24a209113bbc8316e7a21452776"
+doc_hash = "sha256:2b76a2855f337607f0c448bd393eb5adbc707977f40acd3f48c60a11e56038cf"
+
+[[module."transient.rs".function]]
+id = "fn:1be9ce0c14c91b8f"
+name = "hv"
+qual = "hv"
+hash = "sha256:ae31e29938632756f77653dbef143dd8b3161339955b95303e00a2a21eda25ae"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."transient.rs".function]]
+id = "fn:c24a3af70634feba"
+name = "is_graphite_reflector"
+qual = "is_graphite_reflector"
+hash = "sha256:1a4ffcc369a7c71ef177f90f1ffd13ad7e265e8383d1308d3cbcbc7ad91f260e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."transient.rs".function]]
+id = "fn:5cc87b94b3a23761"
+name = "unit_source_of"
+qual = "unit_source_of"
+hash = "sha256:668fc9d5206af889db886e13303465a3ec2a79878e5185b0d85ed3a240fad9d4"
+doc_hash = "sha256:2e1165379427cb081ae3d815c8f9b25865d82b5b6ae111e7f750594144380262"
+
+[module."transient_tests.rs"]
+path = "crate::htr10_rz::transient_tests"
+
+[[module."transient_tests.rs".function]]
+id = "fn:3835cf75cedd76c7"
+name = "as_run"
+qual = "as_run"
+hash = "sha256:c5b1d1bfb12bdb9a6fd055f883fff5cf179eafdd4668f23c04195e79d1fd06d4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:ed5294e137b86ffe"
+name = "coarse"
+qual = "coarse"
+hash = "sha256:2348b38da320d52547a1fe3a29f23f25f0f545eeb9d465374eb7ee52e9e0e522"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:35f16fd5afbbb733"
+name = "custom_power_map_equal_to_fpic_reproduces_the_tabulated_case"
+qual = "custom_power_map_equal_to_fpic_reproduces_the_tabulated_case"
+hash = "sha256:fed3bdbde0776c9cfa2197da9a894076ffc7cfb7807031c161f7bbe2f9f312fc"
+doc_hash = "sha256:44e311050857fe3bf121ef043c70b4f1ad6fb87008397e09a1f3fe83d0ae5c6a"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:ccff349814e55141"
+name = "dummy_pebble_conductance_hand_value"
+qual = "dummy_pebble_conductance_hand_value"
+hash = "sha256:afa469631a6d8ec8a09d37e5ba16b929e6deea22c6678b3c6546564bd9b2cf70"
+doc_hash = "sha256:5055b230e00e11460600c286b30f3404260ec48611ca164d5bf0ed14ef124726"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:4d58c75615dbc6fc"
+name = "dummy_pebbles_lag_the_bed_and_conserve_energy"
+qual = "dummy_pebbles_lag_the_bed_and_conserve_energy"
+hash = "sha256:3c447843522a2bc38c2c6084f2e59526956a343b0bf81cbb68d80983cf7afcce"
+doc_hash = "sha256:0cf9c4b29d8a94a947cd3f8d4246636ca08bc7b7773a089d1558600ce770c210"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:4ce9b6899e132b43"
+name = "finest_mesh_gas_alone_at_fixed_solid"
+qual = "finest_mesh_gas_alone_at_fixed_solid"
+hash = "sha256:e66816c503015568be53071efb2bc791097fe6b13a875c7679c53ea1b70f8df6"
+doc_hash = "sha256:b5454bcfe619f932ca47e8434b456d7671b1614c0878585f14a76019903af525"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:511de6ea91f873bd"
+name = "finest_mesh_march_at_constant_power"
+qual = "finest_mesh_march_at_constant_power"
+hash = "sha256:438233c509b4ab66c1d84bdf5dc123ee3ca93f5bddf885f686dff4f05a75c3b9"
+doc_hash = "sha256:ecaf08fbbfe921cf4949eddd39c1a29304e6210f3d3d3ea4acdd5ed75f1291ea"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:d5f454eda9cdcc68"
+name = "fuel_pebble_conductance_hand_value"
+qual = "fuel_pebble_conductance_hand_value"
+hash = "sha256:c85ac4e74f0577b18de735ecdcf797c077f35517064eff29471d65939d09cac0"
+doc_hash = "sha256:01463688a310cee7c9defec9a9fee08b5f300ed97786306092e4d2407ac3ed15"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:fce395e638a424ff"
+name = "gas_picard_converges_on_the_10cm_mesh_with_the_loop_stopped"
+qual = "gas_picard_converges_on_the_10cm_mesh_with_the_loop_stopped"
+hash = "sha256:ad2d735266476297c1cd1df57f4814f68c9b1cad30a1c5e62f896f970a19dde8"
+doc_hash = "sha256:55d137fd86051d472210c4d5d2aac8d59a8f5b55a1a6c00398a139741410d374"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:20d73fb9156d3db9"
+name = "importance_weighted_moderator_reading"
+qual = "importance_weighted_moderator_reading"
+hash = "sha256:9fb27522557713cad6d59a8cf0309de70309377f0dd9f45a779993da7dde58d0"
+doc_hash = "sha256:8a4454d064a973261784b82b6541fb79dd3ceb6aeef5e6428ab35a64b769b927"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:bbdfb6d6b597b27a"
+name = "lagged_fuel_zone_lags_and_agrees_at_steady_state"
+qual = "lagged_fuel_zone_lags_and_agrees_at_steady_state"
+hash = "sha256:20fbc784a6a66ee6fe1e24f75cc28265b8e1660fc0eee678f04a171ed51cb874"
+doc_hash = "sha256:b6dca60168ee32d9fde250ab2a23bf7bba7db723e5ba28df799829b7d24fa29d"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:e83749db05ba2d3f"
+name = "moderator_readings_at_steady_state"
+qual = "moderator_readings_at_steady_state"
+hash = "sha256:697abee5aa1373a98c9148fadcabc653b5550ec99593199b2afbed7f917ba508"
+doc_hash = "sha256:12e40dc2f56c7599e882f83245e9569971c7106d885d836e60b72432c2928097"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:1a7f5d42dcb3416f"
+name = "natural_circulation_needs_buoyancy"
+qual = "natural_circulation_needs_buoyancy"
+hash = "sha256:8326a7d5d9e9392c2a5071a4569999a703d9898c509c1a51c826804ed47ed739"
+doc_hash = "sha256:41e9aa7d56478f3efff8274f369b8385f5d1765a9fb6375168b93cebce687a40"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:65ea232f326183ef"
+name = "steady_and_steps_on_the_2x_mesh"
+qual = "steady_and_steps_on_the_2x_mesh"
+hash = "sha256:b9c91292f88365858a946273ca00a545580dca774ea79db936d41be3b80a3fc1"
+doc_hash = "sha256:87ea68d5ddd9c4576465bebd75b72caa12087caae09f55dc1432f611806f304f"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:c4dbb5e6e232c1c4"
+name = "steady_outer_iteration_on_the_finest_mesh"
+qual = "steady_outer_iteration_on_the_finest_mesh"
+hash = "sha256:7990f8e822768865c294f36e54ba5bebde509b8db849e8f82383a24bfd02df4f"
+doc_hash = "sha256:7ec3835ba0f5151752d1d47ec9723ffac0dd12999f46f2c3e87bd6ba114c86a0"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:5c87c7252fff5c1b"
+name = "three_megawatt_power_maps_match_the_input_sheet"
+qual = "three_megawatt_power_maps_match_the_input_sheet"
+hash = "sha256:6eafb7e0c94c3d53177149a1246dc9aaac713fa6f573adad4dbdd6373a921ae1"
+doc_hash = "sha256:226e676e0cb3ed6c9b4d3a480250a788a2377e08d06db4f66413c389b9aac25e"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:bb7d859946aeda5e"
+name = "transient_core_conserves_energy"
+qual = "transient_core_conserves_energy"
+hash = "sha256:2d0a23802be690c4dee20000d64089656ae325c4f075f9055d741d915b7f8456"
+doc_hash = "sha256:4a457941549cc92b91509a83cbf9c17380dd37b7db4c7dcda7fc6d8205f2e059"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:45c755f1856aadee"
+name = "transient_core_defaults_are_pinned"
+qual = "transient_core_defaults_are_pinned"
+hash = "sha256:b961621ec12fd6bdd2fb8ebe885518d40f80172fa74529ceb31b0db168a34cf5"
+doc_hash = "sha256:9148b89ae18c4289ab2b19f2dc9543baefa3f0c2bb742b7ec66893012843de45"
+test = true
+
+[[module."transient_tests.rs".function]]
+id = "fn:c2471fa3a5b4b0b6"
+name = "upwind_half_cell_gas_rise_in_the_bed"
+qual = "upwind_half_cell_gas_rise_in_the_bed"
+hash = "sha256:8d4cfeb10e70b442b125fdd380ca477af774e025dcfb3f3f47f392aaa6a2ed62"
+doc_hash = "sha256:7fecf3ee81f019ec9f63260b34748944ca70c9a6b1fd27954a43eb904a693746"
+test = true

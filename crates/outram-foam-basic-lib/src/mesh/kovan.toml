@@ -3,139 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/mesh"
 test_ids = [
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::name_does_not_grow_under_in_place_updates",
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::name_does_not_grow_under_self_referential_reassignment_surface",
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::name_does_not_grow_under_self_referential_reassignment_vol",
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::vol_vector_field_axpy",
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::vv_parallel_sum_matches_serial_within_tolerance",
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::vv_surface_wrappers_cover_internal_and_boundary",
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::vv_vol_integral_against_analytic_reference",
-    "crates/outram-foam-basic-lib/src/fields/parallel/tests.rs::vv_vol_wrappers_cover_internal_and_boundary",
-    "crates/outram-foam-basic-lib/src/fields/surface_field.rs::add_surface_fields",
-    "crates/outram-foam-basic-lib/src/fields/surface_field.rs::face_value_internal",
-    "crates/outram-foam-basic-lib/src/fields/surface_field.rs::mul_surface_field_by_scalar",
-    "crates/outram-foam-basic-lib/src/fields/surface_field.rs::zeros_surface_scalar_field",
-    "crates/outram-foam-basic-lib/src/fields/vol_field.rs::add_vol_scalar_fields",
-    "crates/outram-foam-basic-lib/src/fields/vol_field.rs::mul_scalar_field_by_f64",
-    "crates/outram-foam-basic-lib/src/fields/vol_field.rs::neg_vol_vector_field",
-    "crates/outram-foam-basic-lib/src/fields/vol_field.rs::uniform_vol_scalar_field",
-    "crates/outram-foam-basic-lib/src/fields/vol_field_algebra.rs::field_algebra_matches_primitive",
-    "crates/outram-foam-basic-lib/src/fields/vol_field_algebra.rs::symm_field_algebra_matches_primitive",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/psi_thermo.rs::correct_recovers_temperature_from_he",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/psi_thermo.rs::correct_rho_clamps",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/psi_thermo.rs::initial_state_consistent",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/psi_thermo.rs::mu_and_kappa_fields_populated",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/rho_thermo.rs::correct_updates_temperature",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/rho_thermo.rs::initial_state_consistent",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/rho_thermo.rs::psi_vs_rho_thermo_match",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/solid_thermo.rs::conduction_solve",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/solid_thermo.rs::kappa_field_uniform",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/solid_thermo.rs::rho_cp_field_uniform",
-    "crates/outram-foam-basic-lib/src/fluid_thermo/solid_thermo.rs::t_mutable",
-    "crates/outram-foam-basic-lib/src/fv_operators/adjust_phi.rs::balances_net_outflow",
-    "crates/outram-foam-basic-lib/src/fv_operators/adjust_phi.rs::no_adjustment_when_balanced",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::coeff_limits_large_correction_to_zero",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::consistent_phi_gives_zero_correction",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/ddt_corr.rs::nonzero_correction_for_inconsistent_phi",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/div.rs::div_flux_nonzero",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/div.rs::div_flux_of_uniform_inoutflow_is_zero",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/div_tensor.rs::linear_symm_tensor_div_is_x_row",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/div_tensor.rs::linear_tensor_div_is_x_row",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/flux.rs::buoyancy_flux_downward_gravity",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/flux.rs::uniform_x_velocity_flux_equals_area",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad.rs::linear_field_constant_x_grad",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad.rs::uniform_field_zero_grad",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_least_squares.rs::linear_field_recovered_exactly_in_1d",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_least_squares.rs::periodic_ring_uniform_field_has_zero_gradient",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_least_squares.rs::uniform_field_has_zero_gradient",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_vec.rs::linear_field_gives_transpose",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/grad_vec.rs::uniform_field_zero_grad",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/interpolate.rs::linear_field_midpoint_weight",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/interpolate.rs::uniform_field_interpolates_exactly",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/interpolate.rs::vv_cyclic_interpolates_across_seam",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/muscl.rs::linear_field_reconstructs_to_central_value",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/muscl.rs::upwind_limiter_returns_cell_values",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/muscl.rs::vanleer_clamps_at_discontinuity",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/reconstruct.rs::flux_then_reconstruct_roundtrip",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/reconstruct.rs::reconstruct_consistent_phi",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad.rs::linear_field_constant_gradient",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad.rs::uniform_field_zero_gradient",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad.rs::vv_cyclic_sn_grad_across_seam",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvc/sn_grad.rs::vv_fixed_gradient_reports_prescribed_gradient",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/d2dt2.rs::d2dt2_coeff_scales_diagonal_by_rho",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/d2dt2.rs::d2dt2_no_spatial_terms_continues_linearly",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/d2dt2.rs::d2dt2_of_quadratic_returns_constant_acceleration",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_coeff_diagonal_is_coeff_times_volume_over_dt",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_coeff_solves_to_old_when_no_spatial_terms",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_diagonal_is_volume_over_dt",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt.rs::ddt_solves_to_old_when_no_spatial_terms",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt_vec.rs::ddt_coeff_vec_diagonal_is_coeff_times_volume_over_dt",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt_vec.rs::ddt_coeff_vec_solves_to_old_when_no_spatial_terms",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/ddt_vec.rs::ddt_vec_recovers_constant_field",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div.rs::upwind_negative_flux_on_upper",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div.rs::upwind_positive_flux_on_diagonal",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div.rs::vv_ami_matching_advection_conserves",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div.rs::vv_ami_nonconformal_advection_conserves",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div.rs::vv_cyclic_advection_conserves_and_matches_ring",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div.rs::vv_inlet_outlet_flux_switch",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div_vec.rs::vv_ami_nonconformal_div_vec_conserves",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/div_vec.rs::zero_flux_gives_zero_matrix",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::laplacian_solves_linear_dirichlet",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::laplacian_symmetric_matrix",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::the_boundary_delta_is_the_patch_normal_projection",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::the_default_laplacian_is_the_orthogonal_scheme",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::the_non_orthogonal_delta_is_larger_by_one_over_cos_theta",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::the_two_delta_schemes_agree_on_an_orthogonal_mesh",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::vv_ami_matching_diffusion_equals_cyclic",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::vv_ami_nonconformal_diffusion_conserves",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::vv_cyclic_diffusion_matches_ring_mesh",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::vv_fixed_gradient_linear_profile",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::vv_mixed_reduces_to_fixed_gradient",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::vv_mixed_reduces_to_fixed_value",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian.rs::vv_robin_convective_analytic",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_corrected.rs::correction_is_a_no_op_on_an_orthogonal_mesh",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_corrected.rs::orthogonal_scheme_reproduces_the_uncorrected_matrix",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_vec.rs::laplacian_vec_1d_linear_profile",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_vec.rs::vv_ami_nonconformal_laplacian_vec_conserves",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/laplacian_vec.rs::vv_cyclic_laplacian_vec_conserves",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/sup.rs::sp_su_scalar_solve_k_phi_equals_s",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/sup.rs::sp_su_vector_solve_componentwise",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/sup.rs::su_sp_scalar_routes_by_sign",
-    "crates/outram-foam-basic-lib/src/fv_operators/fvm/sup.rs::su_sp_vector_negative_goes_explicit",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::a_zone_selection_leaves_unselected_cells_untouched",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::buoyancy_pushes_a_superheated_cell_against_gravity",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::latent_heat_vanishes_when_the_liquid_fraction_is_unchanged",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::melting_removes_energy_from_the_equation",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::momentum_diagonal_gains_the_drag_rather_than_losing_it",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::temperature_and_enthalpy_forms_differ_by_exactly_the_specific_heat",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::the_liquid_fraction_stays_in_bounds_over_a_heating_and_cooling_cycle",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_melting/tests.rs::update_runs_at_most_once_per_timestep",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_porosity/tests.rs::a_cell_zone_restricts_the_drag_to_its_own_cells",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_porosity/tests.rs::density_weighted_form_scales_the_drag_by_rho",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_porosity/tests.rs::force_diagonal_matches_the_assembled_momentum_diagonal",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_porosity/tests.rs::fully_molten_cells_gain_exactly_no_drag",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_porosity/tests.rs::kinematic_drag_adds_volume_times_d_to_the_diagonal",
-    "crates/outram-foam-basic-lib/src/fv_options/solidification_porosity/tests.rs::phase_fraction_scales_the_drag_linearly",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::a_mostly_solid_cell_gains_a_large_positive_diagonal_drag",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::a_zero_timestep_contributes_nothing_instead_of_dividing_by_zero",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::freezing_puts_a_negative_latent_heat_source_in_the_enthalpy_equation",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::fully_fluid_cells_feel_exactly_no_drag",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::heating_above_the_liquidus_decays_the_solid_fraction",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::omitting_advance_time_inflates_the_latent_heat_rate",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::one_correct_from_zero_gives_exactly_the_relaxation_coefficient",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::repeated_correct_converges_geometrically_to_the_table_value",
-    "crates/outram-foam-basic-lib/src/fv_options/vof_solidification_melting/tests.rs::solid_fraction_is_capped_by_the_vof_phase_fraction",
-    "crates/outram-foam-basic-lib/src/interface/one_dimensional_meshing.rs::boundary_patches_named_correctly",
-    "crates/outram-foam-basic-lib/src/interface/one_dimensional_meshing.rs::cell_centres_are_midpoints",
-    "crates/outram-foam-basic-lib/src/interface/one_dimensional_meshing.rs::cell_volumes_are_uniform",
-    "crates/outram-foam-basic-lib/src/interface/one_dimensional_meshing.rs::left_face_area_vector_points_negative_x",
-    "crates/outram-foam-basic-lib/src/interface/one_dimensional_meshing.rs::single_cell_mesh_is_valid",
-    "crates/outram-foam-basic-lib/src/interface/one_dimensional_meshing.rs::ten_cell_mesh_topology",
-    "crates/outram-foam-basic-lib/src/interface/one_dimensional_meshing.rs::zero_cells_returns_error",
-    "crates/outram-foam-basic-lib/src/ldu_matrix/fv_matrix.rs::add_face_coeff_symmetrises_diag",
-    "crates/outram-foam-basic-lib/src/ldu_matrix/fv_matrix.rs::solve_diagonal_system",
-    "crates/outram-foam-basic-lib/src/ldu_matrix/fv_vector_matrix.rs::a_field_returns_diagonal",
-    "crates/outram-foam-basic-lib/src/ldu_matrix/fv_vector_matrix.rs::diagonal_system_solves_vector",
     "crates/outram-foam-basic-lib/src/mesh/ami.rs::overlap_disjoint_is_empty",
     "crates/outram-foam-basic-lib/src/mesh/ami.rs::vv_overlap_weights_coarse_over_fine",
     "crates/outram-foam-basic-lib/src/mesh/ami.rs::vv_overlap_weights_partial",
@@ -150,20 +17,6 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/mesh/fv_mesh.rs::validate_two_cell_mesh",
     "crates/outram-foam-basic-lib/src/mesh/region_interface.rs::exchange_temperature_matching",
     "crates/outram-foam-basic-lib/src/mesh/region_interface.rs::non_matching_interface_nearest_centre",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_cpu_multi",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_gpu",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_thread_count_invariance",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::machine_load_report",
-    "crates/outram-foam-basic-lib/tests/io_roundtrip.rs::field_scalar_roundtrip",
-    "crates/outram-foam-basic-lib/tests/io_roundtrip.rs::field_vector_roundtrip",
-    "crates/outram-foam-basic-lib/tests/io_roundtrip.rs::poly_mesh_roundtrip",
-    "crates/outram-foam-basic-lib/tests/krylov_convection_diffusion.rs::krylov_beats_gauss_seidel_on_convection_diffusion",
-    "crates/outram-foam-basic-lib/tests/krylov_convection_diffusion.rs::krylov_matches_dense_lu_on_convection_diffusion",
-    "crates/outram-foam-basic-lib/tests/krylov_convection_diffusion.rs::solve_krylov_dispatch_matches_the_named_entry_points",
-    "crates/outram-foam-basic-lib/tests/krylov_convection_diffusion.rs::warm_started_krylov_costs_fewer_iterations",
-    "crates/outram-foam-basic-lib/tests/non_orthogonal_laplacian.rs::corrected_laplacian_recovers_a_linear_field_on_a_wavy_mesh",
-    "crates/outram-foam-basic-lib/tests/non_orthogonal_laplacian.rs::least_squares_gradient_is_exact_for_a_linear_field_on_a_wavy_mesh",
-    "crates/outram-foam-basic-lib/tests/non_orthogonal_laplacian.rs::limited_scheme_is_monotone_between_orthogonal_and_corrected",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/headless.rs::default_commands_hold_the_plant_bounded",
@@ -323,15 +176,624 @@ name = "MeshError"
 qual = "MeshError"
 item = "type"
 shape = "enum"
-hash = "sha256:e435e0053c60501ce3fd25aacd9bdbb7bb90fbe8d9a9d0c610795b97fc19c2b4"
-doc_hash = "sha256:f2d7d4ee95b1e9757a0695c1546e876454e535ed2cef90d09ba5bfd8d81bdde6"
+hash = "sha256:4128e9dd2bea3157b9605b2f577c9b8a6f42f9d82e66a3381fc4e6527fd18c03"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."error.rs".function]]
 id = "fn:f3541b7a505d0bc4"
 name = "fmt"
 qual = "MeshError::fmt"
-hash = "sha256:9fcc7d65d6b9f8530047aa8895504fe6c90c5b20bb48ca3ead58a339d3d78a46"
+hash = "sha256:cbcf0836c55b3b47ab8c2cc4c3741ec6e9b291df7e97c7e51d5471eb6dca918c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."face_area_weight_ami.rs"]
+path = "crate::mesh::face_area_weight_ami"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:a9f92216ca3647b3"
+name = "AmiAreaNormalisation"
+qual = "AmiAreaNormalisation"
+item = "type"
+shape = "enum"
+hash = "sha256:26dd8cc1d1916fc00b5bd465e986d38f4c97b810608e1de5a15874892bba8625"
+doc_hash = "sha256:312ef646650ae2a6f15da84211689f05d65f530f12965870cfd7aac563b6871e"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:c6caaf294ed85749"
+name = "AmiError"
+qual = "AmiError"
+item = "type"
+shape = "enum"
+hash = "sha256:babc4c5831924ae93741ca3cbd44c41d84fc742f08fcb22f9498e8231c971b7b"
+doc_hash = "sha256:f519b784574022d6764ebb4205f2b8b072602436698b7fd873c0130725d12be9"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:4fa4ad1bec04b1b0"
+name = "fmt"
+qual = "AmiError::fmt"
+hash = "sha256:3e4ac209b0d1ab6f8aa0ef614a8dcc7a6a378535e15c6baf24ef3b7a1049e346"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:2f0d500d748b4794"
+name = "AmiLists"
+qual = "AmiLists"
+item = "type"
+shape = "struct"
+hash = "sha256:2ac57c273125c96a5eccb01b16781b91607791afd57ca51e05770df0ecced46a"
+doc_hash = "sha256:aaf0ce194e9f88a2d7d7c34327d70f19f4e3bb3bdb6ee7db180e6f2115474d04"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:9e0341e2d12b2628"
+name = "AmiPatchData"
+qual = "AmiPatchData"
+item = "type"
+shape = "struct"
+hash = "sha256:c7588160e24932a01ca1a96ece97d48b2c866801b640c4d950a9130ae40e58fa"
+doc_hash = "sha256:b417b3a8b81a887eff75a8b609bfe13bf1f245ff8cd08b9bf0e3f66233ada83f"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:44e35e8e42a1d71a"
+name = "bound_box"
+qual = "AmiPatchData::bound_box"
+hash = "sha256:5db6c565fa26d74e5269c3ad7a5a49378903c8a6edaf9f41feb92a2f232abb1f"
+doc_hash = "sha256:4000a620c30b7ed0d5696f16a3abcfc0341eb333241070092c29943a8f660cdc"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:386524087c2ee417"
+name = "new"
+qual = "AmiPatchData::new"
+hash = "sha256:d0d8fe247dd36f6d760bd0376d3bbae40a6568d6292b2b4aaba66c4c28dc1e46"
+doc_hash = "sha256:cd7699880d70782a4237de77fdc8395bbb1810741ccae18aefad21a2066bc780"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:ae88060c7fe9346d"
+name = "AmiPatchGeometry"
+qual = "AmiPatchGeometry"
+item = "type"
+shape = "struct"
+hash = "sha256:89a08f28f3e18118716e584662f4ebf5dbd93d98ed9348c63807999f7ff11ad3"
+doc_hash = "sha256:8f30af22fcdd6e08c5f2f4a646ba016455deb8acd1a005dbeb4a1410d6fe9f5e"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:4dbc5cd89cabb9ae"
+name = "AmiPatchPlacement"
+qual = "AmiPatchPlacement"
+item = "type"
+shape = "struct"
+hash = "sha256:6c6aca748ae4da6e4b0e6165f0f62d43ef1cb645c1901c8fbd358776882aee77"
+doc_hash = "sha256:bd8616d51cc79d2d21b161f6c49dfde05078eeb755ccab345d91d1577963681c"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:041b92e1c10a4191"
+name = "AmiPatchSide"
+qual = "AmiPatchSide"
+item = "type"
+shape = "enum"
+hash = "sha256:39936040b97fea6d2919b96a6ec2034569c2121d27f1ab8177625aa718d2c2b0"
+doc_hash = "sha256:ebc240d2e3dd51b13d7b0aaaa3a03d25b5c4549431bf6d14ea7c2155967859b8"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:aaedb61a645795a2"
+name = "AmiTriangulationMode"
+qual = "AmiTriangulationMode"
+item = "type"
+shape = "enum"
+hash = "sha256:f87a41e00e9267afa7a1f2d85c12bbb5d737065ea09d8e16164657b7d8246a58"
+doc_hash = "sha256:f12c9992b776231bc799ec8dddf50b5f3ebefdcf4431edbf26d47f831e6e25c2"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:cb40117516a31a01"
+name = "AmiWarning"
+qual = "AmiWarning"
+item = "type"
+shape = "enum"
+hash = "sha256:d1c04060343e5f3d3a4dcaf6e0596db4d87166c90798962ff3643f8d08ac1e9b"
+doc_hash = "sha256:9d72ca6f2acc5cdacc7204cb2db63fe6214d26de3fcdb9a22987ab7abe54859e"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:cc12850b6a68b77c"
+name = "FACE_AREA_INTERSECT_TOLERANCE"
+qual = "FACE_AREA_INTERSECT_TOLERANCE"
+item = "const"
+shape = "const"
+hash = "sha256:355cacaab1be201475f63cc9d8c56c23b0fe518729a9ee61fe1cf75c7e8bd032"
+doc_hash = "sha256:843189bf4de2997631ae68ee4fa5a00e8cf3c0f24a1a66578acc43112ac74220"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:6d3c8dde09baf874"
+name = "FaceAreaWeightAmi"
+qual = "FaceAreaWeightAmi"
+item = "type"
+shape = "struct"
+hash = "sha256:17d02df965cd1b11f9ecee4b8476cf0e0217fcf49d1b9e8f4ee2d3e6005bc90e"
+doc_hash = "sha256:2a84a698a28f2d55b4089b506c0c6534097cb74fb32f32605adca64ff947148e"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:99539f0534e04b7b"
+name = "append_nbr_faces"
+qual = "FaceAreaWeightAmi::append_nbr_faces"
+hash = "sha256:b893f15f2d510f3a9aea4283867bdbaca42c5104d496115e04f54efecad69697"
+doc_hash = "sha256:e39433a8dca398f2e9d163af690d69b4d5d4cb2265d024f7c39ec60ee0c8c2e3"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:bbad6c051e57898a"
+name = "calc_addressing"
+qual = "FaceAreaWeightAmi::calc_addressing"
+hash = "sha256:7e6f7b406ff5baab9262e4db6cd67c72f55e4bf2d0baa769369c4c31e574122c"
+doc_hash = "sha256:6ca8a4883bbd73b059e13ea1d20b348267be3c92b9f275af8e50fa13fc56a367"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:759f95cac7b71bea"
+name = "calc_inter_area"
+qual = "FaceAreaWeightAmi::calc_inter_area"
+hash = "sha256:2e90b4f895e70f21eae875e00522594512b74e4b454cce9b2328a93ba5e21b58"
+doc_hash = "sha256:88c45518b92096d47fd32af26ae0f2f9e89bc644f9ddc725155337a24d3eeee7"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:154d9224f3f8274c"
+name = "check_patches"
+qual = "FaceAreaWeightAmi::check_patches"
+hash = "sha256:b5da36ae03b68ac6dfcda70480f1c5cbba1667324c2fb2693030ee61e74eaceb"
+doc_hash = "sha256:95f9e8d231d3479958fbe22ef78dd478e5efccb9ab9f560140b6b64cde7bdf16"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:5c59601350edcbf4"
+name = "find_target_face"
+qual = "FaceAreaWeightAmi::find_target_face"
+hash = "sha256:c24e2a118d681f47cbce4b7d2b6ab0f5b634b10e3768e2ca6aea2e07c769f44f"
+doc_hash = "sha256:b040e13030078b053d0676a4824cb4f399618af3092db23ec1fb881e69b4b8fc"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:67b957b1158cbfe9"
+name = "is_candidate"
+qual = "FaceAreaWeightAmi::is_candidate"
+hash = "sha256:85e099addabbf38336fc0b9ba05fcb57be91d0043018164b671baedd2d9dfddc"
+doc_hash = "sha256:1b58886161ae2bd20bdd58368fe175ccb513b26ff3a888af0071a24346d22d39"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:8e11fcc05fdb6aaf"
+name = "must_match_faces"
+qual = "FaceAreaWeightAmi::must_match_faces"
+hash = "sha256:ed9b7b218344f4351bf42628fdf1d7c25eba3d788d224308718b53d8246f0d4a"
+doc_hash = "sha256:89091948d5ee6cad22baddd89a2c798bb93df8bfc4ae616a1d7063a0ba0dd9cc"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:10d5d3510760f38b"
+name = "nearest_target_face"
+qual = "FaceAreaWeightAmi::nearest_target_face"
+hash = "sha256:31e84a669fd9577e2c11166d1affa4f550c3cb2c7950ee365f12cf53ece9848d"
+doc_hash = "sha256:5a67bbd37dfe0c742152827ef79d9d3b2d8413045e50ec1471d3613458a854c1"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:778878d555a9b19a"
+name = "overlaps"
+qual = "FaceAreaWeightAmi::overlaps"
+hash = "sha256:d377f0bbff431e6e0c1755c3e79033c8b7486e5968d870534c67bad8a2461d32"
+doc_hash = "sha256:f1a670d083a02f38ee193aabe1e3386bb565b1584218b49878ce3671206a3cba"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:98a63732af5d1669"
+name = "process_source_face"
+qual = "FaceAreaWeightAmi::process_source_face"
+hash = "sha256:a1e7b7e4375ef3f9dc880a6b1b7f346436d58e46cbbc3fab9d6d62a012a4f69e"
+doc_hash = "sha256:c15d1ef04fb135228a51573f863c7fe4295edaa2fcbe7589fb512b64b6939e7a"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:a99139e2a80640bd"
+name = "restart_uncovered_source_face"
+qual = "FaceAreaWeightAmi::restart_uncovered_source_face"
+hash = "sha256:9cad68c3dcd8a07bd61637d7ebd4a0591a977652cca7f62a06bd9e98a01192f9"
+doc_hash = "sha256:15f2f54fce3ddd5784dbea4fa44625ee8ba15b2084836bdfdf730952e4bb58a2"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:c46e122157d58873"
+name = "resultant_normal"
+qual = "FaceAreaWeightAmi::resultant_normal"
+hash = "sha256:4727a796b59dcb3790ba1de40e857ae72319b0bd160f926956779aa2c70a9742"
+doc_hash = "sha256:ab23b1678020520fc4197f95db1ee3c9d3c27b8e2203915f5b4bc4369f9f759e"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:2f1adbf4aa6ae33b"
+name = "set_next_faces"
+qual = "FaceAreaWeightAmi::set_next_faces"
+hash = "sha256:bf7a41cf312531d3c21cd4a601a7d1438e69869d43d9c842d9f6813eb2823924"
+doc_hash = "sha256:c313207a0cd6751418bccfc5a650dd1356fe8b3740959ef11c5fe3694ca789d7"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:f094fa55651fc5ef"
+name = "FaceAreaWeightAmiOptions"
+qual = "FaceAreaWeightAmiOptions"
+item = "type"
+shape = "struct"
+hash = "sha256:dde24ae502e2439fffedc33e4b2e2cfbfef9224395f682af5807c9518931f78e"
+doc_hash = "sha256:f4b6737184428c491b5f8f2a51ca102c4c9f6956c9abe6e705586a3c3b304985"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:56464e0a7de6eebb"
+name = "default"
+qual = "FaceAreaWeightAmiOptions::default"
+hash = "sha256:5b7841154eb6766a573cc00ec587f8560f08c0677b6dfc17d83ac38ec2fd2bf7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:1187839cf1012da6"
+name = "FaceAreaWeightAmiResult"
+qual = "FaceAreaWeightAmiResult"
+item = "type"
+shape = "struct"
+hash = "sha256:3b802502bb31afeb2455b6fd6a65afb20419ba426ea67a3f254ce36ca36c5eed"
+doc_hash = "sha256:823c35dd17ce691b5d96ce0d523845aef3514bae53f2cfb4667bbfaaab535d51"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:1963dbab827fcbc5"
+name = "to_ami_couplings"
+qual = "FaceAreaWeightAmiResult::to_ami_couplings"
+hash = "sha256:c832864b23e7eac3371578676df67ce28d2098d428ab18bb1e1d80124e64da02"
+doc_hash = "sha256:9438a4b37af1138ac6a3e20fc434b3549378c8723ea1c6d1405b15ae9f32d699"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:9cfbb81d947d698a"
+name = "GREAT"
+qual = "GREAT"
+item = "const"
+shape = "const"
+hash = "sha256:709e7c2ed51f9dbe89a3c47be6b58ae6dda8db3b6c554c647365a29c385b6b8f"
+doc_hash = "sha256:0ac51c37c689437205cbd9b0d959311f387fba9bda936bf1b50f3a4c2003ab59"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:6212484ad500a657"
+name = "MAX_BOUNDS_ERROR"
+qual = "MAX_BOUNDS_ERROR"
+item = "const"
+shape = "const"
+hash = "sha256:ff10b9419d12916d705df7bea3fa047f648e475109e4e0e353805bb696669658"
+doc_hash = "sha256:0b5197b26bbcf1a8845b9cb4c672b10dfb2d31bd91661e895f56bdb4f84db639"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:6da0e3ee5214eae9"
+name = "RESTART_MIN_WEIGHT"
+qual = "RESTART_MIN_WEIGHT"
+item = "const"
+shape = "const"
+hash = "sha256:f51b54bceeeab0d7d8ba55b055ac8fc0019db2a14f190d56c9e76a0847b075d6"
+doc_hash = "sha256:353228ce214a666a36cac8869c5092f3cf455cc8d388605623d1585bc41f6f1d"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:68f52a8f379cf231"
+name = "ROOTVSMALL"
+qual = "ROOTVSMALL"
+item = "const"
+shape = "const"
+hash = "sha256:774242ade3b2bb569393fe1573f86383f8e745cf9f6ba23286a43db44b60fdb9"
+doc_hash = "sha256:7c1991d2e8ececcf734236984b9b502e344dc901c09286e07625ed1165dbaf4d"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:66af39809f2021ab"
+name = "Tri"
+qual = "Tri"
+item = "type"
+shape = "alias"
+hash = "sha256:e68894e28881b3b9beddb8c1502fb6f9f265f92f5750e1df2efa400118371c48"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:cd9bd0930178fa93"
+name = "VSMALL"
+qual = "VSMALL"
+item = "const"
+shape = "const"
+hash = "sha256:64d14e77138bd57921a144960814da6960f64248898ade2e1c32b96acd7ef224"
+doc_hash = "sha256:ed2f1c79b229f748039fa0bfe24f816517627d379bac7af64335ce0bdf5b8a85"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:32e8993eb3f01151"
+name = "bound_box_of"
+qual = "bound_box_of"
+hash = "sha256:53e176302f06c75eaa977c699dd5cc8f3063464af4f1c9dd82445884b2a513b9"
+doc_hash = "sha256:bca9a20812bba6279af15a43f9d119d654b76fb058e5b6511099ef4c0e290540"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:eaa8b199943456d9"
+name = "cylinder_band"
+qual = "cylinder_band"
+hash = "sha256:5cf3f15454628463f2b405726483bc9ab6c076b2c850bcd896d8113f86ca7a99"
+doc_hash = "sha256:28bb6661d8834f32ccfa394336249add4194cf5696b14df2c694702087ba6982"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:78ade238b8684467"
+name = "cylinder_projected_width"
+qual = "cylinder_projected_width"
+hash = "sha256:33d64a3aa3768c4fd7f47257edea01b757942eed64c2bb88a71fe70cd1e9a718"
+doc_hash = "sha256:0e74196adf43cfbeacfb6e89b7ae33375236625c8b9fe8a66442eff84953ec98"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:9b703bdf43b628cd"
+name = "edge_cut_plane"
+qual = "edge_cut_plane"
+hash = "sha256:f15b007895c6b338893fc89677f807d15eb297c64945dc6939e0a1800bf3a33f"
+doc_hash = "sha256:470b518c6ee09502d1930fe920f35fb4fa13b322ae60c058631de244b6e44e28"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:0691069fd2023150"
+name = "errors_and_must_match_faces"
+qual = "errors_and_must_match_faces"
+hash = "sha256:a812531280fd483ebc72c408e548f2d74abd1e850442c4d82c2abea87280c0e2"
+doc_hash = "sha256:9ec572b79a14c0a805677f4834e46578ae4beec307cf9bc9e89723cb030cf449"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:0568e2b274712e3a"
+name = "face_area_intersect_calc"
+qual = "face_area_intersect_calc"
+hash = "sha256:7059f326472ebd0624b81c33585a06b3cc58ec349bbe39593879aa8709df1e43"
+doc_hash = "sha256:b03af7a5bc34d1344263173afc6912112bca35dc274ee9de4301ae0ee556bbec"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:114c0840ddff21f9"
+name = "face_area_intersect_overlaps"
+qual = "face_area_intersect_overlaps"
+hash = "sha256:5e80f12218763fa84b3e3c8ff0dfe5da9b0bfd4c092600cb0859473ec2df762a"
+doc_hash = "sha256:283a6f04bff31e07fed5b0368badaaf31be624129e6d8ac05819589319c6f5de"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:085954033344fbe4"
+name = "face_area_normal"
+qual = "face_area_normal"
+hash = "sha256:20316d46a678decc8df10b290b481820ce2b9b29b5022daf59674ffb7f4b3e3e"
+doc_hash = "sha256:390d7e75d3ec8328b36cff6e153a5435b83404e4e9c027faa536a90701c7e425"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:94a2b6ea6c97cd8a"
+name = "face_area_weight_ami"
+qual = "face_area_weight_ami"
+hash = "sha256:e220ac17e2f830ee4991b8d7cc7680da4e51951bacb507c73909adf89e00d8ce"
+doc_hash = "sha256:938095c51ea145dda185f6bec8914c5b4d6335724d6796e05d0369ff8b9d7f2a"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:4c5cb2c75de535d5"
+name = "face_average"
+qual = "face_average"
+hash = "sha256:2730550f26c614ba512f84f95644e4528219854c4464c128f08600dc57606130"
+doc_hash = "sha256:b031643602c56d61614481b0b639327fad07a899af6e3ddb5db55769d2186795"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:5759345c55eec7c9"
+name = "face_centre"
+qual = "face_centre"
+hash = "sha256:dc9b9268669f968a5b8edf8c75b69dade1ee0638e323894bb80bbd80b6a46cfd"
+doc_hash = "sha256:e3f79955e70109bfede72ba1720087c75ab82c4967f1a85fd2b85466ff9c53e4"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:cce256d7094bdb1f"
+name = "face_edge_vectors"
+qual = "face_edge_vectors"
+hash = "sha256:403be8c228376292af3e3a8bb56badd7fd1e116437f239bf5ddcb5468982cf88"
+doc_hash = "sha256:369e5e5fd700407c053036a37d2df0148eab6300eed969e62cfb6d45dbf600cd"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:97cc926559d22286"
+name = "face_most_concave_angle"
+qual = "face_most_concave_angle"
+hash = "sha256:613959277f2a20bba6e331e66052a35b8e6863da214d13b93b69853418e2cd36"
+doc_hash = "sha256:4a8420a6d64fdbbc04f9da9d4d26483e69563c2d47b16728ba2615be78acb91e"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:d1ac6dc51ffda214"
+name = "face_nearest_distance"
+qual = "face_nearest_distance"
+hash = "sha256:4d7269e159ab3f4eba5f315668b30a99720a6b930c2d43709f563c6ab568dbc3"
+doc_hash = "sha256:c4050d80e38b3eabc12fec809946a4f51036c4b30d0fb4f7eb0de48c1f8bd661"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:d7b425351cfbf025"
+name = "face_split_triangles"
+qual = "face_split_triangles"
+hash = "sha256:a8d7ba992c5452fafa5f71bf343be1d86fcb4fa2be20bd18183712250b4fc2af"
+doc_hash = "sha256:868cb621e290c1fcf61e907159e0884c61d2c783d73b3f3b5d9db887397a4b3f"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:28120989d1d757c6"
+name = "face_triangle_fan"
+qual = "face_triangle_fan"
+hash = "sha256:5798424b1ea6e5735a8a180811b06c64e877feedaae84ce28a228f5a5e25260a"
+doc_hash = "sha256:d048e599713ed83b531e4d9bbeccd9a8ad8789d11e733443c195f327e94ad916"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:7a175e7a5af1afc9"
+name = "face_unit_normal"
+qual = "face_unit_normal"
+hash = "sha256:168ad061fc709b8f9b96dbf5db05f5b12a6ddf0ef2ac901ac9cc5e4c64236b72"
+doc_hash = "sha256:dc096e712514d7bdb803cd9cfa4466679094b94f82381764e11db983613cb80c"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:cf980ef22c725cef"
+name = "fc_index"
+qual = "fc_index"
+hash = "sha256:60ff597fdc6a7802ee3976b00e19dbac7913917288e7f063a0e46daf59634cb9"
+doc_hash = "sha256:650c11b091083323a3f260e84e27df5d8cc4ba3c02e72ed83700c6ac33c6e8d6"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:b19b80f81dcbeb15"
+name = "grid_patch"
+qual = "grid_patch"
+hash = "sha256:8c94076df41ffb2b4d0dc6feddb4ea74f789ab0daddd2500a22385dc462eae3a"
+doc_hash = "sha256:2210b4c21f8adbb4034d801de55e05da0055741ed60b51ec02d2a1084f4b26f1"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:bb0b8257996fa95c"
+name = "linspace"
+qual = "linspace"
+hash = "sha256:9057fae7cf5fcf2855aa49aaf335718a2fd028cee33124f14cfb0e4ea0cddd36"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:322ac1ba5bb3b281"
+name = "normalise_weights"
+qual = "normalise_weights"
+hash = "sha256:8607ff259a03aedda1ccf55cf0afd20098cda95f6b3a44ec4e34cc23b83264a8"
+doc_hash = "sha256:a6f92dc50f7d518427429e6f31854c36c6b7e6a33b7c6c69e614b0049f0b898c"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:3f4c3708f2cffab8"
+name = "patch_face_faces"
+qual = "patch_face_faces"
+hash = "sha256:d69f1a88cdd7acb00a3d845fa5793de807bee6ca15e5efdb7eff66f4a603c3af"
+doc_hash = "sha256:3244ab6762dcd2ef1b6f268e870ffc96cba44940163e31ef128a150122d91132"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:20f537f16200a336"
+name = "perturb_interior"
+qual = "perturb_interior"
+hash = "sha256:1c96648e3baa44f604f493611ac976d49fa88d4243c762c7c5f95f91b67d2c7f"
+doc_hash = "sha256:5eb4249e364b3c0df243d4c4d6a8ddc3d74811a954fe951df51458d3ea4110fe"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:c1e512078604008f"
+name = "plane_intersection"
+qual = "plane_intersection"
+hash = "sha256:0c6db7e39077cd40ffec799d232b5717135c6605a8316b6747e65c50e763a773"
+doc_hash = "sha256:8dd8baf5a22f274f6876812e47fec24c9cc94def175099fc0b1885f555b40f36"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:6319163caf36c43e"
+name = "rc_index"
+qual = "rc_index"
+hash = "sha256:9cdf05326651f53d4ad744a4f169fd58de2774217cf8022299489764ad880779"
+doc_hash = "sha256:c384820f599c2058c04b5e2f2f8d02da70cee9b17a1cc2c880341eb194202895"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:33dc11195c448d61"
+name = "set_tri_points"
+qual = "set_tri_points"
+hash = "sha256:f599da820777af4cac1f581ef48fd6ecfdaa26f2849382e52a33379948560e81"
+doc_hash = "sha256:cc0b60b002784cfe4bfa4f3f508a090c5393ba83b4f2906e96eaf60c6240587d"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:8058a6b17bd296d5"
+name = "sorted_pairs"
+qual = "sorted_pairs"
+hash = "sha256:9fa1e490e9002f9f286d96d2e331bbd98ce21ca88d793ee37fdf9f7346636551"
+doc_hash = "sha256:d15a9d659c7ba5255ac040f3f05535a886cc2bb8cd872dcdd930961d80694a4e"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:066910d63118e84c"
+name = "target_tri_points"
+qual = "target_tri_points"
+hash = "sha256:2eef4b8fb44602a75d0a711ebd089d1ddd8e420503c25313821f4b16004531cb"
+doc_hash = "sha256:44ef165e3a67cdea86d38b08661c43b290a6c59342f77ce7700653933f624ece"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:95b24105263f9185"
+name = "tri_area_normal"
+qual = "tri_area_normal"
+hash = "sha256:f52d77d6ca8fc306367b0ad98afb4ee40bb8557f55077b59055f750b37334d00"
+doc_hash = "sha256:eb8547862fa340ee2dfe40dee873212d611c7a60cd46aa00c3f197c8fe6a16aa"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:b8a841ce4b74b47d"
+name = "tri_centre"
+qual = "tri_centre"
+hash = "sha256:f41a8c74a1834c9fb12b67001b18f1887a5a1027b9bb3c902f7743ab12b4dc56"
+doc_hash = "sha256:a9baa19a30b458dab01236c407cec1cd339ecf89788a9b86cd499d17c1c44a91"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:5c6e84e2ba282ab7"
+name = "tri_mag"
+qual = "tri_mag"
+hash = "sha256:141e02ea842ade2c9d3351cf30766577c91e481d0ebc0459ad2bbc81a3138ac5"
+doc_hash = "sha256:3d51c1b9cbba23e6e07b4ff9022624c5eed3b8ea1288a7a39603f39f712f3796"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:b9508a5a7f065512"
+name = "tri_nearest_distance"
+qual = "tri_nearest_distance"
+hash = "sha256:2432b536ada22d6d6daf919c1a10f06103558c1539a1e64c96455100304a7031"
+doc_hash = "sha256:3f4e93aa14a3692fc172cb3b60718f6e186408c449d038119d453bcf2e4149ad"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:91c9d9e8a9d799bb"
+name = "tri_slice_with_plane"
+qual = "tri_slice_with_plane"
+hash = "sha256:591c4307bd8354152568916f1828b66a6fc8253e8714cb266bdb3baa3707a501"
+doc_hash = "sha256:a2863a1f8fb6e1ed45719b098fae2bb3c59199131e6c3180c431e0e640850225"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:d850d11613d872ae"
+name = "triangle_intersect"
+qual = "triangle_intersect"
+hash = "sha256:11a0fa754aa58228828fcb95557b3aaf9bf977238e4c81bd15bdedf1d28973ae"
+doc_hash = "sha256:051273fe176cb4259d86582373b56a57d98ba27ffcc096bd78751fa5492fdc6b"
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:162c15be17f7b9df"
+name = "unstructured_planar_seam"
+qual = "unstructured_planar_seam"
+hash = "sha256:cf7ae75492de3343fbae052dab62fc762662cbf4b05b6b0e376273662c8f194f"
+doc_hash = "sha256:88912fd513a0acf6cef050685b30604eafa20c78a4823bf00654a45f87741d23"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:a3d46d1e1724c763"
+name = "vv_cylindrical_seam_weight_sums_match_facet_model"
+qual = "vv_cylindrical_seam_weight_sums_match_facet_model"
+hash = "sha256:4fbd921949293968de20485f18c36db952648cbeb8d25c17df7c9508f9dee877"
+doc_hash = "sha256:2b47cda97298340562e3d701d73ef271898c6fd9a4a0d954dc93ec12ec05651a"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:41c4bce3d30faf50"
+name = "vv_fully_covered_seam_weight_sums_and_total_area"
+qual = "vv_fully_covered_seam_weight_sums_and_total_area"
+hash = "sha256:d9e09c6c60677e7377739ca778f11add1f48e9c9edc14ca05b077a376d3eb3e7"
+doc_hash = "sha256:b77c8c30b2cce75bd88c645d024560147e930d7ffab137dd80920d5abbd1f6b3"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:6f4b110fae482483"
+name = "vv_identical_patches_identity"
+qual = "vv_identical_patches_identity"
+hash = "sha256:d0f171f9ab963d66804dfbaecd0d64edce51852d0d7b1bb47544c44d00a43765"
+doc_hash = "sha256:f8980f71f12cc4aa5f9b9ff5978d286f89aac6b9411ccbd28085db2893d30ce2"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:27cb3260756ff38f"
+name = "vv_planar_split_matches_overlap_weights_1d"
+qual = "vv_planar_split_matches_overlap_weights_1d"
+hash = "sha256:a3fda2031b3b1e3c9b88733343aeeef948d5c84dc7c9110e346b0052a30a1ad6"
+doc_hash = "sha256:4b15026f30ca946de927d539b5cb12c3130ac733f10623bd0147c167af9b9fd2"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:5d457b4ada7fb789"
+name = "vv_stalled_walk_and_restart"
+qual = "vv_stalled_walk_and_restart"
+hash = "sha256:d666b4daddccbfa3ee0d23d0bdbcef21befe955c346d69135286c24acb69326f"
+doc_hash = "sha256:176b24437905fdf875cdfb1f10850066330704c4a3fed9ccbfe58470cf18fd6e"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:b7c34b55b2d437fe"
+name = "vv_to_ami_couplings_matches_periodic_ring"
+qual = "vv_to_ami_couplings_matches_periodic_ring"
+hash = "sha256:1777493531e8e8ba119010e2ad9afd5f373a9908c0243f9ce8a26636be590f43"
+doc_hash = "sha256:fb5a354496ed3b9f78fefca8ec752f8ca427b6de2b2090d4b334a70c25f1fd95"
+test = true
+
+[[module."face_area_weight_ami.rs".function]]
+id = "fn:d07f4f36ccf9aea9"
+name = "wrap"
+qual = "wrap"
+hash = "sha256:9b741de186a259f22a5a3d0dac938ef9b547420625396582682b4a4b4bbd8316"
+doc_hash = "sha256:38774d34f01903ca20f4292734c821e155579c1dade1c7a58dbd55d832a058fa"
+test = true
 
 [module."fv_mesh.rs"]
 path = "crate::mesh::fv_mesh"
@@ -702,8 +1164,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -720,6 +1182,16 @@ passed = [
     "#11",
     "#12",
     "#13",
+]
+failed = []
+
+[targeted_run]
+commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
+cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+suite = "targeted"
+passed = []
+failed = []
+targets = [
     "#14",
     "#15",
     "#16",
@@ -756,161 +1228,4 @@ passed = [
     "#47",
     "#48",
     "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
-    "#99",
-    "#100",
-    "#101",
-    "#102",
-    "#103",
-    "#104",
-    "#105",
-    "#106",
-    "#107",
-    "#108",
-    "#109",
-    "#110",
-    "#111",
-    "#112",
-    "#113",
-    "#114",
-    "#115",
-    "#116",
-    "#117",
-    "#118",
-    "#119",
-    "#120",
-    "#121",
-    "#122",
-    "#123",
-    "#124",
-    "#125",
-    "#126",
-    "#127",
-    "#128",
-    "#129",
-    "#130",
-    "#131",
-    "#132",
-    "#133",
-    "#134",
-    "#135",
-    "#136",
-    "#137",
-    "#138",
-    "#139",
-    "#140",
-    "#141",
-    "#142",
-    "#143",
-    "#144",
-    "#145",
-    "#146",
-    "#147",
-    "#148",
-    "#149",
-    "#150",
-    "#151",
-    "#152",
-    "#153",
-    "#154",
-    "#155",
-    "#156",
-    "#157",
-    "#158",
-    "#159",
-    "#160",
-]
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []
-targets = [
-    "#161",
-    "#162",
-    "#163",
-    "#164",
-    "#165",
-    "#166",
-    "#167",
-    "#168",
-    "#169",
-    "#170",
-    "#171",
-    "#172",
-    "#173",
-    "#174",
-    "#175",
-    "#176",
-    "#177",
-    "#178",
-    "#179",
-    "#180",
-    "#181",
-    "#182",
-    "#183",
-    "#184",
-    "#185",
-    "#186",
-    "#187",
-    "#188",
-    "#189",
-    "#190",
-    "#191",
-    "#192",
-    "#193",
-    "#194",
-    "#195",
-    "#196",
 ]

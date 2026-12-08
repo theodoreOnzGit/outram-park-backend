@@ -3,37 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/math"
 test_ids = [
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_bad_lane_never_contaminates_the_all_or_nothing_accessor",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_denormal_point_still_gets_a_usable_step",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_failing_column_names_the_variable_that_failed",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_jacobian_that_cannot_be_differenced_is_counted_and_reaches_the_solver_as_nan",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_non_square_function_is_rejected_rather_than_padded",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_step_far_below_the_optimum_is_worse_not_better",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_step_that_rounds_away_reports_degenerate_rather_than_a_wrong_number",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_symmetric_stencil_straddles_a_pole_without_noticing",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::accuracy_floor_at_the_default_step",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::backend_reduction_never_reports_gpu_and_respects_the_size_floors",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::column_parallel_jacobian_is_bitwise_identical_to_the_serial_one",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::derivative_at_exactly_zero_is_correct_not_nan",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::derivative_batch_is_bitwise_identical_across_backends",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::empty_and_malformed_batches_are_empty_not_panics",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::epsilon_root_constants_match_their_definitions",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::evaluation_counts_match_the_documented_cost",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::jacobian_batch_is_bitwise_identical_across_backends",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::non_finite_evaluations_are_reported_not_swallowed",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::observed_convergence_order_matches_theory",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::ode_jacobian_captures_explicit_dependence_on_the_independent_variable",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::ode_jacobian_reproduces_van_der_pols_hand_coded_one",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::ode_jacobian_resizes_wrongly_sized_output_buffers",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::quadratic_system_jacobian_matches_the_analytic_one",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::rosenbrock23_integrates_a_stiff_system_that_has_no_hand_coded_jacobian",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::rosenbrock23_integrates_the_stiff_pair_with_a_numerical_jacobian",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::step_rule_is_relative_where_x_is_large_and_absolute_where_it_is_not",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::stiff_pair_jacobian_matches_the_analytic_one_across_a_1000_to_1_entry_spread",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::the_single_jacobian_form_agrees_with_a_one_lane_batch_bit_for_bit",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::the_single_point_form_agrees_with_a_one_element_batch_bit_for_bit",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::the_wrapper_forwards_n_eqns_and_derivatives_verbatim",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::trigonometric_system_jacobian_matches_the_analytic_one",
     "crates/outram-foam-basic-lib/src/math/erf_inv.rs::known_values",
     "crates/outram-foam-basic-lib/src/math/erf_inv.rs::monotone_and_positive",
     "crates/outram-foam-basic-lib/src/math/inc_gamma.rs::p_1_1",
@@ -44,52 +13,6 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/math/inv_inc_gamma.rs::round_trips_large_a",
     "crates/outram-foam-basic-lib/src/math/inv_inc_gamma.rs::round_trips_moderate_a",
     "crates/outram-foam-basic-lib/src/math/inv_inc_gamma.rs::round_trips_small_a",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::bitwise_identical_across_backends",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::bracket_contracts_at_the_golden_ratio",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::degenerate_bracket_converges_immediately",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::dispatch_respects_the_size_floor",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::empty_batch_is_vacuously_converged",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::flat_minimum_exposes_the_sqrt_eps_limit",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::golden_section_matches_analytic_minima",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::golden_section_matches_analytic_transcendental_minimum",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::invalid_bracket_is_reported",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::lane_order_is_preserved",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::max_iterations_is_reported",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::maximise_matches_analytic_sine_peak",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::monotone_bracket_walks_to_the_endpoint",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::multimodal_bracket_returns_a_local_extremum_without_warning",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::not_finite_objective_is_reported",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::partial_failure_in_a_large_batch_is_reported",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::public_entry_point_agrees_across_requested_backends",
-    "crates/outram-foam-basic-lib/src/math/minimise/tests.rs::reversed_bracket_is_normalised",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::bitwise_identical_across_backends",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::both_methods_agree_on_a_kinked_residual",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::bracketed_matches_analytic_cubic_roots",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::brent_matches_analytic_sqrt",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::cubic_batch_matches_analytic_construction",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::dispatch_respects_the_size_floors",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::empty_batch_is_vacuously_converged",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::invalid_bracket_is_reported",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::lane_order_is_preserved",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::linear_batch_matches_scalar_including_degenerate",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::max_iterations_is_reported",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::newton_beats_brent_on_iterations",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::newton_ignores_an_out_of_bracket_guess",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::newton_matches_analytic_roots",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::newton_survives_zero_derivative",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::not_bracketed_is_reported_and_not_clamped",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::not_finite_residual_is_reported",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::partial_failure_in_a_large_batch_is_reported",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::poly_batch_bitwise_identical_across_backends",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::public_entry_points_agree_across_requested_backends",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::quadratic_batch_residuals_are_analytic",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::root_on_endpoint_converges_immediately",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_dispatch_floors_are_enforced",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_gpu_degrades_and_does_not_lie",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_cpu_multi",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_gpu",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_thread_count_invariance",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::machine_load_report",
 ]
 
 [module."differentiate.rs"]
@@ -781,7 +704,7 @@ path = "crate::math::erf_inv"
 id = "fn:053dc20fa5b02694"
 name = "erf_inv"
 qual = "erf_inv"
-hash = "sha256:00877bdad9b995e00de2fde4d8f68ef8e4e66d36beb76e21fb143c40726f0ac1"
+hash = "sha256:880a090504c81ea80a85a1426ccd39ebc47b751b2a1e1e6d97c8102a67f50e95"
 doc_hash = "sha256:9268c43ef43fc28345fc2b41f9ee5c34bda06242f9eaa16e37d68f1dc78c03b1"
 
 [[module."erf_inv.rs".function]]
@@ -815,7 +738,7 @@ test = true
 id = "fn:66decdef18e22d70"
 name = "calc_pe15"
 qual = "calc_pe15"
-hash = "sha256:f04ce1bb9ed4e45e2003e98949b609583b080b8e71711204efdf23d14045a858"
+hash = "sha256:620c66b0959252b84fd3fa30af4d9693fef9f64cd637e7dbe4807a089cb7593e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."inc_gamma.rs".function]]
@@ -829,7 +752,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:d268d9c198b23826"
 name = "calc_qe16"
 qual = "calc_qe16"
-hash = "sha256:a879cbd2f25bc445a203e731d1c90d1b68f906b5ea04f9c3f036cfe73bd11baf"
+hash = "sha256:7760326e317e42c57a378a5adebc8bb4adf58fcf77d8a495ed0baf81f196e803"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."inc_gamma.rs".function]]
@@ -871,14 +794,14 @@ doc_hash = "sha256:828356f174cc07adcc549d853d8025920240749ed9ccc1f3adad7cc5d9b5d
 id = "fn:1b6d14445cff12cb"
 name = "inc_gamma_ratio_q"
 qual = "inc_gamma_ratio_q"
-hash = "sha256:8f0711abfc2efb8f886b207ef084ab2dcbc893cc0021749a37ac2cee2d097d0b"
+hash = "sha256:7f636e4283d7bcd45524b3314396cb703bdb8a910d8f2218bf29bc57ac7c932b"
 doc_hash = "sha256:657b0ed25cf6976865794c38dfe67b240077009c190fe5c3bdcceb3f06ae0933"
 
 [[module."inc_gamma.rs".function]]
 id = "fn:a54da9f27e05a39c"
 name = "p_1_1"
 qual = "p_1_1"
-hash = "sha256:23c58f237afcf318d4b80576346a2fb250aab8f483cb0d0f364f970ae41341bf"
+hash = "sha256:9dd9765921df29b853a0bc72aad4b69e1e2bef18a4d4c3fc6f8030827c2c388c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -916,13 +839,13 @@ qual = "EU"
 item = "const"
 shape = "const"
 hash = "sha256:711f3e83f83ca314283f9ee7b13adf4574c3dc7056ec3177d4cbfc23a56d709a"
-doc_hash = "sha256:b8861e8c343fdba42ac4d5a23855d8173d82da4bffdf1ab7b2d2a11ba142d798"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."inv_inc_gamma.rs".function]]
 id = "fn:355e53dde3899187"
 name = "a_eq_1_explicit"
 qual = "a_eq_1_explicit"
-hash = "sha256:adfe815a3fda0b0caf9336e4112104365503973d41e715b5caa8186c2c2f878b"
+hash = "sha256:3e0ca18d2270aee2bebb060a20c18b1c842446be051fcb4abb197afeebd22c62"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -930,14 +853,14 @@ test = true
 id = "fn:482683b2525b692e"
 name = "inv_inc_gamma"
 qual = "inv_inc_gamma"
-hash = "sha256:2234f7f56cab4e1be4f6ce2bf4c4ca4a8850229cb3797369efa723e93ad03c68"
+hash = "sha256:0c38b84f7fcb1024c7e1e09c7a0c659aa27a0e99e9f0271e47711575ec64839b"
 doc_hash = "sha256:ab5ba694ac527c0c752ea8eb423ce7414c15c016a31027d2c84b8e10dafaef05"
 
 [[module."inv_inc_gamma.rs".function]]
 id = "fn:a3534a5084db0945"
 name = "minimaxs"
 qual = "minimaxs"
-hash = "sha256:c0046df0217d7acf98b2c949e8bd8770680b0d6a3a7b5badfe6058caf565ed20"
+hash = "sha256:c106e0bbf0c4ffd2dbf38bbce578f7fdae17557a2f99a76a1b4e81e7e64c83cc"
 doc_hash = "sha256:5babb04fba6b46dc91afa26fed0f055b1340ffa611c78576a8144b56dd223ca0"
 
 [[module."inv_inc_gamma.rs".function]]
@@ -1606,7 +1529,7 @@ doc_hash = "sha256:f05bec0c01cffac0ab61990126c61039752b446b6e7a3dee0cf35069c6fc9
 id = "fn:5faaf4a3d9b0acb2"
 name = "brent_lane"
 qual = "brent_lane"
-hash = "sha256:e03d725792b4223ab9052884e6d53235ef8c3aee4953e8d8f0788398423ccfe5"
+hash = "sha256:aef0a0914ec67fdad62fb0cb6c3b228c533e405c514dab7cdbed12f0ed8a763f"
 doc_hash = "sha256:bb30e4c2a0fb1a79d77bd986ad706b87382360891721bdd403a4fca31f5e52d5"
 
 [[module."parallel.rs".function]]
@@ -1722,8 +1645,8 @@ hash = "sha256:c842bf3e83c3b765bdec128538bc7cc7afe6649912ee47c19a5d43709d2f500c"
 doc_hash = "sha256:1657e0381891032abab27202b6c73628561c2ca2969f554c9cd3b7d56af3eec4"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -1736,83 +1659,6 @@ passed = [
     "#7",
     "#8",
     "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#43",
-    "#44",
-    "#45",
-    "#46",
-    "#47",
-    "#48",
-    "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
 ]
 failed = []
 

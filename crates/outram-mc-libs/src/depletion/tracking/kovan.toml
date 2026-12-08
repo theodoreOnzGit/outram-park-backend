@@ -1,0 +1,87 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/depletion/tracking"
+
+[module."tests.rs"]
+path = "crate::depletion::tracking::tests"
+
+[[module."tests.rs".function]]
+id = "fn:3d037c2931b4e4e4"
+name = "a_fixed_spectrum_never_fires_however_n_changes"
+qual = "a_fixed_spectrum_never_fires_however_n_changes"
+hash = "sha256:7d3df60e01e4b9bb45dca94d1e7ea300b9e3333c0d2970409a208ad0ff92b1cc"
+doc_hash = "sha256:2d944be509cd1d7f7a87f517df223eaeaed9bbc6f4f20ebc6fa7f69967d21661"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:27078a8068cfbc30"
+name = "eol"
+qual = "eol"
+hash = "sha256:52f824b8fd85ce82a2f46db5786fb9eb16c3164ce7e204788568b15ee5545b5b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:52f31f7a98e20ae0"
+name = "hardening"
+qual = "hardening"
+hash = "sha256:7cb0584fe3fc9f3a0d96cc02d150cd30378a3c6e0bffffb3523b834fce7fe43f"
+doc_hash = "sha256:b5810b2b00891a1e5a9e21247c8b5888e053cc937a2b18accca858f7801ce6e4"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:56672c9b4ce0a057"
+name = "infinite_tolerance_freezes_the_first_spectrum"
+qual = "infinite_tolerance_freezes_the_first_spectrum"
+hash = "sha256:0d25f019818e9750b514989ecb40fc20e5876e3367c1859fcdd78d0bbc951dc9"
+doc_hash = "sha256:5d5ccdbe0b65360f449cf24704d251085213e68a1e40065396f80f4395de8dd1"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3c1db4c68210681e"
+name = "initial"
+qual = "initial"
+hash = "sha256:99361d12c0712636c73c88b5d4d0331807635503a5c34d4134d23a9bb9bbd3ed"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:a37b34b999586c3c"
+name = "regenerated_chains_take_effect_at_refreshes"
+qual = "regenerated_chains_take_effect_at_refreshes"
+hash = "sha256:932f0ac3ae1e7ef3ab14632f22c9e250da7577d09ecd6cb5a072ff3ced9f2de4"
+doc_hash = "sha256:155337bc4bf586d0ca6506011533a75966460ce40cfada416b72b593294f07fd"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:b32fb0671f7021e5"
+name = "settings"
+qual = "settings"
+hash = "sha256:daaa441ff93594b6e0352e2d25f0916213afd1ff39fd48c548700b7bebb699c2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:bad0c32178be8b1d"
+name = "tightening_the_tolerance_converges_to_the_reference"
+qual = "tightening_the_tolerance_converges_to_the_reference"
+hash = "sha256:1c05e5a4b0e404f5a3c2a1458e33b1a1d376ea948d7e113dd1b2d5ea76b5a062"
+doc_hash = "sha256:e4559cfac08b61172453e9557e18c32fdf5e0b545cee8189dd6eda50afffe470"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:73f3ab096a0b3f99"
+name = "xenon_removal_has_the_known_sign"
+qual = "xenon_removal_has_the_known_sign"
+hash = "sha256:cbf7b1eef72c4fc6e51952ef523e059253c65ab774276601d69d41bb050043d6"
+doc_hash = "sha256:f4874518c95658a609f86b6d6044057993d1532132a13ac66237ee11835dc043"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:16680d15a12d48f2"
+name = "zero_tolerance_is_deplete_coupled"
+qual = "zero_tolerance_is_deplete_coupled"
+hash = "sha256:ab33773d1ef46592eabc392a22a6faf2b5f36ef7a690ba894ff65bc2d5a4d49f"
+doc_hash = "sha256:02ff1743ebee15cc5490598fc1d5f05823700caec8fdaa78df4e7cf77e3e78e2"
+test = true

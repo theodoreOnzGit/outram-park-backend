@@ -229,6 +229,13 @@ pub enum CallBackend {
     /// A SCIP index: this file, or (`None`) one generated now with
     /// `rust-analyzer scip` into `target/kovan-scip/index.scip`.
     Scip(Option<PathBuf>),
+    /// By name and path from the source, no rust-analyzer (GitHub #2065;
+    /// `code_walk::syn_resolver`): structural, not compiler-verified.
+    Syn,
+    /// Call sites from the source, callees from stable rustc's MIR
+    /// (GitHub #2065, `commands::mir_calls`): these shards, or (`None`)
+    /// shards generated now into `target/kovan-mir/shards`.
+    Mir(Option<PathBuf>),
 }
 
 /// `rust-analyzer --version`, or `rust-analyzer missing`.
@@ -284,11 +291,21 @@ pub fn generate_scip_controlled(root: &Path, ctl: &super::index_control::RunCont
     if let Some(note) = note {
         ctl.say(format!("call-graph: {note}"));
     }
+    let cargo_jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
+    let scip_threads = std::env::var("KOVAN_SCIP_THREADS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
     let mut cmd = super::index_control::command(
         program.as_os_str(),
-        &["scip".as_ref(), plain_root.as_os_str(), "--output".as_ref(), plain_out.as_os_str()],
+        &[
+            "scip".as_ref(),
+            plain_root.as_os_str(),
+            "--output".as_ref(),
+            plain_out.as_os_str(),
+            "--num-threads".as_ref(),
+            scip_threads.as_ref(),
+        ],
         ctl.nice,
     );
+    cmd.env("CARGO_BUILD_JOBS", &cargo_jobs);
     super::scip_stack::raise_child_stack_limit(&mut cmd);
     cmd.current_dir(&plain_root);
     let status = super::index_control::run_child(cmd, &log_path, "rust-analyzer scip", ctl)?;
@@ -364,6 +381,8 @@ pub fn build_using(
                 rust_analyzer: rust_analyzer_version(),
             },
         ),
+        CallBackend::Syn => syn_workspace(&root, &all, &json)?,
+        CallBackend::Mir(dir) => mir_workspace(&root, &all, &json, dir.as_deref())?,
         CallBackend::Scip(file) => {
             let path = match file {
                 Some(p) => p.clone(),
@@ -381,6 +400,256 @@ pub fn build_using(
         }
     };
     let result = build_with(&mut ws, &all, &selected, map.as_ref(), started, &super::index_control::RunControl::default());
+    let generator = with_syn_counts(generator, &ws);
+    ws.close();
+    let mut doc = result?;
+    doc.generator = Some(generator);
+    Ok(doc)
+}
+
+/// The member crates as the structural resolver needs them: folder,
+/// library names, and the members each can call (its dependency closure
+/// within the workspace, dev-dependencies included).
+///
+/// ~~From `cargo metadata`'s resolve graph~~ CORRECTED 2026-12-07: kovan
+/// runs `cargo metadata --no-deps`, which has no resolve graph, so that
+/// closure was empty for every member and every cross-crate call counted
+/// as outside. It is now read from each package's declared dependencies
+/// ([`workspace_closures`]), which `--no-deps` does list.
+fn syn_members(all: &[Member], json: &str) -> Vec<super::code_walk::syn_resolver::SynMember> {
+    let closures = workspace_closures(json);
+    all.iter()
+        .map(|m| {
+            let names = closures.get(&m.name).cloned().unwrap_or_default();
+            let index_of = |set: &BTreeSet<String>| -> Vec<usize> {
+                all.iter().enumerate().filter(|(_, o)| o.name != m.name && set.contains(&o.name)).map(|(i, _)| i).collect()
+            };
+            let deps = index_of(&names);
+            super::code_walk::syn_resolver::SynMember {
+                dir: m.dir.clone(),
+                lib_names: m
+                    .targets
+                    .iter()
+                    .filter(|(k, _, _)| *k == TargetKind::Lib)
+                    .map(|(_, name, _)| name.replace('-', "_"))
+                    .collect(),
+                deps,
+                roots: m.targets.iter().map(|(_, _, src)| src.clone()).collect(),
+            }
+        })
+        .collect()
+}
+
+/// Each workspace member's dependency closure within the workspace, by
+/// package name, from `cargo metadata --no-deps`: its own normal and dev
+/// dependencies on other members, then their normal dependencies,
+/// transitively. Build dependencies are left out (a build script's code is
+/// not callable). A dependency is a member when a member has its name.
+fn workspace_closures(json: &str) -> BTreeMap<String, BTreeSet<String>> {
+    let v: serde_json::Value = match serde_json::from_str(json) {
+        Ok(v) => v,
+        Err(_) => return BTreeMap::new(),
+    };
+    let ids: BTreeSet<&str> = v["workspace_members"].as_array().into_iter().flatten().filter_map(|m| m.as_str()).collect();
+    // member name -> (normal deps, dev deps), members only.
+    let mut direct: BTreeMap<String, (Vec<String>, Vec<String>)> = BTreeMap::new();
+    for p in v["packages"].as_array().into_iter().flatten() {
+        if !p["id"].as_str().is_some_and(|id| ids.contains(id)) {
+            continue;
+        }
+        let name = p["name"].as_str().unwrap_or_default().to_string();
+        let mut normal = Vec::new();
+        let mut dev = Vec::new();
+        for d in p["dependencies"].as_array().into_iter().flatten() {
+            let dep = d["name"].as_str().unwrap_or_default().to_string();
+            match d["kind"].as_str() {
+                None | Some("normal") => normal.push(dep),
+                Some("dev") => dev.push(dep),
+                _ => {}
+            }
+        }
+        direct.insert(name, (normal, dev));
+    }
+    let mut out = BTreeMap::new();
+    for (name, (normal, dev)) in &direct {
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut stack: Vec<String> = normal.iter().chain(dev.iter()).cloned().collect();
+        while let Some(d) = stack.pop() {
+            let Some((next, _)) = direct.get(&d) else { continue };
+            if seen.insert(d.clone()) {
+                stack.extend(next.iter().cloned());
+            }
+        }
+        seen.remove(name);
+        out.insert(name.clone(), seen);
+    }
+    out
+}
+
+/// The structural resolver for the workspace at `root` (canonical), from
+/// its `cargo metadata` JSON: the declaration table [`super::mir_calls`]
+/// places compiler-resolved callees with (GitHub #2065).
+pub(crate) fn syn_resolver_for(root: &Path, json: &str) -> Result<super::code_walk::syn_resolver::SynResolver, String> {
+    let all = members(root, json)?;
+    Ok(super::code_walk::syn_resolver::SynResolver::new(root, syn_members(&all, json)))
+}
+
+/// A workspace resolved structurally (GitHub #2065): no rust-analyzer.
+fn syn_workspace(root: &Path, all: &[Member], json: &str) -> Result<(Workspace, Generator), String> {
+    let ws = Workspace::open_syn(root, syn_members(all, json))?;
+    Ok((
+        ws,
+        Generator {
+            backend: Backend::Syn,
+            rust_analyzer: "none (structural, syn)".into(),
+        },
+    ))
+}
+
+/// A workspace whose callees come from stable rustc's MIR (GitHub #2065):
+/// the shards in `dir` (or in the folder `KOVAN_MIR_SHARDS` names), or
+/// generated now. Each shard's functions and
+/// callees are placed on declarations; the builder then answers a call
+/// site from its function's compiler callees.
+fn mir_workspace(root: &Path, all: &[Member], json: &str, dir: Option<&Path>) -> Result<(Workspace, Generator), String> {
+    let given = dir.map(Path::to_path_buf).or_else(|| std::env::var_os("KOVAN_MIR_SHARDS").map(PathBuf::from));
+    let (dir, tool) = match given {
+        Some(d) => (d, "shards given".to_string()),
+        None => {
+            let d = root.join("target").join("kovan-mir").join("shards");
+            let (took, adapter, rustc) = super::mir_calls::generate(root, &d)?;
+            (d, format!("{rustc}, adapter {}, {:.0} s", adapter.id(), took.as_secs_f64()))
+        }
+    };
+    let mut resolver = super::code_walk::syn_resolver::SynResolver::new(root, syn_members(all, json));
+    resolver.set_host_cfg(&super::mir_calls::host_cfg(root));
+    let shards = super::mir_calls::read_shards(&dir)?;
+    let rustc: BTreeSet<String> = shards.values().map(|s| format!("{} ({})", s.rustc, s.adapter)).collect();
+    let rep = super::mir_calls::edges_of_shards(root, shards.values(), &mut resolver);
+    let mut table: std::collections::HashMap<(String, u32), BTreeSet<(String, u32)>> = std::collections::HashMap::new();
+    for caller in &rep.callers {
+        table.entry(caller.clone()).or_default();
+    }
+    for (a, b, _) in &rep.edges {
+        table.entry(a.clone()).or_default().insert(b.clone());
+    }
+    let mut values: std::collections::HashSet<((String, u32), (String, u32))> =
+        rep.edges.iter().filter(|e| e.2).map(|(a, b, _)| (a.clone(), b.clone())).collect();
+    super::mir_calls::merge_nested_callees(root, &mut table, &mut values);
+    resolver.set_mir(table);
+    resolver.set_mir_values(values);
+    let ws = Workspace::open_with(root, resolver)?;
+    Ok((
+        ws,
+        Generator {
+            backend: Backend::Mir,
+            rust_analyzer: format!(
+                "none (rustc MIR: {}; {tool}): {} shards, {} functions placed, {} not",
+                rustc.into_iter().collect::<Vec<_>>().join(", "),
+                rep.shards,
+                rep.callers.len(),
+                rep.unplaced_callers
+            ),
+        },
+    ))
+}
+
+/// The generator line, with the structural resolver's counts when that is
+/// the backend: a reader sees how much was left unresolved.
+fn with_syn_counts(mut g: Generator, ws: &Workspace) -> Generator {
+    if g.backend == Backend::Mir {
+        if let (Some(c), Some((m, s))) = (ws.syn_counts(), ws.mir_counts()) {
+            g.rust_analyzer = format!(
+                "{}; call sites: {m} answered from the compiler's callees ({} of them shared by same-named callees), {s} by the structural rules; {} resolved, {} ambiguous left unresolved, {} outside the workspace",
+                g.rust_analyzer, ws.mir_shared(), c.resolved + c.unresolved, c.ambiguous, c.outside
+            );
+        }
+        return g;
+    }
+    if let Some(c) = ws.syn_counts() {
+        g.rust_analyzer = format!(
+            "none (structural, syn): {} calls resolved, {} ambiguous left unresolved, {} unresolved, {} outside the workspace",
+            c.resolved, c.ambiguous, c.unresolved, c.outside
+        );
+    }
+    g
+}
+
+/// The call graph of `scope` (every member when `None`), resolved
+/// structurally from the source (GitHub #2065): what `kovan-cli index`
+/// builds by default, with no rust-analyzer and no SCIP index.
+pub fn build_from_syn_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    ctl: &super::index_control::RunControl,
+) -> Result<CallGraphDoc, String> {
+    build_from_source_controlled(root, scope, ctl, None)
+}
+
+/// The call graph of `scope` with each callee the compiler's (GitHub
+/// #2065): stable rustc's MIR (`super::mir_calls`, generated now into
+/// `target/kovan-mir`), call sites from the source; what `kovan-cli index
+/// --mir` builds. Functions no compilation covers keep the structural
+/// rules, counted in the generator line.
+pub fn build_from_mir_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    ctl: &super::index_control::RunControl,
+) -> Result<CallGraphDoc, String> {
+    build_from_source_controlled(root, scope, ctl, Some(None))
+}
+
+/// [`build_from_mir_controlled`] from shards already written (`shards`, a
+/// folder of `*.shard.json`), compiling nothing: the Code Review view's
+/// graph after a Compiler index.
+pub fn build_from_mir_shards_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    shards: &Path,
+    ctl: &super::index_control::RunControl,
+) -> Result<CallGraphDoc, String> {
+    build_from_source_controlled(root, scope, ctl, Some(Some(shards)))
+}
+
+/// [`build_from_syn_controlled`] (`mir` `None`), or with the compiler's
+/// callees: shards generated now (`Some(None)`) or read from a folder
+/// (`Some(Some(dir))`).
+fn build_from_source_controlled(
+    root: &Path,
+    scope: Option<&[String]>,
+    ctl: &super::index_control::RunControl,
+    mir: Option<Option<&Path>>,
+) -> Result<CallGraphDoc, String> {
+    let started = Instant::now();
+    let root =
+        dunce::canonicalize(root).map_err(|e| format!("resolving {}: {e}", root.display()))?;
+    let json = crate::code_map::run_cargo_metadata(&root, false)?;
+    let all = members(&root, &json)?;
+    let map = CodeMap::from_cargo_metadata(&json).ok();
+    let selected: Vec<&Member> = match scope {
+        None => all.iter().collect(),
+        Some(names) => {
+            let mut v = Vec::new();
+            for n in names {
+                match all.iter().find(|m| &m.name == n) {
+                    Some(m) => v.push(m),
+                    None => return Err(format!("`{n}` is not a member of the workspace at {}", root.display())),
+                }
+            }
+            v.sort_by(|a, b| a.name.cmp(&b.name));
+            v.dedup_by(|a, b| a.name == b.name);
+            v
+        }
+    };
+    let (mut ws, generator) = if let Some(shards) = mir {
+        ctl.phase("compiling with --emit=mir (stable rustc, cargo check) and placing its callees", 0);
+        mir_workspace(&root, &all, &json, shards)?
+    } else {
+        ctl.phase("reading every function declaration (structural, syn)", 0);
+        syn_workspace(&root, &all, &json)?
+    };
+    let result = build_with(&mut ws, &all, &selected, map.as_ref(), started, ctl);
+    let generator = with_syn_counts(generator, &ws);
     ws.close();
     let mut doc = result?;
     doc.generator = Some(generator);
@@ -1248,6 +1517,11 @@ pub fn crate_keys(root: &Path, crates: Option<Vec<String>>) -> Result<Vec<(Strin
 pub enum BackendArg {
     Lsp,
     Scip,
+    /// Structural, from the source (GitHub #2065).
+    Syn,
+    /// Call sites from the source, callees from stable rustc's MIR (GitHub
+    /// #2065).
+    Mir,
 }
 
 /// `kovan-cli call-graph-diff <a> <b>`: prints the edge-by-edge comparison
@@ -1323,6 +1597,29 @@ pub fn parse_crates(s: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    /// Methodology (GitHub #2065): the workspace dependency closure from
+    /// `cargo metadata --no-deps`, which has no resolve graph: a member
+    /// reaches its normal and dev dependencies on members and their normal
+    /// dependencies transitively, never a dependency's dev or build
+    /// dependency, never a non-member, never itself.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn the_workspace_closure_is_read_without_a_resolve_graph() {
+        let json = r#"{"workspace_members":["a 0","b 0","c 0","d 0"],"packages":[
+          {"id":"a 0","name":"a","dependencies":[{"name":"b","kind":null},{"name":"d","kind":"dev"},{"name":"serde","kind":null}]},
+          {"id":"b 0","name":"b","dependencies":[{"name":"c","kind":null},{"name":"a","kind":"dev"}]},
+          {"id":"c 0","name":"c","dependencies":[{"name":"d","kind":"build"}]},
+          {"id":"d 0","name":"d","dependencies":[]},
+          {"id":"serde 1","name":"serde","dependencies":[]}]}"#;
+        let c = super::workspace_closures(json);
+        let names = |m: &str| c[m].iter().cloned().collect::<Vec<_>>();
+        assert_eq!(names("a"), vec!["b", "c", "d"]);
+        assert_eq!(names("b"), vec!["a", "c"]);
+        assert!(c["c"].is_empty());
+        assert!(c["d"].is_empty());
+    }
+
     use super::*;
 
     /// Methodology: the item start walks up over `///` and attribute lines

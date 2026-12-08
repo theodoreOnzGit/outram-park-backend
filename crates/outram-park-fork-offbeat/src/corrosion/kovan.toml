@@ -348,6 +348,138 @@ hash = "sha256:c918d7a236ee73f6ac57540e25294bf61a5da3e8241eaa000f1e5bd12a5ee26a"
 doc_hash = "sha256:8bac8411ac19e6cde39b340f964c4c7330856d80aac2832866c5f973496c3591"
 test = true
 
+[module."exotherm.rs"]
+path = "crate::corrosion::exotherm"
+
+[[module."exotherm.rs".function]]
+id = "fn:0ec4eab6c4ec89c4"
+name = "ENERGY_PER_KG_ZIRCONIUM"
+qual = "ENERGY_PER_KG_ZIRCONIUM"
+item = "const"
+shape = "const"
+hash = "sha256:c109c5176d6310c835d19f5f542aad93083c56ad569fc7218b84b39f4d227319"
+doc_hash = "sha256:39cb2e41191d1d722aa4b9d107d5d199bb5e883f26fdf1b9e3ef9fe9c95c60e3"
+
+[[module."exotherm.rs".function]]
+id = "fn:0b46dd9425294982"
+name = "REACTION_ENTHALPY_PER_MOL_ZR"
+qual = "REACTION_ENTHALPY_PER_MOL_ZR"
+item = "const"
+shape = "const"
+hash = "sha256:0d88e99b0d6aafb0e0f841aaa2eb3cd6e2c6c498660e45820731d5c3aa5f29bf"
+doc_hash = "sha256:5a917e5bab1d3358113a86accd3477d1d42cab2de707f759185127392724a68c"
+
+[[module."exotherm.rs".function]]
+id = "fn:dd899dd42010a77f"
+name = "WATER_MOLES_PER_ZIRCONIUM"
+qual = "WATER_MOLES_PER_ZIRCONIUM"
+item = "const"
+shape = "const"
+hash = "sha256:1f9d6b2ed6a27c7c42760f1007661908cca5967207c725fca41570ae1129e6d6"
+doc_hash = "sha256:9f5562440759d59d316d7e7ea29d2dc448b9e5034653f307a64ddf35967a803d"
+
+[[module."exotherm.rs".function]]
+id = "fn:a74d1d2535e0c060"
+name = "WATER_VAPOUR_FORMATION_ENTHALPY"
+qual = "WATER_VAPOUR_FORMATION_ENTHALPY"
+item = "const"
+shape = "const"
+hash = "sha256:fa4c5d5e6abb9f0a8e1cf5af8ded135c0674c23a87ba647bf5b153d4d14681d5"
+doc_hash = "sha256:0b1099a750d79f5ecd7f4b7a467ed26c6d61f3b28d31115ea148645c606c5d4a"
+
+[[module."exotherm.rs".function]]
+id = "fn:f17c2c463dd896be"
+name = "ZIRCONIA_FORMATION_ENTHALPY"
+qual = "ZIRCONIA_FORMATION_ENTHALPY"
+item = "const"
+shape = "const"
+hash = "sha256:10075e3f9f39df9df1bcd9866ce668272356fffdcab959df0b3c38a30019c7d9"
+doc_hash = "sha256:8b9dd24e9ba983e16916567eb4de049d759dd8a0b9e83bc9c4692b3dfe240b7c"
+
+[[module."exotherm.rs".function]]
+id = "fn:2ce769441ee5a789"
+name = "degenerate_input_cannot_produce_a_heat_sink"
+qual = "degenerate_input_cannot_produce_a_heat_sink"
+hash = "sha256:d765e7d8e29f03d11f33d16e6de167e622b115bdcda0b1b3e58f0fbfb46e3840"
+doc_hash = "sha256:91bc3d43508be113682fbe09d539c9a39730ce333c56b9a5e30680869b0a1878"
+test = true
+
+[[module."exotherm.rs".function]]
+id = "fn:81c1a32b5df32472"
+name = "energy_per_hydrogen_is_a_constant_of_the_reaction"
+qual = "energy_per_hydrogen_is_a_constant_of_the_reaction"
+hash = "sha256:73efeec55a0865fc77bbfe6a7d5b739db9c0d97d50b394e3f8cd5ffffdaf66c9"
+doc_hash = "sha256:1bafcdde7900f99580041f384ef6c089f50607f0979d03a367baeb3ff70db08f"
+test = true
+
+[[module."exotherm.rs".function]]
+id = "fn:50ec037b9eb36d17"
+name = "heat_flux"
+qual = "heat_flux"
+hash = "sha256:6e37e577aacaeb42679c000485d3bf81faf982f7bd119b8b6c33bce01d394ff5"
+doc_hash = "sha256:c9af17b5227474c9ff24c062bd4d5887a0eeab13665c16277fd3f7f015dabab2"
+
+[[module."exotherm.rs".function]]
+id = "fn:ec1d24941110dfad"
+name = "heat_is_linear_in_growth_and_density"
+qual = "heat_is_linear_in_growth_and_density"
+hash = "sha256:5146eba8c1ed7bcf8268d75f36cb0f46260651a5bda08b06276ce2a42699fec1"
+doc_hash = "sha256:679cbf2a19e6339de2860d18fafa17476c9e4928775e303dad426232ab3e2b8c"
+test = true
+
+[[module."exotherm.rs".function]]
+id = "fn:12c4761f8114ee9b"
+name = "heat_released"
+qual = "heat_released"
+hash = "sha256:a141a9e61b44d5678b858a5d1aa755a52ff00c99bbb99c0b8355936a8473396d"
+doc_hash = "sha256:09c52273a69a4eee1a60587b81bfbfd6b195201a037ddb50a706a878078354a0"
+
+[[module."exotherm.rs".function]]
+id = "fn:162df85c97db67e1"
+name = "oxidation_overtakes_decay_heat_between_1300_and_1500k"
+qual = "oxidation_overtakes_decay_heat_between_1300_and_1500k"
+hash = "sha256:3a090b494b761648871f3792df5b24b4b8cfbe446804a21513d8ae6c73005cf6"
+doc_hash = "sha256:a80477f9b6da2cd26ed88994d48dfefd69c80c2521d7197da0124c2f41c4cb7b"
+test = true
+
+[[module."exotherm.rs".function]]
+id = "fn:b0dd1a7fa3d79966"
+name = "reaction_enthalpy_is_derived_and_lands_in_the_published_band"
+qual = "reaction_enthalpy_is_derived_and_lands_in_the_published_band"
+hash = "sha256:0d0e509581cce84409f298f59141cc69b3c945ead323c19621bf3890d5dc0dba"
+doc_hash = "sha256:31f469e9dc3ecca4ec36327dd757ddc228e9ef936cd0b221c9a93e0d41da8cc9"
+test = true
+
+[[module."exotherm.rs".function]]
+id = "fn:c540f3bcea14e64b"
+name = "stoichiometry_agrees_with_the_hydrogen_module"
+qual = "stoichiometry_agrees_with_the_hydrogen_module"
+hash = "sha256:704c5008bda624d433fe70fdf8889d881bd62c802b827c7e139fedcce2c8a61a"
+doc_hash = "sha256:f1d639b826365ec28f9baa52f7c69629f31f7d676ea26ab8431f0118aaa8e8c2"
+test = true
+
+[[module."exotherm.rs".function]]
+id = "fn:3eab7c3b73f3abc6"
+name = "the_1800_1900k_window_poisons_this_module_too"
+qual = "the_1800_1900k_window_poisons_this_module_too"
+hash = "sha256:b50a10b80a0d7ab647c23c3195a55677734fd75a34a967e4c76fb7f6b15f264f"
+doc_hash = "sha256:f77b648e75843ef2babaab5ff537fa2df4872030c44410414a1887c0d6da49ff"
+test = true
+
+[[module."exotherm.rs".function]]
+id = "fn:d1c3c0f138ff58e0"
+name = "wall_volumetric_heat"
+qual = "wall_volumetric_heat"
+hash = "sha256:9c9c91d929031377461f9e3c4093fba1abf85e1f6642ea6b28089bec8759b007"
+doc_hash = "sha256:bf3c1ca08409094ace6225a28fb222742d4e938c976ad0309c77a98d9c9e5ff8"
+
+[[module."exotherm.rs".function]]
+id = "fn:510a8b8bb14fa76b"
+name = "zirconium_consumed"
+qual = "zirconium_consumed"
+hash = "sha256:13b74b0093a5559c09ced1471940ec9c3fe9c9371ae7a4b4297ef51a0259eb81"
+doc_hash = "sha256:ac96d5312686d2f43098a6e5b2388371630e9ccf62c7a82e298a88bc3a5e2807"
+
 [module."hydrogen.rs"]
 path = "crate::corrosion::hydrogen"
 
@@ -769,21 +901,21 @@ doc_hash = "sha256:482ef89a5fd445a79f0f135ffa09d81bd266a3c5c704d82298c0796f5ab38
 id = "fn:24ee10e163b51f35"
 name = "cathcart_pawel"
 qual = "cathcart_pawel"
-hash = "sha256:ac18f98bd1569b0d7f4d64da4ff0a874e182ee7348b796bb6f3448e25b943567"
+hash = "sha256:d2d19496d387e33b2160cf6b41671e21a88bab0d9e9777ad71064da80af3067d"
 doc_hash = "sha256:9702f65f3ce609d0c5c3d1b1af91083fa1b0685979a35711bc7985dd2f4b1e6f"
 
 [[module."kinetics.rs".function]]
 id = "fn:64398433a5877722"
 name = "cathcart_pawel_arrhenius"
 qual = "cathcart_pawel_arrhenius"
-hash = "sha256:02b111cfbf098962b59fe6b8b99f3485c5ba8a60b03f57721dfdb7967adb9ad9"
+hash = "sha256:78d30f4b0fe8b3af2fc6d57a0ef7d36d884750882645aab1cd8ccc2df0bf1c11"
 doc_hash = "sha256:981180e0facaba191f0e79650fd0b57eaf26abfef5c1031320d41d727e9f675f"
 
 [[module."kinetics.rs".function]]
 id = "fn:28bad35778a44962"
 name = "cathcart_pawel_interpolation_window_is_broken_reproducing_upstream"
 qual = "cathcart_pawel_interpolation_window_is_broken_reproducing_upstream"
-hash = "sha256:9d31bb5dd298988933502e77fde12f639be9e5fc77c35f0f7b7e0ae319464bac"
+hash = "sha256:b02f491f48f7f9d5d1a4b932a2bc12e3a7e31a244cee7c4a8e77bf4aacafc7e6"
 doc_hash = "sha256:c56e4bd2defb17425c85c2caa099e4d0f39254b9be93b2c988c038135812bbd5"
 test = true
 
@@ -791,7 +923,7 @@ test = true
 id = "fn:d64efa5f2f5ffe4b"
 name = "cathcart_pawel_is_parabolic_in_time"
 qual = "cathcart_pawel_is_parabolic_in_time"
-hash = "sha256:6294e9b462e6aa622cbdc7f361edf1025313d01aa840f54fa44527e421be5a19"
+hash = "sha256:9594a7041202bcb52893c72932ba5836e69fe51ad6ca2642af404b85e1e90a74"
 doc_hash = "sha256:ed71688ed3d3b5ad38a98c8946ac8b704eed19c9b0361bf0ee81abab9ff9dd4f"
 test = true
 
@@ -807,7 +939,7 @@ test = true
 id = "fn:79c724c0abbf123e"
 name = "epri_branches_match_their_closed_forms"
 qual = "epri_branches_match_their_closed_forms"
-hash = "sha256:bc927bfb26d7bfb91c95af9ea20b400ac832258aad623bb9469e38b3020aced6"
+hash = "sha256:3e5f7a86cb31bef339d70aaac39007da31cd494b8a0cb4edc2c9ba09a25a2718"
 doc_hash = "sha256:a93024fa3402387b21dc922e9cd0003038297eff27c4a2138e4dc9fb8e7a75a0"
 test = true
 
@@ -815,14 +947,14 @@ test = true
 id = "fn:372d720141e2c74b"
 name = "epri_kwu_ce"
 qual = "epri_kwu_ce"
-hash = "sha256:ccfbfdf242c5232b8ab13c87d217bef3224e5459acd7fe7a3365e18875cabfd5"
+hash = "sha256:6347448104f84d6149e1304e3214a0ec77d33d43988d67b82b797a6fcd467632"
 doc_hash = "sha256:4529e7963a81c717a3ad2edffcfb7090fb8cb529584deb6adbf5efdc253911fa"
 
 [[module."kinetics.rs".function]]
 id = "fn:c30ba82e52607698"
 name = "flux_enhancement_is_monotone_and_quarter_power"
 qual = "flux_enhancement_is_monotone_and_quarter_power"
-hash = "sha256:323b2110d84ce105373df6b69c54b6e4db031c88534e0af84388c46a18fb5b8d"
+hash = "sha256:0e45627762c2f3bb2d8c3eb06c2fb9b885d60a8bc43229b1540ef2725647de62"
 doc_hash = "sha256:d4f6eb7916644b3e664fb54a0a52a3f5be98f990389e60c1e28dead9abca70e3"
 test = true
 
@@ -862,7 +994,7 @@ test = true
 id = "fn:3ea8f65e51cc0b73"
 name = "post_transition_growth_is_faster_than_sub_transition"
 qual = "post_transition_growth_is_faster_than_sub_transition"
-hash = "sha256:707a557cdd258bd922af1e65d9cbd43afb2f6149c8d9515f92ce8cbea1e53fa2"
+hash = "sha256:d3904f59c18752647620c6362732d5a67eafc4b2e4c0b2575faa1b0a5fc2eee8"
 doc_hash = "sha256:033c5934e4fe3d2e379d144d00c49b5c9f001294d753a7e3ede4e4bd1768fa84"
 test = true
 
@@ -878,7 +1010,7 @@ test = true
 id = "fn:995dc1e011333943"
 name = "the_two_epri_branches_meet_continuously_at_the_transition"
 qual = "the_two_epri_branches_meet_continuously_at_the_transition"
-hash = "sha256:2bf357883c8ed04e2ff47c2e4422768010565fa34e75509c8a8af153d0c06c69"
+hash = "sha256:3181cac41a5c85765d3b1bb4207339d44b5109d25c7085518a11b61311c2870c"
 doc_hash = "sha256:a752ede91741753feb58beff0c81849223c5f8d20331a5ce7e053e6d15be2459"
 test = true
 
@@ -1211,7 +1343,7 @@ doc_hash = "sha256:5b8820f0a0f88a556fbab50fe8fc1866823862b57b9d798797ca634d1b030
 id = "fn:62eb5121c5ea066d"
 name = "thicker_oxide_pushes_the_interface_towards_the_metal"
 qual = "thicker_oxide_pushes_the_interface_towards_the_metal"
-hash = "sha256:65e0d8b7d999d27044c861b6fbd58ef2b7575ecd9daaeeb4ed54631b5a3dbea4"
+hash = "sha256:a0a6bab5269aee97d6f31cb82579d91d5347501bb4404606d532c10123adada2"
 doc_hash = "sha256:4ad8d2bb8e68b045d5e6da14efce458373381ec81a33c0c3a2eb1ea2bb1f6503"
 test = true
 
@@ -1224,8 +1356,8 @@ doc_hash = "sha256:9d6565e785abeb988dafb4ebdd88dbd6816118911e8591c153addcbf427c0
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

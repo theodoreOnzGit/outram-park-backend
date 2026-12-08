@@ -399,7 +399,7 @@ doc_hash = "sha256:3577bbf8f8cdb628ef6ec749faa689e3e3e53733ace399b7a2515eeb69ea6
 id = "fn:0545915bf1fb6201"
 name = "fuel_pebble_materials"
 qual = "fuel_pebble_materials"
-hash = "sha256:3813b2446d5499f931a9dc554436d36eb7d7f028b9fa3910e5dc63703a185975"
+hash = "sha256:ddd12d3e645892900df8a363cca595672115c12d71b001566804d06e075b7dc8"
 doc_hash = "sha256:26df49d29abc52b56687014024629a9b820c4489dee80f6e09dff16a1a7d3dc1"
 
 [[module."mod.rs".function]]
@@ -500,7 +500,7 @@ test = true
 id = "fn:adc8ae81e00b84a7"
 name = "the_material_table_is_seven_entries_in_pebble_order"
 qual = "the_material_table_is_seven_entries_in_pebble_order"
-hash = "sha256:883b2ad160e70bdc2acd442ab05d456895f57ee0a3e71e028f907705e1d4a823"
+hash = "sha256:a0ac8792bb82f6c6a07af5914a214c180945f3633b119280a15ae73466090194"
 doc_hash = "sha256:d547d8bda807dfaaaf48850de0c02a134b012e3f129fa7a370c22974b858d5c6"
 test = true
 

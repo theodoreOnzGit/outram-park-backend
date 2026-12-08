@@ -3,9 +3,6 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/poly"
 test_ids = [
-    "crates/petir/src/integration/gauss_legendre.rs::degenerate_inputs_are_handled",
-    "crates/petir/src/integration/gauss_legendre.rs::newton_cotes_diverges_on_runge_and_gauss_legendre_does_not",
-    "crates/petir/src/integration/gauss_legendre.rs::newton_cotes_reproduces_trapezoid_and_simpson",
     "crates/petir/src/poly/companion.rs::a_real_double_root_is_reported_not_lost",
     "crates/petir/src/poly/companion.rs::all_roots_are_found_well_past_the_quartic",
     "crates/petir/src/poly/companion.rs::complex_roots_come_back_as_conjugate_pairs",
@@ -62,13 +59,6 @@ test_ids = [
     "crates/petir/src/poly/roots.rs::concat_3",
     "crates/petir/src/poly/roots.rs::encoding_round_trip",
     "crates/petir/src/poly/roots.rs::uniform_3",
-    "crates/petir/src/specfunc/gegenbauer.rs::lambda_one_half_gives_the_legendre_polynomials",
-    "crates/petir/src/specfunc/legendre.rs::m_zero_gives_the_ordinary_legendre_polynomials",
-    "crates/petir/src/wgsl/mirror.rs::compensated_horner_is_not_worse_than_plain",
-    "crates/petir/src/wgsl/mirror.rs::the_f32_horner_mirror_tracks_the_f64_original",
-    "crates/petir/src/wgsl/mirror.rs::the_f32_legendre_mirror_satisfies_its_identities",
-    "crates/petir/tests/roots_companion_code_to_code.rs::every_returned_root_satisfies_its_polynomial",
-    "crates/petir/tests/roots_companion_code_to_code.rs::petir_agrees_with_upstream_roots_0_0_8",
 ]
 
 [module."companion.rs"]
@@ -158,14 +148,14 @@ test = true
 id = "fn:e28e27a97e6b38ec"
 name = "hqr2_eigenvalues"
 qual = "hqr2_eigenvalues"
-hash = "sha256:7242f1622ac42a1469d4679bfb788af038937144ac7699daf1ac2816a8324f81"
+hash = "sha256:58130030c7cafdb501d0972772197b1b405c8ebe189e3d089b6913ba365b36f4"
 doc_hash = "sha256:190c51b4dd37f2b96ccd1e7a8eb9c0becbad9ee755760bfddbaf785f00cf8e25"
 
 [[module."companion.rs".function]]
 id = "fn:337be2ab9ef9528e"
 name = "orthes"
 qual = "orthes"
-hash = "sha256:f0b3bc3e34a4dcbf4b4f73377b42334206891742506dd7d958d4a59915bcc55c"
+hash = "sha256:c3113841cb7fca6cfa0de0e70a97e3432aa0e7da4a2d3f52cdce00e79624bcd1"
 doc_hash = "sha256:042a99727be7f5d0b81a8ad681080954f4191ee83757078042a226512c24651e"
 
 [[module."companion.rs".function]]
@@ -235,7 +225,7 @@ name = "CubicEqn"
 qual = "CubicEqn"
 item = "type"
 shape = "struct"
-hash = "sha256:1a9d33889ff28db0270e38137cd144cba6dccefd7e4171ee889bbab446fde427"
+hash = "sha256:39049d8edef3fba66f523737666152b50d790172081782dd63051c93ecca9bc0"
 doc_hash = "sha256:7e338b70b744b2edaeab36375a725ce26a288306916e6ebe37350850081f8341"
 
 [[module."cubic_eqn.rs".function]]
@@ -263,7 +253,7 @@ doc_hash = "sha256:9794c521d6c4f8db4907beedce04bb8c5aadf82372acef6eeaf352d2ad326
 id = "fn:5a63e40b9273010f"
 name = "roots"
 qual = "CubicEqn::roots"
-hash = "sha256:35a322e1cf00274efbb3b64b4b080c58b83cf07119001b62f65fd95cf4acb1ad"
+hash = "sha256:bee14f979b4874484a362af5f73fa3aab14ea7cfb3eab1e280bdac9aec2ae295"
 doc_hash = "sha256:8e53c6cb5a287675b9dac2be419ed812700f396021dd6129d323d501bc27c6be"
 
 [[module."cubic_eqn.rs".function]]
@@ -643,7 +633,7 @@ name = "DividedDifference"
 qual = "DividedDifference"
 item = "type"
 shape = "struct"
-hash = "sha256:d5a3824d0ad4f143fcd920b3974b58fed19d08721dda3552268c42fd6e433822"
+hash = "sha256:a98f5a770f5f62f525a362a16fc4f79d025797dd8a86a0df4c4158a7c65ff0d7"
 doc_hash = "sha256:4b600a2145629c387234248f203d2c2617b6d0ef42ade5dc40141aaf264d920f"
 
 [[module."eval.rs".function]]
@@ -664,21 +654,21 @@ doc_hash = "sha256:21b8e7b897c6e590a4fece4216f50d96f69e10e761a30492493f35f129daf
 id = "fn:7e29bb93aaebc4d6"
 name = "eval"
 qual = "DividedDifference::eval"
-hash = "sha256:bc6f77f4bf8a621de475eb66fa3566f238e2b297f4faef001a59013cade2a659"
+hash = "sha256:ea5fdc72c811291096f16e25a9520817bb8e69341702d8cfe8dbb782d48d57d1"
 doc_hash = "sha256:0c885049e0073c25bd2fcd2996e4c4d23f9b112ae8f0ca2f0163af246b87e3a0"
 
 [[module."eval.rs".function]]
 id = "fn:d8da25e4802da674"
 name = "new"
 qual = "DividedDifference::new"
-hash = "sha256:64347e63dcea5d79e8bc41fb8938ea7381f7972752f404662337863902d77598"
+hash = "sha256:ccc7737675687ae9d7155a4b2170be77554da9866826a0a030d9a7c6dec6ebf4"
 doc_hash = "sha256:d462f9565b146cbbacdb0f5bf08d1936f2a9de41667cbf709110960415d30d07"
 
 [[module."eval.rs".function]]
 id = "fn:1cc201cc98b9acfa"
 name = "to_taylor"
 qual = "DividedDifference::to_taylor"
-hash = "sha256:5b8de7d727560400d5069008c047140b5d964f5fa83f5ce16c145077252757cb"
+hash = "sha256:705c4f009f6d9a661ed5f1ddb72d1608ba058824c3392dfc652523ceb34de010"
 doc_hash = "sha256:efbd28834a0b38f1a7a229f94b97809f67f4da2ebd457c8f5108b0a32efb3a63"
 
 [[module."eval.rs".function]]
@@ -873,7 +863,7 @@ name = "Polynomial"
 qual = "Polynomial"
 item = "type"
 shape = "struct"
-hash = "sha256:00663985a323c707f78825b8aedcc283de1170cd99db80ac46728e9831e0b270"
+hash = "sha256:3e78015333ebd5d8ceac2cfb2254760d751192057c99ac8f187139f8416f20f3"
 doc_hash = "sha256:80d7576f410d5a48e9d95770c4def40df3b84ec367aabe86cf45388f74bf7183"
 
 [[module."polynomial.rs".function]]
@@ -894,7 +884,7 @@ doc_hash = "sha256:334d597cd92ef7d2e956805a32badde8c33174da545f70c77fdf0451d15ad
 id = "fn:f83f4a327e89dbc9"
 name = "integral"
 qual = "Polynomial::integral"
-hash = "sha256:e56d2c16dfcb3d838bd318d93bf5593ca729ed451e9bfedbe09944c70068b5f3"
+hash = "sha256:069c96ca25479cf870231b3f66bbac1381a2b729349898613e49a5da2f7a721b"
 doc_hash = "sha256:66a026c94eca355b42caa51087ee66c42a93d1cbac827b3fc89b7f5ac4286aaa"
 
 [[module."polynomial.rs".function]]
@@ -929,7 +919,7 @@ doc_hash = "sha256:93ccc1f250e9cf37a327f281316d5cb865ea21e7614420ebb682e24379a8c
 id = "fn:61d24b9ad92c4fb5"
 name = "value"
 qual = "Polynomial::value"
-hash = "sha256:71f8c53b02ddada5ae1ef562e020581a0d79358d0bc91f74f1da4df1b3d94ecc"
+hash = "sha256:7bae33d7f53ea48eab6456e82639e8fa24d2a9c8b0acc3debac12c78dfd0ce35"
 doc_hash = "sha256:ed3e9ef55e0c03b2de43161d5d0a606d93f2ab5b3c752ad1532105aa5315a948"
 
 [[module."polynomial.rs".function]]
@@ -981,7 +971,7 @@ name = "QuadraticEqn"
 qual = "QuadraticEqn"
 item = "type"
 shape = "struct"
-hash = "sha256:d110e6227e2716295154562a05954653dd4daade78c8605285c9f8626d3376a7"
+hash = "sha256:4d8eb46cfc944a6fc5bbfac199c71205ba13fe01783013a91a85e09075bede02"
 doc_hash = "sha256:1efc05abaad17720c30ee67e45d83064c24c83005cb9f5b64159c8c8f50c104e"
 
 [[module."quadratic_eqn.rs".function]]
@@ -1009,7 +999,7 @@ doc_hash = "sha256:cddaff4a14df3e6a340646cbdacbd0a9c82ad2a70a3698e4c6548212a5076
 id = "fn:a1071f95f857cd3b"
 name = "roots"
 qual = "QuadraticEqn::roots"
-hash = "sha256:d48bec1bc1f71df8c22e323b683c8fe217cd52570f1d415127bc7cf47e1afdaf"
+hash = "sha256:d0d92a0e1d7c9f11b573b497a7be8baec960c241cc1742ff2f1351a3e52736b2"
 doc_hash = "sha256:c4199c7ba3f8be86912d271136874b770a4c8ec3c1374580dd69b9e724221c5b"
 
 [[module."quadratic_eqn.rs".function]]
@@ -1142,7 +1132,7 @@ test = true
 id = "fn:dd47c03881577194"
 name = "cbrt"
 qual = "cbrt"
-hash = "sha256:ab1f4171d602d9ce08def388f41fc74e854675307901990320fbd1d4ed9d8e16"
+hash = "sha256:b0e5932bec8dcfe0625c5ac3e1ed414553f8928b18db53cc5d09f5a9c154385c"
 doc_hash = "sha256:feb237d31bf6918c45b66845bf1b5a183906c5c2bc04152e4542d9164d54df17"
 
 [[module."quartic.rs".function]]
@@ -1181,7 +1171,7 @@ test = true
 id = "fn:a5d3e3cc0be4763f"
 name = "roots_biquadratic"
 qual = "roots_biquadratic"
-hash = "sha256:3c7f5123c9679012223a3ffb27211ad52ca4d01648514bfc0be0a68fea34eeca"
+hash = "sha256:9bc18f50e5d6b0bc06b9ef86690a6abf97c0c901b1b3f4f79ae4ec2271177ef2"
 doc_hash = "sha256:9a10777652cc0a5a82adebdcb4e01cda7c99e7f077b6c719b4c5e02c90e0c4bb"
 
 [[module."quartic.rs".function]]
@@ -1195,7 +1185,7 @@ doc_hash = "sha256:dae8ac5e4b4abafc31547d890987b5a1fd7b96dbd79fd8a58ff6f5a9935f7
 id = "fn:e2f3218058d9d588"
 name = "roots_cubic_normalized"
 qual = "roots_cubic_normalized"
-hash = "sha256:425a43478028a033901bcbd9551396843ce2547e53a8e1bdbb63424372d99359"
+hash = "sha256:3e967d58560439031eead5cf9ff6b2e931d19cbf7e6fa3ae3f7056e2132041cd"
 doc_hash = "sha256:d580d032a3f9751020ed1e88f46118ad9aa541d38b49c79f645c887f2ef14692"
 
 [[module."quartic.rs".function]]
@@ -1209,7 +1199,7 @@ doc_hash = "sha256:f6bf1de6d99d34f52454ffc20dbf355b4c090cd2cc655543063f4dcd5003b
 id = "fn:52fe9a84c5d14e26"
 name = "roots_quadratic"
 qual = "roots_quadratic"
-hash = "sha256:7debaab175e89024a339666046e4e48568a9ba2581598a1c091f4ad6d1f514a2"
+hash = "sha256:dd40584775aea7bc73814d382988a3d302732dac8ca9dce920231ccd7596628c"
 doc_hash = "sha256:37720c5526a402200a310728d845093fcad2d9490383f084c060e0b40b8001e6"
 
 [[module."quartic.rs".function]]
@@ -1223,7 +1213,7 @@ doc_hash = "sha256:0856f59b4e37b808e6f0e4f6c54239ca75c9d49f94da05ff7d631157bb429
 id = "fn:5f7673b49f9e4b76"
 name = "roots_quartic_depressed"
 qual = "roots_quartic_depressed"
-hash = "sha256:9388830e9d8ae3f7fe615b160c59ca5188472de6a7cb73f71732ff068501df38"
+hash = "sha256:894698ffdc895bfaf25d823cc27a7ba244182fc6549ed0b435e31a14647de6b9"
 doc_hash = "sha256:1661d2f2477e1c89da555b00344afee1224656171c106af5d4d204952de573a1"
 
 [[module."quartic.rs".function]]
@@ -1379,8 +1369,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -1439,16 +1429,6 @@ passed = [
     "#53",
     "#54",
     "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
-    "#65",
 ]
 failed = []
 

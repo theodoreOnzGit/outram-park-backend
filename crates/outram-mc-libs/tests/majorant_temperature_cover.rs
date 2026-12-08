@@ -130,7 +130,7 @@ fn load(case: &str, t: f64) -> Set {
         id: 1,
         name: case.into(),
         components,
-        temperature: t,
+        temperature_kelvin: t,
     }];
     let mut tables: Vec<ThermalScattering> = Vec::new();
     let mut sab_entries: Vec<MaterialSab> = Vec::new();

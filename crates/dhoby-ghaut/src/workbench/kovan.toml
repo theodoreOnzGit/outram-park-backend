@@ -5,15 +5,19 @@ dir = "crates/dhoby-ghaut/src/workbench"
 test_ids = [
     "crates/dhoby-ghaut/src/workbench/catalogue.rs::every_reactor_key_round_trips_and_every_generation_has_a_type",
     "crates/dhoby-ghaut/src/workbench/catalogue.rs::only_the_htgr_pebble_bed_is_offered_as_buildable",
+    "crates/dhoby-ghaut/src/workbench/catalogue.rs::the_historical_presets_state_every_step",
     "crates/dhoby-ghaut/src/workbench/exports.rs::the_report_is_read_back_by_kovan",
     "crates/dhoby-ghaut/src/workbench/exports.rs::write_all_writes_files_that_load_back",
     "crates/dhoby-ghaut/src/workbench/meshes.rs::mapping_follows_upstream_semantics",
     "crates/dhoby-ghaut/src/workbench/meshes.rs::splitting_the_bed_keeps_every_region_consistent",
     "crates/dhoby-ghaut/src/workbench/meshes.rs::the_parts_tile_the_model",
+    "crates/dhoby-ghaut/src/workbench/meshes.rs::three_class_cht_classifies_every_part",
     "crates/dhoby-ghaut/src/workbench/mgxs.rs::ln_t_interpolation_hits_the_mean_at_the_geometric_mean",
     "crates/dhoby-ghaut/src/workbench/multiphysics.rs::an_older_recipe_has_no_step_9",
     "crates/dhoby-ghaut/src/workbench/multiphysics.rs::neutronics_inputs_say_what_is_missing",
     "crates/dhoby-ghaut/src/workbench/multiphysics.rs::step_9_round_trips_through_kovan_markdown",
+    "crates/dhoby-ghaut/src/workbench/presets.rs::the_ebr2_slices_are_drawn_from_the_model",
+    "crates/dhoby-ghaut/src/workbench/presets.rs::the_msre_slices_are_drawn_from_the_model",
     "crates/dhoby-ghaut/src/workbench/reactivity_map.rs::a_map_round_trips_through_plain_toml",
     "crates/dhoby-ghaut/src/workbench/reactivity_map.rs::a_two_axis_map_recovers_a_bilinear_law",
     "crates/dhoby-ghaut/src/workbench/reactivity_map.rs::an_exact_sqrt_t_law_is_recovered",
@@ -370,14 +374,14 @@ name = "MeshPlan"
 qual = "MeshPlan"
 item = "type"
 shape = "struct"
-hash = "sha256:862f7ab1fdcbc3782038131e0c30a07e8c490ad217da92ba68016b4377f3bbcb"
+hash = "sha256:bbcd516389d00d43cdc4ee61f92e759260213c53fa07ee92041704aa69e4cbba"
 doc_hash = "sha256:4f5b04ba3931539b5b09ba63f5e2d3ef2d7ab23d172659a5ae747a89798ffb9b"
 
 [[module."meshes.rs".function]]
 id = "fn:45e78e6e0a100b5c"
 name = "default_for"
 qual = "MeshPlan::default_for"
-hash = "sha256:0df5f67bba4e7e11d8562f29c1056991e3d44232431c39259f514e9ec66c2562"
+hash = "sha256:0c4d7474d40dbbc6bbbaa279c9e8113ac25950748ae3d8011ddd77be6ad6e723"
 doc_hash = "sha256:e2f14952b0e8be730f120d035e8d22307c7f4342c2ede5890affd4bce2733373"
 
 [[module."meshes.rs".function]]
@@ -496,7 +500,7 @@ name = "RegionMap"
 qual = "RegionMap"
 item = "type"
 shape = "struct"
-hash = "sha256:3ffc8ff6f7c7a8b7eb8e3239e7d08fc581accebea25730843bde2727186a2209"
+hash = "sha256:8ba9dd5fcacb35ec2087e464068439138458890baa0e225a129c0657c6b4058e"
 doc_hash = "sha256:b1847f21c8115540b21996fc0f7c3fa64722d8e70c637d09e93fd40ad8158cdd"
 
 [[module."meshes.rs".function]]
@@ -542,11 +546,11 @@ hash = "sha256:5c0a3e4425a370ce967ee6a6d93ebac618130221320e49a61f6d1f2bcf6a0c33"
 doc_hash = "sha256:534e41d8ca84341170574028f655cbfb3fa9d01e65f15ee4ab7588e523a45815"
 
 [[module."meshes.rs".function]]
-id = "fn:12a1fdea78274a54"
-name = "rz_tiling"
-qual = "RegionMap::rz_tiling"
-hash = "sha256:97f060b398f164ef2387eeaddaf5a8048623f439ccb04510187195f25825a39b"
-doc_hash = "sha256:0b296e60d62213149718a165cf50c8e59cd55395ab7e064ef3ad109a70cb3f5b"
+id = "fn:e03e9e04f828155f"
+name = "rz_partition"
+qual = "RegionMap::rz_partition"
+hash = "sha256:37119e9394ca0b354883b08000fca16870dc4b9540c8012cfd4aed9bd834cba5"
+doc_hash = "sha256:5227abd21f6bdfcec4625d37deca7c78e05e8fe9fc359854b59697fb842245da"
 
 [[module."meshes.rs".function]]
 id = "fn:4c08a63a147877f9"
@@ -666,41 +670,34 @@ hash = "sha256:081899d23c4d45ef07cd970624ebdb08f8bed5ca5d1de14e751ba315e0f3069d"
 doc_hash = "sha256:0bae863a358ce4227e6b9438e70317d092b041a7dd03dbf21dadc0928b63a4c6"
 
 [[module."meshes.rs".function]]
-id = "fn:cf8ac78795854f99"
-name = "RzTiling"
-qual = "RzTiling"
+id = "fn:d544507e588dbeb0"
+name = "RzPartition"
+qual = "RzPartition"
 item = "type"
 shape = "struct"
-hash = "sha256:d7a44286fd0a28a0adcc8285e7fbb925223835abdd97a5a4d2762ee55d2c34e9"
-doc_hash = "sha256:1a281cb306454d098c88fed71b35205f0285835c817a20635e88ae245f15be3f"
+hash = "sha256:1613ba175286f9c4d4b8d9d367bc60c415d7b7a5aa4ddab8aee0300fda1e2bba"
+doc_hash = "sha256:c88347c501af2b65a632cc5dad2a460c027ce640d2cb3edfe85b6d8617a1b24e"
 
 [[module."meshes.rs".function]]
-id = "fn:68dcc3f82a6276c0"
-name = "at"
-qual = "RzTiling::at"
-hash = "sha256:d81d8142820535926ecfb4d5b4124bfbfd2487d7edc451eb17898210a755de56"
-doc_hash = "sha256:234c61d35fd1d63a2ebd2d9db7ef95c3c709b4234ce8ef21a3919a231e18a4b6"
+id = "fn:ebadaa68a1ff0a60"
+name = "contains"
+qual = "RzPartition::contains"
+hash = "sha256:1e48407cad6b71daa03d739b1c4cee775df508d23fadde4fc78a039cc0818c14"
+doc_hash = "sha256:2650402ac390e8ed7c5c533cbd56fa242e6374a5155d3ac735cc07081325e336"
 
 [[module."meshes.rs".function]]
-id = "fn:fbc91b33caf2fc2b"
-name = "nr"
-qual = "RzTiling::nr"
-hash = "sha256:963692416912106724dac8621fd9bc028b4e1b8ea158539527976731650c42c9"
-doc_hash = "sha256:1297fc42841259c855e472c25b6b6609e1ec704b19a0bd52ac97e161a554ae8f"
+id = "fn:4ced6834f5c1bb35"
+name = "first_moment"
+qual = "RzPartition::first_moment"
+hash = "sha256:9984d3af3737d03a3b6e1c9965bc709677e63242e6386a73f48979657d17b6e4"
+doc_hash = "sha256:1960154c6dd5b96c9c1ccb6da09b8e9ad7c0ee6fb9761efd8832f0b73a73ae1a"
 
 [[module."meshes.rs".function]]
-id = "fn:0673d0653495cec4"
-name = "nz"
-qual = "RzTiling::nz"
-hash = "sha256:781a9f3e01279bff2ce1ab94d70bd2121f8b38d9de44d1341a9f253b8edba57d"
-doc_hash = "sha256:3c2333741fa63db16b63e1923a1f4c893ef80faeb9dd8fbfd2f53d7916583c36"
-
-[[module."meshes.rs".function]]
-id = "fn:194ab497c3bf1fc2"
+id = "fn:6530ec74af5a9a09"
 name = "volumes"
-qual = "RzTiling::volumes"
-hash = "sha256:0a3154c2f7c5f0aa61770c277e0b40665049111f140a69177d265cf1f31d1e79"
-doc_hash = "sha256:0f079a30454c83d00553e8a815a36fe440c7716ffb5afd16b62786707a85cbbb"
+qual = "RzPartition::volumes"
+hash = "sha256:cace6c0b665581e53cd58a76d6ca0034677ed17e668cc897dd033226cc8105ca"
+doc_hash = "sha256:0de4ffd6dd5e05a22323bbc7e469312742e52b68d6f382c9ec239bf454e3e7f5"
 
 [[module."meshes.rs".function]]
 id = "fn:d24073789a63d561"
@@ -740,11 +737,26 @@ hash = "sha256:67c10f8c928576d08489278d8d4430cc36652fc9fdcc945f3d5ef6b1f6a9d336"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."meshes.rs".function]]
+id = "fn:06a5925d8591d29e"
+name = "split_polygon"
+qual = "split_polygon"
+hash = "sha256:fd926c759bb423d583a0def497001b24485fc9546f6c3582fb37503cc075bcd5"
+doc_hash = "sha256:0ad7437deba42e5792b1c15d7f41be3f91a782a1570c132ce062f865f0cfdcf0"
+
+[[module."meshes.rs".function]]
 id = "fn:2eb7756ad4386713"
 name = "splitting_the_bed_keeps_every_region_consistent"
 qual = "splitting_the_bed_keeps_every_region_consistent"
 hash = "sha256:8b24e1b68fb5f02d957f04eeb10b4466d2783ce5f613310cbb0a366e27f47277"
 doc_hash = "sha256:2c548a1937fd9a821e0fe7f435da8b5da66f392ee4ce5b25570640e0cf8d9405"
+test = true
+
+[[module."meshes.rs".function]]
+id = "fn:df6e247a3586b39f"
+name = "the_partition_fits_every_region_including_the_conus_slope"
+qual = "the_partition_fits_every_region_including_the_conus_slope"
+hash = "sha256:b0ef55793237406108f3ba0ff7a81efd348878008562ebd027468e8a73c1c656"
+doc_hash = "sha256:b7f310cfb8ae91068cafe35b23529ff50b5eaa9192cd67f8b18b344d5e3a2cf7"
 test = true
 
 [[module."meshes.rs".function]]
@@ -761,14 +773,6 @@ name = "three_class_cht_classifies_every_part"
 qual = "three_class_cht_classifies_every_part"
 hash = "sha256:3734aef19662abbc147c0a685bde317a40b1390546946a146039262cbb1786e9"
 doc_hash = "sha256:028fa053c335745f26aed0071838c9f6627466cbaee2697e32d66384cc2a5cf9"
-test = true
-
-[[module."meshes.rs".function]]
-id = "fn:08b198872be2451d"
-name = "three_class_cht_tiles_into_one_region_rectangles"
-qual = "three_class_cht_tiles_into_one_region_rectangles"
-hash = "sha256:2d498e5bf49b22d80e7ef5344faa7633b2b9103b1c29081e3c4d723b241586e2"
-doc_hash = "sha256:eaf195338be7e3206640ad26f44a9824f6e9f8e46cd38be99510957d533c8edc"
 test = true
 
 [module."mgxs.rs"]
@@ -2073,8 +2077,8 @@ doc_hash = "sha256:ac8a15f8300172971c1c3dea3a9d51d906faf1f29726334fd3aef15351e15
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -2104,6 +2108,10 @@ passed = [
     "#24",
     "#25",
     "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
 ]
 failed = []
 

@@ -142,11 +142,21 @@ fn main() -> eframe::Result<()> {
         return twin::gui();
     }
 
-    if args.iter().any(|a| a == "--headless") {
+    // The engine's two modes (maintainer, 2026-12-01): headless writes the
+    // live trend log, the GUI does not.
+    let mode = outram_park_digital_twin_engine::run_mode::RunMode::from_args(&args);
+    if mode == outram_park_digital_twin_engine::run_mode::RunMode::Headless {
+        // `--dlofc-at <s>` / `--dlofc-scram-at <s>` start a DLOFC partway
+        // through, `--lofc-at <s>` the pressurised LOFC without scram; their
+        // values are not step counts.
         let nums: Vec<usize> = args[1..]
             .iter()
-            .filter(|a| !a.starts_with("--"))
-            .filter_map(|a| a.parse().ok())
+            .enumerate()
+            .filter(|(i, a)| {
+                !a.starts_with("--")
+                    && !matches!(args[*i].as_str(), "--dlofc-at" | "--dlofc-scram-at" | "--lofc-at" | "--break-area-m2")
+            })
+            .filter_map(|(_, a)| a.parse().ok())
             .collect();
         let cfg = headless::HeadlessConfig {
             steps: nums.first().copied().unwrap_or(600),
@@ -157,7 +167,38 @@ fn main() -> eframe::Result<()> {
             "htgr_sim_v1 headless: {} steps, sampling every {}",
             cfg.steps, cfg.sample_every
         );
-        headless::run_and_print(&cfg);
+        let trend = outram_park_digital_twin_engine::trend_log::TrendLog::for_mode(
+            mode,
+            "htgr_sim_v1",
+            &app::state::HtgrSnapshot::TREND_COLUMNS,
+            1.0,
+        );
+        // `--tier rz` runs the R-Z core tier (gh:#2033); the default is the
+        // one-node bed.
+        let tier = match headless::tier_from_args(&args) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("htgr_sim_v1 headless: {e}");
+                return Ok(());
+            }
+        };
+        eprintln!("htgr_sim_v1 headless: core tier {tier}");
+        // `--held-pressure` (the gh:#1721 ablation) and `--break-area-m2 <a>`.
+        let options = match headless::PlantOptions::from_args(&args) {
+            Ok(o) => o,
+            Err(e) => {
+                eprintln!("htgr_sim_v1 headless: {e}");
+                return Ok(());
+            }
+        };
+        let trip = match headless::TripAt::from_args(&args) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("htgr_sim_v1 headless: {e}");
+                return Ok(());
+            }
+        };
+        headless::run_and_print(&cfg, trip, trend, tier, options);
         return Ok(());
     }
 

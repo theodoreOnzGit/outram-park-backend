@@ -85,7 +85,7 @@
 //! let mat = Material {
 //!     id: 1,
 //!     name: "HEU".into(),
-//!     temperature: 293.6,
+//!     temperature_kelvin: 293.6,
 //!     components: vec![
 //!         NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
 //!         NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
@@ -258,6 +258,17 @@ impl Default for KeffSettings {
             n_active: 70,
             temperature_k: 293.6,
             seed: 1,
+            // Theodore's comments:
+            // I seen the watt 
+            // inside: 
+            // https://docs.openmc.org/en/latest/pythonapi/generated/openmc.stats.Watt.html
+            // confirmed:
+            // The python API shows:
+            // openmc.stats.Watt(a=988000.0, b=2.249e-06, bias: Univariate | None = None
+            // Which shows that the watt spectrum parameters default to 
+            // the following values.
+            //
+            // This default is for thermal neutron irradiation
             watt_a: 0.988e6,
             watt_b: 2.249e-6,
             compute: ComputeType::CpuSingleThread,
@@ -2964,7 +2975,7 @@ mod tests {
         let material = Material {
             id: 1,
             name: "Godiva".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -3160,7 +3171,7 @@ mod tests {
         let material = Material {
             id: 1,
             name: "U235".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 4.8e-2,
@@ -3485,7 +3496,7 @@ mod tests {
         let material = Material {
             id: 1,
             name: "Godiva".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,

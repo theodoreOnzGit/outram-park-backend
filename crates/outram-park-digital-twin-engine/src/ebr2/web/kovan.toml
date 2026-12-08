@@ -2,6 +2,12 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-digital-twin-engine"
 dir = "crates/outram-park-digital-twin-engine/src/ebr2/web"
+test_ids = [
+    "crates/outram-park-digital-twin-engine/src/ebr2/web/keff.rs::a_worker_without_a_model_refuses_runs",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web/keff.rs::jobs_tapes_and_wire",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web/keff.rs::the_raster_draws_the_assembled_core",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web/keff_pool.rs::presets_workers_and_an_empty_pool",
+]
 
 [module."keff.rs"]
 path = "crate::ebr2::web::keff"
@@ -427,3 +433,15 @@ qual = "presets_workers_and_an_empty_pool"
 hash = "sha256:2a602351450cb1b6ec9f72310604ed1a588cef6cfcd1d15f640e443451eee7e3"
 doc_hash = "sha256:37d7a946aedf4fce490dd5d6eb3458f9f107098b3d21ee8961c8c66a769d4f45"
 test = true
+
+[test_run]
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
+failed = []

@@ -3,66 +3,6 @@ kind = "code_folder"
 crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
 dir = "crates/kovan/src/commands"
 test_ids = [
-    "crates/kovan/src/app/axes_lock_tests.rs::a_new_figure_starts_unlocked_and_incomplete_axes_cannot_be_locked",
-    "crates/kovan/src/app/axes_lock_tests.rs::a_new_image_unlocks_and_a_restored_digitisation_comes_back_locked",
-    "crates/kovan/src/app/axes_lock_tests.rs::relocking_moved_axes_rereads_every_point_through_them",
-    "crates/kovan/src/app/code_review_view.rs::a_pending_request_is_held_and_drawn_headless",
-    "crates/kovan/src/app/code_review_view.rs::an_entry_chosen_on_the_mindmap_is_remembered_until_the_data_is_ready",
-    "crates/kovan/src/app/code_review_view.rs::review_mode_replaces_the_map_headless",
-    "crates/kovan/src/app/code_review_view.rs::the_reconfirm_step_draws_the_callee_diff_headless",
-    "crates/kovan/src/app/code_review_view.rs::the_stamp_dialog_opens_and_draws_every_step_headless",
-    "crates/kovan/src/app/edit_digitisation_tests.rs::a_changed_range_recomputes_only_after_explicit_confirmation",
-    "crates/kovan/src/app/edit_digitisation_tests.rs::a_failed_restore_keeps_the_saved_points_pending",
-    "crates/kovan/src/app/edit_digitisation_tests.rs::an_untouched_edit_after_a_hand_edited_header_keeps_every_value",
-    "crates/kovan/src/app/edit_digitisation_tests.rs::four_series_and_a_lone_early_point_survive_an_untouched_round_trip",
-    "crates/kovan/src/app/edit_digitisation_tests.rs::respelling_a_prefilled_range_is_not_a_change",
-    "crates/kovan/src/app/mod.rs::a_banked_series_is_what_gets_written_not_the_emptied_live_one",
-    "crates/kovan/src/app/mod.rs::a_corrected_range_rereads_restored_values_from_their_pixels",
-    "crates/kovan/src/app/mod.rs::a_deskew_is_recorded_as_a_resample",
-    "crates/kovan/src/app/mod.rs::a_new_image_clears_the_banked_series",
-    "crates/kovan/src/app/mod.rs::a_paper_with_an_unavailable_private_submodule_pdf_still_appears_in_the_knowledge_index",
-    "crates/kovan/src/app/mod.rs::a_paper_with_no_recorded_source_pdf_is_not_flagged_unavailable",
-    "crates/kovan/src/app/mod.rs::a_rotation_is_recorded_in_the_provenance_notes",
-    "crates/kovan/src/app/mod.rs::a_series_must_be_named_and_unique",
-    "crates/kovan/src/app/mod.rs::a_successful_save_returns_to_the_reader_and_a_failed_one_stays",
-    "crates/kovan/src/app/mod.rs::activate_paper_and_navigate_falls_back_to_kvim_editor_with_no_pdf",
-    "crates/kovan/src/app/mod.rs::activate_paper_and_navigate_lands_on_pdf_reader_when_a_pdf_is_present",
-    "crates/kovan/src/app/mod.rs::activate_paper_and_navigate_names_an_unready_private_submodule_as_the_likely_cause",
-    "crates/kovan/src/app/mod.rs::activate_paper_and_navigate_reports_a_missing_pdf_in_the_status_message",
-    "crates/kovan/src/app/mod.rs::activate_paper_fails_cleanly_with_no_root_open",
-    "crates/kovan/src/app/mod.rs::activate_paper_resolves_session_and_pdf_path",
-    "crates/kovan/src/app/mod.rs::activate_paper_succeeds_when_the_recorded_pdf_is_missing_locally",
-    "crates/kovan/src/app/mod.rs::all_series_counts_the_live_curve_only_once_it_has_points",
-    "crates/kovan/src/app/mod.rs::an_empty_optional_field_does_not_erase_what_the_crop_knew",
-    "crates/kovan/src/app/mod.rs::an_empty_series_cannot_be_banked",
-    "crates/kovan/src/app/mod.rs::banking_a_series_keeps_the_figure_and_clears_the_points",
-    "crates/kovan/src/app/mod.rs::editing_a_saved_graph_prefills_the_wizard_and_restores_its_series",
-    "crates/kovan/src/app/mod.rs::erase_near_removes_only_the_point_under_the_pointer",
-    "crates/kovan/src/app/mod.rs::load_image_from_raster_auto_fills_page_and_document_identity_from_the_active_paper",
-    "crates/kovan/src/app/mod.rs::load_image_from_raster_still_fills_page_with_no_active_paper",
-    "crates/kovan/src/app/mod.rs::opening_a_pdf_finds_its_paper_or_offers_ingest",
-    "crates/kovan/src/app/mod.rs::refresh_knowledge_populates_index_and_graph_from_the_real_library",
-    "crates/kovan/src/app/mod.rs::repo_save_fingerprint_changes_when_the_paper_markdown_is_written",
-    "crates/kovan/src/app/mod.rs::save_into_project_without_a_paper_says_to_ingest",
-    "crates/kovan/src/app/mod.rs::save_into_project_writes_into_the_active_papers_session_when_given_one",
-    "crates/kovan/src/app/mod.rs::saving_with_no_points_is_an_error_not_an_empty_artifact",
-    "crates/kovan/src/app/mod.rs::the_setup_form_autofills_the_digitiser_panel",
-    "crates/kovan/src/app/mod.rs::the_submodule_hint_is_silent_when_no_private_submodule_is_configured",
-    "crates/kovan/src/app/mod.rs::the_wizard_rotation_turns_the_raster_the_digitiser_will_use",
-    "crates/kovan/src/app/nav.rs::a_new_page_after_back_clears_forward_and_redraws_record_nothing",
-    "crates/kovan/src/app/nav.rs::kovan_opens_on_the_corpus_map",
-    "crates/kovan/src/app/nav.rs::switching_pages_records_steps_that_back_and_forward_retrace",
-    "crates/kovan/src/app/nav.rs::the_wiki_and_mindmap_share_one_concept_through_history",
-    "crates/kovan/src/app/series_select.rs::a_rename_in_the_name_box_applies_to_the_live_series",
-    "crates/kovan/src/app/series_select.rs::an_empty_live_curve_is_not_banked",
-    "crates/kovan/src/app/series_select.rs::an_unnamed_or_duplicate_live_curve_blocks_the_switch",
-    "crates/kovan/src/app/series_select.rs::banking_a_mid_order_live_series_keeps_its_place",
-    "crates/kovan/src/app/series_select.rs::hopping_repeatedly_never_scrambles_the_order_or_loses_points",
-    "crates/kovan/src/app/series_select.rs::saving_after_hopping_writes_every_series_in_original_order",
-    "crates/kovan/src/app/series_select.rs::selecting_a_banked_series_makes_it_live_and_banks_the_old_live_one",
-    "crates/kovan/src/app/series_select.rs::selecting_the_live_series_is_a_no_op",
-    "crates/kovan/src/app/series_select.rs::the_picker_renders_headlessly",
-    "crates/kovan/src/code_review_data.rs::the_data_folder_is_built_from_a_saved_index_and_knows_when_it_is_current",
     "crates/kovan/src/commands/affected.rs::a_leaf_change_selects_only_the_leaf",
     "crates/kovan/src/commands/affected.rs::an_empty_diff_selects_nothing",
     "crates/kovan/src/commands/affected.rs::an_unknown_crate_directory_selects_everything",
@@ -117,15 +57,6 @@ test_ids = [
     "crates/kovan/src/commands/zotero_lookup.rs::email_only_when_given",
     "crates/kovan/src/commands/zotero_lookup.rs::never_overwrites",
     "crates/kovan/src/commands/zotero_lookup.rs::refuses_this_repository",
-    "crates/kovan/src/index_fresh/tests.rs::a_corrupt_root_is_restored_from_the_last_committed_version_that_parses",
-    "crates/kovan/src/index_fresh/tests.rs::a_missing_root_is_created_and_a_corrupt_one_is_never_silently_overwritten",
-    "crates/kovan/src/index_fresh/tests.rs::an_index_that_matches_no_crate_is_refused_and_nothing_is_written",
-    "crates/kovan/src/index_fresh/tests.rs::index_runs_append_the_rust_analyzer_used_and_never_rewrite_the_root",
-    "crates/kovan/src/index_fresh/tests.rs::old_roots_still_load_and_are_kept_untouched",
-    "crates/kovan/src/index_fresh/tests.rs::the_plan_of_a_single_crate_lists_its_files_and_cost",
-    "crates/kovan/src/stamping/organisations_tests.rs::concept_link_reaches_rung_5_through_evaluate_workspace",
-    "crates/kovan/src/stamping/organisations_tests.rs::ivv_end_to_end_signs_records_stamps_and_judges",
-    "crates/kovan/src/stamping/tests.rs::stamp_is_valid_then_goes_stale_on_edit",
 ]
 
 [module."affected.rs"]
@@ -321,6 +252,34 @@ doc_hash = "sha256:ae28760151bbabef8f0ad6a90a0da93273f4b3b896c2fe75c0e331f0e97a0
 path = "crate::commands::api_docs"
 
 [[module."api_docs.rs".function]]
+id = "fn:6b55685ffed0a7f4"
+name = "DOC_PIPELINE"
+qual = "DOC_PIPELINE"
+item = "static"
+shape = "static"
+hash = "sha256:a18b4f564d311a5c3f49de0633d390d39c4c971c699ca6c9c60bfd37a4aa4be2"
+doc_hash = "sha256:42921e351a20a757f33bdb0311f5c65c962ff41eb3d68263185420d7b5000280"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:3d81c53eba1d2553"
+name = "DocMessage"
+qual = "DocMessage"
+item = "type"
+shape = "enum"
+hash = "sha256:5668f9ebdfcb4f09d845e9220cf288ce224dc430255ce7205b24add0b9645b26"
+doc_hash = "sha256:2d3c462d297561ca1d19ecdf8aed933670a62f70621bfe7f3e6a11ef208b70ef"
+
+[[module."api_docs.rs".function]]
+id = "fn:ba89b6aa4509c5a4"
+name = "DocTarget"
+qual = "DocTarget"
+item = "type"
+shape = "struct"
+hash = "sha256:6b08e617de0356edb5c4f4002fb4fd028d1abe00dd5a6899bbfa4e45f6456471"
+doc_hash = "sha256:5d6e100aa2ca52ba9245f4958ea46e5db46d2fba7c67b7c9c401e365dd4b5fdc"
+
+[[module."api_docs.rs".function]]
 id = "fn:2fc50ea964fcb23b"
 name = "Scope"
 qual = "Scope"
@@ -338,6 +297,22 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."api_docs.rs".function]]
+id = "fn:abfc997fd7fadf7d"
+name = "a_missing_selected_toolchain_reports_its_install_command"
+qual = "a_missing_selected_toolchain_reports_its_install_command"
+hash = "sha256:a7433f8c58fe359bb8692216165d6ad370f37cb9d4b3f2b9521a482a028a0d12"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:79ff93fe4cc94cfe"
+name = "artifact_message"
+qual = "artifact_message"
+hash = "sha256:83b62055d83b42421b6b26b125c5665bd16a9d55875cf1bf3055f139f472a72b"
+doc_hash = "sha256:5672a06992699701dd62c99a75e622bcebd314c6896db66d8295fd45b672b698"
+test = true
+
+[[module."api_docs.rs".function]]
 id = "fn:9d0d0fb7c9321921"
 name = "crates_in_scope"
 qual = "crates_in_scope"
@@ -345,11 +320,19 @@ hash = "sha256:e8461e58086553fd562ee907f4572331959ae368418ffc5a19dcb30d70416e5c"
 doc_hash = "sha256:1341c094cc523fa06f0ff0f5db2e45230bc51f61f9ac7523698c6a5b916c9df3"
 
 [[module."api_docs.rs".function]]
+id = "fn:ab17eb571b946a71"
+name = "doc_workspace"
+qual = "doc_workspace"
+hash = "sha256:9947a1bfe1da0ce0dcfaa60104c1bef9a8034a02911b7aa987bd2c96338e48aa"
+doc_hash = "sha256:08d89a7bc22c59e8b9c236f00b58a51a7888dc225180743f9904c2746e6c3d16"
+test = true
+
+[[module."api_docs.rs".function]]
 id = "fn:c8afc07802e9a76c"
 name = "ensure_nightly"
 qual = "ensure_nightly"
-hash = "sha256:805ba803370d3e941d85b9848c3e794e442aa01f52d2e0a6048e9f53f910b68f"
-doc_hash = "sha256:ffc7f84762821c72c153c6cff4bf1eaf51cb8585733f5c516411b6a6898fa47e"
+hash = "sha256:2e6b87fa29beeb93abb4132273277a1085325af0ee38e87352ff67244a53f31b"
+doc_hash = "sha256:0dfe0fd9dd044e5275bf28d502ea1ba63c1e68943b4c9b98c3dcbd462d7c7171"
 
 [[module."api_docs.rs".function]]
 id = "fn:86c80bd60fc1b1e0"
@@ -362,21 +345,94 @@ doc_hash = "sha256:c5c67e3be2d620c6918ddf20a4fe3b812bf105151182b858a600d9fed3bca
 id = "fn:4798e2b240c11578"
 name = "generate"
 qual = "generate"
-hash = "sha256:baa7c8e1beb0acc059c00db1020de5040f1dbb6bcff2b0f0fd8a2f738e5ab09a"
+hash = "sha256:d9dfc6ba022ff3e536d93b4b945c980a2d9d0062b83cc6c7ff1c4ed84b1a0edd"
 doc_hash = "sha256:3d1a3fd42c409a1211183528c9095d8333476ddba6c4d75f29edf2dbb002d300"
 
 [[module."api_docs.rs".function]]
-id = "fn:638b807d671ba85e"
-name = "package_name"
-qual = "package_name"
-hash = "sha256:1d4588f70ebf13d61b1fbb9477cb35a35840835a165def77fd0423455a3c0b3a"
-doc_hash = "sha256:1e348ea05b3cfe52eda91c3a3899bdc0258544d4f0890e1a00adee667e61651c"
+id = "fn:abe7c3c6115a4f9c"
+name = "generates_docs_for_a_default_library_name"
+qual = "generates_docs_for_a_default_library_name"
+hash = "sha256:e9bb155d50afebd3a49e6a389b3b8be9f8a14a0b13222c99a921aebc64780728"
+doc_hash = "sha256:be90169c81ce792f70c66d81b4ffb5690c6070036d1f0277cdd33b9b167c2c9c"
+test = true
 
 [[module."api_docs.rs".function]]
-id = "fn:be4391907361c6dc"
-name = "package_name_is_read_from_the_package_section_only"
-qual = "package_name_is_read_from_the_package_section_only"
-hash = "sha256:fc75085bd1330ef5626e02df45f992ed8304be79fdf19d8f7a56a31e69ed1ab0"
+id = "fn:49253e8cb85c8027"
+name = "generates_docs_for_a_library_named_differently_from_its_package"
+qual = "generates_docs_for_a_library_named_differently_from_its_package"
+hash = "sha256:6497298b34e39b8165761ac39651b79a7314663415bda7fe1a9d7dae23c10226"
+doc_hash = "sha256:8206dc435b58875ab36bb73eb6048714f28eb4adcc98099563983f8926a49703"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:6bb39cc3bd80eb51"
+name = "generates_docs_for_quoted_and_commented_package_names"
+qual = "generates_docs_for_quoted_and_commented_package_names"
+hash = "sha256:79be190ae7f505c28248a17466ced94fdd57936ccd6d1b8da3b60a1edec944f6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:9dd0d19e38ae8917"
+name = "generates_docs_with_a_configured_build_target_and_output_directory"
+qual = "generates_docs_with_a_configured_build_target_and_output_directory"
+hash = "sha256:ee31555272b2d82dcdf70143b15c671160854c2cc5c18289bafc2942b1e5d0ae"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:d330043f13e30bbe"
+name = "json_path_accepts_every_library_kind"
+qual = "json_path_accepts_every_library_kind"
+hash = "sha256:107b628c0f1bfe4b73b12abee98f3d091f5b0fa0cdb522a78eccf380948a1d69"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:7d16c4351e2a4d9f"
+name = "json_path_rejects_multiple_build_targets"
+qual = "json_path_rejects_multiple_build_targets"
+hash = "sha256:775265486966da1d7e8185aa7b48cc0262f30c376c458c584e1be0414506d429"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:3da2105227cadf0e"
+name = "json_path_reports_malformed_artifact_messages"
+qual = "json_path_reports_malformed_artifact_messages"
+hash = "sha256:ed88231711424501e1006bb6b2f7bdd860e60c221afc6bc8d9aa6de1300f44df"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:3710c7bc6fa0e39c"
+name = "json_path_reports_missing_library_artifacts"
+qual = "json_path_reports_missing_library_artifacts"
+hash = "sha256:ac37612f1284066ff474447cf7c33867e00815ea8a1876455891171783ddc31d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:478cfb2e30a64e67"
+name = "json_path_uses_the_reported_artifact_for_the_requested_manifest"
+qual = "json_path_uses_the_reported_artifact_for_the_requested_manifest"
+hash = "sha256:3734edd98e3f0b31cf48dd6c45182236cf8e9eb3923b3845750167b50fcc24da"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:4136d2726cc23a1c"
+name = "lock_doc_pipeline"
+qual = "lock_doc_pipeline"
+hash = "sha256:eaa5e3ba4dac95d1ea419079c3d69cc113b54964ccff1a12dd3425db2bf0b9ef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."api_docs.rs".function]]
+id = "fn:45173cfcc66570f1"
+name = "repeated_artifact_messages_identify_the_same_file"
+qual = "repeated_artifact_messages_identify_the_same_file"
+hash = "sha256:7c4744665210eb27acd935090b9ce1179a06883b280d0f041ad7b8d3c8b39305"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -392,7 +448,14 @@ id = "fn:ea7bfca5bba7b955"
 name = "run_all"
 qual = "run_all"
 hash = "sha256:f18b71d02b8c7fdc4ae20add7e604970ccb7dbc52d7597718566d4f9dd948e60"
-doc_hash = "sha256:260cf894b41e68457e377012b6f2958d98bf37908d340a1513536ae18f26e73e"
+doc_hash = "sha256:85f1e104c1019222b31f013116a444cb2bcffea27413675e6823a165a8af7e55"
+
+[[module."api_docs.rs".function]]
+id = "fn:f14574492bd7f0b2"
+name = "rustdoc_json_path"
+qual = "rustdoc_json_path"
+hash = "sha256:bc610e942f730b2a2da252a549911d747111152c31325e267e0f262b00543b81"
+doc_hash = "sha256:6e682bb4e9d0177aeddb5d3151b3da02819810dcd82f027e38bd7a7baaa621f3"
 
 [[module."api_docs.rs".function]]
 id = "fn:b6bc2084eb42961c"
@@ -533,6 +596,13 @@ hash = "sha256:7cb8003559216c87fdecdf4185f08725bfb5b73ee2d3c3a3dbef7a96d485e8cc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."call_graph.rs".function]]
+id = "fn:c7ea4ac711e11d78"
+name = "crate_keys"
+qual = "crate_keys"
+hash = "sha256:6f59ff344b93882040a866857c2ceb14ed3d285d37dcac49528e5a613859faff"
+doc_hash = "sha256:fb989c8c427d5d77db79e0928e1be22e8ee2cca8e507dba6a00101c1632db026"
+
+[[module."call_graph.rs".function]]
 id = "fn:9dad0c456e7894a8"
 name = "crate_list_parses"
 qual = "crate_list_parses"
@@ -573,7 +643,7 @@ doc_hash = "sha256:6b26e50a02a609db99f9f0c0ccbd2fa616be3feba2ef022bec4dc72742b13
 id = "fn:bb6e45fde0ce4a7c"
 name = "generate_scip_controlled"
 qual = "generate_scip_controlled"
-hash = "sha256:239649e0dd752c702d628e7c21e941ed78efaa065df6343357ea982826448646"
+hash = "sha256:34b9b37b624e37a62b1daef4715f7ecb48a98c70f81103c35476c6c733248e54"
 doc_hash = "sha256:45c5d58fecc5c51fe84117db059a4967c726186dea51857539ceef8b1149d244"
 
 [[module."call_graph.rs".function]]
@@ -665,7 +735,7 @@ doc_hash = "sha256:ec3a4bf5bfb5ce065c80e690ba42f8762e1f1f0ed2913e86909910174d0db
 id = "fn:0472fb338d9e7ef1"
 name = "run_keys"
 qual = "run_keys"
-hash = "sha256:6592cccd2103338d63a92532204b9ad572ec62788bf54027dcae484c6e6bea97"
+hash = "sha256:4deda97c726e7b1c80c4ce66d2bd195ea8a5b076bd599167f22d7dac23df4b6e"
 doc_hash = "sha256:a590da4c4b85f873bc9374477d2e1bbe8d0878bed34fb142146cfc3af47fa2f5"
 
 [[module."call_graph.rs".function]]
@@ -901,6 +971,126 @@ name = "run"
 qual = "run"
 hash = "sha256:8b286d2d3748457ddcd94d16717fad8ef3b943b0682eed86a1f1f0f30a8f221d"
 doc_hash = "sha256:609cc6d0301ae5fc4723cba257f0faf3de2f5d12b0f35f5f62fdd5eff8ebd55e"
+
+[module."derived_cache.rs"]
+path = "crate::commands::derived_cache"
+
+[[module."derived_cache.rs".function]]
+id = "fn:8842d4d8af27b8b2"
+name = "ASSET"
+qual = "ASSET"
+item = "const"
+shape = "const"
+hash = "sha256:ef31e36431b74e2eafd2d370fad59c4d22cd3bce99ede64e5dc9a5725bc5e84f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."derived_cache.rs".function]]
+id = "fn:1e2bfc95f435e89c"
+name = "MANIFEST"
+qual = "MANIFEST"
+item = "const"
+shape = "const"
+hash = "sha256:0634867e750a29db03529a658ccd1a9cbf948b6b8deb5eeda065f0b1f841ddae"
+doc_hash = "sha256:33548f4a741a813a1457f46ee9718c6b3c177d12c7d22070703b4ec7105950a2"
+
+[[module."derived_cache.rs".function]]
+id = "fn:f9983d1e1b1054d6"
+name = "Manifest"
+qual = "Manifest"
+item = "type"
+shape = "struct"
+hash = "sha256:734e682d35d92124c007e1c2e04654331abeede50564e511cd1ccfc63735acc0"
+doc_hash = "sha256:2d653684437518c7b1c03eafc39bbb77672c5c7bf298dc4756b7f7d8d7b7bde6"
+
+[[module."derived_cache.rs".function]]
+id = "fn:52deca5314aeece2"
+name = "Migrated"
+qual = "Migrated"
+item = "type"
+shape = "struct"
+hash = "sha256:86d4cb6101c81fd08af8342b942516a7f16864a060cb38a483a9113be5613967"
+doc_hash = "sha256:0f978609c900ade444165e6b4efb37bf2bb2f777598e86cabe2cf597f098006e"
+
+[[module."derived_cache.rs".function]]
+id = "fn:2c38fa664ed58e38"
+name = "RELEASE_TAG"
+qual = "RELEASE_TAG"
+item = "const"
+shape = "const"
+hash = "sha256:dcbc2525414b384ac9889c35b143c8547fc55d6ff40400ad0939c8c5f7760a0a"
+doc_hash = "sha256:db1ddfe72c114614036f53637b6b1a4948d5405adced5fa3634b0d099763feeb"
+
+[[module."derived_cache.rs".function]]
+id = "fn:4908499a319689a1"
+name = "a_bundle_round_trips_and_cannot_write_outside_the_cache"
+qual = "a_bundle_round_trips_and_cannot_write_outside_the_cache"
+hash = "sha256:79d1d37b53c1d87fb30cab7a28311f62fef88b98c41bc6edb8ab45d241116f6c"
+doc_hash = "sha256:9b809e2a2e2a2a9b8ea8fc7bad02d99c74979affbc6b96d55e437b764bdf7bd8"
+test = true
+
+[[module."derived_cache.rs".function]]
+id = "fn:67d421e04178c801"
+name = "default_url"
+qual = "default_url"
+hash = "sha256:f9f3aae88e89a642218f4bba098f4567de5385e02e9b43b3ed620a5c2fd9a58f"
+doc_hash = "sha256:19a2434666c46adc4dccbba8a0d5667bc249344893c7723fa04b9bdd56b0cddb"
+
+[[module."derived_cache.rs".function]]
+id = "fn:84c6ddf823fe829e"
+name = "download"
+qual = "download"
+hash = "sha256:f1d03d52fc604b84f1e211f85a447c38403724c55fcc46a66010aa0674e0786f"
+doc_hash = "sha256:10c8a982e2e16f5ef3b34584c741e00b8e26b526fef93a03d9c45e98c5a0c806"
+
+[[module."derived_cache.rs".function]]
+id = "fn:350d868262f87699"
+name = "fetch"
+qual = "fetch"
+hash = "sha256:8abf4616d6bcf1e1c5bc6134d36bab11d72d479cbbb084de68bf27565afdd8e0"
+doc_hash = "sha256:fe8e5df12539c2cd1f492b7f888ea4cf3203f3af01535944435296632f994f80"
+
+[[module."derived_cache.rs".function]]
+id = "fn:b866ec48a4250967"
+name = "files_under"
+qual = "files_under"
+hash = "sha256:f2e6dd6c1ddc64ca94899f562ae050dbf4a4469d96b67d3aa34bb9f104b072ca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."derived_cache.rs".function]]
+id = "fn:3ca8e28c404b5a74"
+name = "migrate"
+qual = "migrate"
+hash = "sha256:ed054daaa9b7fe4cdf70815235d77ef203d1044767e48e4d802ab3731759f8de"
+doc_hash = "sha256:6c0a49deb2ab110794b579a3cf536ea60e04578c6240da25bca19488124f09e1"
+
+[[module."derived_cache.rs".function]]
+id = "fn:19404eb2b057e9b6"
+name = "migration_is_a_pure_field_removal"
+qual = "migration_is_a_pure_field_removal"
+hash = "sha256:5e9bcc2ab74e76892aa6cad4343fdd873a7700b1f28abd7c38790facabc12f64"
+doc_hash = "sha256:660e6c9a079068662c61f7ab5ac30ad5622f6108a5c4340a3aff9b77ea1245a7"
+test = true
+
+[[module."derived_cache.rs".function]]
+id = "fn:e492b4394fe41e9e"
+name = "pack"
+qual = "pack"
+hash = "sha256:07aa63ca474fad78b16b10614606353df1e9861b45c1616c8f24cd42e50c03b6"
+doc_hash = "sha256:2409c9b980ee00a50ae029c2072b405dfa33ccc38dec6497cc81256c8a7f5a24"
+
+[[module."derived_cache.rs".function]]
+id = "fn:4cb72f27ea667ede"
+name = "safe_entry"
+qual = "safe_entry"
+hash = "sha256:5b2d304d3be3d2c9782f0fd133d46baa068779e654141901af2bf24568159d4b"
+doc_hash = "sha256:6f39380ee30dde407970dfa2cb2e1ecfe123716b8171b56080fbca6f2c46eaff"
+
+[[module."derived_cache.rs".function]]
+id = "fn:78c9587dcd03dc68"
+name = "unpack"
+qual = "unpack"
+hash = "sha256:63390e158a8c03677805651d366e855ffbaa9ceb4851db146a3bdf22ec421a5b"
+doc_hash = "sha256:b861f67aa87d5dacc7decdb37891a2f495229a4f2e29ad12b99d8b719dc05069"
 
 [module."discover.rs"]
 path = "crate::commands::discover"
@@ -1159,7 +1349,7 @@ doc_hash = "sha256:69c91f630d48ebf4fe4156fc268c278f7f31fe0d09772432d17987d467d95
 id = "fn:530bfcdc852e7ccf"
 name = "check_pin"
 qual = "check_pin"
-hash = "sha256:990f1cd1ace3b83f90129e8e86cbda6cf5c57a93900d2fd5827f06a33564223f"
+hash = "sha256:9da9461e6fef9bba3bfde5acacd17d8b3c6e09df67eee519c4ae95a73da4f4e8"
 doc_hash = "sha256:db1f05e2378147e1083221347ebbf95a5b0f88e7cf530a0f6ce468d12ddeedfc"
 
 [[module."index.rs".function]]
@@ -1194,7 +1384,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:80e76a054b5a6d8e"
 name = "head_commit"
 qual = "head_commit"
-hash = "sha256:e615534f7fcfc0060abea48dd82ebc4a510be30a4153dcf2d6d882d5876c5cf8"
+hash = "sha256:244ea60cfcf133e7a4a44d2b246018b283314cfa33b3d45c6f6ed7bb4ffca983"
 doc_hash = "sha256:f8567ebfd7ceaf52d77e178d0365d3fff662e68517ef588e4ef1f8024203ec27"
 
 [[module."index.rs".function]]
@@ -1250,7 +1440,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:d24674630747bd3c"
 name = "read_existing"
 qual = "read_existing"
-hash = "sha256:41b731790ed0a78e4f10f368bc06317c226a98e248b51429b9f29cc7ef530376"
+hash = "sha256:39f7502f656db65c832176044cbd5eb92ec462b1c914a49032ebf886f298dfee"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."index.rs".function]]
@@ -1271,7 +1461,7 @@ doc_hash = "sha256:1da0ed6a95c1d274169173a353041009862ca9633f35f571baf7fefbd07a2
 id = "fn:77cb70c2462a7ec8"
 name = "recover_committed"
 qual = "recover_committed"
-hash = "sha256:b0bafe1e6b908d47c5483cd7e33395026355aab6dfda6c21feb8e4ec29b1e9d7"
+hash = "sha256:4a92b59c57247f548c061d94d3f17f6d06db327ad852b8eef146fa6713bd23fe"
 doc_hash = "sha256:d9cc9b1013fc7487ca511abc511b3de46d3c55f404b02bae03f80259f93f95a9"
 
 [[module."index.rs".function]]
@@ -1292,14 +1482,14 @@ doc_hash = "sha256:45af979070f6b20fc8a531a78f579a2291b44ac6da856ac437bd17dce75a1
 id = "fn:29494d2bb69ebe58"
 name = "run_controlled"
 qual = "run_controlled"
-hash = "sha256:65d93d24a30223a8473652b6fc3611e7047f1af6548932a44770405ed89e93ae"
+hash = "sha256:e81e27ccbf28af9bbfb8c2e151a43e53a33bf8582ad879cf96888ac2675f3a8a"
 doc_hash = "sha256:98d4ec88209195ef312939f7a4991157612090c358201fe2cfbfea56fb546258"
 
 [[module."index.rs".function]]
 id = "fn:e1a8704921af4437"
 name = "run_refresh"
 qual = "run_refresh"
-hash = "sha256:7fb0400f29f9fbebde648356d03fb08b48a9f15fb22725f4073c44f7d741658d"
+hash = "sha256:656211264014dd07e7e09a3344cc716ade9b714a939b441713a8bf1014968e7b"
 doc_hash = "sha256:6c854c0219fcdad941daa52e7d05cdb34ca788f0078321eba832b50eaeb50d0f"
 
 [[module."index.rs".function]]
@@ -1313,7 +1503,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:a7e0d1317e1f98a9"
 name = "summarise"
 qual = "summarise"
-hash = "sha256:5c01904accd4b2e9446585330c7fa76506c53300a722a3e43709b6df69470b69"
+hash = "sha256:f5b2d54982b7d6ff30cd9ea0994bd47513b60caa8946fc47ba6503321bb03a56"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."index.rs".function]]
@@ -1322,6 +1512,13 @@ name = "used_commit"
 qual = "used_commit"
 hash = "sha256:a1fa83b4332d85a6375efda20733e1945902b59a514e93d8bc71eefbb675f6a4"
 doc_hash = "sha256:92b44a1d9de877557485f3585686bef6cb9e08b856c5792f5f7320e779473e48"
+
+[[module."index.rs".function]]
+id = "fn:a1a268f771945a93"
+name = "write_caches"
+qual = "write_caches"
+hash = "sha256:cde9e070c50e21830b783ca0296d9b5468242cffe168deab484aec3275740cec"
+doc_hash = "sha256:bc79b3b5978e3f1311c86cad8a1fc3e0d6397eec61d7cd98f620f2bde52da378"
 
 [module."index_control.rs"]
 path = "crate::commands::index_control"
@@ -1447,7 +1644,7 @@ test = true
 id = "fn:9abde0d052bee2ff"
 name = "command"
 qual = "command"
-hash = "sha256:483098628e64b1ae2315c867001074090f3ae7847f282b43ffb208e5be80cca3"
+hash = "sha256:b1e6a15a3efe8815e09c3be278617d5fff3e1eb0e53815cf562571d26068dcac"
 doc_hash = "sha256:1426697761ec817de76cbbbcf292e23805ed587236c85d7149f0bc13ca23f583"
 
 [[module."index_control.rs".function]]
@@ -1493,6 +1690,280 @@ name = "stop_child"
 qual = "stop_child"
 hash = "sha256:87ef935abcb09805256ab5cfb9124173bea66e363de8b6df2bd9602ce2dcbad5"
 doc_hash = "sha256:b8435e2caee23224720e3be181a153bf67b4636278f6454fc8dd775206d02e82"
+
+[module."index_partition.rs"]
+path = "crate::commands::index_partition"
+
+[[module."index_partition.rs".function]]
+id = "fn:08bbe0a0d0ab90df"
+name = "Coverage"
+qual = "Coverage"
+item = "type"
+shape = "struct"
+hash = "sha256:0781303e026dde8323a8b6b11f5cc2fc3db8b1c43d4f9c3e271ca00a6b441e79"
+doc_hash = "sha256:5c1849af75592b84af7b902318b29258dbd75ea89dc5cbb0dd76de3a56cee700"
+
+[[module."index_partition.rs".function]]
+id = "fn:0b0a8612b69f0a34"
+name = "complete"
+qual = "Coverage::complete"
+hash = "sha256:b4e5717bbc9a71fe2d4b7adf47f8d599d12851f6e003075b857dec2eb38436de"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."index_partition.rs".function]]
+id = "fn:70da9eb198af5e31"
+name = "Indexer"
+qual = "Indexer"
+item = "type"
+shape = "enum"
+hash = "sha256:ce6f49bc6f425b698722be56cadfe3bfbd98e52edfb50d7b1fe7d43a7e3a4685"
+doc_hash = "sha256:037b2dad53817fc27c9501ce6ade5f3c906aa496c0798dd80255529b3b680a08"
+
+[[module."index_partition.rs".function]]
+id = "fn:10ed9113cf57184d"
+name = "from_value"
+qual = "Indexer::from_value"
+hash = "sha256:82cebd9206de4fedee2aab7e03f6e979e48532b062e1593cea714f6b4ae92ed6"
+doc_hash = "sha256:1eb72bcdf397c1783d8bd9c9824baa5eef75479093efb1a64561f065fcfa0667"
+
+[[module."index_partition.rs".function]]
+id = "fn:0d4c6d85979ebc5c"
+name = "Limits"
+qual = "Limits"
+item = "type"
+shape = "struct"
+hash = "sha256:c01b8f8f4463dc66f21b2e4131faa74524db74af6ba426229f7de3e8f44fddc8"
+doc_hash = "sha256:a138413e844da6b8aae748edec19214f3cd9dec951a4744eab5f2ceb85519061"
+
+[[module."index_partition.rs".function]]
+id = "fn:472925df39ad0967"
+name = "LocalSettings"
+qual = "LocalSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:ddb5a5325cc90d8aca8e7ae8abe5a6f497d7cfecf843da0e25eb8de24223c5bc"
+doc_hash = "sha256:aad67606f3e02608c669ebe02d1f3be90bb94e2b4261d73ee11e76ea90a57b66"
+
+[[module."index_partition.rs".function]]
+id = "fn:859370e51f7c0c8c"
+name = "from"
+qual = "LocalSettings::from"
+hash = "sha256:f6291bf56b4262fb65150e0d10e8957a85e21ed89ae54e768ecddca29a4b4a1f"
+doc_hash = "sha256:02af0652d6ec11cf7d5eeed5a6e1db38778388fc19183f39d82418d1660c0e2c"
+
+[[module."index_partition.rs".function]]
+id = "fn:fa5a14caa82a4b45"
+name = "PARTITION_SCHEMA"
+qual = "PARTITION_SCHEMA"
+item = "const"
+shape = "const"
+hash = "sha256:cdeec4e5d4825e1f1429d7c11f3eadac0e712a8981079455133ec74d32c2ce63"
+doc_hash = "sha256:997b0b481f85c3bae4e3f4b808d56602786afb816040e06a9113089fbfd2709a"
+
+[[module."index_partition.rs".function]]
+id = "fn:86a9400e9c4072d7"
+name = "PartitionRecord"
+qual = "PartitionRecord"
+item = "type"
+shape = "struct"
+hash = "sha256:de19f75ed2a5a2018b2c7679bda7552296869a736881d46b0b5dfe2e1fb09b64"
+doc_hash = "sha256:f2634a169a8004adcd934d277f2c5abeb1f6e899c361d9c28d006af10f9db725"
+
+[[module."index_partition.rs".function]]
+id = "fn:3c72d7e141d5915b"
+name = "PlanFile"
+qual = "PlanFile"
+item = "type"
+shape = "struct"
+hash = "sha256:d99fffeed9f0c18223bb1243fca15325c6c8332afc9416621e3c5e2d6fafb118"
+doc_hash = "sha256:ec4823b5df8e39452c80dd77edf07ae171f5b1a8421a0a6360a51679144ee4a0"
+
+[[module."index_partition.rs".function]]
+id = "fn:0423a877b0ee8a2c"
+name = "a_folder_a_partition_member_owns_is_left_to_it"
+qual = "a_folder_a_partition_member_owns_is_left_to_it"
+hash = "sha256:af88314d387be5aea6ef7a360d97fb2f0473a7f8774eae62e2a69b7fced84a1a"
+doc_hash = "sha256:363f31b5c6dd8eb2f53574aa2ba43404a74c2b166e3e178550da7a55e5a00b7a"
+test = true
+
+[[module."index_partition.rs".function]]
+id = "fn:6f072a45d70ad3a4"
+name = "capture"
+qual = "capture"
+hash = "sha256:16ed26613cee073fb7c56c147ff27c99c77fc96788056fdff4b398fe63fc1b25"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."index_partition.rs".function]]
+id = "fn:cdf8504bc09baa04"
+name = "coverage"
+qual = "coverage"
+hash = "sha256:54c67731bac0016bf1d2156fc7cc4b67407bb4fc3d9056c9f297c53e31cb433c"
+doc_hash = "sha256:4d0b3ec804b025a352b293be21dd217b005d6ee279fe3364f5e5832716455384"
+
+[[module."index_partition.rs".function]]
+id = "fn:48031e9eaa9c13cc"
+name = "coverage_lists_missing_members_and_failed_partitions"
+qual = "coverage_lists_missing_members_and_failed_partitions"
+hash = "sha256:34905f3c39dd6d531dc0076fcb4f374282c556328d987869cb6d73de8a9e87ee"
+doc_hash = "sha256:e259da0efcd7ba0414530280ad80c637e7b3da7af1948bbcceb565807caa0d0d"
+test = true
+
+[[module."index_partition.rs".function]]
+id = "fn:04fce6c90da8c4a7"
+name = "documents_are_counted_per_member_folder"
+qual = "documents_are_counted_per_member_folder"
+hash = "sha256:464d5d500f47e171d78f6b14f61b34e11e35d734a66295b33fd7434cece6cedd"
+doc_hash = "sha256:e4ca22386c79a386ec85c592627df9cf527d60ab1ffecd0018050019bca13b9f"
+test = true
+
+[[module."index_partition.rs".function]]
+id = "fn:d69b17668d2e7173"
+name = "documents_by_member"
+qual = "documents_by_member"
+hash = "sha256:5a476271bc0da300d67fe2c4e66392dffc6102e9088e67feaa4328ba257e629a"
+doc_hash = "sha256:ee17fdabcf553fa59db944f3db844a08cc88ee4a65fe3888a90b636200357048"
+
+[[module."index_partition.rs".function]]
+id = "fn:3255a0de49225fd0"
+name = "external_path_folders"
+qual = "external_path_folders"
+hash = "sha256:a5e5ddbfa7452a168bac4dfc9ab6170f9bf00fb56b6eb9d46127e6f4aaca2ab6"
+doc_hash = "sha256:d2b7078830ebe3f8c114bc5755834e5633ed2c8a3add5b35772b21d74840543f"
+
+[[module."index_partition.rs".function]]
+id = "fn:fab5785abfd8b370"
+name = "generate_partitioned"
+qual = "generate_partitioned"
+hash = "sha256:da0548dcdc5034625d82a41d766260fb41632dac45acb07701965d64de19efa1"
+doc_hash = "sha256:882019c478f9623e10e00be09f3849ae83ceb3a3bd5ac3fc77b55aa60b899990"
+
+[[module."index_partition.rs".function]]
+id = "fn:f46613d06eb142e9"
+name = "host_triple"
+qual = "host_triple"
+hash = "sha256:2c2d876009795c116bfedfd3a5e98695ffd169ccd41166f3b9fe3f1269d46e46"
+doc_hash = "sha256:52d8862221758cef64766300cb24ddadce3f900abb7f7ee88611f3c2ca52bcd9"
+
+[[module."index_partition.rs".function]]
+id = "fn:04b6dcf534c9b6eb"
+name = "local_settings_and_indexer_choice"
+qual = "local_settings_and_indexer_choice"
+hash = "sha256:a808bc26090c302a4e177e9e99c70f55fb6b64a5191b0dd58f25c59901ce5dbe"
+doc_hash = "sha256:99104047bcd6dd730abc9c640e601fce67e4d389e393b06b5dda9cbf62f52421"
+test = true
+
+[[module."index_partition.rs".function]]
+id = "fn:504065aa81688822"
+name = "make_view"
+qual = "make_view"
+hash = "sha256:38cffd083af62750ed044d712c81dc0277265f61cb33660baab12edbe60031c1"
+doc_hash = "sha256:31b1653d0d770d0761be7319c116f9d02e2aed3a005bea75f82b4292345aa4d3"
+
+[[module."index_partition.rs".function]]
+id = "fn:3b437fef57c82f1a"
+name = "matrix_json"
+qual = "matrix_json"
+hash = "sha256:566a7b5ce42b71a0a38642ec2aa5b85508c946392afed36bd02b985e3387dc22"
+doc_hash = "sha256:cdc92c0bd084813b2f5486e419bb2ff21267951286bcb421218a385006df79cc"
+
+[[module."index_partition.rs".function]]
+id = "fn:e3b96950b64ac082"
+name = "member_dirs"
+qual = "member_dirs"
+hash = "sha256:d703bdce9028b91e6e2dc1c0d4fa61f55c3a83420813382a807cb85337bf46aa"
+doc_hash = "sha256:05f72712f9ca13201ccc609af7659ac8162e61bb9d17b9d92698e9e1388c4213"
+
+[[module."index_partition.rs".function]]
+id = "fn:43aaab57b5fbf162"
+name = "metadata"
+qual = "metadata"
+hash = "sha256:5992e77c448c87a3ecd0c99ac1fa28f357cdc1081e1ebb51428ab2b4c7fe7499"
+doc_hash = "sha256:cd41701b9db725491994e6ecfc82171371b078e9a640a88743a85dfc9cec979c"
+
+[[module."index_partition.rs".function]]
+id = "fn:04ef20055feb0dd0"
+name = "not_owned_by"
+qual = "not_owned_by"
+hash = "sha256:2828b290b160d828440eb7372fe371154000835a6e87f6381f6c8cea2cb9ba92"
+doc_hash = "sha256:40e7e6febdc52cafc93fbdbfb1e7fcc48146fd092f3bbf61ad8fecaa75bb3fa7"
+
+[[module."index_partition.rs".function]]
+id = "fn:6bf14f991ac019dc"
+name = "partition_key"
+qual = "partition_key"
+hash = "sha256:db42773320446b6bd099e96aadb8d308926bbe6b0636fe09bdd708684966e51e"
+doc_hash = "sha256:bd5cb4c3ffa6d2b75fa123ee77a19cf911f0fe5dbc5a10273d1dc5b5034eb56c"
+
+[[module."index_partition.rs".function]]
+id = "fn:35b9226ec1e9f09a"
+name = "partition_key_for"
+qual = "partition_key_for"
+hash = "sha256:ecbc383ec11217a8816c6ba94e26c856370b3a61a14cf0a8bda79f6847a0aab0"
+doc_hash = "sha256:bfe7d4759dafb2484608be4c43eaaa909bd916cb6ccefe3de1364d9bd26271dc"
+
+[[module."index_partition.rs".function]]
+id = "fn:7fe24f1aa14d80dc"
+name = "partition_keys"
+qual = "partition_keys"
+hash = "sha256:1fe131aba5028f183c6babdb2a6cca79120def8408d2f4259c94495c59ab203e"
+doc_hash = "sha256:c30fae5e59a34911484400ad8d4f2149871abe4aa179b0dc2aaf5513b60c15ea"
+
+[[module."index_partition.rs".function]]
+id = "fn:119ef1e5dd95d96f"
+name = "reusable"
+qual = "reusable"
+hash = "sha256:5271237fdd42ee5adc9156f0254dcc6bd45342ea6d6478bf78a124bc4b360a3b"
+doc_hash = "sha256:b67ab73fc9a7893ea03adba8d8dc14ec6a000554947d72aa400b926979a43095"
+
+[[module."index_partition.rs".function]]
+id = "fn:05268e69749ca092"
+name = "rss_mib"
+qual = "rss_mib"
+hash = "sha256:538dd674030d28b0fc6f0d80ece11e37fcd4ea0449797b086b95f67ad289c840"
+doc_hash = "sha256:0bbf0fa52553d261e35659eb838b371acf7e1d8721d246797fa0ff889c85be1f"
+
+[[module."index_partition.rs".function]]
+id = "fn:d5ca85b6a05c851f"
+name = "run_merge"
+qual = "run_merge"
+hash = "sha256:e8a99dc3ccd5811606188d7ee20ac03d5c05ff6ab0fc08a70371a64f1faf85be"
+doc_hash = "sha256:83e4db5ee7740d6fec9ce2e92be15e4643d68cebd801a2dbf73912cee2760136"
+
+[[module."index_partition.rs".function]]
+id = "fn:8e4baffa024b4cb3"
+name = "run_partition"
+qual = "run_partition"
+hash = "sha256:d5f267c15267e92167e71ed6ef6931a66e352b886dfa1fd0af24838701ab5f76"
+doc_hash = "sha256:793bea70e6f82050bea7056ef662ed06c924154aba52faf85f6c32775ec10fdf"
+
+[[module."index_partition.rs".function]]
+id = "fn:352a716ef1645221"
+name = "run_plan"
+qual = "run_plan"
+hash = "sha256:49539d1e0cc1c3a2796685b9098a719c8b320672e8c009849096f8e03df67b95"
+doc_hash = "sha256:3834720b3303f292023edc9a637f712abee8207e8578ce1b56d05f82f3d560a0"
+
+[[module."index_partition.rs".function]]
+id = "fn:9a1a2194e8dba038"
+name = "rust_files"
+qual = "rust_files"
+hash = "sha256:21c61658c7c25d80e2d1b3ef6b1892cb8381d9257844ace9da0e28bf0ff5fbec"
+doc_hash = "sha256:691ca50432469b8007e96bce2d6c7196791f214d5aac8b310438237b3fc3883e"
+
+[[module."index_partition.rs".function]]
+id = "fn:4b4dd47285520727"
+name = "the_partition_key_covers_every_input"
+qual = "the_partition_key_covers_every_input"
+hash = "sha256:6d07935fbed24fab4be7438f682efb1b6933dd1474adeb634d63d4a75776f3f7"
+doc_hash = "sha256:df605d72c8b6ebd967fc9952c1652b59e56f1b267311ebf29a9b1498d7b5a82e"
+test = true
+
+[[module."index_partition.rs".function]]
+id = "fn:9935fb343f57da26"
+name = "write_editor_rust_project"
+qual = "write_editor_rust_project"
+hash = "sha256:d1f86211e58890b329174ce021eb753b66d4fab9d0386fe1803f22002f788a04"
+doc_hash = "sha256:a2dd346e55ae0a88d8f37c2258d1dbcb3b18f832fea18ccffebfddd12415a3ba"
 
 [module."kloc.rs"]
 path = "crate::commands::kloc"
@@ -1961,6 +2432,148 @@ qual = "run"
 hash = "sha256:eb4dd70f4fa4a3b633069a045dbd1855bbdf81d016c53d0f403175126f9ebeb6"
 doc_hash = "sha256:10e24e9a27cf4d7b51a5f09f27ed03568180d1e264d1aad31e2a5d16467271db"
 
+[module."scip_stack.rs"]
+path = "crate::commands::scip_stack"
+
+[[module."scip_stack.rs".function]]
+id = "fn:489efcdec4c2420c"
+name = "BIGSTACK_EXE"
+qual = "BIGSTACK_EXE"
+item = "const"
+shape = "const"
+hash = "sha256:44fee06f111f88cfa1fc746ba19411fef26d49e5980a820bf310e687d839e892"
+doc_hash = "sha256:dbc986ec9dae18d8151941bd9e357fcee6ac715993dc508aa9255b1b33c963a8"
+
+[[module."scip_stack.rs".function]]
+id = "fn:8a3a24479e22eb8f"
+name = "SCIP_STACK_BYTES"
+qual = "SCIP_STACK_BYTES"
+item = "const"
+shape = "const"
+hash = "sha256:bbb63771431cfe3d0ee52ba33e39f524d64e454d8dcc9802a7b1ca199f930834"
+doc_hash = "sha256:73dd56b97261bf957411dbdaea49b242f5bc20c411f85b98e6f3d2386b140450"
+
+[[module."scip_stack.rs".function]]
+id = "fn:9fd619d76f0c6707"
+name = "bigstack_path"
+qual = "bigstack_path"
+hash = "sha256:1792204bb4ffc943129263f16d68b81fa5137416fc76f5cdc596be443decd469"
+doc_hash = "sha256:e02be84f5c7279ded590a83243ef840586736c7d49092244e08cb17b81e4cfec"
+
+[[module."scip_stack.rs".function]]
+id = "fn:35301c16d86c986a"
+name = "child_gets_the_raised_stack_limit"
+qual = "child_gets_the_raised_stack_limit"
+hash = "sha256:8234e4f4ca93beae83289a32d84ea3f13da56d8bd4ea3adf33fdfad894349835"
+doc_hash = "sha256:6cb4e6213e0c1201e65dd21ec10266622cece8342dac7f57d8a78bb173930805"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:ce4b47aa5fed5b1c"
+name = "copy_with_big_stack"
+qual = "copy_with_big_stack"
+hash = "sha256:6477aa7fa7164cb76af5b708a8fd5ed6c54002cc6dfbe5503fb7f394b9e98c56"
+doc_hash = "sha256:d240f3b0fcf1330eb46afa77e2bd510c1d69a5d19c66bc3b426bb7055fc8910f"
+
+[[module."scip_stack.rs".function]]
+id = "fn:7a058e016c7d5193"
+name = "copy_with_big_stack_writes_a_patched_copy_and_leaves_the_source"
+qual = "copy_with_big_stack_writes_a_patched_copy_and_leaves_the_source"
+hash = "sha256:5956593d4955d8812183115b836e101f87854ed97c3456ee328a1b2d3f721634"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:26e616788eb4c402"
+name = "fake_pe"
+qual = "fake_pe"
+hash = "sha256:3694e4ac5c1ac2e7709238700411f75e921a276c8ff189183c023a7d52a2363c"
+doc_hash = "sha256:f5140e629a2a563a6aefc8cc18362dcdd6e2607451a89e0846aec9b1f282a0bf"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:4213e5e7718a2dc9"
+name = "non_pe_input_is_refused"
+qual = "non_pe_input_is_refused"
+hash = "sha256:dea98eb7f9a773044eb8613206e6fba8e8549cda7274e874df3240a4bc978fca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:d7a88b1d72881520"
+name = "overflow_in_the_log_is_named"
+qual = "overflow_in_the_log_is_named"
+hash = "sha256:0f30d6992b88858a965e3c6bc469daa07ffcbcd0b5f454bb20d500a82c4b2abe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:a5fce9525f6de813"
+name = "pe32_plus_reserve_is_raised_and_never_lowered"
+qual = "pe32_plus_reserve_is_raised_and_never_lowered"
+hash = "sha256:8bad8034070d0433564b9ecb5d24e54b51acbf95c716553e7cf4da9fdb35c4b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:520c0920caeefda5"
+name = "pe32_reserve_is_raised"
+qual = "pe32_reserve_is_raised"
+hash = "sha256:36be53db953089104706a8501813912abdfa66f256675ee33084a7676c9f4e20"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:a506cb7f96ee4471"
+name = "raise_child_stack_limit"
+qual = "raise_child_stack_limit"
+hash = "sha256:db206c1deca24f24dd177b5a52f5427ab99ab23734edea32deb48d990fb485a4"
+doc_hash = "sha256:323bb90b8bc9d6d5ed53ef02bb9be23d27ebb353d5a96107b352d3c6e60b912a"
+
+[[module."scip_stack.rs".function]]
+id = "fn:90c2a15388cf32d3"
+name = "real_rust_analyzer"
+qual = "real_rust_analyzer"
+hash = "sha256:75e86b6ce7227d56da13e9e1afb044ac5d350d4841e7c6641df8c70b24cf00f8"
+doc_hash = "sha256:a88a0e3ab70e3bb0f456d2f71e2a576459ff1dabc5f99705ea955bd929f71fac"
+
+[[module."scip_stack.rs".function]]
+id = "fn:4cbc03dfeb70170b"
+name = "real_rust_analyzer_is_a_file_when_found"
+qual = "real_rust_analyzer_is_a_file_when_found"
+hash = "sha256:e72c4576e92f1c89d320d5fa3fd483c2f29a26f10acee51637c1c488dc051221"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:391e1ace26141348"
+name = "scip_program"
+qual = "scip_program"
+hash = "sha256:0c91b92d171d75407e36d6101cb7f13a9bab5bd5c1eeaf5e3eda2d02af840e0f"
+doc_hash = "sha256:39cf26d0c07d3a55ff07c5a10874372867d481c76909093d0855f4a41ef19bdf"
+
+[[module."scip_stack.rs".function]]
+id = "fn:b43769568166ffdb"
+name = "scip_program_gives_a_program_that_starts"
+qual = "scip_program_gives_a_program_that_starts"
+hash = "sha256:d175f6f3e6e711ab6185c679184b0b345bdedcdf6e8102b1a8f244030cc43633"
+doc_hash = "sha256:af49a037ecdf7acd78b7624337a054258c27d8878c71b19f19b2903008e3333c"
+test = true
+
+[[module."scip_stack.rs".function]]
+id = "fn:015b9048eb58779e"
+name = "set_pe_stack_reserve"
+qual = "set_pe_stack_reserve"
+hash = "sha256:d26637a154524d09cecf69324b257b1acfefc3683621b34ff352d1696227f064"
+doc_hash = "sha256:24b6565cecc168da26abb44bc5e4547c0716db72410736ad126d8e6f14d3936a"
+
+[[module."scip_stack.rs".function]]
+id = "fn:f703a998f6846776"
+name = "stack_overflow_note"
+qual = "stack_overflow_note"
+hash = "sha256:2d0d68fcd042eb40cc9e1b2464791e9eed63e2d756ba492d1083d54113cb25de"
+doc_hash = "sha256:a13863f94b8e50e2ccc2f459504dc53cef21bf09802424e717231fc40336adc2"
+
 [module."search.rs"]
 path = "crate::commands::search"
 
@@ -2344,11 +2957,34 @@ doc_hash = "sha256:f77d9741862f2cb3e0b9c35a1ded5fae0044ff961cc35151c999d569ca7d5
 path = "crate::commands::test_evidence"
 
 [[module."test_evidence.rs".function]]
+id = "fn:7772a01e4d35478c"
+name = "TargetedPlan"
+qual = "TargetedPlan"
+item = "type"
+shape = "struct"
+hash = "sha256:c2acbf049065945fe29516cc1759815e22681e886b01d4f454526f42fd285996"
+doc_hash = "sha256:c795f76d2ab3f0c2e91e7745dc884f2a1d05a4648902ac7eb68b0ba66651b7dc"
+
+[[module."test_evidence.rs".function]]
+id = "fn:e1beee72f77742b2"
+name = "args"
+qual = "TargetedPlan::args"
+hash = "sha256:605f33721b352083d9fabe6acd848822119bf996f560ad0c7f085e0d39fd5eb7"
+doc_hash = "sha256:48d44c8917167b431c183a40404b587993b52ea9f2854506c49711b69e8ead5f"
+
+[[module."test_evidence.rs".function]]
 id = "fn:64967d15ab409284"
 name = "capture"
 qual = "capture"
 hash = "sha256:e4e967eda38b947cbfbf8576f5eee3e765f7467e2b2bfc051062caefeb479ea1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."test_evidence.rs".function]]
+id = "fn:b2527ff1cb572813"
+name = "cargo_command"
+qual = "cargo_command"
+hash = "sha256:185cff00a231c6960018c322171261d320e8af95475ab9e256dc70e38741781c"
+doc_hash = "sha256:e3d46aebcf63a2237bd71f6f2d1cd760430954fc490b35a8a43e4bce718b7796"
 
 [[module."test_evidence.rs".function]]
 id = "fn:71383162ac5b29f2"
@@ -2358,24 +2994,98 @@ hash = "sha256:39bdf2be287ad9f9d22226189601689dcb1aa797f5658fb224db224b0939d489"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."test_evidence.rs".function]]
+id = "fn:0ba658b8dfd57a50"
+name = "execute"
+qual = "execute"
+hash = "sha256:b6f53696a7733eaaf51f69e46450060abef2246033853844f642bebb1e057808"
+doc_hash = "sha256:1030f52e832e69a6e9da57aa1901dfd985b1386cb0c3e1824e3ced1f51308bbe"
+
+[[module."test_evidence.rs".function]]
+id = "fn:eb7810705d4ed00c"
+name = "folder"
+qual = "folder"
+hash = "sha256:cc0037399849d6288055b7331c8e29cec58dbf50ecefdc3e693d05cad3903fc0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."test_evidence.rs".function]]
+id = "fn:9fd61b0601b687e8"
+name = "func"
+qual = "func"
+hash = "sha256:ba221d52d358d39bed793c911a205bf3c7d7639ca9b1282f1926ec1013e2e00a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."test_evidence.rs".function]]
 id = "fn:1215d37fde11d306"
 name = "lock_hash"
 qual = "lock_hash"
-hash = "sha256:104dd4c96891767dfddbc278f934289b33c7e9ca7c4b2bc6dea0cc12daa5b491"
+hash = "sha256:b4dadb999317ec7ab82ffe7506ed962993e92af13af7f1be2dd4a5cabad0e5bb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."test_evidence.rs".function]]
+id = "fn:de60fe566293ff30"
+name = "print_line"
+qual = "print_line"
+hash = "sha256:d4421d0d035a02aa095ca547c491c5142b1d7bfb5869d99d53f13e77315def86"
+doc_hash = "sha256:3f29cc34242492060a3f1b8f77b225e461738afe20b4ea4b6903e4154140b8a1"
 
 [[module."test_evidence.rs".function]]
 id = "fn:1448beca49ba5453"
 name = "run"
 qual = "run"
-hash = "sha256:7ba5b2b6cbfcb5a094de31c83a37ef4f129e8226b26e7887fcc61cb75f9b2c5a"
-doc_hash = "sha256:f76144ccb322ab55ab18e1920b62446c328afde3db275bdba6812840295dedab"
+hash = "sha256:58db9dd934a09938d812e286f006142fd3a9a82b8c128e798fcde5f196e9190b"
+doc_hash = "sha256:8b647c64963113242317b10f1c7c5d956f0132dfc59a7a88dd80bbe4288e4f50"
+
+[[module."test_evidence.rs".function]]
+id = "fn:0199f7e9b8fb7372"
+name = "run_pending_stamps"
+qual = "run_pending_stamps"
+hash = "sha256:7b516a1b88fd7859c520822cdfef431b297d759d0f3ae1cf9958dd9641a54dd7"
+doc_hash = "sha256:84b062ede1c09ceac1224e7295bf107b473154a02f9c305cf96d8b92fb888a68"
+
+[[module."test_evidence.rs".function]]
+id = "fn:23ee394ba469a8ab"
+name = "run_pending_stamps_with"
+qual = "run_pending_stamps_with"
+hash = "sha256:7ea6e1116a545eac2b067adca40165514643c744c7afcedbf0e5835487887497"
+doc_hash = "sha256:20d422f28da047170c61f69c9abfd916d627fd74b4d7808ab16473c9ec1c3656"
+
+[[module."test_evidence.rs".function]]
+id = "fn:af012061c65f2de6"
+name = "run_with"
+qual = "run_with"
+hash = "sha256:79e5875e0f658ea2ec99044f55aa2d2b7f0040b2c9db3b0db5e2f8302284085e"
+doc_hash = "sha256:65f3f69a337a934c344b41058f2265e2a3be30ecf820f84b572a7991b6df17f7"
+
+[[module."test_evidence.rs".function]]
+id = "fn:b3953f24416cb8d7"
+name = "targeted_plan"
+qual = "targeted_plan"
+hash = "sha256:b256073978971bf238cce0cbceeb532d7bbf23513d3c385cc2f06bad01f83785"
+doc_hash = "sha256:031ce248fc5dacc527931d7e44e6333aa94f48a62d7d93f1ad6dac1e6a606420"
+
+[[module."test_evidence.rs".function]]
+id = "fn:f1a284163e0758ef"
+name = "the_cargo_run_has_colour_off"
+qual = "the_cargo_run_has_colour_off"
+hash = "sha256:1744e9d1d9b2843cf86ad946ebc315a29e667d375640c8dedde86fa484921a65"
+doc_hash = "sha256:0a26bc8d972e0af12a39b12d267b5438b837ff310af0e93f95ed0d6a9fd32019"
+test = true
+
+[[module."test_evidence.rs".function]]
+id = "fn:b75f9cd87e89a5b8"
+name = "the_targeted_plan_covers_the_pending_functions_reaching_tests"
+qual = "the_targeted_plan_covers_the_pending_functions_reaching_tests"
+hash = "sha256:82579ff7d76b211f2c250f058b06ebb3771e529e9434edde91d3d1528e6655c1"
+doc_hash = "sha256:09ac9d86463ac3fb47f71a0599555cb8f77c8d5edadf8b0ed9426c1c1b8b791f"
+test = true
 
 [[module."test_evidence.rs".function]]
 id = "fn:1d6c35432670e65f"
 name = "write_into_kovan_tomls"
 qual = "write_into_kovan_tomls"
-hash = "sha256:c1560644862b356ddeaec610fa0241e69fbb479a43d6ad630de49f569d4531c4"
+hash = "sha256:f7f7a14765ff370f1dd2c745bed17c665b8d31838621172261d1a3cf76050bc1"
 doc_hash = "sha256:e8425f7b76836b2f4e1df456b68f8aa174d8e94f5c304a30e115f0a199def307"
 
 [module."tokens.rs"]
@@ -2464,8 +3174,16 @@ test = true
 id = "fn:b132b81a05a5231c"
 name = "fetch_literature"
 qual = "fetch_literature"
-hash = "sha256:d422bb07054324cd8abcc3989abfe4e0b11016bbd8bbc715e594c889bba5085e"
-doc_hash = "sha256:c84f82168d4e3c696fc8a22ecf504d56a1396a109863dbce98237436200fa7fb"
+hash = "sha256:b7a8ba3d2ec612f2d65fc6177833538e936f3d3edc438258da9aaa2f4709f635"
+doc_hash = "sha256:be4127e3d03567c1180728591e6cffe9233f0a4f09e3cec98c427c03ba03ca47"
+
+[[module."workspace.rs".function]]
+id = "fn:7ee7fb1132236fd4"
+name = "fetching_literature_outside_a_workspace_does_nothing"
+qual = "fetching_literature_outside_a_workspace_does_nothing"
+hash = "sha256:9023832744ad16847c637ebab4603746662c5b29eb3b0d18c32f9d6989e3e76e"
+doc_hash = "sha256:6a3989ddc1f80ffd58d8afd6ee0af1aebfae78a98cebd6052c4eee483b63be11"
+test = true
 
 [[module."workspace.rs".function]]
 id = "fn:2c4982a9afc75dd3"
@@ -2530,7 +3248,7 @@ test = true
 id = "fn:447b2415fc804a33"
 name = "the_workspace_is_preferred_when_one_can_be_found"
 qual = "the_workspace_is_preferred_when_one_can_be_found"
-hash = "sha256:0c586cea23dbfdc0d34ff77cbf0574e849e746248f6ce0b056a894917e98650f"
+hash = "sha256:6f4fae6f80cd6a7008b4994d04eab972b4ec5f36314bdc8edba48a853315fccd"
 doc_hash = "sha256:84088b731828d7bfbaebcf377d88828cb6ed7b92d0367685f7d8f8a2b6ea25a6"
 test = true
 
@@ -2741,8 +3459,8 @@ hash = "sha256:fe2414160ab9350d16fada1db0165cfdad781f4ed69ee072edb72db8b76be839"
 doc_hash = "sha256:92af87720bec269b771546afbc186c895462b09af2179b1f124b1cc6a3fcb701"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -2799,75 +3517,6 @@ passed = [
     "#51",
     "#52",
     "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
-    "#99",
-    "#100",
-    "#101",
-    "#102",
-    "#103",
-    "#104",
-    "#105",
-    "#106",
-    "#107",
-    "#108",
-    "#109",
-    "#110",
-    "#111",
-    "#112",
-    "#113",
-    "#114",
-    "#115",
-    "#116",
-    "#117",
-    "#118",
-    "#119",
-    "#120",
-    "#121",
-    "#122",
 ]
 failed = []
 

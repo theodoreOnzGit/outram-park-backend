@@ -44,7 +44,7 @@ pub use cli::{resolve_index_root, run_cli};
 pub use detect::{detect_project, DetectError, ProjectKind};
 pub use plan::{
     cost_message, plan_fresh, run_fresh, CostEstimate, FileAction, FreshChoices, FreshError,
-    FreshPlan, FreshReport, PlannedFile,
+    FreshPlan, FreshReport, IndexBackendKind, PlannedFile,
 };
 pub use root_file::{CommittedRoot, CorruptAction, FounderChoice, RootOutcome, RootState, ROOT_FILE};
 

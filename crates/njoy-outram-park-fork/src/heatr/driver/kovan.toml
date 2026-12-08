@@ -10,16 +10,6 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/heatr/driver/state.rs::df_uses_the_constants_of_the_last_initialising_call",
     "crates/njoy-outram-park-fork/src/heatr/driver/state.rs::horder_sorts_the_one_based_slice",
     "crates/njoy-outram-park-fork/src/heatr/driver/state.rs::indx_routes_partials_as_upstream",
-    "crates/njoy-outram-park-fork/tests/acer.rs::esz_heating_column_is_physical",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::be9_local0",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::fe58_userq_ed",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::h2_local0",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::li6_local1",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::o16_local0",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::si28_kchk_plot",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::si28_local0",
-    "crates/njoy-outram-park-fork/tests/heatr_driver_vs_njoy2016.rs::si28_two_temperatures",
-    "crates/njoy-outram-park-fork/tests/unr_block_write_vs_njoy2016.rs::build_full_with_purr_writes_a_block_that_reads_back_as_generated",
 ]
 
 [module."conbar.rs"]
@@ -57,14 +47,14 @@ doc_hash = "sha256:ff57c3b86fbd5c3934ca78ed90acfec0cd43b1e783cd918a04df7f81f421d
 id = "fn:c79a8bdaadafa74c"
 name = "anabar"
 qual = "anabar"
-hash = "sha256:66a119dc21e7e1d90b8066c55e69872e2d92041c3fa40cc27c1db875da568f9c"
+hash = "sha256:220c6c19b296572d245e66639c956a5fd63e9d83989d7e9fdc02b13f5eb8544c"
 doc_hash = "sha256:1fb8ce4263b3ea869841afc47c62ffe0e9707e1e3acd997f5decef89ba00ecf2"
 
 [[module."conbar.rs".function]]
 id = "fn:cdc1381812836270"
 name = "anabar_evaporation_limit"
 qual = "anabar_evaporation_limit"
-hash = "sha256:4144105a23a0b74fea6c4498ec152b6fadc75dfbb0536922969e308397e99dc1"
+hash = "sha256:8949a30902954e246f70c024512e08367bd03923a71d3075d94a29aa827ba426"
 doc_hash = "sha256:3b6c48b27a9f6022ba7aed69d6bfd9a0902da757780ed5128828904d2a9efced"
 test = true
 
@@ -86,14 +76,14 @@ doc_hash = "sha256:80a5d42cb26bd836f1efdc0cfe664af5bd78a81fc191a3ad9437956f5f0ff
 id = "fn:922a7ccaaa917157"
 name = "sed"
 qual = "sed"
-hash = "sha256:ae8ee950907dc8c990b2710f469e1da3b40fa1f3d86d29f15d62229d17076d13"
+hash = "sha256:6eab05767e1d4b6795b3881e769b7a7f035c53035828ea4c75971ac20a9527f7"
 doc_hash = "sha256:3bdab50d2f91ed9d14c9e53cee35589fa85a9c9b210ffc552f7c6de30b86cef0"
 
 [[module."conbar.rs".function]]
 id = "fn:dc451992507a6585"
 name = "tabbar"
 qual = "tabbar"
-hash = "sha256:513732d43ad0ee8d43425b96356fcda9b5b9de3b0b4defc51dfdd57f7ea2f190"
+hash = "sha256:f3d5e14dcad75d6c92e1f5e573a7a738e3a30f1c6e38c9eca37dd5e24d369676"
 doc_hash = "sha256:100c4a9eafa90615883ee39ef26541cf78ac503866e74db9434281890276b83f"
 
 [[module."conbar.rs".function]]
@@ -111,7 +101,7 @@ path = "crate::heatr::driver::disbar"
 id = "fn:8fc92f0694308533"
 name = "capdam"
 qual = "Heatr::capdam"
-hash = "sha256:139c45a0a80d1d4a537d313d8046e0201ad1bf732464afc7cff70f04a03e13ed"
+hash = "sha256:f2cbaa78ee0b3535ffef66e64cb887f98916ab61f9ea3c8ff256d5caabe14cd2"
 doc_hash = "sha256:159a371a873c68218cee44f3d7722dca7a327be18cd323a246eea4e93ff5cc90"
 
 [[module."disbar.rs".function]]
@@ -243,7 +233,7 @@ doc_hash = "sha256:3b2f22e28d20a0651a3123efc0f506e3d7af24284e6a83103d3a6e346bfe4
 id = "fn:8a4f78131dbbcb47"
 name = "terp1"
 qual = "terp1"
-hash = "sha256:c6d9741437b5fc7ebc3ef8f6167281acc5b85f1a29f1dfdf8170532cba7adccb"
+hash = "sha256:9a876531760ab35b7e1f37563db72edaee95e70892bb124fdd4fb23cbd7b1992"
 doc_hash = "sha256:8b5e122fda2519dfbbf1bb0bb7e739ed340db85dad2ad1770f1a08b5cdd96485"
 
 [[module."flat.rs".function]]
@@ -267,7 +257,7 @@ path = "crate::heatr::driver::getsix"
 id = "fn:2e892647c243ffce"
 name = "getsix"
 qual = "Heatr::getsix"
-hash = "sha256:17fd834b2156ae1233baad5c6662d660da60eb356ed26030388d4672e9832d18"
+hash = "sha256:63360f6a9052e04e2738074bbcfac539412c34d13da952d63096c94fc10ecb45"
 doc_hash = "sha256:3ad465828f51cb2a400c4821d8f3090185703e0bbd472b96799a56ac41c14078"
 
 [[module."getsix.rs".function]]
@@ -312,7 +302,7 @@ doc_hash = "sha256:bac4ba12979ed098c559934dea3a7786f7dab08d25ae37044f7a59243887e
 id = "fn:d20fdc616a385da8"
 name = "gheat"
 qual = "Heatr::gheat"
-hash = "sha256:50b39c57aed97a4e3a0378195864182bcc14545951cad9725c1686f2006a01ea"
+hash = "sha256:ecb020139a790adc47c2bd341beadb94f9b8dc8af7ea58d72e09c831ac4b0336"
 doc_hash = "sha256:d88ef437db861599a989d7885cec0eb8e52c21419fb10aba2a4737a1197b1894"
 
 [[module."gheat.rs".function]]
@@ -368,28 +358,28 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:04e5e6d17f64645b"
 name = "h6cm"
 qual = "Heatr::h6cm"
-hash = "sha256:725d23fabdc9d0676c8016903894dbeca30acdf777dfd4996b18f87a695790e0"
+hash = "sha256:8e0874bc7542ab957b6d707c95a1daf72db3b62bbfda1727aea5414e62fa2b7e"
 doc_hash = "sha256:f32cded2480deaa32ee0a42c5090204336fc51a26ec4661d5ab209dcea4a4a27"
 
 [[module."h6.rs".function]]
 id = "fn:01a7640beb075d6f"
 name = "h6ddx"
 qual = "Heatr::h6ddx"
-hash = "sha256:65b4d0964e803d758ec89f3c4ec3c4790a5a2a69bdf13c1eb7aa8965541f275c"
+hash = "sha256:66ad8dec4e12859c95b9bd49ee7e2f53db6176958a8e8fcf88cfb237e5b6b703"
 doc_hash = "sha256:859a3dc75af97c47622febe2889881a4ca4ff923df90561fd1d02067ea537828"
 
 [[module."h6.rs".function]]
 id = "fn:75416694e6232e3b"
 name = "h6dis"
 qual = "Heatr::h6dis"
-hash = "sha256:52c9631b9279c1d0d34a3e63007fae0e705ce3241fcdec7e538426fe86d3bc85"
+hash = "sha256:af1e096ee8b8195c425a731628cbe4365e9d784c1c6db8dd4b669ad8d0039283"
 doc_hash = "sha256:4593f68590ab72653f82f9b3ed7d9ce9d9001f196cd92baf3bb711d168785bd1"
 
 [[module."h6.rs".function]]
 id = "fn:5be1469eb6115050"
 name = "h6psp"
 qual = "Heatr::h6psp"
-hash = "sha256:ba9486b160c4485d7d10462ef14a878e1c19f58ef070e6f7c36f263d3582a218"
+hash = "sha256:6d134819da7f6149dee7f391e73cb598c4b5030ac1eaf99418eab8bfebe421b3"
 doc_hash = "sha256:e7b9f1ff1dab1d82eb9ca0425d00653cab4b54dfbc2c393c8d3935e38d206d6f"
 
 [[module."h6.rs".function]]
@@ -405,7 +395,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:2b8a70ffcc519052"
 name = "bacha"
 qual = "bacha"
-hash = "sha256:505f83ed440b684bb20b08b66cdc73f83e1da7b481948a7586e367e1a922018f"
+hash = "sha256:b15c39dee319ed33d11f7f31fece204ad8744df5ee033d8aab3a51f9337a6057"
 doc_hash = "sha256:f652a8b44319cfb62a3e0f4265b58a35c55cc34aff737c21769e8fd40b953817"
 
 [module."hconvr.rs"]
@@ -480,7 +470,7 @@ doc_hash = "sha256:6e9351759c57fdc97b1f26427a84dd118bc42e343be3b140df43db326b4e3
 id = "fn:e67c6b67fe19614e"
 name = "hgtfle"
 qual = "Heatr::hgtfle"
-hash = "sha256:212142fcd54caa0fdddd74880a35e170b34ab3606c9c0fb9aa02d03955446b86"
+hash = "sha256:87411d7c130c7946950ff009e8f465de2f9822149f0f6f2c49fd6dc6d7802056"
 doc_hash = "sha256:7dd640ef5e647245efb179ed4e19cc6d7ddf318b2ea605d74e1fa2c561c854cb"
 
 [[module."hgtfle.rs".function]]
@@ -504,14 +494,14 @@ path = "crate::heatr::driver::hinit"
 id = "fn:9073495f1a8dfea7"
 name = "hinit"
 qual = "Heatr::hinit"
-hash = "sha256:0f661a578e671d30577030fab1c8bb0dfcead320adca3be40fdbf4d3762b1b0c"
+hash = "sha256:36b330c007f8ba7fb1c4628b882b43ae26792612c6dbba896c71fbf78ed59050"
 doc_hash = "sha256:4b62896030794a1fbca9dbc219fb9e034157ec9c814fb668162a6393614893a3"
 
 [[module."hinit.rs".function]]
 id = "fn:c0c5820ca6087882"
 name = "read_mt458"
 qual = "Heatr::read_mt458"
-hash = "sha256:1a8de848cb39d72e97268e7f9bab334b3abe5e788d29e10dd012ca1f8875d805"
+hash = "sha256:9257727a8f712cf0bef8615a6f23bb12ea2d0302a6a6c730aaf5229a0fc4e683"
 doc_hash = "sha256:1d009bb3c868d490d3fcc3ce53ffd8e05fd08d0ec9dbdf6ee8cabc09b568aa1e"
 
 [[module."hinit.rs".function]]
@@ -556,11 +546,34 @@ doc_hash = "sha256:14ff3f50aaf6ab9c1176f4880ff16a15213929d6135c3d59c4ced4132e6d5
 id = "fn:7e7b123229ea373f"
 name = "plot_block"
 qual = "plot_block"
-hash = "sha256:a26e9f90dd9790a9697d14a507ffd5efa383b4026c615b77b89a4f58c13628d2"
+hash = "sha256:fb598530408b221a4668c27a90d763b26db34de650ebf8e9552d4a731c5f2d21"
 doc_hash = "sha256:4b457c48fd4f17c79f0be73c2578ec269aa4c2fe480cef46c38cc2569d2c827c"
 
 [module."mod.rs"]
 path = "crate::heatr::driver"
+
+[[module."mod.rs".function]]
+id = "fn:96a026fc706875ca"
+name = "Clock"
+qual = "Clock"
+item = "type"
+shape = "struct"
+hash = "sha256:afd6190002bcd1215611a500ec55748a0f8af90f7f76f814b8d1542ffb985459"
+doc_hash = "sha256:770f7423e092c22934931a8acb76f5da989e6551a9233ee6ddb533c8fb11b5c8"
+
+[[module."mod.rs".function]]
+id = "fn:ddbd78c50235d789"
+name = "secs"
+qual = "Clock::secs"
+hash = "sha256:9989ab9921929a058f16bc48b8cbc890061b5eeff9eb7d500d23c99fa9871973"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:d2ccb7b603de3dee"
+name = "start"
+qual = "Clock::start"
+hash = "sha256:8418ed9de61b63dba2465306f951ba1f7f1e5007723dd451ba736c869f6d494f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:2a0ed67d47c6c79e"
@@ -608,21 +621,35 @@ test = true
 id = "fn:15e4f4f140f20de1"
 name = "heatr"
 qual = "heatr"
-hash = "sha256:82542ab44ccd6c44599d21a67b0cab7145edf09544156936a231f74797462b0a"
+hash = "sha256:d06bee3a5919a0a646e3a1ec28ad2f5618a2491bcd7f049b35612003c73a4b2d"
 doc_hash = "sha256:9620ffd9567615e0f619be8020aa0337fe0b6cbb1f0bed07fcd95a075525c5eb"
 
 [[module."mod.rs".function]]
 id = "fn:a4283be73a76f8ee"
 name = "heatr_kerma"
 qual = "heatr_kerma"
-hash = "sha256:caac785bf65aa6eb1e5e6999759fdb9f325da8d2bc8af3764e86d3b51c8677e8"
+hash = "sha256:1cbd693875d9367d55e34ffbd3d797d39d6d9905763adc43fa7e17c4fe1ebfdd"
 doc_hash = "sha256:533e0da47a6e35195551d1655e24fff6de75adf46b61a2b94a567f8714d464d8"
+
+[[module."mod.rs".function]]
+id = "fn:6c345ac3fffb8ae3"
+name = "heatr_kerma_with_partials"
+qual = "heatr_kerma_with_partials"
+hash = "sha256:2a58d75c5cdd0f2f9beedec0b7dbc9e1b41b121d33d45031e9609de063d10566"
+doc_hash = "sha256:fa09de44eab0d8900dd67366b411fee3f8265e72d21719d93a68caa9b7811fd9"
+
+[[module."mod.rs".function]]
+id = "fn:d33db2a2df782e9c"
+name = "heatr_kerma_with_partials_ed"
+qual = "heatr_kerma_with_partials_ed"
+hash = "sha256:87966e21e4e9650e063daccb5cbf05aedb00fdfd051cfd689e373385c663c7d2"
+doc_hash = "sha256:642ec399958649262406be623ab02c1ffade88db934927ebaeebeab36a859b2e"
 
 [[module."mod.rs".function]]
 id = "fn:ca5d2bf154ee3e2c"
 name = "pendf_for_heatr"
 qual = "pendf_for_heatr"
-hash = "sha256:0b43ea69f8079037374b3c2333954693b1a04a2d257662797ad810ae754aadbc"
+hash = "sha256:ca03708754f985ab7454975559599e460d38552e469374a9af4186fe99fa82c7"
 doc_hash = "sha256:d53d3a703296ccd2d9699a8a194e0e0ca66fa522a857f41a7158c17b73958c3f"
 
 [module."nheat.rs"]
@@ -639,7 +666,7 @@ doc_hash = "sha256:670a8b71a72273b1786ae9b52098578a45657cd7a6b12c0eb0a745b095d5a
 id = "fn:721430619bceec69"
 name = "nheat"
 qual = "Heatr::nheat"
-hash = "sha256:f0846650d55cd6741068dc0f83ac9298ef6858b30e805effe3afbe45035c1ed8"
+hash = "sha256:dbd9813fff473a2f698e346cb4cd7e41344ba8a73f1dd67077f54d6ab5c81a99"
 doc_hash = "sha256:0b08990eafe5b3182265c1059c22f332e6dbb86a52286c69673bf1d2b60d0a61"
 
 [[module."nheat.rs".function]]
@@ -784,14 +811,14 @@ name = "Heatr"
 qual = "Heatr"
 item = "type"
 shape = "struct"
-hash = "sha256:e8f55da58bd689a9e41840b38ed7e46982d87f8b07c107c3c466189ce4b91b92"
+hash = "sha256:4486de9b9c44d56eac93456d7f25fea34de15fd8db07d405a512ed7b33e3cba6"
 doc_hash = "sha256:cb4c4a7246de4d62f54468672fa2fd5a551deda7c74107e52f9bfff20abed959"
 
 [[module."state.rs".function]]
 id = "fn:44aaf2f8c34f46f5"
 name = "df"
 qual = "Heatr::df"
-hash = "sha256:b69a8365f0226ca004ed2f89e40efd07c258e6aa738eea8119cb2bc63dc76789"
+hash = "sha256:6dce883c9c087173be85c96dbe178a1239c9da7840e7d1eeba5ced005e05841a"
 doc_hash = "sha256:30f500a4fed92ccebe3ea9540dd0c104443857156c345f41d8a0e57b6ef84811"
 
 [[module."state.rs".function]]
@@ -812,7 +839,7 @@ doc_hash = "sha256:0c08da29034316f54b0a7e6dc9ab696c4c02c95cecfdfd355f682651a6213
 id = "fn:eea49f80ff7ebe26"
 name = "new"
 qual = "Heatr::new"
-hash = "sha256:be52c9970b69b162a02208e037ea46228b78e1dcb8892e1f7ee875eabe97020d"
+hash = "sha256:366b8ad75c3bfb51ca05e093b55ede37ba7fe912b239ac8b34cee2f5649da87d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."state.rs".function]]
@@ -940,8 +967,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -951,16 +978,6 @@ passed = [
     "#4",
     "#5",
     "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
 ]
 failed = []
 

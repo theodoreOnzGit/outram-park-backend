@@ -18,9 +18,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
 use crate::commands::index_control::{Progress, RunControl};
+use crate::index_fresh::IndexBackendKind;
 use crate::index_fresh::{
-    plan_fresh, run_fresh, CorruptAction, FileAction, FreshChoices, FreshPlan, FreshReport,
-    RootState,
+    plan_fresh, run_fresh, CorruptAction, FileAction, FreshChoices, FreshPlan, RootState,
 };
 
 type Slot<T> = Arc<RwLock<Option<Result<T, String>>>>;
@@ -35,6 +35,8 @@ enum CorruptChoice {
 
 struct Confirm {
     plan: FreshPlan,
+    /// The backend chosen in the dropdown (structural by default).
+    backend: IndexBackendKind,
     founder: Option<String>,
     corrupt: CorruptChoice,
     fresh_confirmed: bool,
@@ -50,7 +52,7 @@ enum State {
     Running {
         dir: PathBuf,
         ctl: RunControl,
-        slot: Slot<FreshReport>,
+        slot: Slot<Vec<String>>,
         last: Progress,
     },
     Done {
@@ -135,6 +137,7 @@ impl FreshPanel {
                         let founder = plan.founders.default_founder();
                         State::Confirm(Confirm {
                             plan,
+                            backend: IndexBackendKind::Structural,
                             founder,
                             corrupt: CorruptChoice::Undecided,
                             fresh_confirmed: false,
@@ -163,10 +166,7 @@ impl FreshPanel {
                         if result.is_ok() {
                             event = Some(FreshEvent::Finished(dir.clone()));
                         }
-                        State::Done {
-                            dir,
-                            result: result.map(|r| r.lines()),
-                        }
+                        State::Done { dir, result }
                     }
                     None => {
                         running_strip(ui, &dir, &ctl, &last);
@@ -196,12 +196,76 @@ fn take<T>(slot: &Slot<T>) -> Option<Result<T, String>> {
     slot.try_write().ok().and_then(|mut s| s.take())
 }
 
+/// Run `run_fresh` in a short-lived worker subprocess (`kovan --index-fresh-worker`)
+/// so the OS reclaims 100% of the SCIP merge/decode heap on exit. Falls back to
+/// in-process `run_fresh` under `cfg!(test)`.
+fn run_fresh_in_subprocess(
+    dir: &std::path::Path,
+    choices: &FreshChoices,
+    ctl: &RunControl,
+) -> Result<Vec<String>, String> {
+    if cfg!(test) {
+        return run_fresh(dir, choices, ctl).map(|r| r.lines()).map_err(|e| e.to_string());
+    }
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let work_dir = dir.join("target").join("kovan-scip");
+    std::fs::create_dir_all(&work_dir).map_err(|e| format!("creating {}: {e}", work_dir.display()))?;
+    let log_path = work_dir.join("index-fresh-worker.log");
+    let report_path = work_dir.join(format!("index-fresh-report-{}.json", std::process::id()));
+    let _ = std::fs::remove_file(&report_path);
+
+    let ws_plain = crate::commands::index_control::plain_path(dir);
+    let rep_plain = crate::commands::index_control::plain_path(&report_path);
+    let mut args: Vec<std::ffi::OsString> = vec![
+        "--index-fresh-worker".into(),
+        ws_plain.as_os_str().to_os_string(),
+        "--report-out".into(),
+        rep_plain.as_os_str().to_os_string(),
+    ];
+    if let Some(founder) = &choices.founder {
+        args.push("--founder".into());
+        args.push(founder.into());
+    }
+    match &choices.corrupt {
+        Some(CorruptAction::Restore { commit }) => {
+            args.push("--corrupt-restore".into());
+            args.push(commit.into());
+        }
+        Some(CorruptAction::StartFresh) => {
+            args.push("--corrupt-fresh".into());
+        }
+        None => {}
+    }
+    if let Some(scip) = &choices.scip {
+        args.push("--scip".into());
+        args.push(crate::commands::index_control::plain_path(scip).into_os_string());
+    }
+    if choices.semantic {
+        args.push("--semantic".into());
+    }
+    if choices.mir {
+        args.push("--mir".into());
+    }
+    let arg_refs: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsString::as_os_str).collect();
+    let mut cmd = crate::commands::index_control::command(exe.as_os_str(), &arg_refs, ctl.nice);
+    cmd.current_dir(&ws_plain);
+    let status = crate::commands::index_control::run_child(cmd, &log_path, "index fresh", ctl)?;
+    if !status.success() {
+        let _ = std::fs::remove_file(&report_path);
+        return Err(format!("index fresh worker failed ({status}); see {}", log_path.display()));
+    }
+    let text = std::fs::read_to_string(&report_path)
+        .map_err(|e| format!("reading {}: {e}", report_path.display()))?;
+    let _ = std::fs::remove_file(&report_path);
+    serde_json::from_str(&text).map_err(|e| format!("parsing index fresh report: {e}"))
+}
+
 fn start_run(dir: PathBuf, choices: FreshChoices) -> State {
     let ctl = RunControl::for_background();
-    let slot: Slot<FreshReport> = Arc::new(RwLock::new(None));
+    let slot: Slot<Vec<String>> = Arc::new(RwLock::new(None));
     let (worker_ctl, worker_slot, d) = (ctl.clone(), slot.clone(), dir.clone());
     std::thread::spawn(move || {
-        let r = run_fresh(&d, &choices, &worker_ctl).map_err(|e| e.to_string());
+        let r = run_fresh_in_subprocess(&d, &choices, &worker_ctl);
         if let Ok(mut s) = worker_slot.write() {
             *s = Some(r);
         }
@@ -297,14 +361,15 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
     egui::Modal::new(egui::Id::new("index-fresh-confirm")).show(ctx, |ui| {
         ui.set_max_width(560.0_f32.min(ctx.content_rect().width() - 32.0));
         ui.heading("Index fresh?");
+        ui.label("Choose how each function's callees are found. Structural is the everyday index; Compiler and Semantic are compiler-aware and cost more.");
         ui.label(format!("{} \u{2014} {}", plan.dir.display(), plan.kind.label()));
         ui.add_space(4.0);
         egui::ScrollArea::vertical().max_height(ctx.content_rect().height() * 0.6).show(ui, |ui| {
             if plan.rust_analyzer.is_none() {
                 ui.colored_label(
-                    ui.visuals().error_fg_color,
-                    "rust-analyzer is not installed (not on PATH), so the index cannot be built. Install it \
-                     with `rustup component add rust-analyzer`. Nothing will be written.",
+                    ui.visuals().warn_fg_color,
+                    "rust-analyzer is not installed (not on PATH): the structural index works without it; semantic \
+                     validation needs it (`rustup component add rust-analyzer`).",
                 );
             }
             ui.strong("Cost");
@@ -340,17 +405,22 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
             }
         });
         ui.separator();
-        let blocked = c.plan.rust_analyzer.is_none()
-            || matches!(c.plan.root, RootState::Corrupt { .. })
-                && (c.corrupt == CorruptChoice::Undecided || c.corrupt == CorruptChoice::StartFresh && !c.fresh_confirmed);
+        let blocked = matches!(c.plan.root, RootState::Corrupt { .. })
+            && (c.corrupt == CorruptChoice::Undecided || c.corrupt == CorruptChoice::StartFresh && !c.fresh_confirmed);
+        let corrupt = match (c.corrupt, &c.plan.restore) {
+            (CorruptChoice::Restore, Ok(Some(r))) => Some(CorruptAction::Restore { commit: r.commit.clone() }),
+            (CorruptChoice::StartFresh, _) => Some(CorruptAction::StartFresh),
+            _ => None,
+        };
+        backend_picker(ui, c);
+        let unavailable = c.backend == IndexBackendKind::Semantic && c.plan.rust_analyzer.is_none();
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(!blocked, egui::Button::new("Index fresh")).clicked() {
-                let corrupt = match (c.corrupt, &c.plan.restore) {
-                    (CorruptChoice::Restore, Ok(Some(r))) => Some(CorruptAction::Restore { commit: r.commit.clone() }),
-                    (CorruptChoice::StartFresh, _) => Some(CorruptAction::StartFresh),
-                    _ => None,
-                };
-                answer = Answer::Go(FreshChoices { founder: c.founder.clone(), corrupt, scip: None });
+            if ui
+                .add_enabled(!blocked && !unavailable, egui::Button::new(format!("Index: {}", c.backend.label())))
+                .on_disabled_hover_text("Needs rust-analyzer (`rustup component add rust-analyzer`), or a decision on the corrupt kovan_root.toml above")
+                .clicked()
+            {
+                answer = Answer::Go(c.backend.choices(c.founder.clone(), corrupt.clone()));
             }
             if ui.button("Cancel").clicked() {
                 answer = Answer::Cancel;
@@ -358,6 +428,37 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
         });
     });
     answer
+}
+
+/// The backend dropdown and the chosen backend's pros and cons (GitHub
+/// #2065). GUI drawing code (exempt); the texts and the choices it makes
+/// are `IndexBackendKind`'s, tested in `index_fresh::tests`.
+fn backend_picker(ui: &mut egui::Ui, c: &mut Confirm) {
+    ui.horizontal_wrapped(|ui| {
+        ui.strong("Callees from");
+        egui::ComboBox::from_id_salt("index-fresh-backend")
+            .selected_text(c.backend.label())
+            .show_ui(ui, |ui| {
+                for kind in IndexBackendKind::ALL {
+                    let disabled = kind == IndexBackendKind::Semantic && c.plan.rust_analyzer.is_none();
+                    let text = if disabled { format!("{} (rust-analyzer not installed)", kind.label()) } else { kind.label().to_string() };
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        ui.selectable_value(&mut c.backend, kind, text);
+                    });
+                }
+            });
+    });
+    ui.columns(2, |cols| {
+        cols[0].strong("Pros");
+        for p in c.backend.pros() {
+            cols[0].label(format!("\u{2022} {p}"));
+        }
+        cols[1].strong("Cons");
+        for p in c.backend.cons() {
+            cols[1].label(format!("\u{2022} {p}"));
+        }
+    });
+    ui.add_space(4.0);
 }
 
 /// The founder for a new root: the keystore identities, or UNSET. GUI

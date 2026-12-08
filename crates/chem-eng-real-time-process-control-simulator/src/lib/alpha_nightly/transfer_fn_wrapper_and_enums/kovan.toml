@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "chem-eng-real-time-process-control-simulator"
 dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/alpha_nightly/transfer_fn_wrapper_and_enums"
 test_ids = [
-    "crates/chem-eng-real-time-process-control-simulator/src/lib/alpha_nightly/stable_transfer_functions/recurrence_tests.rs::pid_step_cost_does_not_grow_with_step_index",
     "crates/chem-eng-real-time-process-control-simulator/src/lib/alpha_nightly/transfer_fn_wrapper_and_enums/generic_second_order.rs::test_dead_time",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
@@ -52,14 +51,14 @@ name = "TransferFnFirstOrder"
 qual = "TransferFnFirstOrder"
 item = "type"
 shape = "enum"
-hash = "sha256:c612a52f4b480b25c2ee5138886f83d996aabc03c3b46a92c7fc0859d4ce28fa"
+hash = "sha256:23e5f5af6c7a370d6e2fd596de4053553e0482b74c9b95140c7e158f3ae59830"
 doc_hash = "sha256:219a1b3ed799f344ece1d2b103a088848a1fc073df626d31c73287d90ef80c57"
 
 [[module."generic_first_order.rs".function]]
 id = "fn:e16e63345ab30bf8"
 name = "csv_write_values"
 qual = "TransferFnFirstOrder::csv_write_values"
-hash = "sha256:c3c0c3233395599f6cd99f83e79ecf753754a48f36ab6d3fa0770a4635685dd2"
+hash = "sha256:e1adae108f300593e44ec0b73bf9c67568c33ec8771f0e52404daa899bc0aedf"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -105,7 +104,7 @@ physical_interface = true
 id = "fn:f4329579c5b401c8"
 name = "spawn_writer"
 qual = "TransferFnFirstOrder::spawn_writer"
-hash = "sha256:9951b4e63933b265d4e1f2aa4da0a9e12c7156a06093152d9d71deeb05790715"
+hash = "sha256:9ad20f00167696892a9d4255f6e2b9126d9ec9963e52a2877ac3eb96d5cd023b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."generic_first_order.rs".function]]
@@ -124,14 +123,14 @@ name = "TransferFnSecondOrder"
 qual = "TransferFnSecondOrder"
 item = "type"
 shape = "enum"
-hash = "sha256:02c278142dcd9424b7744c6bf919d17a0a5be60aad2fcdb6dfe84b4b64cfae52"
+hash = "sha256:5589cbcf5c4762fc06f2bb1360666711f2dbd047fb7ab0158b932265a8947524"
 doc_hash = "sha256:cb9d5581bf8315149488bec5ff7d6a77c8ab506559777e2d6df0cb1954ae276a"
 
 [[module."generic_second_order.rs".function]]
 id = "fn:04d3692a60fca352"
 name = "csv_write_values"
 qual = "TransferFnSecondOrder::csv_write_values"
-hash = "sha256:c3c0c3233395599f6cd99f83e79ecf753754a48f36ab6d3fa0770a4635685dd2"
+hash = "sha256:e1adae108f300593e44ec0b73bf9c67568c33ec8771f0e52404daa899bc0aedf"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -153,7 +152,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:5d43f8f5744098d5"
 name = "new"
 qual = "TransferFnSecondOrder::new"
-hash = "sha256:20f822d05298c4780c3cf44b05a53a5862efe8a2fb7ff620cbb7d5a9e97a46e3"
+hash = "sha256:be8dd4eea79bbf89937b1bc80f20f6570fc8d9d155bcc882cd18193f636ea39b"
 doc_hash = "sha256:19c50ab5155cc0dfa1f49391fda9d30f4b1e4e534f15d49a4ce7b49e39235675"
 physical_interface = true
 
@@ -169,7 +168,7 @@ physical_interface = true
 id = "fn:0ee6f7581fe55117"
 name = "new_overdamped_stable_system"
 qual = "TransferFnSecondOrder::new_overdamped_stable_system"
-hash = "sha256:f9f7a6b57c1936753d55931a88f80b23031e6004547a62b12c45c70077666371"
+hash = "sha256:dbc7774d0008e6d4416e0d553b321af7adbd716a8ebac82798f93c0da06a54d0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -201,7 +200,7 @@ physical_interface = true
 id = "fn:3537a4a9c43097c1"
 name = "spawn_writer"
 qual = "TransferFnSecondOrder::spawn_writer"
-hash = "sha256:5762a5cf62592c2c2f4487215a19fa6d24d982d78e143bd44a8bc14f523e1b9d"
+hash = "sha256:b629f2aa11d0fbb6a8bcfb6e5f35fa792d1df81d3aad0586c7e24e2efbc95f60"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."generic_second_order.rs".function]]
@@ -228,14 +227,14 @@ name = "TransferFn"
 qual = "TransferFn"
 item = "type"
 shape = "enum"
-hash = "sha256:f1d39e0acf55b43dae99da90df4a78b765a9b329341282b515bee5f05477d327"
+hash = "sha256:f8f89429db6e0d055aadf65d0f6389d974be52d63939d609e750c20762ffef82"
 doc_hash = "sha256:0ec4b14b4a820d3a798a1dbbf210ebdbd5cad79ba5ea283b617c2cf04019c3e2"
 
 [[module."mod.rs".function]]
 id = "fn:455c96a69e5ae96e"
 name = "csv_write_values"
 qual = "TransferFn::csv_write_values"
-hash = "sha256:e863f93c0ef5d01182bdae34b06f1786a77392c139ea4f5f6b270b5f7709d13d"
+hash = "sha256:d1d4878c581d51bdede58fdf15cee4c22168d324d2ba987554de5ae868c7ce19"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -266,7 +265,7 @@ physical_interface = true
 id = "fn:16b756fb6956c53b"
 name = "spawn_writer"
 qual = "TransferFn::spawn_writer"
-hash = "sha256:87a09f007d08a52f9f6d36b680d4e3c4347ff2e5eaab3dbf57b6c3c6e266680c"
+hash = "sha256:77b6ab4be958b3f2b651bebf051303a9f69a7dc75a55aca0451b996a507d0f3c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -275,7 +274,7 @@ name = "TransferFnTraits"
 qual = "TransferFnTraits"
 item = "type"
 shape = "trait"
-hash = "sha256:6459abcf292945a34f639e5c5a6f556ff870040a6d7995df5dd7d0db5ee3e0bb"
+hash = "sha256:026ebbfbcec06319078a09611754d4d38a3af6d97e2a0b3d4d476285b40e950a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -288,13 +287,10 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 physical_interface = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#0",
-    "#1",
-]
+passed = ["#0"]
 failed = []
 
 [targeted_run]
@@ -304,6 +300,7 @@ suite = "targeted"
 passed = []
 failed = []
 targets = [
+    "#1",
     "#2",
     "#3",
     "#4",
@@ -339,5 +336,4 @@ targets = [
     "#34",
     "#35",
     "#36",
-    "#37",
 ]

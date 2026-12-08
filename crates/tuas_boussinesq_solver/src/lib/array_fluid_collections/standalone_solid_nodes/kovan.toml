@@ -33,13 +33,13 @@ physical_interface = true
 id = "fn:1b9d3d01945a3366"
 name = "fluid_solid_node_calculation_initial_test"
 qual = "fluid_solid_node_calculation_initial_test"
-hash = "sha256:0e2f46fddaf6930a2c542582442309d101140aa5878c07e98f989333601eaf96"
+hash = "sha256:7152fa3e814608ab8ab5f661573f02bfc0411872efebc580d71a202e90641433"
 doc_hash = "sha256:b737f7f6e2d3b436e4f0db2d5100afe75684657e9fb5b81b20af7bc938eea0a0"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = ["#0"]
 failed = []

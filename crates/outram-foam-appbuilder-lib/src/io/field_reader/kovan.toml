@@ -2,22 +2,6 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/io/field_reader"
-test_ids = [
-    "crates/outram-foam-appbuilder-lib/src/solvers/rho_pimple_foam/mod.rs::compressible_lid_cavity_stays_stable",
-    "crates/outram-foam-appbuilder-lib/tests/fv_scheme_selection.rs::backward_ddt_selection_is_live_and_not_worse_against_ghia",
-    "crates/outram-foam-appbuilder-lib/tests/fv_scheme_selection.rs::gauss_linear_convection_beats_upwind_against_ghia_1982",
-    "crates/outram-foam-appbuilder-lib/tests/sod_shock_tube_validation/main.rs::rho_central_foam_matches_sod_table_ii",
-    "crates/outram-foam-appbuilder-lib/tests/sod_shock_tube_validation/main.rs::sod_shock_tube_timed_series",
-    "crates/outram-foam-appbuilder-lib/tests/turbulence_coupling.rs::attaching_a_closure_changes_the_momentum_solution",
-    "crates/outram-foam-appbuilder-lib/tutorials/pimple_foam_cavity.rs::cavity_ghia_benchmark_re100",
-    "crates/outram-foam-appbuilder-lib/tutorials/pimple_foam_cavity.rs::cavity_ghia_benchmark_re100_fine_mesh",
-    "crates/outram-foam-appbuilder-lib/tutorials/pimple_foam_cavity.rs::cavity_ghia_grid_convergence_re100",
-    "crates/outram-foam-appbuilder-lib/tutorials/pimple_foam_cavity.rs::cavity_pressure_solver_comparison_fine_mesh",
-    "crates/outram-foam-appbuilder-lib/tutorials/pimple_foam_cavity.rs::cavity_velocity_matches_icofoam",
-    "crates/outram-foam-appbuilder-lib/tutorials/rho_central_foam_shock_tube.rs::shock_tube_openfoam_vs_rust_csv",
-    "crates/outram-foam-appbuilder-lib/tutorials/rho_central_foam_shock_tube.rs::shock_tube_pressure_matches_openfoam",
-    "crates/outram-foam-appbuilder-lib/tutorials/rho_central_foam_shock_tube.rs::shock_tube_shock_position",
-]
 
 [module."mod.rs"]
 path = "crate::io::field_reader"
@@ -56,7 +40,7 @@ doc_hash = "sha256:979ddb12af1196271f74bcca0cb95dff92331c30c50341d4742cf71f2639b
 id = "fn:c1ca226524758f1a"
 name = "field_name"
 qual = "field_name"
-hash = "sha256:60b05491356cb36530b3e6669fc3438cfba8c09138ac18cc5a2df92d279624c0"
+hash = "sha256:01bbbb7719fb3fc8088cf197c927351be489a35901bca09fa7660922cdb84178"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -133,28 +117,28 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:42c904031c3c69ce"
 name = "read_vol_scalar_field"
 qual = "read_vol_scalar_field"
-hash = "sha256:3307dd18d67896b86cf0f6920e36a517350985d05adafeaa3a388cc161093a7b"
+hash = "sha256:12d10231c34bed8a948cb0610a01fe74c7b423e3e0c708903171cc6a517d186d"
 doc_hash = "sha256:14435f24c13a51df2b3c7d43f6844ca02f5b54dcb9382844b90f102f0e8c4908"
 
 [[module."mod.rs".function]]
 id = "fn:3b48ab4d24934990"
 name = "read_vol_scalar_field_full"
 qual = "read_vol_scalar_field_full"
-hash = "sha256:8e392d240f8292800ae2f46f7ffa8050cc6829c059bc382aa818ed0137432970"
+hash = "sha256:2981bfec88abae0d92c53af02eb077339e769682ebf6ac67a9fec413659d36d5"
 doc_hash = "sha256:fdc38522d3c8c4b712fd71e1c8f210476f8b75158902a97b74cfc757995ac991"
 
 [[module."mod.rs".function]]
 id = "fn:2458351bb41698ff"
 name = "read_vol_vector_field"
 qual = "read_vol_vector_field"
-hash = "sha256:0c0367674cb7bb16a09d9a292942a141e88ce1d24c61934cec5680bdd628c4b6"
+hash = "sha256:9638f8557e19d6eca98220aec854e745ba3b6c5ba377478e5345cfc011e96390"
 doc_hash = "sha256:0853d433af534991263b2a07096cb59ee20855f4709b6424bab09130e4384798"
 
 [[module."mod.rs".function]]
 id = "fn:f66e81a8a8f38feb"
 name = "read_vol_vector_field_full"
 qual = "read_vol_vector_field_full"
-hash = "sha256:bea07cbaa609c57dc25a17b0e0c26922e47f3a75367fbefe8401daed61b1a103"
+hash = "sha256:7be88c5331b3b95a0cae7ea15fc9c46bb0a970de6e91cf881d8e40dbb5abea9c"
 doc_hash = "sha256:7863c8357150b7fa64e59eb492c95db5b8fedc25bd7c85786f8a8bb469732026"
 
 [[module."mod.rs".function]]
@@ -186,25 +170,10 @@ hash = "sha256:ebc77b1f142484fecb8f46e5c8fc2d8a7135c2558caca16df30d3e8d0ff865d9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-]
+passed = []
 failed = []
 
 [targeted_run]

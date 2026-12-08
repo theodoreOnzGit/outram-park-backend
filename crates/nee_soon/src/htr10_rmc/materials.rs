@@ -420,7 +420,7 @@ pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -
         id: 70,
         name: "helium".into(),
         components: vec![],
-        temperature: temperature_k,
+        temperature_kelvin: temperature_k,
     });
     let graphite_zone = |id: i32, name: &str, z_carbon: f64, z_boron: f64| Material {
         id,
@@ -434,7 +434,7 @@ pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -
                 atom_density: z_boron * B10_OF_NATURAL,
             }])
             .collect(),
-        temperature: temperature_k,
+        temperature_kelvin: temperature_k,
     };
     let z22 = zone_composition(22).expect("TECDOC zone 22");
     mats.push(graphite_zone(71, "reflector graphite (TECDOC zone 22)", z22.carbon, z22.natural_boron));
@@ -458,7 +458,7 @@ pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -
                 atom_density: c.atom_density * PAPER_FILLING_FRACTION,
             })
             .collect(),
-        temperature: temperature_k,
+        temperature_kelvin: temperature_k,
     });
     assert_eq!(mats.len(), mat::HOMOG_DUMMY + 1, "material order must match mat::");
     mats
@@ -544,7 +544,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
         id: 70,
         name: coolant_name,
         components: coolant,
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     // 7: reflector graphite, TECDOC Table 4-3.
@@ -565,7 +565,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
                 },
             ])
             .collect(),
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     // 8: boronated carbon brick, the outermost reflector annulus. Zone 17 --
@@ -587,7 +587,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
                 },
             ])
             .collect(),
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     // 9: side reflector homogenised with its control-rod borings, TECDOC
@@ -610,7 +610,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
                 },
             ])
             .collect(),
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     // 10: homogenised dummy pebbles = pebble graphite scaled to the bed's
@@ -632,7 +632,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
                 atom_density: c.atom_density * PAPER_FILLING_FRACTION,
             })
             .collect(),
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     // 11..: the Table 4-3 zones that keep a composition of their own in the
@@ -661,7 +661,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
                 format!("TECDOC Table 4-3 zone {zone} x {factor} (p. 242)")
             },
             components,
-            temperature: t,
+            temperature_kelvin: t,
         });
     }
 
@@ -688,7 +688,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
         .into_iter()
         .chain(n.c_free.components(n_b4c))
         .collect(),
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     // Control-rod sleeve steel, 7.9 g/cm3 (TECDOC § 4.1.1.5, pp. 235-236; was
@@ -749,7 +749,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
         id: 91,
         name: "control-rod sleeve steel (7.9 g/cm3)".into(),
         components: steel,
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     // Control-rod joints and ends: iron only, 0.04 atoms/(b cm).
@@ -764,7 +764,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
                 atom_density: ROD_JOINT_IRON_DENSITY * f,
             })
             .collect(),
-        temperature: t,
+        temperature_kelvin: t,
     });
 
     assert_eq!(

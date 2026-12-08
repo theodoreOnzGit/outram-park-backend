@@ -312,7 +312,7 @@ fn reflective_concentric_shells_do_not_leak() {
     let heu = |id| Material {
         id,
         name: "HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,

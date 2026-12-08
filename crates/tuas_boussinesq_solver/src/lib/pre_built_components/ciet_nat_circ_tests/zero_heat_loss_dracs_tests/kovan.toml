@@ -18,7 +18,7 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::zero_heat_loss_dracs_t
 id = "fn:6871b30dcfff3ce5"
 name = "case_a_tchx_out_319_kelvin_46_celsius"
 qual = "case_a_tchx_out_319_kelvin_46_celsius"
-hash = "sha256:03a4ae80035f5e036874a72081b9c0aac8833985ae3b11c8b3bf911235bb87b1"
+hash = "sha256:38e1a00ab87d8aaa21b569806014737dda1e75f1073c3314278beeeecf4c414c"
 doc_hash = "sha256:4ad23e454252550576a278714d359641f9c9e9529aaac87a2e42825b632c5cb7"
 
 [module."case_b.rs"]
@@ -28,7 +28,7 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::zero_heat_loss_dracs_t
 id = "fn:0270843d83227170"
 name = "case_b_tchx_out_308_kelvin_35_celsius"
 qual = "case_b_tchx_out_308_kelvin_35_celsius"
-hash = "sha256:76c37a448efcd24fda3b4dba4d81cb4b4d586525f0d6ef9b51a4b28760bdac83"
+hash = "sha256:7ddee64197e7a3778e12c36464352eaaf56e96170527e1d761894801a0ad59c9"
 doc_hash = "sha256:077fa0d0ba3d15e8dcd7df254f5ef0147f9ae54d96fb305b206e64568f83aaf0"
 
 [module."case_c.rs"]
@@ -38,7 +38,7 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::zero_heat_loss_dracs_t
 id = "fn:fe19aa9b0a8cc144"
 name = "case_c_tchx_out_313_kelvin_40_celsius"
 qual = "case_c_tchx_out_313_kelvin_40_celsius"
-hash = "sha256:88364843750cb0e1fc421c115e7eaa5805537684082b723771bbb396b06e54cb"
+hash = "sha256:c1864c3187a9dfdbc9a973b5f099a10b95803db6fa3ec9146c11febcb189ebf3"
 doc_hash = "sha256:077fa0d0ba3d15e8dcd7df254f5ef0147f9ae54d96fb305b206e64568f83aaf0"
 
 [module."debugging_pid_controller.rs"]
@@ -48,7 +48,7 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::zero_heat_loss_dracs_t
 id = "fn:2284235b03021d3e"
 name = "dracs_natural_circ_thermal_hydraulics_pid_test_prototype_1"
 qual = "dracs_natural_circ_thermal_hydraulics_pid_test_prototype_1"
-hash = "sha256:e7a99987829d57b77df8019801305ee18130c4214bb0ca6451977e8637be4958"
+hash = "sha256:6833c93a781589cf6a2dd3ceb8895247b0801cba8db8d5364f860739c91badd3"
 doc_hash = "sha256:c5599abfd39dc6d8ae026f323ab569e3ad05a926ab1cf06a92ba9a678e4ad96f"
 test = true
 
@@ -83,8 +83,8 @@ physical_interface = true
 id = "fn:7d20f8b357b490a8"
 name = "dracs_natural_circ_thermal_hydraulics_regression_test_prototype_2"
 qual = "dracs_natural_circ_thermal_hydraulics_regression_test_prototype_2"
-hash = "sha256:b4d459763df72bc7f695361e95d63802776364335dd31efe1fa3cc080cff49a5"
-doc_hash = "sha256:4d1e2dcf47102890de569448206066b424bad542678d86f8e89d1f65dd1a2fac"
+hash = "sha256:1272571e49a8197e7c12ab2a3e27e3c54d9caf0a07bfc20ced3e474535cfe2f3"
+doc_hash = "sha256:62f8b5f3682839beefc5d69b16b9ee3bd704254c1dbcf31fd9f68fd0d9772bee"
 test = true
 
 [[module."debugging_thermal_hydraulics.rs".function]]
@@ -113,13 +113,13 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::zero_heat_loss_dracs_t
 id = "fn:fad091be6287ce24"
 name = "dracs_natural_circ_thermal_hydraulics_pid_test_prototype_2"
 qual = "dracs_natural_circ_thermal_hydraulics_pid_test_prototype_2"
-hash = "sha256:c08c95f66199a2e53d8769cfb42ecf1c12158d4a0bc2035e19e6b1b441fbd6b5"
+hash = "sha256:b98d63cb3330526d375e440fe91eb7d1a2cea14f7205f564dd619103a83a5ecf"
 doc_hash = "sha256:c5599abfd39dc6d8ae026f323ab569e3ad05a926ab1cf06a92ba9a678e4ad96f"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

@@ -3,11 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/polynomial"
 test_ids = [
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::cubic_batch_matches_analytic_construction",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::empty_batch_is_vacuously_converged",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::linear_batch_matches_scalar_including_degenerate",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::poly_batch_bitwise_identical_across_backends",
-    "crates/outram-foam-basic-lib/src/math/parallel/tests.rs::quadratic_batch_residuals_are_analytic",
     "crates/outram-foam-basic-lib/src/polynomial/cubic_eqn.rs::degenerate_nan_tag",
     "crates/outram-foam-basic-lib/src/polynomial/cubic_eqn.rs::degenerate_to_quadratic",
     "crates/outram-foam-basic-lib/src/polynomial/cubic_eqn.rs::one_real_two_complex",
@@ -33,38 +28,6 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/polynomial/roots.rs::concat_3",
     "crates/outram-foam-basic-lib/src/polynomial/roots.rs::encoding_round_trip",
     "crates/outram-foam-basic-lib/src/polynomial/roots.rs::uniform_3",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::a_near_degenerate_spectrum_still_gives_an_orthonormal_basis",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::complex_spectrum_is_reported",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::diagonal_eigenvalues_are_the_diagonal_sorted",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::eigenvectors_satisfy_the_eigenvalue_equation",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::general_tensor_with_real_spectrum",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::repeated_eigenvalues_still_give_an_orthonormal_basis",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::spectrum_reproduces_trace_and_determinant",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::symmetric_eigenvectors_are_orthonormal",
-    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::triple_eigenvalue_is_handled",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/ico_polynomial.rs::constant_poly_density",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/ico_polynomial.rs::density_decreases_with_temperature",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/ico_polynomial.rs::psi_is_zero",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/peng_robinson.rs::co2_ideal_gas_limit",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/peng_robinson.rs::co2_nist_density_400k_5mpa",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/peng_robinson.rs::co2_z_above_one_at_moderate_pressure",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/peng_robinson.rs::cp_m_cv_approaches_r_at_low_pressure",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/peng_robinson.rs::h_eos_zero_at_low_pressure",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/peng_robinson.rs::methane_density_at_moderate_conditions",
-    "crates/outram-foam-basic-lib/src/thermophysics/eos/peng_robinson.rs::psi_times_p_approx_rho",
-    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::const_poly_cp",
-    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::entropy_increases_with_temperature",
-    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::ha_roundtrip",
-    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::hs_plus_hc_equals_ha",
-    "crates/outram-foam-basic-lib/src/thermophysics/thermo/h_polynomial.rs::linear_poly_cp",
-    "crates/outram-foam-basic-lib/src/thermophysics/transport/polynomial.rs::alpha_h_is_kappa_over_cp",
-    "crates/outram-foam-basic-lib/src/thermophysics/transport/polynomial.rs::kappa_at_300k",
-    "crates/outram-foam-basic-lib/src/thermophysics/transport/polynomial.rs::mu_at_300k",
-    "crates/outram-foam-basic-lib/src/thermophysics/transport/polynomial.rs::mu_increases_with_temperature",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_cpu_multi",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_gpu",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_thread_count_invariance",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::machine_load_report",
 ]
 
 [module."cubic_eqn.rs"]
@@ -76,7 +39,7 @@ name = "CubicEqn"
 qual = "CubicEqn"
 item = "type"
 shape = "struct"
-hash = "sha256:1a9d33889ff28db0270e38137cd144cba6dccefd7e4171ee889bbab446fde427"
+hash = "sha256:daeb4064649e5ba390cfddbecd9186bcb8b706147476c63938e1df5132b133d2"
 doc_hash = "sha256:7e338b70b744b2edaeab36375a725ce26a288306916e6ebe37350850081f8341"
 
 [[module."cubic_eqn.rs".function]]
@@ -104,7 +67,7 @@ doc_hash = "sha256:9794c521d6c4f8db4907beedce04bb8c5aadf82372acef6eeaf352d2ad326
 id = "fn:0f666dd712ab7775"
 name = "roots"
 qual = "CubicEqn::roots"
-hash = "sha256:35a322e1cf00274efbb3b64b4b080c58b83cf07119001b62f65fd95cf4acb1ad"
+hash = "sha256:ba876365969ca46bdff5c7ed559aea2dfecabf0b4398bd46794370a3a1a07252"
 doc_hash = "sha256:8e53c6cb5a287675b9dac2be419ed812700f396021dd6129d323d501bc27c6be"
 
 [[module."cubic_eqn.rs".function]]
@@ -283,7 +246,7 @@ name = "Polynomial"
 qual = "Polynomial"
 item = "type"
 shape = "struct"
-hash = "sha256:00663985a323c707f78825b8aedcc283de1170cd99db80ac46728e9831e0b270"
+hash = "sha256:3e78015333ebd5d8ceac2cfb2254760d751192057c99ac8f187139f8416f20f3"
 doc_hash = "sha256:80d7576f410d5a48e9d95770c4def40df3b84ec367aabe86cf45388f74bf7183"
 
 [[module."polynomial.rs".function]]
@@ -304,7 +267,7 @@ doc_hash = "sha256:334d597cd92ef7d2e956805a32badde8c33174da545f70c77fdf0451d15ad
 id = "fn:16b4af0785b941ff"
 name = "integral"
 qual = "Polynomial::integral"
-hash = "sha256:e56d2c16dfcb3d838bd318d93bf5593ca729ed451e9bfedbe09944c70068b5f3"
+hash = "sha256:069c96ca25479cf870231b3f66bbac1381a2b729349898613e49a5da2f7a721b"
 doc_hash = "sha256:66a026c94eca355b42caa51087ee66c42a93d1cbac827b3fc89b7f5ac4286aaa"
 
 [[module."polynomial.rs".function]]
@@ -339,7 +302,7 @@ doc_hash = "sha256:93ccc1f250e9cf37a327f281316d5cb865ea21e7614420ebb682e24379a8c
 id = "fn:bd8c5f38e72c75e5"
 name = "value"
 qual = "Polynomial::value"
-hash = "sha256:71f8c53b02ddada5ae1ef562e020581a0d79358d0bc91f74f1da4df1b3d94ecc"
+hash = "sha256:7bae33d7f53ea48eab6456e82639e8fa24d2a9c8b0acc3debac12c78dfd0ce35"
 doc_hash = "sha256:ed3e9ef55e0c03b2de43161d5d0a606d93f2ab5b3c752ad1532105aa5315a948"
 
 [[module."polynomial.rs".function]]
@@ -362,7 +325,7 @@ test = true
 id = "fn:ab19343ff53399fb"
 name = "integral_minus1_log_term"
 qual = "integral_minus1_log_term"
-hash = "sha256:4d624df059c02e080368c54663e8903f8359007e40e0c29944c7efdc52c6a83c"
+hash = "sha256:9e92aaa39efb882b016aaa42f3d729e7199cf7b150c5b5bbeff15675f12463b6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -494,7 +457,7 @@ qual = "RootType"
 item = "type"
 shape = "enum"
 hash = "sha256:3a6755239075bb269119c80cd539fcbfa425b841b1fec9b445cb18fae6629a4c"
-doc_hash = "sha256:f36ba5aa292ebe209edbe8489dc5513661c65eac2a8b3dbb21827395f857d735"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."roots.rs".function]]
 id = "fn:9a6d89209c032e84"
@@ -622,8 +585,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -651,43 +614,6 @@ passed = [
     "#22",
     "#23",
     "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#43",
-    "#44",
-    "#45",
-    "#46",
-    "#47",
-    "#48",
-    "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
 ]
 failed = []
 

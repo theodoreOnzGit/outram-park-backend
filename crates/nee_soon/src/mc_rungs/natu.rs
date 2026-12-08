@@ -52,7 +52,7 @@ pub fn material() -> Material {
     Material {
         id: 1,
         name: name.into(),
-        temperature: jemima::TEMPERATURE_K,
+        temperature_kelvin: jemima::TEMPERATURE_K,
         components: comps
             .iter()
             .map(|(n, d)| NuclideComponent {

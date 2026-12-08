@@ -3,21 +3,6 @@ kind = "code_folder"
 crate = "outram-park-fork-pflotran"
 dir = "crates/outram-park-fork-pflotran/src/solver"
 test_ids = [
-    "crates/outram-park-fork-pflotran/src/flow/mod.rs::flow_mode_reports_its_name",
-    "crates/outram-park-fork-pflotran/src/flow/mod.rs::flow_mode_step_advances_time",
-    "crates/outram-park-fork-pflotran/src/flow/richards.rs::closed_box_uniform_field_is_stationary",
-    "crates/outram-park-fork-pflotran/src/flow/richards.rs::closed_domain_conserves_total_mass",
-    "crates/outram-park-fork-pflotran/src/flow/richards.rs::haverkamp_sand_column_runs_and_wets_up",
-    "crates/outram-park-fork-pflotran/src/flow/richards.rs::saturated_1d_steady_state_is_linear",
-    "crates/outram-park-fork-pflotran/src/general_mode/mod.rs::closed_domain_conserves_water_gas_and_energy",
-    "crates/outram-park-fork-pflotran/src/general_mode/mod.rs::closed_uniform_column_is_stationary",
-    "crates/outram-park-fork-pflotran/src/general_mode/mod.rs::constructors_reject_bad_inputs",
-    "crates/outram-park-fork-pflotran/src/general_mode/mod.rs::isothermal_limit_reduces_to_two_phase_imbibition",
-    "crates/outram-park-fork-pflotran/src/general_mode/mod.rs::step_converges_and_stays_bounded",
-    "crates/outram-park-fork-pflotran/src/general_mode/mod.rs::thermal_coupling_hot_boundary_warms_and_changes_flow",
-    "crates/outram-park-fork-pflotran/src/multiphase/mod.rs::closed_domain_conserves_phase_masses",
-    "crates/outram-park-fork-pflotran/src/multiphase/mod.rs::closed_uniform_column_is_stationary",
-    "crates/outram-park-fork-pflotran/src/multiphase/mod.rs::imbibition_column_wets_up_and_stays_bounded",
     "crates/outram-park-fork-pflotran/src/solver/block.rs::block_bicgstab_matches_dense_lu",
     "crates/outram-park-fork-pflotran/src/solver/block.rs::block_bicgstab_zero_rhs_short_circuits",
     "crates/outram-park-fork-pflotran/src/solver/block.rs::block_spmv_matches_dense",
@@ -28,22 +13,6 @@ test_ids = [
     "crates/outram-park-fork-pflotran/src/solver/mod.rs::linear_system_converges_in_one_step",
     "crates/outram-park-fork-pflotran/src/solver/mod.rs::wrong_length_guess_is_rejected",
     "crates/outram-park-fork-pflotran/src/solver/mod.rs::zero_iteration_budget_reports_nonconvergence",
-    "crates/outram-park-fork-pflotran/src/thermal_convection/mod.rs::buoyancy_onset_across_critical_rayleigh",
-    "crates/outram-park-fork-pflotran/src/thermal_convection/mod.rs::constructors_reject_bad_inputs",
-    "crates/outram-park-fork-pflotran/src/thermal_convection/mod.rs::heated_from_above_stays_stable",
-    "crates/outram-park-fork-pflotran/src/thermal_convection/mod.rs::no_buoyancy_gives_pure_conduction_no_flow",
-    "crates/outram-park-fork-pflotran/src/thermal_convection/mod.rs::step_adaptive_covers_interval_and_advances_time",
-    "crates/outram-park-fork-pflotran/src/thermal_convection/mod.rs::step_adaptive_validates_inputs",
-    "crates/outram-park-fork-pflotran/src/thermal_convection/mod.rs::step_converges_and_energy_responds_to_heating",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::flow_mode_run_matches_direct_simulation",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::infiltration_column_runs_and_is_physically_sensible",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::output_writers_produce_wellformed_csv_and_vtk",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::richards_transport_coupling_advects_a_tracer",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::th_coupling_advects_a_thermal_front",
-    "crates/outram-park-fork-pflotran/tests/regression.rs::transient_column_matches_frozen_baseline",
-    "crates/outram-park-fork-pflotran/tests/verification.rs::hydrostatic_column_matches_analytical_gravity",
-    "crates/outram-park-fork-pflotran/tests/verification.rs::mms_saturated_operator_is_second_order",
-    "crates/outram-park-fork-pflotran/tests/verification.rs::saturated_linear_profile_is_exact",
 ]
 
 [module."block.rs"]
@@ -221,7 +190,7 @@ name = "CoupledDiffusionReaction"
 qual = "CoupledDiffusionReaction"
 item = "type"
 shape = "struct"
-hash = "sha256:fe4f9c6f954e68303e8233fcdc13dd3962f207454fb6e0ea50252cd1c746ce7d"
+hash = "sha256:d6d2d26138006208644d07957056e14a58b90d83450a24b6876722e894bb9fcc"
 doc_hash = "sha256:319bd2638edfddacc4be01fee7c53f8fac52618d5acb3f7a5a442d871ace96ca"
 test = true
 
@@ -293,7 +262,7 @@ test = true
 id = "fn:d383a84f04521d4d"
 name = "u_exact"
 qual = "CoupledDiffusionReaction::u_exact"
-hash = "sha256:3e85493a21462dc275ae567c0b6b490c4f94a1a0cc8c148ac9c0e313ba6cf1de"
+hash = "sha256:41dcfd2162d36df9f69ec78688c0bb1f48c19e46b355ebcc22682b9158f4d9fa"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -301,7 +270,7 @@ test = true
 id = "fn:38415e54a68bab32"
 name = "u_lap"
 qual = "CoupledDiffusionReaction::u_lap"
-hash = "sha256:54f4e8f6b0d5806ae3d7705d1df6ec133d6446d03d3c4e60ea2fbcf778c226e2"
+hash = "sha256:912a89f4527de0e161d7983367ab64bb21050f8df5e50e5cbd361ea46a0da677"
 doc_hash = "sha256:fb4f4691a5effdc7ad669e18ce368acced3709ab6c7b32129fa239516144ff80"
 test = true
 
@@ -423,7 +392,7 @@ name = "Bratu1D"
 qual = "Bratu1D"
 item = "type"
 shape = "struct"
-hash = "sha256:f9d2e648f06d1ac846b2ad59ab842e29c0686d6f4cabc5981ce32e32b14dc428"
+hash = "sha256:68ded2069b146188ba682d5588e029d2bab88ed8879e81bbab578e465370ece6"
 doc_hash = "sha256:a1b29a67dcca9c15a660967a55d924781bc38719039e91b296db33394c3eb5ff"
 test = true
 
@@ -431,7 +400,7 @@ test = true
 id = "fn:d4ae4a31bcddfa74"
 name = "assemble_jacobian"
 qual = "Bratu1D::assemble_jacobian"
-hash = "sha256:83b3d7737c0d3d301e0f27ff83dbf78037259ee112b06985fc5b16a7999c75a6"
+hash = "sha256:b9fc7ab3933094805810b85d92cb994fb1bd5de51c02f6f3fb864e52b5a7ca90"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -439,7 +408,7 @@ test = true
 id = "fn:b882fee441813582"
 name = "assemble_residual"
 qual = "Bratu1D::assemble_residual"
-hash = "sha256:cadd352ea6999cd2c549b0332c794bf5c196f83395a52289bfe4dc120c237ae1"
+hash = "sha256:f1d2c77ed36dbb93afe6e98175ddfdb7b2c13eba3d6fee1b81da527ed9311ad7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -659,8 +628,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -673,37 +642,6 @@ passed = [
     "#7",
     "#8",
     "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
 ]
 failed = []
 

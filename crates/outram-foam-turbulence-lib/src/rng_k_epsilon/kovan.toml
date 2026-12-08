@@ -1,0 +1,112 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-turbulence-lib"
+dir = "crates/outram-foam-turbulence-lib/src/rng_k_epsilon"
+
+[module."mod.rs"]
+path = "crate::rng_k_epsilon"
+
+[[module."mod.rs".function]]
+id = "fn:70c0ca9e336cbc43"
+name = "RngKEpsilon"
+qual = "RngKEpsilon"
+item = "type"
+shape = "struct"
+hash = "sha256:ce77ad5b17dd5d56922a97fefa7d7ad7c2204871122e84aa21b683f5ff8eda94"
+doc_hash = "sha256:3bd0d911014ee78adba3f26f7cd66ba6740a5c21ac7f35ddd7f29a9872734b93"
+
+[[module."mod.rs".function]]
+id = "fn:906b63f4ae4a0388"
+name = "alpha_eff"
+qual = "RngKEpsilon::alpha_eff"
+hash = "sha256:ea2849d12847541b90422a031b0aaad50221377a03bd4b9025ecd3d735648ab0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:9aa91fe9889a833e"
+name = "correct"
+qual = "RngKEpsilon::correct"
+hash = "sha256:bb6355e216919d73b68a9926deb06bc8fba8ae71527d74bca69f9ae5afb3fbd1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:d12e678a15c174c3"
+name = "correct_nut"
+qual = "RngKEpsilon::correct_nut"
+hash = "sha256:d66908ff87b9688d134efc30486cd16b3670fcffeb19ef6be40dc0ceca270488"
+doc_hash = "sha256:e881004640ba74cf2a78151aadb5ddde202a9736431082cb953a4279eca66031"
+
+[[module."mod.rs".function]]
+id = "fn:ed695d320d924c99"
+name = "div_dev_rho_reff"
+qual = "RngKEpsilon::div_dev_rho_reff"
+hash = "sha256:f670bd53fe2b2143641580bd2b59ca07188d47674815c54a37082d9a25d49433"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:ae8f68464fd78668"
+name = "mu_eff_field"
+qual = "RngKEpsilon::mu_eff_field"
+hash = "sha256:4ce5704cbc4f10fc6a3b29f415aa90bfa031a4c5e7378cca22017d6cd2a2fe38"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:48426aae26505b4b"
+name = "new"
+qual = "RngKEpsilon::new"
+hash = "sha256:8ca062eb6aae114f47bfe1098f2f0bd23454601c7a588854aedbb1258ce8edeb"
+doc_hash = "sha256:5da33d39978f5f496787850f0658e2c32ab47684afc22e00f2e46812d6bd1869"
+
+[[module."mod.rs".function]]
+id = "fn:4995290985ae4f20"
+name = "nu_t"
+qual = "RngKEpsilon::nu_t"
+hash = "sha256:4fad43b12788a6266e45d749dff6137cdef05e86509d8f0ba5263ca9d109e1a0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:2d1d0a1147d5cfea"
+name = "source_terms"
+qual = "RngKEpsilon::source_terms"
+hash = "sha256:cb9a186c0e3bf92b75f7f3f1193a3e53b31b4709929c764c98f4b1781b5316e2"
+doc_hash = "sha256:d63f875530eafb82d9fae064129f9f35e05434a2ce6d390e816dd66ca0454159"
+
+[[module."mod.rs".function]]
+id = "fn:27721da6cd113a1a"
+name = "correct_keeps_fields_positive_and_finite"
+qual = "correct_keeps_fields_positive_and_finite"
+hash = "sha256:f5ad3f275f70e3921b07f55ac8c12b49bd8b64bf6fa37641ee7e83a07ad00443"
+doc_hash = "sha256:d331e74f64b48f87c3568951e2bc2f1c7ccfc2769a5806a907066922f88e4e6a"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:4cbb8238509d1e86"
+name = "line_mesh"
+qual = "line_mesh"
+hash = "sha256:7d6eedc708dec2411f4efc5e46b517413fa2d5c163e858cbbf07bdb290f1379b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:00670720ea352dc9"
+name = "nut_uses_rng_cmu"
+qual = "nut_uses_rng_cmu"
+hash = "sha256:7639f5e0dd52e940a4955c96455b2688555825bdcf53d77d19c5c10d595cb8ae"
+doc_hash = "sha256:baa7226747bac477aba8a98c5b92d3d2dd418b02c42277b019754d32bf043e01"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:5182694eaa27f5ce"
+name = "vx"
+qual = "vx"
+hash = "sha256:b8e1d88ee4bfa0e843673c772fc6aae5a8629591774ebd9fa9ddbfd12625f510"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:f31f1f94d22b3696"
+name = "zero_strain_gives_zero_sources"
+qual = "zero_strain_gives_zero_sources"
+hash = "sha256:dc7be8df2afce0519059fdfc67bfd787e9be1a1fd758e901604ff14227d701d6"
+doc_hash = "sha256:43c2673457118058217d74ade4c920bea1f17a8caf8034f5b9dba196778e35ef"
+test = true

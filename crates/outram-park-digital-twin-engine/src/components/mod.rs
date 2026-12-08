@@ -42,6 +42,8 @@ pub mod condenser;
 pub mod cooling_tower;
 pub mod excursion;
 pub mod heat_exchanger;
+/// The HTGR simulators' peak-fuel corner panel, clear of the steam generator (gh:#2036).
+pub mod peak_fuel_corner;
 pub mod pipe;
 mod pipe_component;
 pub mod pump;

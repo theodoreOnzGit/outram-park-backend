@@ -162,7 +162,7 @@ fn triso_materials() -> Vec<Material> {
     let fuel = Material {
         id: 1,
         name: "HEU kernel".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -181,7 +181,7 @@ fn triso_materials() -> Vec<Material> {
     let matrix = Material {
         id: 2,
         name: "H matrix".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 3,
             atom_density: 4.0e-2,
@@ -670,7 +670,7 @@ fn triso_delta_tracking_unbiased_vs_surface_tracking() {
     let material = Material {
         id: 1,
         name: "U235".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 0,
             atom_density: 4.8e-2,
@@ -1048,7 +1048,7 @@ fn corner_reflective_cube_surface_tracking_unbiased() {
     let material = Material {
         id: 1,
         name: "U235".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 0,
             atom_density: 4.8e-2,

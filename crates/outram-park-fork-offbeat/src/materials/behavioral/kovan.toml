@@ -51,7 +51,7 @@ name = "DensificationModel"
 qual = "DensificationModel"
 item = "type"
 shape = "enum"
-hash = "sha256:e726f9dd7926788fdca1cc36781b0ce0d0ebdd7cf683dce9446c6724c2dba3cf"
+hash = "sha256:23caf31dd98f5626d6f2be33b5cecd02d49a29b5a670977cb0d6158d26cdb029"
 doc_hash = "sha256:2b1bb23942a99748f554a96c341f3923d1e6779eaae3ad89c925a1d6a000e2e0"
 
 [[module."densification.rs".function]]
@@ -100,7 +100,7 @@ doc_hash = "sha256:202be34fb756ebc461e652cc8fd3dd9f0c0875526e55700cb2c8b6ea07dfc
 id = "fn:177105b7f630f857"
 name = "value"
 qual = "DensificationModel::value"
-hash = "sha256:4f56afd67b39996eb69eae75f64b6fa81b2ac8869f9ac1892cfd07b973cd1176"
+hash = "sha256:8b10d3f053a7fe08537825c7c696ccaf25c9713c49946ff160acd7fcb5cd64d0"
 doc_hash = "sha256:824c63b57f269c03cd44d52fdbebdf82ef846a33c157f908dab245a574c0f5a2"
 
 [[module."densification.rs".function]]
@@ -189,7 +189,7 @@ doc_hash = "sha256:01b400536b4c31ecb6e48cde180280669a88bcd8b9b84add622e8a6f7ae0a
 id = "fn:ea89207f0a1a13fd"
 name = "empirical_model_follows_its_exponential_exactly"
 qual = "empirical_model_follows_its_exponential_exactly"
-hash = "sha256:214fe88d0f259c0db93d3f254bfd231290767d628c8f3e65ea49c10d92af6624"
+hash = "sha256:1bd41e3e6439bdfa04b3b69610793a02dfc3a91843be28947cb1a934a2701ffd"
 doc_hash = "sha256:a61a19ce6e3c232bf141b9ce263967ac043976e439e64987bde4401eda6644f0"
 test = true
 
@@ -236,14 +236,14 @@ doc_hash = "sha256:a94c23a0841c2ad3b57df9f085159c6ecb3f1caf87f6f4d476cf8176eab37
 id = "fn:e88ef318ca83d85d"
 name = "frapcon_offset"
 qual = "frapcon_offset"
-hash = "sha256:e08c63c5c25d83fee9e1e2e90d9f34ca5a827a4e7f2a85c89a08c2b8ae221659"
+hash = "sha256:12b9dbb260c70e94e731cfba2d8f672f452be494af54b2a5d5a3ed1cb51a459d"
 doc_hash = "sha256:c5ed4b684b4ad409ec17455f3140e7c834939904502d664c4382211d467aa71d"
 
 [[module."densification.rs".function]]
 id = "fn:06ab33aef350d20e"
 name = "frapcon_offset_solver_finds_the_root_or_says_it_cannot"
 qual = "frapcon_offset_solver_finds_the_root_or_says_it_cannot"
-hash = "sha256:157a77f2ca8bdd1bcedf6b9bdfddf70ebccd3c7a1ca81ba28e4876f857b860ac"
+hash = "sha256:0725733d1956a85ee94f4b653b3efe1e8f8c49142e4849ab955ca8ec1b6b794b"
 doc_hash = "sha256:cf7ac009b6e1a46653c6fd27557f5fc9679b526d36a6acbf943571ff31452ed6"
 test = true
 
@@ -456,7 +456,7 @@ test = true
 id = "fn:4b972bdd285c6fb4"
 name = "modified_gap_closure"
 qual = "modified_gap_closure"
-hash = "sha256:a0da1886be163d119b011ffc5a07ef014e952da356df22a240bb3c0834ba068d"
+hash = "sha256:2cf198ad23e76bc444a0dac9d01b5bd9fb472c3a123b33de63b5517753cf993f"
 doc_hash = "sha256:4648abce7f76db55271292356ddaa156e826ae77ccf4b1b2b0722855b79580bc"
 
 [[module."relocation.rs".function]]
@@ -540,7 +540,7 @@ name = "SwellingModel"
 qual = "SwellingModel"
 item = "type"
 shape = "enum"
-hash = "sha256:559d2561107994cf2fe90bf7667f39006dd19e6bd22ff1c0bf3c247c9fc5dbfc"
+hash = "sha256:0344ed8ff29d3567fd62d73546abccd1314cb942da26c5aed33ccb542c185261"
 doc_hash = "sha256:680ce0b0218c841c6b3e65405069eefabd6b52cd267d0ab59ba7ed81042a7797"
 
 [[module."swelling.rs".function]]
@@ -568,7 +568,7 @@ doc_hash = "sha256:f31f1d34741808bfd0fa8320934419bbb81eea93fbd195a9954ac8ab6c6dd
 id = "fn:8b17f7849eb0c806"
 name = "strain"
 qual = "SwellingModel::strain"
-hash = "sha256:22adfb11062528c3b37f66ca2117045afa81c0d6b8e279635960fd0d29859f1b"
+hash = "sha256:52604229293c9b65df08847ab150e64a8e51adb18ba0b0582864c65e8032c02a"
 doc_hash = "sha256:a4256633051c8a8390e8c87ea8cbdf0c2e89b6389512f4c7363634edb5b6ac32"
 
 [[module."swelling.rs".function]]
@@ -650,8 +650,8 @@ test = true
 id = "fn:86ddc7bfcb3d1179"
 name = "every_model_is_zero_in_the_unirradiated_state"
 qual = "every_model_is_zero_in_the_unirradiated_state"
-hash = "sha256:8bc34d2e906835b457bf98ee115591c7cc1d0fe69c7ad7fd95c7feda63fe5eb7"
-doc_hash = "sha256:38ab5424407400b826550b54c788a978581b5ab652649268c96ff1747c190ea4"
+hash = "sha256:d4c58e5ab8fb534f70beb916dc6e2835d451994a18c1769b34f9499c0869fe76"
+doc_hash = "sha256:ed61f368b20632a96901f54cf62a776f99d52886443f0a03ca8f140683db4ab8"
 test = true
 
 [[module."swelling.rs".function]]
@@ -690,7 +690,7 @@ test = true
 id = "fn:c1042971e86649af"
 name = "matpro_closed_form_matches_upstream_euler_accumulation"
 qual = "matpro_closed_form_matches_upstream_euler_accumulation"
-hash = "sha256:5d6761280a8d5deae94b1374f4c42aa0a8d99941f7f8da8da9aaa6b4af1c2b2e"
+hash = "sha256:2ad8c8d1bd6c1f3218aeaa1f6d9ec797dd06d3ba3cf83616ffb4e3827e873aac"
 doc_hash = "sha256:57d67412d55c486290549dc66d58c38bf4a58dfe6fa6ca8dc3fe2f5af5a4b3d7"
 test = true
 
@@ -714,7 +714,7 @@ test = true
 id = "fn:2e8429c34d7c0a37"
 name = "steel_void_swelling"
 qual = "steel_void_swelling"
-hash = "sha256:c1a1c34aace8064037209d8e0fc1e4529ba680443fccc1bd4d381b9fb940d47d"
+hash = "sha256:e478787a92b53c87c24fb32b7bfdf28570855ef53a25895e8c8fb86b6003d2ab"
 doc_hash = "sha256:937dba0a21711a9f3549c5683220948b75101b7618f372b3ef043f01fbacc717"
 
 [[module."swelling.rs".function]]
@@ -742,11 +742,11 @@ doc_hash = "sha256:93c969b9b406df74572242ad8695d41bf382757f667e4b3b3d38f34c38ae3
 test = true
 
 [[module."swelling.rs".function]]
-id = "fn:77769fad1b68cb29"
-name = "wright_sham_hastelloy_n_is_negative_below_its_incubation_dose"
-qual = "wright_sham_hastelloy_n_is_negative_below_its_incubation_dose"
-hash = "sha256:a74a39055aac5340566e242c4f006c00a6dfda0be0745c3dc993a6d70e7b6ebe"
-doc_hash = "sha256:34427b2b70bfc5567e68f0f91bc2d29cbca1976123a95cc64722d56ca7384f97"
+id = "fn:e3e32ece945e1c15"
+name = "wright_sham_is_zero_at_zero_dose_and_never_negative"
+qual = "wright_sham_is_zero_at_zero_dose_and_never_negative"
+hash = "sha256:c270dd9291a5a0abd21d2c0742910278c401b420158823f010e661791a8b9a20"
+doc_hash = "sha256:7fb50a9f9d752f14391751bf4590838637946aa6062bbd79ca25fe89b55a43fa"
 test = true
 
 [[module."swelling.rs".function]]
@@ -761,7 +761,7 @@ test = true
 id = "fn:e4aa2cd62471749d"
 name = "zircaloy_growth_closed_form_matches_incremental_accumulation"
 qual = "zircaloy_growth_closed_form_matches_incremental_accumulation"
-hash = "sha256:a5d2606b67cc64887eef783a75739cdf599b70ad0e99d9125c6403f4d2bd77f7"
+hash = "sha256:806b6e111733ccdba7e9e51c6f86aace4811376641e8879e622954ce9e694df6"
 doc_hash = "sha256:b854e263c8c2d184e3f79f1af0bff4a0c880fab44bc1dde5ce14ee48149c801a"
 test = true
 
@@ -774,8 +774,8 @@ doc_hash = "sha256:3e031bc5665931ba1cfe56a8450d8693ccc3924cc6eed0fb12ec9e09d5d6c
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

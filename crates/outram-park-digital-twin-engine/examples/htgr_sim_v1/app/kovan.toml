@@ -211,7 +211,7 @@ doc_hash = "sha256:7a9d0f65de1b841c6fe5a260bf17fe592458c55912c1c76e3de2077a76d61
 id = "fn:7036e2a38e46cbd2"
 name = "snapshot"
 qual = "snapshot"
-hash = "sha256:77a325eb65bdd8bf1ac1e0b5f385ce4976917aec0c230f04e3740a6ae0951366"
+hash = "sha256:1dd5c5f3b986dc05430a1982301fe6656326d16bc9ef5e347a3ded5f72085738"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -441,7 +441,7 @@ name = "ACCIDENT_BUTTONS"
 qual = "ACCIDENT_BUTTONS"
 item = "const"
 shape = "const"
-hash = "sha256:cd4906cd92a65b173548b785b08b3fb642462389515f903c780252edf1f31a19"
+hash = "sha256:f0b9acb105cbfda0ba570b3310bae3145ca7e6388cc3c2273cd761636a47e30c"
 doc_hash = "sha256:dd225de38f0593154ea9105437b2e6ab77a2a45816263111bbcd2c646b6370b5"
 
 [[module."map_tab.rs".function]]
@@ -794,7 +794,7 @@ name = "MapAction"
 qual = "MapAction"
 item = "type"
 shape = "enum"
-hash = "sha256:a3838c7c4b903ba8e93aca869cfb277f51203462a49f24c0523befb494a0b998"
+hash = "sha256:cfe1f4476dcba8ca4e5b52468f13393c574ed1487e8f4d5b1af5e53134dce008"
 doc_hash = "sha256:3caf2bdeb23af62a0d045bd1d4b3f35e05c09060105862778078eefc79d89871"
 
 [[module."map_tab.rs".function]]
@@ -1728,7 +1728,7 @@ doc_hash = "sha256:58a34c4c47ed1cadaed4163674624f0cd4fe61d07f995b7dde8aecce32295
 id = "fn:d472e31457814f73"
 name = "draw_accident_status"
 qual = "draw_accident_status"
-hash = "sha256:fc29b0df6ccb8428700cb1f8779a05ab716db34b3fac2ba90254073b8b08b1f3"
+hash = "sha256:cfea473f048fddc05a2168e87aeda6f92cbcbed35478bf0a6436cd08bc4497e6"
 doc_hash = "sha256:ebd797e276ec9c92b35ebe6f82f799bf1375545ccaa98ce942a16bdc8f26dce3"
 
 [[module."map_tab.rs".function]]
@@ -1784,7 +1784,7 @@ doc_hash = "sha256:22129e4448c56b697d6b95aec83cba7ae8974467003680797a961f39992ac
 id = "fn:48d3c47765be61a4"
 name = "draw_map"
 qual = "draw_map"
-hash = "sha256:10334a19d029e7464f9a89002db76660e787eacb3697e1db06f7cacb139cfb5d"
+hash = "sha256:6f861363c2b2b241889205e814a9d2fee88ed7d36d4f0c7dedbcd45c74db9fe9"
 doc_hash = "sha256:a6063ad0398a8b87fcd6ed71137d33f8f2fd08e1feac7280268573347de03819"
 
 [[module."map_tab.rs".function]]
@@ -2164,7 +2164,7 @@ doc_hash = "sha256:ae9139c989ba12cf8f7195e3754218fb504d14fca00dcc0527f0e7f77a7e5
 id = "fn:09475b1df046eb7d"
 name = "the_accident_buttons_wait_for_their_stages"
 qual = "the_accident_buttons_wait_for_their_stages"
-hash = "sha256:8d903922a9e369fca43ca88a55283db7d087d05a9bbde22a27ddb5ba718f44d8"
+hash = "sha256:61ea98ae1de106a9a849f7be23693117340c042c79d296531070fecb5cd0fc7c"
 doc_hash = "sha256:aa5f4ddd34cc4f05a905d4b4db64cd4f5a16b098f6425400d104b4d85a9f15f0"
 test = true
 
@@ -2626,7 +2626,7 @@ name = "HtgrSimApp"
 qual = "HtgrSimApp"
 item = "type"
 shape = "struct"
-hash = "sha256:159a41dbe45878cf8dced816ae71b7368640f2bd483685e07eb7dcc060208268"
+hash = "sha256:2049d6420c1d4b6e132f78ea69f1aea5284ab75153c1707e0f39b2d82926fa1c"
 doc_hash = "sha256:b05b6b255c4d98bcd99689d07d440c08d246a00d6095b892f7966434649e918b"
 
 [[module."mod.rs".function]]
@@ -2640,21 +2640,28 @@ doc_hash = "sha256:4a2bb2a416b1ed70eea89512f2773d61c175166e4a007102fc550b56b5222
 id = "fn:39b9ef02a48136ec"
 name = "apply_map_action"
 qual = "HtgrSimApp::apply_map_action"
-hash = "sha256:19ea4e07fab75cf8706f418cf0b902b9b27147f96345212df8dd5d957df41875"
+hash = "sha256:02ee832fd48270da497b8649f18f9e253361e85772d64102560ddd48d332e690"
 doc_hash = "sha256:fb62bce69aeb02829a5ab07011c7388a212d47cbbc630dd2c58ae6512b1d85a3"
 
 [[module."mod.rs".function]]
 id = "fn:0beeb873a7a2aa1c"
 name = "central"
 qual = "HtgrSimApp::central"
-hash = "sha256:ffca7eec7c4d954f888e7271630c2ff0f7d6e02307a15a629a1ec100b9096318"
+hash = "sha256:88683030aba68164a44b69bd6b8df16c1ef267034956b9c3354050c9db753b43"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:be58291ab2bd278f"
+name = "clear_plots"
+qual = "HtgrSimApp::clear_plots"
+hash = "sha256:43daa23ce3adc60f2be33b5d5c714b66749c470da3953b93cb34badcc4420264"
+doc_hash = "sha256:48353bf0be4744e80269383019a936e560c53c4ab1dab93ba249e2825da60a82"
 
 [[module."mod.rs".function]]
 id = "fn:b5c2417f3e2e0f6d"
 name = "draw_plant_view"
 qual = "HtgrSimApp::draw_plant_view"
-hash = "sha256:32b44c4bb2059cfe6323ddbcebdc003cac049c8f8ae59cb385cf8a8b59777b78"
+hash = "sha256:a310d1b71f429f2a07121e9cb49bb4cf9b0e82d484db77f0b7a4d85495b897b1"
 doc_hash = "sha256:195e915f649da801baf1e9aa290a4a6104679251829807a28d84a89d6d833f48"
 
 [[module."mod.rs".function]]
@@ -2717,7 +2724,7 @@ doc_hash = "sha256:dd87c33b2a5abc3ac9f65ef9d16d7cb3e19b927e106cb9690bfcd7ef3464c
 id = "fn:b2b0f3914720aa5c"
 name = "start"
 qual = "HtgrSimApp::start"
-hash = "sha256:4e3b5af1123a10f4df8b54322e350ec1607a5e07001c95f9e8b2109a313c10f4"
+hash = "sha256:c3f6e06f82fa819eb1cfe19d104ff87eb460b86feaa6af0b8f73dda877a33194"
 doc_hash = "sha256:3563e2aa5b9e7d9b91032ffa71f67ade9118184fd77072f6036f6d4da41ffc5c"
 
 [[module."mod.rs".function]]
@@ -2738,14 +2745,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:81d50a451b7f45ce"
 name = "zoom"
 qual = "HtgrSimApp::zoom"
-hash = "sha256:6af176625e4f80eb61eb4755913a9e9481a863c46b7878faeef13fc627cdc81c"
+hash = "sha256:06ce4b0b3620fabac2c860a6de375b00554b16ac4b20197495948650b27a0411"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:46179e0112b8e1b0"
 name = "zoomable"
 qual = "HtgrSimApp::zoomable"
-hash = "sha256:3dbdc6b5100abb1d96a9deec10253c74620a1ae315aceef30bcdde44d30b76b2"
+hash = "sha256:994ab7dc8125c33b59891f2e201f9835c838269ce6147eafc469d09770a4752b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -2842,7 +2849,7 @@ name = "WebPhysics"
 qual = "WebPhysics"
 item = "type"
 shape = "struct"
-hash = "sha256:2fe7b1cd8c923be851a5951d9d4e17e91648cb7ee5c7da296dd2c80c35913a2a"
+hash = "sha256:48932b2eb5e3e1e0483426cd00b13488db1dd02a618da7798b2e11edb34337a2"
 doc_hash = "sha256:869553bdd894a1a6feb5bcb7e25a03fb7df7bec9909bc7b516e14973bfd79fb2"
 
 [[module."mod.rs".function]]
@@ -2863,7 +2870,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:467dd27e0f4c0c52"
 name = "new"
 qual = "WebPhysics::new"
-hash = "sha256:e3e366893c0c3194d70e3e0e33cce777d11b9cfc9409a5728c2c336601ce94a1"
+hash = "sha256:47a841bb73ed93fb1695237aa0d79b2c7d273e034c7aa1d813b25316fc6c160a"
 doc_hash = "sha256:bb2c413bc4caf997690ec2a8ae2b6a711fb0153605514cefd10c9ae91ae9d600"
 
 [[module."mod.rs".function]]
@@ -2915,7 +2922,7 @@ test = true
 id = "fn:478691f934c280a0"
 name = "plant_commands_from"
 qual = "plant_commands_from"
-hash = "sha256:1c23746748bc703da049a09ff53e94416f7378928f9ff8c6370dadf494dd8dc5"
+hash = "sha256:9e817a9e9c634298da67e23abde6c6f014069426ec274e0ce244b6ac7a4c5929"
 doc_hash = "sha256:db6553e36e148045858fc68e17bb56706b765583288556286c19253abb400016"
 
 [[module."mod.rs".function]]
@@ -2945,7 +2952,7 @@ doc_hash = "sha256:6e8d5208fe64cc977436da16886b3c6d7e7c8d30af741c9fb4bb2d63a7356
 id = "fn:30f62fb525ca891f"
 name = "start_simulation"
 qual = "start_simulation#1"
-hash = "sha256:5a52a840ee60ec1002f90ef7009d08138b548afd684d7fe16756cc95d83174c2"
+hash = "sha256:12778bd1c3497872b27613c9ff3b8ef838187c81125b067a23dfadbff4be66f8"
 doc_hash = "sha256:9c621c23be36b9d2f6afbe8f102ddd5af38e4766b1bd917e859c99b2a44804fa"
 
 [[module."mod.rs".function]]
@@ -3015,6 +3022,15 @@ hash = "sha256:5be79d47467f6f631a81c49421d874015fe2f4708ad22d853af90f127b8be205"
 doc_hash = "sha256:018b9c8fcaf166c5575096bebe235a499224b8d4c82a3709a70964ea28f81ee8"
 
 [[module."panels.rs".function]]
+id = "fn:4f1c37def24255b8"
+name = "MAX_FUEL_HOVER_RZ"
+qual = "MAX_FUEL_HOVER_RZ"
+item = "const"
+shape = "const"
+hash = "sha256:01542bbf46b19d358ea24fb011a1d0e3b0fa6906527fc7e9feee7ad8bd512d34"
+doc_hash = "sha256:dfe5fdb5f9b236ad9c9e7d170afc13df8312286fd912c7c8364348363d6fa99a"
+
+[[module."panels.rs".function]]
 id = "fn:44f0dc74f0cfec84"
 name = "MAX_FUEL_LABEL"
 qual = "MAX_FUEL_LABEL"
@@ -3022,6 +3038,15 @@ item = "const"
 shape = "const"
 hash = "sha256:078013d6d44ab4e34f458e772ae7fdb78a61cc027c3a3c64e02b34834d4e60df"
 doc_hash = "sha256:890db2308a3d3fa5a349fedb3c0094c80b511094370a20da8e9cf63316524951"
+
+[[module."panels.rs".function]]
+id = "fn:67e3812656993a12"
+name = "MAX_FUEL_LABEL_RZ"
+qual = "MAX_FUEL_LABEL_RZ"
+item = "const"
+shape = "const"
+hash = "sha256:6f128accee6bdd46875440832408d65cc9a0d6607fe903b5af9abcaeae2a3f39"
+doc_hash = "sha256:0f311185bd5eba1563b79e2ab45ff7658c3eed7aba9241b9b297003aa57851c3"
 
 [[module."panels.rs".function]]
 id = "fn:ee7547de34a04113"
@@ -3033,6 +3058,15 @@ hash = "sha256:a12e97962795463e6b771c752e0e24598d28ade64f42a79a9ed8d9e2a0d26714"
 doc_hash = "sha256:e3f4afce67efc2a35cbab518aa12db357c93c7f40636c556b876595515506b45"
 
 [[module."panels.rs".function]]
+id = "fn:4b6533146c9cf355"
+name = "PEAK_FUEL_HOVER_RZ"
+qual = "PEAK_FUEL_HOVER_RZ"
+item = "const"
+shape = "const"
+hash = "sha256:7bb2d10fe542e81fb8af2659704f485f84d78c669f28328ca07cbbb0b26b891e"
+doc_hash = "sha256:3936e588efaa86e74c207b3a34cb43d86e3984ea7f518b9a0841a9649946c401"
+
+[[module."panels.rs".function]]
 id = "fn:cafffc2584650406"
 name = "PEAK_FUEL_LABEL"
 qual = "PEAK_FUEL_LABEL"
@@ -3040,6 +3074,15 @@ item = "const"
 shape = "const"
 hash = "sha256:88a9b85baa462006123f24b1fa975222398c388a1b5b04a938a32b60b1c236d9"
 doc_hash = "sha256:eb4e11e8f05ecf0e9e047d21dbf2eea333bcc962c84ddd3afae878374f2b3505"
+
+[[module."panels.rs".function]]
+id = "fn:78501a3e49d73d46"
+name = "PEAK_FUEL_LABEL_RZ"
+qual = "PEAK_FUEL_LABEL_RZ"
+item = "const"
+shape = "const"
+hash = "sha256:327bb8845d0c61b6d767b10c11c90c9223d7b0dbc528b9f3a032a766cd40708d"
+doc_hash = "sha256:1576f5dc14451aa89fdbbd62039577c726346b044c4879ae7fb88f87cffd4b2e"
 
 [[module."panels.rs".function]]
 id = "fn:512896ac456af4f4"
@@ -3116,15 +3159,15 @@ doc_hash = "sha256:362ac83edf4bca73ad05f0901e57b706e0578f285d6f63a97b73eb8a1f617
 id = "fn:4968b351d4c2ecdc"
 name = "draw_max_fuel_indicator"
 qual = "draw_max_fuel_indicator"
-hash = "sha256:933722c55db284c7ff8140629ab1ec602ecd2c02254f0f02de26b02978904594"
+hash = "sha256:ea2dc3245f26b2944e512a5c97339fba37d60a82e0b2a4d842d6b1b5edfbba0b"
 doc_hash = "sha256:4a3284e417bc298fd132824456e5494dfc08294e6d5b368126bd997701192c76"
 
 [[module."panels.rs".function]]
-id = "fn:eeb0f5874646abe4"
-name = "draw_peak_fuel_indicator"
-qual = "draw_peak_fuel_indicator"
-hash = "sha256:71ebcf82d59fc524fe51c85782822eb6dfc32989f0ee436f29a32e93f4abb2f1"
-doc_hash = "sha256:323cddfafc359c465258eeb5ac9e372a19d45fc871e9885e320c586521d8f2f2"
+id = "fn:1cbaf8aac18bc240"
+name = "draw_peak_fuel_corner"
+qual = "draw_peak_fuel_corner"
+hash = "sha256:bcd83e0ef94d4fdbc610d36f661ba8dd4e337d9d6583a93ed4c247c83b580247"
+doc_hash = "sha256:44ff87dac5ae8552566eeab908e0f57fffa562b98c2a41c1eaa8657f66d1a4ae"
 
 [[module."panels.rs".function]]
 id = "fn:f7f5413f8219b8de"
@@ -3162,13 +3205,6 @@ hash = "sha256:20ac3ccbcaf6da753bfadd4acb864c25326e5da527a13db6ab8b65a33e757ef3"
 doc_hash = "sha256:9604dc35f83e4fa23251cd3344363d3e1e8f349821a4edf73f55f5a912a61a92"
 
 [[module."panels.rs".function]]
-id = "fn:f58ecadd7d07a3ca"
-name = "draw_schematic_panel"
-qual = "draw_schematic_panel"
-hash = "sha256:223083c6834734d27fcca4f51ec10d0e808d42b5aae352930e242c76eea99337"
-doc_hash = "sha256:831f27e6f5a8ed8ab4c70651a83c56dddabfc3290cef61ffc2625386b87449de"
-
-[[module."panels.rs".function]]
 id = "fn:7c5f78d6dc089342"
 name = "draw_secondary_controls"
 qual = "draw_secondary_controls"
@@ -3190,11 +3226,25 @@ hash = "sha256:924afa2aa53cd41ddccf03bf299958a98fecd08805a3171936e67a71fbe97f83"
 doc_hash = "sha256:4bb8fee101b1e2ff45d4042f67a78568fd0afc54230be0c3bc28ea42dd7d4c77"
 
 [[module."panels.rs".function]]
+id = "fn:fc5d0da9bf1d7fcf"
+name = "max_fuel_label_and_hover"
+qual = "max_fuel_label_and_hover"
+hash = "sha256:94aee372bcc7aa1f705a602989d2ceb52ba9bcb4eb5011d04ee08d4dd212d6fa"
+doc_hash = "sha256:3cfa00a4859e9968d57dc82dd9c0b1200e81f40dfed7a69676471c0207d54fad"
+
+[[module."panels.rs".function]]
 id = "fn:5f74d34f0115dc62"
 name = "max_fuel_text"
 qual = "max_fuel_text"
 hash = "sha256:52df4b53e618da15e472efbc86cae0eb14e047be075e0bbb02bb7bb5b5452453"
 doc_hash = "sha256:139ca2bceecb0f3036e2d2e0762fec5b9a8bab2d6142a71b3e6493f352f14412"
+
+[[module."panels.rs".function]]
+id = "fn:2c9d0bc581573ad5"
+name = "peak_fuel_label_and_hover"
+qual = "peak_fuel_label_and_hover"
+hash = "sha256:180e310862cc13f7eec8543e273e1767fd42d73e31c5744958b716b49d2f7684"
+doc_hash = "sha256:30885afbedd62218c89a5dea3feef729381d8469bdc411c4f82096b80c36d476"
 
 [[module."panels.rs".function]]
 id = "fn:4fa39bd958c80f53"
@@ -3289,6 +3339,14 @@ doc_hash = "sha256:fe78d13f67fcb0d18955cd63ec8f201a670a56fe25cf05ad016d75d10145d
 test = true
 
 [[module."panels.rs".function]]
+id = "fn:d76f21c415e29bef"
+name = "the_peak_fuel_label_follows_the_core_tier"
+qual = "the_peak_fuel_label_follows_the_core_tier"
+hash = "sha256:617424d495ca901ed41c1c26cfcc1111169e0b21b5de99f0dc54ce37c3e06191"
+doc_hash = "sha256:f5894c6030c16a28862b2ed58b2f085f3d7e5c47fd3f1d37b087d401b11705eb"
+test = true
+
+[[module."panels.rs".function]]
 id = "fn:0c61e5c3d9844b73"
 name = "the_real_time_indicator_says_whether_real_time_is_reachable"
 qual = "the_real_time_indicator_says_whether_real_time_is_reachable"
@@ -3307,6 +3365,15 @@ item = "const"
 shape = "const"
 hash = "sha256:f3a87d3a7410519166f8e4bbf15ff372ecb0cb812d081fd60fa0966a809a6f94"
 doc_hash = "sha256:7b89485336fdf5dde40bbce5d37588acedf91d6cbaa2aa8d8e5b7a3191703a76"
+
+[[module."plant_v1_1.rs".function]]
+id = "fn:d712be2022731cd0"
+name = "HELIUM_OPACITY_FLOOR"
+qual = "HELIUM_OPACITY_FLOOR"
+item = "const"
+shape = "const"
+hash = "sha256:e0d43aa36879d6284d6d8acd10b137038c2896833a62792175f2a1692aea2297"
+doc_hash = "sha256:c1fe90dc27faf1c5f500c087ed29fe15feb0cfa698149a092501baba9df9782d"
 
 [[module."plant_v1_1.rs".function]]
 id = "fn:046ae6009e3175f4"
@@ -3393,14 +3460,14 @@ name = "ZoomAction"
 qual = "ZoomAction"
 item = "type"
 shape = "enum"
-hash = "sha256:6f2553dbdf9f882d6f5407366b3699f7cfadc9d705316c0bbffe70bac48637c3"
-doc_hash = "sha256:1f0ae0b82f1ea220ff111914f8176604abe5d8f2fce37ab32fdd51c7abdbb7d4"
+hash = "sha256:06c870e8665d3a282ebf1ab3b1aa7bfae80dba68657ead78df0da49a3351840f"
+doc_hash = "sha256:51faf66eab95c227b05d4f9d69feb8a5f9f0f62e6a256b88d7029ae05ca145b0"
 
 [[module."plant_v1_1.rs".function]]
 id = "fn:b994bdfac0707daf"
 name = "apply"
 qual = "ZoomAction::apply"
-hash = "sha256:0d984240ab0514cc00f086fa5b90c3cf0f667344025841d3c7d969713393d50a"
+hash = "sha256:905fb89ccb5e3ad43f06c2c885e0f94b3cfebbee7360cc2f9ce813f3f7b66da6"
 doc_hash = "sha256:4a8708f10e0060cb2f1e409e36e87f3dfd25435ebfb9a669e0e63e9a482eed68"
 
 [[module."plant_v1_1.rs".function]]
@@ -3414,29 +3481,22 @@ doc_hash = "sha256:64f9b944a3867ec0a44cd4cebd9bff23f8ddb136f159c24e512abc5e8f62b
 id = "fn:3d1c905e5d87f474"
 name = "draw_plant_at"
 qual = "draw_plant_at"
-hash = "sha256:c206f79404179c6ed40a16f2656b15c6ad618ecd5a0f635244c60110193a8eea"
-doc_hash = "sha256:4efad8cedc61c916d2765ed0b71082dc91eb4e06be9c0a41c4bd74622c859141"
-
-[[module."plant_v1_1.rs".function]]
-id = "fn:790986b58fdf20cd"
-name = "draw_plant_v1_1"
-qual = "draw_plant_v1_1"
-hash = "sha256:5da2b0c7de742f15cc4cc97192572e75ca6b478c3c3d7e91a403565568591bc2"
-doc_hash = "sha256:9a19426e4e00d302cfea4f46bf9d8ca4dfa6cc4b62b087ec02859e50956ab0f1"
+hash = "sha256:4acb53df55aaf7a9f4682325821b9150d7bb184afb9524d14593a1e9625b9a7f"
+doc_hash = "sha256:f2e327f7850ed3ecfb448a127e0f3588d191041931c9dd0158957e70aaf5ab6e"
 
 [[module."plant_v1_1.rs".function]]
 id = "fn:039e41d3da0852e7"
 name = "draw_plant_viewport"
 qual = "draw_plant_viewport"
-hash = "sha256:e4f15f07f7ac4bed78089b7566e39c9b42d0fd6392c64e95bd42850ec8f04cd8"
-doc_hash = "sha256:004e1b20993589b0fb1a7cb019592fff7568364e7601c6dc1d098c8c3a293b08"
+hash = "sha256:868e8449468ad4be1ab2ae1ab4617aa49047d167272adccdbe0caca3bf58122a"
+doc_hash = "sha256:7ac48a4b5180bfbbba005415ffd46ed818c7aa511659cde2597bae34ba90e8ef"
 
 [[module."plant_v1_1.rs".function]]
 id = "fn:6b3c77b1a1360c01"
 name = "draw_plant_with"
 qual = "draw_plant_with"
-hash = "sha256:a0febe1719b37cc5c607564abed7a9168ed8da1bb8a9df40b222e884d2424b11"
-doc_hash = "sha256:4d5aaa79675cf758617c5f79aeb4aa410cf84911fa9aa89b5fbae3f3de57bf34"
+hash = "sha256:e5942e871deb9d89ea856c2e1dd5db2fd9e9b91c9cba3b6d29834c4fe8941180"
+doc_hash = "sha256:05574db7ede6a82863399b2e1549825ddade44339c64da835598082195220fe3"
 
 [[module."plant_v1_1.rs".function]]
 id = "fn:82e415f42a1d8fac"
@@ -3452,6 +3512,13 @@ name = "fitted_vessel_width"
 qual = "fitted_vessel_width"
 hash = "sha256:f3bba13d84d2d6ada058d314d933c441ba1b787f40d61633e3ec0e07d5ceaa96"
 doc_hash = "sha256:8422d3a947c66e1720d4b153d2b7699aa32619ba98eadbadbbd46f3b637303d8"
+
+[[module."plant_v1_1.rs".function]]
+id = "fn:945208baadbb2837"
+name = "helium_opacity"
+qual = "helium_opacity"
+hash = "sha256:efa5b66aa21acfd0ec96a764a2cea53701b9a88805b6c110f53c316698ef81da"
+doc_hash = "sha256:26231d2de43bd2e1bf672f7f202e80dfc2539806d5cdfaaf26db15eb03b89684"
 
 [[module."plant_v1_1.rs".function]]
 id = "fn:a50018a5e7bb0869"
@@ -3470,6 +3537,14 @@ doc_hash = "sha256:370d246f20261f8e397df9a1b71048e5997c1849330eebbd1fa18a5c030b1
 test = true
 
 [[module."plant_v1_1.rs".function]]
+id = "fn:78d8dd42d5982448"
+name = "the_helium_fades_in_proportion_to_the_pressure"
+qual = "the_helium_fades_in_proportion_to_the_pressure"
+hash = "sha256:e0158affb5689701d6585276bf88cc1c307b92fa476ff627447ce3551b38d244"
+doc_hash = "sha256:edecfe17b973d04b99fbf58974299a2141035d7a07ad1f09cbe39e11e7dca5a6"
+test = true
+
+[[module."plant_v1_1.rs".function]]
 id = "fn:e333b325100c3fc9"
 name = "the_pan_margin_is_forty_percent_of_the_viewport_and_centres_small_plants"
 qual = "the_pan_margin_is_forty_percent_of_the_viewport_and_centres_small_plants"
@@ -3481,8 +3556,8 @@ test = true
 id = "fn:d9aa75209d184290"
 name = "the_zoom_controls_step_fit_and_reset"
 qual = "the_zoom_controls_step_fit_and_reset"
-hash = "sha256:d8885dd2e56623ee7c28ce453c93726f1462f525fd81312ec67b2cf3fc0f23e3"
-doc_hash = "sha256:99bdc2fe14a4176534d34639e9cf8236786b3c93a4aa7e4967c83d6f4d33a771"
+hash = "sha256:80a7782e0762d022771578e50e8e707596fdd94bd86fe44ee219eb7c3fee41dc"
+doc_hash = "sha256:05331484b4a1fe1b0e4a5e8a99680f90a069b7e5e8534f12c6117d4fa377b83c"
 test = true
 
 [module."schematic.rs"]
@@ -3710,14 +3785,14 @@ name = "SchematicTracers"
 qual = "SchematicTracers"
 item = "type"
 shape = "struct"
-hash = "sha256:b8cea28dc07a377040693cccba7f768e0e7d44a746708a29f5385e743248054a"
-doc_hash = "sha256:8b7faa4b3a1fe4590f7df503f31ebae506992078a943d5a10856ce4d5f7cd265"
+hash = "sha256:0922e4a65701f1489fd656ed40fbe460a7dd6c4882128c31b402ce7949b97250"
+doc_hash = "sha256:c8db256d007e70bb3a72c3972cd0a62c79136e9e6f4431121a8789bcb2fa67ee"
 
 [[module."schematic.rs".function]]
 id = "fn:22c433e938c05355"
 name = "advance"
 qual = "SchematicTracers::advance"
-hash = "sha256:e09a921c50ef73f2ccfd56ed0a4a542fe1dc6b71a6042db2b6dd2381a377faf0"
+hash = "sha256:27ac6114f37116b757d2d194e6b780f739aa8ef4a18af221d283d49f613cca33"
 doc_hash = "sha256:cfeba1e03abfd8dcbbeed1c4324b0e17aa3ff512077c2663dcfcd5c783ead34f"
 physical_interface = true
 
@@ -3834,14 +3909,14 @@ doc_hash = "sha256:cef58a1dab4f1793c2c3601d2336b9635247e399dd067cd0499a676779547
 id = "fn:4e80560bc16b6df0"
 name = "draw_schematic"
 qual = "draw_schematic"
-hash = "sha256:1215c946b3345fbbcd23033a8553d07f5cab612913b6743cf81790c82b19e3f8"
+hash = "sha256:78aca51497c191abfa95b092c67ed065de5c46a589e321574b9f03fa534b0510"
 doc_hash = "sha256:6deb1bf6de0776f4dadfe8feb08023b3e97e7a47831ec1dc07fa65085e592619"
 
 [[module."schematic.rs".function]]
 id = "fn:3cc8afebc92df280"
 name = "each_tracer_train_advances_with_its_own_runs_transit_time"
 qual = "each_tracer_train_advances_with_its_own_runs_transit_time"
-hash = "sha256:7735a2d8425f6407ad7d91876b5ffb54ef147f47f0c0a03521127c4a7fe65fe6"
+hash = "sha256:137b27c87821172f0bdb94c7935ace1f688c76eb1b137f1881fb2ab020f2a7d4"
 doc_hash = "sha256:4787260c89eee9d74cf52933f8e9e221a53cce3a0fff13a9942e47d249f66f08"
 test = true
 
@@ -4090,22 +4165,22 @@ name = "HtgrPlotData"
 qual = "HtgrPlotData"
 item = "type"
 shape = "struct"
-hash = "sha256:990f797296149d1dbba90ac5a48425f1e457e289317f2679f1b940b554d8cddd"
+hash = "sha256:132419d0504bb0bc6881ce4efd38628b29c8970abd3a91aac3a74f91eb48e01b"
 doc_hash = "sha256:130efb849785aaf09ef601c04647a244fd48e27a10b73c3c84dacb4974bf5555"
 
 [[module."state.rs".function]]
 id = "fn:ec4efb966d3f06af"
 name = "push_sample"
 qual = "HtgrPlotData::push_sample"
-hash = "sha256:90c291dcc64593bc7bb656d6661f5f28a90a7b4255a10b9c6a157c8b23d7c5f5"
+hash = "sha256:4ffbde679b2fe73cbc11ce2996941422647ef54277e394b57eced81b55f2aa62"
 doc_hash = "sha256:24856020891106d0c4451dc0457eefb7bd07716e09a18a1274bea09f8db7dcce"
 
 [[module."state.rs".function]]
 id = "fn:0b38b16ecb3412c7"
 name = "to_rows"
 qual = "HtgrPlotData::to_rows"
-hash = "sha256:e3b27a0e5a20df6ae2186b9252f21706a068b884725743bf380b5a5259a17f8c"
-doc_hash = "sha256:3bbdb76c9e63fe649ce236569e235f91adc597614b6024897723f5d01300923c"
+hash = "sha256:1b4cbbee5b3e8ca3e7b5f6d93d05e3124101c7231647e074f90677ce6105afea"
+doc_hash = "sha256:2d94d44be0330846b2b107d53bd12441fac83cb681e10248a7391c18aef4858f"
 
 [[module."state.rs".function]]
 id = "fn:9f78884e659cccbf"
@@ -4113,15 +4188,22 @@ name = "HtgrSnapshot"
 qual = "HtgrSnapshot"
 item = "type"
 shape = "struct"
-hash = "sha256:3d07c7548f0e74a6f35d535edab0a94e44dc855fb6d4ff5d0255392f205beab9"
+hash = "sha256:d4bb00c5bc85466fd31bd1c870c1e999db2427326428f624b19042f83ef6fd5f"
 doc_hash = "sha256:ea1e0fc32f6c4dfe1cf36023e2f55b792727abcb365a1ca324a8be386009f835"
 
 [[module."state.rs".function]]
 id = "fn:aeeecc0192c13f6c"
 name = "default"
 qual = "HtgrSnapshot::default"
-hash = "sha256:517706b124a5d251319d8125969cb3f733658a14979d07571f34342750bd2388"
+hash = "sha256:2bbdc3a105fae106426ce5a1e452c56812f6fad18368727c749ce3df6d61b361"
 doc_hash = "sha256:a67d9ed279bce45006fe89893ef230631441433177101ef6a80b1532b42ce8ce"
+
+[[module."state.rs".function]]
+id = "fn:8da331ddee370fe1"
+name = "trend_row"
+qual = "HtgrSnapshot::trend_row"
+hash = "sha256:293e06f96951066c9da5f5ed55d480834e94881b01ae91ef4b3b7e95bb64db41"
+doc_hash = "sha256:0ee08a7b1963d9124b20a3d004f37b1035e847c8ebc781b4d3621b87f48086ad"
 
 [[module."state.rs".function]]
 id = "fn:eb6448849abca2b8"
@@ -4186,6 +4268,14 @@ name = "sample_snapshot"
 qual = "sample_snapshot"
 hash = "sha256:e06aaf8df3753e2bae8906ff9bf0bb18099b3d20603b5f0ece860a61a7217f25"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."state.rs".function]]
+id = "fn:f9fa56186bf84b00"
+name = "the_trend_row_matches_its_columns"
+qual = "the_trend_row_matches_its_columns"
+hash = "sha256:bd2e657228fbbc3d8e92a0a81816e402577e961a39f6e8f18b9c50d7ca732df4"
+doc_hash = "sha256:3c3adc3a092c9cb9eed5af0eba8e1d5318bb0a19d50c06e28d1d3c5fbcabdb10"
 test = true
 
 [[module."state.rs".function]]
@@ -4373,8 +4463,8 @@ hash = "sha256:4b3014712beb46a84a8684786f27a8a1b5846f05f5d4b9dcdc85916d95f95a15"
 doc_hash = "sha256:c6b242e509c81fdd9f7ae416c4f6c57bd138c1d453cedc0c2d2de2ebcb429f8b"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

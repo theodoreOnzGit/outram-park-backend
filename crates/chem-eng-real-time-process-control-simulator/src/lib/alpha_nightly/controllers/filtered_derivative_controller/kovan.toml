@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "chem-eng-real-time-process-control-simulator"
 dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/alpha_nightly/controllers/filtered_derivative_controller"
 test_ids = [
-    "crates/chem-eng-real-time-process-control-simulator/src/lib/alpha_nightly/stable_transfer_functions/recurrence_tests.rs::pid_step_cost_does_not_grow_with_step_index",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/headless.rs::default_commands_hold_the_plant_bounded",
@@ -51,14 +50,14 @@ name = "FilteredDerivativeController"
 qual = "FilteredDerivativeController"
 item = "type"
 shape = "struct"
-hash = "sha256:20539429330f1aaa23e1746011894eca3f128af26eda970556bb261d0e677660"
+hash = "sha256:d5b4f62edf2720153016ee6e652afadfc09eacbeca48b7e6cf6ad8d29605e926"
 doc_hash = "sha256:53ca74a8eec5d727a9cb547b6884f33060fc2b34da5d42e37cdb7821aa88e8e9"
 
 [[module."mod.rs".function]]
 id = "fn:2bf9e7c80d56c739"
 name = "csv_write_values"
 qual = "FilteredDerivativeController::csv_write_values"
-hash = "sha256:b9dc556a1cf4e6aa025ff617b82ff8773bf482aafb24945208c2c4918ac5d50e"
+hash = "sha256:2bdf949a1dbe38c3ab093ed8aaf17dd72b340cd426b4adc9d9413f0091963f37"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -104,14 +103,14 @@ physical_interface = true
 id = "fn:c2b30324ba6a03b7"
 name = "spawn_writer"
 qual = "FilteredDerivativeController::spawn_writer"
-hash = "sha256:bf1bb9fa61172b91fd8f4457a8172bc2e0c537548a803e7ecb88e3cb25a1ec9f"
+hash = "sha256:1bee7c8137431f7098ec90c97364434a005b55ab659435e4a09ac304ec2097ca"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = ["#0"]
+passed = []
 failed = []
 
 [targeted_run]
@@ -121,6 +120,7 @@ suite = "targeted"
 passed = []
 failed = []
 targets = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -156,5 +156,4 @@ targets = [
     "#33",
     "#34",
     "#35",
-    "#36",
 ]

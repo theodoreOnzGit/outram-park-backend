@@ -350,7 +350,7 @@ test = true
 id = "fn:e202cca2875e1969"
 name = "poly_batch_crossover_benchmark"
 qual = "poly_batch_crossover_benchmark"
-hash = "sha256:619cbc583c3162d62856573bffe6ec7f5dcb44ad55630d23238d233605f1ce55"
+hash = "sha256:fd79cb72f45c0c4bca00fefe798e5a93422853283c6b5257c143d455f7ddf914"
 doc_hash = "sha256:a475dd05b2951461253f861247dc9159b3cb7d5fc0c36a98dc4bad14dd695550"
 test = true
 
@@ -382,7 +382,7 @@ test = true
 id = "fn:7a49095fcddb0c96"
 name = "root_batch_crossover_benchmark"
 qual = "root_batch_crossover_benchmark"
-hash = "sha256:1c7dafc84faeea424dc22c977a7e369e72325ba57fcffe51f5f8323da5e9f93c"
+hash = "sha256:d59331978c95be9ae8ed41793991b17445ee869e73a2302c2582b23fdbb675ae"
 doc_hash = "sha256:b45369f558aa2c6a03f00c7a24f31094c4a25f79613702e5f2d1ab4e0d3f572e"
 test = true
 
@@ -390,7 +390,7 @@ test = true
 id = "fn:a8e96f93e83b228d"
 name = "root_batch_thread_scaling_benchmark"
 qual = "root_batch_thread_scaling_benchmark"
-hash = "sha256:517a7d6a8ad1658840b48ec12f9448f6abed1b35f76d27718a28595bf95f7a2c"
+hash = "sha256:f94e5a1021f64ccd10a7bdfb4875561f50d73bdeb8fd9d172fe2920ca8959324"
 doc_hash = "sha256:67bd5ace46f36007b58c6f59898ff2ba503d4e882bd8f7bc7f42ae118696eefd"
 test = true
 
@@ -419,8 +419,8 @@ doc_hash = "sha256:c4a27857a5fb5b70cf1831154d8c503f5dde898b37d04d9a7e7851118ce2c
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

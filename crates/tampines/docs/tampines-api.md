@@ -1,6 +1,6 @@
 # Crate Documentation
 
-**Version:** 0.0.4
+**Version:** 0.0.6
 
 **Format Version:** 61
 
@@ -194,6 +194,7 @@ pub struct RankineCycle {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -494,6 +495,7 @@ pub struct Condenser {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -662,6 +664,7 @@ pub struct CoolingTower {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -864,6 +867,7 @@ pub struct GravityDrain {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1037,6 +1041,7 @@ pub struct DrainTank {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1227,6 +1232,7 @@ pub struct PlugMaterial {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1374,6 +1380,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1540,6 +1547,7 @@ pub struct FreezePlug {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1715,6 +1723,7 @@ pub struct HeatExchanger {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -1923,6 +1932,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2059,6 +2069,7 @@ pub struct ConductionZone {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2227,6 +2238,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2372,6 +2384,7 @@ The outer surface.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2558,6 +2571,7 @@ pub struct HeatStructure {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2708,6 +2722,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -2843,6 +2858,7 @@ pub struct HeatStructureLink {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3014,6 +3030,7 @@ pub struct ThermalCoupler {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3568,6 +3585,7 @@ pub struct HelicalCoilGeometry {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3718,6 +3736,7 @@ Outside the tube: the hot shell-side fluid.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -3873,6 +3892,7 @@ pub struct OperatingPoint {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4076,6 +4096,7 @@ pub struct OtsgOptions {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4243,6 +4264,7 @@ pub enum WaterRegime {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4397,6 +4419,7 @@ pub struct ProfilePoint {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4560,6 +4583,7 @@ pub struct OtsgSolution {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4719,6 +4743,7 @@ pub struct HelicalCoilOtsg {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -4878,6 +4903,7 @@ pub struct Shooting {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -5127,6 +5153,7 @@ pub struct SgStandaloneConfig {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -5280,6 +5307,7 @@ pub struct SgTraceRow {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -5441,6 +5469,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -6068,6 +6097,7 @@ pub struct SteamGeneratorGeometry {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -6226,6 +6256,7 @@ pub struct SteamGeneratorConfig {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -6412,6 +6443,7 @@ pub struct PimpleCorrectors {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -6551,7 +6583,7 @@ Fields:
 
 - **Display**
   - ```rust
-    fn fmt(self: &Self, f: &mut std::fmt::Formatter<''_>) -> std::fmt::Result { /* ... */ }
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
     ```
 
 - **Downcast**
@@ -6585,6 +6617,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -6763,6 +6796,7 @@ pub struct SteamGeneratorState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -6927,6 +6961,7 @@ pub struct NodalisedCounterFlowSteamGenerator {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -7204,6 +7239,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -7350,6 +7386,7 @@ pub struct Pipe {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -7509,6 +7546,264 @@ pub struct Pump {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
+- **PartialEq**
+  - ```rust
+    fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
+    ```
+
+- **Pointable**
+  - ```rust
+    unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
+    ```
+
+  - ```rust
+    unsafe fn deref<''a>(ptr: usize) -> &'a T { /* ... */ }
+    ```
+
+  - ```rust
+    unsafe fn deref_mut<''a>(ptr: usize) -> &'a mut T { /* ... */ }
+    ```
+
+  - ```rust
+    unsafe fn drop(ptr: usize) { /* ... */ }
+    ```
+
+- **Read**
+- **RefUnwindSafe**
+- **Same**
+- **Send**
+- **StructuralPartialEq**
+- **Sync**
+- **ToOwned**
+  - ```rust
+    fn to_owned(self: &Self) -> T { /* ... */ }
+    ```
+
+  - ```rust
+    fn clone_into(self: &Self, target: &mut T) { /* ... */ }
+    ```
+
+- **TryFrom**
+  - ```rust
+    fn try_from(value: U) -> Result<T, never> { /* ... */ }
+    ```
+
+- **TryInto**
+  - ```rust
+    fn try_into(self: Self) -> Result<U, <U as TryFrom<T>>::Error> { /* ... */ }
+    ```
+
+- **Unpin**
+- **UnsafeUnpin**
+- **UnwindSafe**
+- **Upcast**
+  - ```rust
+    fn upcast(self: &Self) -> Option<&T> { /* ... */ }
+    ```
+
+- **WasmNotSend**
+- **WasmNotSendSync**
+- **WasmNotSync**
+## Module `pump_coastdown`
+
+Inertial pump coast-down: the shaft speed of a tripped pump that runs
+down against its own hydraulic torque and a constant friction torque
+(gh:#1322; EBR-II groundwork, epic gh:#1312).
+
+# Model
+
+After the trip at `t = 0` no motor torque acts. The rotor (impeller,
+shaft, motor rotor, flywheel) of moment of inertia `I` obeys
+
+```text
+I dω/dt = −T_h(ω) − T_f,     ω(0) = ω₀
+```
+
+with the **hydraulic torque at homologous similarity**,
+`T_h = T₀ (ω/ω₀)²`. That is the affinity-law torque of a pump whose
+operating point slides along one homologous point as it slows: the flow
+scales as `ω`, the head as `ω²`, the hydraulic torque as `ω²`. It holds
+when the loop's resistance is quadratic in flow (turbulent friction and
+form losses) and the loop's own fluid inertia and buoyancy are small
+against the rotor's. `T_f` is a constant bearing/seal friction torque,
+zero by default.
+
+**Closed forms** (derived here; both checked against the ODE integrator
+below):
+
+- `T_f = 0`: `ω(t) = ω₀ / (1 + t/τ)`, `τ = I ω₀ / T₀ = I ω₀² / P₀`
+  (`P₀ = T₀ ω₀` the pre-trip hydraulic shaft power). `τ` is the time to
+  half speed. The speed never reaches zero.
+- `T_f > 0`: with `a = T₀/ω₀²`, `b = T_f`, `s = √(b/a)`,
+  `ω(t) = s · tan(atan(ω₀/s) − t √(ab)/I)` until it reaches zero at
+  `t_stop = I/√(ab) · atan(ω₀/s)`, and `ω = 0` after (friction holds a
+  stopped rotor; no reverse rotation is modelled).
+
+# Where this sits in the workspace (searched 2026-11-10)
+
+The same `T_f = 0` solution already exists in two places, which this
+module generalises rather than replaces:
+
+- `crate::htr10_primary_loop::CoastdownModel::Inertial` (HTR-10 helium
+  circulator, relative speed only, `τ` supplied by the caller);
+- GeN-Foam's `velocityRundown` boundary condition, ported as
+  `outram_foam_appbuilder_lib::genfoam::thermal_hydraulics::boundary_conditions::VelocityRundownBc`,
+  `(A + B t)^C`, which is this solution at `A = 1`, `B = 1/τ`, `C = −1`.
+
+Both are cross-checked in the tests below. Neither carries the inertia,
+rated torque, friction or an ODE form. `crate::components::Pump` is a
+steady operating-point stub (`evaluate` is `NotYetImplemented`), and the
+HEM network's `PumpHead` takes a head table: [`InertialPumpCoastdown::head_ratio`]
+is the `(ω/ω₀)²` factor to build that table from.
+
+# Not modelled (yet)
+
+A **homologous pump** in the RELAP5/SAM sense (head and torque from
+homologous curves in all four quadrants, the flow from the loop momentum
+equation, so that flow and speed are coupled and can reverse) is not
+here. The open upstream candidate is MOOSE thermal-hydraulics'
+`ShaftConnectedPump1Phase` (LGPL-2.1); it is follow-up work on gh:#1322.
+This module is the special case in which the pump stays at its rated
+homologous point.
+
+AI-drafted (Claude Opus 5.5 in Claude Code), untrusted until reviewed.
+Research, education and V&V only; not for plant operation or safety
+analysis.
+
+```rust
+pub mod pump_coastdown { /* ... */ }
+```
+
+### Types
+
+#### Struct `InertialPumpCoastdown`
+
+A tripped pump's rotor running down against a hydraulic torque
+`T₀ (ω/ω₀)²` and a constant friction torque (see the module doc).
+
+```rust
+pub struct InertialPumpCoastdown {
+    pub moment_of_inertia: uom::si::f64::MomentOfInertia,
+    pub rated_speed: uom::si::f64::AngularVelocity,
+    pub rated_hydraulic_torque: uom::si::f64::Torque,
+    pub friction_torque: uom::si::f64::Torque,
+}
+```
+
+##### Fields
+
+| Name | Type | Documentation |
+|------|------|---------------|
+| `moment_of_inertia` | `uom::si::f64::MomentOfInertia` | Rotor moment of inertia `I` (pump, shaft, motor, flywheel), `> 0`. |
+| `rated_speed` | `uom::si::f64::AngularVelocity` | Pre-trip shaft speed `ω₀`, `> 0`. |
+| `rated_hydraulic_torque` | `uom::si::f64::Torque` | Pre-trip hydraulic torque `T₀`, `> 0`. |
+| `friction_torque` | `uom::si::f64::Torque` | Constant friction torque `T_f`, `≥ 0`. |
+
+##### Implementations
+
+###### Methods
+
+- ```rust
+  pub fn new(moment_of_inertia: MomentOfInertia, rated_speed: AngularVelocity, rated_hydraulic_torque: Torque) -> Result<Self, TampinesError> { /* ... */ }
+  ```
+  A coast-down with no friction torque.
+
+- ```rust
+  pub fn with_friction_torque(self: Self, friction_torque: Torque) -> Result<Self, TampinesError> { /* ... */ }
+  ```
+  The same coast-down with a constant friction torque `T_f ≥ 0`.
+
+- ```rust
+  pub fn time_constant(self: &Self) -> Time { /* ... */ }
+  ```
+  `τ = I ω₀ / T₀`, the time to half speed without friction.
+
+- ```rust
+  pub fn stop_time(self: &Self) -> Option<Time> { /* ... */ }
+  ```
+  The time the rotor stops, `I/√(ab) · atan(ω₀/s)`; `None` without
+
+- ```rust
+  pub fn speed(self: &Self, t: Time) -> AngularVelocity { /* ... */ }
+  ```
+  Shaft speed at time `t` after the trip, from the closed form. Before
+
+- ```rust
+  pub fn speed_ratio(self: &Self, t: Time) -> Ratio { /* ... */ }
+  ```
+  `ω(t)/ω₀`.
+
+- ```rust
+  pub fn flow_ratio(self: &Self, t: Time) -> Ratio { /* ... */ }
+  ```
+  `Q(t)/Q₀ = ω/ω₀`: the affinity-law flow at the rated homologous point.
+
+- ```rust
+  pub fn head_ratio(self: &Self, t: Time) -> Ratio { /* ... */ }
+  ```
+  `H(t)/H₀ = (ω/ω₀)²`: the affinity-law head.
+
+- ```rust
+  pub fn integrate_speed(self: &Self, t_end: Time, dt: Time) -> Result<AngularVelocity, TampinesError> { /* ... */ }
+  ```
+  Shaft speed at `t_end` by integrating the ODE with classical
+
+###### Trait Implementations
+
+- **Any**
+  - ```rust
+    fn type_id(self: &Self) -> TypeId { /* ... */ }
+    ```
+
+- **Borrow**
+  - ```rust
+    fn borrow(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **BorrowMut**
+  - ```rust
+    fn borrow_mut(self: &mut Self) -> &mut T { /* ... */ }
+    ```
+
+- **CastableFrom**
+- **Clone**
+  - ```rust
+    fn clone(self: &Self) -> Self { /* ... */ }
+    ```
+
+- **CloneToUninit**
+  - ```rust
+    unsafe fn clone_to_uninit(self: &Self, dest: *mut u8) { /* ... */ }
+    ```
+
+- **Copy**
+- **Debug**
+  - ```rust
+    fn fmt(self: &Self, f: &mut $crate::fmt::Formatter<''_>) -> $crate::fmt::Result { /* ... */ }
+    ```
+
+- **Downcast**
+  - ```rust
+    fn downcast(self: &Self) -> &T { /* ... */ }
+    ```
+
+- **Forget**
+- **Freeze**
+- **From**
+  - ```rust
+    fn from(t: T) -> T { /* ... */ }
+    ```
+    Returns the argument unchanged.
+
+- **Into**
+  - ```rust
+    fn into(self: Self) -> U { /* ... */ }
+    ```
+    Calls `U::from(self)`.
+
+- **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -7705,6 +8000,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -7836,6 +8132,7 @@ pub struct CoreChannelShare {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -7983,6 +8280,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8149,6 +8447,7 @@ pub struct ReactorPowerSource {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8312,6 +8611,7 @@ pub struct SteamGenerator {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8476,6 +8776,7 @@ pub struct Turbine {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8647,6 +8948,7 @@ pub struct Valve {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -8915,6 +9217,7 @@ pub struct Atmosphere {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9081,6 +9384,7 @@ pub struct GasMixtureAtmosphere {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9239,6 +9543,7 @@ pub struct WallGas {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9380,6 +9685,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9528,6 +9834,7 @@ The containment's convention ([`steam_h`] and
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9700,6 +10007,7 @@ pub struct WallCondensation {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -9847,6 +10155,7 @@ pub struct WallExchange {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -10212,6 +10521,7 @@ wetwell-to-drywell breakers).
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -10350,6 +10660,7 @@ pub struct VacuumBreaker {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -10489,6 +10800,7 @@ pub struct WetWellGeometry {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -10629,6 +10941,7 @@ pub struct WetWellInitialState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -10779,6 +11092,7 @@ pub struct Injection {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -10915,6 +11229,7 @@ pub struct ExternalVolume {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -11055,6 +11370,7 @@ pub struct ImmersedHeatExchanger {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -11191,6 +11507,7 @@ pub struct WetWellInputs {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -11334,6 +11651,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -11477,6 +11795,7 @@ pub struct WetWellMechanisms {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -11615,6 +11934,7 @@ pub struct WetWellStepReport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -11757,6 +12077,7 @@ pub struct WetWellBookkeeping {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -12003,6 +12324,7 @@ pub struct WetWell {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -12361,6 +12683,12 @@ pub use pipe::PipeBackend;
 
 ```rust
 pub use pump::Pump;
+```
+
+#### Re-export `InertialPumpCoastdown`
+
+```rust
+pub use pump_coastdown::InertialPumpCoastdown;
 ```
 
 #### Re-export `AxialPowerShape`
@@ -12845,6 +13173,7 @@ pub struct VolumeAltitudeTable {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13109,6 +13438,7 @@ pub struct Atmosphere {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13245,6 +13575,7 @@ pub struct PoolState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13380,6 +13711,7 @@ pub struct SurfaceGeometry {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13518,6 +13850,7 @@ pub struct SurfaceExchange {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13747,6 +14080,7 @@ pub struct Port {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -13892,6 +14226,7 @@ The atmosphere's mixture (the port is at or above the level).
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14051,6 +14386,7 @@ pub struct Source {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14202,6 +14538,7 @@ pub struct PortInput {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14356,6 +14693,7 @@ pub struct ElevatedPoolHeat {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14509,6 +14847,7 @@ pub struct AtmosphereSpeciesRates {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14657,6 +14996,7 @@ pub struct ControlVolumeInputs {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14805,6 +15145,7 @@ pub struct PortTransfer {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -14956,6 +15297,7 @@ pub struct ControlVolumeStepReport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15096,6 +15438,7 @@ pub struct ControlVolumeBookkeeping {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15238,6 +15581,7 @@ pub struct DonorState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15383,6 +15727,7 @@ IAPWS-IF97 region 1 on the saturation line. The default.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15536,6 +15881,7 @@ pub struct ControlVolumeMechanisms {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -15892,6 +16238,7 @@ pub struct ControlVolume {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -16374,6 +16721,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -16644,6 +16992,7 @@ there).
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -16794,6 +17143,7 @@ Consistent tridiagonal, solved by the Thomas algorithm.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -16937,6 +17287,7 @@ pub struct FemNumerics {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17101,6 +17452,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17239,6 +17591,7 @@ pub struct Pipe1dNumerics {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17442,6 +17795,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -17664,6 +18018,7 @@ Evaluate water/steam via the IAPWS-IF97 `tampines-steam-tables` backend.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -17975,6 +18330,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18132,6 +18488,7 @@ pub struct Circulator {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18274,6 +18631,7 @@ pub struct CirculatorResult {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18567,6 +18925,7 @@ pub struct KtaBed {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -18707,6 +19066,7 @@ pub struct KtaBedResult {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19021,6 +19381,7 @@ Dittus-Boelter, `Nu = 0.023 Re^0.8 Pr^0.3` (gas being cooled).
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19184,6 +19545,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19350,6 +19712,7 @@ pub struct GasDuct {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19521,6 +19884,7 @@ pub struct GasDuctResult {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -19865,6 +20229,7 @@ pub struct HeliumState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20353,6 +20718,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20509,6 +20875,7 @@ Free convection (Churchill–Chu) was the maximum.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20647,6 +21014,7 @@ pub struct Relap5DimensionlessGroups {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20779,6 +21147,7 @@ pub struct Relap5NusseltSelection {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -20938,6 +21307,7 @@ pub struct Relap5WallConvectionInputs {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -21072,6 +21442,7 @@ pub struct Relap5WallHeatTransfer {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -21785,6 +22156,7 @@ pub struct FeedbackTemperatures {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -21921,6 +22293,7 @@ pub struct CoreBoundary {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -22057,6 +22430,7 @@ pub struct CoreResponse {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -22242,6 +22616,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -22405,6 +22780,7 @@ pub struct TabulatedSeries {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -22539,6 +22915,7 @@ pub struct PowerMapCell {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -22848,6 +23225,7 @@ pub struct BypassSplit {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -23054,6 +23432,7 @@ pub struct LumpedPebbleBedCore {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -23308,6 +23687,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -23460,6 +23840,7 @@ pub struct FormLoss {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -23585,7 +23966,7 @@ Fields:
 - **CastableFrom**
 - **Debug**
   - ```rust
-    fn fmt(self: &Self, f: &mut std::fmt::Formatter<''_>) -> std::fmt::Result { /* ... */ }
+    fn fmt(self: &Self, f: &mut core::fmt::Formatter<''_>) -> core::fmt::Result { /* ... */ }
     ```
 
 - **Downcast**
@@ -23608,6 +23989,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -23747,6 +24129,7 @@ pub struct PrimaryLoopConfig {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -23918,6 +24301,7 @@ pub struct PrimaryLoop {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -24080,6 +24464,7 @@ pub struct RzCoreTimeStep {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -24189,6 +24574,21 @@ pub struct RzPorousCore {
   Accumulate `dt` and `power`; step the R-Z core when the accumulated
 
 - ```rust
+  pub fn advance_with_graphite_sink(self: &mut Self, dt: Time, power: Power, graphite_sink: Power, boundary: &CoreBoundary) -> Result<CoreResponse, TampinesError> { /* ... */ }
+  ```
+  [`Self::advance`] with `graphite_sink` drawn from the bed's pebble
+
+- ```rust
+  pub fn set_solid_linear_tolerance(self: &mut Self, tolerance: f64) { /* ... */ }
+  ```
+  Set the R-Z solid solve's linear-solver tolerance
+
+- ```rust
+  pub fn pending_energy(self: &Self) -> uom::si::f64::Energy { /* ... */ }
+  ```
+  Energy handed to [`Self::advance`] since the last R-Z step and not
+
+- ```rust
   pub fn feedback_temperatures(self: &Self) -> FeedbackTemperatures { /* ... */ }
   ```
   Feedback temperatures of the last R-Z step.
@@ -24261,6 +24661,7 @@ pub struct RzPorousCore {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -24502,6 +24903,7 @@ pub struct HumidAirState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -25198,6 +25600,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -25341,6 +25744,7 @@ pub struct DriftFluxReport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -25585,6 +25989,7 @@ pub struct DriftFlux1d {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -25875,6 +26280,7 @@ pub struct InterfaceWorkTerms {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26021,6 +26427,7 @@ pub struct InterfacialEntropyProduction {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26348,6 +26755,7 @@ pub struct Pipe1d {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26764,6 +27172,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -26933,6 +27342,7 @@ reads `λ_f`.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27112,6 +27522,7 @@ pub struct InterfacialCellState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27308,6 +27719,7 @@ pub struct InterfacialSources {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -27527,6 +27939,7 @@ pub struct InterfacialExchange {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -27849,6 +28262,7 @@ pub struct SaturatedProperties {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -28021,6 +28435,7 @@ pub struct TwoPhaseState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -28224,6 +28639,7 @@ pub struct SaturatedTransport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -28412,6 +28828,7 @@ pub struct PhaseState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -28896,6 +29313,7 @@ pub struct SevenEquationState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29046,6 +29464,7 @@ Saurel–Abgrall (1999): `p_int = Σ α_k p_k`, `u_int` mass weighted.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29196,6 +29615,7 @@ Stiff, `μ` or `λ → ∞`: to equilibrium within each step.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29341,6 +29761,7 @@ Instantaneous thermo-chemical relaxation to saturation (HEM limit).
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29472,6 +29893,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -29617,6 +30039,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29763,6 +30186,7 @@ Rusanov with one wave-speed bound for every equation and centred `ᾱ`.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -29909,6 +30333,7 @@ pub struct SevenEquationReport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -30215,6 +30640,7 @@ pub struct SevenEquation1d {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -30862,6 +31288,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31010,6 +31437,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31145,6 +31573,7 @@ pub struct TwoFluidInflow {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31328,6 +31757,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31477,6 +31907,7 @@ pub struct PhaseCouplingInputs {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31715,6 +32146,7 @@ pub struct PhaseCouplingBlock {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -31878,6 +32310,7 @@ pub struct TwoFluidReport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -32317,6 +32750,7 @@ pub struct TwoFluid1d {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -32871,6 +33305,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -33013,6 +33448,7 @@ pub struct WallPhaseState {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -33527,6 +33963,7 @@ pub struct PciceCase<E: HemEquationOfState> {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -33845,6 +34282,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -33990,6 +34428,7 @@ pub struct PciceNumerics {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -34130,6 +34569,7 @@ pub struct PciceStepReport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -34270,6 +34710,7 @@ pub struct PciceRunSummary {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -34486,6 +34927,7 @@ pub struct PcicePipe<E: HemEquationOfState> {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }
@@ -34894,6 +35336,7 @@ pub struct PackedBedConvection {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35216,6 +35659,7 @@ pub struct GraphiteModeratorFeedback {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35599,6 +36043,7 @@ transcription error in the third-order coefficient.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35801,6 +36246,7 @@ pub struct Pebble {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -35956,6 +36402,7 @@ pub struct PebbleTemperatureProfile {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36372,6 +36819,7 @@ never to quote a validated fuel temperature there.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36546,6 +36994,7 @@ The outer dense pyrolytic carbon layer.
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36768,6 +37217,7 @@ pub struct TrisoParticle {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -36920,6 +37370,7 @@ pub struct TrisoTemperatureProfile {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37343,8 +37794,10 @@ Lumped single-phase liquid thermal-hydraulics.
 Re-exports [`tuas_boussinesq_solver`]'s finite-volume lumped-parameter
 single-phase pipe/component model under a TAMPINES-local name. TUAS's
 backend fluid list ([`LiquidMaterial`]) currently covers molten-salt and
-thermal-oil loops (TherminolVP1, DowthermA, HITEC, YD325, FLiBe, ...) --
-it does **not** yet back water, air, or helium. For those fluids, use
+thermal-oil loops (TherminolVP1, DowthermA, HITEC, YD325, FLiBe, ...) and,
+since 2026-11-10, **liquid sodium** ([`liquid_sodium`], 400-1000 K,
+CoolProp's `LiqNa` fit; gh:#1320) -- it does **not** yet back water, air,
+or helium. For those fluids, use
 [`crate::compressible`] (CoolProp-backed) instead until TUAS grows
 matching liquid coverage.
 
@@ -37381,6 +37834,17 @@ by. Re-exported from `tuas_boussinesq_solver` for convenience.
 
 ```rust
 pub use tuas_boussinesq_solver::boussinesq_thermophysical_properties::LiquidMaterial;
+```
+
+#### Re-export `liquid_sodium`
+
+Liquid sodium as a [`LiquidMaterial`] (a TUAS `CustomLiquid`), 400-1000 K,
+every property from CoolProp's `LiqNa` fit via `outram-park-fork-coolprop`.
+Re-exported from `tuas_boussinesq_solver`; see that function for the
+range and its V&V (gh:#1320, EBR-II groundwork #1312).
+
+```rust
+pub use tuas_boussinesq_solver::boussinesq_thermophysical_properties::liquid_database::liquid_sodium_coolprop::liquid_sodium;
 ```
 
 #### Re-export `TuasLibError`
@@ -37576,6 +38040,7 @@ pub struct FluidProperties {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37723,6 +38188,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -37886,6 +38352,7 @@ pub struct Subchannel {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38032,6 +38499,7 @@ pub struct Gap {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38164,6 +38632,7 @@ pub struct TurbulentMixing {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38326,6 +38795,7 @@ pub struct SubchannelProblem {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38476,6 +38946,7 @@ pub struct SubchannelSolution {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38707,6 +39178,7 @@ pub struct FlowPathGeometry {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -38856,6 +39328,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39002,6 +39475,7 @@ pub struct PathEnd {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39144,6 +39618,7 @@ pub struct FlowTransfer {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39289,6 +39764,7 @@ pub struct FlowPathMechanisms {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39475,6 +39951,7 @@ pub struct FlowPath {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39793,6 +40270,7 @@ pub struct NetworkBoundary {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -39944,6 +40422,7 @@ Fields:
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40077,6 +40556,7 @@ pub struct NetworkPath {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40216,6 +40696,7 @@ pub struct NetworkControl {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40357,6 +40838,7 @@ pub struct NetworkStepReport {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **PartialEq**
   - ```rust
     fn eq(self: &Self, other: &Self) -> bool { /* ... */ }
@@ -40608,6 +41090,7 @@ pub struct CvNetwork {
     Calls `U::from(self)`.
 
 - **IntoEither**
+- **Move**
 - **Pointable**
   - ```rust
     unsafe fn init(init: <T as Pointable>::Init) -> usize { /* ... */ }

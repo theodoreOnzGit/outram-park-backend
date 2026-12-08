@@ -1,0 +1,109 @@
+schema_version = 1
+kind = "code_folder"
+crate = "njoy-outram-park-fork"
+dir = "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops"
+
+[module."tests.rs"]
+path = "crate::hdf5::depletion_chain_ops::tests"
+
+[[module."tests.rs".function]]
+id = "fn:c14d25425d64f1d1"
+name = "NI"
+qual = "NI"
+item = "const"
+shape = "const"
+hash = "sha256:6c02e577362859bfe964c8bc60b58274cbf102b8060c0bf7ac40255ec490d703"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:bae876fce125a783"
+name = "SIMPLE"
+qual = "SIMPLE"
+item = "const"
+shape = "const"
+hash = "sha256:dca4890e3a22b687866f09a22a5c141352ac496a42346e74bbe367cb31e7ecc3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:84455263d443b97c"
+name = "SIMPLE_DECAY"
+qual = "SIMPLE_DECAY"
+item = "const"
+shape = "const"
+hash = "sha256:ef79aad2f7998b14ad336b9437ab0704195d8dbf340681cafb2b924bad9e0014"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:648d1a9ddb36f78a"
+name = "am_chain"
+qual = "am_chain"
+hash = "sha256:8f5cb147dbacf33375a0b74bea8de02f5ae66272b2a1ef7f36443de574c88312"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:45e9a0ddf13b6093"
+name = "export_reproduces_an_openmc_written_chain_byte_for_byte"
+qual = "export_reproduces_an_openmc_written_chain_byte_for_byte"
+hash = "sha256:d6999982ff7537f4869fb682012d1d904c771d823ce30f5f19dbc1f507c18583"
+doc_hash = "sha256:dab388da8d7d191ca77ea40a8aeab1bb9c5bbe3e9cd0e8f8d77583702fdff9d3"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5640ae143d895281"
+name = "export_round_trips_every_committed_chain"
+qual = "export_round_trips_every_committed_chain"
+hash = "sha256:175f7a0320145166dea17453c207e2fe57f2537b8489a4703a960d7d44928c0f"
+doc_hash = "sha256:5da471423e6cb9969074d3ce0b66b60f5f9caefe042419147f2adfc1c20da612"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:450590eaf04250f6"
+name = "floats_print_as_python_str"
+qual = "floats_print_as_python_str"
+hash = "sha256:9e6d296385b1471f122f2f4f02ee760034a5bd93dff5964cc1f87f6199ff8636"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:802c25a33f64dc67"
+name = "reduce_follows_upstream_docstring_example"
+qual = "reduce_follows_upstream_docstring_example"
+hash = "sha256:84131f546f7b04a521df12f094c9466dad6625872fc44c4c2551d3b931758352"
+doc_hash = "sha256:79aea3f963f8e0686f4355788161ad39c93d12a875975a133de9b8b47e04391d"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:99de1887bf039615"
+name = "reduce_restricts_fission_yields"
+qual = "reduce_restricts_fission_yields"
+hash = "sha256:1852449b200d212339fbecf77156eeb29bc698c0d58629448515b0bc7a3d3a50"
+doc_hash = "sha256:4dda39f758b992c9ef51f41378ed0c1bdb98ed1b365c319cc03edd70db5c0355"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d355fd47cd1df9f6"
+name = "set_branch_ratios_fills_the_ground_remainder"
+qual = "set_branch_ratios_fills_the_ground_remainder"
+hash = "sha256:6699b3d0f9139f83bbc98dbdee61bd5fd6d27ab85da874cde724f11d5df4ff37"
+doc_hash = "sha256:760dcb50d3e92e59a8d37039b1df22110765f7d778eac2150501b3f9285f5e22"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:c18ec05ba5f97f3e"
+name = "set_branch_ratios_validates_like_upstream"
+qual = "set_branch_ratios_validates_like_upstream"
+hash = "sha256:2cf4d0e54287d24af74e0d6b537902586c280e6f7d6e0d3635752d59c6fe4793"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:bea1bbd01fdb4daa"
+name = "zam_reads_gnds_names"
+qual = "zam_reads_gnds_names"
+hash = "sha256:75fca6a352c8f0e949711bed533cc874dbe22e89056d93a74199cc7aaf643e0e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

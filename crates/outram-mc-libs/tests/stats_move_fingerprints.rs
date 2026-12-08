@@ -119,8 +119,9 @@
 //! the old run under-collided in the U-238 resonances. On host B, `k` went
 //! 1.68081 +/- 0.00802 -> **1.53201 +/- 0.01085** (-14880 pcm, 11 combined
 //! sigma), the sign #589 predicted. Swapping in the ablation
-//! `from_materials_without_breakpoints` gives back host B's pre-#589 bits
-//! exactly (`k = 0x3ffae49b6a9aea9d`), so #589 is the only mover on top of
+//! `from_materials_without_breakpoints` gave back host B's pre-#589 bits
+//! exactly (`k = 0x3ffae49b6a9aea9d`; that ablation was removed 2026-11-26 (gh:#1819),
+//! so the swap needs a build at `625e964655` or earlier), so #589 is the only mover on top of
 //! the libm difference. #585 (`Majorant::bounding`) did not move it: the bits
 //! were unchanged from `785fcd1ce` to `1e9ee8b25`. Host A's pre-#589 pin is
 //! superseded; ~~its post-#589 value has not been measured; host A adds its
@@ -304,7 +305,7 @@ fn godiva() -> (Material, Vec<Nuclide>) {
     let material = Material {
         id: 1,
         name: "Godiva".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -504,7 +505,7 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
     let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material {
         id,
         name: name.into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components,
     };
     let materials = vec![
@@ -989,7 +990,7 @@ fn csg_nested_lattice_keff_is_bit_identical() {
     let mat = |id: i32, components: Vec<NuclideComponent>| Material {
         id,
         name: format!("m{id}"),
-        temperature: 900.0,
+        temperature_kelvin: 900.0,
         components,
     };
     let materials = vec![

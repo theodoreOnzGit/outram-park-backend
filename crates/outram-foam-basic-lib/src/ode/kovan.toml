@@ -3,12 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/ode"
 test_ids = [
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::a_jacobian_that_cannot_be_differenced_is_counted_and_reaches_the_solver_as_nan",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::ode_jacobian_captures_explicit_dependence_on_the_independent_variable",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::ode_jacobian_reproduces_van_der_pols_hand_coded_one",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::ode_jacobian_resizes_wrongly_sized_output_buffers",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::rosenbrock23_integrates_a_stiff_system_that_has_no_hand_coded_jacobian",
-    "crates/outram-foam-basic-lib/src/math/differentiate/tests.rs::rosenbrock23_integrates_the_stiff_pair_with_a_numerical_jacobian",
     "crates/outram-foam-basic-lib/src/ode/euler.rs::euler_exponential_decay",
     "crates/outram-foam-basic-lib/src/ode/euler.rs::euler_rotation",
     "crates/outram-foam-basic-lib/src/ode/integrator.rs::accessors_report_the_variant_truthfully",
@@ -16,32 +10,6 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/ode/integrator.rs::integrator_is_storable_without_a_lifetime",
     "crates/outram-foam-basic-lib/src/ode/integrator.rs::placeholder_system_integrates_as_a_no_op",
     "crates/outram-foam-basic-lib/src/ode/integrator.rs::typed_variant_reaches_every_stepper",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::a_diverging_model_is_reported",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::a_fixed_rule_has_no_error_estimate",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::adaptive_matches_closed_forms",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::adaptive_tolerance_not_met_is_reported",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::dispatch_respects_the_size_floors",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::empty_batches_are_vacuously_ok",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::ensemble_bitwise_identical_across_backends",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::ensemble_matches_analytic_decay",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::ensemble_matches_harmonic_oscillator",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::fixed_rules_match_a_transcendental_reference",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::gauss_legendre_is_exact_to_its_degree",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::gauss_nodes_match_the_in_workspace_abramowitz_stegun_values",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::invalid_lanes_are_reported",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::lane_order_is_preserved",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::lumped_body_accuracy_is_set_by_the_relative_tolerance",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::max_steps_exceeded_is_reported",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::mixed_stepper_selection_reaches_each_lane",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::partial_failure_in_a_large_ensemble_is_reported",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::public_entry_points_agree_across_requested_backends",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::quadrature_bitwise_identical_across_backends_and_threads",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::quadrature_interval_conventions",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::quadrature_invalid_interval_is_reported",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::quadrature_not_finite_is_reported",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::simpson_and_trapezoid_are_exact_to_their_degree",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::stiff_pair_completes_stiff_and_fails_visibly_explicit",
-    "crates/outram-foam-basic-lib/src/ode/parallel/tests.rs::zero_length_interval_completes_as_a_no_op",
     "crates/outram-foam-basic-lib/src/ode/rkf45.rs::rkf45_convergence_order_is_fifth",
     "crates/outram-foam-basic-lib/src/ode/rkf45.rs::rkf45_decay_to_5",
     "crates/outram-foam-basic-lib/src/ode/rkf45.rs::rkf45_exceeds_steps_on_stiff_vdp",
@@ -51,12 +19,6 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/ode/rosenbrock23.rs::rosenbrock23_rotation",
     "crates/outram-foam-basic-lib/src/ode/rosenbrock23.rs::rosenbrock23_stiff_decay",
     "crates/outram-foam-basic-lib/src/ode/rosenbrock23.rs::rosenbrock23_stiff_vdp_mu1000",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_dispatch_floors_are_enforced",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_gpu_degrades_and_does_not_lie",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_cpu_multi",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_gpu",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_thread_count_invariance",
-    "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::machine_load_report",
 ]
 
 [module."euler.rs"]
@@ -94,7 +56,7 @@ name = "Euler"
 qual = "Euler"
 item = "type"
 shape = "struct"
-hash = "sha256:28c20b97195400550fe3865543fd6ae784640f025bc7284ee0b094e11c288b77"
+hash = "sha256:e9b86831b6768966afc2abc976165442b102948bcbc39e6557d635f61aa4ffc8"
 doc_hash = "sha256:153334b20a8580f9dbce444de9f5c5eb33d5a7b463e9a81b53c68b41be184c8b"
 
 [[module."euler.rs".function]]
@@ -103,6 +65,13 @@ name = "integrate"
 qual = "Euler::integrate"
 hash = "sha256:1c15300965adf7f870a3388815fdca3c9f1706d4152d3f6476d4614c45b98cb3"
 doc_hash = "sha256:fcc3ee8ce17cba39693b5b1a71afb1d63af747f61697a9f16313ab094135a4e0"
+
+[[module."euler.rs".function]]
+id = "fn:cdd29ea3efbe6e8e"
+name = "integrate_esi_v2506"
+qual = "Euler::integrate_esi_v2506"
+hash = "sha256:52b82572e7a3de31776d6d1e5789c510116866a3962d0431c5cdb034ca2ea974"
+doc_hash = "sha256:83f1b14cf45cde229aaf07cbc0d63237443c336d1e6bc923c18ce328dab0f0a4"
 
 [[module."euler.rs".function]]
 id = "fn:bab642b27a83e10c"
@@ -148,7 +117,7 @@ test = true
 id = "fn:73098556477afd53"
 name = "euler_exponential_decay"
 qual = "euler_exponential_decay"
-hash = "sha256:8b533716cc8a86592c60e8ebaf87c875f96c4ebdf0b581a4c393b8fe257c9c2a"
+hash = "sha256:60d16f5334d81d9a66daf1f94ca7d16ab1ecd06bc3af598f4a02a928488247a3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -156,7 +125,7 @@ test = true
 id = "fn:04f4923387628e25"
 name = "euler_rotation"
 qual = "euler_rotation"
-hash = "sha256:4b57402a6efd3ceddcbb8046b64d001ee920d21141a44177efe07043959c1248"
+hash = "sha256:ade26b4c3a3e31c0948711991487b742966e58991a855082e8811f3a5b258101"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -203,14 +172,14 @@ name = "DynSystemIntegrator"
 qual = "DynSystemIntegrator"
 item = "type"
 shape = "struct"
-hash = "sha256:6be503c862047a5d568bdd91fbe79732d6f8d63142fc4715a3f6da92211f0293"
+hash = "sha256:150c636e00a9752e9e53cddfab414636f808e889ba030f0c65f82457550b8174"
 doc_hash = "sha256:f659dcac91ede17c26ca0b4809f06bc89e3a0eec3803583c81bba9e8b5bd6356"
 
 [[module."integrator.rs".function]]
 id = "fn:a7ca7193d2210d63"
 name = "fmt"
 qual = "DynSystemIntegrator::fmt"
-hash = "sha256:8e59e0a6a6c2d59c90afe3bc6f5a12fc3649faa1d8157510ca130e0ec767f83d"
+hash = "sha256:bd5d8fb949f38987a1c015aac03d347458afbbfd292831a0c6ac342fc1d5f04d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."integrator.rs".function]]
@@ -342,7 +311,7 @@ name = "OdeSolver"
 qual = "OdeSolver"
 item = "type"
 shape = "enum"
-hash = "sha256:35bdbdb92b7e099558b895db64f1cd0d29e1a2b772722398e227fa9b8c421420"
+hash = "sha256:19556a23510fc060ec6dafca91280e4530ae326046c8966e65c75720b940a0dd"
 doc_hash = "sha256:85dd8bcabe4c60ddd0fdbf6fcc5f7f58ae8387b90639251ad8e542ab03c239e0"
 
 [[module."integrator.rs".function]]
@@ -372,6 +341,13 @@ name = "integrate"
 qual = "OdeSolver::integrate"
 hash = "sha256:7c619a6d6e3970f5574af88a8e3c012275833556905ebd6aa0155d45e4d2b387"
 doc_hash = "sha256:2265ead4dff6fdd07c2ac4806205cdd07e2e5aef8fd8a00934024d2c10abc49a"
+
+[[module."integrator.rs".function]]
+id = "fn:2896992a07d3b791"
+name = "integrate_esi_v2506"
+qual = "OdeSolver::integrate_esi_v2506"
+hash = "sha256:21fe4d68c7a9b11a2996e48c36c6c47003c17c7ebd56a5eb3552484c3ec4552b"
+doc_hash = "sha256:cebbbfa00625fb9bbcc53f18c421e60b508cdeba97d0d9337146e02849e6786f"
 
 [[module."integrator.rs".function]]
 id = "fn:8ef664d25a4480c2"
@@ -474,7 +450,7 @@ test = true
 id = "fn:0779bc8caabfec0b"
 name = "integrator_is_storable_without_a_lifetime"
 qual = "integrator_is_storable_without_a_lifetime"
-hash = "sha256:47571e5361b40328e5e02e53503a1e006c06e6994907f9d7847d8a524e00dde2"
+hash = "sha256:1c0f1e8718195f31b6aba4a8934bc9a79130412dadb307f397c512e58f421bc9"
 doc_hash = "sha256:9459a331cc73a06bb8b810d50b5f6400927b4239d77fc5b283ba6703a1ce1e01"
 test = true
 
@@ -490,7 +466,7 @@ test = true
 id = "fn:c839e834ab196c8f"
 name = "typed_variant_reaches_every_stepper"
 qual = "typed_variant_reaches_every_stepper"
-hash = "sha256:ee9bed150a02b6831810d5a47dd44ed35279d9162889d1984ecfb77de4115b5a"
+hash = "sha256:860a5e57fdf894ba08f8afad9989e11413f60a219cfbceeabe14c8367c86800e"
 doc_hash = "sha256:b005acf0863ef67396cc72c76c26360f6f54b0035f688e39d1f12e82c41b7c8f"
 test = true
 
@@ -503,14 +479,14 @@ name = "OdeError"
 qual = "OdeError"
 item = "type"
 shape = "enum"
-hash = "sha256:474eead09768dc729cc94074a3dbdb60adc26f67f4998e487b60ae4ab78bde02"
+hash = "sha256:73ce28c802d15b5bf2cf414f57c0e377c929dfa4dec7681a8bb705057fbe2dbe"
 doc_hash = "sha256:a0190e2719073a43c13fc6a338b8ea4d6e321367400d7be41f50f795275e3ac1"
 
 [[module."mod.rs".function]]
 id = "fn:aa977ce292eb5107"
 name = "fmt"
 qual = "OdeError::fmt"
-hash = "sha256:8e5594b7acbd139a155a8069ff1f4ce734022604b45f5c612e5b77d548c36ac2"
+hash = "sha256:8626ee11495e0481043c75fcaed9b644a2cb08fa914df14ce5dd41144247cc61"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -563,7 +539,7 @@ doc_hash = "sha256:675f8534e8cf8f338ecc383138b9fc26f4ccaa7be019e49f371b34f47780d
 id = "fn:959cddcefe90344f"
 name = "adaptive_step"
 qual = "adaptive_step"
-hash = "sha256:5f10cc6d4b598336a550490de6eda9e7d3e3e181d60340fb07d6e636219620da"
+hash = "sha256:fe0ef10275e0de5f9530940bc681c9fecde0c1db8733bb47624041a59be236e9"
 doc_hash = "sha256:0d0c365413f2b3aaa99cedce7124e22b527b9acee4d3cc8147834229edbef497"
 
 [[module."mod.rs".function]]
@@ -572,6 +548,13 @@ name = "integrate_interval"
 qual = "integrate_interval"
 hash = "sha256:ea840756f77a0131542562503451c847d58755964b5760e4a27bd30d8eb77b3c"
 doc_hash = "sha256:72e2e39a0ed7b90b670b4d1e9d03750a98b21a5f7ea3586d6e40bc44208662ef"
+
+[[module."mod.rs".function]]
+id = "fn:9850f419713d1cee"
+name = "integrate_interval_esi_v2506"
+qual = "integrate_interval_esi_v2506"
+hash = "sha256:67eb8db6eea2dfbfbb0224c407b4709aa40b2b23de6051c4a9e0cb7f11c5d002"
+doc_hash = "sha256:2452fd19693aa58e7cf05b9f2162aa7e9502354a92d99a1d6e03fa213c1b1a6c"
 
 [[module."mod.rs".function]]
 id = "fn:d6056529a00b7e71"
@@ -1125,7 +1108,7 @@ doc_hash = "sha256:0d0aaaeae0f23febb73cba392f60071a023a7d2c67ace6bd97eeede5cfe2b
 id = "fn:e1c048fdc0f0aa5d"
 name = "gauss_legendre_nodes"
 qual = "gauss_legendre_nodes"
-hash = "sha256:55705476edbd144a1743048234ede3e74fd703bf617f4eca3ac8776879d4ea42"
+hash = "sha256:14bb971e86cbec406ae5dddef8c949725843a96bc628d86aa48942f066761cb9"
 doc_hash = "sha256:7e1c1f258d4f11142005a314fecd3873021815c485400215dc0697538fabfd48"
 
 [[module."parallel.rs".function]]
@@ -1434,6 +1417,32 @@ hash = "sha256:0c0f9f5cd712a63007dc8c136fe56b7205ccd364153fab513d86e8a346c3d365"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."rkf45.rs".function]]
+id = "fn:a577596b6594c7e4"
+name = "DecayNanOutsideRange"
+qual = "DecayNanOutsideRange"
+item = "type"
+shape = "struct"
+hash = "sha256:c4437eedbfb33cb6e8f2c4fa6960a8d2de17dbd010cb4397a36a84d7f331ad22"
+doc_hash = "sha256:7a9fe84013972f66c2bfa07666e606000b5f79db16253a3ac8f39a96ed2fb6df"
+test = true
+
+[[module."rkf45.rs".function]]
+id = "fn:1c05fbaf4f3a76da"
+name = "derivatives"
+qual = "DecayNanOutsideRange::derivatives"
+hash = "sha256:544b72453469d44c00cce86d9b6d8d163ae7657a80c725055605ab733983a8ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rkf45.rs".function]]
+id = "fn:96ed69ac5885b7ef"
+name = "n_eqns"
+qual = "DecayNanOutsideRange::n_eqns"
+hash = "sha256:68bccdb6e63541383d456806483052ac7cfde73399eaae4ce698976e9a3616fd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rkf45.rs".function]]
 id = "fn:5a54010d5c11f1da"
 name = "DecayOde"
 qual = "DecayOde"
@@ -1510,7 +1519,7 @@ name = "Rkf45"
 qual = "Rkf45"
 item = "type"
 shape = "struct"
-hash = "sha256:85e534034c474efe397a6e58c1a195f278782282c0a3fbdbc772ec8b4efbebe0"
+hash = "sha256:d034176de02e7d45b149831d923208a1c06f127f39df9269c9b9b81abc0695d9"
 doc_hash = "sha256:b57a985e8881b3cdfe1ad1a0a082181e3a6265be40f7f854e756ea49728f38eb"
 
 [[module."rkf45.rs".function]]
@@ -1519,6 +1528,13 @@ name = "integrate"
 qual = "Rkf45::integrate"
 hash = "sha256:1c15300965adf7f870a3388815fdca3c9f1706d4152d3f6476d4614c45b98cb3"
 doc_hash = "sha256:041a11de77ae7c58ddaeb7202945f1cab37260124c40c6ca556ac7f75720b4c2"
+
+[[module."rkf45.rs".function]]
+id = "fn:f2d94d80e0536764"
+name = "integrate_esi_v2506"
+qual = "Rkf45::integrate_esi_v2506"
+hash = "sha256:52b82572e7a3de31776d6d1e5789c510116866a3962d0431c5cdb034ca2ea974"
+doc_hash = "sha256:83f1b14cf45cde229aaf07cbc0d63237443c336d1e6bc923c18ce328dab0f0a4"
 
 [[module."rkf45.rs".function]]
 id = "fn:496d456afc410ea1"
@@ -1564,7 +1580,7 @@ test = true
 id = "fn:886e5f3ffb44e4d0"
 name = "rkf45_convergence_order_is_fifth"
 qual = "rkf45_convergence_order_is_fifth"
-hash = "sha256:a943d7260dd1c13d03a7f0728d43d0cfa9ce2f7ae3526cfb0d7ce389beb34d74"
+hash = "sha256:b66a493499bfe17de54f00a60ebfaef1437af171aee7462e5699213ce9699be7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1572,7 +1588,7 @@ test = true
 id = "fn:f8754198d2243596"
 name = "rkf45_decay_to_5"
 qual = "rkf45_decay_to_5"
-hash = "sha256:b3ac77a07de4884a95bb4a50a01de92905979258d92f4f76c11f276ed6b2e4ac"
+hash = "sha256:ac15d3031e1b039009862d58040a2459f172697518aa236222381ce00094ec8f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1588,7 +1604,7 @@ test = true
 id = "fn:ebb2c414b9f29e57"
 name = "rkf45_exponential_decay"
 qual = "rkf45_exponential_decay"
-hash = "sha256:2d2d011d9c00cbaa9dfc27dddd016fc03024a011ed63676b337d136bdd3c0451"
+hash = "sha256:c3b6ab5890869927f207a53f935af246cdf72626e86f190f9dff5f7481242109"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1598,6 +1614,22 @@ name = "rkf45_nonstiff_vdp"
 qual = "rkf45_nonstiff_vdp"
 hash = "sha256:19d405aa9459aae9edccd9ff772980dcfeb75d2debef246d871719d4c79b7c45"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."rkf45.rs".function]]
+id = "fn:c1b8572a9c03acca"
+name = "rkf45_recovers_from_a_trial_step_that_overflows"
+qual = "rkf45_recovers_from_a_trial_step_that_overflows"
+hash = "sha256:f6adc3fe33371e84a74b9d46c4a3bc24245e4e80d113d3411028f73bf69905c7"
+doc_hash = "sha256:5c4b1081e0fb0a009af8f16c36da8047736c12927a3e3fbece5b6f5512af9c5c"
+test = true
+
+[[module."rkf45.rs".function]]
+id = "fn:048a72c0f8b845b9"
+name = "rkf45_reports_a_non_finite_derivative_at_the_accepted_state"
+qual = "rkf45_reports_a_non_finite_derivative_at_the_accepted_state"
+hash = "sha256:bd6b1efef1cad848b7717274249fa7012f780b361b25bf9d638e6f94e5c6a54c"
+doc_hash = "sha256:80345283525d04585e1c296a8d30f9507682e81427e00f538182986f985c338d"
 test = true
 
 [module."rosenbrock23.rs"]
@@ -1778,7 +1810,7 @@ name = "Rosenbrock23"
 qual = "Rosenbrock23"
 item = "type"
 shape = "struct"
-hash = "sha256:2237461be07532b524e502a82b95f085254e8cac6ac07f710e67ce1ae34479d9"
+hash = "sha256:6dd51a36a3dd43062a13791ad602ceb7e60d5059eb7b474288efce9523e45302"
 doc_hash = "sha256:7a1d9b0c1dd8a99e7b1f8a599c94a8b28df521142dbbf7708a126d77ddada6fd"
 
 [[module."rosenbrock23.rs".function]]
@@ -1796,6 +1828,13 @@ hash = "sha256:1c15300965adf7f870a3388815fdca3c9f1706d4152d3f6476d4614c45b98cb3"
 doc_hash = "sha256:041a11de77ae7c58ddaeb7202945f1cab37260124c40c6ca556ac7f75720b4c2"
 
 [[module."rosenbrock23.rs".function]]
+id = "fn:66aab863f2289317"
+name = "integrate_esi_v2506"
+qual = "Rosenbrock23::integrate_esi_v2506"
+hash = "sha256:52b82572e7a3de31776d6d1e5789c510116866a3962d0431c5cdb034ca2ea974"
+doc_hash = "sha256:83f1b14cf45cde229aaf07cbc0d63237443c336d1e6bc923c18ce328dab0f0a4"
+
+[[module."rosenbrock23.rs".function]]
 id = "fn:697da4cef8a281a1"
 name = "new"
 qual = "Rosenbrock23::new"
@@ -1806,7 +1845,7 @@ doc_hash = "sha256:faf3643420aa792606581fa813fae8baa6160d08e3a3fcb6b75125628c354
 id = "fn:cbf380b57ee7e27f"
 name = "solve_step"
 qual = "Rosenbrock23::solve_step"
-hash = "sha256:062f4f62e0ab3518b64adf46b9c1ea999683af461f8cad464543935a2fafb09c"
+hash = "sha256:43c5742c9de13edbea789dd12eb814235790464ab23b0b9c2c09280f5d7cb65a"
 doc_hash = "sha256:1ef9daa7f89ef511af37b878d22e6b048166e618c786e77a37b8da818df23412"
 
 [[module."rosenbrock23.rs".function]]
@@ -1915,7 +1954,7 @@ test = true
 id = "fn:32134489ebaf2bd0"
 name = "rosenbrock23_nonstiff_decay"
 qual = "rosenbrock23_nonstiff_decay"
-hash = "sha256:036673e05b0d6ab058d31dc2f88d9262cecfe1aceb52ee104b05650b50883740"
+hash = "sha256:d090209fe318a4cb0199cd250621e3475769b7ba3e10c8b3422333afa3f4f0aa"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1923,7 +1962,7 @@ test = true
 id = "fn:578f6089917c4099"
 name = "rosenbrock23_rotation"
 qual = "rosenbrock23_rotation"
-hash = "sha256:b30e6456ed153136420681cb4ec75cac1ed99192f0a526415aba9170f4b02255"
+hash = "sha256:3ed30612ba4b18a76aa718533a440452b8a38610d4749e4f57c9253b1ddc3787"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1931,7 +1970,7 @@ test = true
 id = "fn:cc318e5702d4e213"
 name = "rosenbrock23_stiff_decay"
 qual = "rosenbrock23_stiff_decay"
-hash = "sha256:b9154b143b5d4a4caec3db5c8446b3befe56db548587da26822603df15a9bca4"
+hash = "sha256:05626cd6ed71ee234d77f517b936ef938a0ae105144bea81fbba669b2b5db105"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1944,8 +1983,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -1964,44 +2003,6 @@ passed = [
     "#13",
     "#14",
     "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#43",
-    "#44",
-    "#45",
-    "#46",
-    "#47",
-    "#48",
-    "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
 ]
 failed = []
 

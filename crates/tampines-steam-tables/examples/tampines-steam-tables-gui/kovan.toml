@@ -37,7 +37,7 @@ name = "ExportStyle"
 qual = "ExportStyle"
 item = "type"
 shape = "enum"
-hash = "sha256:f5f3970036a455d5c5fd51d0b5c982f2752c2cfc088bbf82aa06a61c335f3dd4"
+hash = "sha256:d762d5d082119817ee739ab8ceba931f0bdfb5c3864b7047ab2278091d52674f"
 doc_hash = "sha256:754041b6765e6af9215c22873af9b1432f5c7aa37d880d5db6c5462a7e8b8510"
 
 [[module."app.rs".function]]
@@ -51,7 +51,7 @@ doc_hash = "sha256:788bbf3112ae39c26a471654f20075c5e84615464294a8e4ee63965ffb508
 id = "fn:62a8be4371439c65"
 name = "palette"
 qual = "ExportStyle::palette"
-hash = "sha256:c7135b1242bf7b0e3b928cb74eb4070b5a9ee513b10a3f6ee5392fd2d31a148c"
+hash = "sha256:e9892db244eea1ee990bea8161ca3e63bb2f52971dad3ee35bfc18f348a9db6e"
 doc_hash = "sha256:25d263774ae968f261dcd4b4e18d1eff9f5f55bcc46f5d277538936371167823"
 
 [[module."app.rs".function]]
@@ -85,7 +85,7 @@ name = "PlotterApp"
 qual = "PlotterApp"
 item = "type"
 shape = "struct"
-hash = "sha256:7cbfd0cd34fcd74f27336e6f6db6bd4db62bc0567d81d9332e9e499be138691f"
+hash = "sha256:b20c20c5f783409bd50d831273434ec062121fe3490237667771c69b6f64140c"
 doc_hash = "sha256:35d4358d354f1fd625d599d074e768531d9649453f33d4af4d936258481f0412"
 
 [[module."app.rs".function]]
@@ -190,7 +190,7 @@ doc_hash = "sha256:a95da91fec7d9ed97b962abf5f9528b6f26e21795693f30b30a1dc58cafd3
 id = "fn:d651ac3fb5fbc6b2"
 name = "sidebar"
 qual = "PlotterApp::sidebar"
-hash = "sha256:e505e7ecf620a8e8a3a0ae1e81f5d2ec3be93847d692d05073aea84dc093f072"
+hash = "sha256:cad4610746958730c444f5d37db7e7cc5054316a21f08cab7a368042f31b5aaa"
 doc_hash = "sha256:e41fe611ea371c8f70194a68b7dcf78c865f8af5a388a0aba8b4621c047ed921"
 
 [[module."app.rs".function]]
@@ -226,14 +226,14 @@ test = true
 id = "fn:b1f27de55119abed"
 name = "draw_plot_layers"
 qual = "draw_plot_layers"
-hash = "sha256:595d0c089d81c92bf07e2dd7d519242a8ac972c3243f83523709c230471c83d2"
+hash = "sha256:8e6559207c652e5258098b068be889bde471140d0b96d7c6411bd871f26af3a2"
 doc_hash = "sha256:69efd40d0e4e704071f3b287001b18b278ea441fd571303603765519830585b7"
 
 [[module."app.rs".function]]
 id = "fn:b4ddd51dfdb01e34"
 name = "run"
 qual = "run"
-hash = "sha256:1288ca5da167afa414301f6255a81bf12770d8ac97af3d5ef0f71f5cdd2b8bc3"
+hash = "sha256:133afbba21d1d753b628a4d8eb81ab0b026d0831cc54dd047088692d35d569f9"
 doc_hash = "sha256:68c55887f601c0af570c69500babf52953da9ff6c14f1208e9d0282af1d7f381"
 
 [[module."app.rs".function]]
@@ -472,7 +472,7 @@ test = true
 id = "fn:b9d7d8eb26163128"
 name = "isenthalp"
 qual = "isenthalp"
-hash = "sha256:c6ce6cacb18a3cdbee1ce23e6dd511683a68dac29a8db3c9688184247faee0ec"
+hash = "sha256:5e0478b3f172ad3f7932903097cf1c0acfa7f12ab5c4a5ac9f158be50c30b4f2"
 doc_hash = "sha256:9290ae0c233ef37519165614c2d62c8a46e1e8bf5e26a3196a1907b2567138e3"
 physical_interface = true
 
@@ -488,7 +488,7 @@ test = true
 id = "fn:8241c758de7936fc"
 name = "isentrope"
 qual = "isentrope"
-hash = "sha256:315f3c795ec06e2524242667857ed5efa0a8286f2f654cb0f00598790855dbab"
+hash = "sha256:7e60a218729eac2dfdeb6e9e56bde04cb93dcf534919a38c560f0f3a9b2df687"
 doc_hash = "sha256:cd5e8848794fc0d6226cff519aa1324b02ae854024ab00bce3964b72048a54a6"
 physical_interface = true
 
@@ -582,7 +582,7 @@ physical_interface = true
 id = "fn:7dc62040924f2a19"
 name = "saturation_sweep_temperatures"
 qual = "saturation_sweep_temperatures"
-hash = "sha256:0188e53d031ab488433b5b617d8b520a0f4c67091ec014bd16122c84d8610483"
+hash = "sha256:0a334a345b254030feeff65f72c32cb635170b744de2e7522040b1726987e220"
 doc_hash = "sha256:ed7dd5e3ebf07c9e352d8c74c7d0be9c719a9a68c433f497bded722723a60ede"
 physical_interface = true
 
@@ -598,7 +598,7 @@ physical_interface = true
 id = "fn:9bec0826764301ff"
 name = "single_phase_sweep_over_pressure"
 qual = "single_phase_sweep_over_pressure"
-hash = "sha256:b0be4ebe8b2e642d4d009324873da4de4e46c119e07723d7008390929a81f779"
+hash = "sha256:c1034aef970794a536bc17027b8b02d2ebb3cac98f158ff639af96aaca36a32f"
 doc_hash = "sha256:c06f14afa5a9fa551d312a30e3eb7226121e04bbed11a3f7dd828bb6395e71cd"
 physical_interface = true
 
@@ -811,7 +811,7 @@ name = "DiagramKind"
 qual = "DiagramKind"
 item = "type"
 shape = "enum"
-hash = "sha256:40e49ab55a03f7931feadcad3d7cfd01015a5bd6925e975da675cf9c14b6062a"
+hash = "sha256:48dd4ba07f761e565dd592cafe83da1a853dc94f64b10476f2d43204387b6d12"
 doc_hash = "sha256:e13440879987818bd0e87bcc5af40c14ee8a546046baf5eefb6bf7493d0191f4"
 
 [[module."diagram.rs".function]]
@@ -867,7 +867,7 @@ doc_hash = "sha256:705d440454cc838f14726c5eec08a0b0de210775d92e26e4fa5c76936fe0c
 id = "fn:07793f6e59e04906"
 name = "y_hover"
 qual = "DiagramKind::y_hover"
-hash = "sha256:b84cecfa6382ed22e3e09ab00eaae950814b106abeff61903f0975aaf13e2051"
+hash = "sha256:be1a1208bd35ef48976eb35093f0ff14b3f668c404a4f214ad0edbb578d32027"
 doc_hash = "sha256:9a027559beb0d794fa2107cfb3507bca14637536596c9fab6d56d127d0df36ca"
 
 [[module."diagram.rs".function]]
@@ -980,7 +980,7 @@ doc_hash = "sha256:27d7a997d2d26f4983740bf045364c4e7e26ab716248fb5883c839d617d77
 id = "fn:142205a6a74c8483"
 name = "pressure_from_y"
 qual = "pressure_from_y"
-hash = "sha256:66a3dab4c359f1da4f3dd46e5be9022b499fffcc573faff98fb807e85340c41e"
+hash = "sha256:6ad5f1052708d1cdb620de7bd3a9666e1937119ba759e370159b220c70fe7ae6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -1439,174 +1439,18 @@ doc_hash = "sha256:3b5ac2b8083c8cc8a764ed293df1dcf03fe2c64109293837bbe193b01def7
 path = "example:tampines-steam-tables-gui::theme"
 
 [[module."theme.rs".function]]
-id = "fn:a3cd15340a7bc0fd"
-name = "GRUVBOX_BRIGHT_BLUE"
-qual = "GRUVBOX_BRIGHT_BLUE"
-item = "const"
-shape = "const"
-hash = "sha256:ae765c3118e9e15e400447375951b98509f8bebf46dee573a3a813ed21458ea3"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:9584ea1d487b6283"
-name = "GRUVBOX_BRIGHT_RED"
-qual = "GRUVBOX_BRIGHT_RED"
-item = "const"
-shape = "const"
-hash = "sha256:4b72cab5ed54ef709882e9b927c08f1829fa0ba4367d2e32b8a9cf3f55cfb29f"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:78ff06720dbb5e3f"
-name = "GRUVBOX_BRIGHT_YELLOW"
-qual = "GRUVBOX_BRIGHT_YELLOW"
-item = "const"
-shape = "const"
-hash = "sha256:6ac66d6147014186f38587994aa6dc3227d1865f5635dec576eb82cb30214b2c"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:1452c754d4fde978"
-name = "GRUVBOX_DARK0_HARD"
-qual = "GRUVBOX_DARK0_HARD"
-item = "const"
-shape = "const"
-hash = "sha256:b83c7a2ba9a2d09842ab7316b7feb2b194f8e8049a7716137b917c1ce11f3f0f"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:1057ba1ab70dda1e"
-name = "GRUVBOX_DARK1"
-qual = "GRUVBOX_DARK1"
-item = "const"
-shape = "const"
-hash = "sha256:7dd947e337c94957b37ecfba0bafe6969bad5bfe87bc14e65919e27d27b67110"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:0111d362a71da54b"
-name = "GRUVBOX_DARK2"
-qual = "GRUVBOX_DARK2"
-item = "const"
-shape = "const"
-hash = "sha256:36073a1272433b222088e0a2ae0fe341a18cd2897039257ee4429facb562bc1e"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:c0de1897b1f48186"
-name = "GRUVBOX_DARK3"
-qual = "GRUVBOX_DARK3"
-item = "const"
-shape = "const"
-hash = "sha256:25cc3e3c6ab486ce312c1bf4ba931924603e0c83582d4224bdb7b5f828076513"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:a50ebb8793b405e2"
-name = "GRUVBOX_FADED_RED"
-qual = "GRUVBOX_FADED_RED"
-item = "const"
-shape = "const"
-hash = "sha256:75aabf8ed70e557a12885b8d71ad54cc624f845f498bf8c94f87b86ca0493c1e"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:4d66d0998de6650b"
-name = "GRUVBOX_LIGHT0_HARD"
-qual = "GRUVBOX_LIGHT0_HARD"
-item = "const"
-shape = "const"
-hash = "sha256:529e428b5312791f927dab2d496d7e1fd186d36c5469d738413c38584cca15c5"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:52f38311b7c2e5b8"
-name = "GRUVBOX_LIGHT1"
-qual = "GRUVBOX_LIGHT1"
-item = "const"
-shape = "const"
-hash = "sha256:34d8c1eab028c4949ac43bca8410fccff9d275d12b20fd697c1ba1a88851a1c9"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:e1e23396e614dc16"
-name = "GRUVBOX_LIGHT2"
-qual = "GRUVBOX_LIGHT2"
-item = "const"
-shape = "const"
-hash = "sha256:9fa62a3869961bf5da9f44e43337a6a1c5997dcc0705de6a1100de5f3ef7504a"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:0438e5dc0f80ded6"
-name = "GRUVBOX_LIGHT3"
-qual = "GRUVBOX_LIGHT3"
-item = "const"
-shape = "const"
-hash = "sha256:447c0b7a79f56c1a5bf3b89b38c83db13bf6486d42e4c6f3aed550197aedd4ec"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:107ca9597ed94399"
-name = "GRUVBOX_LIGHT_FG"
-qual = "GRUVBOX_LIGHT_FG"
-item = "const"
-shape = "const"
-hash = "sha256:7dd947e337c94957b37ecfba0bafe6969bad5bfe87bc14e65919e27d27b67110"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:df0fdcc1857422ab"
-name = "GRUVBOX_NEUTRAL_BLUE"
-qual = "GRUVBOX_NEUTRAL_BLUE"
-item = "const"
-shape = "const"
-hash = "sha256:436dcb883cb152b747e91beedcc93d08e9d5c9d8b15bad2bc8511978b37b8420"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."theme.rs".function]]
-id = "fn:8f97145f011c9ea1"
-name = "GuiTheme"
-qual = "GuiTheme"
-item = "type"
-shape = "enum"
-hash = "sha256:0995d6e098bb4bc3438a788fbea4fe82ddd7ee13ea24d22b5eed94ae955a295b"
-doc_hash = "sha256:cd8785a0432b00fc76463e2275c71bc3c2cd16c516b9153c03a0551cf3d87a6c"
-
-[[module."theme.rs".function]]
-id = "fn:db2d039f1341fae1"
-name = "apply"
-qual = "GuiTheme::apply"
-hash = "sha256:39e341bbee1623d16cc8f1334b46bbeea6693635798403c146734025cc65967a"
-doc_hash = "sha256:022dd44897b9d0b8aac2f6fd479ea5c07fd2baae7115a0782b71dceadb27d803"
-
-[[module."theme.rs".function]]
-id = "fn:4cb26e25f6883c23"
-name = "figure_palette"
-qual = "GuiTheme::figure_palette"
-hash = "sha256:d16c67de9d146ad355ba16260ca4c06e7c45f3882f7a14a85ca0cda43791f97a"
-doc_hash = "sha256:a308c31842ebead7674a320418766ca2dd48270dc257051b331788d452975b72"
-
-[[module."theme.rs".function]]
-id = "fn:5d6b5b978168cf4c"
-name = "label"
-qual = "GuiTheme::label"
-hash = "sha256:392be3744af1d9f9a2355094b22179197f9fea90cb1fcf55db469f9ca6c8752a"
-doc_hash = "sha256:788bbf3112ae39c26a471654f20075c5e84615464294a8e4ee63965ffb508741"
-
-[[module."theme.rs".function]]
 id = "fn:63162ea8a31554a3"
 name = "color32_to_rgb"
 qual = "color32_to_rgb"
 hash = "sha256:ff229730cf988d7dd7984df7bb7e3aedf81f448a6c2b1c87573848bb3c1afa57"
-doc_hash = "sha256:9db8478c11625425c05e3b1a4321ff5499cc9980fbfd12c450cee6c2360fd5da"
+doc_hash = "sha256:4979bd50b1c2a319476ff6a5b861ef9559b823e0a35c5dcdf35c869e7416189f"
 
 [[module."theme.rs".function]]
-id = "fn:22ac016598744231"
-name = "gruvbox_visuals"
-qual = "gruvbox_visuals"
-hash = "sha256:f32c29d6f41fb08701cf54d32ad1ce46f4e6e1b07feeb29cdf1c6f8d06abb696"
-doc_hash = "sha256:e9e83611cedf05e9fd9b0300bc54d5c0e6edcca7ad7d97834f5d97757b008a73"
+id = "fn:26b7d70d9d9e4d20"
+name = "figure_palette"
+qual = "figure_palette"
+hash = "sha256:654407d1438d4026ae6a47a44f73eded1b0f74af59572231483c25120c9288b8"
+doc_hash = "sha256:48f8f17c45550227c7958ea10e8ea886a67999b0f767b52ab1dba9370222346a"
 
 [[module."theme.rs".function]]
 id = "fn:a46c7a499cb814ca"
@@ -1616,8 +1460,8 @@ hash = "sha256:9745fc144f659823daff64b70328cb21a6f473e8d13b7d579ac6a916e6c9d018"
 doc_hash = "sha256:4e055656feb7a00aa71adc48f49111b394491bfcfbf32930247cbb756a19ceac"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

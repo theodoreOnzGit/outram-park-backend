@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/packing"
+test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/packing/mod.rs::the_plan_and_its_replays_are_pack_in_ball",
+    "crates/dhoby-ghaut/src/mc_demo/packing/ui.rs::the_view_asks_for_what_its_mode_shows_and_counts_as_it_goes",
+]
 
 [module."mod.rs"]
 path = "crate::mc_demo::packing"
@@ -383,3 +387,13 @@ qual = "the_view_asks_for_what_its_mode_shows_and_counts_as_it_goes"
 hash = "sha256:bff7e130df6e88fcd92150e187c8b37ef0cfe308da2eda6404b131eb8ca04e5a"
 doc_hash = "sha256:9175279164da26c9ad51c34e2cdb2882ce43d55b726c21377519cf7d27ec07d0"
 test = true
+
+[test_run]
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []

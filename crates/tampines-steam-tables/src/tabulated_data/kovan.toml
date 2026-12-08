@@ -242,7 +242,7 @@ qual = "WagnerSaturationRow"
 item = "type"
 shape = "alias"
 hash = "sha256:380f9af6710ab0994d0beeb1bfb906edca30658655b5cd3ec7ff641e6c2497a3"
-doc_hash = "sha256:5bbd27c270c6877dfd425a3614342e4af1b5a3054c1bdaa2a2261f00548b2597"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."wagner_kretzschmar_2019.rs".function]]
 id = "fn:a7b3ab423a695b22"
@@ -254,8 +254,8 @@ hash = "sha256:17221d396d783ce8a27edfc460a24738fdf6cf8c9b81b46e0d299352be565de2"
 doc_hash = "sha256:d13c33b7b34ab76d6e2462c2ceefbc5fe225c1cb266c2c700f176858d517cd04"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

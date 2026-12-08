@@ -55,7 +55,7 @@ name = "GemResult"
 qual = "GemResult"
 item = "type"
 shape = "struct"
-hash = "sha256:23967a884c7efc2567f60119600efa229be05a5fc8fd9ed2bde8ad4ae70749b2"
+hash = "sha256:9a556b4c902a764cf62c175017814b70e9c46c6a2ad4a241e7ec38116d2a2d94"
 doc_hash = "sha256:9676ec33f2623d6692616ad8f0b54b89762866b0f16e8b2f4845cc3723ab176e"
 
 [[module."gem.rs".function]]
@@ -64,7 +64,7 @@ name = "GemSystem"
 qual = "GemSystem"
 item = "type"
 shape = "struct"
-hash = "sha256:3f0b0a0524a5b37eee32980a7cdce413adb377cd6bf115aaa84113387154abe8"
+hash = "sha256:5fc8980bc26833dcaa85ddc3d29aadcf8c7cffab2bf209c2002aa8a4b8c4e391"
 doc_hash = "sha256:969534fa0ad1097463513c8f10ac46703a90d38c26ad7e4234b7b5c09046b0eb"
 
 [[module."gem.rs".function]]
@@ -103,11 +103,18 @@ hash = "sha256:33c1c5dcc0929ffd7078bd285ba07a047f883593d05878c96df3e986857cf0e4"
 doc_hash = "sha256:d852bd1b1caafb08b437449d09a66d3d62cbd72947e7025aa1df105aca8a370a"
 
 [[module."gem.rs".function]]
+id = "fn:120c4166fe672f3b"
+name = "merit_reference"
+qual = "GemSystem::merit_reference"
+hash = "sha256:24e3b239d0bd96d7df376a529505eb6c3e2e772f96c30d5a8a71b40fba694e4c"
+doc_hash = "sha256:81ffbd3d7236091a8adc30978d512cda090321d6bfa9df183e94ac867f18cfc1"
+
+[[module."gem.rs".function]]
 id = "fn:255176c0a95d70ed"
 name = "minimize"
 qual = "GemSystem::minimize"
-hash = "sha256:626ae71d20111edca04bbe4007565070d186bc991d94286ca3ebe53a347158d4"
-doc_hash = "sha256:c10f99b14c4b62322dd290b4c0fb01cea1dfba4bfd55a0e24b285b07e28f0a92"
+hash = "sha256:69d741ea44e22957b0aa6ce3c4be7998e0ca578c8149d489e2cf679f3481d187"
+doc_hash = "sha256:ae4f9d4a963e8cf0bd6214fd7fadfad3d02d865883a56b99664c5c1f8ec856f5"
 
 [[module."gem.rs".function]]
 id = "fn:477525973eee89ee"
@@ -138,6 +145,13 @@ hash = "sha256:fa218e4a2359c1e813eb4606e7d75a77dbe2e2191de71d785e90c5ca32ea8598"
 doc_hash = "sha256:557667b59fb687d50fe5be0622008c9ecc827d24d97d2f9abfd7596e1fc57486"
 
 [[module."gem.rs".function]]
+id = "fn:1d9f4aa47dcdb332"
+name = "shifted_energies"
+qual = "GemSystem::shifted_energies"
+hash = "sha256:d5725f1ff8cf123a51edc26111062938d2b7888f816b28603774da3ed67a760c"
+doc_hash = "sha256:bff51b0484a9b0fc445dd32ca2fd270fcb67cf1f368e5b720776da0effe9b8be"
+
+[[module."gem.rs".function]]
 id = "fn:37f7f595cb241453"
 name = "species_names"
 qual = "GemSystem::species_names"
@@ -148,7 +162,7 @@ doc_hash = "sha256:90a3b755a557da4c08419a4322d3674c02cf973608bb437a1b9c80166c0c9
 id = "fn:e5cca7adba6c25dd"
 name = "total_gibbs_rt"
 qual = "GemSystem::total_gibbs_rt"
-hash = "sha256:337f36acc7f161977ae01a4d09cc10eb04866e6f96e174e13fae83cfb33c891f"
+hash = "sha256:02422a79793a54f35ae0a685199b4d8379709452af0ef0b2c9d6ff3c446ca769"
 doc_hash = "sha256:1d14b575aafb87b6c82b93d0343f95a8fee1974d601e1e3178558c2011b2494f"
 
 [[module."gem.rs".function]]
@@ -158,7 +172,7 @@ qual = "MERIT_PENALTY"
 item = "const"
 shape = "const"
 hash = "sha256:24d4b673907ebba2647f36dfd90c864f2bd3d94a0a4209a99c4ed575cf00ef39"
-doc_hash = "sha256:9c266e9227edf9af9c54c7d781edd049d51407e5f0df8c67884938e3eb28127d"
+doc_hash = "sha256:dfd71820bf71a4daa9643e3d8399979205c3934e445b42ec4c3f852ba00b2e50"
 
 [[module."gem.rs".function]]
 id = "fn:cec8b22da2ea4b5e"
@@ -237,7 +251,7 @@ test = true
 id = "fn:2e4449f36b9b885a"
 name = "ideal_binary_nernst_partition"
 qual = "ideal_binary_nernst_partition"
-hash = "sha256:13649fdf061c98b3d8f41b402edb1f26c2774e4af5232cfbac553411a2df1932"
+hash = "sha256:88d800c9ceebd41d59bb9ba48da27356c3259a75ad90868f35c974e8a244163f"
 doc_hash = "sha256:49d56e7eb58241baf5d3dc4ae94e4cbd1c36fffa55ed384c3e186e6cac9e6bde"
 test = true
 
@@ -246,14 +260,22 @@ id = "fn:6796ffe4c635d213"
 name = "linear_solver_and_error_paths"
 qual = "linear_solver_and_error_paths"
 hash = "sha256:c989457b110d8904a8b30b0b705d3ae5b23fc5a8c000164d51dbe5e76998e182"
-doc_hash = "sha256:6b104224e12e1dd6192ef768aa25fc4d9eedf0f70ba09af9a123fcbe4e88c1a2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gem.rs".function]]
+id = "fn:6ef3f71b5f4c9f64"
+name = "merit_is_invariant_to_a_per_atom_energy_offset"
+qual = "merit_is_invariant_to_a_per_atom_energy_offset"
+hash = "sha256:bed96dcc3d1d8fa2e7e14f16f55b920b10c8d277b0b9a02aa026ae4cda12a392"
+doc_hash = "sha256:2dc1e158895e01e679187bf2b4f97834e6aba0ab95fba1d6b00b9427b16c46c3"
 test = true
 
 [[module."gem.rs".function]]
 id = "fn:6cd1e536da7f954c"
 name = "molten_fluoride_flibe_ideal_mixing"
 qual = "molten_fluoride_flibe_ideal_mixing"
-hash = "sha256:b053135ff034c1e47e35a475e3410cbca15e6966b9b9ffac99e0fa8b0fdce2d0"
+hash = "sha256:584c91f6b45d662ce7197628b0ac4ef975100eb22dfa52a7f0defaa4e364228b"
 doc_hash = "sha256:98e31fbf70a87ef72693644d7e412d72cfa3de75b5e59b701685eb009cf0fa4d"
 test = true
 
@@ -277,7 +299,7 @@ test = true
 id = "fn:622adacae511b68e"
 name = "regular_solution_partition_in_solver"
 qual = "regular_solution_partition_in_solver"
-hash = "sha256:e4468b67950ebe26ab2a3d3f8d7137daa89be6aee7bdaef19dded12433e550e5"
+hash = "sha256:b3386bc6782c5d65de6f37d0aff788388bdc7863ea0f86f12e10e62748cec747"
 doc_hash = "sha256:012799dbe71b69b31354715c5cb4e76d88d77a2c3d29f38237002f44fe65b716"
 test = true
 
@@ -292,8 +314,8 @@ doc_hash = "sha256:0efc21c62754b7be116c2ebd855002c0ee13c1233868d55c564c6454b34b6
 path = "crate"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

@@ -96,7 +96,7 @@ test = true
 id = "fn:b95023b4a76ddfd0"
 name = "bracket_contracts_at_the_golden_ratio"
 qual = "bracket_contracts_at_the_golden_ratio"
-hash = "sha256:523950f144f84d1600837979ccadb3f7ba4ddfa130546ba948a8df8bc6697fa3"
+hash = "sha256:8a8cde8b98c1934fa31f945fec752fc5fb40c1a3532d2f2ac21aec48fc5bc934"
 doc_hash = "sha256:60c1c7e6a46cabaf764f68b26257a804009ae8e28e77052d9487323ee7cd8c4f"
 test = true
 
@@ -120,7 +120,7 @@ test = true
 id = "fn:d762f2de051d896b"
 name = "empty_batch_is_vacuously_converged"
 qual = "empty_batch_is_vacuously_converged"
-hash = "sha256:b05874972a7538196e10369664ecbf31f8796c30a22cf43a9082abf20caa4630"
+hash = "sha256:c7898de19a4e8440afe7c0deaf878857a2dd0980bc894be68eeda3c66606901e"
 doc_hash = "sha256:40ddc755a7604e24fdf5be0363e7003730f8b4c7d4e120f3655175358f1c3f4d"
 test = true
 
@@ -128,7 +128,7 @@ test = true
 id = "fn:5abc15489a81e156"
 name = "flat_minimum_exposes_the_sqrt_eps_limit"
 qual = "flat_minimum_exposes_the_sqrt_eps_limit"
-hash = "sha256:f22fe411efa59f4eb579421b62d57b69f8871f74bd05975bf9b2d93c862cb5d7"
+hash = "sha256:9a934117a9846f22ddfde9b4bda9413eecf17d24fa1ff8cbed701fa91e6ca7c1"
 doc_hash = "sha256:e41cb92a15b3d432e90282dcf7d7338669a2722122ead3fa2903e598157e0ee8"
 test = true
 
@@ -144,7 +144,7 @@ test = true
 id = "fn:6445cb7a3c88e440"
 name = "golden_section_matches_analytic_transcendental_minimum"
 qual = "golden_section_matches_analytic_transcendental_minimum"
-hash = "sha256:c051360e13f34a3d39314669c6cf6ce873d408510799984ef202256ad2502c99"
+hash = "sha256:9373a78852c0fea5fca5800835d39056f522c5102b306bb9cdc09eee59cda7e6"
 doc_hash = "sha256:7e54180a6c20f7db44f2cf830a3fc350cd5ee1529c21efab326ffb35524395af"
 test = true
 
@@ -184,7 +184,7 @@ test = true
 id = "fn:56d23e7bebd4a827"
 name = "maximise_matches_analytic_sine_peak"
 qual = "maximise_matches_analytic_sine_peak"
-hash = "sha256:b4e3f01601b9ca1e5a0a1ac9fea87652d7a2b0e5cc9cddf3fb3b2b18d2ba9b87"
+hash = "sha256:156fda1e9b9f9c120d86757e8ec3d19a6ff26fc860e1a597962d5c454b8bb7d8"
 doc_hash = "sha256:92e09c7270cb9f6a2dd60d5fe47be5ecd835e576515f8fa4e612b03e66b4e9fd"
 test = true
 
@@ -192,7 +192,7 @@ test = true
 id = "fn:f06ccf700d859347"
 name = "minimise_batch_crossover_benchmark"
 qual = "minimise_batch_crossover_benchmark"
-hash = "sha256:a3d0b33a3997184f40a74fcf9fcbbbd61571073d0c6db7ef08d5ec4da98c19df"
+hash = "sha256:eecf928729064ac3bc47faa250f55d3a2267e928c8ddf643efc1a12d19d870af"
 doc_hash = "sha256:a2bbaedef87ee6c6c34e8f454479d4a674913c84135cc14f2ac1ea506128a517"
 test = true
 
@@ -200,7 +200,7 @@ test = true
 id = "fn:ba6660e89c1ae84a"
 name = "minimise_batch_thread_scaling_benchmark"
 qual = "minimise_batch_thread_scaling_benchmark"
-hash = "sha256:06542d3fecd8ea3474024ecac989bf09d372fc63d14f73c3441cf174e428e38f"
+hash = "sha256:bb7915679f46dfec597b6ade133579345e97835656f688732510f3642652abd6"
 doc_hash = "sha256:5694e6ba06978aa67cdffd7d9e819a9b8b8c39dec2c10197af4d3fa335bcefd6"
 test = true
 
@@ -216,7 +216,7 @@ test = true
 id = "fn:e43ae7c13289dfa8"
 name = "multimodal_bracket_returns_a_local_extremum_without_warning"
 qual = "multimodal_bracket_returns_a_local_extremum_without_warning"
-hash = "sha256:2c852ccdec41f489690ee3275b85317a88f01e110d087b28c299f24032ed01d2"
+hash = "sha256:3a4f2b39063526d499feeab37405b2ebf22052e1716f745bce781cb23a29ce8d"
 doc_hash = "sha256:c2b74687fd780c09c395cc9b2302c4f5a42a4bc443ed9d8fb813d6e06ccf8937"
 test = true
 
@@ -261,8 +261,8 @@ doc_hash = "sha256:e17b6673fe0cd75dcfe2776c7d4f5861bc67b0a25345e6f259f87560c99db
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

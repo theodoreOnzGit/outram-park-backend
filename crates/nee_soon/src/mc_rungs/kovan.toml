@@ -1,0 +1,1400 @@
+schema_version = 1
+kind = "code_folder"
+crate = "nee_soon"
+dir = "crates/nee_soon/src/mc_rungs"
+
+[module."godiva.rs"]
+path = "crate::mc_rungs::godiva"
+
+[[module."godiva.rs".function]]
+id = "fn:092669079769d16c"
+name = "JOBS"
+qual = "JOBS"
+item = "const"
+shape = "const"
+hash = "sha256:d73cc329b36911d557df2f8d353e4c91f3dcd39ab80fd2ca7d62ea392559fff3"
+doc_hash = "sha256:4dede5356d7eaa66bfc99c9735f55d719808d3228c1740bd5f5461ab3e0cc29d"
+
+[[module."godiva.rs".function]]
+id = "fn:cc8599b6cd43aa5b"
+name = "N_U235"
+qual = "N_U235"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:5e380ffd63fee864f5da57466d2b7b9b3f1e3b77222ee78928cd07e0d709a7ab"
+
+[[module."godiva.rs".function]]
+id = "fn:c634418f11af5b2f"
+name = "RECORDED"
+qual = "RECORDED"
+item = "const"
+shape = "const"
+hash = "sha256:489b38758ad85bdd213cccc5d168cbb80ff1af566d36f3a64abb825bf8e46021"
+doc_hash = "sha256:fc6f6809bd556118e136fd2fd669488351d31bfd46ab9ea4351289c21e9ff34c"
+
+[[module."godiva.rs".function]]
+id = "fn:00166e2bc8f96f10"
+name = "build_geometry"
+qual = "build_geometry"
+hash = "sha256:25b7363293d0ffe109a649325fd0bf05a774030a9192b38780d589c2e771b76e"
+doc_hash = "sha256:c4dcebce826387385d4680f8486419facc61ad0574dc7db96dbbbbc74e04e5d3"
+
+[[module."godiva.rs".function]]
+id = "fn:89ab20c6b8b26dc3"
+name = "the_sphere_is_the_benchmark_sphere"
+qual = "the_sphere_is_the_benchmark_sphere"
+hash = "sha256:5b8349df55a2e742dbc5d45a301a31575823a5d89107432c8cbbf1fbe003f28a"
+doc_hash = "sha256:38902d25cdf9c85a24bf941b071ca7a103efed5e7be921f7c76185a087f7d4e8"
+test = true
+
+[module."hst009.rs"]
+path = "crate::mc_rungs::hst009"
+
+[[module."hst009.rs".function]]
+id = "fn:e9723a02691db787"
+name = "Hst009"
+qual = "Hst009"
+item = "type"
+shape = "struct"
+hash = "sha256:01da5eee74b5a93e6f30ffb0b6c42f083f697971744077fe36f82fb3d56c0ce6"
+doc_hash = "sha256:584bea0c3e688a2db262d009437f7514502aadf2c95df19ebab54680cfc46f1e"
+
+[[module."hst009.rs".function]]
+id = "fn:06d2c18cba7db3e8"
+name = "fresh_birth"
+qual = "Hst009::fresh_birth"
+hash = "sha256:a774899532f08d69c1bb5687e02449ccf13cdd9a3820108e38181645697daaf4"
+doc_hash = "sha256:dda3df073873300c809592313c0e2d723ca776fe52b7d32bd36a43ff3d96514d"
+
+[[module."hst009.rs".function]]
+id = "fn:518a93e11f0cbd61"
+name = "geometry"
+qual = "Hst009::geometry"
+hash = "sha256:e94d67b7aee8ee04aee42005a10286cac6b7a3934101e3bd514eec064647d07d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."hst009.rs".function]]
+id = "fn:b8d6406ed53f1c49"
+name = "materials"
+qual = "Hst009::materials"
+hash = "sha256:dec0878d7e2373181554b1c70d0ad0e93dd50492fdaa07bf09533f6c2d223864"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."hst009.rs".function]]
+id = "fn:f6371ec48957755f"
+name = "nuclides"
+qual = "Hst009::nuclides"
+hash = "sha256:91a3dc2e7815f1db73dbc164fa2733ac5c1a692b2488c8c0dcb5fc566a693570"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."hst009.rs".function]]
+id = "fn:b46db79848051ccb"
+name = "source_box"
+qual = "Hst009::source_box"
+hash = "sha256:ebe7a94e4dd564a9c918b755cee5cc8a8bf461c91ba6e6bcb48c09ca6b879064"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."hst009.rs".function]]
+id = "fn:b1a4401659843279"
+name = "thermal"
+qual = "Hst009::thermal"
+hash = "sha256:b3b604c462fd74d33bd3d1702a324110fd6a24d9b13d9e20d8910e9fdc4ae511"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."hst009.rs".function]]
+id = "fn:8c14553588e3ee11"
+name = "JOBS"
+qual = "JOBS"
+item = "const"
+shape = "const"
+hash = "sha256:8826bbf3b35fbd08ce2d2c82eae3291eb16abf45e97d060e55b0ce1d00d88b65"
+doc_hash = "sha256:327c5e9171a3e0d8a74ba8b1c2d0d69a0285aec94ff01364558cb69ac3c413fd"
+
+[[module."hst009.rs".function]]
+id = "fn:e86e900f314f4188"
+name = "NUCLIDES"
+qual = "NUCLIDES"
+item = "const"
+shape = "const"
+hash = "sha256:a5dd37dc39098f0b11e57e4c4ca8c29c1a6f61f106c0fe8ebdd33a2099f5941d"
+doc_hash = "sha256:febd181aedf4a3d7eefcbf51f0eca954dad376b45916d985b58ed7fcf60c9c43"
+
+[[module."hst009.rs".function]]
+id = "fn:16679e1ae5690201"
+name = "N_U235"
+qual = "N_U235"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:170e87ffdcfea2a7dbb60c7fa1fafda2297b0119265c4df51312d87ae4ccbfce"
+
+[[module."hst009.rs".function]]
+id = "fn:68c606e4083075fc"
+name = "SAB_LABEL"
+qual = "SAB_LABEL"
+item = "const"
+shape = "const"
+hash = "sha256:c1eb2bc4ffe1a41c937238be8acdc99cc31bf2c1ddfd6745142d9239b4df5901"
+doc_hash = "sha256:6659e08b126e73f0f3709953d9cda82780a0470726ce2ee0599c6548ba446610"
+
+[[module."hst009.rs".function]]
+id = "fn:572eac1a512242b0"
+name = "the_case_is_the_benchmark_model"
+qual = "the_case_is_the_benchmark_model"
+hash = "sha256:31d9ec63c62fad079e8820634c9ede701e59dfdfc010860c184d9d0c454449fe"
+doc_hash = "sha256:51c7e05d31e10fcfa5a1581eaa0ad6a6a6612ec97cd9629a04cbbb2203b24dde"
+test = true
+
+[module."htr10_core.rs"]
+path = "crate::mc_rungs::htr10_core"
+
+[[module."htr10_core.rs".function]]
+id = "fn:e300b1d12b34ca61"
+name = "BELOW_FLOOR_PEBBLES"
+qual = "BELOW_FLOOR_PEBBLES"
+item = "const"
+shape = "const"
+hash = "sha256:0309bc3d4be0930347ce1a21e590d078d61b08a390914cc04a12e64f5d49e743"
+doc_hash = "sha256:2187230e7b57903c8a79aee440c2849b178b7d8fe523dc56a5bbcd6ffa744bda"
+
+[[module."htr10_core.rs".function]]
+id = "fn:32a831fada740264"
+name = "DEFAULT_PEBBLES"
+qual = "DEFAULT_PEBBLES"
+item = "const"
+shape = "const"
+hash = "sha256:27320b92832494d54c05c5351ff1a5bdac5284aa2da1e9b6d91e7191abc9bd05"
+doc_hash = "sha256:f7cad7003e231f7af7ee4d0e6bae3eafd293c153efe9f27381d557b3fef2c1ba"
+
+[[module."htr10_core.rs".function]]
+id = "fn:2d2ce4f3e0e644d5"
+name = "DEM_BED"
+qual = "DEM_BED"
+item = "const"
+shape = "const"
+hash = "sha256:55922d70fee2703be4265116e6b7736a8c01671da5c41425a21a905ab4c7b72d"
+doc_hash = "sha256:62ab1c12191df6b9803caa75dab7017366fbf2162f4c377860c2e6a616578643"
+
+[[module."htr10_core.rs".function]]
+id = "fn:e80db154dec910b9"
+name = "DEM_CORE_BALLS"
+qual = "DEM_CORE_BALLS"
+item = "const"
+shape = "const"
+hash = "sha256:96d3592b09e003ad9d4764e18ea626dc8479d8714186faa30bebe59791835519"
+doc_hash = "sha256:b394f4364c575e8cc2e52e4f82b6d2a0e7a939d04e0cfc38f934beefa1cfdd18"
+
+[[module."htr10_core.rs".function]]
+id = "fn:92f8b1c400f79265"
+name = "FRESH_POUR_PHI"
+qual = "FRESH_POUR_PHI"
+item = "const"
+shape = "const"
+hash = "sha256:512f5cf53c41cb3a0cf394267278e61cf329bc22c561276982abaea9d62884d6"
+doc_hash = "sha256:6445b9d7adf045088c9c3d88ed937f8a7ce8d3aab29ab3f0849e8fd165ff5c61"
+
+[[module."htr10_core.rs".function]]
+id = "fn:0c36a5aaccc14222"
+name = "HEIGHT_LIMIT_CM"
+qual = "HEIGHT_LIMIT_CM"
+item = "const"
+shape = "const"
+hash = "sha256:9515c66a136b4919035cc80dc2dd455401461204eccc4875be144664dadef4cb"
+doc_hash = "sha256:0fee04b50742301235d73aabf77e3a6405e3ce7e254044b75cb6d98cee862314"
+
+[[module."htr10_core.rs".function]]
+id = "fn:dce04aacc4602db0"
+name = "LATTICE_CORE_BALLS"
+qual = "LATTICE_CORE_BALLS"
+item = "const"
+shape = "const"
+hash = "sha256:f866b83674abcbe2473362549047c7fe1f9c4fd447022d4a6e861cc3f93d83a1"
+doc_hash = "sha256:0d0a7a0c13dbb4f6c3b08c89cc47411b1c21232c026fb0570738c0c06bd017c1"
+
+[[module."htr10_core.rs".function]]
+id = "fn:12850ffd9ad2cf9c"
+name = "LATTICE_K"
+qual = "LATTICE_K"
+item = "const"
+shape = "const"
+hash = "sha256:d4cbb9b0b28995ff6358930a7d0c81738d63ff535d173e73d7b3451a0b852a67"
+doc_hash = "sha256:8c9520ac46bbe4dbc44b0266d0142326554b58b96f03667a36067afd1eadc218"
+
+[[module."htr10_core.rs".function]]
+id = "fn:1e633dc68609f5e1"
+name = "MEASURED_BROWSER_POURS"
+qual = "MEASURED_BROWSER_POURS"
+item = "const"
+shape = "const"
+hash = "sha256:13f61af659bb920556058a187f01505e602cb08e56f55728ad0d82efcc91f341"
+doc_hash = "sha256:53b83858ef8a7ab8eacd82d0906ebe8c642c686075a31d7fbe3c48bc12fa2d83"
+
+[[module."htr10_core.rs".function]]
+id = "fn:4616c16eb75e3df4"
+name = "MIN_PEBBLES"
+qual = "MIN_PEBBLES"
+item = "const"
+shape = "const"
+hash = "sha256:0aa63c60185a2acd92181246a921b43a4a562d6c40a0a4bafe2f87dcb53c3b2d"
+doc_hash = "sha256:8ffaf8404283bc7f521f17f4ecf1cac0c0b389dbc133323a1eaea5e04f481dce"
+
+[[module."htr10_core.rs".function]]
+id = "fn:876b8fc398046c86"
+name = "N_RODS"
+qual = "N_RODS"
+item = "const"
+shape = "const"
+hash = "sha256:c4eabb79820b7261f89fc69063fcf2851f730da58b4f8e782183dfee2739be4e"
+doc_hash = "sha256:81bba9d2038a8e14bb029627230c426c71bfa5bc9551b0bb954267911904e75f"
+
+[[module."htr10_core.rs".function]]
+id = "fn:dd599f574e451311"
+name = "PouredBed"
+qual = "PouredBed"
+item = "type"
+shape = "struct"
+hash = "sha256:9c363c07f0cfdd1c911290f371bfd8261cfb1dd369af43134f570678889233be"
+doc_hash = "sha256:1d23ff0e81758ec7f73d46e7c0078c8ebd526773c77b7917e630fe4227bf000c"
+
+[[module."htr10_core.rs".function]]
+id = "fn:5e835600aef282b0"
+name = "core_balls"
+qual = "PouredBed::core_balls"
+hash = "sha256:b33b86bce8c7b7912485bff176a71c9dc60a79aff0f2f9a13d1b63f33dc5b858"
+doc_hash = "sha256:0d5f53fa89fd9f429eae5ebfe0142fb793100abc2bf96d303f72a7fb165c8b80"
+
+[[module."htr10_core.rs".function]]
+id = "fn:f4ef07455adba9a0"
+name = "from_wire"
+qual = "PouredBed::from_wire"
+hash = "sha256:a3f7eb37f47a3e98458f1e4c4a779908fbf884737fb431f72e43ec02af03b034"
+doc_hash = "sha256:a6f35a4b61ceeb4ebe295bfea1e4880f38a5e234dc34a549bad7ab1dad594150"
+
+[[module."htr10_core.rs".function]]
+id = "fn:824ab393113ee7e5"
+name = "fuel_balls"
+qual = "PouredBed::fuel_balls"
+hash = "sha256:76d7bfc0dd2fd379b1731cc48c52abd1b1d2c3772cce9bd628284d63dfc783f2"
+doc_hash = "sha256:1a03aa7a045d8c25df145492a325808ee6e366531c46b9323f854fd52a162557"
+
+[[module."htr10_core.rs".function]]
+id = "fn:0725f5bf41917933"
+name = "to_wire"
+qual = "PouredBed::to_wire"
+hash = "sha256:b6a1203e4d21e7e7b4476766c56b4761a41adcd9d426bbc0159e0a46c992a315"
+doc_hash = "sha256:fb67059f60702259104b0c522ccbe4468400ebb85c31dd152a8e00d415b143a7"
+
+[[module."htr10_core.rs".function]]
+id = "fn:cb2c28fe1943e59f"
+name = "top_cm"
+qual = "PouredBed::top_cm"
+hash = "sha256:eb35fffb7ee979743903813bfcab22980171d1aa6c970535f66b1731c77c2fc3"
+doc_hash = "sha256:0311218ba1010f936882d6ba70cc5c6183b9c6c3df89bf534afba57d492a0394"
+
+[[module."htr10_core.rs".function]]
+id = "fn:60eed8e853fcb78e"
+name = "RANDOM_K"
+qual = "RANDOM_K"
+item = "const"
+shape = "const"
+hash = "sha256:a82d79fea8b797f6b514994be89725a9a1810a604b40749eb0cf8db3a8fd7a52"
+doc_hash = "sha256:1bbae9fa9cfc80909b185bf75285b645cd30490a031c13592442a7a91eaedfd7"
+
+[[module."htr10_core.rs".function]]
+id = "fn:aeb47d1a87b7ba82"
+name = "RECORD_CORE_PEBBLES"
+qual = "RECORD_CORE_PEBBLES"
+item = "const"
+shape = "const"
+hash = "sha256:c17f4e9e15a63fdf0ced3c400cd0bd137e5a3518af286c90750ec15939378c32"
+doc_hash = "sha256:ab0ed4fe8fe0d560cf0e485a3b37346dfa947eb98a66a050b2c2515b93959bec"
+
+[[module."htr10_core.rs".function]]
+id = "fn:62bc364884612d5c"
+name = "RINGS"
+qual = "RINGS"
+item = "const"
+shape = "const"
+hash = "sha256:0ac7657dcb87c35a1b0cf812b2acbba9e1b473ef90a1dc1562af2a67f231afd2"
+doc_hash = "sha256:5651a23533cf2c74c8a5d0c38cfa3c7fb70827c2844d0b55631820091336e96d"
+
+[[module."htr10_core.rs".function]]
+id = "fn:ed1570f30b2d4835"
+name = "R_CM"
+qual = "R_CM"
+item = "const"
+shape = "const"
+hash = "sha256:d47ff4261462c35c0f20b405c01fe95488dcd9d16cac4317312c4798bebdd546"
+doc_hash = "sha256:5701276e18c7996f184b6afb58f1195095c05ea0a34fe83786796a6318ff3d63"
+
+[[module."htr10_core.rs".function]]
+id = "fn:12b7f3924a8bd047"
+name = "USER_POUR"
+qual = "USER_POUR"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:824daccf4f100e2aa0893ddd6ed6b0d6105f56a5a763160ce722b018b887b6b7"
+
+[[module."htr10_core.rs".function]]
+id = "fn:b8af89781f258772"
+name = "WITHDRAWN"
+qual = "WITHDRAWN"
+item = "const"
+shape = "const"
+hash = "sha256:ba426bf014ef5047001e0d8f81557c3ab786c57d6248f2e4df1c36bcfcd82549"
+doc_hash = "sha256:e4677d5382650cbdb12824f06b3da35eb0f01d08cbc93e4ac6b0e81817902c9a"
+
+[[module."htr10_core.rs".function]]
+id = "fn:c6dd92bce192e0ce"
+name = "build_core"
+qual = "build_core"
+hash = "sha256:03ff2ce34c6dcee87a9c0406aae263039223499761d6e294a675bffcf2518390"
+doc_hash = "sha256:f472f790cfec1f50d843e9623e83aa1aac95b8b515ddbcb89944bb03cc69c3de"
+
+[[module."htr10_core.rs".function]]
+id = "fn:d6422baac0095db4"
+name = "build_core_with"
+qual = "build_core_with"
+hash = "sha256:cb9483bcea2aceeeeda65b353000e5bc8ffb17c93664e07cffb5cb64c07871d0"
+doc_hash = "sha256:6a346b2ac68b8ec6e71ab32620df8d36c7b120158f91bf9d190a7ba64fe1a1ca"
+
+[[module."htr10_core.rs".function]]
+id = "fn:a1ecd652b06a0651"
+name = "codes_counts_and_the_wire_form"
+qual = "codes_counts_and_the_wire_form"
+hash = "sha256:01f65763d5195bea6b2587fb4e21c22c90715c10554c93255bb2a755e2f5991f"
+doc_hash = "sha256:5be157d5c48aa6f00ada257b6b34bc9f558b17c8e1b72cf924ebcdf9793d9022"
+test = true
+
+[[module."htr10_core.rs".function]]
+id = "fn:98d32e6f25b46d8a"
+name = "core_pebbles"
+qual = "core_pebbles"
+hash = "sha256:4f968ea8817fc4d6d3752f401b5d29c3c9ca78a9fee467f56f559b3a36ae6c87"
+doc_hash = "sha256:75bfd36036d0dd6d601c07a8eaa0c7f7090ad745e28f96fdd81aec0c08dce35e"
+
+[[module."htr10_core.rs".function]]
+id = "fn:e1a17ddc889c934f"
+name = "dem_centres"
+qual = "dem_centres"
+hash = "sha256:4d1090442554eb9cf03c7a6a3b7c634cd5155de3ffc64b8ef1db628be9b58fe9"
+doc_hash = "sha256:18ab7f7fca854ed848aae82cb2032d763db85e13f4ce3ddd8efaabda13bb25c3"
+physical_interface = true
+
+[[module."htr10_core.rs".function]]
+id = "fn:d8ef8bc444cd6587"
+name = "expected_pour_s"
+qual = "expected_pour_s"
+hash = "sha256:5866c01628d7a1ca185d48c294546397cbaa1550fcbaa7e7da222b9cfd0bb457"
+doc_hash = "sha256:339dcbf8fc8094ad6c87c4ad7e7deb2cf54dc7611850ba4236f867b5e34939ca"
+
+[[module."htr10_core.rs".function]]
+id = "fn:5a54712ceb05da79"
+name = "explicit_bed"
+qual = "explicit_bed"
+hash = "sha256:81ecf80be0c03e570aa786835fccf33081081d97468123f73c37d0870632eb60"
+doc_hash = "sha256:59f87ff8fe76ff3a1560caeace9310ec6e4a386c088bb1e7f26f195b01dcaffc"
+physical_interface = true
+
+[[module."htr10_core.rs".function]]
+id = "fn:ac2a8d5b715d4c4f"
+name = "is_dem"
+qual = "is_dem"
+hash = "sha256:91dca1ea96a5a8bd9f3adc51eb5452f7b4145e5696ba9a7232ce504699c5fa89"
+doc_hash = "sha256:539cb201d5cdec275a78321522b1ae3b685a1b6648de4c54159d6561e024fa9c"
+
+[[module."htr10_core.rs".function]]
+id = "fn:ada374f57082ff64"
+name = "max_pebbles"
+qual = "max_pebbles"
+hash = "sha256:0a816988c2e974693b9db43b70ca7b01cf2378f51c1725302e1df63218cfd571"
+doc_hash = "sha256:be4416e2ff01c3da41e4ef904ebfc425e5b366db320278f8d4f8f849fce86ed4"
+
+[[module."htr10_core.rs".function]]
+id = "fn:d316b6f5072f3feb"
+name = "poured_bed"
+qual = "poured_bed"
+hash = "sha256:4603164d0f974c5abafb45cc4e9aa5949000bd7da0916a4753491f84a91d0bb7"
+doc_hash = "sha256:8a85fba0a2138c9fb27d3e86098b16acd408ecbf9181982f7da6f465cb1bbbbd"
+
+[[module."htr10_core.rs".function]]
+id = "fn:5d64661855008682"
+name = "the_dem_cut_is_the_rungs_cut"
+qual = "the_dem_cut_is_the_rungs_cut"
+hash = "sha256:a917b3300e10470945343e754d17c705fb6ed92ad760e3d3141835a80c8bf9ad"
+doc_hash = "sha256:dda6f81bf7417db6897d007b408b27fdba2e0ec63432e4b9456c538b89ffa240"
+test = true
+
+[module."jemima.rs"]
+path = "crate::mc_rungs::jemima"
+
+[[module."jemima.rs".function]]
+id = "fn:a445ec57c0580501"
+name = "JOBS"
+qual = "JOBS"
+item = "const"
+shape = "const"
+hash = "sha256:3fcb39dab82c344e8f274e36bb639b2b9bc2a0d3e07b60e5bb73a83d1f2b3d0e"
+doc_hash = "sha256:9de6be79a28d48eeba5cb0048715bb92f9fe1c0c4f0eb3b2401e5da8093c4380"
+
+[[module."jemima.rs".function]]
+id = "fn:f62dfc9152a1d87d"
+name = "Jemima"
+qual = "Jemima"
+item = "type"
+shape = "struct"
+hash = "sha256:b8e41c04035fd0c2d0b2d64537936842f79775f5227e0f4639c22b42d3df693d"
+doc_hash = "sha256:f88e14be8d6bd7023ae903330137ae7b97025dabdf255ffd92d5f2d5eb6f183d"
+
+[[module."jemima.rs".function]]
+id = "fn:b0e9f8b087703f7a"
+name = "entropy_box"
+qual = "Jemima::entropy_box"
+hash = "sha256:d16650b75044fa41e1793cf961400979595f3c312e3efec36750bc1aebb21ec0"
+doc_hash = "sha256:4aea5c8308aa23a2e8fec0567faead3717db6008a426aee79aa897d3a58bab4b"
+
+[[module."jemima.rs".function]]
+id = "fn:fc94f1b9aeaeef10"
+name = "fresh_birth"
+qual = "Jemima::fresh_birth"
+hash = "sha256:7f368dfe0a141fbcfd403399accd90724e6cf95ad5932384972acf5c055e6098"
+doc_hash = "sha256:4e0bae58a5b48b015fbb04ecc78a2cbb7d02287b8a5ca71c52f9d0c308b042ee"
+
+[[module."jemima.rs".function]]
+id = "fn:a1c012b7825c7994"
+name = "geometry"
+qual = "Jemima::geometry"
+hash = "sha256:e94d67b7aee8ee04aee42005a10286cac6b7a3934101e3bd514eec064647d07d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."jemima.rs".function]]
+id = "fn:7a0ce1acc133920d"
+name = "materials"
+qual = "Jemima::materials"
+hash = "sha256:dec0878d7e2373181554b1c70d0ad0e93dd50492fdaa07bf09533f6c2d223864"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."jemima.rs".function]]
+id = "fn:58c63812d85d55ae"
+name = "nuclides"
+qual = "Jemima::nuclides"
+hash = "sha256:91a3dc2e7815f1db73dbc164fa2733ac5c1a692b2488c8c0dcb5fc566a693570"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."jemima.rs".function]]
+id = "fn:770526128fb3a6c4"
+name = "source_box"
+qual = "Jemima::source_box"
+hash = "sha256:ebe7a94e4dd564a9c918b755cee5cc8a8bf461c91ba6e6bcb48c09ca6b879064"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."jemima.rs".function]]
+id = "fn:3d2c5b01f655f8a3"
+name = "NUCLIDES"
+qual = "NUCLIDES"
+item = "const"
+shape = "const"
+hash = "sha256:601b40be4d8d06a7ece5f1ed2f6d6f5d95e2e67be889295d0b85dc024f292e78"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."jemima.rs".function]]
+id = "fn:264273dddce9618a"
+name = "the_case_is_the_benchmark_model"
+qual = "the_case_is_the_benchmark_model"
+hash = "sha256:de2c28fd909958cbdcda5e1a1c2a794ec74f97f13d6de78cb31f7a3e9a4dd5e4"
+doc_hash = "sha256:5c0e9ba0faec4c585f2d90088ed215e5aa579064fc7512a2bca78959b781d146"
+test = true
+
+[module."lumped.rs"]
+path = "crate::mc_rungs::lumped"
+
+[[module."lumped.rs".function]]
+id = "fn:32bcecfe15a47865"
+name = "C_PER_U"
+qual = "C_PER_U"
+item = "const"
+shape = "const"
+hash = "sha256:231081f94e42a7029cd6f532ce63c1b792900d0027a133cdca6cf2bb40a5f6de"
+doc_hash = "sha256:e6862fbb6654a97835662ae1813238594b0c58d4b0adc33b95515eb62e2bed2e"
+
+[[module."lumped.rs".function]]
+id = "fn:b086eca165b597f1"
+name = "LUMP_R_CM"
+qual = "LUMP_R_CM"
+item = "const"
+shape = "const"
+hash = "sha256:8d544cc73467d784c469f0f3f1caa898e8078c6600b9bd953af392bd192fd3a9"
+doc_hash = "sha256:247418e2ac736392456e50e68973c9a01c37120ebdb52c3a30a00775ab5ce41a"
+
+[[module."lumped.rs".function]]
+id = "fn:3f3e23b0edaeeb8f"
+name = "build_geometry"
+qual = "build_geometry"
+hash = "sha256:e17c59664ff4872ccbe01aa06b44eb3f210759eb175c7aeaaec944847d2a6e3f"
+doc_hash = "sha256:6ab2222ca02086193c601fa9a84443a0ac0e8abe5c46c2fcfe54e93318cff0fd"
+
+[[module."lumped.rs".function]]
+id = "fn:bce5e4eedd794ab2"
+name = "cell_r"
+qual = "cell_r"
+hash = "sha256:7aa7afb5a05b12f0b210bf72ba4d1c055a368c7eaf55b49e3c6b1e3d5dc8a7bd"
+doc_hash = "sha256:7a4dfbe8f0deb73cdaf42cd9627bd45fd9f57f21967576319e948e1b4dffd4cf"
+
+[[module."lumped.rs".function]]
+id = "fn:8e08efb0323b4cbe"
+name = "materials"
+qual = "materials"
+hash = "sha256:c0f7c549dd0d6e760e6aee481cd383495ad494e5d0b5c05cacc185988e8567a2"
+doc_hash = "sha256:d010154f2bdcf44442f692d25a9a71949dee07fb91be9fa90e31817ab790bba9"
+
+[[module."lumped.rs".function]]
+id = "fn:e067d0f7ed0eb893"
+name = "the_lump_sits_inside_its_cell"
+qual = "the_lump_sits_inside_its_cell"
+hash = "sha256:85f71ff7cabf8a114789d7c0927d2a8bb289a0064cdad24263d80a04f4e84e1f"
+doc_hash = "sha256:aeb3c7703b380771639963e0a124268b3300aec6ca5800527d42fbfde8fc54d2"
+test = true
+
+[module."natu.rs"]
+path = "crate::mc_rungs::natu"
+
+[[module."natu.rs".function]]
+id = "fn:046598abb88ddb38"
+name = "BIRTH_X"
+qual = "BIRTH_X"
+item = "const"
+shape = "const"
+hash = "sha256:c658d535205d886bd438a8eb4240b5c18eaf4a04bd51e064448ee07dcd153bbc"
+doc_hash = "sha256:db03dba4afe268f43d8e393eac57f1e7cece53e7da0e7698fcbf3bd92e6d8b3e"
+
+[[module."natu.rs".function]]
+id = "fn:e8f8842da08626f5"
+name = "HALF_X"
+qual = "HALF_X"
+item = "const"
+shape = "const"
+hash = "sha256:96ba14c135a7e142bcccc5faf90c41804716a77f22a565a651fa60d11e43c9f5"
+doc_hash = "sha256:137efbb04dbe6703cca5e622b45b0ae25ceeff517af3356bc7b8209d97f89f11"
+
+[[module."natu.rs".function]]
+id = "fn:5a2dd009b4d35ead"
+name = "HALF_YZ"
+qual = "HALF_YZ"
+item = "const"
+shape = "const"
+hash = "sha256:0001c7d3151dbfd354fb8704a8c85f0677ff0bb522a0021d7eabedf168c50966"
+doc_hash = "sha256:3061b8057a750569860be4eeccac7c39b8978f4fcfaaf21bb8a7484ec7aad96c"
+
+[[module."natu.rs".function]]
+id = "fn:3f535104d4f77d12"
+name = "JOBS"
+qual = "JOBS"
+item = "const"
+shape = "const"
+hash = "sha256:b30d3bfc054bb5160f7c3a3d377dc9e718003e893c1b96015e84993b59eeda58"
+doc_hash = "sha256:c435591e3d7b82b9cb108850c553e0b4a9511c4c1f63c224b2441736b587ef4a"
+
+[[module."natu.rs".function]]
+id = "fn:fdfcfbf001467509"
+name = "NUCLIDES"
+qual = "NUCLIDES"
+item = "const"
+shape = "const"
+hash = "sha256:d2568b0728457128561737349258d51021fc1a290c67ee8d5426d8321bbb9def"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."natu.rs".function]]
+id = "fn:8ff8540dd709b53f"
+name = "Natu"
+qual = "Natu"
+item = "type"
+shape = "struct"
+hash = "sha256:05c43c1b76e7cccece3e62a8493336ac26a3dca45d3f32caedc80ea2997fa382"
+doc_hash = "sha256:246d551523403039c8ac4c3a895045402eded24bcdaa03b83959e15694c1ab56"
+
+[[module."natu.rs".function]]
+id = "fn:24d34f932c98d6bd"
+name = "fresh_birth"
+qual = "Natu::fresh_birth"
+hash = "sha256:e33ab5d31e8efa84887793b650aca0b5dee7e0844e4ccd60b799c6b7e4d8e0d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."natu.rs".function]]
+id = "fn:3d2b7364c65ef0db"
+name = "geometry"
+qual = "Natu::geometry"
+hash = "sha256:6b38526901804e331ad6860bc534a147d4db256582329e8d928cd3b5c02d4b93"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."natu.rs".function]]
+id = "fn:ebd83216fb9ab629"
+name = "materials"
+qual = "Natu::materials"
+hash = "sha256:8d1c64dfa9e084a583b445d672bb42e13b2c9ccc09ca4d711819232ee00e361b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."natu.rs".function]]
+id = "fn:602e9d6aac292253"
+name = "nuclides"
+qual = "Natu::nuclides"
+hash = "sha256:91a3dc2e7815f1db73dbc164fa2733ac5c1a692b2488c8c0dcb5fc566a693570"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."natu.rs".function]]
+id = "fn:ecc59a0503fa9055"
+name = "source_box"
+qual = "Natu::source_box"
+hash = "sha256:28f37a91239dbc80380d27a717729b79bf2972bfc6dc5c0f4e89760c925ba100"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."natu.rs".function]]
+id = "fn:606f3704cebcdd70"
+name = "geometry"
+qual = "geometry"
+hash = "sha256:2afcbc0986e3bf1d5709d63768649f1854073b0485543d907e2ff8f8c2952fe5"
+doc_hash = "sha256:63c31e5eda688e4143b6825f43a47fc5de99a4ce91b56cac91a06051b104ae87"
+
+[[module."natu.rs".function]]
+id = "fn:58a0cde1e462b76f"
+name = "material"
+qual = "material"
+hash = "sha256:cfcb7ea56405dec092395847e1457e30c61aa9e13761dea4ffe68688332710e3"
+doc_hash = "sha256:b62e79ae3c3df7eef490cc7516c37a1147c05e7a6b9888beb7e35f7f355795fe"
+
+[[module."natu.rs".function]]
+id = "fn:650801f97741d78d"
+name = "the_bar_is_natural_uranium"
+qual = "the_bar_is_natural_uranium"
+hash = "sha256:2f1c5a1b1e81dc762502ffdb7daf27876921f89384cbc710d6621a6641a0efd1"
+doc_hash = "sha256:75bd0c40ed6bec8f5d31133eafb26e7e47c40ee341e9d7ce24a8a1fe70eef5e4"
+test = true
+
+[module."triso.rs"]
+path = "crate::mc_rungs::triso"
+
+[[module."triso.rs".function]]
+id = "fn:89247106e4b2b551"
+name = "AB_C12"
+qual = "AB_C12"
+item = "const"
+shape = "const"
+hash = "sha256:73dd25b98fdcf68a714458a53a07338b74d4fc3bed0f1d06a9f066a70f037ac1"
+doc_hash = "sha256:f4f39ee94b4e248cc70119e2d9376cb39370a8290292567289dcf42696b6f33b"
+
+[[module."triso.rs".function]]
+id = "fn:b01126fb264dd3c3"
+name = "AB_C13"
+qual = "AB_C13"
+item = "const"
+shape = "const"
+hash = "sha256:8ce7bd6af26ff81503bb0657211f19f3635de7106391515136f743abf5f91a14"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:450c4b61c3c02dd3"
+name = "AB_SI28"
+qual = "AB_SI28"
+item = "const"
+shape = "const"
+hash = "sha256:8390e890b9956120074a6681f5f176149c0e7c61a04314c2cbe62bd4c1d97490"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:d45d0bc27ccce5b4"
+name = "AB_SI29"
+qual = "AB_SI29"
+item = "const"
+shape = "const"
+hash = "sha256:c21d49b14d4a5fd7150976a9659956ef334050ab9e4a638a8a759d9f50d6dbfc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:58d72c050a0bedac"
+name = "AB_SI30"
+qual = "AB_SI30"
+item = "const"
+shape = "const"
+hash = "sha256:cb27e2128186b0825b19d2b4e0eb8c93595938c0ebb92557f8825c3efeb844b8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:33fbe7990a079d34"
+name = "BUFFER_RHO"
+qual = "BUFFER_RHO"
+item = "const"
+shape = "const"
+hash = "sha256:6d0592c991a148c384f66c89aac355f9c46e6be1bd1ea9f4fd33965f3dbf0580"
+doc_hash = "sha256:66f2e6567c515fe5ca577f73de1af95a1f369a0df6f9f1f6b6645b34daf5373f"
+
+[[module."triso.rs".function]]
+id = "fn:d39af300a6a6561a"
+name = "BUFFER_T"
+qual = "BUFFER_T"
+item = "const"
+shape = "const"
+hash = "sha256:a77e2adeba59179c23510bdabb321ea29c2cba660f52f7cf5d3dceae460a313b"
+doc_hash = "sha256:7cefe4d444d79adc68cce0d49f256631b304a3af07e55f1c62964ec5173ba8a2"
+
+[[module."triso.rs".function]]
+id = "fn:6edb51705e41e698"
+name = "CLEARANCE"
+qual = "CLEARANCE"
+item = "const"
+shape = "const"
+hash = "sha256:2e469d4eec341c4a4f23fde9766e1167947b5290cf4f9366bedb61e0592d9ba4"
+doc_hash = "sha256:51cd371a42f5a6b365e58a5a664e09c0c47f279e652fd801822e94df5125d1e9"
+
+[[module."triso.rs".function]]
+id = "fn:171f5a1ce6f9a6f1"
+name = "CORE_FILLING_FRACTION"
+qual = "CORE_FILLING_FRACTION"
+item = "const"
+shape = "const"
+hash = "sha256:6bd02d3455c7a56f29cdf6add57909bc10b456dacd485cc2ebc3f81e00e42074"
+doc_hash = "sha256:a7410d14235397078ae6afc681336529558ad0bf4c6513e4a306664a96d2dd05"
+
+[[module."triso.rs".function]]
+id = "fn:5e7215c7a42901c6"
+name = "FUEL_ZONE_R"
+qual = "FUEL_ZONE_R"
+item = "const"
+shape = "const"
+hash = "sha256:0ed33362cf9332ee9f8c8c51a10a48743c00b0a413b8a43cb6f69f1ccdb36365"
+doc_hash = "sha256:6006e85a4c6a87f6b81f1ebd4f8bc9592e5ddd528347eab3904fc984afc3d3d4"
+
+[[module."triso.rs".function]]
+id = "fn:ccce591c5cf4456f"
+name = "IPYC_T"
+qual = "IPYC_T"
+item = "const"
+shape = "const"
+hash = "sha256:86587f24b9f1fe04c0450fa1d4a8417db4005ef230aa8ea54fd2491ed4b52356"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:e813bcd8f56061ae"
+name = "JOBS"
+qual = "JOBS"
+item = "const"
+shape = "const"
+hash = "sha256:8fbfa7851827dfefa23645c5d489db79eef416aac8bfd5fe41ecd0ce46a30742"
+doc_hash = "sha256:6113c644ea938d01c2aa3656f4a840bae706c193eaf1f764b729323515b4964a"
+
+[[module."triso.rs".function]]
+id = "fn:eadbbd4b474fd632"
+name = "Job"
+qual = "Job"
+item = "type"
+shape = "struct"
+hash = "sha256:dd5a486ab5f9a4d0d6ff66380c499e514d26610e3b401d6f2fb0930f17a15ad6"
+doc_hash = "sha256:ab3d93187fe0afc008e60370a0d43eb01bb50e710a319b2850f730fbc404c796"
+
+[[module."triso.rs".function]]
+id = "fn:3cd7cd6b23216000"
+name = "JobKind"
+qual = "JobKind"
+item = "type"
+shape = "enum"
+hash = "sha256:c54d3975f61c2ee058e9a9dbbb22ddaba9d060371370658d874ab2905337c2eb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:5823b0d4a0137499"
+name = "KERNEL_B10"
+qual = "KERNEL_B10"
+item = "const"
+shape = "const"
+hash = "sha256:3ec1ba0c493a67124991e4697e5f71f8b90a469fc0f65d9ba2a525fabe7cb1b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:1f2c5842b5311c50"
+name = "KERNEL_B11"
+qual = "KERNEL_B11"
+item = "const"
+shape = "const"
+hash = "sha256:43dff20e848fe376e349cc2401d7f13df89023d5e49f0367ec9223deee1077eb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:1e58f776feb04912"
+name = "KERNEL_O16"
+qual = "KERNEL_O16"
+item = "const"
+shape = "const"
+hash = "sha256:8ecdc9358956fdcc2c9ebae65d99502f8edaaa03c2ed468df6ae57ebe5c0bfb2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:05fdd627ed297078"
+name = "KERNEL_R"
+qual = "KERNEL_R"
+item = "const"
+shape = "const"
+hash = "sha256:fe6e7cd9a897a4ae051836cd61e0ffd4fe2a64198b5c32de586cbc38e496cd5d"
+doc_hash = "sha256:7b0c900473c31da227e44c78f6ae02cd91a63dd5a39177fa341c7fc5a7c2935e"
+
+[[module."triso.rs".function]]
+id = "fn:f74268c5e95aa0ef"
+name = "KERNEL_U235"
+qual = "KERNEL_U235"
+item = "const"
+shape = "const"
+hash = "sha256:047c5b17132979be3f078d195ca19a3edf19cfa47e3e713e34fe1e49e65e779b"
+doc_hash = "sha256:0feabfed9199b77bc94848f30254d5d470aed5548c501fd33966c6c29f0fc07c"
+
+[[module."triso.rs".function]]
+id = "fn:544cbc8dbbcb775a"
+name = "KERNEL_U238"
+qual = "KERNEL_U238"
+item = "const"
+shape = "const"
+hash = "sha256:5fa5c5b3d96fc44e6bc1481ac7ca2bffcc5581b24beacdc5cc2265d38ce780cd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:cc657648222483a3"
+name = "LAYOUT_SEED"
+qual = "LAYOUT_SEED"
+item = "const"
+shape = "const"
+hash = "sha256:355b6ee76d75802b34c4d26c15394bc964160be87a90843600bea0df7bc4cd25"
+doc_hash = "sha256:6e5b14ef520fe4cb44ee5fbe117006aa8620085225560d7167c3a992895ca65f"
+
+[[module."triso.rs".function]]
+id = "fn:fc3098530def69de"
+name = "MATERIAL_NAMES"
+qual = "MATERIAL_NAMES"
+item = "const"
+shape = "const"
+hash = "sha256:ab7fa44a138be23ea64458c2e4eb321b3f4018a6239b1d37929b21fe672e88db"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:4702628105c586bd"
+name = "MATRIX_B10"
+qual = "MATRIX_B10"
+item = "const"
+shape = "const"
+hash = "sha256:93a07b9787dd58df10dea782bf09d19a43056f96384a2e55a076ca86c8383b3e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:2fc5061338b38e7c"
+name = "MATRIX_B11"
+qual = "MATRIX_B11"
+item = "const"
+shape = "const"
+hash = "sha256:527504e842ee51c7483f030e586612b0f656fafaf3a001331e317663ea5f5cb8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:8b57f1b4eaf6e517"
+name = "MATRIX_C"
+qual = "MATRIX_C"
+item = "const"
+shape = "const"
+hash = "sha256:dd87c571ccc313a207cf20e9857ffdb9a4bbac6e3b601c3dd08faeeddcbc2fbf"
+doc_hash = "sha256:486ac53359ebcdd25fff37d0007643e1c404a7bd887a1d924ae93f079ccdbbf8"
+
+[[module."triso.rs".function]]
+id = "fn:c9cee8c624c0a6c9"
+name = "MAT_BUFFER"
+qual = "MAT_BUFFER"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:59eb9e7ccee36313"
+name = "MAT_IPYC"
+qual = "MAT_IPYC"
+item = "const"
+shape = "const"
+hash = "sha256:1fba0217c1208464f6c0a2ea135aa119eb08f382185bf5d94d463b493951c232"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:1c77a45de19a886b"
+name = "MAT_KERNEL"
+qual = "MAT_KERNEL"
+item = "const"
+shape = "const"
+hash = "sha256:55922d70fee2703be4265116e6b7736a8c01671da5c41425a21a905ab4c7b72d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:90559e681f799d8c"
+name = "MAT_MATRIX"
+qual = "MAT_MATRIX"
+item = "const"
+shape = "const"
+hash = "sha256:5d847a8fda7180bb94a194e84161e64a71028a28dfadd272861db5b35db810d0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:de56bd5293c0eafa"
+name = "MAT_OPYC"
+qual = "MAT_OPYC"
+item = "const"
+shape = "const"
+hash = "sha256:e88d304eca91608047cd8f2c2583152859b824dfe51939cc6ff4af5a3067b5fe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:94c28de6a3eef1e6"
+name = "MAT_SHELL"
+qual = "MAT_SHELL"
+item = "const"
+shape = "const"
+hash = "sha256:92e5ce1065e6f0125c779c7592e9b90a8bc922ca8d5690cc00fde11b8b2e2326"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:df7f82d6805c86f3"
+name = "MAT_SIC"
+qual = "MAT_SIC"
+item = "const"
+shape = "const"
+hash = "sha256:7de2928f91964ccdb15b9e11085118907ab9bd75ab27528aed6f5024582721d6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:9c8e38ac80b543b6"
+name = "N_B10"
+qual = "N_B10"
+item = "const"
+shape = "const"
+hash = "sha256:59a5e8ce9a05349920ac13580febb3d2df80e6fac745f9b0053099aed23b0db3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:411919025b5d19c4"
+name = "N_B11"
+qual = "N_B11"
+item = "const"
+shape = "const"
+hash = "sha256:d9c40b477e4c713c85e70f509add80e01145fa3c6510d5efb255e963e880b711"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:1845958a181c13af"
+name = "N_C12_FREE"
+qual = "N_C12_FREE"
+item = "const"
+shape = "const"
+hash = "sha256:ed6ac8b9e9ad2123dc212d671e57e228ccd726211314b5e6aef11a14786683d6"
+doc_hash = "sha256:39ae6790b0e5fe111c62df0f06e4668bd4a12667fc50288c0c236c6965edf14e"
+
+[[module."triso.rs".function]]
+id = "fn:5734187fe39e3aeb"
+name = "N_C12_GR"
+qual = "N_C12_GR"
+item = "const"
+shape = "const"
+hash = "sha256:5d847a8fda7180bb94a194e84161e64a71028a28dfadd272861db5b35db810d0"
+doc_hash = "sha256:6926bd2e18e5b96de8b5396524d5b1a2f1b9fa8ddae6ae3c8574058265c35453"
+
+[[module."triso.rs".function]]
+id = "fn:08ed272972383a95"
+name = "N_C13_FREE"
+qual = "N_C13_FREE"
+item = "const"
+shape = "const"
+hash = "sha256:8bd333d5daab5f53bb45fddb7e8e8fcc8f1adf9fdfdf5b2e0aeb75f70c9212ba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:119aa71ef2a0da87"
+name = "N_C13_GR"
+qual = "N_C13_GR"
+item = "const"
+shape = "const"
+hash = "sha256:a5a44a1dfc24f8863031abe8e072d7ce8d46faa33c4014dda0df0e07dd363e02"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:2df2af4273091f12"
+name = "N_O16"
+qual = "N_O16"
+item = "const"
+shape = "const"
+hash = "sha256:6805ea92c119e90890f4c06ce3c680c811981fd29d948af4d4aa269648edf80e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:4cdd0fb786f0262d"
+name = "N_SI28"
+qual = "N_SI28"
+item = "const"
+shape = "const"
+hash = "sha256:91882fd317dc69874bbf4231f4eec1269557c97957b49d524ca0494b41bbd3e9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:373a9de19e23ff24"
+name = "N_SI29"
+qual = "N_SI29"
+item = "const"
+shape = "const"
+hash = "sha256:446d307ca2e69b3f4ab387a0074c6c6f569b60215bcc84d72d74d5841dd1bf6d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:99a7996204f00a6c"
+name = "N_SI30"
+qual = "N_SI30"
+item = "const"
+shape = "const"
+hash = "sha256:1295fc1fdc476452f27d243cb3f8010f482d129309aee71a200093180b71d3ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:5ac199a8c8da0437"
+name = "N_U235"
+qual = "N_U235"
+item = "const"
+shape = "const"
+hash = "sha256:55922d70fee2703be4265116e6b7736a8c01671da5c41425a21a905ab4c7b72d"
+doc_hash = "sha256:cd4c250ddd80afd7ddd36e3e913530b37a4b35502e7cdb34ff582b24a33a037f"
+
+[[module."triso.rs".function]]
+id = "fn:8ceb372d9a5e55ac"
+name = "N_U238"
+qual = "N_U238"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:1d1abb4f3b16d7ee"
+name = "NuclearData"
+qual = "NuclearData"
+item = "type"
+shape = "struct"
+hash = "sha256:518aa00188a17bdaedecfdc38b9060d4b67d6bd9110277e9afed6742412698fe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:383f1f85915bc747"
+name = "assemble"
+qual = "NuclearData::assemble"
+hash = "sha256:17494e8539ee5f5acd5d98bc59100ef58d47c79a2a3011f61fd6a14c566053ae"
+doc_hash = "sha256:77b90e01878fe064236878b47a0f7fbf19876d557781d4de86fdc45a591db16a"
+
+[[module."triso.rs".function]]
+id = "fn:9c00074ec7d1a1e4"
+name = "OPYC_T"
+qual = "OPYC_T"
+item = "const"
+shape = "const"
+hash = "sha256:86587f24b9f1fe04c0450fa1d4a8417db4005ef230aa8ea54fd2491ed4b52356"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:bbc8ef27d99217de"
+name = "PARTICLES_PER_PEBBLE_3D"
+qual = "PARTICLES_PER_PEBBLE_3D"
+item = "const"
+shape = "const"
+hash = "sha256:af920ee2fb55feb20ff0bdbe47b7e0e94017d6eabbfcba2159cd5e1925f921e0"
+doc_hash = "sha256:fe1973a8d4f40cf8c81f6d328210751474aca6e5579a63010943819850361ca5"
+
+[[module."triso.rs".function]]
+id = "fn:60c2762b941ef28c"
+name = "PEBBLE_R"
+qual = "PEBBLE_R"
+item = "const"
+shape = "const"
+hash = "sha256:0e4294d4081ac3fd30259b3b7e0df6a0f8fc0362a43d324b24226e04974a82e4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:171bc0c607e7fcfe"
+name = "PYC_RHO"
+qual = "PYC_RHO"
+item = "const"
+shape = "const"
+hash = "sha256:ee4151e5628316b2ba5be6149754dac6b84df35cb29b5be5c7c226a3933828b3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:1851c76071c1c714"
+name = "SIC_RHO"
+qual = "SIC_RHO"
+item = "const"
+shape = "const"
+hash = "sha256:52b1acd25f0f28ce976b1a83e16027fa358548ea1c1cb7e57226c40ab64d4820"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:e6a39b5d096e985b"
+name = "SIC_T"
+qual = "SIC_T"
+item = "const"
+shape = "const"
+hash = "sha256:966adcf70cbbf2aec22aeb0d25b3cb6a7252448fdcb53c5439eba5e64c1a446c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:30b08e86a7f0d6c8"
+name = "SPEED"
+qual = "SPEED"
+item = "const"
+shape = "const"
+hash = "sha256:01f2b52b1658887fe9605819e253f0bf2f2e90409a3d362ed536481bb64541f7"
+doc_hash = "sha256:0e1a44d0cbd29da0a076c2047d574e29c7371878b10463c734f4d28e3ccfdafa"
+
+[[module."triso.rs".function]]
+id = "fn:964a88d7cb568326"
+name = "S_FUEL_ZONE"
+qual = "S_FUEL_ZONE"
+item = "const"
+shape = "const"
+hash = "sha256:bc81e6c905955f789820e4ccbc2c553c08c0b3626f46d26876204a9fe749da57"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:f7a409c24bd3173d"
+name = "S_PEBBLE"
+qual = "S_PEBBLE"
+item = "const"
+shape = "const"
+hash = "sha256:92e5ce1065e6f0125c779c7592e9b90a8bc922ca8d5690cc00fde11b8b2e2326"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:0958d25fce8286a7"
+name = "S_X_HI"
+qual = "S_X_HI"
+item = "const"
+shape = "const"
+hash = "sha256:45461bc197d4378dd403d33457a1fa38eb5acdbc9a1bc7769a659cd40c42b76a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:c0d909dd2c7d6850"
+name = "S_X_LO"
+qual = "S_X_LO"
+item = "const"
+shape = "const"
+hash = "sha256:55922d70fee2703be4265116e6b7736a8c01671da5c41425a21a905ab4c7b72d"
+doc_hash = "sha256:237b73ed0d36bef36e610b5d802b9f4e520d425dd61ca4d77beaf82ab071054c"
+
+[[module."triso.rs".function]]
+id = "fn:4f0ec5ac4ca61f5a"
+name = "S_Y_HI"
+qual = "S_Y_HI"
+item = "const"
+shape = "const"
+hash = "sha256:7de2928f91964ccdb15b9e11085118907ab9bd75ab27528aed6f5024582721d6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:e039442cb1ee1eae"
+name = "S_Y_LO"
+qual = "S_Y_LO"
+item = "const"
+shape = "const"
+hash = "sha256:1fba0217c1208464f6c0a2ea135aa119eb08f382185bf5d94d463b493951c232"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:77f2cfc5efd3b6f6"
+name = "S_Z_HI"
+qual = "S_Z_HI"
+item = "const"
+shape = "const"
+hash = "sha256:5d847a8fda7180bb94a194e84161e64a71028a28dfadd272861db5b35db810d0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:ee3e1c305568a1f6"
+name = "S_Z_LO"
+qual = "S_Z_LO"
+item = "const"
+shape = "const"
+hash = "sha256:e88d304eca91608047cd8f2c2583152859b824dfe51939cc6ff4af5a3067b5fe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:b24a17da2349b690"
+name = "TEMPERATURE_K"
+qual = "TEMPERATURE_K"
+item = "const"
+shape = "const"
+hash = "sha256:a018d81b1f64194d21f1da36896b8ed424084042f25c32379a7e2cbfb345f8cc"
+doc_hash = "sha256:36a78547a2117b48011ec0f2144ba0dd36d9f73f7ac706b1cc25de2cdad4d5b8"
+
+[[module."triso.rs".function]]
+id = "fn:089d2b28729f4c66"
+name = "Z_HALF"
+qual = "Z_HALF"
+item = "const"
+shape = "const"
+hash = "sha256:feda15112a7e8c50d39a993191a6015dcc6ba2e371e0180a99c0b0c2aec2cf4a"
+doc_hash = "sha256:87c1001eeea029c9254fa7f75b81c164b48ef39df4921e2f5c0df46f4b132976"
+
+[[module."triso.rs".function]]
+id = "fn:d081d2bcd648faa1"
+name = "all_of"
+qual = "all_of"
+hash = "sha256:28b2aca8ba2d1deb8be0b035ce4d20798cb8528121e14f933811d7078b94b367"
+doc_hash = "sha256:e7258dda2044d1ce565f347421161870411e1879e2e142531bfc648f4165dd14"
+
+[[module."triso.rs".function]]
+id = "fn:35c7fffa5ce3da75"
+name = "buffer_r"
+qual = "buffer_r"
+hash = "sha256:f2f21ca45e15a063b34b57cae63925cb623c25fd14573bedee068969c82d8745"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:7e6de28288da6a31"
+name = "build_geometry"
+qual = "build_geometry"
+hash = "sha256:07ff0f3c169f07f982d2da615d4deca971fe49cb0f0bdfd95075479e2e0a36f8"
+doc_hash = "sha256:ba2a4046a2db0992e5ddb572fdc82b991ce86bad9bb10621d4785ed5cbb2d0c2"
+
+[[module."triso.rs".function]]
+id = "fn:6188557f8bf9b287"
+name = "element_atom_density"
+qual = "element_atom_density"
+hash = "sha256:6121cde07258841dda504da41b7763fc50706118b00e18d6f071a3b0804cad48"
+doc_hash = "sha256:ad8e5353036da151826dd13239c2d104ada95d1eb4109b2277eb69ef08f54af4"
+
+[[module."triso.rs".function]]
+id = "fn:f93f115bef7e2c49"
+name = "half_pitch"
+qual = "half_pitch"
+hash = "sha256:28c4f58133fbeeabc055e3b494bde441cae8a4f5440dd37237156d5bf2c73182"
+doc_hash = "sha256:472a74e3e0e6d45f2f91f06cca5b7024b3fb8719c0b2dfd548f63f1484956a18"
+
+[[module."triso.rs".function]]
+id = "fn:83065f7456d38561"
+name = "hs"
+qual = "hs"
+hash = "sha256:16e44b698c91b972651c5f0157e9c17a13f5e57a43874f048d7e59878c40cc6c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:9691fce978b1e9d5"
+name = "ipyc_r"
+qual = "ipyc_r"
+hash = "sha256:72ac20bb8042219d09becaefd07ee839588b1cfd3bcff2d471b1126f7bda206e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:631dc8f31463cf2b"
+name = "particle_centres"
+qual = "particle_centres"
+hash = "sha256:cf60b1e8622f13fcf61320603b28dda4f4788575e953bb035a1a8ed316731320"
+doc_hash = "sha256:3eb90a8f253ad1dd71d45a35cee76fe27f17dd2c1bcf606e6f7a5774d7a13413"
+
+[[module."triso.rs".function]]
+id = "fn:2e064751bdcb4758"
+name = "particle_r"
+qual = "particle_r"
+hash = "sha256:a577d2e7a9771a792d3b3ab05c3ceaf63e622a74ec06602eb55b8aab3f7235cb"
+doc_hash = "sha256:eecc613ddeaa391bf4cfb9dece171116fc6ef4361e146805eac07517ea3b4f20"
+
+[[module."triso.rs".function]]
+id = "fn:7e7ecbc44f14b37a"
+name = "particles_2d"
+qual = "particles_2d"
+hash = "sha256:03f42b0e95fc4b9476e24df44b99372a53dc0ca649c6019719d44aa78f664f67"
+doc_hash = "sha256:0b5b73d4bd9686c5db7efe93a4855a90503de6cbdafc4a3da016d6bd4f5a71fc"
+
+[[module."triso.rs".function]]
+id = "fn:e63cbe2000ac40c7"
+name = "s_particle"
+qual = "s_particle"
+hash = "sha256:13677a36ec6771eac4969d64c22514612b2e55ca271483d63e196db616e18db1"
+doc_hash = "sha256:7c0a4b91f281de59450d74fe1f29d05967ddaebdec70c422d5701aa82cd393ee"
+
+[[module."triso.rs".function]]
+id = "fn:8238f93dd7d2c308"
+name = "sic_r"
+qual = "sic_r"
+hash = "sha256:cc230f2e7528575c6142cf53b87f3ca5227b7945e9dec146994c5b1bcf6429ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."triso.rs".function]]
+id = "fn:eeb0ba95304c2753"
+name = "the_layout_and_cell_hold_their_counts"
+qual = "the_layout_and_cell_hold_their_counts"
+hash = "sha256:ef0708fe9406af93e7b3704bdeae7b73a75b8c58b37e27fb495eba39fa876946"
+doc_hash = "sha256:5722dfcb38006418a19c13e6a1019685b65baf515706ffeb79d08c4e6d44b380"
+test = true
+
+[module."ugraphite.rs"]
+path = "crate::mc_rungs::ugraphite"
+
+[[module."ugraphite.rs".function]]
+id = "fn:ed648f9ccdeefa88"
+name = "HALF_CM"
+qual = "HALF_CM"
+item = "const"
+shape = "const"
+hash = "sha256:d584f749830a2dc53b2426b4bff9b16e19b71c64e954ae15533793225da30b19"
+doc_hash = "sha256:9e8487a52372ef5710865f6c4063dba97d780356a9bf4cfb46daf671b0e67f83"
+
+[[module."ugraphite.rs".function]]
+id = "fn:6b56b0f2a3aca30f"
+name = "JOBS"
+qual = "JOBS"
+item = "const"
+shape = "const"
+hash = "sha256:7b91f49e92e8fac97629d50df52540c1e13445773e367e4492f8bb6a79826f86"
+doc_hash = "sha256:d671d90b0f3d606e3070a1d55cbdab230154db94243da20617de226b29a5abba"
+
+[[module."ugraphite.rs".function]]
+id = "fn:4c90dcc484fe86bd"
+name = "N_U235"
+qual = "N_U235"
+item = "const"
+shape = "const"
+hash = "sha256:31514de9ef9a768da4ed9684c281020a87ccebfd63517d7f0edcd5ebf925ac15"
+doc_hash = "sha256:5e380ffd63fee864f5da57466d2b7b9b3f1e3b77222ee78928cd07e0d709a7ab"
+
+[[module."ugraphite.rs".function]]
+id = "fn:73164d1e6541c347"
+name = "N_U238"
+qual = "N_U238"
+item = "const"
+shape = "const"
+hash = "sha256:8b14fe0603fd0ba382d7706b8e1182ec221772300911807ed56addad0cfd9228"
+doc_hash = "sha256:ae3942b7267cb122c1f2287010b87fa61a4d5561bd43572d2c8a66cb2e996614"
+
+[[module."ugraphite.rs".function]]
+id = "fn:ddbc2d64426c5c0e"
+name = "build_geometry"
+qual = "build_geometry"
+hash = "sha256:1f7ee95ec6b337c1a0d5239d985b51585fc99256dc57ff70db1bd74b16f0effc"
+doc_hash = "sha256:51de64fffae0f53e933421f9874f81a4136f6636f09200f171d0d011ae3f5295"
+
+[[module."ugraphite.rs".function]]
+id = "fn:ae69298321afee2d"
+name = "materials"
+qual = "materials"
+hash = "sha256:bf3ecbcd6c7d7bca4732a0695e205e6b2f57f9acc0a4a6325e874706bdf05159"
+doc_hash = "sha256:83c2cfa66e527237212de41d3673d210330b4cc4f1d05dd088e4decd2eaf33e4"
+
+[[module."ugraphite.rs".function]]
+id = "fn:85ba3c9c92e77213"
+name = "mixture"
+qual = "mixture"
+hash = "sha256:eaa2f019de6467e9d9e9e481c489b6a2f11657bf182e2a6d4d342fc4ebc4225b"
+doc_hash = "sha256:dac9cdd9e2dab22240dc15df525f03c297751fc2877d5886e63f0e69581eff9f"
+
+[[module."ugraphite.rs".function]]
+id = "fn:84e14136e54226cb"
+name = "the_cube_holds_the_pebble_mixture"
+qual = "the_cube_holds_the_pebble_mixture"
+hash = "sha256:155d7ae232e71043ac1257eed25ae783653c34af7154c0340ed8d30290056c43"
+doc_hash = "sha256:5cce75af6b2ac7fa53411846c1fadf5c2c2e8abea84b5d44f7a8e5a6deae9019"
+test = true

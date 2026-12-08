@@ -268,7 +268,7 @@ test = true
 id = "fn:5624f90662e0db86"
 name = "validate_zaloudek_curve_using_throat_conditions"
 qual = "validate_zaloudek_curve_using_throat_conditions"
-hash = "sha256:75fc53843c496520bdb5a431ef1a446e08cd35aad71b8d95143c28e9028732e4"
+hash = "sha256:270b952492be80650846a14f84e7447ad58f8d88512dcb3a701e78fa3a4777bf"
 doc_hash = "sha256:c858de9554f3ff932f04079955b68097e199ae6704cfb0438f57e596ff882407"
 test = true
 
@@ -439,7 +439,7 @@ test = true
 id = "fn:35be210f49dd754c"
 name = "quality_bubble_point_stagnation"
 qual = "quality_bubble_point_stagnation"
-hash = "sha256:1821493747db7d045bdf4d264e9240da4d5c3a12896001048fed6a41ef0a5b2b"
+hash = "sha256:305fbe5f81382c6aed8de6bd36e993c62baf3e22070511406288ce004859e002"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -447,7 +447,7 @@ test = true
 id = "fn:f6f73c440418f167"
 name = "validate_zaloudek_curve_using_stagnation_conditions"
 qual = "validate_zaloudek_curve_using_stagnation_conditions"
-hash = "sha256:6a4be719d5568c3697a0639ca6ef9b06ba02cc563936c0cdafe3a06b6ec34016"
+hash = "sha256:09a51f0b0ad355d53ef046fc85ea60267dc77afda541fc45afbf87a9a1f7af51"
 doc_hash = "sha256:3944af550dae3f0d5f95f4dc516297c94f7a4ef9bc24e0ad6c089d9ca56cb8f0"
 test = true
 
@@ -626,12 +626,21 @@ test = true
 id = "fn:65adf999813c77aa"
 name = "validate_zaloudek_curve_in_dome"
 qual = "validate_zaloudek_curve_in_dome"
-hash = "sha256:c781252feaf78ae81364dbf17b151398689fdc9376884aacc725e9ec29043fb5"
+hash = "sha256:16dc32b92e8f33fb9ffa363da07edad647d95c8b8144c84b4fe54bde32019a43"
 doc_hash = "sha256:2a37ac71f91a5b5c38fa947abb77bff5092c6cb2060cb0adf088e01ba0573dbe"
 test = true
 
 [module."mod.rs"]
 path = "crate::steam_turbine_equations::converging_diverging_nozzles::tests::zaloudek_mass_flux_hom_eqm"
+
+[[module."mod.rs".function]]
+id = "fn:f9de135a6e745040"
+name = "hem_stagnation_for_saturated_liquid_throat"
+qual = "hem_stagnation_for_saturated_liquid_throat"
+hash = "sha256:c8274eb5739f620cf6a953a6fc01b257ffceb893dc0e1034c32943a9a398b465"
+doc_hash = "sha256:a1ff368f5f75b78d386802ce372aa72d864b1f4a25651a13951f8bb5eb0908ae"
+test = true
+physical_interface = true
 
 [module."outside_dome_stagnation_subcooled.rs"]
 path = "crate::steam_turbine_equations::converging_diverging_nozzles::tests::zaloudek_mass_flux_hom_eqm::outside_dome_stagnation_subcooled"
@@ -640,8 +649,8 @@ path = "crate::steam_turbine_equations::converging_diverging_nozzles::tests::zal
 id = "fn:4077eaafa40e874f"
 name = "diagnose_bubble_point_artifact"
 qual = "diagnose_bubble_point_artifact"
-hash = "sha256:4702f9032ce94deae215eb714bd8dc97b8f61e5b32295a91d721ad52542533d2"
-doc_hash = "sha256:76db9594a86bd7e19b66584c2e9e088cbd78f2f2f83e3ee182ee75557c819349"
+hash = "sha256:5746e8d251b2ceb71436d2692d524db433504a742c0d5a6f1a38f94a23735346"
+doc_hash = "sha256:33b94c5e5b0c0e8b168229e29c9217cf414b5a9de616c7e94aad8ff1feb91aa6"
 test = true
 
 [[module."outside_dome_stagnation_subcooled.rs".function]]
@@ -808,7 +817,7 @@ test = true
 id = "fn:44c8da77d74cfb07"
 name = "quality_bubble_point_subcooled"
 qual = "quality_bubble_point_subcooled"
-hash = "sha256:285b382e2f8dbb05c83175073b9ad4eb905249c87bff4391603aa8ae2c541a47"
+hash = "sha256:af1e7c516bc903cc1d37c3f5bff4e299ee21565d97378c1392702b8a60a16abd"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -816,7 +825,7 @@ test = true
 id = "fn:ec77a82fede536e8"
 name = "validate_zaloudek_curve_subcooled"
 qual = "validate_zaloudek_curve_subcooled"
-hash = "sha256:b8e87e6507fd649472a7b38ba12973af4744213aeb9a51b4ebe9153d78fe2309"
+hash = "sha256:b687bd3a1d2e38bead8774840453940bdf9220a3a01c526f52a699cf5b3f40e2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -859,13 +868,13 @@ test = true
 id = "fn:0b62b92daf4ffaef"
 name = "validate_zaloudek_curve_superheated"
 qual = "validate_zaloudek_curve_superheated"
-hash = "sha256:a4d14b782aeceb9416bf9e63298cb4b5a0deb46812561b09a7e174d4724e72d3"
+hash = "sha256:3d0cc2ce08f2c5dc84a244a98b109e450df77761bfc2d738f57e4765703031f3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

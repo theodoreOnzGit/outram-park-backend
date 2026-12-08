@@ -5,20 +5,6 @@ dir = "crates/buangkok/src/pydoseia/plume_shine"
 test_ids = [
     "crates/buangkok/src/pydoseia/plume_shine/tables.rs::interp_edges_follow_numpy",
     "crates/buangkok/src/pydoseia/plume_shine/tables.rs::missing_nuclide_gets_the_placeholder_line",
-    "crates/buangkok/tests/plume_shine_petir_vs_quadpack.rs::petir_qags_matches_the_quadpack_reference_within_the_requested_tolerance",
-    "crates/buangkok/tests/plume_shine_petir_vs_quadpack.rs::plain_qag_measurement_on_the_fixture_cases",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::every_fixture_value_is_reproduced_within_its_group_tolerance",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_age_bracket_shift_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_calm_correction_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_ingestion_driver_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_daughter_lookup_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_gamma_line_lookup_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_sector_width_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_intended_zeroing_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_petir_qag_instead_of_dqagse_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_single_counted_summary_ingestion_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_true_ln2_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::petir_plume_shine_also_reproduces_the_fixture",
 ]
 
 [module."integral.rs"]
@@ -115,14 +101,14 @@ physical_interface = true
 id = "fn:d5d6908a4cd9b4c8"
 name = "kernel_sector_averaged"
 qual = "kernel_sector_averaged"
-hash = "sha256:39aa92a7670dbcc9e45e885b7fb0deea6c5abf487447475b077e011fb3400449"
+hash = "sha256:6f7251c37fafc1bcfd185244feb3580149a3939879ac2e0f8188354c8a6727f3"
 doc_hash = "sha256:d8a667fcfdd43090cfdeca09f2a69c3691bd2e55dcc715b5bb4d895486d71cf6"
 
 [[module."integral.rs".function]]
 id = "fn:847cb834ff935bf6"
 name = "kernel_single_plume"
 qual = "kernel_single_plume"
-hash = "sha256:db9048daef703aec01bad2f8e0ce8ee1f825ecc2765a0a5f77106bb56dbbeff6"
+hash = "sha256:23093db7db143f22d0cdec4974124930ba92a61952667f22b003fd003f6c769f"
 doc_hash = "sha256:5b10d353cb9510cfd3646c7b60d9747b8b0d98427ebe6fdef1795a8fca95b60a"
 
 [[module."integral.rs".function]]
@@ -150,7 +136,7 @@ doc_hash = "sha256:b9be1442735c35f86c443d2d74cc801abd6f0d91622f1667ee779520cc15b
 id = "fn:3318412942cd4cd5"
 name = "sq"
 qual = "sq"
-hash = "sha256:81bd5e4479a306978dd8730f03148c5399e9bf191680a4279b9a0209ea75bee1"
+hash = "sha256:f537b0431d64760d410d8c24ebeba241ef70fa1bd2f2b51c56d7f76ac17ccc19"
 doc_hash = "sha256:17098ca2645ce2e898e4cbac780a61a0e3c8c12d86514d3ae0216abadd28abd4"
 
 [[module."integral.rs".function]]
@@ -262,7 +248,7 @@ doc_hash = "sha256:fd3dae8e111ae63c0d0c932f0b6607d7d1907e0df37cdfc9ff976397d6c12
 id = "fn:9d5506db5f3f9b24"
 name = "prefactor"
 qual = "prefactor"
-hash = "sha256:22a43ca03985220e8f1950adc1bf9e7257c94cee8cb7f3a1b26e33f4c65a9672"
+hash = "sha256:814999289e801d077196d853790aeae84a3c9e7031c270472d003ee88ee67b30"
 doc_hash = "sha256:4bd30c741bb1c56458a9fa33d3f036d36693aa0e90ecf931d1d59cc6b6014ef0"
 
 [module."tables.rs"]
@@ -390,26 +376,12 @@ hash = "sha256:c03558060be3134aa8391d7369bc8488fa8d652e7cf39ac80630bc8ddd57a377"
 doc_hash = "sha256:ea29447ccdce028b138f0870b87cc7e7ed3ca6d0bd3646cbe718171b7c75556a"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
     "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
 ]
 failed = []
 

@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "chem-eng-real-time-process-control-simulator"
 dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/alpha_nightly/controllers"
 test_ids = [
-    "crates/chem-eng-real-time-process-control-simulator/src/lib/alpha_nightly/stable_transfer_functions/recurrence_tests.rs::pid_step_cost_does_not_grow_with_step_index",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/headless.rs::default_commands_hold_the_plant_bounded",
@@ -51,14 +50,14 @@ name = "AnalogController"
 qual = "AnalogController"
 item = "type"
 shape = "enum"
-hash = "sha256:09315dae77905ae1b33e91ac84017ebe676c867285702bfeefe9755717a07592"
+hash = "sha256:47e26d4fd2f87a59c256d2080cc1df5afbe721d16c3c8f00a6981ba6b622f19f"
 doc_hash = "sha256:cbdf18fa80cf47947d4df8cde0a0a21c1d4ad75ab585ea51b14cf51af5d47d73"
 
 [[module."mod.rs".function]]
 id = "fn:bdb260d2504b30a2"
 name = "csv_write_values"
 qual = "AnalogController::csv_write_values"
-hash = "sha256:f57eb88dd5c5504fbf7daca7c9030a89696466051dcad42aa7e5d8b9bf1f12e2"
+hash = "sha256:632722d5a4cc308fec8d20be39182c6e675e10e25f168c241ab3985b6fb44949"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -106,14 +105,14 @@ physical_interface = true
 id = "fn:6fb1b83f76280f00"
 name = "spawn_writer"
 qual = "AnalogController::spawn_writer"
-hash = "sha256:64a7fbc6cea7a988680632f51f53b804ff157b760c35f1cacfba976d18818a58"
+hash = "sha256:7266cbab2192fe67fe6ad8c5cf2a4dc8cd6f61b5f8a16a20f352067fed486ee1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = ["#0"]
+passed = []
 failed = []
 
 [targeted_run]
@@ -123,6 +122,7 @@ suite = "targeted"
 passed = []
 failed = []
 targets = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -158,5 +158,4 @@ targets = [
     "#33",
     "#34",
     "#35",
-    "#36",
 ]

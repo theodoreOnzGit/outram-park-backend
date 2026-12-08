@@ -189,15 +189,28 @@ pub struct HtgrSnapshot {
     pub dlofc_vented_fraction: f64,
     pub dlofc_graphite_oxidised_kg: f64,
     pub dlofc_air_exchanged_fraction: f64,
+    /// Plant seconds since the DLOFC rupture (the accident's own clock),
+    /// `NAN` unless a DLOFC runs. Times the Plant page's literature
+    /// reference (2026-12-01).
+    pub dlofc_elapsed_s: f64,
     /// Water-ingress readouts (gh:#401), `NAN` unless the accident runs:
     /// primary pressure \[MPa\], steam in the primary \[kg\], graphite
     /// gasified \[kg\], H2 and CO mole fractions \[%\], fraction of the
     /// primary gas vented.
     pub ingress_pressure_mpa: f64,
-    /// Primary helium pressure \[MPa\]: the design 3.0 MPa, or during a
+    /// Primary helium pressure \[MPa\]: ~~the design 3.0 MPa, or during a
     /// DLOFC the derived readout `HtgrPlant::primary_pressure` (gh:#2020).
-    /// Display only. Drives the schematic's helium fade.
+    /// Display only.~~ **since 2026-12-03 (gh:#1721) the modelled state**
+    /// (`physics::primary_helium`); the readout survives on the held-pressure
+    /// ablation. Drives the schematic's helium fade.
     pub primary_pressure_mpa: f64,
+    /// Primary helium inventory \[kg\] (gh:#1721), `NAN` on the
+    /// held-pressure ablation.
+    pub primary_helium_kg: f64,
+    /// Break flow \[kg/s\] while a DLOFC break is open (gh:#1721), `NAN`
+    /// otherwise. Net outward: negative while cavity gas flows back in
+    /// (the primary below the cavity pressure, since 2026-12-03).
+    pub break_flow_kg_s: f64,
     pub ingress_steam_kg: f64,
     pub ingress_graphite_corroded_kg: f64,
     pub ingress_h2_percent: f64,
@@ -330,7 +343,18 @@ pub struct HtgrSnapshot {
     /// Still the peak kernel of a **core-average** pebble: no power peaking,
     /// no axial or radial shape, no burnup. A real HTR-10 peak-power pebble
     /// runs hotter.
+    ///
+    /// **CORRECTED 2026-12-01 (gh:#2033):** the paragraph above holds on the
+    /// one-node tier only. On the R-Z tier this field is the **hottest R-Z
+    /// fuel-zone node** (`RzPorousTier::peak_fuel_temperature`): it carries
+    /// the R-Z power shape, and is a zone mean, below that zone's hottest
+    /// kernel by the unresolved in-zone profile. [`Self::core_is_rz_tier`]
+    /// says which applies, and the panel labels it accordingly.
     pub peak_kernel_temperature_k: f64,
+    /// `true` when the plant runs the R-Z core tier (gh:#2033), so the GUI
+    /// labels [`Self::peak_kernel_temperature_k`] as the hottest R-Z fuel
+    /// zone instead of the kernel of a core-average pebble.
+    pub core_is_rz_tier: bool,
     /// Running MAXIMUM of [`Self::peak_kernel_temperature_k`] since the plant
     /// was built or **Reset max** (Diagnostics tab) was last pressed \[K\] (gh:#964); `NAN`
     /// until a kernel has been resolved. ~~Shown on the main page as "Peak fuel
@@ -633,7 +657,8 @@ pub struct HtgrSnapshot {
     /// deleted, gh:#392).
     pub ihx_outlet_temp_k: f64,
     /// **Whole-loop** helium residence time \[s\] (`M_inventory/m_dot`, about
-    /// 49 s at rated flow since gh:#403) -- a panel readout only.
+    /// ~~49 s at rated flow since gh:#403~~ 43 s at rated flow since gh:#1721's
+    /// sourced volumes, 2026-12-03) -- a panel readout only.
     /// ~~driving the primary flow tracers in the schematic~~ **CORRECTED
     /// 2026-10-01**: one loop-wide time made every drawn run, including a
     /// 3 m duct, take ~49 s to cross. Each drawn run now uses its own transit
@@ -670,7 +695,19 @@ pub struct HtgrSnapshot {
     /// ~~cold-return~~ cold-duct (2026-10-01) CV since 2026-09-29 (gh:#392).
     pub circulator_power_mw: f64,
     /// Passive decay-heat loss from the bed to the reflector \[MW\].
+    /// `NAN` on the R-Z tier (gh:#2033), whose bed-to-reflector conduction is
+    /// internal to its mesh.
     pub passive_heat_loss_mw: f64,
+    /// Heat leaving the plant to the RCCS \[MW\] (gh:#2033): the passive
+    /// path's RPV-to-RCCS duty on the one-node tier; the R-Z core's RPV side
+    /// wall plus both heads on the R-Z tier.
+    pub heat_to_rccs_mw: f64,
+    /// R-Z tier only (gh:#2033; `NAN` otherwise): the fuel-zone node of the
+    /// heated cell nearest the axis at the bed's mid-height \[K\].
+    pub centre_fuel_k: f64,
+    /// R-Z tier only (gh:#2033; `NAN` otherwise): in-vessel natural
+    /// circulation, the upward gas flow across the bed's mid-height \[kg/s\].
+    pub bed_upflow_kg_per_s: f64,
     /// Heat the side reflector gives the helium rising through its channels
     /// \[MW\] (gh:#397) -- enters the ~~cold-return~~ RPV-annuli (2026-10-01) CV.
     pub riser_heat_mw: f64,
@@ -693,8 +730,15 @@ pub struct HtgrSnapshot {
     pub energy_to_rccs_j: f64,
     /// Cumulative circulator work delivered to the helium \[J\].
     pub energy_circulator_work_j: f64,
-    /// Cumulative residual `source + work - stored - to SG - to RCCS` \[J\].
+    /// Cumulative residual ~~`source + work - stored - to SG - to RCCS`~~
+    /// `source + work - stored - to SG - to RCCS - other boundary` \[J\]
+    /// (gh:#1721).
     pub energy_residual_j: f64,
+    /// Cumulative net outflow through the ledger's other boundary terms
+    /// \[J\] (gh:#1721): chemistry absorbed + the R-Z core-gas split + the
+    /// break and relief enthalpy - the steam generator's shell gas into the
+    /// plant. Zero in normal operation before gh:#1721.
+    pub energy_other_boundary_j: f64,
     /// Helium isobaric specific heat \[J/(kg K)\] at the current bulk mean
     /// temperature, from the real EOS -- shown so the operator can see the
     /// property is evaluated live rather than frozen.
@@ -894,6 +938,68 @@ fn default_feedwater_manual_flow_kg_per_s() -> f64 {
     }
 }
 
+impl HtgrSnapshot {
+    /// The live trend log's columns (`outram_park_digital_twin_engine::
+    /// trend_log`, maintainer 2026-12-01), after `sim_time_s`, in
+    /// [`Self::trend_row`]'s order: the power and heat balance, every core
+    /// temperature, the flow and pressure, the rods and the DLOFC discharge.
+    /// Temperatures in K, as the snapshot stores them.
+    pub const TREND_COLUMNS: [&'static str; 23] = [
+        "fission_mw",
+        "decay_heat_mw",
+        "passive_heat_loss_mw",
+        "riser_heat_mw",
+        "sg_secondary_duty_mw",
+        "fuel_node_k",
+        "bed_k",
+        "peak_kernel_k",
+        "core_inlet_k",
+        "core_outlet_k",
+        "reflector_k",
+        "rpv_k",
+        "helium_flow_kg_s",
+        "helium_tracer_flow_kg_s",
+        "primary_pressure_mpa",
+        "rod_insertion",
+        "scram_insertion",
+        "dlofc_discharged_kg",
+        "rccs_mw",
+        "centre_fuel_k",
+        "bed_upflow_kg_s",
+        "primary_helium_kg",
+        "break_flow_kg_s",
+    ];
+
+    /// One trend-log row, matching [`Self::TREND_COLUMNS`].
+    pub fn trend_row(&self) -> [f64; 23] {
+        [
+            self.reactor_power_mw,
+            self.decay_heat_mw,
+            self.passive_heat_loss_mw,
+            self.riser_heat_mw,
+            self.sg_secondary_duty_mw,
+            self.fuel_temperature_k,
+            self.bed_temperature_k,
+            self.peak_kernel_temperature_k,
+            self.core_inlet_temp_k,
+            self.core_outlet_temp_k,
+            self.reflector_temp_k,
+            self.rpv_temp_k,
+            self.helium_mass_flow_kg_per_s,
+            self.helium_tracer_flow_kg_per_s,
+            self.primary_pressure_mpa,
+            self.control_rod_insertion_fraction,
+            self.scram_insertion_fraction,
+            self.dlofc_discharged_kg,
+            self.heat_to_rccs_mw,
+            self.centre_fuel_k,
+            self.bed_upflow_kg_per_s,
+            self.primary_helium_kg,
+            self.break_flow_kg_s,
+        ]
+    }
+}
+
 impl Default for HtgrSnapshot {
     /// The **first frame only**: the physics thread overwrites every output
     /// field on its first tick, roughly one `PHYSICS_TICK` (100 ms) after the
@@ -926,11 +1032,14 @@ impl Default for HtgrSnapshot {
             dlofc_triggered: false,
             dlofc_scram_triggered: false,
             dlofc_discharged_kg: f64::NAN,
+            dlofc_elapsed_s: f64::NAN,
             dlofc_vented_fraction: f64::NAN,
             dlofc_graphite_oxidised_kg: f64::NAN,
             dlofc_air_exchanged_fraction: f64::NAN,
             ingress_pressure_mpa: f64::NAN,
             primary_pressure_mpa: f64::NAN,
+            primary_helium_kg: f64::NAN,
+            break_flow_kg_s: f64::NAN,
             ingress_steam_kg: f64::NAN,
             ingress_graphite_corroded_kg: f64::NAN,
             ingress_h2_percent: f64::NAN,
@@ -979,6 +1088,7 @@ impl Default for HtgrSnapshot {
             // NAN until the first physics tick resolves a pebble -- the
             // opening frame must not show a fabricated fuel temperature.
             peak_kernel_temperature_k: f64::NAN,
+            core_is_rz_tier: false,
             peak_kernel_max_k: f64::NAN,
             peak_kernel_max_time_s: f64::NAN,
             peak_fuel_reset_requested: false,
@@ -1045,6 +1155,9 @@ impl Default for HtgrSnapshot {
             bed_pressure_drop_kpa: 0.0,
             circulator_power_mw: 0.0,
             passive_heat_loss_mw: 0.0,
+            heat_to_rccs_mw: 0.0,
+            centre_fuel_k: f64::NAN,
+            bed_upflow_kg_per_s: f64::NAN,
             riser_heat_mw: 0.0,
             reflector_temp_k: f64::NAN,
             rpv_temp_k: f64::NAN,
@@ -1054,6 +1167,7 @@ impl Default for HtgrSnapshot {
             energy_to_rccs_j: 0.0,
             energy_circulator_work_j: 0.0,
             energy_residual_j: 0.0,
+            energy_other_boundary_j: 0.0,
             helium_cp_j_per_kg_k: 5193.0,
             steam_pressure_mpa: 4.0,
             sg_steam_outlet_temp_k: 509.15,
@@ -1214,6 +1328,25 @@ fn push_capped(buf: &mut Vec<[f64; 2]>, sample: [f64; 2]) {
 
 #[cfg(test)]
 mod tests {
+    /// The trend row lines up with its header: each named column carries
+    /// that field (2026-12-01). A harness check on the logging glue.
+    #[test]
+    fn the_trend_row_matches_its_columns() {
+        let mut s = HtgrSnapshot::default();
+        s.reactor_power_mw = 1.5;
+        s.bed_temperature_k = 1234.0;
+        s.peak_kernel_temperature_k = 1300.0;
+        s.primary_pressure_mpa = 2.25;
+        s.dlofc_discharged_kg = 42.0;
+        let row = s.trend_row();
+        let at = |name: &str| row[HtgrSnapshot::TREND_COLUMNS.iter().position(|c| *c == name).expect("column")];
+        assert_eq!(at("fission_mw"), 1.5);
+        assert_eq!(at("bed_k"), 1234.0);
+        assert_eq!(at("peak_kernel_k"), 1300.0);
+        assert_eq!(at("primary_pressure_mpa"), 2.25);
+        assert_eq!(at("dlofc_discharged_kg"), 42.0);
+    }
+
     use super::*;
     use petir::mathf::RealMath;
 

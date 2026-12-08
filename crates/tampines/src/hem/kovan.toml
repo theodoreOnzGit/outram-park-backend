@@ -3,12 +3,192 @@ kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/hem"
 
+[module."coolprop_eos.rs"]
+path = "crate::hem::coolprop_eos"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:c75c25ac693c7bf9"
+name = "COOLPROP_P_RHO_E_REL_TOL"
+qual = "COOLPROP_P_RHO_E_REL_TOL"
+item = "const"
+shape = "const"
+hash = "sha256:4fe6138ae309bbeae73d0b766330e5297679e8558404a3fa27b5078033e9eaa1"
+doc_hash = "sha256:db91a513d65508121bddb9ff31a96960289f33bf814afe2c4e2b51b57794f974"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:e74a793868d16422"
+name = "CoolPropHem"
+qual = "CoolPropHem"
+item = "type"
+shape = "struct"
+hash = "sha256:b34edf26477bdc3923e73f8c9e24fffd6600648102210ad6a1f72622b2bb0cda"
+doc_hash = "sha256:039a1c29029a33d9f72130d8074ea12f8761a4a722d9d3eddf596e4258a9e883"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:8a7f5fd93b2782a0"
+name = "close_ph"
+qual = "CoolPropHem::close_ph"
+hash = "sha256:872a1e9fc89c1301811d70ed918ec3447f933929cf157539e6a9ac9fc793c685"
+doc_hash = "sha256:0124e95da5dffa8d41d19ad1700bd4d8790691ce09eb526d3c4bd3d4693607c5"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:cdafb74aaf96a0cb"
+name = "eos_err"
+qual = "CoolPropHem::eos_err"
+hash = "sha256:2e444acc5a758cbe7687bbfdc32f8d44ead023f0666972a4bae2dad9db6f3e25"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:a59b636cabf30215"
+name = "name"
+qual = "CoolPropHem::name"
+hash = "sha256:87180e8c0134f9c43e30e1af035d9466718d74b7135770c0104073e7521b2fa7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:3d9dd561d9e5af1c"
+name = "specific_volume"
+qual = "CoolPropHem::specific_volume"
+hash = "sha256:8514a09713141648485d10ae93a106dc9c00e4213f5c69a80056af80132e4707"
+doc_hash = "sha256:2922c393cc59b8954eb9d63eec572dd45404bb3e338f3cae62b78f5da3453357"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:a2a6b4635a404d81"
+name = "state_p_h"
+qual = "CoolPropHem::state_p_h"
+hash = "sha256:609f7214d30b6ee51be0dc39905e1ca3f87701422e0532a543d1303c69fb26b7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:43e0c1de7eb7b2ec"
+name = "state_p_rho"
+qual = "CoolPropHem::state_p_rho"
+hash = "sha256:895cc1399cac9c8ff925984271516e7846abe9c0d2295d1aa171cc5c6eab73a5"
+doc_hash = "sha256:747c229e7693bb9f2d604e6920d112df3156b985c8b4bdc201038ec2f192cf63"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:996a417778b59f6a"
+name = "state_p_t"
+qual = "CoolPropHem::state_p_t"
+hash = "sha256:0f587242097d3d819f2e653a5de37b9f2e6246a1783a50115b3edc1a1c63d88c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:2c6a94fd24ac7f4a"
+name = "state_rho_e"
+qual = "CoolPropHem::state_rho_e"
+hash = "sha256:99171c1840005ef2c42df39c2b5287b22a4f30a9da409fdbf2485dfc15673221"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:f892a0836c277568"
+name = "HemEos"
+qual = "HemEos"
+item = "type"
+shape = "enum"
+hash = "sha256:9807b673c0978951f7f60a419086e5afa8bd9daa0b1f6f5d88b0e612f47adfe9"
+doc_hash = "sha256:b19f1dbb5c4764356c4d53da66d2a88eb495931863fe2044856b462b58307fc5"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:00fbbebea245d266"
+name = "break_flow"
+qual = "HemEos::break_flow"
+hash = "sha256:2a55a5c05bf79077ce58653622fd706ca9e9efa092fb83a494e20e3aa50554d5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:611de064286d0fc1"
+name = "dynamic_viscosity"
+qual = "HemEos::dynamic_viscosity"
+hash = "sha256:b269e8fbf96adcabe5e2bf8c1fb841053e55b7a58f42b01bc24e5b72ff62b884"
+doc_hash = "sha256:cedeb1228f5b02ac1c8118a9d63d95863ac0fff9de402aee2c84739fe6e2ff06"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:d0066ffd02243190"
+name = "name"
+qual = "HemEos::name"
+hash = "sha256:a1dbf16773e64aeb4ee35134c4b19fd50cc024417ff9053dfae8e9682a59a1be"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:62008614e2e2200c"
+name = "saturated_phases"
+qual = "HemEos::saturated_phases"
+hash = "sha256:18ffed13407d23cee244494277fae61f294dba509b51d01ae5e4ddf2b85d629c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:47f5d36c6012a45f"
+name = "state_p_h"
+qual = "HemEos::state_p_h"
+hash = "sha256:4718b1daa0a3e225e06be06c1e764ea93ff0f7aece327790fd1edc04123ac3e4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:22014fc6cc32fabf"
+name = "state_p_rho"
+qual = "HemEos::state_p_rho"
+hash = "sha256:35e3d23ad42527d5eb1be4740a44e2492cffc457d684085f541b75fec104287f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:be1a3295aea7797f"
+name = "state_p_t"
+qual = "HemEos::state_p_t"
+hash = "sha256:846103f4f3d658564ede3f13ccefb9ca2836183f2c156884ac9a3aaa9db4e253"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:d0e1f35d2ed242af"
+name = "state_rho_e"
+qual = "HemEos::state_rho_e"
+hash = "sha256:0a9ac0116c85178f7cab6ee94f4334037345a2a85389352ed78ddd2128adce37"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:2b482466f486ff19"
+name = "P_MIN_PA"
+qual = "P_MIN_PA"
+item = "const"
+shape = "const"
+hash = "sha256:08c7cdb068e2e9b88a6eae8201aef4cc0ded057b3268871dcca16af8053c41ef"
+doc_hash = "sha256:a4411b14aa4a3e2fa712f401f81bbd822a9c475b38a0da748b4e7c019f4aa32f"
+
+[[module."coolprop_eos.rs".function]]
+id = "fn:f1dce56b135c86b9"
+name = "PhClosure"
+qual = "PhClosure"
+item = "type"
+shape = "enum"
+hash = "sha256:91b3b3591fe083705b546f04077e98ff1dc4fc67d3ead6099b49c2b03eb6a713"
+doc_hash = "sha256:e5c42602395f60c7133c856b512c9f3a917995772b3c29d89c87122c3c18d176"
+
 [module."mod.rs"]
 path = "crate::hem"
 
+[[module."mod.rs".function]]
+id = "fn:7e319a619f627932"
+name = "HemPipe"
+qual = "HemPipe"
+item = "type"
+shape = "alias"
+hash = "sha256:6ff4bdafb5e0836df302c6953c6873fce865f724ab6b299fa32b21ffecdc4725"
+doc_hash = "sha256:7c253b116514f92ad0abe0934cedacc8201270177420407b511a719134d9ed65"
+
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

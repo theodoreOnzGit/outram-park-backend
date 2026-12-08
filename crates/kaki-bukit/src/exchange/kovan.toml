@@ -3,19 +3,6 @@ kind = "code_folder"
 crate = "kaki-bukit"
 dir = "crates/kaki-bukit/src/exchange"
 test_ids = [
-    "crates/kaki-bukit/src/agents/sink.rs::a_full_sink_stops_requesting",
-    "crates/kaki-bukit/src/agents/sink.rs::a_recipe_sink_requests_that_composition",
-    "crates/kaki-bukit/src/agents/sink.rs::a_sink_refuses_to_supply",
-    "crates/kaki-bukit/src/agents/sink.rs::accepted_material_accumulates_and_conserves_mass",
-    "crates/kaki-bukit/src/agents/sink.rs::an_overrun_delivery_is_refused",
-    "crates/kaki-bukit/src/agents/sink.rs::capacity_and_remaining_space_both_cap_the_request",
-    "crates/kaki-bukit/src/agents/sink.rs::requests_its_capacity_for_each_commodity_under_one_constraint",
-    "crates/kaki-bukit/src/agents/source.rs::a_finite_inventory_depletes_and_then_retires_the_source",
-    "crates/kaki-bukit/src/agents/source.rs::a_source_refuses_a_delivery",
-    "crates/kaki-bukit/src/agents/source.rs::bids_the_requested_quantity_when_unconstrained",
-    "crates/kaki-bukit/src/agents/source.rs::does_not_bid_on_a_commodity_it_does_not_supply",
-    "crates/kaki-bukit/src/agents/source.rs::throughput_caps_the_bid",
-    "crates/kaki-bukit/src/agents/source.rs::with_no_recipe_it_supplies_the_requested_composition",
     "crates/kaki-bukit/src/exchange/bid.rs::a_bid_defaults_to_inheriting_the_requesters_preference",
     "crates/kaki-bukit/src/exchange/bid.rs::a_shared_offer_tag_is_recorded",
     "crates/kaki-bukit/src/exchange/bid.rs::a_zero_or_negative_offer_is_rejected",
@@ -84,11 +71,6 @@ test_ids = [
     "crates/kaki-bukit/src/exchange/translate.rs::mutual_requests_are_satisfied_by_a_full_order_of_either",
     "crates/kaki-bukit/src/exchange/translate.rs::the_automatic_mass_constraint_caps_a_request_group_at_its_own_demand",
     "crates/kaki-bukit/src/exchange/translate.rs::translating_twice_gives_the_same_graph",
-    "crates/kaki-bukit/tests/fuel_cycle.rs::a_malformed_hierarchy_is_rejected",
-    "crates/kaki-bukit/tests/fuel_cycle.rs::a_simulation_with_no_requests_is_a_no_op",
-    "crates/kaki-bukit/tests/fuel_cycle.rs::an_exhausted_source_stops_trading_and_retires",
-    "crates/kaki-bukit/tests/fuel_cycle.rs::mine_to_repository",
-    "crates/kaki-bukit/tests/fuel_cycle.rs::the_tighter_constraint_is_the_one_that_binds",
 ]
 
 [module."bid.rs"]
@@ -100,7 +82,7 @@ name = "Bid"
 qual = "Bid"
 item = "type"
 shape = "struct"
-hash = "sha256:d35090e39889036ff99fdd3a81ae27eac9f77887ed2cc6edf593dd039ee55dd9"
+hash = "sha256:616cc63c4e0ae48c2d8f0c527ddf43aab4fa6fd1d637df36d03420f34635fa6c"
 doc_hash = "sha256:cfd7ba9ad330547e1ff6ed0abe84fe5524d54d46b51afad8fbb6a60de29cf2d8"
 
 [[module."bid.rs".function]]
@@ -109,6 +91,13 @@ name = "bidder"
 qual = "Bid::bidder"
 hash = "sha256:41030fc2ced67cea8fd2cdcb8da7d61d5c87cef55a4ff58f220b7b6fb1b22a84"
 doc_hash = "sha256:2c744889ccd1dee24b14982acb329fe22b160efd366f4166f7faa260047146aa"
+
+[[module."bid.rs".function]]
+id = "fn:128e0d8506bd7c7d"
+name = "converted"
+qual = "Bid::converted"
+hash = "sha256:c3e2adcd3966241c3b477eebfa5e651bb96590febd97385fc52b55761137f8d8"
+doc_hash = "sha256:f037ff94bdb84cd717fa112da7ed5d329a34993ea43c7fedaa2cdd84136471de"
 
 [[module."bid.rs".function]]
 id = "fn:f44aac6ee1e04d61"
@@ -121,7 +110,7 @@ doc_hash = "sha256:542f8942128269c3737181a5e260ec30f0970a77bea92ed8324518082d854
 id = "fn:4a50db92be05afd1"
 name = "new"
 qual = "Bid::new"
-hash = "sha256:87e6949b8f22a0993ca6c39a6381e5ac331241b81b21e2cdea60352bf86104d1"
+hash = "sha256:11471f4fbc3b0d87fe4028c8174c1466f4f8e36eee163fa7e9a23021592ca5b7"
 doc_hash = "sha256:4b788a93fdc8293bdfc96547c3266602dcd5460fef592b5a59f7a6a389a69562"
 
 [[module."bid.rs".function]]
@@ -158,6 +147,13 @@ name = "shared_offer"
 qual = "Bid::shared_offer"
 hash = "sha256:8a6c9120d2f03a8f2414a794e73c536d46d6546e12927339f9b47129c67ac048"
 doc_hash = "sha256:474617fa404d7ce8e210f6f91861e9d3d7fc4ab5bc38e1f546de71a4e8e67b7e"
+
+[[module."bid.rs".function]]
+id = "fn:62f532993ac043ab"
+name = "with_converted"
+qual = "Bid::with_converted"
+hash = "sha256:fc8500a67f55d8531628d9b9feaaf9bd9eb14dbdb9629075272ddf523cb343d3"
+doc_hash = "sha256:5949433dec6be6245a989b36a014cf6e6bf6fed66d6a6a5dd4214a655fc0f92a"
 
 [[module."bid.rs".function]]
 id = "fn:3c0775db78d2d3b6"
@@ -240,7 +236,7 @@ qual = "CapacityConstraint"
 item = "type"
 shape = "struct"
 hash = "sha256:159209443e4a0154d6be3d40d376b6abf55b9598663ffb3f720cbd863db2a16b"
-doc_hash = "sha256:f03e900eb0fc4d4b4cad095a843bd233d25f12b9b8fb39fe911867c02eb83e52"
+doc_hash = "sha256:ca2f73a251c0133596e2c9cbb80b722c5f7a37f66fae7e278e1d2202a01e6a2d"
 
 [[module."constraint.rs".function]]
 id = "fn:cbdc30ffa5d553b1"
@@ -283,15 +279,15 @@ name = "Converter"
 qual = "Converter"
 item = "type"
 shape = "enum"
-hash = "sha256:4677bd3d7687fdbe1e3596d7cd2e3db9f5b3bada1ad48b1aba9876b8f2cd51c9"
+hash = "sha256:b3be525e55ecb1de32f5cca6bc3eb9720641ea01bcd5de0366727738bac51dce"
 doc_hash = "sha256:80e2a450c4eff2cbbaeecb347f9f6d01a3872b45ae7b20efb616339b85ab1a3a"
 
 [[module."constraint.rs".function]]
 id = "fn:f7fe1c0b71eb8d8b"
 name = "convert"
 qual = "Converter::convert"
-hash = "sha256:6c7ee00ad2d615cc588f41da98e8964c285509ed7316276df1714a0111f4d1a1"
-doc_hash = "sha256:3d47bc624a070ba0f62bde8e587ad65f38eed6c3a918f77694aa909ead796210"
+hash = "sha256:a3f911194e66b04d32799c85768010b52706874ea518f7e54545f49ebf7add41"
+doc_hash = "sha256:4f3cca1274b6cdf2f3317c88535f441584e114d18bc7a305e8cd6a96e6b3cf54"
 
 [[module."constraint.rs".function]]
 id = "fn:feffc10cb6aa85a0"
@@ -299,6 +295,21 @@ name = "default"
 qual = "Converter::default"
 hash = "sha256:6def3a7dea79126ef8a518ed9a08851d4b6464d5c9a20bf2765e966e6643a8c8"
 doc_hash = "sha256:348e5738a975a348fedec6b78ff1652c6fdac0e177e4655c93773c4bdf451e90"
+
+[[module."constraint.rs".function]]
+id = "fn:4e8855c1c1273814"
+name = "try_convert"
+qual = "Converter::try_convert"
+hash = "sha256:155dd7a27db9298a539ef63d5af9faf984c2d93889927eb7ad3c5c4708b320cb"
+doc_hash = "sha256:83e9c331b8d842e951a605f9565fce7f28391f112f3f10f9a9d09251e31fae70"
+
+[[module."constraint.rs".function]]
+id = "fn:30fb064e7ac1181f"
+name = "a_bid_supplied_converter_cannot_be_evaluated_without_its_bid"
+qual = "a_bid_supplied_converter_cannot_be_evaluated_without_its_bid"
+hash = "sha256:d6137adcb93e68c8a846a417badb57ad7d3e6a836240f83ac3f9e949b15bd1c3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."constraint.rs".function]]
 id = "fn:f9976a724cbe67b2"
@@ -426,15 +437,15 @@ name = "ExchangeGraph"
 qual = "ExchangeGraph"
 item = "type"
 shape = "struct"
-hash = "sha256:854afd8aaeaab209798a82c3863d87c123655ccc6a160908cc12b61bbb5779f7"
+hash = "sha256:a1683cdc0955e651af608a828b58c7f3492199ab4116e9626c1d828cf5e88267"
 doc_hash = "sha256:0c3993ee374a975e04ea7f7cd404fc12eeafd5d3ac339f24d1b3ca7b7248a718"
 
 [[module."graph.rs".function]]
 id = "fn:9e3ee82db6c4875d"
 name = "add_arc"
 qual = "ExchangeGraph::add_arc"
-hash = "sha256:3515b48b6089bcaffadd7bdd404748b890ec5125a562a0cc81eba1959615bbc7"
-doc_hash = "sha256:9d455f0f1b3741bf903e3ce5647b2206aec2210c1614102738197ad208f4542f"
+hash = "sha256:60e7917b4e4acef85d379fba5b415524a3b544d9f9dcfd14e78c6b21c64c8d89"
+doc_hash = "sha256:d4537b6d0f30d6a1e000d53581ce7aa2810f74a711173e6f129084adede02115"
 
 [[module."graph.rs".function]]
 id = "fn:7e92068f7d3449a0"
@@ -760,6 +771,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."graph.rs".function]]
+id = "fn:1c68d8b8ef44d784"
+name = "an_exclusive_arc_on_a_non_finite_quantity_is_an_error_as_upstream_throws"
+qual = "an_exclusive_arc_on_a_non_finite_quantity_is_an_error_as_upstream_throws"
+hash = "sha256:5ff4708cff9c9efd7929bad60cf9b206aee6fa62b6c365133a814d15b3fcafcd"
+doc_hash = "sha256:c59ece1a2abb9d5fe937ffbd99550b6562a7fb531444580c43665886028ed224"
+test = true
+
+[[module."graph.rs".function]]
 id = "fn:1256d5ab1c85ecb2"
 name = "an_exclusive_bid_needs_a_request_at_least_as_large"
 qual = "an_exclusive_bid_needs_a_request_at_least_as_large"
@@ -930,7 +949,7 @@ name = "GreedySolver"
 qual = "GreedySolver"
 item = "type"
 shape = "struct"
-hash = "sha256:5fed507436af47905158e6983909b62f369aeb6d6ad62aeaf77c2eda1a31ca28"
+hash = "sha256:099e852cfbaaad479ad19fc2982230b9bcd2669a76aad9be5cd4972ee8ad75d5"
 doc_hash = "sha256:edfa900de82ce3dc6a6c2e8a12c763863f00e72ce37430c794899e4f4b670fc4"
 
 [[module."greedy.rs".function]]
@@ -951,8 +970,8 @@ doc_hash = "sha256:4a4125444f5c41da618cf131df76509a3b932897d7acebafe9d1c3b9d422b
 id = "fn:b56d878b2ca2f0ba"
 name = "capacity_node"
 qual = "GreedySolver::capacity_node"
-hash = "sha256:74c223f3142e7b738ba4c39648b0dbd72692ff9ab4de17cc6b04cafb489e7ea2"
-doc_hash = "sha256:1c532e0906d0cfc264454f51f2c562ba94bc4846a2effd45403d79471532c6c8"
+hash = "sha256:644e98795c04f1410ae7af4738a394b9de3af4d0e8c7d387d4f95c4a0f9e66d0"
+doc_hash = "sha256:c2f626749ed5fa9196ace1a84f0973ecf64ff31cf664e65ea4a4940ead62de7f"
 
 [[module."greedy.rs".function]]
 id = "fn:65c921a8a516044e"
@@ -962,10 +981,17 @@ hash = "sha256:8183d49456290c2515806885f5b4444fbe6d7b4ae8df3cc55c7d6e5b62c15c68"
 doc_hash = "sha256:b3d6c7de6a7b207a7e9cde7d8f3aac1413d8b47aec2efb0f9d4b0b683732e170"
 
 [[module."greedy.rs".function]]
+id = "fn:f166d90f8d551c8f"
+name = "eps"
+qual = "GreedySolver::eps"
+hash = "sha256:afb7d89fbcac5f9c8507ff9d7e917d6da636f3c4468ec2963a71ac6196b5ee59"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."greedy.rs".function]]
 id = "fn:703fcc6503aa5bf0"
 name = "greedily_satisfy_set"
 qual = "GreedySolver::greedily_satisfy_set"
-hash = "sha256:8d50999a1081f0d16ec0b6fcfab1c83efaa56e8ca5a98dc69ea7aa624a5813da"
+hash = "sha256:e1ff8dd8c20d72134a2e626d1b26e0bab398b781d2d47bbd1cb3732975ac997a"
 doc_hash = "sha256:f095c9954acbf2d33ec560c59f45876a5457a14ad5dab399d5903724c24b35a4"
 
 [[module."greedy.rs".function]]
@@ -986,7 +1012,7 @@ doc_hash = "sha256:0197f003cc28e2991b67c2384e78febb4ba69e70925fd89de863483dd4dd4
 id = "fn:bc15727bbf5def0a"
 name = "new"
 qual = "GreedySolver::new"
-hash = "sha256:63bad68a1d10737802129c79d61b713df2b7863f78345eabfecea99d5ccdd744"
+hash = "sha256:e8eeca8b1c8cfe9d1bd467be92573fc768aab5f9786cc20fde4853d2997e9992"
 doc_hash = "sha256:751ef8d77839cfedc26c5b415c83954c2a022cbc596762ec58a615bcc20e0d67"
 
 [[module."greedy.rs".function]]
@@ -1035,7 +1061,7 @@ doc_hash = "sha256:e05b63725ff816542231b9c02bc6b4f5f0dac7c201f471f88f43e444ff65d
 id = "fn:350cec3b72e5fdc1"
 name = "update_capacity"
 qual = "GreedySolver::update_capacity"
-hash = "sha256:cde15f69ff989d7137976a2f1e0c6cee5754bec090ddf6736134420f4c595327"
+hash = "sha256:9329eb7c4457f1fe98d9f4a8091d75743875ba3fd91290cfabebca97d8107478"
 doc_hash = "sha256:866eb75a3ef46172327d76c92f6127675bace5f90b890041665f7424b658f888"
 
 [[module."greedy.rs".function]]
@@ -1053,6 +1079,13 @@ hash = "sha256:abf312004b7f6e37cdee9aa82a7179ca8c32ab175565b9b85be07708b82b228f"
 doc_hash = "sha256:f5343a10d5993c05004d4610059e128abc28683d251fab9f66cabab414fd29a7"
 
 [[module."greedy.rs".function]]
+id = "fn:82080945d7e2acb8"
+name = "with_eps"
+qual = "GreedySolver::with_eps"
+hash = "sha256:d7d175bedf3e8ab89b2b496a2f0af00a9472de108b7df01e4c71a440fabde239"
+doc_hash = "sha256:39030627d7f78846a9f490ad127cd033b33a2f47281d7efd990e9070d2455b48"
+
+[[module."greedy.rs".function]]
 id = "fn:acfda211cb88fd55"
 name = "with_exclusive_orders"
 qual = "GreedySolver::with_exclusive_orders"
@@ -1065,6 +1098,22 @@ name = "a_match_below_the_epsilon_is_not_recorded"
 qual = "a_match_below_the_epsilon_is_not_recorded"
 hash = "sha256:0c1ccb108afd703c32d7daf1ee5e6924c830221582227340ac26e9135d7aebd1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."greedy.rs".function]]
+id = "fn:94a050bda5b8bad3"
+name = "a_nan_first_capacity_disables_the_bid_constraints_as_upstream_does"
+qual = "a_nan_first_capacity_disables_the_bid_constraints_as_upstream_does"
+hash = "sha256:956609de4ddaf0f288ce2739be3cd85ecfdd8b8ac8e032b351513c24d3598f65"
+doc_hash = "sha256:0df03b006b0f823d9d4e41c52ee70e21c11e5a63a1ef8b35569542c03288d60b"
+test = true
+
+[[module."greedy.rs".function]]
+id = "fn:6e2aeebe5411ec95"
+name = "a_nan_later_capacity_is_skipped"
+qual = "a_nan_later_capacity_is_skipped"
+hash = "sha256:c0bf6f446e4a06fe7a527863693d19eb8658172da9d8bf9a437bf9c9d52c5394"
+doc_hash = "sha256:45515138bb63f61fc581ebdda7c3203c3bdb10e83029f3e8552f793815430ec7"
 test = true
 
 [[module."greedy.rs".function]]
@@ -1215,6 +1264,14 @@ name = "min2"
 qual = "min2"
 hash = "sha256:7dd85ff871cc2628d2509d84b1a33579bb0be0e8f5e037cc166255f234c320dc"
 doc_hash = "sha256:5866ed1dc3e962a5ea50bfe2d84a0b3dc685690c4c51990bc015c5db3cd068b8"
+
+[[module."greedy.rs".function]]
+id = "fn:cf623b42c4f2c45d"
+name = "nan_cap_case"
+qual = "nan_cap_case"
+hash = "sha256:63b3a25c2234b82435f0a8c5a7c2c2f25e3b8f968ea2a658d7799187078ce073"
+doc_hash = "sha256:b57d3c63c08507feb78ffea081cd665cf9ed825bd63b28441f319f798b6779a0"
+test = true
 
 [[module."greedy.rs".function]]
 id = "fn:8ed94a30eb973559"
@@ -1787,7 +1844,7 @@ name = "ExchangeContext"
 qual = "ExchangeContext"
 item = "type"
 shape = "struct"
-hash = "sha256:63239a2261dcbd37178f56fed849a92080255dcc61402d2a9d985dae383c6f59"
+hash = "sha256:a79918007493251e016e13270ad807ab29119cc8a8ee968103d6fa9cbf0ee254"
 doc_hash = "sha256:aafefd9945a8dcb06f2d49a881dde2c22445b3a6ee67afcffadd2511cf6fe8f3"
 
 [[module."translate.rs".function]]
@@ -1826,6 +1883,13 @@ hash = "sha256:4fefea018bf1859927c58f1e0dbfc88ea35737f4f3a482643a413b4bd51ef85d"
 doc_hash = "sha256:950375e4f7e602d25bc99f2f0fc83855777ad960dafc2bdd54d452118b19711e"
 
 [[module."translate.rs".function]]
+id = "fn:94d3a2dc9a0731bc"
+name = "effective_preference"
+qual = "ExchangeContext::effective_preference"
+hash = "sha256:408b834c31785cb0d241e8753aabfae444bd6894d57b6d26fa35a2d3adc4491c"
+doc_hash = "sha256:be55588bdcae6826f8ae7d33a62cc416975c3f80d047c1d4c6152a4ecf7bf0fe"
+
+[[module."translate.rs".function]]
 id = "fn:9d96dab221a3962c"
 name = "new"
 qual = "ExchangeContext::new"
@@ -1847,10 +1911,17 @@ hash = "sha256:b370784af07c04845b3127c696f8cbcabfdd85f73eda834cfb9cb436ccaf8112"
 doc_hash = "sha256:6f6f111b04a49fd8283c6314f90eb9816d98f1795d915eb85cda2279629fa334"
 
 [[module."translate.rs".function]]
+id = "fn:00e2f10f6265e6f8"
+name = "set_adjusted_preference"
+qual = "ExchangeContext::set_adjusted_preference"
+hash = "sha256:905bc9e26763ad4a8454c3ee47508238a7c7936c082c4c800d400d73077048df"
+doc_hash = "sha256:cd8af5c322b6dad999ead9e9d739b06e4042854bacfcd5a0695d50ef1eb58ccf"
+
+[[module."translate.rs".function]]
 id = "fn:13eeffa25d2c43bf"
 name = "translate"
 qual = "ExchangeContext::translate"
-hash = "sha256:b35f06672567a0d7692626f8d9ec6998fb98efa069b14bc747de1220b5413587"
+hash = "sha256:394f2391692fcde870b5b87d0b66847b70ea5539cef9c9c15936371e124f9c47"
 doc_hash = "sha256:8ca74c6709e4a2a8d38c172b6add0fd48360a5a850f64d97fd526e92116e2f86"
 
 [[module."translate.rs".function]]
@@ -1964,8 +2035,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -2036,24 +2107,6 @@ passed = [
     "#65",
     "#66",
     "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
 ]
 failed = []
 

@@ -111,8 +111,6 @@ test_ids = [
     "crates/tampines/src/pebble_bed/triso.rs::layer_conductivities_match_the_vtb_deck_expressions",
     "crates/tampines/src/pebble_bed/triso.rs::uniform_conductivity_collapses_to_the_analytic_sphere",
     "crates/tampines/src/pebble_bed/triso.rs::zero_power_gives_a_uniform_particle_temperature",
-    "crates/tampines/tests/genfoam_gfhr_pebble_conduction.rs::gfhr_reference_fuel_temperature_is_consistent_with_upstream_pebble_data",
-    "crates/tampines/tests/genfoam_gfhr_pebble_conduction.rs::the_shell_conductance_matches_upstreams_lumped_structure_formula",
 ]
 
 [module."cht.rs"]
@@ -124,7 +122,7 @@ name = "PackedBedConvection"
 qual = "PackedBedConvection"
 item = "type"
 shape = "struct"
-hash = "sha256:281aad47773c6208aef5d4f68ccd4cc89402d3912bb943989a58c983faeb79ed"
+hash = "sha256:fa7f5c113e014fd7a6635b7658f713f0c488193bc075a050ae0d9295917a73ad"
 doc_hash = "sha256:4b06475ad443ef08ab703c932b579bd55d4fdec15ad9080e4f3cf3b9227d58d9"
 
 [[module."cht.rs".function]]
@@ -162,7 +160,7 @@ physical_interface = true
 id = "fn:17c73b8936e8ee44"
 name = "nusselt_number"
 qual = "PackedBedConvection::nusselt_number"
-hash = "sha256:9b675b354183cad2f0428af798d3ae87b8ff1e4688c704ab6e0c517249b09fba"
+hash = "sha256:3a408aa049498eed40af9afaeb0ff4aa4bd29101aa44c6282298b00f55c0a1a5"
 doc_hash = "sha256:c5ace56fb6d868fa4ed9d490141ad41872c0ba8601c22a5462b19123759e55d4"
 physical_interface = true
 
@@ -227,18 +225,26 @@ hash = "sha256:fd820b0239a38dec562b16026cc4372cafdcd56eddcef610f96f122310780e74"
 doc_hash = "sha256:2032abb55cf6b598d9dcdbedce43c43f9f08a49bdf3031b4927daf2509469e65"
 
 [[module."cht.rs".function]]
+id = "fn:74af6b6a1c9050c7"
+name = "assert_relative_eq"
+qual = "assert_relative_eq"
+hash = "sha256:226348277775399e5675de819c0126cf4fdfc38934a814fd2d2298aeabda3e59"
+doc_hash = "sha256:9cb802b933e52cba572d29e044b58de547e008201d6d84f85f29c504f3b08686"
+test = true
+
+[[module."cht.rs".function]]
 id = "fn:23d9c8139b5999a3"
 name = "divergence_from_the_tuas_wakao_implementation"
 qual = "divergence_from_the_tuas_wakao_implementation"
-hash = "sha256:0db6b71071bf9de744a57f5a7a4331ca87858140ccfd4e81666f8ac49cc0e2e4"
-doc_hash = "sha256:554df983a23f7a2f3635904989338fd33ea6ae32ba942c52fa45af9a667ffa61"
+hash = "sha256:ffac015eb7174c50d24dbe80574a0853673c7860a27bc91a93224ba0394af4b9"
+doc_hash = "sha256:cd27652a23bdd7bbfe75d3eebf7f74ebff10f2dff1f60e67e882dc9ac0ea07dd"
 test = true
 
 [[module."cht.rs".function]]
 id = "fn:19920aa045dac66c"
 name = "nusselt_and_coefficient_at_a_stated_operating_point"
 qual = "nusselt_and_coefficient_at_a_stated_operating_point"
-hash = "sha256:2b8373a4292e64858a5573b5f361d9fb2f04ef47cc472afbda299c17975f6312"
+hash = "sha256:455b950547b2745ab9cfd79a96def46d3c7568d5639cb4ee3b350a42dd4c1f1c"
 doc_hash = "sha256:3224a779dbe908608ebf5969b00e1074afe3b13f6cb0b4ab921d0d2e8f454fc6"
 test = true
 
@@ -254,7 +260,7 @@ test = true
 id = "fn:3b3121d652412e7b"
 name = "reynolds_uses_the_superficial_velocity_and_inputs_are_checked"
 qual = "reynolds_uses_the_superficial_velocity_and_inputs_are_checked"
-hash = "sha256:4c616733acfaeaa0a02ea7a6bf8f5fed68b863bdb9ccc79c066d00b0c79c624b"
+hash = "sha256:705e53574213bea8fdbab26464bb213fd7ea93969b1fdc6dff76d563b3baa829"
 doc_hash = "sha256:d5218245846cd708be950d8befccc89b6cdd5f9579a1c3036b7d7279ef4ad2f1"
 test = true
 
@@ -262,7 +268,7 @@ test = true
 id = "fn:c50608ac3b49fb2c"
 name = "specific_surface_area_and_volumetric_coefficient"
 qual = "specific_surface_area_and_volumetric_coefficient"
-hash = "sha256:7b84d86188a3332ab7145e60f02ee2637d2edf45a41483bbb62b349ab25ca941"
+hash = "sha256:defe316ea2c6583a0ec25cfa2342d2047f35cca2894e83d527b07e4343d48014"
 doc_hash = "sha256:3d983c2be2aea1445e060628661eb789905278100e630e91abba3422b0dcf44b"
 test = true
 
@@ -359,6 +365,14 @@ hash = "sha256:1d121280c1f7b83f7086c0d6efb8b7455023ed4ccfaaf505709bf58db526259a"
 doc_hash = "sha256:49009dbdace8133a1263bdccc5554cd30e604d800631b13565463ae045efca31"
 
 [[module."feedback.rs".function]]
+id = "fn:18f0dab196dd406f"
+name = "assert_relative_eq"
+qual = "assert_relative_eq"
+hash = "sha256:226348277775399e5675de819c0126cf4fdfc38934a814fd2d2298aeabda3e59"
+doc_hash = "sha256:9cb802b933e52cba572d29e044b58de547e008201d6d84f85f29c504f3b08686"
+test = true
+
+[[module."feedback.rs".function]]
 id = "fn:2501ff03f1122a4f"
 name = "graphite_thermal_time_constant_is_long"
 qual = "graphite_thermal_time_constant_is_long"
@@ -410,7 +424,7 @@ test = true
 id = "fn:47e20316e8139de0"
 name = "published_isothermal_coefficients_are_transcribed_correctly"
 qual = "published_isothermal_coefficients_are_transcribed_correctly"
-hash = "sha256:e64d8effc5422fc91403b84c17b07863c10f6c855da16f2bda6be1f3e3e1d5c9"
+hash = "sha256:6238bd45528212c1f52c585cf7d5124c1604c863d6524d3909560e66665dbacb"
 doc_hash = "sha256:bbc61199baf93654a0f88d6122eb93faf5ddbd79aab3e4fef91ea89419e345a9"
 test = true
 
@@ -418,7 +432,7 @@ test = true
 id = "fn:ac5b6d8a43965f3e"
 name = "reactivity_is_zero_at_reference_and_linear_in_the_excursion"
 qual = "reactivity_is_zero_at_reference_and_linear_in_the_excursion"
-hash = "sha256:9bbb12c5a2475f6dffabed88d908270e28340f6a6308c86bbc26232acc5a2512"
+hash = "sha256:f1f8f4dcedbf19136ae412c55b701a432928f1ef40a3b94c94e88dd5edc6e026"
 doc_hash = "sha256:e73915175fb2e5be68612813cf0a9c6d4276c288f1ab845214528c3b2ae6b8e1"
 test = true
 
@@ -434,7 +448,7 @@ test = true
 id = "fn:8dde2b34312089d9"
 name = "the_lumped_balance_conserves_energy"
 qual = "the_lumped_balance_conserves_energy"
-hash = "sha256:97707ef119517d02409e090910293f222829a77f3363b359805073f72bd6c974"
+hash = "sha256:1ba926c509d591b71c3120ee42757205085e445d6d9b762610379ebe857f8578"
 doc_hash = "sha256:b09a78e03d9b09d7c034ebb37279e0bf64015a9b03b4527a64b1527a3825d2c6"
 test = true
 
@@ -442,7 +456,7 @@ test = true
 id = "fn:75c8771d9fe08f63"
 name = "thermal_time_constant_emerges_from_the_integrated_ode"
 qual = "thermal_time_constant_emerges_from_the_integrated_ode"
-hash = "sha256:864cee703a793307f167918c418e7e1d9c6de40c4c807cb76be73457a83cf3ba"
+hash = "sha256:c901c42a33dc5e75d23231e2d3f4ae37c3909c0ac645b25e50a47d601a563dc8"
 doc_hash = "sha256:8f19f5478157129bf62f068ff249f4b2436a45cae1704306f35f6265d3ae5c00"
 test = true
 
@@ -466,14 +480,14 @@ name = "DispersionModel"
 qual = "DispersionModel"
 item = "type"
 shape = "enum"
-hash = "sha256:c931d09757bd1a94fc7aab8a60c78eef0e594e785308415c7e8ec3ca788c360f"
+hash = "sha256:8c234a84f83da4df517cdce11be861a263c6fa21344540ed4b23a84bb789bcb6"
 doc_hash = "sha256:94571306e355a08263054d54cdd3495a3bb8b87128adca9c947296904dbbe433"
 
 [[module."pebble.rs".function]]
 id = "fn:8efa5be1b493243e"
 name = "effective_conductivity"
 qual = "DispersionModel::effective_conductivity"
-hash = "sha256:d8e2c0ffeb1d67667605fff40a209ab8adc3b6e96acf7a4956921ff4b5a045dc"
+hash = "sha256:0e80a6c898dd4a19d7998768f20c2b167a10ae80795f7588b13e9d994a3dd2e5"
 doc_hash = "sha256:7fd268437e3407d0a59cd61bf9e19f46affa129172415a17e39ae326e2b2e495"
 physical_interface = true
 
@@ -624,6 +638,14 @@ doc_hash = "sha256:ad5fb621605ff8c321c7b56054c0b10bf8b113a403b35dc15feec460da91b
 physical_interface = true
 
 [[module."pebble.rs".function]]
+id = "fn:1b3dadc322b52bda"
+name = "assert_relative_eq"
+qual = "assert_relative_eq"
+hash = "sha256:226348277775399e5675de819c0126cf4fdfc38934a814fd2d2298aeabda3e59"
+doc_hash = "sha256:9cb802b933e52cba572d29e044b58de547e008201d6d84f85f29c504f3b08686"
+test = true
+
+[[module."pebble.rs".function]]
 id = "fn:02c26e0597578a0e"
 name = "coated_particles_per_pebble"
 qual = "coated_particles_per_pebble"
@@ -635,7 +657,7 @@ physical_interface = true
 id = "fn:55de2335c1fc0751"
 name = "degenerate_pebble_collapses_to_the_analytic_sphere"
 qual = "degenerate_pebble_collapses_to_the_analytic_sphere"
-hash = "sha256:38f526414ed6bf50f4d30e6231164ec67de88f346684989f3b6698adb909aab3"
+hash = "sha256:bbe7a6fada54eb8026fe839c20c0f6f5b9b29e234dc8766f492139ad18f1b0d5"
 doc_hash = "sha256:dc43b3537978f588cf3447b154a6897c29879d24b3a34dbdc82e321db957c6cd"
 test = true
 
@@ -643,7 +665,7 @@ test = true
 id = "fn:a8638fc479be3219"
 name = "dispersion_models_respect_the_wiener_bounds"
 qual = "dispersion_models_respect_the_wiener_bounds"
-hash = "sha256:f8d237a095572a91945210d4f0d6a212c81c8886df0ba679aa6785071e3309e7"
+hash = "sha256:6fe887bf8003ff5dfe358ad2f7ea9bd0cd652fde9790194007484fc7bacfaafa"
 doc_hash = "sha256:74384b9bc61e81be2f7ea248f1f2db3d560d808ec73830d33fbf5282b5c963c2"
 test = true
 
@@ -675,7 +697,7 @@ physical_interface = true
 id = "fn:601907666a2c43fc"
 name = "htr10_particle_count_follows_from_the_heavy_metal_loading"
 qual = "htr10_particle_count_follows_from_the_heavy_metal_loading"
-hash = "sha256:737fb2ce4a5ff223dca14e90000b27367a5cf41b739a95d75e3162825edb55b6"
+hash = "sha256:6f559128435dea3d23cd8baff2f52e8b2c0f74d792162c0ad8e0792930604a20"
 doc_hash = "sha256:9b3e2b3e61071944f1c48683ac45104a8211b529948f149a5ae622f3aeb0b15c"
 test = true
 
@@ -707,7 +729,7 @@ physical_interface = true
 id = "fn:e34c7caf0ffa8de1"
 name = "htr10_triso_volume_fraction_is_dilute"
 qual = "htr10_triso_volume_fraction_is_dilute"
-hash = "sha256:3c7d700367319a2cbcbf7253cb2f1661b37c43b342f347830c3f1b1867a20ed6"
+hash = "sha256:c668fbed2807058cb5866b4d0c544214796b88a41cfd39b8fb0e4fd93473bac2"
 doc_hash = "sha256:63616aaa4d824f22f8b3b0fbf377794d969aa1efe27975dd3d9676f346ab7636"
 test = true
 
@@ -755,7 +777,7 @@ physical_interface = true
 id = "fn:47a2ae1260a4d85e"
 name = "volume_average_reduces_to_the_uniform_sphere_result"
 qual = "volume_average_reduces_to_the_uniform_sphere_result"
-hash = "sha256:b623c117ec4dc6a77f26b2230663802c045bb2fcf9976ea6ea17dd7f032c80ec"
+hash = "sha256:44d5a0c4ca39d2d47562d299f8bb4209b5ea45f4c9ff9cc82291f08f17ce5cd3"
 doc_hash = "sha256:93c1d5a44ffa5f1280c442181857a6beabc98061e25cb57336a1f6c6e34780b4"
 test = true
 
@@ -975,6 +997,14 @@ doc_hash = "sha256:292debc103e3effd70d70c5ce26b46962525ba1a8c00caec87004874a5c95
 physical_interface = true
 
 [[module."triso.rs".function]]
+id = "fn:da85071d377ae5b1"
+name = "assert_relative_eq"
+qual = "assert_relative_eq"
+hash = "sha256:226348277775399e5675de819c0126cf4fdfc38934a814fd2d2298aeabda3e59"
+doc_hash = "sha256:22efaff82f0077d8855951ac6c016721e59695863789c466a5032609fd306016"
+test = true
+
+[[module."triso.rs".function]]
 id = "fn:87f815766bd66741"
 name = "buffer_carbon_thermal_conductivity"
 qual = "buffer_carbon_thermal_conductivity"
@@ -1002,7 +1032,7 @@ physical_interface = true
 id = "fn:a76730766d5daf33"
 name = "effective_conductivity_sits_between_the_wiener_bounds"
 qual = "effective_conductivity_sits_between_the_wiener_bounds"
-hash = "sha256:d454037b5525933fbc156ec58828f7d1607b622fa0ca3e434db277e610e207e5"
+hash = "sha256:55a405e562288aaad080b7a35d20fda5836d2dd0dcfdde866ccf9ced017a0f51"
 doc_hash = "sha256:6af1f406ebf90ab12f538f8f392dbae00d109c628f768170daa5cdabe886106f"
 test = true
 
@@ -1026,7 +1056,7 @@ test = true
 id = "fn:623fc058ef1ff465"
 name = "htr10_geometry_matches_the_iaea_table"
 qual = "htr10_geometry_matches_the_iaea_table"
-hash = "sha256:eb23612e059dfabc12913b4ed6d112cd577b9c563cdc04bb45bb9f3e5d616a55"
+hash = "sha256:fd44a5187d69792a087cdd8b0834434f0fc0250c018a55679533d97d34da90c0"
 doc_hash = "sha256:4eff661b4c30289f1a460d138c2abda7aaccc55f04b8f8e1262e3a90bb1b4fc1"
 test = true
 
@@ -1058,7 +1088,7 @@ test = true
 id = "fn:23644fa8bfddda25"
 name = "layer_conductivities_match_the_vtb_deck_expressions"
 qual = "layer_conductivities_match_the_vtb_deck_expressions"
-hash = "sha256:2640ba7415d35c18ae48bf9d25c084339d590837266483b840f98b3a254ec6aa"
+hash = "sha256:333e79df79f56ef7d7cb82b5cef71c473329cf3d9c0898a913d119e283ff9ac1"
 doc_hash = "sha256:e158100869f539194620ec59bba1aa478897a40ada4b9ae02d1c88e9b1012e68"
 test = true
 
@@ -1082,7 +1112,7 @@ physical_interface = true
 id = "fn:2599410e0390178e"
 name = "pyrocarbon_thermal_conductivity_in"
 qual = "pyrocarbon_thermal_conductivity_in"
-hash = "sha256:1e24ddbc12088ab08aef981685481c4ca28f0cec0883dcf006b6e91e55b7275c"
+hash = "sha256:bd5e50b78cef84a282e22dc27a7e06d1f55460eae9cd392812a06a5ae3bb474f"
 doc_hash = "sha256:ae8f7e3507130fa4aa079fa98512a18c414e630462138c9c67e866efdb6d0306"
 physical_interface = true
 
@@ -1098,7 +1128,7 @@ physical_interface = true
 id = "fn:8109f8cb34c52b49"
 name = "silicon_carbide_thermal_conductivity_in"
 qual = "silicon_carbide_thermal_conductivity_in"
-hash = "sha256:b2d5b6c2f17e640deafe00133e641579d4df10c6d2631ffff8d0402e4d198966"
+hash = "sha256:910faad2025fbf045efded2155d1bec45834290c76f239fa526b0c9df5d7c0a9"
 doc_hash = "sha256:855cba81ef628b3f1715cdf006e7493cede0917dcebb8a6183099004d12c85a7"
 physical_interface = true
 
@@ -1122,7 +1152,7 @@ physical_interface = true
 id = "fn:658f67df5ad8b89a"
 name = "uniform_conductivity_collapses_to_the_analytic_sphere"
 qual = "uniform_conductivity_collapses_to_the_analytic_sphere"
-hash = "sha256:0d4ba36758b6201b9419e0e633fe28f0c55cc87dad446ff96872ea264b38b16a"
+hash = "sha256:f59adb822f4c827787ce0c9745f00995a7c432f03cdae09d84bbd1912288fcf5"
 doc_hash = "sha256:ddabe7ef5d2b26f774b23734ab0bc5e728708e3a6f5e4776627a882e0e20fe09"
 test = true
 
@@ -1138,7 +1168,7 @@ physical_interface = true
 id = "fn:0b668047f0c5f123"
 name = "uranium_dioxide_thermal_conductivity_in"
 qual = "uranium_dioxide_thermal_conductivity_in"
-hash = "sha256:085ce7a20ff6679f50df1cb9edcd0fe13f2aa0ac7adc87d1d35aa1befaca771e"
+hash = "sha256:b6c226eb2dab5eb9882f66c7bb1bf59ddca961916f5aaa2e35511c6a654f8802"
 doc_hash = "sha256:b30950e73210cbaa2198e1cfbbc61e40f7dcd423794489d74e0b091cdafbf71f"
 physical_interface = true
 
@@ -1153,212 +1183,9 @@ test = true
 [module."zbs.rs"]
 path = "crate::pebble_bed::zbs"
 
-[[module."zbs.rs".function]]
-id = "fn:ec5ecdf0c4faa317"
-name = "SIGMA_W_PER_M2_K4"
-qual = "SIGMA_W_PER_M2_K4"
-item = "const"
-shape = "const"
-hash = "sha256:660b9263b819b7fcf95be8669e42c4f940eaf33cf0b5fcaba69c449e7a7e2085"
-doc_hash = "sha256:31d807e7be133b6116cfdb9317493bfb00b3ef68ff70695e5f4570bbf220864e"
-
-[[module."zbs.rs".function]]
-id = "fn:7a2a9611de601737"
-name = "VTB_CONDUCTIVITY_W_PER_M_K"
-qual = "VTB_CONDUCTIVITY_W_PER_M_K"
-item = "const"
-shape = "const"
-hash = "sha256:aa0ffc73c7f8742092f24d59fdec37578e918e62ec1a67d1f0e1413a671144c2"
-doc_hash = "sha256:d4dc703d64e521235e973d5554d0d76998a368e35c704618b968755dccd5de9e"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:dc8e1760bba8053f"
-name = "VTB_PRESSURE_PA"
-qual = "VTB_PRESSURE_PA"
-item = "const"
-shape = "const"
-hash = "sha256:e704e6f4ba210c1753877f568ecf0a815916c6e536254126e34353f402e5dae9"
-doc_hash = "sha256:d71e6f4318fd29186e0155060a851f64128d0412198a583db77b74f96d7f5797"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:9b4cf3eaaf2d49c8"
-name = "VTB_SOLID_CONDUCTIVITY_W_PER_M_K"
-qual = "VTB_SOLID_CONDUCTIVITY_W_PER_M_K"
-item = "const"
-shape = "const"
-hash = "sha256:b112d2e1da7c65eca94b73bd04cd504352d0d8d7029d551885df37ab0675279a"
-doc_hash = "sha256:80a30ce9938db6ac1f9f51bf984e53b2b9349b680bd2c3f0638274a1126ab6cd"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:0b41abf93289ba75"
-name = "VTB_TEMPERATURE_KELVIN"
-qual = "VTB_TEMPERATURE_KELVIN"
-item = "const"
-shape = "const"
-hash = "sha256:1b4d30ea345c4d2a8de3bfb776fd667acc6678cb4c5e13ba307752e936289bd8"
-doc_hash = "sha256:e254b3d98524b0f35239f274999661b01a5eb4d4220addb1c8c9e7e46f8f4446"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:38153ce4a8929cff"
-name = "ZbsBed"
-qual = "ZbsBed"
-item = "type"
-shape = "struct"
-hash = "sha256:4e7a2776ce8c1294dd74a54c4f445f23267dd80a901c1c414dcf65f8ede22e78"
-doc_hash = "sha256:77c30bcdb74955077f31d0f90775d79cf74d07877dce67a4b5fffcaa4ebf669f"
-
-[[module."zbs.rs".function]]
-id = "fn:e7e5de1c091fde2e"
-name = "deformation_factor"
-qual = "ZbsBed::deformation_factor"
-hash = "sha256:291d5e5883b29f826f0173edb3440cc5312b8af4c14526beb54c798f6db59bad"
-doc_hash = "sha256:c62c5b3bec6b6021186d65e47862fcd4a3b04a3df35617679e377ea0cc483b88"
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:d31c38c9ad9c6940"
-name = "effective_conductivity"
-qual = "ZbsBed::effective_conductivity"
-hash = "sha256:c6629f805dcb77e503c915a6cc1120cda334c8daf7cf0889687385b93184b18f"
-doc_hash = "sha256:1b916aa71f85516651af1fc8ecbc9c221acf30c88f1f3420fe093a23c1cd3d61"
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:48eedb63d9372d90"
-name = "htr10"
-qual = "ZbsBed::htr10"
-hash = "sha256:5b0e835533ef2f7a86a5294aac10cb5a9fbd1537abdb53a82e806e41b3ff6311"
-doc_hash = "sha256:5dc748f5e81e106fbfdd6c51cbb1adef4ee10d7a00d4adb5bffce415e54cde07"
-
-[[module."zbs.rs".function]]
-id = "fn:a8c78748de4dced2"
-name = "new"
-qual = "ZbsBed::new"
-hash = "sha256:d5951eced103a7aefe6f44d59b348c63e6043c65f1c8b8587c9f33e0b1146c17"
-doc_hash = "sha256:0d0c6ade3df1ae739531cc131dda6d8f958659bfce907e962fac1514314c3005"
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:803d70628be3938d"
-name = "radiation_ratio"
-qual = "ZbsBed::radiation_ratio"
-hash = "sha256:9e8055ea292db288d9d7ee64a6e5fa25255cfc2da24dac90296073791bef2521"
-doc_hash = "sha256:1bbe680fe03dda44e7de39a2b34469ea89bccfff8e400381761a06032047271f"
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:b3f70d97d0a7fcbd"
-name = "stagnant_conductivity"
-qual = "ZbsBed::stagnant_conductivity"
-hash = "sha256:5ac4ab7df36b582c0ed0545185827dd232789be82aa51e009043cfd0bebb3f9a"
-doc_hash = "sha256:56d474e60261ee132a9af5d9ae1cd7ed137730610765ba7d3be63d90fd576c2d"
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:a31c5ba6852c726e"
-name = "wall_region_porosity"
-qual = "ZbsBed::wall_region_porosity"
-hash = "sha256:bdcdc03a449921416069cf697edbe5ad452c3c97849acc962629e2777fb555ec"
-doc_hash = "sha256:b5f5410ad56b3551a373dfcfb6e10ccc1186aeee5b932825f4fb9661bce6732c"
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:5203b8112867ef9a"
-name = "with_porosity"
-qual = "ZbsBed::with_porosity"
-hash = "sha256:3e4f867f54612add598e51600122c90c6dd4b9201a7f81d133161564d62449b4"
-doc_hash = "sha256:f3d0caf63108c9998603aeb665a1363e2065dafe304ae9e6d50519ba6baaa33f"
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:dc0a7d2c4c09217c"
-name = "conduction_only_result_lies_between_the_wiener_bounds"
-qual = "conduction_only_result_lies_between_the_wiener_bounds"
-hash = "sha256:dc8b759dd0e8b24a4ac7425b8ec4408107c1a1c1bf5af88c413275c35fd936ac"
-doc_hash = "sha256:d22984df3a1251dce0f8afe87e971dd081b3170d099761c5da264ebc345b2ebb"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:b1e3994ba3b163d9"
-name = "helium_conductivity_at"
-qual = "helium_conductivity_at"
-hash = "sha256:3ab25ca39410053065e271fea45a642676af20c3aa9312c1ba95638a50464675"
-doc_hash = "sha256:724e6d4bcc8b302668ee327a62a131920d19765466c2c6cfc105dc09eecb8c20"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:89a706ab53231c34"
-name = "kelv"
-qual = "kelv"
-hash = "sha256:2de9550e1d79058458d4295da9ae3d52b883dcd4a56fe71871de8833cb8c7cc0"
-doc_hash = "sha256:e862d208c5765f17ff9544f8dfc6b3e28613448009a51b0a2feff369716e1fe8"
-test = true
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:348da0ff0f55e38e"
-name = "out_of_domain_inputs_are_rejected"
-qual = "out_of_domain_inputs_are_rejected"
-hash = "sha256:c9f8f1eb1d108d1666030dfd457bb1677ec121b25b84c62dd53055b158b69bf2"
-doc_hash = "sha256:04042fe154ae72c7e5584cf46c1c8171e39a7edd62a0bcd8824aeb8d057d3e52"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:f54f333d63d4a8d3"
-name = "radiation_grows_monotonically_with_temperature_and_linearly_with_diameter"
-qual = "radiation_grows_monotonically_with_temperature_and_linearly_with_diameter"
-hash = "sha256:116b9a4c652b04b895124cdf9665d57b90d84cd913903f5f7b692bbe7087c2a4"
-doc_hash = "sha256:ced57e3b4b56f4edb7bf65ea4434bd45f4c41bdc676c60fc95c3790f104b8f26"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:46738c5adbd8064b"
-name = "radiation_vanishes_in_the_zero_emissivity_and_low_temperature_limits"
-qual = "radiation_vanishes_in_the_zero_emissivity_and_low_temperature_limits"
-hash = "sha256:1eb9cb045c74b6c85138fd1338886882b2ec8dc7b71a929d5d471cbda9643a6f"
-doc_hash = "sha256:fbb430d7d0d7300a7b536ce4f49f09b663e681ce859f3ade37e969abe224c2a1"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:4f70709826da4fc6"
-name = "uniform_medium_collapses_to_the_fluid_conductivity_where_the_unit_cell_is_valid"
-qual = "uniform_medium_collapses_to_the_fluid_conductivity_where_the_unit_cell_is_valid"
-hash = "sha256:814bf7eef77f2785be997fd64cfb17ba928a68c7c88fa07889a0548bcae74d99"
-doc_hash = "sha256:eaa8d36b8db2720893ca4feca954b24ac0937b33d5f83112e7b75824cc2f2e5d"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:85e20d23b29df458"
-name = "vtb_table_is_not_reproduced_by_zbs_with_helium"
-qual = "vtb_table_is_not_reproduced_by_zbs_with_helium"
-hash = "sha256:84e52a9ab5e1e1a38ab0976edf879f28bb040ed0f09b6913b3c5f60d6cdbb671"
-doc_hash = "sha256:a230f7fdd04dad49d32ed074a82a9c635af6f7e6989d3c20316600c71ba57954"
-test = true
-
-[[module."zbs.rs".function]]
-id = "fn:0737a0e3d6892d2f"
-name = "wmk"
-qual = "wmk"
-hash = "sha256:b68e6f5b1f4e479577b2636bcb3e7bf8bde5f8d1c4d2e82bc0217df92a3736bd"
-doc_hash = "sha256:43f2dae98a90a04932daf447b6525c7503499a654db5afd8741a44bfa9612d39"
-test = true
-physical_interface = true
-
-[[module."zbs.rs".function]]
-id = "fn:ae6151c30bebe375"
-name = "zero_radiation_degenerates_to_the_classic_zehner_schlunder_form"
-qual = "zero_radiation_degenerates_to_the_classic_zehner_schlunder_form"
-hash = "sha256:c0080b753d003def600ca75d57cb411e5c0c511cd9be7948f9fe02ea29876258"
-doc_hash = "sha256:62d008392c492165e6281746a1a26e39701f0b02c65d4e1437e6ce17d1096255"
-test = true
-
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#78",
@@ -1391,8 +1218,6 @@ passed = [
     "#105",
     "#106",
     "#107",
-    "#108",
-    "#109",
 ]
 failed = []
 

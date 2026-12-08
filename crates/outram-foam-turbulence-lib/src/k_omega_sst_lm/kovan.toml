@@ -1,0 +1,97 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-turbulence-lib"
+dir = "crates/outram-foam-turbulence-lib/src/k_omega_sst_lm"
+
+[module."mod.rs"]
+path = "crate::k_omega_sst_lm"
+
+[[module."mod.rs".function]]
+id = "fn:705ccfeadefcfba1"
+name = "KOmegaSstLm"
+qual = "KOmegaSstLm"
+item = "type"
+shape = "struct"
+hash = "sha256:ef2bb37d209f56096ee865fc64ea88952a2d68398b05704f3431bab9a73e2f6a"
+doc_hash = "sha256:bf7388b0bef3f8e0eaba75c5dffb7fb24564613e33affc3959998ac016d6f49c"
+
+[[module."mod.rs".function]]
+id = "fn:76f432dc0ec875e3"
+name = "f_length"
+qual = "KOmegaSstLm::f_length"
+hash = "sha256:1ce1432361a8ab73a374340ef46f2fead61af2971c31c26be6e8fa8e8dd65bb7"
+doc_hash = "sha256:45027a119cffb34f18915c913cb3f1f856f54ae0876d47c5f482b03bc0a62bff"
+
+[[module."mod.rs".function]]
+id = "fn:e19a8fd18c29ada2"
+name = "new"
+qual = "KOmegaSstLm::new"
+hash = "sha256:fad3f9343f6ab3101d145faebdaac89438064fc96c1feedeb0c1af5636d181d5"
+doc_hash = "sha256:4920595f2928957332f491ba11a8ea7b7f1f5b89d10a75a38435a1b510909397"
+
+[[module."mod.rs".function]]
+id = "fn:adf10e39afe9bf48"
+name = "re_thetac"
+qual = "KOmegaSstLm::re_thetac"
+hash = "sha256:fc7cf48464c7299ea26f0e69b77dd043c297e3ff93acbc6ab804f5aec2fdac6b"
+doc_hash = "sha256:cdd4d1a7dbf93ec390187d5c6945b73d1dbef54d34557a763343a414c0a75fde"
+
+[[module."mod.rs".function]]
+id = "fn:8359d8c7e67efd31"
+name = "re_thetat0"
+qual = "KOmegaSstLm::re_thetat0"
+hash = "sha256:d823110cc975fda33066b3d2ae35113ad83ff59100636a299ec4f5c598dca101"
+doc_hash = "sha256:c84496b8afdc4ca19ea5e4efe1c74f6265113c30bc4ae13a90ed6a1252e75a93"
+
+[[module."mod.rs".function]]
+id = "fn:9f1cafabe6d8c0cb"
+name = "source_terms"
+qual = "KOmegaSstLm::source_terms"
+hash = "sha256:24494c8d4a51d45694143a6d147a7b590971a02086ee44b749b69b98870a7369"
+doc_hash = "sha256:ad47152330e7f1c210c28d6c1bd5377ca3c70c111ac889eba0c2141f62aa0fb7"
+
+[[module."mod.rs".function]]
+id = "fn:6c61c367d3e47fb8"
+name = "SMALL"
+qual = "SMALL"
+item = "const"
+shape = "const"
+hash = "sha256:c8f6bf6a6d9544cd7b38034b6ce8d3aa224db6857ec946ca6b8f677c26b4c4ad"
+doc_hash = "sha256:960aa48e96685bb5d4eb5c2c2031ba89b143470844a8b77e9f9e3ac5faa9d584"
+
+[[module."mod.rs".function]]
+id = "fn:e1663caff8eb64b4"
+name = "clamp"
+qual = "clamp"
+hash = "sha256:ee1c428f13df3dfe8affef4b4680cc9f9ebb371421b8921886bcf6859e240ade"
+doc_hash = "sha256:febeabe746b0eb003d0589d1d4a931ba71ed7e745608193672d803056821059e"
+
+[[module."mod.rs".function]]
+id = "fn:8e85faa7aa7f9909"
+name = "f_length_limits"
+qual = "f_length_limits"
+hash = "sha256:0bb42f5752396f9ebf1cc8fc29034b95b9e8ce8e33e952213b808719238120ff"
+doc_hash = "sha256:a613e291b8cd0be5586a962d62767db6de82eb1224768ca5b473eea6acffa58e"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:c9a71fbc4cf438f9"
+name = "pow3"
+qual = "pow3"
+hash = "sha256:e01f9711d6d2e8360257c8bafad190c74103a31d118555cadbdfc4593a89bd56"
+doc_hash = "sha256:a949672c8a9de73147c41469c85435aa6194c1900131f0ecfcaacc6dda0bb06c"
+
+[[module."mod.rs".function]]
+id = "fn:5b08f21230f27a2a"
+name = "pow4"
+qual = "pow4"
+hash = "sha256:708b96592c4c07eb974637b8f104d3e6f8a9824075a176837e8fc292e22f398a"
+doc_hash = "sha256:d591a455fd56183e36d2455b11ddd6fb14de75152cd222ae575a3cc9d6bf614e"
+
+[[module."mod.rs".function]]
+id = "fn:4246070b6cd1da32"
+name = "re_thetac_branches"
+qual = "re_thetac_branches"
+hash = "sha256:df6ee795ad9efd785593b65779db62cadf9bab9388234c12767b3bd74b2b17fe"
+doc_hash = "sha256:17aa8288e4fc057d5f49b9a9dcc2ca8ce6b7fc5da18758ea9bd26ec93266910e"
+test = true

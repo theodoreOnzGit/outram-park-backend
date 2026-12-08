@@ -40,7 +40,7 @@ fn material(t: f64) -> Material {
         id: 1,
         name: "m".into(),
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.02 }],
-        temperature: t,
+        temperature_kelvin: t,
     }
 }
 
@@ -74,8 +74,8 @@ fn a_hot_cell_gets_one_hot_copy_of_the_shared_material() {
     assert_eq!(cell_temperature_mismatches(&g, &m).len(), 1);
     let (g2, m2) = bind_cell_temperatures(&g, &m).unwrap().expect("one cell disagrees");
     assert_eq!(m2.len(), 2, "originals kept, one copy appended");
-    assert_eq!(m2[0].temperature, 293.6);
-    assert_eq!(m2[1].temperature, 1200.0);
+    assert_eq!(m2[0].temperature_kelvin, 293.6);
+    assert_eq!(m2[1].temperature_kelvin, 1200.0);
     assert!(matches!(g2.cells[0].fill, CellFill::Material(0)));
     assert!(matches!(g2.cells[1].fill, CellFill::Material(1)));
     // Two cells at the same hot temperature share the one copy.

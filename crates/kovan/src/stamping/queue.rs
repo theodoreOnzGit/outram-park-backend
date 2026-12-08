@@ -64,7 +64,7 @@ use kovan_common::review::types::{AuthorshipKind, ChangeAuthorship};
 use super::authorship::{change_messages, describe};
 use super::new_code::{fold, scan, NewCommit, NewFn};
 use super::recent::{recently_reviewed, RecentEntry};
-use super::{evaluate_loaded, load_workspace, Workspace, WorkspaceEvaluation};
+use super::{evaluate_loaded_shared, load_workspace, Workspace, WorkspaceEvaluation};
 use kovan_common::review::types::authorship_from_messages;
 
 /// What a row asks for.
@@ -836,7 +836,7 @@ fn fill_authorship(
 /// every `review.md`; call it on a worker thread.
 pub fn build(root: &Path, opts: &QueueOptions) -> Result<NeedYou, String> {
     let ws = load_workspace(root)?;
-    let we = evaluate_loaded(root, &ws);
+    let we = evaluate_loaded_shared(root, &ws);
     let info = fn_info(&ws);
     let mut rows = rows_from_evaluation(&we, &info, &review_commits(&ws));
     fill_authorship(

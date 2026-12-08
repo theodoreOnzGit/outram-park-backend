@@ -40,20 +40,6 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::submitted_controls_survive_the_round_trip",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::trip_reset_is_consumed_not_latched",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_array_lateral_coupling/tests/joint_mixing.rs::fluid_array_adiabatic_mixing_joint_test",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_array_lateral_coupling/tests/parasitic_heat_loss.rs::parasitic_heat_loss_integration_test_with_hte_1m",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_array_lateral_coupling/tests/parasitic_heat_loss.rs::parasitic_heat_loss_integration_test_with_hte_3m",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_array_lateral_coupling/tests/parasitic_heat_loss.rs::parasitic_heat_loss_integration_test_with_hte_5m",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_array_lateral_coupling/tests/parasitic_heat_loss.rs::parasitic_heat_loss_integration_test_with_hte_7m",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_array_lateral_coupling/tests/parasitic_heat_loss.rs::parasitic_heat_loss_integration_test_with_hte_9m",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/collection_fluid_components_in_parallel.rs::simple_fluid_collection_example_6",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/collection_fluid_components_in_series.rs::simple_fluid_collection_example_5",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/super_collection_fluid_components_in_parallel.rs::super_fluid_collection_example_7",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/solid_array_lateral_coupling/tests/mod.rs::arraycv_transient_conduction_copper_medium_with_assert_only",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/standalone_fluid_nodes/core_fluid_node.rs::fluid_node_backflow_calculation_initial_test",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/standalone_fluid_nodes/core_fluid_node.rs::fluid_node_calculation_initial_test",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/standalone_solid_nodes/shell_solid_node.rs::fluid_solid_node_calculation_initial_test",
-    "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/momentum_diffusivity.rs::check_that_prandtl_is_nu_divide_by_alpha",
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/solid_database/copper.rs::copper_temperature_from_enthalpy_test_spline_2",
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/solid_database/fiberglass.rs::fiberglass_enthalpy_test",
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/solid_database/fiberglass.rs::fiberglass_temperature_from_enthalpy_test_spline_1",
@@ -80,220 +66,6 @@ test_ids = [
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/solid_database/ss_304_l_high_temp.rs::kim_304l_specific_enthalpy_reproduces_kim_table_2",
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/solid_database/ss_304_l_high_temp.rs::kim_304l_specific_heat_reproduces_kim_table_2",
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/solid_database/ss_304_l_high_temp.rs::kim_304l_thermal_conductivity_reproduces_kim_table_10",
-    "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/thermal_conductivity.rs::thermal_conductivity_test_steel",
-    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/heat_transfer_interactions/tests.rs::radial_conductance_solid_inside_liquid_inside_test",
-    "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/heat_transfer_interactions/tests.rs::radial_conductance_solid_inside_liquid_outside_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test.rs::ctah_branch_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test.rs::heater_branch_with_heater_v2_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test.rs::isothermal_ctah_and_heater_branch_code_to_code_verification_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test.rs::isothermal_ctah_and_heater_branch_validation_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test/debugging_tests.rs::ctah_branch_pressure_change_regression_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test/debugging_tests.rs::ctah_pump_should_give_zero_resistance",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test/debugging_tests.rs::heater_branch_pressure_change_regression_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test/debugging_tests.rs::isothermal_ctah_and_heater_branch_parallel_associated_functions_regression_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test/debugging_tests.rs::partial_ctah_branch_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_dhx_branch_test.rs::isothermal_dhx_ctah_and_heater_branch_code_to_code_verification_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_dhx_branch_test/debugging_tests.rs::dhx_branch_pressure_change_regression_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/isolated_dracs_loop_resistance_calibration/mod.rs::case_c_tchx_out_313_kelvin_40_celsius_test9",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c9",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/cold_leg_calibration.rs::cold_leg_regression_set_c9",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_heat_loss_calib/hot_leg_calibration.rs::hot_leg_regression_set_c9",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v1_uncalibrated/mod.rs::quick_test_uncalibrated_dracs_loop",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/heat_transfer_ambient_calib.rs::hot_leg_htc_to_ambient_calibration_v1_failed",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_regression_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_regression_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_validation_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_validation_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_validation_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_validation_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_validation_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_validation_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/cold_leg_validation.rs::cold_leg_validation_set_c9",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_insulation_thickness_calibration_v1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/insul_calib/hot_leg_calibration.rs::hot_leg_validation_set_c9",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/primary_loop_heat_loss_calib/pipe_nusselt_number_calibration.rs::hot_leg_nusselt_calibration_failed",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/debugging_pid_controller.rs::dracs_natural_circ_thermal_hydraulics_pid_test_prototype_1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/debugging_thermal_hydraulics.rs::dracs_branch_pressure_change_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/debugging_thermal_hydraulics.rs::dracs_natural_circ_thermal_hydraulics_regression_test_prototype_2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/debugging_thermal_hydraulics.rs::dracs_natural_circ_thermal_hydraulics_test_prototype_1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_five_times.rs::mesh_refined_case_c5_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_five_times.rs::mesh_refined_case_c6_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_five_times.rs::mesh_refined_case_c7_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_five_times.rs::mesh_refined_case_c8_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_five_times.rs::mesh_refined_case_c9_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c1_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c2_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c3_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c4_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c5_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c6_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c7_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c8_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/dracs_mesh_refinement/mesh_refinement_two_times.rs::mesh_refined_case_c9_tchx_out_313_kelvin_40_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/misc_debugging.rs::steel_properties_debugging",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/zero_heat_loss_dracs_tests/mod.rs::dracs_natural_circ_thermal_hydraulics_pid_test_prototype_2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/regression_tests.rs::flow_diode_fwd_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/regression_tests.rs::flow_diode_reverse_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/regression_tests.rs::zero_flow_for_three_branch_ver_1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_1.rs::flow_diode_fwd_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_1.rs::flow_diode_reverse_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_1.rs::zero_flow_for_three_branch_ver_1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_2.rs::ctah_flow_short_test_dhx_blocked",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_2.rs::ctah_flow_short_test_reverse_diode_effect",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_3/mod.rs::ctah_flow_short_test_dhx_blocked",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_3/mod.rs::ctah_flow_short_test_reverse_diode_effect",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/multi_branch/debug.rs::test_fhr_four_branch_solver_debug",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/multi_branch/isothermal_flow.rs::test_fhr_four_branch_solver_pri_and_intrmd_loop_isothermal_check",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/multi_branch/isothermal_flow.rs::test_fhr_four_branch_solver_pri_and_intrmd_loop_zero_flow",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/multi_branch/mod.rs::test_fhr_four_branch_full_th_long_regression",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/multi_branch/regression.rs::isothermal_test_fhr_four_branch_solver_regression_library",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/multi_branch/regression.rs::test_fhr_four_branch_solver_pri_and_intrmd_loop_full_th_short_regression",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/single_branch.rs::ihx_branch_test_get_mass_flowrate_from_pressure_change",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/single_branch.rs::ihx_branch_test_get_pressure_change_from_mass_flowrate",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/single_branch.rs::reactor_branch_test_get_mass_flowrate_from_pressure_change",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/single_branch.rs::reactor_branch_test_get_pressure_change_from_mass_flowrate",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/single_pipe_tests.rs::single_pipe_flibe_internal_pressure_change_check",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/single_pipe_tests.rs::single_pipe_flibe_mass_flow_1200_kg_per_s",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/gfhr_pipe_tests/single_pipe_tests.rs::single_pipe_flibe_pressure_drop_for_mass_flow_1200_kg_per_s",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/heat_transfer_entities/tests/mixing_joints/fwd_flow.rs::adiabatic_mixing_joint_test_hte_single_cv_only",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/heat_transfer_entities/tests/mixing_joints/fwd_flow.rs::adiabatic_mixing_joint_test_link_to_front_and_back",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/heat_transfer_entities/tests/mixing_joints/fwd_flow.rs::adiabatic_mixing_joint_test_link_to_front_only",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/heat_transfer_entities/tests/mixing_joints/reverse_flow.rs::adiabatic_mixing_joint_test_hte_single_cv_only",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/heat_transfer_entities/tests/mixing_joints/reverse_flow.rs::adiabatic_mixing_joint_test_link_to_front_and_back_reverse_flow",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/heat_transfer_entities/tests/mod.rs::ciet_heater_v2_speedup_using_fluid_array_solid_column_hte",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/axial_conduction_verification.rs::reduced_thickness_increased_ua_test_check_fluid_array_and_insulation_array",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/axial_conduction_verification.rs::reduced_thickness_increased_ua_test_interal_thermal_resistance_check_fluid_array_only",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/axial_conduction_verification.rs::static_mixer_41_label_6_1_meter_test_reduced_thickness_increased_ua",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/axial_conduction_verification.rs::static_mixer_41_label_6_1_meter_test_reduced_thickness_increased_ua_fluid_array_only",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/fluid_mechanics.rs::single_pipe_internal_pressure_change_check",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/length_tests.rs::static_mixer_3_meter_test_reduced_insulation_thickness_ambient_resistance_and_increase_nusselt",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/length_tests.rs::static_mixer_41_label_6_1_meter_test_reduced_insulation_thickness_ambient_resistance_and_increase_nusselt",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/length_tests.rs::static_mixer_5_meter_test_reduced_insulation_thickness_ambient_resistance_and_increase_nusselt",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/length_tests.rs::static_mixer_7_meter_test_reduced_insulation_thickness_ambient_resistance_and_increase_nusselt",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/length_tests.rs::static_mixer_9_meter_test_reduced_insulation_thickness_ambient_resistance_and_increase_nusselt",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/length_tests.rs::static_mixer_9_meter_test_reduced_insulation_thickness_ambient_resistance_and_increase_nusselt_extra_time",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/preliminaries.rs::assert_nodalised_ua_calcs",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/preliminaries.rs::static_mixer_41_label_6_1_meter_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/preliminaries.rs::static_mixer_41_label_6_1_meter_test_reduced_insulation_thickness_ambient_resistance_and_increase_nusselt",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tests/preliminaries.rs::static_mixer_41_label_6_reduced_insulation_thickness_1_meter_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tutorials/tutorial_1.rs::fluid_mechanics_basics",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tutorials/tutorial_2.rs::fluid_mechanics_get_mass_flowrate_from_pressure_drop",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tutorials/tutorial_3.rs::fluid_mechanics_get_mass_flowrate_from_pressure_chg",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tutorials/tutorial_4.rs::heated_flow_through_a_pipe",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tutorials/tutorial_5.rs::thermal_hydraulics_flow_through_a_pipe",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_pipes_and_fluid_components/tutorials/tutorial_6.rs::gfhr_pipe_with_custom_graphite_material",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::assert_if_hydraulic_diameter_of_heater_v1_is_correct",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::check_if_number_of_nodes_is_correct",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::regression_heater_v1_porous_and_non_porous_conductance_pipe_to_insulation_arr",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::regression_heater_v2_insulated_and_non_insulated_conductance_fluid_arr_to_pipe",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::regression_heater_v2_insulated_and_non_insulated_conductance_twisted_tape_to_pipe_fluid_array",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::test_to_assert_if_conductance_from_insulation_to_ambient_is_correct",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/steady_state_validation.rs::steady_state_test_for_heater_v1_eight_nodes_validation",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/transient_validation.rs::transient_test_stepdown_4050s_fig_2_21_zweibaum_thesis_for_heater_v1_eight_nodes_validation",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/transient_validation.rs::transient_test_stepup_4050s_fig_2_21_zweibaum_thesis_for_heater_v1_eight_nodes_validation",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_only.rs::example_heated_section_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_only.rs::heated_section_test_v2_10kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_only.rs::heated_section_test_v2_3kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_only.rs::heated_section_test_v2_4kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_only.rs::heated_section_test_v2_6kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_only.rs::heated_section_test_v2_8kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_regression.rs::example_heated_section_regression_new_and_old",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_regression.rs::regression_new_and_old_nodal_conductance_steel_shell_to_ambient",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_regression.rs::regression_new_and_old_nodal_conductance_steel_shell_to_pipe_fluid_array",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_regression.rs::regression_new_and_old_nodal_conductance_twisted_tape_to_pipe_fluid_array",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_top_bottom_mx10_struct_supports.rs::heater_plus_mx_10_with_supports",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_with_top_bottom_heads.rs::test_inclusive_heater_top_bottom_head",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heated_section_with_top_bottom_heads_and_mx10.rs::heater_plus_mx_10_without_supports",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insul_porous_media_fluid/tests/heater_example_with_data_record.rs::example_heater_with_struct_supports_and_mx10",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_fluid_components/tests/heated_section_only.rs::heated_section_test_v2_10kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_fluid_components/tests/heated_section_only.rs::heated_section_test_v2_3kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_fluid_components/tests/heated_section_only.rs::heated_section_test_v2_4kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_fluid_components/tests/heated_section_only.rs::heated_section_test_v2_6kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_fluid_components/tests/heated_section_only.rs::heated_section_test_v2_8kw",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_parallel_fluid_components/tests.rs::parallel_bare_pipes_debugging_heat_addition",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_parallel_fluid_components/tests.rs::parallel_bare_pipes_debugging_heat_addition_with_parasitic_heat_loss",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_parallel_fluid_components/tests.rs::parallel_bare_pipes_debugging_parasitic_heat_loss_thermal_inertia",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_parallel_fluid_components/tests.rs::parallel_fluid_component_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/basic_postprocessing.rs::overall_htc_postprocessing_basic_test_shell_and_tube_heat_exchanger",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/basic_postprocessing.rs::shell_side_tube_bundle_area_basic_test_shell_and_tube_heat_exchanger",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/calibration_functions.rs::calibration_regression_set_c9_no_heat_loss",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/calibration_functions.rs::calibration_regression_set_c9_no_heat_loss_mesh_refined",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/constructor_tests.rs::du_heat_exchanger_constructor_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/constructor_tests.rs::insulated_sthe_constructor_test",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/heat_transfer_verification.rs::basic_test_shell_and_tube_heat_exchanger",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/heat_transfer_verification.rs::basic_test_shell_and_tube_heat_exchanger_set_three",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/heat_transfer_verification.rs::basic_test_shell_and_tube_heat_exchanger_set_two",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/hitec_to_yd325_du_hx/set_a.rs::du_test_shell_and_tube_heat_exchanger_set_a",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/hitec_to_yd325_du_hx/set_b.rs::du_test_shell_and_tube_heat_exchanger_set_b",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/hitec_to_yd325_du_hx/set_c.rs::du_test_shell_and_tube_heat_exchanger_set_c",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/hitec_to_yd325_du_hx/thermophsyical_property_checks.rs::prandtl_number_range_check",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/hitec_to_yd325_du_hx/thermophsyical_property_checks.rs::prandtl_number_range_from_200_to_240_celsius",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/hitec_to_yd325_du_hx/thermophsyical_property_checks.rs::yd325_tube_reynolds_prandtl_nusselt",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/uw_madison_flibe_loop_components/flibe_loop_iteration_one/parasitic_heat_loss_calibration.rs::parasitic_heat_loss_calibration_dry_run_1",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/automatic_timestep_using_lumped_capacitance.rs::lumped_capacitance_timestep_adjustment",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/automatic_timestep_using_lumped_capacitance.rs::lumped_capacitance_timestep_adjustment_improved_api",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/automatic_timestep_using_lumped_capacitance.rs::short_version_lumped_capacitance_timestep_adjustment_improved_api",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/ciet_heater_v2_single_cv.rs::ciet_heater_v_2_0_test_steady_state_functional_test_v_1_0",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/ciet_heater_v2_single_cv.rs::ciet_heater_v_2_0_test_steady_state_v_1_0",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/ciet_heater_v2_single_cv_speedup_multithreading.rs::ciet_heater_v_2_0_test_steady_state_functional_test_v_1_1",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/ciet_heater_v2_single_cv_speedup_multithreading.rs::ciet_heater_v_2_0_test_steady_state_v_1_1_speedup_threads",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/ciet_heater_v2_single_cv_speedup_one_radial_steel_shell_node.rs::ciet_heater_v_2_0_test_steady_state_functional_test_v_1_2_one_steel_node",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/ciet_heater_v2_single_cv_speedup_three_axial_nodes.rs::ciet_heater_v_2_0_test_steady_state_v_1_2_three_nodes",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/one_dimension_heater.rs::one_dimension_ciet_heater_v_1_0_auto_timestep_test",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/conjugate_heat_transfer_tests/one_dimension_heater.rs::one_dimension_ciet_heater_v_1_0_functional_test",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/lumped_heat_capacitance.rs::lumped_heat_capacitance_steel_ball_in_air",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/lumped_heat_capacitance.rs::lumped_heat_capacitance_steel_ball_in_air_improved_api",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/mixing_joint.rs::adiabatic_mixing_joint_test_single_cv_only",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/semi_infinite_one_dimension_transient_conduction.rs::arraycv_transient_conduction_copper_medium",
-    "crates/tuas_boussinesq_solver/src/lib/single_control_vol/tests/semi_infinite_one_dimension_transient_conduction.rs::transient_conduction_semi_infinite_copper_medium",
 ]
 
 [module."copper.rs"]
@@ -311,15 +83,15 @@ physical_interface = true
 id = "fn:c92920527f21f85c"
 name = "copper_specific_enthalpy"
 qual = "copper_specific_enthalpy"
-hash = "sha256:c86ce8203212b36144477b4d1017d168a335ca3ad87029b9bb1824dd12c35a56"
-doc_hash = "sha256:f412b29014cf7daa15eca38ce9876e55eadabf339cecd8211f59b4695b8b4e39"
+hash = "sha256:2dd69fd44d153ce8fec7c432f3f2d1ff816592a53f7365b20402f675cf934012"
+doc_hash = "sha256:e1bd43482d1af292f5fb841a478c2599f77eb9ba74d17c039ae3f84de700e0e6"
 physical_interface = true
 
 [[module."copper.rs".function]]
 id = "fn:a612c69c41afee6a"
 name = "copper_specific_heat_capacity_zou_zweibaum_spline"
 qual = "copper_specific_heat_capacity_zou_zweibaum_spline"
-hash = "sha256:833d6ef9b3aa23f9f139b84922c1b21d3a8b57f66dc3df2fa96d0dbf774f79cd"
+hash = "sha256:5ec80f397d92985698aae4be65b1806143ef29d30bd53a63cb89d84e005738a3"
 doc_hash = "sha256:174213422c6e068f8c70226d84c1ab609d40af60c2c8cc66502a125102a82638"
 physical_interface = true
 
@@ -327,7 +99,7 @@ physical_interface = true
 id = "fn:4f831bdcc4355ae1"
 name = "copper_spline_temp_attempt_2_from_specific_enthalpy"
 qual = "copper_spline_temp_attempt_2_from_specific_enthalpy"
-hash = "sha256:f305164c6c02206b72d62d9b417a20a8454ed30c10174d05d428704e4833b073"
+hash = "sha256:c450834ac974020d2134b266419f86f8249b730a6d2773da4f3de7d9359b780e"
 doc_hash = "sha256:b4aa064ccf1c08281c67eb34700667bea9c70a087e8bd9a0697771f39a1b4da0"
 physical_interface = true
 
@@ -351,7 +123,7 @@ test = true
 id = "fn:d340f4af6f33e6cb"
 name = "copper_thermal_conductivity_zou_zweibaum_spline"
 qual = "copper_thermal_conductivity_zou_zweibaum_spline"
-hash = "sha256:4592f33ceabdd2111356aaa995523811e6fbad46763b0c0e54451584d987551c"
+hash = "sha256:487d64db61f5797e51bd537fc8f3fa10ce09c7ff39e4d89d35cab1dc0b25902e"
 doc_hash = "sha256:752b2ec4e166cc121cae2c3fa938531c0aa9d67a4bd3c87e944e45694bef6182"
 physical_interface = true
 
@@ -410,7 +182,7 @@ physical_interface = true
 id = "fn:8967a583fff05880"
 name = "fiberglass_spline_temp_attempt_1_from_specific_enthalpy"
 qual = "fiberglass_spline_temp_attempt_1_from_specific_enthalpy"
-hash = "sha256:6b6f21f800d2c2cc6b20f79eec40b1e5262591fdbb7bb8de26c634a06be7e91c"
+hash = "sha256:218699da285980135141306c3ee0681377ea0c04a686c531107c84a97e918785"
 doc_hash = "sha256:0dec3be231c1d7b651d4fbd3664b2667e79f6638f83f5d3ae155718ce8818a61"
 physical_interface = true
 
@@ -434,7 +206,7 @@ test = true
 id = "fn:49194bdf45a6633e"
 name = "fiberglass_thermal_conductivity_zou_zweibaum_spline"
 qual = "fiberglass_thermal_conductivity_zou_zweibaum_spline"
-hash = "sha256:723ca6a8a696bc39f89d98433fac53f2d312cea3293f20d406cc6e3fc8985783"
+hash = "sha256:1df7ab1fe6292f324b8ec8b9074077f878030e1a27c95bfa3e073fc408f2dbe3"
 doc_hash = "sha256:82403da5036b303f4e2c261aebd9cd9adcbcbc6458c094de7e51cce5841f0542"
 physical_interface = true
 
@@ -461,10 +233,19 @@ path = "crate::boussinesq_thermophysical_properties::solid_database"
 path = "crate::boussinesq_thermophysical_properties::solid_database::nuclear_graphite"
 
 [[module."nuclear_graphite.rs".function]]
+id = "fn:f1f55b813b514c2e"
+name = "GRAPHITE_ENTHALPY_REFERENCE_TEMPERATURE_KELVIN"
+qual = "GRAPHITE_ENTHALPY_REFERENCE_TEMPERATURE_KELVIN"
+item = "const"
+shape = "const"
+hash = "sha256:eb837ccdbd6108aca7c37784144f48f9c18266838a3e41d84aceae328d897d94"
+doc_hash = "sha256:61d412fdaf1d5d4565ecc36a17044795fecd04206a77ca7feb1d10de4557868c"
+
+[[module."nuclear_graphite.rs".function]]
 id = "fn:60993f8571e09ef3"
 name = "butland_maddison_polynomial_covers_250_to_3000_k_and_refuses_outside"
 qual = "butland_maddison_polynomial_covers_250_to_3000_k_and_refuses_outside"
-hash = "sha256:17dbc73ba380f4e936fc3c827cc65ee1f24dc1beaf6703df0e3f483d24407546"
+hash = "sha256:56f5bee553a6108e06421ea80d9426718fd029945e2a6edb9544807b62cfdb5f"
 doc_hash = "sha256:473d7c56f1163ade2a6ff14a03d12d1d28f4a4b95dd91ced5d6644ff75c70d41"
 test = true
 
@@ -472,7 +253,7 @@ test = true
 id = "fn:2027bba10059e7bf"
 name = "butland_maddison_polynomial_enthalpy_joule_per_kg"
 qual = "butland_maddison_polynomial_enthalpy_joule_per_kg"
-hash = "sha256:b9fe9ade8d273cba9c754fd606f9fdd58099ae460c4a1e26b4d3cbc8ca88bd1a"
+hash = "sha256:347b4172d4f4f703b5faf707c316e7fc022d399077de3b97fba1c84de5d07221"
 doc_hash = "sha256:e129d6c57d5562f6377d675ef6c75d26a93297ea8c0e563a5d9357d310d60778"
 
 [[module."nuclear_graphite.rs".function]]
@@ -535,7 +316,7 @@ physical_interface = true
 id = "fn:62e02c2572b977d1"
 name = "nuclear_graphite_a3_high_temp_enthalpy_is_the_integral_of_cp_and_inverts"
 qual = "nuclear_graphite_a3_high_temp_enthalpy_is_the_integral_of_cp_and_inverts"
-hash = "sha256:b143bfee264e00d821b5ea4f2ea4fb79897ae53bdb0056ff56666bddcc71642a"
+hash = "sha256:20c8a99024b9325be0a46d9ca9c97e30737e9b2fab92f4310440094b31584f6b"
 doc_hash = "sha256:dd309c26c0783c47f55f61e2495a47e8c4c791931fe758e27da8524095737f44"
 test = true
 
@@ -551,7 +332,7 @@ test = true
 id = "fn:51c9ceb4f3c43c54"
 name = "nuclear_graphite_cp_spline_reproduces_butland_maddison_nodes"
 qual = "nuclear_graphite_cp_spline_reproduces_butland_maddison_nodes"
-hash = "sha256:e2e00f2047adcc97bd5ceb59671199122b2d1b5c791b98ae5a8875cf59242174"
+hash = "sha256:e46cdb42e4070d653277d5fbf1d6abf8e5b23ee97e06601316fdc75de96dcda3"
 doc_hash = "sha256:32098a0263d6e349ff20856554e6ecb5d994e677e4859f14f6f995c69a3621f0"
 test = true
 
@@ -559,15 +340,15 @@ test = true
 id = "fn:7d911ebe071c610d"
 name = "nuclear_graphite_enthalpy_round_trip"
 qual = "nuclear_graphite_enthalpy_round_trip"
-hash = "sha256:aba8e7543c7e0d0650c37f776ad62608750cf859c49fb2501d62b7c6fe5c564d"
-doc_hash = "sha256:a5da017ae8d9c84f70bc1b3453f23341d4e5bbdf4d14e874b31dbc17e5bffe2f"
+hash = "sha256:6f914f404eeaf45f44e358bdef2a035b6b79ec6ecaba8d04f0bf07ac9bffa513"
+doc_hash = "sha256:66b5bf0c6156a98c6b01d293cd58e1ea584bd9ccb186a485cd65a7b86235ed40"
 test = true
 
 [[module."nuclear_graphite.rs".function]]
 id = "fn:9cac9d1d1c8d4ebd"
 name = "nuclear_graphite_enum_variants_dispatch_at_600_k"
 qual = "nuclear_graphite_enum_variants_dispatch_at_600_k"
-hash = "sha256:71fa32c37f4bc5cc94ee849f5020e9aa8a82b1f1003b69ac324b8c0ff2d46f6e"
+hash = "sha256:2b0d6636962fe927b0920f6a9e484f085611dce2df9daef68ad24ada94bd99d9"
 doc_hash = "sha256:d2aca6670b1f1586449e9e88f71cb2f5affefb7cc6bc802bf8ac9376b2aacf2e"
 test = true
 
@@ -575,7 +356,7 @@ test = true
 id = "fn:309d06122a1542bb"
 name = "nuclear_graphite_fluence_damage_factor"
 qual = "nuclear_graphite_fluence_damage_factor"
-hash = "sha256:2a7b438387d7a1361352037b4c72e247f93f097809149afae87ece8ef599d84e"
+hash = "sha256:20d57bf18f5aa81f9e42e2d7c4cc5c4d4de561d69f6d0ebe85393675e716c346"
 doc_hash = "sha256:9f65fef1d9972535539ab5c28bd3802b2667e6812e269c8880d3b0b1be20ff02"
 physical_interface = true
 
@@ -583,7 +364,7 @@ physical_interface = true
 id = "fn:73ecafed89cd9138"
 name = "nuclear_graphite_fluence_damage_factor_behaviour"
 qual = "nuclear_graphite_fluence_damage_factor_behaviour"
-hash = "sha256:e47046f1a46588d3848de2cdfc3b799e76cb18a75559b3b0bd73c71a04641bca"
+hash = "sha256:6980d893719068018dd59f132b64f1f7ae076593783e782eb813d50be7b7b56f"
 doc_hash = "sha256:55e67e97371006c54fb156871f0887d35e1286399b81c192200a0a7dc62de03c"
 test = true
 
@@ -599,7 +380,7 @@ physical_interface = true
 id = "fn:55faf94671983dfd"
 name = "nuclear_graphite_ig_110_k_quadratic_hand_evaluation"
 qual = "nuclear_graphite_ig_110_k_quadratic_hand_evaluation"
-hash = "sha256:58a5fddac4e4bebdbfde4e303939b8c132d326dc75d505ed782dc908d5c33879"
+hash = "sha256:823bc38d69bb07bd618a50358abfa5ca189b16f2585cb026846f8ad0fe8cd0d5"
 doc_hash = "sha256:c0b947549bc42095385a674a5dba924b9706136743524b98bd2b3105d7339278"
 test = true
 
@@ -623,7 +404,7 @@ physical_interface = true
 id = "fn:e960175631600678"
 name = "nuclear_graphite_matrix_a3_conductivity_formula"
 qual = "nuclear_graphite_matrix_a3_conductivity_formula"
-hash = "sha256:c0c125e691a5cc5fc81684dcfce24d67a3d66b5a5a5cc6f3b6b9f7c29fd5aa8a"
+hash = "sha256:0a15078ad0e79f118047c81742334c3f8de0203a97e39c4958e39d23435bcf00"
 doc_hash = "sha256:b2832cd8c76f70f34563e0e7e1a924a3e70c29fb30d1dcba8ab514cdbe002bdd"
 physical_interface = true
 
@@ -655,7 +436,7 @@ physical_interface = true
 id = "fn:b377990f1423b5f8"
 name = "nuclear_graphite_matrix_a3_high_temp_temp_from_specific_enthalpy"
 qual = "nuclear_graphite_matrix_a3_high_temp_temp_from_specific_enthalpy"
-hash = "sha256:d208e259c6373c1df84ba575ab42dbf14527f89bd9f03652566e4eac919e566c"
+hash = "sha256:107979592d051e10e2d8137585bfc0bf12c4f366632748a427d1e4b2a2450d85"
 doc_hash = "sha256:d10ed6a58c6b36bb5de17c812ef3c532db1ba6bd14c5541e764936ed4ebb09a5"
 physical_interface = true
 
@@ -663,7 +444,7 @@ physical_interface = true
 id = "fn:25b27daf4981b624"
 name = "nuclear_graphite_matrix_a3_k_zero_fluence_matches_closed_form"
 qual = "nuclear_graphite_matrix_a3_k_zero_fluence_matches_closed_form"
-hash = "sha256:412110a6573aaad017b177d9c508bf1d48725772786ed3c8e347c1baf6c25276"
+hash = "sha256:6b86350875fabe638dc63dee747397e011cee3dd059181e956e8e27185ea3e37"
 doc_hash = "sha256:cb265bc1601bbfc3a94e2637264eac1b48177737ab7f4c649b79fc82dd94c78f"
 test = true
 
@@ -703,15 +484,15 @@ physical_interface = true
 id = "fn:b85a6b81003da3f9"
 name = "nuclear_graphite_specific_enthalpy"
 qual = "nuclear_graphite_specific_enthalpy"
-hash = "sha256:b19179fe440da47f1eba12305dcc9a8c587aefe8dbc8aab7bba0b17a8aaeac61"
-doc_hash = "sha256:8c4eab4d78e5f614db3466e7369574bbc8b55998a252815c0b4fffd075b692de"
+hash = "sha256:59321c55999855cd5807fae03c9763ee8a001a5ea1d8f1f8dd15cd15ddde16e6"
+doc_hash = "sha256:f3fe2cca915112d2f28a027b78589f60bcb0c67fe22a9ecec641b5a8b358540d"
 physical_interface = true
 
 [[module."nuclear_graphite.rs".function]]
 id = "fn:a6008d2786620eba"
 name = "nuclear_graphite_specific_heat_capacity_butland_maddison_polynomial"
 qual = "nuclear_graphite_specific_heat_capacity_butland_maddison_polynomial"
-hash = "sha256:fbc7a765f61c459dfb1c036523dbe6ff8205bc992bb8684490bcd38ea303e192"
+hash = "sha256:407253ab0687cfa69aeb72d98470aa63e969989c1d6308e7aa75582703d3576d"
 doc_hash = "sha256:cc9724adb11bae88dd87e2213df0388a328ca008b591220c620ed7b19299b02a"
 physical_interface = true
 
@@ -719,7 +500,7 @@ physical_interface = true
 id = "fn:a9deb4140a59a33f"
 name = "nuclear_graphite_specific_heat_capacity_butland_maddison_spline"
 qual = "nuclear_graphite_specific_heat_capacity_butland_maddison_spline"
-hash = "sha256:b936e714d7b2ae5c4a34fb42b9ddbab809037c6d85b419286990a01158bd9d16"
+hash = "sha256:70800e6a0999b8d0de9c12255940466f2954fd06a4c3b8be132ab28e26200c8a"
 doc_hash = "sha256:851cf5f9a9a5aaa63747b16e26c0e71566ec458e013898cb7001168438194d29"
 physical_interface = true
 
@@ -727,7 +508,7 @@ physical_interface = true
 id = "fn:bea46a9de19c5a9e"
 name = "nuclear_graphite_spline_temp_from_specific_enthalpy"
 qual = "nuclear_graphite_spline_temp_from_specific_enthalpy"
-hash = "sha256:25f472053d2698f0086c3271ad8cb5455ce7d067cc06656200196a93d210fee7"
+hash = "sha256:48d0094e99e5e757d4cf0a51477c9b34ac9a7f1e877dc71d7584d7bedd354551"
 doc_hash = "sha256:9fd17e738bdfcbca6b9b4563ea1c54ef1831fc15020e82b30fb1781802e1c7a6"
 physical_interface = true
 
@@ -746,7 +527,7 @@ path = "crate::boussinesq_thermophysical_properties::solid_database::pyrogel_hps
 id = "fn:20ccc54176da6ea1"
 name = "ground_pyrogel_hps_dsc_spline_data"
 qual = "ground_pyrogel_hps_dsc_spline_data"
-hash = "sha256:96a9cf5bf7e982f36192688d118f979cacc9e7f916265d2cbf8acb488353d20c"
+hash = "sha256:5f146a52a48d3778049f73ffd3e68cb3fa284a81fb5cdeb2307b426d19d15a64"
 doc_hash = "sha256:0f972c0c679d4de3aae446a92532121383ff8ea753eecffbd1c3f12b5c9abeb7"
 physical_interface = true
 
@@ -778,7 +559,7 @@ physical_interface = true
 id = "fn:7e3a92fadb4585ae"
 name = "pryogel_hps_specific_heat_capacity_spline_low_temp"
 qual = "pryogel_hps_specific_heat_capacity_spline_low_temp"
-hash = "sha256:562d4f1cfad5505a9653c0be9417c1be93ea847b4e824871e1c13560f3cd0e19"
+hash = "sha256:dea60250aa1aafa07dee1e7e0fae066f3c36eb2051e72e586de03112fc3bc403"
 doc_hash = "sha256:d9a621e021c190f3c56ee61e8fa776ec2c91559431ae7c91cd17896fcdac06f1"
 physical_interface = true
 
@@ -802,7 +583,7 @@ physical_interface = true
 id = "fn:6cd7e8fc6bc7187f"
 name = "pyrogel_hps_spline_temp_attempt_1_from_specific_enthalpy"
 qual = "pyrogel_hps_spline_temp_attempt_1_from_specific_enthalpy"
-hash = "sha256:46338a770a533234dac587458b575a4a3edf465a34714146cb8d3f3329ac9b71"
+hash = "sha256:701a4cba6b137f1a435340e51a273b457efd425f1ea15adbe27bb42637c226ff"
 doc_hash = "sha256:79f239b3b8e91dcbae56c4cedce5d7ae2c61f0c1f57cef5bcff052f1a6a925fa"
 physical_interface = true
 
@@ -818,7 +599,7 @@ physical_interface = true
 id = "fn:a275a712c0963142"
 name = "pyrogel_thermal_conductivity_commercial_factsheet_spline"
 qual = "pyrogel_thermal_conductivity_commercial_factsheet_spline"
-hash = "sha256:e57398f17146407702eb807fe29714ea6bed2c67547f61d52d5cbc33118f4d66"
+hash = "sha256:9b7bba1db87036509e03648c18f727487afa1acbf31aadc2da1d556a22ef04e4"
 doc_hash = "sha256:faaf224cc413fbadfbd6524f6b7a9a01f18caf28f4e70e7552676a74914bd5fe"
 physical_interface = true
 
@@ -861,7 +642,7 @@ test = true
 id = "fn:12229bf9788dd56b"
 name = "specific_enthalpy_test_steel_ornl_and_zweibaum_spline"
 qual = "specific_enthalpy_test_steel_ornl_and_zweibaum_spline"
-hash = "sha256:9e3eff3c0be98d92de42b120626a3b6416d0cee5231d180c074979244e86951a"
+hash = "sha256:590c036285d6c22f4e47c6c8a46b0604fc41bd40d7676e48bb653c44089896df"
 doc_hash = "sha256:a684eca0f3e2cbc619926974f996d01c6c2eaafb93545f1c01c69111e0ff0d69"
 test = true
 
@@ -877,7 +658,7 @@ test = true
 id = "fn:e31b4b8925d5b372"
 name = "steel_304_l_libreoffice_spline_specific_heat_capacity_ciet_zweibaum"
 qual = "steel_304_l_libreoffice_spline_specific_heat_capacity_ciet_zweibaum"
-hash = "sha256:6ead07e3a6f0ba2af897882001ed265a9c9e61e8a238bfbf189ecb629a1f1aac"
+hash = "sha256:9a42096b93ba27d4e831a125cf5df5b4821e357cd65eecd723324f4f14c250af"
 doc_hash = "sha256:0ce07fef68dfa0f3978b6d404b5e002940b9ebc76591d826ac827204207b62d9"
 physical_interface = true
 
@@ -893,15 +674,15 @@ physical_interface = true
 id = "fn:391f51f17f403345"
 name = "steel_304_l_spline_specific_enthalpy_ciet_zweibaum"
 qual = "steel_304_l_spline_specific_enthalpy_ciet_zweibaum"
-hash = "sha256:1e744b9c868c135ef6a9ba3f06cf2a9f39d990b998308b6045149ac9cfb93d0d"
-doc_hash = "sha256:5d17f98bef2e719225d41fa59fceacd327b57e4ae798827e1f9558ce1f3cdf63"
+hash = "sha256:cb5c21f01838e7f8d1ce39cea639442ce5da766d1bd1f14c7c887068040388e8"
+doc_hash = "sha256:96fd0f89934ae5afbca842f1f587a7a87627041740194023f7a127b0362de84d"
 physical_interface = true
 
 [[module."ss_304_l.rs".function]]
 id = "fn:43f2d7136aee2f3d"
 name = "steel_304_l_spline_specific_heat_capacity_ciet_zweibaum"
 qual = "steel_304_l_spline_specific_heat_capacity_ciet_zweibaum"
-hash = "sha256:016e5ca29b468e4c3b72430c54f4a9334223cbc1c0b04ecfb5a5fba71356d764"
+hash = "sha256:942db25f81e84ad31958da838ffd8ccafb218906045e4548a5f6f448521782fc"
 doc_hash = "sha256:908ad4f29e6e703dd695e4991fd8d6cbc405e030280e1dc4f2be2844429c5d4b"
 physical_interface = true
 
@@ -909,7 +690,7 @@ physical_interface = true
 id = "fn:dc6774d4f8b52698"
 name = "steel_304_l_spline_temp_attempt_3_from_specific_enthalpy_ciet_zweibaum"
 qual = "steel_304_l_spline_temp_attempt_3_from_specific_enthalpy_ciet_zweibaum"
-hash = "sha256:24cc2b02cf353b63c43990e9b0b524e448aa88ba5169c3213382bd26cb24bb08"
+hash = "sha256:54fe7b2b70abd3a3e1dc8584e2c86a9803277380fd5331b1fe6f0dec99e3d3bc"
 doc_hash = "sha256:96d6ec6b6972fb0d4f39e8cf9136cd13715f9d96265a178689cbf76092c38973"
 physical_interface = true
 
@@ -917,7 +698,7 @@ physical_interface = true
 id = "fn:efbaa82d5045754a"
 name = "steel_304_l_spline_thermal_conductivity"
 qual = "steel_304_l_spline_thermal_conductivity"
-hash = "sha256:5816b064092d97c6f342da6f54d617b94fb5d627aeddf0b042fd9a710b3956a2"
+hash = "sha256:86cd930652f5a61ba64f101e09d7d5303a9d85e653f614ed93e3604b9d27398e"
 doc_hash = "sha256:ec4f76da7f96a7ecd9398e6afcfedf198ea43793cbfcfe5ddf6141179ea53123"
 physical_interface = true
 
@@ -933,7 +714,7 @@ physical_interface = true
 id = "fn:d7809011c5fdc58e"
 name = "steel_ss_304_l_ornl_specific_enthalpy_graves"
 qual = "steel_ss_304_l_ornl_specific_enthalpy_graves"
-hash = "sha256:c9ddb2f530d4ec9c5f4ef4ade5d035e911d25b59f0d60e3cf0e0dd745485dea4"
+hash = "sha256:c02ba98d8b9bbe0e1e6e456228e3212b6b9bc1ee5b4177c83db3eefabc4869c6"
 doc_hash = "sha256:fcd81ed7537b86c5c8da64f92a4bee8c306a8aec0aca6cbf007389bf97185d8a"
 physical_interface = true
 
@@ -941,7 +722,7 @@ physical_interface = true
 id = "fn:4c441681fb7202e0"
 name = "steel_ss_304_l_ornl_specific_heat_capacity"
 qual = "steel_ss_304_l_ornl_specific_heat_capacity"
-hash = "sha256:f332a833bfac34ada7a9793a0e4ce502e06cc1c108e55b2f017a424bac05a194"
+hash = "sha256:004e22e3d7171d8df49763e6d2bf4a11d0a81f91d03351b3748d4cb6db87cca9"
 doc_hash = "sha256:3685503ddc9085aa3a7c3a4e9c5836b4cfb0c893d1886a8fdcf874579a43950b"
 physical_interface = true
 
@@ -949,7 +730,7 @@ physical_interface = true
 id = "fn:40b3d1c7e60272dc"
 name = "steel_ss_304_l_ornl_thermal_conductivity"
 qual = "steel_ss_304_l_ornl_thermal_conductivity"
-hash = "sha256:621f12a8d27d6615e078a35029b6985329ab311ae523a159ac939d262419eb69"
+hash = "sha256:b9de6f702ff320da981659a7fac92fb5ab3513594a7f1bb2b5145ef4a7b339d1"
 doc_hash = "sha256:3685503ddc9085aa3a7c3a4e9c5836b4cfb0c893d1886a8fdcf874579a43950b"
 physical_interface = true
 
@@ -973,7 +754,7 @@ test = true
 id = "fn:e5d831197acccba2"
 name = "verify_libreoffice_splines_work"
 qual = "verify_libreoffice_splines_work"
-hash = "sha256:755f5437a858267e15ce03bfa5439f664aaec9f2dafd2a6e4f803ec56e39bb82"
+hash = "sha256:79c4f6c66df9da9961f52f4ed4879b0dcdda66cfed4952d5819dde1a5b5e9820"
 doc_hash = "sha256:86baf770c463c229b7ae3fef0a37d1e1eb38730610a5e00387d4e840e67f2c6b"
 test = true
 
@@ -1118,7 +899,7 @@ physical_interface = true
 id = "fn:f109596d364023e5"
 name = "existing_ss304l_zou_zweibaum_material_is_unchanged"
 qual = "existing_ss304l_zou_zweibaum_material_is_unchanged"
-hash = "sha256:528ada9f88564dabb33f86d067b7b0b2679bb03d453c5600d7b8a063fbe3fe31"
+hash = "sha256:5c05c5eefe13c37f5767455d539c760b54f23ba2393bcde46f5c04c87952c9e4"
 doc_hash = "sha256:e5837d8be71f016995fec1231f4e9331f15965f581a50ed9f7404af5cba88be1"
 test = true
 
@@ -1126,7 +907,7 @@ test = true
 id = "fn:01867724f6293a48"
 name = "kim_304l_covers_htgr_envelope_through_public_api"
 qual = "kim_304l_covers_htgr_envelope_through_public_api"
-hash = "sha256:bd04784a72bf0ba01633432cf2c673e4f68f81b787a23cd02d6a14f9519d7bb6"
+hash = "sha256:c2a324b5a040a14d36542afb03f0e1c7fa37cfcd45c7240efc58be4e0ccca6db"
 doc_hash = "sha256:fff85bb6b5e11987832b160f78779ece02d316eba70f261a82ed5a89e7b0478c"
 test = true
 
@@ -1234,8 +1015,8 @@ doc_hash = "sha256:227220088034241bf74d1aa23dbef2d2a8558acaf4e407c0496be53f3d94e
 physical_interface = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#37",
@@ -1264,234 +1045,6 @@ passed = [
     "#60",
     "#61",
     "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
-    "#99",
-    "#100",
-    "#101",
-    "#102",
-    "#103",
-    "#104",
-    "#105",
-    "#106",
-    "#107",
-    "#108",
-    "#109",
-    "#110",
-    "#111",
-    "#112",
-    "#113",
-    "#114",
-    "#115",
-    "#116",
-    "#117",
-    "#118",
-    "#119",
-    "#120",
-    "#121",
-    "#122",
-    "#123",
-    "#124",
-    "#125",
-    "#126",
-    "#127",
-    "#128",
-    "#129",
-    "#130",
-    "#131",
-    "#132",
-    "#133",
-    "#134",
-    "#135",
-    "#136",
-    "#137",
-    "#138",
-    "#139",
-    "#140",
-    "#141",
-    "#142",
-    "#143",
-    "#144",
-    "#145",
-    "#146",
-    "#147",
-    "#148",
-    "#149",
-    "#150",
-    "#151",
-    "#152",
-    "#153",
-    "#154",
-    "#155",
-    "#156",
-    "#157",
-    "#158",
-    "#159",
-    "#160",
-    "#161",
-    "#162",
-    "#163",
-    "#164",
-    "#165",
-    "#166",
-    "#167",
-    "#168",
-    "#169",
-    "#170",
-    "#171",
-    "#172",
-    "#173",
-    "#174",
-    "#175",
-    "#176",
-    "#177",
-    "#178",
-    "#179",
-    "#180",
-    "#181",
-    "#182",
-    "#183",
-    "#184",
-    "#185",
-    "#186",
-    "#187",
-    "#188",
-    "#189",
-    "#190",
-    "#191",
-    "#192",
-    "#193",
-    "#194",
-    "#195",
-    "#196",
-    "#197",
-    "#198",
-    "#199",
-    "#200",
-    "#201",
-    "#202",
-    "#203",
-    "#204",
-    "#205",
-    "#206",
-    "#207",
-    "#208",
-    "#209",
-    "#210",
-    "#211",
-    "#212",
-    "#213",
-    "#214",
-    "#215",
-    "#216",
-    "#217",
-    "#218",
-    "#219",
-    "#220",
-    "#221",
-    "#222",
-    "#223",
-    "#224",
-    "#225",
-    "#226",
-    "#227",
-    "#228",
-    "#229",
-    "#230",
-    "#231",
-    "#232",
-    "#233",
-    "#234",
-    "#235",
-    "#236",
-    "#237",
-    "#238",
-    "#239",
-    "#240",
-    "#241",
-    "#242",
-    "#243",
-    "#244",
-    "#245",
-    "#246",
-    "#247",
-    "#248",
-    "#249",
-    "#250",
-    "#251",
-    "#252",
-    "#253",
-    "#254",
-    "#255",
-    "#256",
-    "#257",
-    "#258",
-    "#259",
-    "#260",
-    "#261",
-    "#262",
-    "#263",
-    "#264",
-    "#265",
-    "#266",
-    "#267",
-    "#268",
-    "#269",
-    "#270",
-    "#271",
-    "#272",
-    "#273",
-    "#274",
-    "#275",
-    "#276",
-    "#277",
-    "#278",
-    "#279",
-    "#280",
-    "#281",
-    "#282",
-    "#283",
-    "#284",
-    "#285",
-    "#286",
-    "#287",
-    "#288",
-    "#289",
-    "#290",
 ]
 failed = []
 

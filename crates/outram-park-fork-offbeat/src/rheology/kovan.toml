@@ -3,18 +3,6 @@ kind = "code_folder"
 crate = "outram-park-fork-offbeat"
 dir = "crates/outram-park-fork-offbeat/src/rheology"
 test_ids = [
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/rheology_tests.rs::clamped_bar_relaxes_to_closed_form_exponential",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/rheology_tests.rs::constitutive_state_advances_once_per_step_not_once_per_corrector",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/rheology_tests.rs::creep_step_rejects_a_missing_law_and_a_negative_timestep",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/rheology_tests.rs::creep_time_step_control_bounds_the_next_step",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/rheology_tests.rs::free_thermal_expansion_with_creep_produces_no_creep_strain",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/rheology_tests.rs::spatially_varying_creep_keeps_the_axial_stress_uniform",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/tests.rs::displacement_profile_is_linear",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/tests.rs::eigenstrain_sources_superpose_and_cancel",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/tests.rs::fully_constrained_eigenstrain_gives_hydrostatic_compression",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/tests.rs::imposed_strain_solution_is_grid_independent",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/tests.rs::imposed_uniform_strain_gives_oedometric_stress",
-    "crates/outram-park-fork-offbeat/src/mechanics/solver/tests.rs::stress_is_linear_in_eigenstrain",
     "crates/outram-park-fork-offbeat/src/rheology/tests.rs::advancing_the_state_accumulates_the_increment_exactly_once",
     "crates/outram-park-fork-offbeat/src/rheology/tests.rs::catastrophic_softening_is_reported_rather_than_returned",
     "crates/outram-park-fork-offbeat/src/rheology/tests.rs::creep_is_volume_preserving",
@@ -289,7 +277,7 @@ doc_hash = "sha256:e4572c0f28bf8e2acfa424e3512234b15cd08250ac4d49b833bdca6d0e639
 id = "fn:c341b60a9ab7ed43"
 name = "limback_primary_increment"
 qual = "limback_primary_increment"
-hash = "sha256:a77c6f47e0898d6f64d570d8a9a6ac84975210ba5fd386909c2fc89b0e125732"
+hash = "sha256:d354b31203314abddfca82f72f642d38ed9dbd6dbffbe98ae1ea260330ab7aa2"
 doc_hash = "sha256:1c89474f6563339629dec1f7260c2a1eccb0ca741ea8ed273a9bb28f2a9c08e7"
 
 [[module."creep.rs".function]]
@@ -303,21 +291,21 @@ doc_hash = "sha256:334f7557cce9ea88fc79c19d6b75072642464476c14c8dfa75a0a501564d9
 id = "fn:3c8311aebab27591"
 name = "limback_secondary_rate_per_hour"
 qual = "limback_secondary_rate_per_hour"
-hash = "sha256:f3633d37ad8ed996efabf866009226ae5d2955dd373ff945e0fbe1d843560b5e"
+hash = "sha256:f049fc9ff6dd1e7f393fc85e36bc620655c68f703967e71032dcc4ec059c057e"
 doc_hash = "sha256:9f52938c49b091cea7ea573017dbedcf20fa1ccbaa91049e3dcf4ab8ebd543a9"
 
 [[module."creep.rs".function]]
 id = "fn:ba4f76a5dce04822"
 name = "matpro_rate"
 qual = "matpro_rate"
-hash = "sha256:d47cc208ba846ec07f66964d7cb055eb153081af9b17837d5e2496d61c3ea38a"
+hash = "sha256:cbd4f766e8283f02bdcfb1e3111fd9bb33793cb6476141eb55ba1205fe506e05"
 doc_hash = "sha256:1fd0f8bf6194325516e6d272722f5932f9d9cff0be16737597c024d6a37e61af"
 
 [[module."creep.rs".function]]
 id = "fn:b3e584df0ab11337"
 name = "power_law_rate"
 qual = "power_law_rate"
-hash = "sha256:3bb8111c8c2bec67a94f29b15040fd71563171e44ce38b9a5c6a2827818f3342"
+hash = "sha256:5103c9753e3cc090a5c51a9f5423fa6d06af2d8de322b7066f47083a2e3d9b3a"
 doc_hash = "sha256:7f7e43adafbb6c9b76f454662ddada2ea4dfb253c0e38e6a4a561f4c50d67202"
 
 [module."law.rs"]
@@ -608,7 +596,7 @@ test = true
 id = "fn:027ba7f5265d8e53"
 name = "limback_irradiation_creep_scales_with_fast_flux"
 qual = "limback_irradiation_creep_scales_with_fast_flux"
-hash = "sha256:74871313faae57893e8c9c6687c8626a1cdf19f8d5807f1dacc60fa995651c86"
+hash = "sha256:8a58b434b37efad79d06cc4e83dc5ce309c2ea70ce7fc62f275a1bc4ede6721a"
 doc_hash = "sha256:bb99a610eec469fabb3c8f3089905f39c171f074747d87d01479b572d241efa7"
 test = true
 
@@ -760,7 +748,7 @@ test = true
 id = "fn:431508436b26811f"
 name = "stress_relaxation_follows_the_analytic_geometric_decay"
 qual = "stress_relaxation_follows_the_analytic_geometric_decay"
-hash = "sha256:5990d5422b5a63afd7ca0dcbeb6a90063761c717cc8c03f07a3fc3098ce567ea"
+hash = "sha256:e0f81de71245d90aa5e991c7487827631095ed1dff30286b15c74ac710286815"
 doc_hash = "sha256:eff81b32853517ebd602c250d3ffd81cbdddb8ecda65c3a9fc15c2aaa04dbfc3"
 test = true
 
@@ -776,7 +764,7 @@ test = true
 id = "fn:43320aad5d597802"
 name = "von_mises_stress_never_exceeds_the_yield_surface"
 qual = "von_mises_stress_never_exceeds_the_yield_surface"
-hash = "sha256:36d299c440f771161d285f23c6d3e8e80439178ac5976c30019d3b5e5d9d2b2e"
+hash = "sha256:1a3a00868033ff027285932abfae1a9c1276a0c260e2d7e7bb608cbb386983b2"
 doc_hash = "sha256:28ee2ba119d274aecf4452d840c3dd79bc13de126e5b2dfbb072e9a465974ea2"
 test = true
 
@@ -797,21 +785,21 @@ name = "FraptranCoefficients"
 qual = "FraptranCoefficients"
 item = "type"
 shape = "struct"
-hash = "sha256:6dbac925574e505ba10773c07e5260637eb34cb4f99a71ceedd2f0bd88c8aad0"
+hash = "sha256:48b2bd77bf5d0fcb4c17b2587740c55685d0dfd4b9929f1e584a14e4576b4796"
 doc_hash = "sha256:dd8aa6ef604d6c3f8a6819bfbbb44deea9ba4bdf8a061e51323e2305c4bbf669"
 
 [[module."yield_stress.rs".function]]
 id = "fn:f157c490b669e531"
 name = "hardening_modulus"
 qual = "FraptranCoefficients::hardening_modulus"
-hash = "sha256:1fabf112b3ee4bef1294edd04d23140e8ecdeb6ddd706e95a162c5894d87f5b4"
+hash = "sha256:4e219f00b3d0a890aba07c14c5f250ccd1ff903b0057519e7f512c1861d747df"
 doc_hash = "sha256:28b90eebb5c0d3af7ae2796141d631f4ecc0da882e5dd9d6c649d4236e4280da"
 
 [[module."yield_stress.rs".function]]
 id = "fn:b3823549d9bff325"
 name = "new"
 qual = "FraptranCoefficients::new"
-hash = "sha256:2dd16bf8b94a3babc1bd4562660fd106483ecfb6a7a5bb4670939c48ca95f526"
+hash = "sha256:7073beaca2878eede966714928d118bd3d53b3fe31c211bd72a2aacfb70d9f12"
 doc_hash = "sha256:bf0ac450b47cc9dcf446999b0fd35d48d25c4779f8b1269c6cf822f6682701c9"
 
 [[module."yield_stress.rs".function]]
@@ -825,7 +813,7 @@ doc_hash = "sha256:6863c8cae75a9ae18da02ca030c875b687cf2c55546515c9af8a89600f2cf
 id = "fn:15eb0785d0481a4b"
 name = "yield_stress"
 qual = "FraptranCoefficients::yield_stress"
-hash = "sha256:b709d25c878572866f8e9ae2885720e0b38c9e957dcddb01dc8f0dba9a533c28"
+hash = "sha256:d2f2c48994c58847de5a4482d4a469801f7a9e96e69a43037e46b169739cebb5"
 doc_hash = "sha256:714c0056eb8ab2ecfe23bd717f98d3b75e7ccde157b5acf2d9b4cb32713771e1"
 
 [[module."yield_stress.rs".function]]
@@ -882,8 +870,8 @@ hash = "sha256:ceee680537f5cd89db915dcfd9d8b87a2411c71eb0df6d50fac7abc6b7a499cc"
 doc_hash = "sha256:1efdf28682880bef3f4cad0a9e3d61466744ff9e2a9311001e06e6337673e8f0"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -914,18 +902,6 @@ passed = [
     "#25",
     "#26",
     "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
 ]
 failed = []
 

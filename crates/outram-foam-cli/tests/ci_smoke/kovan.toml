@@ -154,7 +154,7 @@ test = true
 id = "fn:ff2033282ce08b87"
 name = "cavity_ghia_grid_convergence_re100"
 qual = "cavity_ghia_grid_convergence_re100"
-hash = "sha256:33db58916e72598ba04789031155f5344619d43a907452a2bfd73cb009375a3d"
+hash = "sha256:f13f285b0085654a349c17a349f1aae764ba89a53e2a2fbfc53b57853b8477ba"
 doc_hash = "sha256:d6d18d990e06caf2699fa4db2da79e34b070b9f4e8228e383aefbfff935ea30a"
 test = true
 
@@ -452,7 +452,7 @@ test = true
 id = "fn:3cf1039849662692"
 name = "exact_riemann_reproduces_sod_star_state"
 qual = "exact_riemann_reproduces_sod_star_state"
-hash = "sha256:6261abcc9382807f55bf862933298425cf7f7ae79e1634722ae8c69aa8d56627"
+hash = "sha256:255dd96bcff21b60b0b5045f9e265c6798319a3e10a930ac292b040eb7304499"
 doc_hash = "sha256:7063dfbf5de9f219d8fbe9f35dd1eee7c5db527175ab676743f4a38ff44b26a7"
 test = true
 
@@ -492,7 +492,7 @@ test = true
 id = "fn:0fc8d43094c9474b"
 name = "pressure_fn"
 qual = "pressure_fn"
-hash = "sha256:75335a4e0ac95c13be13c566ee13466bafcad2b716ee553081ce8713669bc71c"
+hash = "sha256:6bf981f826671ef0cbba8b8110cb9cce42d68e5497102fdce19cac2ebeaff15c"
 doc_hash = "sha256:c9e4e9e4d8f691b29a75dd4914568a49374ac0ff4ca6fd987592ac6166f3c7be"
 test = true
 
@@ -516,7 +516,7 @@ test = true
 id = "fn:897745c8397c17a6"
 name = "sample"
 qual = "sample"
-hash = "sha256:a365372b04f7208b9fd6339d4ae290f82aa326173f0b344f58eecb2a790934e9"
+hash = "sha256:9ca7bae8114d32ec24ef0642d4dea9c225f6a0a9528b3130c2c10beab51fd9fa"
 doc_hash = "sha256:d8d030353ffc7216e4e4f37bc5e4b606d7202d916eb4565b6820e22ad1761cdc"
 test = true
 
@@ -569,8 +569,8 @@ doc_hash = "sha256:99dfcacfd6cf8b4dfe18b98d561c338e01fa77a20c20bb9b36b1ca1c470ab
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

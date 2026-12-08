@@ -530,3 +530,26 @@ fn an_index_that_matches_no_crate_is_refused_and_nothing_is_written() {
         assert!(!p.join(rel).exists(), "{rel} was written");
     }
 }
+
+/// Methodology (GitHub #2065): the index dialog's backend dropdown. Each
+/// of the three choices has a label, at least one pro and one con, and
+/// makes the choices the index needs: structural sets neither flag,
+/// compiler sets `mir`, semantic sets `semantic`; the founder and the
+/// corrupt-root decision pass through unchanged.
+///
+/// Result (2026-12-07): passes.
+#[test]
+fn each_index_backend_says_what_it_costs_and_sets_its_flag() {
+    use crate::index_fresh::IndexBackendKind;
+    for kind in IndexBackendKind::ALL {
+        assert!(!kind.label().is_empty() && !kind.pros().is_empty() && !kind.cons().is_empty(), "{kind:?}");
+    }
+    let s = IndexBackendKind::Structural.choices(Some("ann".into()), None);
+    assert!(!s.semantic && !s.mir);
+    assert_eq!(s.founder.as_deref(), Some("ann"));
+    let c = IndexBackendKind::Compiler.choices(None, Some(CorruptAction::StartFresh));
+    assert!(c.mir && !c.semantic);
+    assert_eq!(c.corrupt, Some(CorruptAction::StartFresh));
+    let m = IndexBackendKind::Semantic.choices(None, None);
+    assert!(m.semantic && !m.mir);
+}

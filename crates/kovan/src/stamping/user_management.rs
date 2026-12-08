@@ -1564,7 +1564,7 @@ fn load(root: &Path, ks: &Keystore) -> LoadResult {
     let parsed = ReviewRoot::parse(&text).map_err(|e| format!("{ROOT_FILE}: {e}"))?;
     let (roster, note) = match super::load_workspace(root) {
         Ok(ws) => {
-            let ev = super::evaluate_loaded(root, &ws);
+            let ev = super::evaluate_loaded_shared(root, &ws);
             (build_roster(&parsed, Some(&ev.evaluation), Some(&ws), &found.keys), None)
         }
         Err(e) => (

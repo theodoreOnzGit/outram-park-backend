@@ -84,7 +84,7 @@ test = true
 id = "fn:f6af7ec7787c25eb"
 name = "kink_angle_is_the_maximum_of_the_hoop_stress"
 qual = "kink_angle_is_the_maximum_of_the_hoop_stress"
-hash = "sha256:eb59c820a7732417e86debd197ff350f8ea10ebcc29aea122dc1a344f8e93a77"
+hash = "sha256:71c6507c2da854d491b22c025a812262b104e992f0f5b2b043816f5b3b57bb6d"
 doc_hash = "sha256:04c52cbf4f105747fa23b423069bac62fd4d15f1e091662572f018a87e693f93"
 test = true
 
@@ -100,7 +100,7 @@ test = true
 id = "fn:802d9a8645a27326"
 name = "kink_angle_reproduces_its_published_limits"
 qual = "kink_angle_reproduces_its_published_limits"
-hash = "sha256:2240bbc2ea8ac884122b1ad2956daa9c75b136f9defd67887c1bec40610a804b"
+hash = "sha256:10b84d32b848b406202a8ef9c3cf0dca87d61bcd72c79db5ab5e55f0e4fcecb4"
 doc_hash = "sha256:21e005d816e2ea2b42df0c9ec1ceac4567e67ce84033537d22a7be6223d8f910"
 test = true
 
@@ -180,7 +180,7 @@ test = true
 id = "fn:9a17b7bc2cef140c"
 name = "planar_crack_tip_frame_matches_the_upstream_rotation"
 qual = "planar_crack_tip_frame_matches_the_upstream_rotation"
-hash = "sha256:e59abbf60f0a89b4a76efcde4ca2d06e4474a9067ad521f031766b32976311f1"
+hash = "sha256:4b03636d76cb1c435cb6dd1ac6d3f8ab1f3ff1e94998b42db8f8f23ef1a9a7a4"
 doc_hash = "sha256:e0783c283a70bfeac0dff53d7eebd173fc8238bad0813900a859cbc29e94225d"
 test = true
 
@@ -188,7 +188,7 @@ test = true
 id = "fn:96c5aa0ec9411c6f"
 name = "rationalised_kink_angle_agrees_with_the_upstream_literal_expression"
 qual = "rationalised_kink_angle_agrees_with_the_upstream_literal_expression"
-hash = "sha256:1fc20ee66d1a88defdd1f7fbe0edbab2d9f62f3e5b4a73698ff0ef2a8b525666"
+hash = "sha256:458cff34e6613583b7076aed90fe72e1a9ad53cf6676cb8a6b7416e33f6237a2"
 doc_hash = "sha256:54d43d2f2bd4d9c948d9f1d938eb7721db59123a3dec91f65d8378d1fa436960"
 test = true
 
@@ -196,7 +196,7 @@ test = true
 id = "fn:67789760ad7b479e"
 name = "rotating_the_field_rotates_its_stress"
 qual = "rotating_the_field_rotates_its_stress"
-hash = "sha256:e6b6eb64da884118eda75feacc55bb7668ce25db9ac33e923e91c843da470da2"
+hash = "sha256:8e908e4247efab63c6e7ff6f27d2e44e5f995af13e70e3ec02b845eebca6b3d8"
 doc_hash = "sha256:fbb32f6de2256a583671852767827db0f4e2c27f944fb34ab828040869b84262"
 test = true
 
@@ -220,7 +220,7 @@ test = true
 id = "fn:d51fbc7db088194c"
 name = "three_dimensional_frame_orthogonalises_and_round_trips"
 qual = "three_dimensional_frame_orthogonalises_and_round_trips"
-hash = "sha256:45eb72dbde7f642476e6dc0e1fef1debd5f35ba05bfbff10131b365724d35394"
+hash = "sha256:d897e78c759f8dd802e7367184605036db77e50b19ffa19c721b2a7e247d9b92"
 doc_hash = "sha256:0bb2380616a39f331723180ed4245a97b21f27c8f5c0d08890d18884c786259a"
 test = true
 
@@ -228,13 +228,13 @@ test = true
 id = "fn:c6970cadf81b939e"
 name = "westergaard_gradient_is_the_derivative_of_its_displacement"
 qual = "westergaard_gradient_is_the_derivative_of_its_displacement"
-hash = "sha256:95836d8010972bb73d47c1d1dd6b8fdd4f7de2f07d5707ed1219a1d7161fdd41"
+hash = "sha256:a07c26c9debff25e1c607d35b2ca821195fbf22dcd97c2526b816cdeccfe90e4"
 doc_hash = "sha256:1b3f82962a5a2b13193a588d480c4bd7d67fe6e4c7a1ae18a7527002ba345a62"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

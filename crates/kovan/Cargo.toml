@@ -6,7 +6,7 @@
 # and `cargo install` use the long package name.
 name = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
 description = "KOVAN (Knowledge Oriented V&V Analysis for Nuclear Sciences): CLI (agent-facing), TUI and GUI (human-facing) front ends over the KOVAN knowledge layer."
-version = "0.0.5"
+version = "0.0.6"
 edition.workspace = true
 # AGPL-3.0-only, NOT `license.workspace = true` (GPL-3.0-only) — deliberate,
 # maintainer-directed divergence from the workspace default (2026-08-21) to
@@ -107,6 +107,9 @@ path = "src/bin/kovan-tui.rs"
 # (gh:#985). petir is no_std, so this edge adds nothing Android- or wasm-hostile.
 petir = { workspace = true }
 kovan-common.workspace = true
+# The structural resolver reads each file's `use` declarations (GitHub #2065);
+# the same features kovan-common already enables, so the build is unchanged.
+syn = { workspace = true, features = ["full", "parsing", "printing", "clone-impls"] }
 # The stamp dialog (`src/stamping/flow.rs`, #770) zeroises passphrases after
 # use. Already in the tree through kovan-common's keystore.
 zeroize.workspace = true

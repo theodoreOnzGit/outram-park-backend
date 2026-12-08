@@ -398,6 +398,98 @@ other crates with GUI simulator examples (`tuas_boussinesq_solver`,
 `outram-park-fork-cfmesh`, `dhoby-ghaut`, which have no `CLAUDE.md` yet)
 fall under it too.
 
+
+### Watch headless runs live, and stop on fishy physics (HARD RULE)
+
+**Maintainer direction, 2026-12-01:** "if the physics is fishy, u can stop
+the simulation halfway to do corrections"; "make this a hard rule ... when
+testing simulators headless".
+
+When you run a simulator headless to test or diagnose it:
+
+- **Stream the trend while it runs.** Print or log rows at a regular
+  simulated interval (power, the heat balance terms, the temperatures that
+  matter) and read them as they arrive. Do not leave a long run going and
+  look only at the end.
+- **Stop the run as soon as the physics looks fishy.** For example: a
+  temperature moving the wrong way for the heat balance, a sink larger than
+  it can be, a second-law violation, or a number far from the design point.
+  Do not wait for the run to finish. Stop it, find the cause, correct it,
+  and run again.
+- **Write the expectation down before the run** (what each trend should do
+  and why), so "fishy" is a comparison with a prediction, not a feeling.
+- **Report what you saw and where you stopped**, including the rows that
+  showed it, even when the correction is not made yet.
+
+**The instrument (2026-12-01):** the engine has two run modes,
+`run_mode::RunMode::{Headless, Gui}`. Headless writes the live trend log
+(`trend_log::TrendLog`, one CSV row per plant second, flushed every row,
+default `<temp>/outram-park-trends/<sim>.csv`, moved or disabled by
+`OUTRAM_TREND_LOG`); the GUI has no log. Watch it with `tail -f`.
+`htgr_sim_v1 --headless [steps] [sample_every] [--dlofc-at <s> |
+--dlofc-scram-at <s> | --lofc-at <s>]` is the worked example (`--lofc-at`,
+the pressurised LOFC without scram, added 2026-12-03).
+
+This does not relax the validation hold above: it is about catching broken
+physics early, not about re-measuring validation numbers.
+
+### PLOFC and DLOFC transient tests come with power AND temperature graphs (HARD RULE)
+
+**Maintainer direction, 2026-12-03:** "I want power graphs and temperature
+graphs. Make it a hard rule for any PLOFC DLOFC transients when I ask for
+tests."
+
+Whenever the maintainer asks for a test or run of a **pressurised LOFC
+(PLOFC, `--lofc-at`)** or a **depressurised LOFC (DLOFC, `--dlofc-at`,
+`--dlofc-scram-at`)** transient, in `htgr_sim_v1` or any other HTGR
+simulator in this workspace, the hand-off includes, as PNG images:
+
+- **Power graphs**: fission power and decay heat against time after the
+  trip, relative to the pre-trip power. Show a short window (the first few
+  hundred seconds) and the whole run, with a log scale where the power spans
+  decades. Overlay any measured or published reference data the run is
+  compared against.
+- **Temperature graphs**: at least the peak fuel (kernel) temperature, the
+  centre fuel or hottest zone, the bed or moderator, and the RPV, against
+  time, with the TRISO 1600 °C limit marked.
+- **Every run on the same axes** when several runs are compared (tiers,
+  ablations, PLOFC against DLOFC), each labelled with its flags and its
+  pre-trip power.
+
+Commit the images, and the script that draws them, beside the run's record,
+and send them to the maintainer. A table of numbers alone does not satisfy
+this rule. The figures in
+`examples/htgr_sim_v1/reference/lofc_atws_vs_hu2006_chen2009/` are the
+pattern.
+
+## HTGR simulators: the peak-fuel corner keeps clear of the steam generator (HARD RULE, 2026-12-01)
+
+**Maintainer direction, 2026-12-01 (gh:#2036, epic gh:#2035):** "make it a
+feature in the htr10 and any future htgr simulator that the bottom right (or
+top right) of the plant diagnostics page shld be the peak fuel temp graph
+(depending where steam generator is, so that graph doesn't obscure it)".
+
+- **Every HTGR simulator's plant page** (`htgr_sim_v1`, the HTR-10 web
+  simulator, any future one) lays the live peak fuel temperature, large, over
+  its graph against time, in a corner of the main view.
+- **Use the shared component**, `components::peak_fuel_corner`
+  (`draw_peak_fuel_corner`, `corner_size`, `choose_corner`, `fit_corner`); do not copy its
+  layout into a simulator.
+- **The corner is bottom right, or top right when the steam generator as
+  drawn lies under the bottom right** (the corner it overlaps less; bottom
+  right on a tie). Pass the steam generator's on-screen box every frame:
+  for the HTR-10 plant, `bugis::components::htr10_plant::draw_htr10_plant_layout`
+  reports it. Pinned by `peak_fuel_corner::tests`.
+- **The size is the maintainer's** (2026-12-01): 38 % of the view's width
+  (220 to 400 points) and 36 % of its height (180 to 280). Changing it needs
+  the maintainer.
+- **Shrink to fit when neither corner is clear** (maintainer, 2026-12-01,
+  after the landscape phone screenshot, where the steam generator runs the
+  height of the view): `fit_corner` takes the largest panel, down to
+  `COMPACT` (the value only, no graph), that is clear of it in either
+  corner; the graph shows only while the panel is at least `GRAPH_MIN`.
+  Screenshots: `docs/htgr_screenshots/peak_fuel_corner_*.png`.
+
 ## Module layout
 
 | Module | Contains |
@@ -412,6 +504,7 @@ fall under it too.
 | Layering of the historical-reactor demos (gh:#1735, #1738) | **App:** `dhoby-ghaut` (the high-fidelity workbench binary). **High fidelity:** the `nee_soon` and `dhoby-ghaut` libraries ~~(and `outram-mc-libs` until the gh:#1737 move)~~ (**since 2026-11-25** MSRE N-1 is `nee_soon::msre_n1`, re-exported here as `msre::first_criticality`; the EBR-II driver model is `nee_soon::ebr2_fresh_driver`; the Monte Carlo rungs' models are `nee_soon::mc_rungs`, gh:#1737, #1742). **Web wrapper:** this library, one module per reactor beside its model: `msre::{session, web}` (gh:#1578) and `ebr2::{session, web}` (gh:#1741). The example (`msre_web`, `ebr2_web`) holds only `main`, the app and the drawing. |
 | `twin` | The multifidelity digital twin template (epic gh:#1743; core gh:#1744, 2026-11-25). `MultiFidelityTwin<P, M, F>` wires a real-time plant (`PlantModel`, `ControlVolumeMap`, `FeedbackCoupling`) to an optional Monte Carlo case (`MonteCarloCase`) and an optional multiphysics case (`MultiphysicsCase`, enum `MultiphysicsBackend::{GenFoam, Bedok}` at `MeshResolution::{Coarse, Fine}`), with ~~five~~ **seven pages (`TwinPage`, since 2026-11-25, gh:#1756, maintainer: Plant, Graphs, Kinetics (Moltres / burnup / precursors), Freq. (frequency response / surrogate models), Nodes (system-code nodalisation), CFD (coarse mesh), MC (full core); severe accident has no page, atmospheric dispersion is a Plant sub-tab; Kinetics and Freq. are declared by the adopter with `with_view`)**. The coefficient set the plant uses is always named (`CoefficientSource`: cited, committed record, live run); a live Monte Carlo set reaches the plant only on `send_to_plant`. A twin without a model uses `NoMonteCarlo` / `NoMultiphysics` and its page says "not built" with the issue. Headless: `plant_csv`, `dump_cvs`, `coefficient_report`, reached from `headless(args, ...)`. Infrastructure under the "no new physics" rule: its one formula, `reactivity_coefficient`, is the definition (1/k₀ − 1/k₁)/ΔT, pinned equal to `msre::session::coefficient_from_pair`. Tested on a small test plant. Adopters wrap their sessions, bit for bit: `msre::twin::MsreTwin` (gh:#1748: the session, the CV map of TM-1070's lumps and stream points, the N-3 split run natively; multiphysics not built, recorded on gh:#1743) and `ebr2::twin::Ebr2Twin` (gh:#1749: the session, its four nodes and sodium masses, Argonne VARIANT cited; Monte Carlo not built, gh:#1313; `Ebr2Model::set_reactivity_coefficients` added for it). HTR-10 is gh:#1750. `msre_web --dump-cvs/--coefficients` and `ebr2_web --dump-cvs` reach them headless. GUI (gh:#1745): `twin::app::TwinApp` over an adopter's `TwinHost` (~~five tabs on `bugis::tab_bar`, the `bugis::web_demo` panel and zoom buttons, generic Plant trend / CV tables / Monte Carlo / multiphysics pages~~ **since 2026-11-25 (gh:#1756) the app is `twin::shell::TwinShell`, the one UI struct every multifidelity simulator uses (maintainer: "gruvbox, left panel, right panel, central view and bottom panel shld all be in the struct. If something is not available, then grey it out"): Gruvbox, the left panel, a right and a bottom dock per view, the central view with zoom, the seven-page bar with greyed pages (`bugis::tab_bar::tab_bar_greyed`) and the Plant sub-tabs; a simulator fills the slots through `ShellHost`. `TwinApp` is the shell over a `TwinHost`. Adopting it: MSRE gh:#1757, HTR-10 #1758, EBR-II #1759, Fukushima #1760**), and `twin::local::LocalHost`, the native host (plant thread, Monte Carlo and multiphysics each on their own thread, the twin in `Arc<RwLock>`); example `twin_app` (MSRE default, `--ebr2`; `--headless`, `--dump-cvs`, `--coefficients`); phone screenshots in `docs/twin_app_screenshots/` (~~five-page app~~ **the shell, `shell_msre_phone_*`, 2026-11-25**). Not validated. |
 | `headless/` | Drives a simulator with no GUI, window or thread (the headless rule below, gh #150). |
+| `run_mode`, `trend_log` | The engine's two run modes (`RunMode::Headless` logs, `RunMode::Gui` does not) and the headless mode's live CSV trend log, one row per plant second, on the bugis `CsvLogger` (2026-12-01; `trend_log` is not on `wasm32`). |
 | `multifidelity/` | HF → LF model mapping (epic gh:#1177). `double_pipe` (gh:#1178): the double-pipe CFD (`outram-foam-appbuilder-lib`, a normal dependency since 2026-11-03) and the TUAS 1-D exchanger at the same design points, closures read off the CFD, the committed dataset, the rung-3 `evaluate(&x, &θ)`. Since 2026-11-04 (gh:#1194) `double_pipe::fidelity` adapts it to `raffles::fidelity` (`TuasOneD: ParametricModel`, `committed_dataset()` as a `Dataset` with its stored split); `raffles` is a normal dependency for it. Since 2026-11-04 (gh:#1190) `double_pipe::lf_grid` runs the 1-D model at nominal θ on a 375-point grid (committed `lf_grid.csv`) and `double_pipe::cokriging` pairs it with the CFD as a `MultiFidelityDataset` for SMT's MFK. Since 2026-11-04 (gh:#1181) `cokriging::SweepAxes::full_factorial` and `cokriging::sweep` are the design-sweep API (uom-typed axes in, `Prediction`s in order out); the gh:#1182 demo's grid and its MFK artefact go through them. Since 2026-11-04 (gh:#1180) `double_pipe::koh` calibrates θ by Kennedy–O'Hagan (`raffles::fidelity::koh`) on the CFD's training UA, through `one_d::ua` (TUAS's UA without the march, bit-identical to the marched UA). Since 2026-11-04 (gh:#1191) `double_pipe::filtering` tracks a synthetic drifting wall resistance from noisy outlet temperatures with `raffles::filtering`'s FilterPy ports, through `raffles::fidelity::StateSpaceModel` (truth: the CFD's own Nusselt numbers, TUAS conductances via `one_d::ua_with_nusselt`, ε-NTU; synthetic data only). Since 2026-11-04 (gh:#1192) `double_pipe::openda` runs `raffles::openda`'s OpenDA EnKF on the same twin experiment (`FilterKind::OpenDaEnsemble`) and OpenDA's DUD on the CFD training UA beside gh:#1180's KOH posterior (record `verification_and_validation/double_pipe_openda_gh1192.md`). **Infrastructure under the "no new physics" rule:** it builds and runs other crates' models and tabulates their outputs; every correlation and equation it evaluates is TUAS's, the foam crates' or dwsim-libs'. A new closure *model* (a correlation) belongs in the model's crate, not here. |
 | `ascii/` | Renders 2-D schematic geometry to a character grid, so a diagram can be checked by a test or an agent. **MOVED 2026-11-02 (gh:#1112)** to `bugis::ascii` (feature `ascii`), re-exported here as `ascii`. |
 | `opcua_core/`, `ciet_opcua/`, `htgr_opcua/` | OPC-UA (IEC 62541) server layers for offline demonstration only. Gated off `wasm32`. |

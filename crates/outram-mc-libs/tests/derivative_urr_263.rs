@@ -65,7 +65,7 @@ fn derivatives_follow_the_sampled_urr_band() {
         id: 1,
         name: "U238".into(),
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.0222 }],
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
     }];
     let geom = Geometry {
         surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 20.0, bc: BoundaryType::Reflective })],

@@ -31,15 +31,29 @@
 use crate::comp_math::{self, CompMap};
 use crate::composition::{AtomicMasses, Composition};
 use crate::error::{CyclusError, Result};
+use crate::context::Context;
 use crate::limits::EPS_RSRC;
+use crate::package::UNPACKAGED;
 
-/// The default extraction threshold. Upstream `Material::kDefaultThreshold`.
+use alloc::string::{String, ToString};
+
+/// The default extraction threshold, in kilograms: upstream's default
+/// argument of `Material::ExtractComp`, `threshold = eps_rsrc()` (1e-6 kg).
 ///
 /// Quantities at or below this are cleared from the remainder composition
 /// after an [`extract_comp`](Material::extract_comp), so a separation that
 /// removes "all" of a nuclide does not leave `1e-30` kg of it behind to be
 /// carried for the rest of the simulation.
-pub const DEFAULT_THRESHOLD: f64 = 1e-14;
+///
+/// ~~Upstream `Material::kDefaultThreshold`, `1e-14`.~~ **CORRECTED
+/// 2026-12-01 (gh:#2007):** there is no `kDefaultThreshold` at cyclus
+/// `d4faab7`; `material.h` declares `ExtractComp(double qty, Composition::Ptr
+/// c, double threshold = eps_rsrc())` and `context.cc` sets
+/// `cy_eps_rsrc = 1e-6`. The value was 1e-14 until this correction; no caller
+/// in the crate used it before the Enrichment port. Independently confirmed by
+/// the kernel differential (`verification_and_validation/cyclus_kernel_differential/`,
+/// row P7): with 1e-14 the port refused extractions upstream accepts.
+pub const DEFAULT_THRESHOLD: f64 = EPS_RSRC;
 
 /// A quantity of material, in kilograms, with a nuclide composition.
 ///
@@ -57,6 +71,9 @@ pub struct Material {
     comp: Composition,
     prev_decay_time: i64,
     unit_value: f64,
+    /// Upstream `Material::package_name_`; [`UNPACKAGED`] unless the
+    /// material was packaged.
+    package_name: String,
 }
 
 impl Material {
@@ -92,6 +109,7 @@ impl Material {
             comp,
             prev_decay_time: 0,
             unit_value: 1.0,
+            package_name: UNPACKAGED.to_string(),
         })
     }
 
@@ -189,6 +207,9 @@ impl Material {
             comp: self.comp.clone(),
             prev_decay_time: self.prev_decay_time,
             unit_value: self.unit_value,
+            // Upstream `ExtractComp` builds the piece with
+            // `Package::unpackaged_name()` (gh:#2017).
+            package_name: UNPACKAGED.to_string(),
         })
     }
 
@@ -237,7 +258,8 @@ impl Material {
             return Err(CyclusError::Value("mass extraction causes negative quantity"));
         }
 
-        if &self.comp != c {
+        // Upstream `if (comp_ != c)`: a pointer test, not a value test.
+        if !self.comp.same_object(c) {
             let mut v = self.comp.mass().clone();
             comp_math::normalize(&mut v, self.qty);
             let mut other = c.mass().clone();
@@ -263,6 +285,7 @@ impl Material {
             // is less decayed than it is.
             prev_decay_time: self.prev_decay_time,
             unit_value: self.unit_value,
+            package_name: UNPACKAGED.to_string(),
         })
     }
 
@@ -284,10 +307,17 @@ impl Material {
     ///
     /// Upstream, when both materials are attached to a simulation context in
     /// `"lazy"` decay mode, decays *both* to the current time before merging.
+    /// **Added 2026-12-01:** for untracked materials (no context, this port's
+    /// only kind) upstream also calls `mat->Decay(prev_decay_time_)` on the
+    /// incoming material, decaying it forward to this material's decay time;
+    /// that is a no-op when the two times are equal, which is the only case
+    /// the kernel differential compares (`verification_and_validation/cyclus_kernel_differential/`).
     /// That path needs a `Context` and a decay-chain, neither of which this
     /// function has. Here the caller decays first and then absorbs; the guard
     /// above is what makes forgetting to do so an error rather than a silent
-    /// wrong answer.
+    /// wrong answer. [`material_decay::absorb`](crate::material_decay::absorb)
+    /// (added 2026-12-01) is upstream's full `Absorb`, decay included, with
+    /// the context's part passed explicitly.
     pub fn absorb(&mut self, other: Self, masses: &AtomicMasses) -> Result<()> {
         if other.prev_decay_time > self.prev_decay_time {
             return Err(CyclusError::Value(
@@ -295,7 +325,8 @@ impl Material {
             ));
         }
 
-        if self.comp != other.comp {
+        // Upstream `if (c0 != c1)`: a pointer test, not a value test.
+        if !self.comp.same_object(&other.comp) {
             let mut v = self.comp.mass().clone();
             comp_math::normalize(&mut v, self.qty);
             let mut otherv = other.comp.mass().clone();
@@ -324,6 +355,85 @@ impl Material {
         self.comp = c;
         if now > self.prev_decay_time {
             self.prev_decay_time = now;
+        }
+    }
+
+    /// The package this material is in. Upstream `Material::package_name()`.
+    #[must_use]
+    pub fn package_name(&self) -> &str {
+        &self.package_name
+    }
+
+    /// Splits `qty` kilograms off into a new material in package
+    /// `new_package_name`. Upstream `Material::PackageExtract`.
+    ///
+    /// Upstream's guard is `(qty − quantity) > eps_rsrc`, so a request up to
+    /// `eps_rsrc` above the quantity is honoured and leaves this material a
+    /// rounding-sized negative quantity; that is reproduced. The piece keeps
+    /// the composition, unit value and decay time.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Value`] if `qty` exceeds the quantity by more than
+    /// `eps_rsrc`.
+    pub fn package_extract(&mut self, qty: f64, new_package_name: &str) -> Result<Self> {
+        if (qty - self.qty) > EPS_RSRC {
+            return Err(CyclusError::Value(
+                "attempted to extract more quantity than exists",
+            ));
+        }
+        self.qty -= qty;
+        Ok(Self {
+            qty,
+            comp: self.comp.clone(),
+            prev_decay_time: self.prev_decay_time,
+            unit_value: self.unit_value,
+            package_name: new_package_name.to_string(),
+        })
+    }
+
+    /// Moves this material to package `new_package_name`. Upstream
+    /// `Material::ChangePackage` on a tracked material.
+    ///
+    /// To [`UNPACKAGED`] always succeeds. Otherwise upstream checks the
+    /// quantity against the fill limits of the **current** package
+    /// (`ctx_->GetPackage(package_name_)`, not the new one — unlike
+    /// `Product::ChangePackage`); that upstream quirk is reproduced.
+    ///
+    /// Upstream returns early, changing nothing, for an untracked material
+    /// (no context). Every untracked material upstream creates is unpackaged,
+    /// so the only call upstream makes on one (`ChangePackage()` to
+    /// `"unpackaged"`) is a no-op either way; this port does not model the
+    /// distinction.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if the current package is not registered;
+    /// [`CyclusError::Value`] if the quantity is outside its limits.
+    pub fn change_package(&mut self, new_package_name: &str, ctx: &Context) -> Result<()> {
+        if new_package_name == UNPACKAGED {
+            self.unpackage();
+            return Ok(());
+        }
+        let p = match ctx.package(&self.package_name) {
+            Ok(p) => p,
+            Err(e) => return Err(e),
+        };
+        if self.qty >= p.fill_min() && self.qty <= p.fill_max() {
+            self.package_name = new_package_name.to_string();
+            Ok(())
+        } else {
+            Err(CyclusError::Value(
+                "material quantity is outside of package fill limits",
+            ))
+        }
+    }
+
+    /// Strips the package. Upstream `ChangePackage()` with its default
+    /// argument, as `ResBuf::Push` and `res_manip::Squash` call it.
+    pub fn unpackage(&mut self) {
+        if self.package_name != UNPACKAGED {
+            self.package_name = UNPACKAGED.to_string();
         }
     }
 
@@ -486,5 +596,59 @@ mod tests {
             Material::new(-1.0, comp(&[(nuc::U235, 1.0)])).unwrap_err(),
             CyclusError::Value("material quantity cannot be negative")
         );
+    }
+
+    /// Upstream `PackageExtract`, `ExtractQty` (unpackaged piece) and the
+    /// `ChangePackage` quirk: the limits checked are the **current**
+    /// package's.
+    #[test]
+    fn packaging_follows_upstream() {
+        let mut ctx = match Context::new(crate::sim::SimInfo::new(2)) {
+            Ok(c) => c,
+            Err(e) => panic!("{e:?}"),
+        };
+        for (n, lo, hi) in [("small", 1.0, 2.0), ("big", 5.0, 9.0)] {
+            match ctx.add_package(n, lo, hi, "first") {
+                Ok(()) => {}
+                Err(e) => panic!("{e:?}"),
+            }
+        }
+        let mut m = match Material::new(10.0, comp(&[(nuc::U235, 1.0)])) {
+            Ok(m) => m,
+            Err(e) => panic!("{e:?}"),
+        };
+        assert_eq!(m.package_name(), UNPACKAGED);
+        // up to eps_rsrc over the quantity is honoured, as upstream
+        assert!(m.package_extract(10.0 + 2e-6, "big").is_err());
+        let mut p = match m.package_extract(6.0, "big") {
+            Ok(p) => p,
+            Err(e) => panic!("{e:?}"),
+        };
+        assert_eq!((p.quantity(), p.package_name(), m.quantity()), (6.0, "big", 4.0));
+        let piece = match p.extract_qty(1.0) {
+            Ok(x) => x,
+            Err(e) => panic!("{e:?}"),
+        };
+        assert_eq!((piece.package_name(), p.package_name()), (UNPACKAGED, "big"));
+        // 5 kg in "big" [5, 9]: the move to "small" [1, 2] is allowed
+        // because upstream checks the current package
+        match p.change_package("small", &ctx) {
+            Ok(()) => {}
+            Err(e) => panic!("{e:?}"),
+        }
+        assert_eq!(p.package_name(), "small");
+        // now 5 kg against "small" [1, 2]: refused
+        assert!(p.change_package("big", &ctx).is_err());
+        match p.change_package(UNPACKAGED, &ctx) {
+            Ok(()) => {}
+            Err(e) => panic!("{e:?}"),
+        }
+        assert_eq!(p.package_name(), UNPACKAGED);
+        // an unpackaged material checks the unpackaged limits [0, MAX]
+        match m.change_package("small", &ctx) {
+            Ok(()) => {}
+            Err(e) => panic!("{e:?}"),
+        }
+        assert_eq!(m.package_name(), "small");
     }
 }

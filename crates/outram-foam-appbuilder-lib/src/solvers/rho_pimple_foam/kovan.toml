@@ -4,6 +4,102 @@ crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/solvers/rho_pimple_foam"
 test_ids = ["crates/outram-foam-appbuilder-lib/src/solvers/rho_pimple_foam/mod.rs::compressible_lid_cavity_stays_stable"]
 
+[module."esi.rs"]
+path = "crate::solvers::rho_pimple_foam::esi"
+
+[[module."esi.rs".function]]
+id = "fn:8dd8cd4adca6b23a"
+name = "RhoPimpleFoamEsi"
+qual = "RhoPimpleFoamEsi"
+item = "type"
+shape = "struct"
+hash = "sha256:5b563cdba81172a9627a27fae240f27af3bfbf1af27d9689406996dccf3e0d1f"
+doc_hash = "sha256:bb2af853d8fc39c7b6f220c275088ce623c2e3cbb276a36ee60efd11e5b58082"
+
+[[module."esi.rs".function]]
+id = "fn:bf2c4b7ad0a0ae74"
+name = "assign_thermo_rho"
+qual = "RhoPimpleFoamEsi::assign_thermo_rho"
+hash = "sha256:ca072dc3fa5836e29aecf6a91e42e18a5388afc66a8c096ea374f0099d04fd93"
+doc_hash = "sha256:c0f0b830a7f79fa5f0f79d3a969a7063c7fe4eb2bf97febb1f3e121db62adbd9"
+
+[[module."esi.rs".function]]
+id = "fn:55bb00fcb6179141"
+name = "continuity_errors"
+qual = "RhoPimpleFoamEsi::continuity_errors"
+hash = "sha256:732120b452db5d9dbd643a38aa2351ea68c7251f3b1368ded8378219aa820d35"
+doc_hash = "sha256:543574c5fbdfb3890470fc87b3f87ff22ac5e6df33e700ced48b8919c25abf88"
+
+[[module."esi.rs".function]]
+id = "fn:80c7b6a20fefb348"
+name = "new"
+qual = "RhoPimpleFoamEsi::new"
+hash = "sha256:f593eb86a9f0d9491bc73ec52fe78a5389e19c34e39cafce219d220367addb88"
+doc_hash = "sha256:7d73fd40546a4d584ad70c01d029a86e5db7e1f1601b7c0875f599d43de61bec"
+
+[[module."esi.rs".function]]
+id = "fn:e2a238af963e961d"
+name = "record"
+qual = "RhoPimpleFoamEsi::record"
+hash = "sha256:47ba7ec999b25de43474dc9802dd097bc508adeb63cf94a6c663337282e0eb05"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."esi.rs".function]]
+id = "fn:f13a8dd872eee823"
+name = "record_matrix"
+qual = "RhoPimpleFoamEsi::record_matrix"
+hash = "sha256:633de0e44306022cada38b6fa498e0d6bcffa130f3be81cf56aa10485545032c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."esi.rs".function]]
+id = "fn:6af013b07f2a1485"
+name = "rho_eqn"
+qual = "RhoPimpleFoamEsi::rho_eqn"
+hash = "sha256:587367bd3288e336a845410168feaada90563ce236401f65a0263278a2468e61"
+doc_hash = "sha256:f42aa7385ffffa3956e118921ec50a3abbc0c7ef4393be3ad81ac2c567a313e1"
+
+[[module."esi.rs".function]]
+id = "fn:9a1288871f296fb6"
+name = "set_n_outer_correctors"
+qual = "RhoPimpleFoamEsi::set_n_outer_correctors"
+hash = "sha256:f9ade6f23ce8a7132fabe84bc3cdc1d956fe6ff425f6b34df22778a75c9426ef"
+doc_hash = "sha256:c35540802377cc42498f3271a9c7e0b2aae6a6d1a6d1238ed486190f19b45be8"
+
+[[module."esi.rs".function]]
+id = "fn:22ae3e4fb85d09d8"
+name = "step"
+qual = "RhoPimpleFoamEsi::step"
+hash = "sha256:54b516521df9d164d54659c788bec1cd6cca8a5f6360f143308c27067a8eaba0"
+doc_hash = "sha256:d16695d63eb661701877465136b8273d0b595b2d3725ba548f78469192b24fb0"
+
+[[module."esi.rs".function]]
+id = "fn:1cdd568fb53f2cc2"
+name = "thermo_correct"
+qual = "RhoPimpleFoamEsi::thermo_correct"
+hash = "sha256:0bc9df7e8fbc6b33b1171b1da6f31662dc9480952e4a360bfc9a71cd7c090ca2"
+doc_hash = "sha256:686d276e2435b92ed39af62f9a4b090f0d8f1ccba1f385470ed24eff41df7a66"
+
+[[module."esi.rs".function]]
+id = "fn:f3500813d9d1a725"
+name = "topo"
+qual = "RhoPimpleFoamEsi::topo"
+hash = "sha256:5b9d747d8ba5d9da9f823308b4a79d773d285c109dc2613e79d7b19dd7e432b0"
+doc_hash = "sha256:281123c9933347b042ca10714c9100315242e8e62a0d54d38a393266f03c4695"
+
+[[module."esi.rs".function]]
+id = "fn:63cacda43e17e9dd"
+name = "hs"
+qual = "hs"
+hash = "sha256:5161a246b088ec03bba8d2f5a04eeeac068194cb4d5c38fe4d2caae94c321132"
+doc_hash = "sha256:71ddb3f4c8e891aa67177b05694eede34c125be3b12be5a8451aa7dd68f70a90"
+
+[[module."esi.rs".function]]
+id = "fn:19a307db1a4494aa"
+name = "the_h"
+qual = "the_h"
+hash = "sha256:22927db487978f9d66a177d8b18fc9410382a95cdae33d9ab4340cf9eb391035"
+doc_hash = "sha256:3f44f65f2fb4d3a880f3d06c42cfe26151d281fa31421602f825ed457db88799"
+
 [module."mod.rs"]
 path = "crate::solvers::rho_pimple_foam"
 
@@ -48,13 +144,13 @@ doc_hash = "sha256:377a1a5cdc4904fea52e029bf87eda1ef4e1e1dd47cc749b3df63338acee3
 id = "fn:4848c0221bc56f6b"
 name = "compressible_lid_cavity_stays_stable"
 qual = "compressible_lid_cavity_stays_stable"
-hash = "sha256:3db4301a7c4f2ac22af11827e3334b98ccfe3e0fa5d86c3c9a7d80f00459f6f0"
+hash = "sha256:acf561f98220e79a88aa10a97eddba72cfaea0aa2b75f59e1ebcfc99b6a3bdf0"
 doc_hash = "sha256:ca4ceb39f8f707f17dcdcb6271d3108c22f95d9f7ba68555365e1a17cd1c8fd1"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = ["#0"]
 failed = []

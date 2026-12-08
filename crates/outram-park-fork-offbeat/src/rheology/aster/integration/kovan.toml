@@ -131,7 +131,7 @@ test = true
 id = "fn:be650f82db290e15"
 name = "observed_order"
 qual = "observed_order"
-hash = "sha256:7ee942c79efa53cf647800981cbce7d088f87b39ac225de7512c2148e635702f"
+hash = "sha256:be96de41c53744295ae057ede7631ef1fe91f628b7dacb372c62cd125a5135c6"
 doc_hash = "sha256:2820b44940c053f0b2330362127d73025d62cba9fb9756930dbd672b76ec49e9"
 test = true
 
@@ -184,8 +184,8 @@ doc_hash = "sha256:683ccd23562f5305497152dc4a51c5bc08b86724d36b83cc8fff82f828b92
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

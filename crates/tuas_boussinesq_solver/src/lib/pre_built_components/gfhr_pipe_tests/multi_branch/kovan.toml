@@ -18,8 +18,8 @@ path = "crate::pre_built_components::gfhr_pipe_tests::multi_branch::debug"
 id = "fn:6654112b005e8f29"
 name = "test_fhr_four_branch_solver_debug"
 qual = "test_fhr_four_branch_solver_debug"
-hash = "sha256:2a918b45b85ef1f0475b257288f6da7962f98d9dcb8b7fddc10118d3393c4f41"
-doc_hash = "sha256:c69ae95d59be26ab1ab03de31d323a1724ab84a920d8e80e2fe89c6aa52b488e"
+hash = "sha256:cc79937b64a2c2e0e941034e9fe60b4ec171c2241a4536cf04aca8d995d0591e"
+doc_hash = "sha256:7444347b66e9a110d1e8190442c75a81a821d2285f02bff51103b891db635f3d"
 test = true
 
 [module."fluid_mechanics_solvers.rs"]
@@ -39,7 +39,7 @@ test = true
 id = "fn:d346a9dd03a97d8c"
 name = "calculate_iterative_mass_flowrate_across_branches_for_fhr_sim_v1"
 qual = "calculate_iterative_mass_flowrate_across_branches_for_fhr_sim_v1"
-hash = "sha256:482bd1ec2388888cb44ece9dce15acce2a53861e7fc816d5962bf86c9f491dc2"
+hash = "sha256:2e643a101cb72a41ff78bbeb5eea46af00cf5de513b1144781f8633c663048ee"
 doc_hash = "sha256:a30eb110f3455394c6a50d875ce2a6a4babdbf7e0e0a669d49f5878c3eaaaf52"
 test = true
 physical_interface = true
@@ -57,7 +57,7 @@ physical_interface = true
 id = "fn:74d6cf9a42c9e3c4"
 name = "four_branch_pri_and_intermediate_loop_single_time_step"
 qual = "four_branch_pri_and_intermediate_loop_single_time_step"
-hash = "sha256:beafe4a9b3c05641b88a5b93cf4ba4bcf8219121dcd7dbda0aa65cd1ff59e21e"
+hash = "sha256:6beafcf2d235ad54d5c692d75142271e584c28843406ce869ebc1449e00fcac8"
 doc_hash = "sha256:3d03a5f257ad012337640d0140313f1f20dda3cd5d11282850ef6c96773779e0"
 test = true
 physical_interface = true
@@ -87,7 +87,7 @@ path = "crate::pre_built_components::gfhr_pipe_tests::multi_branch::isothermal_f
 id = "fn:5b81089483ca3fe1"
 name = "test_fhr_four_branch_solver_pri_and_intrmd_loop_isothermal_check"
 qual = "test_fhr_four_branch_solver_pri_and_intrmd_loop_isothermal_check"
-hash = "sha256:22fa18bfb511932111a302821550c2137027b71dfe2ba11e6239021313ea256d"
+hash = "sha256:d52cde49ddba0ef2c9a3af1b3cf5672a797774a2f835908a5876148b0e8609f0"
 doc_hash = "sha256:e2c1eed6d5762928848f4ee008be19634ee30c79e1b70a38540a82eb8194a0d2"
 test = true
 
@@ -95,7 +95,7 @@ test = true
 id = "fn:5f15a260f24e7b0a"
 name = "test_fhr_four_branch_solver_pri_and_intrmd_loop_zero_flow"
 qual = "test_fhr_four_branch_solver_pri_and_intrmd_loop_zero_flow"
-hash = "sha256:bd307623a92316bf8b11d6997af828d1cd3ce2f24dadeb6600a43b8c5a59b300"
+hash = "sha256:0bdd3d261edae6d2f1f32d165d1c26ed77556e4f341521357ee54acaa1a45375"
 doc_hash = "sha256:c204c9a9e86057d16adaa17768b8beffd37cd1c3ff935e3242430dba8aa1f61e"
 test = true
 
@@ -106,12 +106,22 @@ path = "crate::pre_built_components::gfhr_pipe_tests::multi_branch"
 id = "fn:f6c81061700aedbb"
 name = "test_fhr_four_branch_full_th_long_regression"
 qual = "test_fhr_four_branch_full_th_long_regression"
-hash = "sha256:21e81c3c714f27611a4055d35b1a2a4d2db06ecee8c21a969b60cb5bcc944615"
+hash = "sha256:7fe30e7d5db309a2abba638c36e981648e2412fb8a598c488ae3dadde02e45ec"
 doc_hash = "sha256:e312b601345b4347d08f1cea82a303e0a2c3f3e85e5c57ecf3550aeb0b447a46"
 test = true
 
 [module."multi_branch_solvers.rs"]
 path = "crate::pre_built_components::gfhr_pipe_tests::multi_branch::multi_branch_solvers"
+
+[[module."multi_branch_solvers.rs".function]]
+id = "fn:da4c61d5ac4880e5"
+name = "PRESSURE_RELATIVE_TOLERANCE"
+qual = "PRESSURE_RELATIVE_TOLERANCE"
+item = "const"
+shape = "const"
+hash = "sha256:5081913cd55902a2577da279820b8b9c1069d4d330a760c6554330352c1b5d6e"
+doc_hash = "sha256:242224e62b70b35ce71efa66b7bd18bed7c940e39b8809e30131eeae4b120218"
+test = true
 
 [[module."multi_branch_solvers.rs".function]]
 id = "fn:169b8c5f6f6220cd"
@@ -126,7 +136,7 @@ physical_interface = true
 id = "fn:2553ffce8671381b"
 name = "calculate_pressure_change_using_guessed_branch_mass_flowrate_fhr_sim_v1_custom"
 qual = "calculate_pressure_change_using_guessed_branch_mass_flowrate_fhr_sim_v1_custom"
-hash = "sha256:63c7618196c23f4a15b6b6b5ac7017d5c10ba16b4f62eb61e7f94a391e247aca"
+hash = "sha256:e971ed5110649ea2ef41ee5cfbeff099849f2dffb5f0801ccee4567b447f7aa5"
 doc_hash = "sha256:a0d036e485fb7018c6b5736afb9bfe694e2ce1e6ffe996a7e7cfc91fd997ed3e"
 test = true
 physical_interface = true
@@ -138,7 +148,7 @@ path = "crate::pre_built_components::gfhr_pipe_tests::multi_branch::regression"
 id = "fn:91d7a0ad6724cc23"
 name = "isothermal_test_fhr_four_branch_solver_regression_library"
 qual = "isothermal_test_fhr_four_branch_solver_regression_library"
-hash = "sha256:f02790be4d4fbe5ee56e12a92001d66529c050fa9dab8a5a69c381286d8bc1d0"
+hash = "sha256:5157d50cf5bb8c275066feac50baed51c159db3a5509d18615cd7b963770fe24"
 doc_hash = "sha256:4cb3cea787ad754b4d11a90db8ac18f9ff3fa372f9b2d0d82d5c92548e18f4eb"
 test = true
 
@@ -182,7 +192,7 @@ physical_interface = true
 id = "fn:5b48c1429fa02538"
 name = "test_fhr_four_branch_solver_pri_and_intrmd_loop_full_th_short_regression"
 qual = "test_fhr_four_branch_solver_pri_and_intrmd_loop_full_th_short_regression"
-hash = "sha256:5642a3ed139b7c17ed637a1dda2ce38db1adde91f8021be77efd131f093cb822"
+hash = "sha256:bec2f8c531906fb55d52bc15f5dada163c30c3e276cb46c94dd573b70034c10a"
 doc_hash = "sha256:be0add0293aab729c28e081755aa94d9ea0a4b6429e47dbf9c9acb072510b8be"
 test = true
 
@@ -193,14 +203,14 @@ path = "crate::pre_built_components::gfhr_pipe_tests::multi_branch::single_branc
 id = "fn:c484cd82724148ac"
 name = "calculate_mass_flowrate_from_pressure_change_for_single_branch_fhr_sim_custom"
 qual = "calculate_mass_flowrate_from_pressure_change_for_single_branch_fhr_sim_custom"
-hash = "sha256:bbaaad69ec054ebf4889e677a4821a472bbb815599343beaae698b1b04d44d5a"
+hash = "sha256:737a54da8fc8a982254184d61ebeae8581d6a13379bef45412c96ca0102d2339"
 doc_hash = "sha256:65a1f41af51af65e696dc5c0f9a000596aeb8715c3c04fe5f4d32f26567ae3b1"
 test = true
 physical_interface = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

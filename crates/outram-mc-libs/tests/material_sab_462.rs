@@ -29,7 +29,7 @@ fn mat(id: i32, name: &str) -> Material {
     Material {
         id,
         name: name.into(),
-        temperature: T,
+        temperature_kelvin: T,
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: N_H }],
     }
 }

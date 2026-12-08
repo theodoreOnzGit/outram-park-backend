@@ -46,7 +46,7 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     let mats = vec![Material {
         id: 1,
         name: "H".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 6.6e-2 }],
     }];
     let geom = Geometry {

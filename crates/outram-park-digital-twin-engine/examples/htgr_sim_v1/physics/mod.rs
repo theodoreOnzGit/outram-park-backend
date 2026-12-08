@@ -188,6 +188,7 @@ pub mod dose_rate;
 pub mod fission_product_release;
 pub mod kinetics;
 pub mod map_puff_model;
+pub mod primary_helium;
 pub mod primary_loop;
 pub mod protection;
 pub mod reactor_model;
@@ -398,6 +399,20 @@ use turbine_generator::TurbineGeneratorShaft;
 /// since that change; pending validation work. The pcm figures stand.
 ///
 pub const GUI_INITIAL_ROD_INSERTION: f64 = 0.45;
+
+/// **The R-Z tier's opening power** \[W\] (gh:#2033 stage 6): **3315 kW**,
+/// the HTR-10 LOFC/ATWS test's initial power as [J09] Tab 2 states it and
+/// as `nee_soon`'s `RZ-BASE` takes it (`LofcCase::base`, decision D4 of
+/// `crates/nee_soon/verification_and_validation/htr10_rz_transients/README.md`).
+/// The R-Z tier's power shape (TECDOC-1694 Tab 2.56) is that test's map, so
+/// the opening is the state the map describes. A cited input, not a value
+/// chosen for the temperatures it gives: the rods are solved to hold it
+/// critical (`HtgrPlant::new_rz_porous_at_power`). The plant keeps its own
+/// opening flow (1.29 kg/s, maintainer), inlet (250 degC) and pressure
+/// (3.0 MPa), against the as-run 1.457 kg/s, 212 degC and 2476 kPa: the
+/// test's power, not its whole state. `reference/rz_tier_dlofc.md`,
+/// "Stage 6".
+pub const RZ_OPENING_POWER_W: f64 = 3.315e6;
 
 /// **Temperature the core graphite and fuel open at** \[K\]: ~~1500 degC~~
 /// **1000 degC** (maintainer direction, 2026-10-19, gh:#970).
@@ -1103,6 +1118,22 @@ pub fn nominal_helium_flow() -> MassRate {
 /// RPV annuli, RPV annuli to bed -- carries one flux used identically on both
 /// sides, so the residual is a statement about the seams and is expected at
 /// rounding level.
+///
+/// **On the R-Z tier (gh:#2033)** the core is the R-Z model
+/// (`reactor_model::rz_porous`): `source` is still what the kinetics
+/// deposited, `fuel_storage` is 0 (the kinetics fuel node is bypassed; the
+/// R-Z fuel zones hold the fuel's energy), `bed_solid_storage` is the R-Z
+/// core's whole stored-energy change (pebbles, fuel and dummy nodes,
+/// reflectors, barrel, RPV) plus its sub-cycling buffer, `bed_helium_storage`
+/// is 0 (quasi-steady gas), `passive_storage` is 0 (the `CoreToRccsPath` is
+/// not stepped) and `to_rccs` is the R-Z heat through the RPV side wall and
+/// both heads. One term is new, [`Self::core_gas_split`]: what the R-Z solid
+/// gave its gas minus what the plant's helium carried out of the core. It is
+/// not a residual. It is the R-Z core's own explicit-gas coupling (the gas
+/// solved with the start-of-step solid, the solid exchanging with it at the
+/// end of the step) plus the held outlet between R-Z steps, measured, named
+/// and reported. The residual still checks the R-Z core's own energy balance
+/// and every seam.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlantEnergyLedger {
     /// Fission (prompt) and decay heat deposited in the fuel node.
@@ -1133,8 +1164,25 @@ pub struct PlantEnergyLedger {
     /// exothermic graphite-air oxidation (DLOFC, gh:#402) negative; zero
     /// otherwise.
     pub chemistry_absorbed: f64,
-    /// `source + circulator_work - storage - to_steam_generator - to_rccs
-    /// - chemistry_absorbed`.
+    /// R-Z tier only (gh:#2033; 0 otherwise): heat the R-Z solid gave its gas
+    /// (on a plant step that completed an R-Z step) minus the enthalpy the
+    /// plant's helium carried out of the core, `m_dot (h_out - h_in) dt`. See
+    /// the struct docs.
+    pub core_gas_split: f64,
+    /// The primary helium pressure step's energy change over the CVs inside
+    /// this ledger (gh:#1721, `primary_helium`): `sum (E_i' - E_i)`,
+    /// `E = M h - p V`, as masses redistribute, the gas expands and the break
+    /// discharges. 0 on the held-pressure ablation.
+    pub helium_pressure_storage: f64,
+    /// Energy the steam generator's shell gas carried across the ledger's
+    /// boundary into the plant CVs in the pressure step (gh:#1721).
+    pub from_steam_generator_gas: f64,
+    /// Enthalpy out through the break and the water-ingress relief
+    /// (gh:#1721): `(m_break + m_relief) h_RPV annuli`.
+    pub to_break: f64,
+    /// `source + circulator_work + from_steam_generator_gas - storage
+    /// - to_steam_generator - to_rccs - chemistry_absorbed - core_gas_split
+    /// - to_break`.
     pub residual: f64,
 }
 
@@ -1148,6 +1196,7 @@ impl PlantEnergyLedger {
             + self.cold_duct_storage
             + self.rpv_annuli_storage
             + self.passive_storage
+            + self.helium_pressure_storage
     }
 
     fn accumulate(&mut self, step: &PlantEnergyLedger) {
@@ -1163,6 +1212,10 @@ impl PlantEnergyLedger {
         self.to_rccs += step.to_rccs;
         self.circulator_work += step.circulator_work;
         self.chemistry_absorbed += step.chemistry_absorbed;
+        self.core_gas_split += step.core_gas_split;
+        self.helium_pressure_storage += step.helium_pressure_storage;
+        self.from_steam_generator_gas += step.from_steam_generator_gas;
+        self.to_break += step.to_break;
         self.residual += step.residual;
     }
 }
@@ -1352,6 +1405,17 @@ pub struct HtgrPlant {
     water_ingress: Option<water_ingress::WaterIngress>,
     /// The DLOFC accident's state while [`Scenario::DlofcAtws`] runs.
     depressurisation: Option<depressurisation::Depressurisation>,
+    /// **The primary helium inventory and pressure, a state** (gh:#1721;
+    /// `primary_helium`). `Some` by default; `None` is the held-pressure
+    /// ablation ([`Self::without_primary_pressure_state`]): CVs at 3.0 MPa,
+    /// the prescribed exponential blowdown and the derived pressure readout.
+    helium: Option<primary_helium::PrimaryHelium>,
+    /// The break a DLOFC opens: the DN65 fuel-loading tube by default, any
+    /// area through [`Self::set_break_area`] (gh:#1721 item 3).
+    break_orifice: primary_helium::BreakOrifice,
+    /// The last pressure step's report (gh:#1721), for the ledger and the
+    /// snapshot.
+    last_pressure_step: primary_helium::PressureStepReport,
     /// The primary gas's `sum V_i / T_i` \[m^3/K\] at the DLOFC rupture, the
     /// reference state of [`Self::primary_pressure`] (gh:#2020). `NAN` when
     /// no DLOFC runs.
@@ -1376,13 +1440,48 @@ pub struct HtgrPlant {
     /// A bank worth \[dk/k\] sent to the plant (gh:#1740); `None`, the
     /// default, is the cited [`control_rods::BANK_WORTH_PERCENT_DK_K`].
     bank_worth_override: Option<f64>,
+    /// The rod insertion this plant opened at (gh:#2033 stage 6): the
+    /// operator's [`GUI_INITIAL_ROD_INSERTION`] on the one-node tier; on
+    /// the R-Z tier the insertion that holds its cited opening power
+    /// critical ([`Self::new_rz_porous_at_power`]). Read by
+    /// [`Self::opening_commands`].
+    opening_rod_insertion: f64,
+    /// The scenario scram depth of the last step (gh:#2034, 2026-12-01): the
+    /// deeper of the water-ingress scram and the design-basis DLOFC scram,
+    /// which the step applies to the rods beside the protection system's.
+    /// The snapshot reports it with the protection system's scram, so the
+    /// trend log and the drawn rods show those scrams too. Before this field,
+    /// `scram_insertion_fraction` read only the protection system's, and a
+    /// design-basis DLOFC showed no rod motion while the fission power fell
+    /// from 5.4 MW to 0.23 MW in 6 s (headless run, 600 s + 7.06 s).
+    scenario_scram_insertion: f64,
 }
 
 impl HtgrPlant {
-    /// Construct the plant at the published HTR-10 operating point.
+    /// **The plant, on the default core tier: the R-Z core** (gh:#2033
+    /// stage 6, maintainer decision 2026-12-01), opened at its cited power
+    /// with the rods solved ([`Self::new_rz_porous`]). The one-node bed is
+    /// the explicit ablation [`Self::new_one_node`]. Pinned by
+    /// `tests::the_r_z_core_is_the_default_tier`.
+    ///
+    /// Panics if the R-Z opening fails: its inputs are the embedded HTR-10
+    /// data and cited constants, not an operator's, so a failure is a
+    /// defect with nothing to open on.
     pub fn new() -> Self {
+        match Self::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("the default plant (R-Z tier) must open from its cited inputs: {e}"),
+        }
+    }
+
+    /// **Ablation: the plant on the one-node porous-media bed** (the
+    /// default tier until 2026-12-01; `HtgrPlant::new` before then), at the
+    /// published HTR-10 operating point, opened hot
+    /// ([`OPENING_CORE_TEMPERATURE_K`]) at the GUI's rods. Every record
+    /// measured before stage 6 of gh:#2033 was measured on this plant.
+    pub fn new_one_node() -> Self {
         let nominal_power = nominal_thermal_power();
-        let mut core = ReactorModel::default(); // ReactorModelKind::OneNodePorousMedia as of 2026-08-17
+        let mut core = ReactorModel::new(ReactorModelKind::OneNodePorousMedia);
         let mut kinetics = HtgrKinetics::new_htr10_published(nominal_power);
         // The hot opening (gh:#970): core graphite and fuel start at
         // OPENING_CORE_TEMPERATURE_K, above the design point the feedback is
@@ -1403,7 +1502,7 @@ impl HtgrPlant {
             primary.core_inlet_temperature(),
             primary.mass_flow(),
         );
-        Self {
+        let mut plant = Self {
             // Off by default: headless and every test get the deterministic,
             // no-wall-clock path. `with_live_map_field` is the GUI's opt-in.
             map_field_live: false,
@@ -1421,6 +1520,9 @@ impl HtgrPlant {
             scenario_started_at: None,
             water_ingress: None,
             depressurisation: None,
+            helium: None,
+            break_orifice: primary_helium::BreakOrifice::dn65_fuel_loading_tube(),
+            last_pressure_step: primary_helium::PressureStepReport::default(),
             rupture_gas_volume_over_temperature: f64::NAN,
             core_heat_to_helium: Power::new::<watt>(0.0),
             passive_heat_loss: Power::new::<watt>(0.0),
@@ -1428,6 +1530,225 @@ impl HtgrPlant {
             energy: PlantEnergyLedger::default(),
             peak_fuel: PeakFuelRecord::empty(),
             bank_worth_override: None,
+            opening_rod_insertion: GUI_INITIAL_ROD_INSERTION,
+            scenario_scram_insertion: 0.0,
+        };
+        plant.reopen_primary_helium();
+        plant
+    }
+
+    /// **Ablation: the primary pressure held, not modelled** (gh:#1721). The
+    /// helium CVs keep their 3.0 MPa properties and masses, a DLOFC runs the
+    /// prescribed exponential blowdown (`depressurisation`), and
+    /// [`Self::primary_pressure`] is the derived readout it was until
+    /// 2026-12-03. Call at construction, before any step. Pinned by
+    /// `tests::the_primary_pressure_state_is_on_by_default`.
+    pub fn without_primary_pressure_state(mut self) -> Self {
+        self.helium = None;
+        self
+    }
+
+    /// Whether the primary pressure is a modelled state (the default).
+    #[allow(dead_code)] // read by the tests and the headless options
+    pub fn primary_pressure_is_modelled(&self) -> bool {
+        self.helium.is_some()
+    }
+
+    /// The primary helium inventory model, `None` on the held-pressure
+    /// ablation.
+    #[allow(dead_code)] // read by the tests and the headless options
+    pub fn primary_helium(&self) -> Option<&primary_helium::PrimaryHelium> {
+        self.helium.as_ref()
+    }
+
+    /// Set the area of the break a DLOFC opens (gh:#1721 item 3), with the
+    /// ideal `C_d = 1` of [`primary_helium::BreakOrifice::with_area`]. The
+    /// default is the DN65 fuel-loading tube. **No SB-LOCA size is defined
+    /// here**: that belongs to gh:#1716 child 3 and is not agreed.
+    pub fn set_break_area(&mut self, area: uom::si::f64::Area) {
+        self.break_orifice = primary_helium::BreakOrifice::with_area(area);
+    }
+
+    /// The break a DLOFC opens.
+    #[allow(dead_code)] // read by the tests and the headless options
+    pub fn break_orifice(&self) -> primary_helium::BreakOrifice {
+        self.break_orifice
+    }
+
+    /// The primary helium CVs' states as the pressure step takes them: the
+    /// adiabatic CVs' enthalpies (hot duct, cold duct, RPV annuli) and the
+    /// held CVs' temperatures, the bed void and the SG shell at the mean of
+    /// their two ends (the density convention gh:#403 introduced).
+    fn helium_cv_states(&self) -> primary_helium::CvStates {
+        use primary_helium::HeliumCv as Cv;
+        let j = |h: uom::si::f64::AvailableEnergy| h.get::<uom::si::available_energy::joule_per_kilogram>();
+        let k = |t: ThermodynamicTemperature| t.get::<kelvin>();
+        let mut s = primary_helium::CvStates { enthalpy: [0.0; primary_helium::N_CV], temperature_k: [0.0; primary_helium::N_CV] };
+        s.enthalpy[Cv::HotDuct.index()] = j(self.primary.hot_duct_enthalpy());
+        s.enthalpy[Cv::ColdDuct.index()] = j(self.primary.cold_duct_enthalpy());
+        s.enthalpy[Cv::RpvAnnuli.index()] = j(self.primary.core_inlet_enthalpy());
+        s.temperature_k[Cv::BedVoid.index()] =
+            0.5 * (k(self.primary.core_inlet_temperature()) + k(self.primary.core_outlet_temperature()));
+        s.temperature_k[Cv::SteamGeneratorShell.index()] =
+            0.5 * (k(self.primary.hot_duct_temperature()) + k(self.primary.ihx_outlet_temperature()));
+        s
+    }
+
+    /// The primary helium an accident starts from, `(inventory [kg],
+    /// pressure [Pa])`: the gas actually in the loop at that moment
+    /// (gh:#1721, `reference/helium_pressure_1721.md` s.6, 2026-12-03).
+    ///
+    /// - **Modelled pressure (the default):** the live state,
+    ///   [`primary_helium::PrimaryHelium::inventory_kg`] and
+    ///   [`primary_helium::PrimaryHelium::pressure_pa`].
+    /// - **Held-pressure ablation:** the mass its CVs hold at the design
+    ///   3.0 MPa in their current states ([`primary_helium::PrimaryHelium::open`]),
+    ///   at 3.0 MPa. The ablation removes the pressure state and nothing
+    ///   else, so it drains the gas its own CVs hold.
+    ///
+    /// ~~Both read Yao's 210 kg on the ablation, and the water ingress read
+    /// it on every path~~ until 2026-12-03. **Why not the published 210 kg:**
+    /// it is not the gas in these volumes (184.4 kg at the design point,
+    /// -12.2 %); the missing ~26 kg sits in volumes the model does not carry
+    /// (the SG pressure vessel's free volume, the circulator, the tubes), so
+    /// an accident in the modelled loop cannot discharge or mix with it. The
+    /// source term's cycle time keeps 210 kg for the opposite reason
+    /// (`fission_product_release::htr10_primary_helium_inventory_kg`).
+    ///
+    /// # Panics
+    /// If a helium flash fails at the ablation's current CV states, a state
+    /// the plant has already stepped through.
+    fn rupture_helium_kg_and_pressure(&self) -> (f64, f64) {
+        match self.helium.as_ref() {
+            Some(h) => (h.inventory_kg(), h.pressure_pa()),
+            None => {
+                let p = primary_loop::loop_pressure_pa();
+                match primary_helium::PrimaryHelium::open(p, &self.helium_cv_states()) {
+                    Ok(h) => (h.inventory_kg(), p),
+                    Err(e) => panic!("the held-pressure CVs must flash at the design point: {e}"),
+                }
+            }
+        }
+    }
+
+    /// Open the primary helium inventory at the design 3.0 MPa in the loop's
+    /// current states (gh:#1721): the inventory follows from the CV volumes
+    /// and the opening temperatures.
+    ///
+    /// # Panics
+    /// If a helium flash fails at the plant's own opening state.
+    fn reopen_primary_helium(&mut self) {
+        let states = self.helium_cv_states();
+        self.helium = match primary_helium::PrimaryHelium::open(primary_loop::loop_pressure_pa(), &states) {
+            Ok(h) => Some(h),
+            Err(e) => panic!("the primary helium must open at the design point: {e}"),
+        };
+    }
+
+    /// The plant on the **R-Z core tier** (gh:#2033), opened at its cited
+    /// opening power [`RZ_OPENING_POWER_W`] and the opening flow
+    /// ([`PlantCommands::default`]'s helium flow). See
+    /// [`Self::new_rz_porous_at_power`].
+    ///
+    /// # Errors
+    /// As [`Self::new_rz_porous_at_power`].
+    pub fn new_rz_porous() -> Result<Self, String> {
+        let c = PlantCommands::default();
+        Self::new_rz_porous_at_power(Power::new::<watt>(RZ_OPENING_POWER_W), c.helium_flow_setpoint)
+    }
+
+    /// The plant on the R-Z tier, opened at the R-Z steady state of `power`
+    /// at helium flow `flow`, with the **rods solved** to hold it critical
+    /// (gh:#2033 stage 6).
+    ///
+    /// **The power is the input, the rod position the output.** The R-Z
+    /// core is solved steady at `power` (the plant's own core inlet and
+    /// pressure); its power-weighted fuel zones and pebble graphite give the
+    /// feedback `rho_fb` with the plant's coefficients and design-point
+    /// references (unchanged); the insertion `x` with
+    /// `rho_rods(x) + rho_fb = 0` on the cited bank curve
+    /// ([`Self::external_reactivity_dollars`]) is found by bisection on
+    /// `0..=1`, to the last bit. It is kept as
+    /// [`Self::opening_rod_insertion`] and handed out by
+    /// [`Self::opening_commands`], so a caller steps the plant with the rods
+    /// it opened at. The kinetics opens at `power` (decay heat at
+    /// equilibrium, the delayed bank empty as on every tier); the loop's
+    /// core outlet and hot duct are seated at the R-Z outlet. The steam
+    /// generator and secondary open as [`Self::new_one_node`] builds them,
+    /// so the CORE is steady, not the whole plant.
+    ///
+    /// ~~**Rods in, power out** (`new_rz_porous_critical_at`, stages 2-5):
+    /// the power whose R-Z steady state made the net reactivity zero at the
+    /// GUI's rods 0.45, solved by regula falsi; it opened at 6.0155 MW and a
+    /// 1616 degC hottest fuel zone~~ **REPLACED 2026-12-01** (maintainer,
+    /// stage 6): 0.45 is a demonstration rod position that holds no cited
+    /// power (`GUI_INITIAL_ROD_INSERTION`'s docs), so the opening is now a
+    /// cited power with the rods solved. `reference/rz_tier_dlofc.md`,
+    /// "Stage 6".
+    ///
+    /// # Errors
+    /// The R-Z build or steady-solve error, as text; no insertion in `0..=1`
+    /// holds `power` critical.
+    pub fn new_rz_porous_at_power(power: Power, flow: MassRate) -> Result<Self, String> {
+        let mut plant = Self::new_one_node();
+        let inlet = plant.primary.core_inlet_temperature();
+        let pressure = plant.primary_pressure();
+        let core = match ReactorModel::new_rz_at(power, flow, inlet, pressure) {
+            Ok(c) => c,
+            Err(e) => return Err(e),
+        };
+        let fb = match core.rz() {
+            Some(rz) => rz.feedback(),
+            None => return Err("ReactorModel::new_rz_at built another tier".into()),
+        };
+        let feedback = plant.kinetics.temperature_feedback_dollars_at(fb.fuel, fb.moderator);
+        // The net reactivity falls as the bank goes in.
+        let net = |x: f64| plant.external_reactivity_dollars(x) + feedback;
+        let (mut lo, mut hi) = (0.0f64, 1.0f64);
+        if net(lo) < 0.0 || net(hi) > 0.0 {
+            return Err(format!(
+                "no rod insertion holds {} MW critical (net {} $ withdrawn, {} $ inserted)",
+                power.get::<megawatt>(),
+                net(lo),
+                net(hi)
+            ));
+        }
+        for _ in 0..200 {
+            let mid = 0.5 * (lo + hi);
+            if mid <= lo || mid >= hi {
+                break;
+            }
+            match net(mid) >= 0.0 {
+                true => lo = mid,
+                false => hi = mid,
+            }
+        }
+        let rods = match net(lo).abs() <= net(hi).abs() {
+            true => lo,
+            false => hi,
+        };
+        plant.opening_rod_insertion = rods;
+        plant.kinetics.open_at_power(power);
+        plant.kinetics.open_at_temperature(fb.fuel);
+        plant.primary.seat_core_outlet(core.helium_outlet_enthalpy());
+        plant.core = core;
+        // The hot side moved to the R-Z outlet: the inventory opens on it.
+        plant.reopen_primary_helium();
+        Ok(plant)
+    }
+
+    /// The rod insertion this plant opened at (see the field docs).
+    pub fn opening_rod_insertion(&self) -> f64 {
+        self.opening_rod_insertion
+    }
+
+    /// [`PlantCommands::default`] with the rods this plant opened at
+    /// ([`Self::opening_rod_insertion`]): the commands that hold the opening.
+    #[cfg_attr(not(test), allow(dead_code))] // the R-Z plant tests; the runtime uses `PlantControls::opening_for`
+    pub fn opening_commands(&self) -> PlantCommands {
+        PlantCommands {
+            control_rod_insertion_fraction: self.opening_rod_insertion,
+            ..PlantCommands::default()
         }
     }
 
@@ -1468,10 +1789,18 @@ impl HtgrPlant {
     /// the bed and the fuel node by the bed's most recent resolved-pebble
     /// coupling (gh:#360, 2026-09-28). `None` only if the bed has never had a
     /// coupling, which the design-point seed rules out.
+    ///
+    /// On the R-Z tier (gh:#2033) the stack is the R-Z fuel zones'
+    /// (`RzPorousTier::fuel_stack`): the peak is the hottest fuel-zone node,
+    /// the rest the power-weighted fuel zones.
     pub fn fuel_stack_temperatures(&self) -> Option<pebble_bed::FuelStackTemperatures> {
-        self.core
-            .fuel_bed_coupling()
-            .map(|c| c.stack(self.core.temperature(), self.kinetics.fuel_temperature()))
+        match self.core.rz() {
+            Some(t) => Some(t.fuel_stack()),
+            None => self
+                .core
+                .fuel_bed_coupling()
+                .map(|c| c.stack(self.core.temperature(), self.kinetics.fuel_temperature())),
+        }
     }
 
     /// Heat rate crossing the pebble surface into the helium on the most recent
@@ -1627,11 +1956,17 @@ impl HtgrPlant {
             }
             (Scenario::Lofc, Some(t0)) => Some(t0),
             (Scenario::WaterIngress, None) => {
-                // The tubes rupture. The primary gas the steam mixes into is
-                // the published inventory at the published pressure.
+                // The tubes rupture. ~~The primary gas the steam mixes into
+                // is the published inventory at the published pressure.~~
+                // CHANGED 2026-12-03 (gh:#1721, reference/helium_pressure_1721.md
+                // s.6): it is the loop's own helium at the rupture, the
+                // inventory and pressure of the state whose `sum V/T` scales
+                // the mixture's pressure, and whose mass ledger the relief
+                // draws on. Yao's 210 kg is not the gas in these volumes.
+                let (helium_kg, pressure_pa) = self.rupture_helium_kg_and_pressure();
                 self.water_ingress = Some(water_ingress::WaterIngress::start(
-                    primary_loop::loop_pressure_pa(),
-                    fission_product_release::htr10_primary_helium_inventory_kg(),
+                    pressure_pa,
+                    helium_kg,
                     self.primary_gas_volume_over_temperature(),
                 ));
                 // Liquid water at the break washes the SG share of the
@@ -1645,9 +1980,11 @@ impl HtgrPlant {
                 // The DN65 tube ruptures; the circulator stops; no scram
                 // (ATWS), or the DBA's at 7.06 s (applied below).
                 self.primary.trip_circulator(true);
-                self.depressurisation = Some(depressurisation::Depressurisation::start(
-                    fission_product_release::htr10_primary_helium_inventory_kg(),
-                ));
+                // The live state; on the held-pressure ablation, its own CVs'
+                // 3.0 MPa mass (~~Yao's 210 kg~~ until 2026-12-03, gh:#1721 s.6).
+                let (inventory, pressure) = self.rupture_helium_kg_and_pressure();
+                self.depressurisation =
+                    Some(depressurisation::Depressurisation::start(inventory, pressure));
                 self.rupture_gas_volume_over_temperature = self.primary_gas_volume_over_temperature();
                 self.release.depressurisation_lift_off();
                 Some(self.sim_time)
@@ -1696,6 +2033,44 @@ impl HtgrPlant {
         // ingress via the Gao & Shi cavity-ventilation rate, assumed to
         // exchange the core gas (#420) -- the bed void's gas, at 1 atm and the
         // bed temperature, exchanged at 100 %/day for 72 h.
+        // The primary helium pressure step (gh:#1721): masses redistribute to
+        // one pressure, the break (if open) and the water-ingress relief
+        // discharge, the adiabatic CVs expand. Once per step, before the
+        // correctors, on the previous step's converged CV states.
+        let held_before_kg = self.helium.as_ref().map_or(0.0, |h| h.inventory_kg());
+        let pressure_step = match self.helium.as_mut() {
+            Some(_) => {
+                let states = self.helium_cv_states();
+                let orifice = self.depressurisation.as_ref().map(|_| self.break_orifice);
+                let relief_kg = ingress_step.map_or(0.0, |st| st.vented_fraction) * held_before_kg;
+                let he = self.helium.as_mut().expect("matched Some");
+                let r = match he.step(
+                    dt.get::<second>(),
+                    &states,
+                    orifice,
+                    depressurisation::POST_BLOWDOWN_PRESSURE_PA,
+                    relief_kg,
+                ) {
+                    Ok(r) => r,
+                    // No pressure root is a solver failure with no state to
+                    // carry on from; stopping says so.
+                    Err(e) => panic!("primary helium pressure step: {e}"),
+                };
+                use primary_helium::HeliumCv as Cv;
+                self.primary.set_helium_pressure_state(
+                    r.pressure_pa,
+                    r.enthalpy[Cv::HotDuct.index()],
+                    r.enthalpy[Cv::ColdDuct.index()],
+                    r.enthalpy[Cv::RpvAnnuli.index()],
+                    r.mass_kg[Cv::HotDuct.index()],
+                    r.mass_kg[Cv::ColdDuct.index()],
+                    r.mass_kg[Cv::RpvAnnuli.index()],
+                );
+                Some(r)
+            }
+            None => None,
+        };
+        self.last_pressure_step = pressure_step.unwrap_or_default();
         let dlofc_step = match self.depressurisation.as_mut() {
             Some(d) => {
                 let bed = self.core.temperature();
@@ -1705,12 +2080,13 @@ impl HtgrPlant {
                         .get::<uom::si::volume::cubic_meter>(),
                     bed,
                 );
-                let st = d.step(
-                    dt.get::<second>(),
-                    bed,
-                    reactor_model::one_node::graphite_mass().get::<uom::si::mass::kilogram>(),
-                    supply,
-                );
+                let graphite = reactor_model::one_node::graphite_mass().get::<uom::si::mass::kilogram>();
+                let st = match pressure_step {
+                    // The modelled break (gh:#1721, the default).
+                    Some(r) => d.step_with_discharge(dt.get::<second>(), r.break_kg, held_before_kg, bed, graphite, supply),
+                    // Ablation: the prescribed exponential.
+                    None => d.step(dt.get::<second>(), bed, graphite, supply),
+                };
                 self.primary.isolate_secondary(st.secondary_isolated);
                 Some(st)
             }
@@ -1753,19 +2129,21 @@ impl HtgrPlant {
             self.kinetics.total_power(),
             self.primary.core_outlet_temperature(),
         );
-        let control_rod_insertion_fraction = self
-            .protection
-            .effective_rod_insertion(control_rod_insertion_fraction)
-            // The water-ingress scram (published 37.5 s) can only deepen it.
-            .max(ingress_step.map_or(0.0, |st| st.scram_insertion))
-            // So can the design-basis DLOFC's (published 7.06 s).
-            .max(match (scenario, scenario_started_at) {
+        // The water-ingress scram (published 37.5 s) and the design-basis
+        // DLOFC's (published 7.06 s) can only deepen the rods.
+        self.scenario_scram_insertion = ingress_step.map_or(0.0, |st| st.scram_insertion).max(
+            match (scenario, scenario_started_at) {
                 (Scenario::DlofcScram, Some(t0)) => depressurisation::dba_scram_insertion(
                     (self.sim_time - t0).get::<second>(),
                     protection::SCRAM_INSERTION_TIME_S,
                 ),
                 _ => 0.0,
-            });
+            },
+        );
+        let control_rod_insertion_fraction = self
+            .protection
+            .effective_rod_insertion(control_rod_insertion_fraction)
+            .max(self.scenario_scram_insertion);
 
         // Rod position is converted to reactivity here rather than in the GUI
         // so the physics owns the conversion and an OPC-UA write of a rod
@@ -1788,6 +2166,15 @@ impl HtgrPlant {
             ingress_step.map_or(0.0, |st| st.chemistry_heat_w)
                 - dlofc_step.map_or(0.0, |st| st.oxidation_heat_w),
         );
+        // The bed graphite's sink: the chemistry, plus the work its pebbles
+        // do on their gas in the pressure step (gh:#1721; the void gas is
+        // held at the pebbles' temperature, `primary_helium`). Only the
+        // chemistry is booked as `chemistry_absorbed`; the expansion work
+        // goes to `helium_pressure_storage`, so the ledger sees one flux.
+        let bed_sink = chemistry_heat
+            + Power::new::<watt>(
+                pressure_step.map_or(0.0, |r| r.bed_heat_from_solid_j) / dt.get::<second>(),
+            );
 
         // Old-time snapshot of everything the corrector loop re-advances. All
         // of it is scalar, so this is cheap next to one exchanger substep.
@@ -1802,7 +2189,14 @@ impl HtgrPlant {
         // else. `HtgrKinetics` is `Clone` precisely so this is possible; the
         // module docs anticipated this exact change.
         let kinetics_at_step_start = self.kinetics.clone();
-        let core_at_step_start = self.core;
+        // A clone since gh:#2033: the R-Z tier owns its mesh. Restored by
+        // clone on every later corrector, so the R-Z core and its
+        // sub-cycling buffer rewind exactly.
+        let core_at_step_start = self.core.clone();
+        // The R-Z tier's pressure boundary (gh:#2033): the primary pressure
+        // at the start of the step, held over the correctors -- the design
+        // pressure outside a DLOFC, the blowdown's after a rupture.
+        let core_pressure = self.primary_pressure();
         let primary_at_step_start = self.primary.lumped_state();
         let secondary_at_step_start = self.secondary.integrated_state();
         // The passive path's reflector and vessel nodes are integrated state
@@ -1858,7 +2252,7 @@ impl HtgrPlant {
                 // like `helium_bulk` and `feedwater_enthalpy` below. Rewinding
                 // it would pin the kinetics to the start-of-step removal on
                 // every corrector and defeat the loop.
-                self.core = core_at_step_start;
+                self.core = core_at_step_start.clone();
                 self.primary.restore_lumped_state(primary_at_step_start);
                 self.secondary
                     .restore_integrated_state(secondary_at_step_start);
@@ -1895,12 +2289,29 @@ impl HtgrPlant {
             // current estimate (start-of-step on the first pass, the previous
             // corrector's end-of-step after) -- the same predictor-corrector
             // treatment every coupling here gets.
-            self.kinetics.step(
-                dt,
-                external_reactivity_dollars,
-                bed_temperature_estimate,
-                self.core.fuel_bed_coupling().map(|c| c.resistance),
-            );
+            match self.core.rz_mut() {
+                // The R-Z tier (gh:#2033, stage 4 decided 2026-12-01): the
+                // R-Z fuel zones are the one fuel model, so Doppler reads
+                // them and the kinetics node only predicts between R-Z steps.
+                Some(rz) => {
+                    let resync = rz.take_fuel_resync();
+                    let capacity = rz.fuel_zone_heat_capacity();
+                    let moderator = rz.feedback().moderator;
+                    self.kinetics.step_on_rz_fuel_zones(
+                        dt,
+                        external_reactivity_dollars,
+                        resync,
+                        capacity,
+                        moderator,
+                    );
+                }
+                None => self.kinetics.step(
+                    dt,
+                    external_reactivity_dollars,
+                    bed_temperature_estimate,
+                    self.core.fuel_bed_coupling().map(|c| c.resistance),
+                ),
+            }
 
             // 2. Pebble bed absorbs the core's THERMAL power -- the promptly
             //    released fission power plus fission-product decay heat, not
@@ -1935,15 +2346,67 @@ impl HtgrPlant {
             // The endothermic graphite-steam reaction (water ingress) is a
             // heat sink IN the bed graphite, so it enters the bed's own energy
             // balance as a source term, not as a transfer to a neighbour.
-            self.core_heat_to_helium = self.core.step(
-                dt,
-                heat_from_fuel - chemistry_heat,
-                heat_from_fuel,
-                core_inlet_enthalpy,
-                self.primary.mass_flow(),
-                &mut self.decay_heat_path,
-            );
-            self.passive_heat_loss = self.decay_heat_path.heat_from_core();
+            let flow = self.primary.mass_flow();
+            match self.core.rz_mut() {
+                // The R-Z tier (gh:#2033): power in, loop flow + core inlet +
+                // primary pressure as the boundary, the helium outlet back.
+                // The `CoreToRccsPath` is not stepped: the R-Z mesh owns the
+                // reflectors, RPV and RCCS. The graphite chemistry (water
+                // ingress, air oxidation) is a sink in the R-Z **pebble
+                // graphite**, as on the one-node tier it is in the bed
+                // graphite, not in the fuel; it rides the fission power's
+                // shape (a stated approximation). ~~Handed in as
+                // `heat_from_fuel - chemistry_heat`, which the R-Z step
+                // refused, panicking, once the sink exceeded the decay
+                // heat~~ CHANGED 2026-12-01 (gh:#2033): the sink is its own
+                // argument and may exceed the decay heat.
+                Some(rz) => {
+                    // At the loop's pressure (the modelled one since gh:#1721).
+                    let inlet = ThermodynamicTemperature::new::<kelvin>(
+                        pebble_bed::helium_state_at_pressure_seeded(
+                            core_inlet_enthalpy,
+                            self.primary.helium_pressure_pa(),
+                            None,
+                        )
+                        .temperature,
+                    );
+                    match rz.advance_with_graphite_sink(
+                        dt,
+                        heat_from_fuel,
+                        bed_sink,
+                        flow,
+                        core_inlet_enthalpy,
+                        inlet,
+                        core_pressure,
+                    ) {
+                        Ok(()) => {}
+                        // A failed R-Z step leaves no core state to carry
+                        // on from (a solver failure, a reversed loop flow);
+                        // stopping says so rather than stepping on a stale
+                        // core.
+                        Err(e) => panic!("R-Z core tier: {e}"),
+                    }
+                    let h_out = rz.helium_outlet_enthalpy();
+                    self.core_heat_to_helium = Power::new::<watt>(
+                        flow.get::<kilogram_per_second>()
+                            * (h_out - core_inlet_enthalpy)
+                                .get::<uom::si::available_energy::joule_per_kilogram>(),
+                    );
+                    // The bed-to-reflector conduction is inside the R-Z mesh.
+                    self.passive_heat_loss = Power::new::<watt>(f64::NAN);
+                }
+                None => {
+                    self.core_heat_to_helium = self.core.step(
+                        dt,
+                        heat_from_fuel - bed_sink,
+                        heat_from_fuel,
+                        core_inlet_enthalpy,
+                        flow,
+                        &mut self.decay_heat_path,
+                    );
+                    self.passive_heat_loss = self.decay_heat_path.heat_from_core();
+                }
+            }
             bed_temperature_estimate = self.core.temperature();
 
             // 3a. Primary hot-duct CV: the hot-gas plenum and the hot gas
@@ -1979,11 +2442,14 @@ impl HtgrPlant {
             //     2026-09-29 (gh:#392).
             //     Its source includes the heat the side reflector gave the
             //     riser helium (gh:#397), computed in the bed's solve above.
-            self.primary.close_return_leg(
-                dt,
-                core_inlet_enthalpy,
-                self.decay_heat_path.heat_to_risers(),
-            );
+            // On the R-Z tier the riser preheating is inside the R-Z gas's
+            // `T_out - T_in`, so nothing is handed here (gh:#2033).
+            let riser_heat = match self.core.rz() {
+                Some(_) => Power::new::<watt>(0.0),
+                None => self.decay_heat_path.heat_to_risers(),
+            };
+            self.primary
+                .close_return_leg(dt, core_inlet_enthalpy, riser_heat);
 
             // 4. Secondary steam loop, driven by the duty the steam generator's
             //    TUBE SIDE actually absorbed -- not by the heat the helium gave
@@ -2020,6 +2486,12 @@ impl HtgrPlant {
             let fuel = self.kinetics.ledger();
             let bed = self.core.last_step_energy();
             let primary = self.primary.last_step_energy();
+            // The R-Z tier's RCCS duty and gas split (gh:#2033); see
+            // `PlantEnergyLedger`.
+            let (to_rccs, core_gas_split) = match self.core.rz() {
+                Some(_) => (bed.to_passive_path, bed.throughflow_out - primary.from_bed),
+                None => (self.decay_heat_path.heat_to_rccs().get::<watt>() * dt_s, 0.0),
+            };
             let mut step = PlantEnergyLedger {
                 source: (fuel.deposited_prompt - fuel_ledger_at_step_start.deposited_prompt)
                     + (fuel.deposited_decay - fuel_ledger_at_step_start.deposited_decay),
@@ -2033,16 +2505,22 @@ impl HtgrPlant {
                     - passive_stored_at_step_start)
                     .get::<joule>(),
                 to_steam_generator: primary.to_steam_generator,
-                to_rccs: self.decay_heat_path.heat_to_rccs().get::<watt>() * dt_s,
+                to_rccs,
                 circulator_work: primary.circulator_work,
                 chemistry_absorbed: chemistry_heat.get::<watt>() * dt_s,
+                core_gas_split,
+                helium_pressure_storage: self.last_pressure_step.storage_in_plant_j,
+                from_steam_generator_gas: self.last_pressure_step.from_sg_gas_j,
+                to_break: self.last_pressure_step.to_break_j,
                 residual: 0.0,
             };
-            step.residual = step.source + step.circulator_work
+            step.residual = step.source + step.circulator_work + step.from_steam_generator_gas
                 - step.stored()
                 - step.to_steam_generator
                 - step.to_rccs
-                - step.chemistry_absorbed;
+                - step.chemistry_absorbed
+                - step.core_gas_split
+                - step.to_break;
             self.last_step_energy = step;
             self.energy.accumulate(&step);
         }
@@ -2182,38 +2660,67 @@ impl HtgrPlant {
         );
     }
 
-    /// The primary helium pressure (gh:#2020): a **derived readout**, not a
-    /// state of the thermal-hydraulic model, which keeps its helium CVs at the
-    /// design 3.0 MPa throughout (#1721).
+    /// The primary helium pressure.
     ///
-    /// Outside a DLOFC it is the design pressure, exactly. During one it is
-    /// the ideal gas at the fixed primary volume, from the rupture state:
+    /// **CHANGED 2026-12-03 (gh:#1721): a modelled state by default** -- the
+    /// pressure at which every helium CV's mass fills its volume
+    /// ([`primary_helium`]). Everything below describes the held-pressure
+    /// ablation ([`Self::without_primary_pressure_state`]), which keeps it.
+    ///
+    /// ~~(gh:#2020): a **derived readout**, not a state of the
+    /// thermal-hydraulic model, which keeps its helium CVs at the design
+    /// 3.0 MPa throughout (#1721).~~ True of the ablation only.
+    ///
+    /// Outside a DLOFC it is the design pressure, exactly. During one, the
+    /// break is open to the cavity, so the primary drains to the cavity
+    /// pressure `p_cav` (Gao & Shi s.5.3.1: "drained within 2 min"; gh:#2019,
+    /// the maintainer's option A, 2026-12-01). The **excess over the cavity**
+    /// is the ideal gas at the fixed primary volume:
     ///
     /// ```text
-    /// p = p_design x (m_held / m_0) x (sum V/T)_rupture / (sum V/T)_now
+    /// p = p_cav + (p_design - p_cav) x exp(-t / tau) x (sum V/T)_rupture / (sum V/T)_now
     /// ```
     ///
-    /// with `m_held = m_0 - discharged` from [`depressurisation`]'s blowdown
+    /// with `exp(-t/tau)` the blowdown's remaining excess
+    /// ([`depressurisation::Depressurisation::remaining_excess_fraction`])
     /// and `sum V/T` over the five primary volumes
-    /// (`primary_gas_volume_over_temperature`). Helium at 3 MPa above 500 K
+    /// (`primary_gas_volume_over_temperature`). Gas that heating pushes over
+    /// the cavity pressure after the drain leaves through the open break, so
+    /// heating scales only the excess.
+    ///
+    /// ~~`p = p_design x (m_held / m_0) x (sum V/T)_rupture / (sum V/T)_now`~~,
+    /// the readout before 2026-12-01: it held the 60 kg left by a 150 kg
+    /// blowdown, so with the break open the pressure **rose** from 0.87 to
+    /// 1.16 MPa over the hour after the trip as the loop gas heated (#2034
+    /// headless runs). Helium at 3 MPa above 500 K
     /// is ideal to better than 1 % (`Z - 1 = B p / (R T)` with the second
     /// virial coefficient `B ~ 11 cm^3/mol`: 0.8 % at 500 K, 0.4 % at
     /// 1000 K), and only a ratio is taken, so the ideal gas is the right
     /// instrument here.
     ///
-    /// **Stated, not resolved:** the published 150 kg out of the 210 kg
+    /// ~~**Stated, not resolved:** the published 150 kg out of the 210 kg
     /// inventory leaves this at ~0.86 MPa, while the air-ingress model
-    /// assumes 1 atm (gh:#2019). This readout follows the blowdown, so it
-    /// shows the first; it is used for display only and feeds nothing back.
+    /// assumes 1 atm (gh:#2019).~~ **RESOLVED 2026-12-01 (gh:#2019, option
+    /// A):** the blowdown drains to the cavity, which agrees with the
+    /// air-ingress model's 1 atm; the 202.9 kg it then discharges disagrees
+    /// with Gao & Shi's "about 150 kg" by +35 %, recorded in
+    /// `depressurisation`. It is used for display only and feeds nothing back
+    /// on the one-node tier.
     pub fn primary_pressure(&self) -> uom::si::f64::Pressure {
         use uom::si::pressure::pascal;
+        // The modelled state (gh:#1721, the default).
+        if let Some(h) = self.helium.as_ref() {
+            return uom::si::f64::Pressure::new::<pascal>(h.pressure_pa());
+        }
         let design = primary_loop::loop_pressure_pa();
         match self.depressurisation.as_ref() {
             None => uom::si::f64::Pressure::new::<pascal>(design),
             Some(d) => {
-                let held = (d.initial_inventory_kg - d.discharged_kg).max(0.0) / d.initial_inventory_kg;
+                let cavity = depressurisation::POST_BLOWDOWN_PRESSURE_PA;
                 let heating = self.rupture_gas_volume_over_temperature / self.primary_gas_volume_over_temperature();
-                uom::si::f64::Pressure::new::<pascal>(design * held * heating)
+                uom::si::f64::Pressure::new::<pascal>(
+                    cavity + (design - cavity).max(0.0) * d.remaining_excess_fraction() * heating,
+                )
             }
         }
     }
@@ -2239,7 +2746,8 @@ impl HtgrPlant {
     }
 
     /// The primary gas volume \[m^3\]: bed void + hot duct + SG shell side +
-    /// cold duct + RPV annuli (the #403 sizing, split 2026-10-01).
+    /// cold duct + RPV annuli (~~the #403 sizing~~ TECDOC-1694's in-RPV gas
+    /// plus the stated ex-vessel CVs since gh:#1721, 2026-12-03).
     fn primary_gas_volume(&self) -> uom::si::f64::Volume {
         pebble_bed::bed_void_volume()
             + primary_loop::hot_duct_volume()
@@ -2280,6 +2788,7 @@ impl HtgrPlant {
         // and in a burst, where the steady profile does not.
         let kernel = self.fuel_stack_temperatures().map(|st| st.peak_kernel);
         s.peak_kernel_temperature_k = kernel.map_or(f64::NAN, |t| t.get::<kelvin>());
+        s.core_is_rz_tier = self.core.rz().is_some();
         s.kernel_offset_k = kernel.map_or(f64::NAN, |t| {
             t.get::<kelvin>() - self.core.temperature().get::<kelvin>()
         });
@@ -2362,7 +2871,7 @@ impl HtgrPlant {
             slot.clean_up_activity = release.activities.clean_up_activity;
         }
         s.trip_reason = self.protection.trip_reason();
-        s.scram_insertion_fraction = self.protection.scram_insertion();
+        s.scram_insertion_fraction = self.protection.scram_insertion().max(self.scenario_scram_insertion);
         s.reactivity_margin_dollars = self.kinetics.reactivity_margin_dollars();
         s.budget_external_dollars = self.kinetics.external_reactivity_dollars();
         s.budget_fuel_dollars = self.kinetics.fuel_feedback_reactivity_dollars();
@@ -2403,6 +2912,10 @@ impl HtgrPlant {
             .steam_generator_duty_to_secondary()
             .get::<megawatt>();
         s.passive_heat_loss_mw = self.passive_heat_loss.get::<megawatt>();
+        s.heat_to_rccs_mw = match self.core.rz() {
+            Some(t) => t.heat_to_rccs().get::<megawatt>(),
+            None => self.decay_heat_path.heat_to_rccs().get::<megawatt>(),
+        };
         // Water ingress (gh:#401); NAN when not running.
         let w = self.water_ingress.as_ref();
         s.ingress_pressure_mpa = w.map_or(f64::NAN, |w| w.pressure_pa / 1e6);
@@ -2414,13 +2927,37 @@ impl HtgrPlant {
         s.ingress_hydrolysis_out_of_range = w.is_some_and(|w| w.hydrolysis_out_of_range());
         let d = self.depressurisation.as_ref();
         s.dlofc_discharged_kg = d.map_or(f64::NAN, |d| d.discharged_kg);
+        s.dlofc_elapsed_s = d.map_or(f64::NAN, |d| d.elapsed_s);
         s.dlofc_vented_fraction = d.map_or(f64::NAN, |d| d.vented_fraction);
         s.dlofc_graphite_oxidised_kg = d.map_or(f64::NAN, |d| d.carbon_oxidised_kg);
         s.dlofc_air_exchanged_fraction = d.map_or(f64::NAN, |d| d.exchanged_fraction);
         s.primary_pressure_mpa = self.primary_pressure().get::<uom::si::pressure::megapascal>();
-        s.riser_heat_mw = self.decay_heat_path.heat_to_risers().get::<megawatt>();
-        s.reflector_temp_k = self.decay_heat_path.reflector_temperature().get::<kelvin>();
-        s.rpv_temp_k = self.decay_heat_path.rpv_temperature().get::<kelvin>();
+        // The modelled inventory and the break flow (gh:#1721); NAN on the
+        // held-pressure ablation.
+        s.primary_helium_kg = self.helium.as_ref().map_or(f64::NAN, |h| h.inventory_kg());
+        s.break_flow_kg_s = match (self.helium.as_ref(), self.depressurisation.as_ref()) {
+            (Some(_), Some(_)) => self.last_pressure_step.break_flow_kg_s,
+            _ => f64::NAN,
+        };
+        match self.core.rz() {
+            // The R-Z tier (gh:#2033): the passive path is not stepped, so its
+            // nodes are not shown; the riser heat is inside the R-Z gas and
+            // the RPV is mesh cells (no single temperature published yet).
+            Some(t) => {
+                s.riser_heat_mw = f64::NAN;
+                s.reflector_temp_k = t.feedback().reflector.get::<kelvin>();
+                s.rpv_temp_k = f64::NAN;
+                s.centre_fuel_k = t.centre_fuel_temperature().get::<kelvin>();
+                s.bed_upflow_kg_per_s = t.bed_upflow_kg_per_s();
+            }
+            None => {
+                s.centre_fuel_k = f64::NAN;
+                s.bed_upflow_kg_per_s = f64::NAN;
+                s.riser_heat_mw = self.decay_heat_path.heat_to_risers().get::<megawatt>();
+                s.reflector_temp_k = self.decay_heat_path.reflector_temperature().get::<kelvin>();
+                s.rpv_temp_k = self.decay_heat_path.rpv_temperature().get::<kelvin>();
+            }
+        }
         let e = self.energy_ledger();
         s.energy_source_j = e.source;
         s.energy_stored_j = e.stored();
@@ -2428,6 +2965,10 @@ impl HtgrPlant {
         s.energy_to_rccs_j = e.to_rccs;
         s.energy_circulator_work_j = e.circulator_work;
         s.energy_residual_j = e.residual;
+        // Every other boundary term, net outward (gh:#1721): so the trace's
+        // ledger closes in every scenario, not only in normal operation.
+        s.energy_other_boundary_j =
+            e.chemistry_absorbed + e.core_gas_split + e.to_break - e.from_steam_generator_gas;
         s.ihx_outlet_temp_k = self.primary.ihx_outlet_temperature().get::<kelvin>();
         s.helium_residence_time_s =
             residence_time_from_flow(self.primary.helium_inventory(), self.primary.mass_flow())
@@ -2542,12 +3083,12 @@ mod tests {
     #[test]
     fn the_live_map_field_is_off_by_default_and_only_the_gui_builder_turns_it_on() {
         assert!(
-            !HtgrPlant::new().map_field_live,
-            "HtgrPlant::new() must not take the wall-clock-gated map refresh; \
+            !HtgrPlant::new_one_node().map_field_live,
+            "HtgrPlant::new_one_node() must not take the wall-clock-gated map refresh; \
              headless determinism depends on it"
         );
         assert!(
-            HtgrPlant::new().with_live_map_field().map_field_live,
+            HtgrPlant::new_one_node().with_live_map_field().map_field_live,
             "with_live_map_field() is the GUI's opt-in and must set the flag"
         );
     }
@@ -2915,7 +3456,7 @@ mod tests {
         let commands = design_commands();
         let dt = plant_timestep();
 
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let started = std::time::Instant::now();
         for _ in 0..steps {
             plant.step(dt, commands);
@@ -3112,7 +3653,7 @@ mod tests {
    /// survives its own GUI timestep.
     #[test]
     fn the_whole_plant_steps_at_the_gui_timestep() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let mut snapshot = HtgrSnapshot::default();
         // The GUI's plant timestep -- the same constant `crate::app` reads.
         let dt = plant_timestep();
@@ -3421,7 +3962,7 @@ mod tests {
         use uom::si::energy::joule;
         use uom::si::power::watt;
         for n_outer in [1, PLANT_OUTER_CORRECTORS, 4] {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             // Start the chain OUT of equilibrium with the bed (seeded for a
             // bed 150 K hotter), so every corrector pass moves real heat. From
             // the design state the chain is balanced and a missing rewind
@@ -3497,11 +4038,18 @@ mod tests {
     /// the whole thermal power went straight into the bed; now the prompt
     /// energy lands in the 0.27 MJ/K fuel node first and reaches the bed
     /// through the pebble conduction resistance.
+    ///
+    /// **Re-run 2026-12-03 (gh:#1721).** The 2026-09-28 numbers above were
+    /// already stale before that change: the held-pressure ablation gives
+    /// peak power 1157.9 MW, bed 1510.7 K at 20 s, fuel node 1777.6 K, SiC
+    /// 1551.9 K, peak kernel 2421.7 K. With the pressure modelled: the same
+    /// to the printed digits except bed 1510.9 K and 62.506 MW at 20 s;
+    /// worst step residual 2.1e-12 (with the void-gas work as a chain exit).
     #[test]
     fn the_gh351_excursion_runs_through_2000_k_with_a_resolved_fuel_stack() {
         use uom::si::energy::joule;
         use uom::si::power::watt;
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let mut commands = design_commands();
         commands.control_rod_insertion_fraction = 0.30;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
@@ -3523,7 +4071,9 @@ mod tests {
                 - e.throughflow_out
                 - (plant.decay_heat_path.heat_to_rccs().get::<watt>()
                     + plant.decay_heat_path.heat_to_risers().get::<watt>())
-                    * dt.get::<second>();
+                    * dt.get::<second>()
+                // gh:#1721: the bed's work on its void gas, an exit of the chain.
+                - plant.last_pressure_step.bed_heat_from_solid_j;
             worst = worst.max(res.abs() / source.abs().max(1.0));
             let stack = plant
                 .fuel_stack_temperatures()
@@ -3567,12 +4117,17 @@ mod tests {
     /// residual = [f_prompt P + P_decay] dt                    (sources, fuel ledger)
     ///          - dE_fuel - dE_bed,solid - dE_bed,helium - dE_refl - dE_rpv   (storage)
     ///          - m_dot c_p (T_out - T_in) dt - Q_RCCS dt       (losses)
+    ///          - Q_void gas                                     (since gh:#1721)
     /// ```
     ///
     /// using each subsystem's own final-corrector bookkeeping (the fuel
     /// ledger, [`reactor_model::one_node::BedStepEnergy`], the passive path's
     /// `stored_energy` and `heat_to_rccs`). Pass: `|sum residual|` below 1e-6
-    /// of the gross source energy.
+    /// of the gross source energy. **`Q_void gas` added 2026-12-03 (gh:#1721):**
+    /// with the primary pressure a state, the bed graphite pays the work its
+    /// void gas does as it expands or is compressed
+    /// (`PressureStepReport::bed_heat_from_solid_j`); it is applied as a sink
+    /// in the bed, so it leaves this chain. The pass criterion is unchanged.
     ///
     /// **It fails on the pre-2026-09-28 model, and by how much.** There the
     /// fuel node was heated by `P + P_decay` and cooled by the bed's
@@ -3590,11 +4145,19 @@ mod tests {
     /// reflector+RPV 5.9295e7; out: helium 8.7589e8, RCCS 3.0482e7. Net
     /// residual 3.3e-4 J = **6.7e-14** of the source energy (worst single
     /// step 2.0e-10).
+    ///
+    /// **Re-run 2026-12-03 (gh:#1721).** The 2026-09-28 magnitudes above were
+    /// already stale before that change (the hot opening of gh:#970 and later
+    /// changes): on the held-pressure ablation, sources 1.2806e9 J, residual
+    /// 3.9e-13 of them. With the pressure modelled (the default): sources
+    /// 1.2736e9 J; storage fuel 1.1622e7, bed 3.5587e8, reflector+RPV
+    /// 2.1986e7; out helium 8.3740e8, RCCS 4.6666e7; residual 6.4e-4 J =
+    /// **5.0e-13**, worst step 1.1e-10. Pass.
     #[test]
     fn the_core_side_energy_chain_conserves_energy() {
         use uom::si::energy::joule;
         use uom::si::power::watt;
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(0.1);
         let dt_s = dt.get::<second>();
         let mut sources = 0.0;
@@ -3621,9 +4184,14 @@ mod tests {
             let rccs = (plant.decay_heat_path.heat_to_rccs().get::<watt>()
                 + plant.decay_heat_path.heat_to_risers().get::<watt>())
                 * dt_s;
+            // gh:#1721: the work the bed graphite does on its void gas in
+            // the pressure step leaves this CV set for the helium inventory
+            // (`primary_helium`), so it is an exit of the chain.
+            let to_void_gas = plant.last_pressure_step.bed_heat_from_solid_j;
             let r = source - fuel - bed.solid_storage - bed.fluid_storage - refl
                 - bed.throughflow_out
-                - rccs;
+                - rccs
+                - to_void_gas;
             sources += source.abs();
             residual += r;
             worst_step = worst_step.max(r.abs() / source.abs().max(1.0));
@@ -3735,7 +4303,7 @@ mod tests {
     /// reaches 1010.6 s at the 0.01 kg/s floor (it was a fixed 8 s).
     #[test]
     fn the_whole_plant_conserves_energy_from_fission_to_the_steam_generator() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let dt_s = dt.get::<second>();
         let mut worst_normal = 0.0f64;
@@ -3816,6 +4384,346 @@ mod tests {
         );
     }
 
+    /// **The R-Z core is the default tier** (gh:#2033 stage 6, maintainer
+    /// decision 2026-12-01), pinned as the workspace pins a physics default
+    /// (`crates/outram-mc-libs/tests/correct_physics_is_default.rs`):
+    /// construct through every ordinary path and assert the R-Z core is
+    /// there. Paths: `HtgrPlant::new`, `HtgrPlant::default`,
+    /// `ReactorModelKind::default`, `PlantRuntime::new` (the GUI's, the
+    /// headless mode's and the web page's runtime), the headless `--tier`
+    /// parse with no flag. The one-node bed is reachable only by the
+    /// explicit ablation (`HtgrPlant::new_one_node`, `--tier one-node`).
+    /// Also checked: the default plant opens at the cited power with its
+    /// rods solved inside the mechanical stops, and the runtime's controls
+    /// carry those rods (else the first step would leave the opening).
+    #[test]
+    fn the_r_z_core_is_the_default_tier() {
+        assert_eq!(ReactorModelKind::default(), ReactorModelKind::RzPorous);
+        let plant = HtgrPlant::new();
+        assert_eq!(plant.reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert_eq!(HtgrPlant::default().reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert!(
+            (plant.kinetics.total_power().get::<watt>() / RZ_OPENING_POWER_W - 1.0).abs() < 1e-12,
+            "the default plant opens at the cited power"
+        );
+        let rods = plant.opening_rod_insertion();
+        assert!((0.0..=1.0).contains(&rods), "rods {rods}");
+        assert_eq!(plant.opening_commands().control_rod_insertion_fraction, rods);
+        let rt = crate::runtime::PlantRuntime::new();
+        assert_eq!(rt.plant().reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert_eq!(rt.plant().opening_rod_insertion(), rods);
+        let mut snap = HtgrSnapshot::default();
+        rt.publish(&mut snap);
+        assert_eq!(snap.control_rod_insertion_fraction, rods, "the runtime holds the opening rods");
+        assert!(snap.core_is_rz_tier);
+        assert_eq!(
+            crate::headless::tier_from_args(&["htgr_sim_v1".to_string(), "--headless".to_string()]),
+            Ok(ReactorModelKind::RzPorous)
+        );
+        let ablation = HtgrPlant::new_one_node();
+        assert_eq!(ablation.reactor_model_kind(), ReactorModelKind::OneNodePorousMedia);
+        assert_eq!(ablation.opening_rod_insertion(), GUI_INITIAL_ROD_INSERTION);
+        println!(
+            "default plant: R-Z tier, {:.4} MW, rods {rods:.6} (one-node ablation: rods {})",
+            plant.kinetics.total_power().get::<megawatt>(),
+            GUI_INITIAL_ROD_INSERTION
+        );
+    }
+
+    /// **Stage 2 gate (gh:#2033): the plant opens at a steady state on the
+    /// R-Z tier**, and the corrector rollback restores the R-Z core exactly.
+    ///
+    /// Methodology: `HtgrPlant::new_rz_porous` (~~the R-Z core solved steady
+    /// at the power the opening rods hold critical~~ **since stage 6**: the
+    /// R-Z core solved steady at the cited [`RZ_OPENING_POWER_W`], the rods
+    /// solved to hold it critical, at the opening 1.29 kg/s, 250 degC core
+    /// inlet, 3.0 MPa). Checked at construction: the net
+    /// reactivity is zero to 1e-6 $, the R-Z heat out (gas + RCCS) equals the
+    /// power to 1e-6, and the loop's core outlet is seated at the R-Z outlet
+    /// (the same enthalpy, bit for bit). Then 10 plant steps (1 s) at the
+    /// opening commands and the plant's own two correctors: the R-Z core's
+    /// clock must read 1.0 s (to 1e-12: one R-Z step per plant second, so the
+    /// rollback did not let the first corrector's step survive), the
+    /// kinetics' Doppler node must have been re-synced to the R-Z fuel zones
+    /// (within 1 K of them after the hold), the power must stay within a
+    /// factor 2 of the opening (no excursion: the empty delayed bank lets it
+    /// fall first, as on every tier), and two plants stepped alike must agree
+    /// bit for bit (the clone-and-restore is deterministic).
+    ///
+    /// Results: printed (`--nocapture`); recorded in
+    /// `reference/rz_tier_dlofc.md`, "Stage 2".
+    #[test]
+    fn the_plant_opens_at_a_steady_state_on_the_rz_tier() {
+        let open = |label: &str| match HtgrPlant::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("{label}: the R-Z tier must open: {e}"),
+        };
+        let mut plant = open("a");
+        let mut twin = open("b");
+        assert_eq!(plant.reactor_model_kind(), ReactorModelKind::RzPorous);
+        assert_eq!(plant.opening_rod_insertion(), twin.opening_rod_insertion());
+        // The GUI labels the peak fuel as the hottest R-Z fuel zone on this
+        // tier (app::panels::peak_fuel_label_and_hover).
+        let mut snap = HtgrSnapshot::default();
+        plant.write_snapshot(&mut snap);
+        assert!(snap.core_is_rz_tier);
+        let (label, _) = crate::app::panels::peak_fuel_label_and_hover(snap.core_is_rz_tier);
+        assert!(label.contains("hottest R-Z fuel zone"), "{label}");
+        let opening = plant.opening_commands();
+        let rz = match plant.core.rz() {
+            Some(t) => t,
+            None => panic!("the R-Z tier opened something else"),
+        };
+        let e = rz.last_step_energy();
+        assert_eq!(e, reactor_model::rz_porous::RzStepEnergy::default());
+        let fb = rz.feedback();
+        let rods = plant.external_reactivity_dollars(opening.control_rod_insertion_fraction);
+        let net = rods + plant.kinetics.temperature_feedback_dollars_at(fb.fuel, fb.moderator);
+        let bal = (rz.heat_to_rccs().get::<watt>(), rz.outlet_temperature().get::<kelvin>());
+        let p = plant.kinetics.total_power().get::<watt>();
+        let flow = opening.helium_flow_setpoint.get::<kilogram_per_second>();
+        let t_in = plant.primary.core_inlet_temperature().get::<kelvin>();
+        let gas = flow * outram_foam_appbuilder_lib::htr10_rz::flow::HELIUM_CP * (bal.1 - t_in);
+        println!(
+            "R-Z plant opening (critical): rods {rods:.4} $, net {net:.3e} $, power {:.4} MW, \
+             thermal {:.4} MW, gas rise {:.4} MW, RCCS+heads {:.2} kW, outlet {:.2} K, inlet \
+             {:.2} K, fuel {:.2} K, moderator {:.2} K, bed mean {:.2} K, peak fuel {:.2} K, \
+             (gas + RCCS)/P = {:.8}",
+            p / 1e6,
+            plant.kinetics.core_thermal_power().get::<watt>() / 1e6,
+            gas / 1e6,
+            bal.0 / 1e3,
+            bal.1,
+            t_in,
+            fb.fuel.get::<kelvin>(),
+            fb.moderator.get::<kelvin>(),
+            rz.pebble_mean_temperature().get::<kelvin>(),
+            rz.peak_fuel_temperature().get::<kelvin>(),
+            (gas + bal.0) / p
+        );
+        assert!(net.abs() < 1e-6, "not critical: {net} $");
+        assert!(((gas + bal.0) / p - 1.0).abs() < 1e-6);
+        assert_eq!(
+            plant.primary.hot_duct_enthalpy(),
+            plant.core.helium_outlet_enthalpy(),
+            "the loop's hot duct is seated at the R-Z outlet"
+        );
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        for _ in 0..10 {
+            plant.step(dt, opening.clone());
+            twin.step(dt, opening.clone());
+        }
+        let rz = match plant.core.rz() {
+            Some(t) => t,
+            None => panic!("the R-Z tier changed tier"),
+        };
+        let fuel = rz.feedback().fuel.get::<kelvin>();
+        let held = plant.kinetics.fuel_temperature().get::<kelvin>();
+        assert!((rz.core_time_for_tests() - 1.0).abs() < 1e-12);
+        // One more plant step: the node is re-synced to the R-Z fuel at its
+        // start, so it then differs only by 0.1 s of adiabatic heating.
+        plant.step(dt, opening.clone());
+        twin.step(dt, opening.clone());
+        let node = plant.kinetics.fuel_temperature().get::<kelvin>();
+        println!(
+            "after 1 s: R-Z clock 1 s, R-Z fuel {fuel:.4} K, Doppler node held since the last \
+             resync {held:.4} K (the sawtooth {:+.4} K); after the resync step {node:.4} K; \
+             power {:.4} MW",
+            held - fuel,
+            plant.kinetics.total_power().get::<watt>() / 1e6
+        );
+        assert!((fuel - node).abs() < 0.5, "Doppler node {node} K against R-Z fuel {fuel} K");
+        // The delayed bank opens empty (engine AGENTS.md), so the power first
+        // falls, as on every tier; what must not happen is an excursion.
+        let ratio = plant.kinetics.total_power().get::<watt>() / p;
+        assert!(ratio < 1.5, "power rose by {ratio} in 1.1 s from a critical opening");
+        assert_eq!(
+            plant.core.temperature().get::<kelvin>().to_bits(),
+            twin.core.temperature().get::<kelvin>().to_bits()
+        );
+        assert_eq!(
+            plant.kinetics.total_power().get::<watt>().to_bits(),
+            twin.kinetics.total_power().get::<watt>().to_bits()
+        );
+    }
+
+    /// **Stage 3 gate (gh:#2033): the whole-plant energy ledger closes on the
+    /// R-Z tier**, through normal operation and a design-basis DLOFC.
+    ///
+    /// Methodology: as
+    /// [`the_whole_plant_conserves_energy_from_fission_to_the_steam_generator`],
+    /// on `HtgrPlant::new_rz_porous`: 60 s at the opening commands (the
+    /// rods the R-Z core opened critical at, 1.29 kg/s), then 60 s
+    /// of `Scenario::DlofcScram` (circulator trip, blowdown, scram at 7.06 s;
+    /// the R-Z core sees the falling `primary_pressure`). Per step, the
+    /// ledger of [`PlantEnergyLedger`] with the R-Z terms: the core's stored
+    /// energy (sub-cycling buffer included), its RCCS + heads duty, and the
+    /// named `core_gas_split`. Pass: every step's residual below 1e-9 of that
+    /// step's gross energy, the accumulated residual below 1e-9 of the
+    /// accumulated source, and the fuel node storing nothing (bypassed).
+    /// The split is reported, not gated: it is the R-Z core's explicit-gas
+    /// coupling, a property of the reused model.
+    ///
+    /// Results: printed (`--nocapture`); recorded in
+    /// `reference/rz_tier_dlofc.md`, "Stage 3".
+    #[test]
+    fn the_whole_plant_conserves_energy_on_the_rz_tier() {
+        let mut plant = match HtgrPlant::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("the R-Z tier must open: {e}"),
+        };
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        let (mut worst_normal, mut worst_dlofc) = (0.0f64, 0.0f64);
+        let opening = plant.opening_commands();
+        for i in 0..1200 {
+            let mut commands = opening.clone();
+            if i >= 600 {
+                commands.scenario = Scenario::DlofcScram;
+            }
+            plant.step(dt, commands);
+            let e = plant.last_step_energy();
+            let gross = e.source.abs()
+                + e.circulator_work.abs()
+                + e.fuel_storage.abs()
+                + e.bed_solid_storage.abs()
+                + e.bed_helium_storage.abs()
+                + e.hot_duct_storage.abs()
+                + e.cold_duct_storage.abs()
+                + e.rpv_annuli_storage.abs()
+                + e.passive_storage.abs()
+                + e.to_steam_generator.abs()
+                + e.to_rccs.abs()
+                + e.chemistry_absorbed.abs()
+                + e.core_gas_split.abs();
+            let r = e.residual.abs() / gross;
+            if i < 600 {
+                worst_normal = worst_normal.max(r);
+            } else {
+                worst_dlofc = worst_dlofc.max(r);
+            }
+            if r > 1e-9 {
+                // Where the residual sits: the R-Z core's own balance, or
+                // the plant's seams.
+                let rz = match plant.core.rz() {
+                    Some(t) => t.last_step_energy(),
+                    None => panic!("the R-Z tier changed tier"),
+                };
+                let core = rz.source - rz.storage - rz.to_gas - rz.to_rccs;
+                println!(
+                    "step {i}: residual {:.3e} of gross {gross:.6e} J ({:.3e} J); R-Z core's own \
+                     closure {core:.3e} J; {e:?}",
+                    r, e.residual
+                );
+            }
+            assert_eq!(e.fuel_storage, 0.0, "the kinetics fuel node is bypassed on the R-Z tier");
+        }
+        let t = plant.energy_ledger();
+        println!(
+            "R-Z TIER WHOLE-PLANT ENERGY LEDGER, 60 s normal + 60 s DLOFC (scram):\n  source {:.6e} J, \
+             circulator work {:.6e} J\n  storage: R-Z core {:.6e}, hot duct {:.6e}, cold duct {:.6e}, \
+             RPV annuli {:.6e}\n  out: steam generator {:.6e}, RCCS {:.6e}, chemistry {:.6e}; core gas \
+             split {:.6e} J ({:.3e} of the source)\n  accumulated residual {:.3e} J = {:.3e} of the \
+             source; worst step {:.3e} (normal), {:.3e} (DLOFC); pressure at the end {:.4} MPa",
+            t.source,
+            t.circulator_work,
+            t.bed_solid_storage,
+            t.hot_duct_storage,
+            t.cold_duct_storage,
+            t.rpv_annuli_storage,
+            t.to_steam_generator,
+            t.to_rccs,
+            t.chemistry_absorbed,
+            t.core_gas_split,
+            t.core_gas_split / t.source,
+            t.residual,
+            t.residual.abs() / t.source.abs(),
+            worst_normal,
+            worst_dlofc,
+            plant.primary_pressure().get::<uom::si::pressure::megapascal>(),
+        );
+        assert!(worst_normal < 1e-9, "normal-operation step residual {worst_normal:e}");
+        assert!(worst_dlofc < 1e-9, "DLOFC step residual {worst_dlofc:e}");
+        assert!(t.residual.abs() / t.source.abs() < 1e-9);
+    }
+
+    /// **Water ingress runs on the R-Z tier and the ledger closes**
+    /// (gh:#2033). Before 2026-12-01 the plant handed the R-Z core its fuel
+    /// power less the graphite-steam heat as one number, which the R-Z step
+    /// refuses when negative, so the plant panicked once the endothermic
+    /// sink exceeded the decay heat. The sink is now carried in the R-Z
+    /// pebble graphite (`RzPorousTier::advance_with_graphite_sink`), where
+    /// the one-node tier carries it in the bed graphite.
+    ///
+    /// Methodology: `HtgrPlant::new_rz_porous`, 10 s at the opening
+    /// commands, then 60 s of `Scenario::WaterIngress` (0.1 s steps; the
+    /// scram at 37.5 s, the circulator trip at 38.5 s). Pass: no panic;
+    /// every step's ledger residual below 1e-9 of its gross energy; the
+    /// ledger's `chemistry_absorbed` equals the water-ingress model's own
+    /// reaction heat to 1e-9. Correctness only; no published number is
+    /// compared (the no-validation rule). The sink exceeding the power is
+    /// gated at tier level (`a_graphite_sink_above_the_power_is_carried`),
+    /// since whether it happens in this window depends on the reaction rate.
+    ///
+    /// Results: printed (`--nocapture`). 2026-12-03 (gh:#1721 s.6): opens
+    /// on the live 184.2649 kg at 2.9010 MPa (~~210 kg at 3.0 MPa~~); after
+    /// 60 s 3.0069 MPa, relief shut; reaction heat ~~4.0995e1~~ 4.2471e1 J;
+    /// worst step residual 4.5e-10.
+    #[test]
+    fn water_ingress_runs_on_the_rz_tier_and_conserves_energy() {
+        let mut plant = match HtgrPlant::new_rz_porous() {
+            Ok(p) => p,
+            Err(e) => panic!("the R-Z tier must open: {e}"),
+        };
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        let mut worst = 0.0f64;
+        let mut max_sink_over_source = 0.0f64;
+        let opening = plant.opening_commands();
+        for i in 0..700 {
+            let mut commands = opening.clone();
+            if i >= 100 {
+                commands.scenario = Scenario::WaterIngress;
+            }
+            plant.step(dt, commands);
+            let e = plant.last_step_energy();
+            let gross = e.source.abs()
+                + e.circulator_work.abs()
+                + e.bed_solid_storage.abs()
+                + e.hot_duct_storage.abs()
+                + e.cold_duct_storage.abs()
+                + e.rpv_annuli_storage.abs()
+                + e.to_steam_generator.abs()
+                + e.to_rccs.abs()
+                + e.chemistry_absorbed.abs()
+                + e.core_gas_split.abs();
+            worst = worst.max(e.residual.abs() / gross);
+            if e.source > 0.0 {
+                max_sink_over_source = max_sink_over_source.max(e.chemistry_absorbed / e.source);
+            }
+        }
+        let w = match plant.water_ingress() {
+            Some(w) => *w,
+            None => panic!("the water ingress must be running"),
+        };
+        let total = plant.energy_ledger();
+        println!(
+            "R-Z tier water ingress, 60 s: reaction heat {:.4e} J (ledger {:.4e} J), largest \
+             sink / source in a step {max_sink_over_source:.3e}, worst step residual {worst:.3e}, \
+             fission {:.4} MW, opened at {:.4} MPa on {:.4} kg, now {:.4} MPa (peak {:.4}), \
+             relief chains open {}",
+            w.chemistry_heat_absorbed_j,
+            total.chemistry_absorbed,
+            plant.kinetics.total_power().get::<megawatt>(),
+            w.reference_pressure_pa() / 1e6,
+            w.helium_mol_initial * 4.002602e-3,
+            w.pressure_pa / 1e6,
+            w.peak_pressure_pa / 1e6,
+            w.relief_chains_open
+        );
+        assert!(worst < 1e-9, "{worst:e}");
+        assert!((total.chemistry_absorbed - w.chemistry_heat_absorbed_j).abs()
+            <= 1e-9 * w.chemistry_heat_absorbed_j.abs().max(1.0));
+    }
+
     /// **The snapshot publishes each drawn run's own transit time** (2026-10-01,
     /// the per-run tracer fix), and the whole-loop figure stays a separate
     /// readout.
@@ -3831,7 +4739,7 @@ mod tests {
     /// Results (2026-10-01): printed below.
     #[test]
     fn the_snapshot_publishes_each_runs_own_transit_time() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         for _ in 0..50 {
             plant.step(dt, design_commands());
@@ -3932,7 +4840,7 @@ mod tests {
     /// outer correctors, and read the plant at 60 s.
     fn flow_ramp_transient(dt: Time, n_outer: usize) -> TransientEndState {
         let dt_s = dt.get::<second>();
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let steps = (60.0 / dt_s).round() as usize;
         for i in 0..steps {
             let t = i as f64 * dt_s;
@@ -4021,7 +4929,7 @@ mod tests {
     #[test]
     #[ignore = "every htgr_sim_v1 test must finish under 1 minute (maintainer direction, 2026-09-27); measured 2026-09-27 as still running after 20 s in its own process. Steps the WHOLE plant at the 8.0 kg/s top of the circulator envelope, checking the Courant margin each step; the per-step check is the coverage."]
     fn the_exchanger_holds_its_courant_margin_at_maximum_circulator_flow() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
         let steps = (100.0 / PLANT_TIMESTEP_S).round() as usize;
         // The circulator ceiling -- `primary_loop::MAX_HELIUM_FLOW_KG_PER_S`.
@@ -4246,7 +5154,7 @@ mod tests {
              {GUI_INITIAL_ROD_INSERTION}, circulator at the published 4.3 kg/s):"
         );
         for (name, secondary) in corners {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             let mut snapshot = HtgrSnapshot::default();
             let commands = PlantCommands {
                 secondary,
@@ -4445,7 +5353,7 @@ mod tests {
     // STABILITY gate, and a stability check that only runs when asked for is a
     // stability check nobody runs. It stays in the default tier whatever it costs.
     fn the_whole_plant_steps_without_crossing_or_leaving_property_range() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let mut snapshot = HtgrSnapshot::default();
         let dt = plant_timestep();
         let steps = (150.0 / PLANT_TIMESTEP_S).round() as usize;
@@ -4599,7 +5507,7 @@ mod tests {
     /// anywhere between the bed and the steam generator.
     #[test]
     fn the_helium_never_leaves_the_core_hotter_than_the_bed() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
         let mut worst_excess_k = f64::NEG_INFINITY;
         let mut worst_step = 0usize;
@@ -4695,7 +5603,7 @@ mod tests {
     #[test]
     #[ignore]
     fn reproduce_issue_22_scram_cooldown_energy_balance() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
 
         let mut commands = PlantCommands::default();
@@ -4841,7 +5749,7 @@ mod tests {
     #[test]
     #[ignore]
     fn kinetics_fuel_node_tracks_the_bed_node_after_a_scram() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = plant_timestep();
 
         let mut commands = PlantCommands::default();
@@ -4933,7 +5841,7 @@ mod tests {
     fn settled_power_mw(rod_insertion: f64, flow_kg_s: f64, settle_s: f64, xenon_on: bool) -> f64 {
         use uom::si::mass_rate::kilogram_per_second;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         let mut c = PlantCommands::default();
         // Xenon must be present during the SEARCH, not added afterwards.
@@ -5003,7 +5911,7 @@ mod tests {
         use uom::si::mass_rate::kilogram_per_second;
 
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
 
         let mut steady = PlantCommands::default();
@@ -5249,7 +6157,7 @@ mod tests {
         use uom::si::mass_rate::kilogram_per_second;
 
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         if let Some(share) = fuel_share {
             plant.kinetics.set_fuel_share(share);
@@ -5720,7 +6628,7 @@ mod tests {
         use uom::si::mass_rate::kilogram_per_second;
         use uom::si::thermodynamic_temperature::kelvin as kelvin_unit;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         let mut c = PlantCommands::default();
         c.control_rod_insertion_fraction = rod_insertion;
@@ -5826,20 +6734,30 @@ mod tests {
     /// graphite-steam heat as a sink (`chemistry_absorbed`), must close to
     /// 1e-9 of the step's gross energy. At the end: 129.9 kg injected by 50 s;
     /// the circulator stopped (published 38.5 s); the scram (37.5 s) has cut
-    /// the fission power below 10 % of its pre-accident value; the relief is
-    /// shut (the pressure is under 3.5 MPa this early). Correctness checks
+    /// the fission power below 10 % of its pre-accident value; ~~the relief is
+    /// shut (the pressure is under 3.5 MPa this early)~~ (never asserted, and
+    /// since 2026-12-03 chain 1 opens: see Results). Correctness checks
     /// only -- no published number is compared here (the maintainer's
     /// no-validation rule; see `water_ingress_against_gao_shi_and_liu_cao`).
     ///
     /// # Results (2026-09-29)
     ///
-    /// Printed below; pass.
+    /// Printed below; pass. **2026-12-03 (gh:#1721 s.6):** the mixture opens
+    /// on the loop's live helium (184.4013 kg at 3.1579 MPa after the 30 s
+    /// lead, pinned below to 1e-12), not 210 kg at 3.0 MPa. At 90 s:
+    /// ~~3.4591 MPa, peak 3.4591, relief shut~~ 3.3346 MPa, **peak 3.5833 MPa:
+    /// relief chain 1 opens** inside the window (the "relief is shut" line
+    /// above no longer holds; it was never asserted); graphite gasified
+    /// ~~0.6855~~ 0.6894 kg; steam ~~7153.6~~ 6709.4 mol; worst step
+    /// residual 1.7e-10.
     #[test]
     fn water_ingress_conserves_energy_and_follows_the_published_sequence() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut p_before = 0.0;
+        let mut live_at_rupture = (f64::NAN, f64::NAN);
+        let mut opened_with = (f64::NAN, f64::NAN);
         for i in 0..1200 {
             let mut commands = design_commands();
             if i >= 300 {
@@ -5847,7 +6765,16 @@ mod tests {
             } else {
                 p_before = plant.kinetics.total_power().get::<megawatt>();
             }
+            if i == 300 {
+                let he = plant.primary_helium().expect("modelled by default");
+                live_at_rupture = (he.inventory_kg(), he.pressure_pa());
+            }
             plant.step(dt, commands);
+            if i == 300 {
+                let w = plant.water_ingress().expect("started");
+                // `helium_mol_initial` x M_He (water_ingress's 4.002602e-3).
+                opened_with = (w.helium_mol_initial * 4.002602e-3, w.reference_pressure_pa());
+            }
             let e = plant.last_step_energy();
             let gross = e.source.abs()
                 + e.circulator_work.abs()
@@ -5882,6 +6809,20 @@ mod tests {
             plant.primary.mass_flow().get::<kilogram_per_second>(),
             w.rate_extrapolated
         );
+        // The mixture opens on the loop's own helium (gh:#1721 s.6,
+        // 2026-12-03): the live inventory and pressure, not Yao's 210 kg at
+        // the design 3.0 MPa.
+        println!(
+            "water ingress opened on {:.4} kg at {:.4} MPa (live state {:.4} kg, {:.4} MPa); relief vented {:.4} of the primary gas, {} chain(s) open at the end",
+            opened_with.0,
+            opened_with.1 / 1e6,
+            live_at_rupture.0,
+            live_at_rupture.1 / 1e6,
+            w.vented_fraction,
+            w.relief_chains_open
+        );
+        assert!((opened_with.0 - live_at_rupture.0).abs() <= 1e-12 * live_at_rupture.0, "{opened_with:?} {live_at_rupture:?}");
+        assert_eq!(opened_with.1, live_at_rupture.1);
         assert!(worst < 1e-9, "{worst:e}");
         assert!((w.injected_kg - water_ingress::TOTAL_INGRESS_KG).abs() < 1e-9);
         assert!((total.chemistry_absorbed - w.chemistry_heat_absorbed_j).abs()
@@ -5918,6 +6859,11 @@ mod tests {
     /// scram; no corroded-graphite activity).
     ///
     /// # Results (2026-09-29, first and only run under the no-validation rule)
+    ///
+    /// Not re-measured since `75c772227` (gh:#1721 s.6: the mixture opens on
+    /// the live 184.4 kg at the live pressure, not 210 kg at 3.0 MPa; the
+    /// relief now opens inside the first 90 s on the one-node plant); pending
+    /// validation work.
     ///
     /// | Quantity | Model | Published | Ratio / note |
     /// |---|---|---|---|
@@ -5968,7 +6914,7 @@ mod tests {
         let steps = (hours * 3600.0 / PLANT_TIMESTEP_S) as usize;
         let lead = 600;
         let run = |ingress: bool| {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             let mut first_open = None;
             for i in 0..(lead + steps) {
                 let mut commands = design_commands();
@@ -6053,7 +6999,11 @@ mod tests {
     /// ingress: pass; printed below.
     #[test]
     fn dlofc_atws_conserves_energy_and_vents_the_published_mass() {
-        let mut plant = HtgrPlant::new();
+        // On the held-pressure ablation since 2026-12-03 (gh:#1721): every
+        // number pinned here is the prescribed exponential's, which is now
+        // that ablation; the modelled break is
+        // `a_modelled_dlofc_conserves_energy_and_helium_mass_and_drains_to_the_cavity`.
+        let mut plant = HtgrPlant::new_one_node().without_primary_pressure_state();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut released_at_trip = Vec::new();
@@ -6099,7 +7049,28 @@ mod tests {
                 .collect::<Vec<_>>()
         );
         assert!(worst < 1e-9, "{worst:e}");
-        assert!((d.discharged_kg - 150.0).abs() < 0.5);
+        // Drained to the cavity (gh:#2019, option A): 150 s is ~~4.9~~ 5.8 tau.
+        assert!((d.discharged_kg - d.drainable_kg).abs() < 0.02 * d.drainable_kg, "{} of {}", d.discharged_kg, d.drainable_kg);
+        // Predicted before the run: 150 s is 4.86 tau, so the excess left
+        // is exp(-4.86) = 0.77 % of 2.9 MPa, about 0.124 MPa with the gas
+        // heating little in 150 s (measured 0.1239 MPa, 201.34 kg out).
+        // CHANGED 2026-12-03 (gh:#1721 s.6): the ablation drains its own
+        // CVs' 3.0 MPa mass at the rupture, 176.98 kg (~~210 kg~~), so
+        // drainable 171.01 kg, tau 25.99 s, 150 s = 5.77 tau: measured
+        // ~~0.1239~~ 0.1104 MPa and ~~201.34~~ 170.47 kg out. The asserts
+        // below are relative and did not move.
+        let p = plant.primary_pressure().get::<uom::si::pressure::pascal>();
+        println!(
+            "DLOFC 150 s: primary pressure {:.4} MPa; the ablation's CVs held {:.4} kg at the rupture, drainable {:.4} kg, tau {:.3} s",
+            p / 1e6,
+            d.initial_inventory_kg,
+            d.drainable_kg,
+            d.time_constant_s()
+        );
+        assert!(
+            p > depressurisation::POST_BLOWDOWN_PRESSURE_PA && p < 0.15e6,
+            "the primary is drained to the cavity by 150 s, {p} Pa"
+        );
         // Air ingress (#420): 150 s of ventilation at ~4.8e-5 mol O2/s.
         assert!(d.carbon_oxidised_kg > 0.0, "the default DLOFC oxidises graphite (#420)");
         assert!(d.oxygen_supplied_mol > 0.0 && d.exchanged_fraction > 0.0);
@@ -6113,13 +7084,179 @@ mod tests {
         assert!(released.iter().zip(&released_at_trip).all(|(a, b)| a > b));
     }
 
+    /// **The primary pressure is a modelled state by default; the held
+    /// pressure is the explicit ablation** (gh:#1721, the "correct physics is
+    /// the default" rule). Methodology: both tiers' constructors carry the
+    /// helium inventory and open at the design 3.0 MPa; the ablation
+    /// (`without_primary_pressure_state`) holds exactly 3.0 MPa over 20
+    /// normal steps, while the modelled plant's inventory is unchanged to
+    /// 1e-12 over the same steps. Results (2026-12-03): pass.
+    #[test]
+    fn the_primary_pressure_state_is_on_by_default() {
+        let rz = HtgrPlant::new();
+        assert!(rz.primary_pressure_is_modelled(), "the default plant models the pressure");
+        let mut one = HtgrPlant::new_one_node();
+        assert!(one.primary_pressure_is_modelled());
+        let he = one.primary_helium().expect("modelled");
+        assert!((he.pressure_pa() - primary_loop::loop_pressure_pa()).abs() < 1e-9);
+        let m0 = he.inventory_kg();
+        let mut held = HtgrPlant::new_one_node().without_primary_pressure_state();
+        assert!(!held.primary_pressure_is_modelled());
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        for _ in 0..20 {
+            one.step(dt, design_commands());
+            held.step(dt, design_commands());
+        }
+        assert_eq!(
+            held.primary_pressure().get::<uom::si::pressure::pascal>(),
+            primary_loop::loop_pressure_pa()
+        );
+        let he = one.primary_helium().expect("modelled");
+        assert!((he.inventory_kg() - m0).abs() < 1e-12 * m0, "{} {m0}", he.inventory_kg());
+        assert!(he.mass_ledger_residual_kg().abs() < 1e-12 * m0);
+        println!(
+            "opening inventory {m0:.4} kg; after 2 s {:.6} MPa",
+            he.pressure_pa() / 1e6
+        );
+    }
+
+    /// Run `seconds` of a DLOFC with scram on the one-node plant after 30 s
+    /// normal, with `area` as the break (None: the DN65 default); returns the
+    /// plant, the worst step ledger residual over its gross, the first break
+    /// step's flow \[kg/s\] and choke, and the first time \[s after the break\]
+    /// the pressure fell below 0.2 MPa (NAN if it did not).
+    fn modelled_dlofc(seconds: f64, area: Option<uom::si::f64::Area>) -> (HtgrPlant, f64, (f64, bool), f64) {
+        let mut plant = HtgrPlant::new_one_node();
+        if let Some(a) = area {
+            plant.set_break_area(a);
+        }
+        let dt = Time::new::<second>(PLANT_TIMESTEP_S);
+        let mut worst = 0.0f64;
+        let mut first = (f64::NAN, false);
+        let mut t_02 = f64::NAN;
+        let n_break = (seconds / PLANT_TIMESTEP_S).round() as usize;
+        for i in 0..(300 + n_break) {
+            let mut commands = design_commands();
+            if i >= 300 {
+                commands.scenario = Scenario::DlofcScram;
+            }
+            plant.step(dt, commands);
+            let e = plant.last_step_energy();
+            let gross = e.source.abs()
+                + e.circulator_work.abs()
+                + e.fuel_storage.abs()
+                + e.bed_solid_storage.abs()
+                + e.bed_helium_storage.abs()
+                + e.hot_duct_storage.abs()
+                + e.cold_duct_storage.abs()
+                + e.rpv_annuli_storage.abs()
+                + e.passive_storage.abs()
+                + e.to_steam_generator.abs()
+                + e.to_rccs.abs()
+                + e.chemistry_absorbed.abs()
+                + e.helium_pressure_storage.abs()
+                + e.from_steam_generator_gas.abs()
+                + e.to_break.abs();
+            worst = worst.max(e.residual.abs() / gross);
+            let r = plant.last_pressure_step;
+            if i == 300 {
+                first = (r.break_flow_kg_s, r.choked);
+            }
+            if i >= 300 && t_02.is_nan() && r.pressure_pa < 0.2e6 {
+                t_02 = (i - 299) as f64 * PLANT_TIMESTEP_S;
+            }
+            let p_cav = depressurisation::POST_BLOWDOWN_PRESSURE_PA;
+            assert!(r.pressure_pa >= p_cav * (1.0 - 1e-8), "step {i}: {} Pa", r.pressure_pa);
+        }
+        (plant, worst, first, t_02)
+    }
+
+    /// **The modelled DN65 DLOFC through the whole plant conserves energy and
+    /// helium mass, opens choked and drains to the cavity** (gh:#1721).
+    ///
+    /// Methodology: one-node plant, 30 s normal, then [`Scenario::DlofcScram`]
+    /// for 150 s at 0.1 s with the modelled break (the default). Every step:
+    /// the plant ledger (with the pressure step's storage, the SG gas and the
+    /// break enthalpy) closes to 1e-9 of its gross, and the pressure never
+    /// falls below the cavity. At the end: the helium mass balance
+    /// `inventory - (initial - discharged)` closes to 1e-9 of the inventory;
+    /// the accident's own `discharged_kg` equals the helium model's; the
+    /// first break step is choked; the pressure is within 5 % of the cavity.
+    /// Comparisons, not gates: the first-step flow against Gao & Shi's
+    /// 6.58 kg/s, the time to 0.2 MPa and the mass out against their
+    /// "drained within 2 min" and ~150 kg.
+    ///
+    /// Results (2026-12-03): printed; recorded in
+    /// `reference/helium_pressure_1721.md`.
+    #[test]
+    fn a_modelled_dlofc_conserves_energy_and_helium_mass_and_drains_to_the_cavity() {
+        let (plant, worst, first, t_02) = modelled_dlofc(150.0, None);
+        let he = plant.primary_helium().expect("modelled");
+        let d = plant.depressurisation.expect("running");
+        let p = he.pressure_pa();
+        println!(
+            "modelled DLOFC 150 s (one-node): first break flow {:.3} kg/s (choked {}), 0.2 MPa at {t_02:.1} s, \
+             {:.5} MPa at 150 s, {:.2} kg out of {:.2} kg, worst ledger {worst:.3e}, mass ledger {:.3e} kg",
+            first.0,
+            first.1,
+            p / 1e6,
+            he.discharged_kg(),
+            he.initial_inventory_kg(),
+            he.mass_ledger_residual_kg()
+        );
+        assert!(worst < 1e-9, "{worst:e}");
+        // The design-basis scram and the air ingress run on the modelled break.
+        let fission = plant.kinetics.total_power().get::<megawatt>();
+        assert!(fission < plant.kinetics.decay_heat_power().get::<megawatt>(), "scrammed: {fission} MW");
+        assert!(d.carbon_oxidised_kg > 0.0 && d.exchanged_fraction > 0.0, "air ingress (#420)");
+        assert!(he.mass_ledger_residual_kg().abs() < 1e-9 * he.initial_inventory_kg());
+        assert!((d.discharged_kg - he.discharged_kg()).abs() < 1e-9 * he.initial_inventory_kg());
+        assert!(first.1 && first.0 > 6.0 && first.0 < 8.0, "{first:?}");
+        assert!(p < 1.05 * depressurisation::POST_BLOWDOWN_PRESSURE_PA, "{p}");
+    }
+
+    /// **An ILLUSTRATIVE small break** (gh:#1721 item 3): the break area is a
+    /// parameter. **Not an SB-LOCA definition** -- that belongs to gh:#1716
+    /// child 3 and is not agreed; one tenth of the DN65 area is an arbitrary
+    /// illustration of the parameter, nothing more.
+    ///
+    /// Methodology: as the DN65 test, 60 s after the break, with the area
+    /// set to `A_DN65 / 10`. Checks: the ledger closes to 1e-9; the first
+    /// step's flow is a tenth of the DN65's to 1 % (choked flow is linear in
+    /// the area); after 60 s the pressure is still well above the DN65 case's
+    /// (> 1 MPa). Results (2026-12-03): printed.
+    #[test]
+    fn an_illustrative_small_break_depressurises_more_slowly() {
+        let dn65 = primary_helium::BreakOrifice::dn65_fuel_loading_tube();
+        let small = uom::si::f64::Area::new::<uom::si::area::square_meter>(0.1 * dn65.area_m2);
+        let (plant, worst, first, _) = modelled_dlofc(60.0, Some(small));
+        let he = plant.primary_helium().expect("modelled");
+        println!(
+            "ILLUSTRATIVE break, A_DN65/10: first flow {:.4} kg/s (choked {}), {:.4} MPa and {:.2} kg out at 60 s, worst ledger {worst:.3e}",
+            first.0,
+            first.1,
+            he.pressure_pa() / 1e6,
+            he.discharged_kg()
+        );
+        assert!(worst < 1e-9, "{worst:e}");
+        assert!(first.1 && first.0 > 0.6 && first.0 < 0.8, "{first:?}");
+        assert!(he.pressure_pa() > 1.0e6, "{}", he.pressure_pa());
+    }
+
     /// **The design-basis DLOFC scrams at 7.06 s and leaves the decay heat to
     /// the passive path** (2026-11-26).
     ///
     /// Methodology: 30 s at the design commands, then
     /// [`Scenario::DlofcScram`] for 60 s at 0.1 s. Predicted before the run:
     /// the ledger closes to 1e-9 of each step's gross; the discharge at 60 s
-    /// is `150 (1 - exp(-60/22.8))` = 138.9 kg; the circulator is stopped;
+    /// is ~~`150 (1 - exp(-60/22.8))` = 138.9 kg~~ (CHANGED 2026-12-01,
+    /// gh:#2019 option A, drained to the cavity) ~~`202.9 (1 - exp(-60/30.84))`
+    /// = 173.9 kg~~ (CHANGED 2026-12-03, gh:#1721 s.6: the ablation drains
+    /// its own CVs' 3.0 MPa mass at the rupture, 176.98 kg not 210 kg)
+    /// `171.0 (1 - exp(-60/25.99))` = **154.01 kg** measured (~~173.91~~;
+    /// predicted ~158.7 kg from an assumed 184.4 kg at the rupture, which
+    /// missed: the gas heats in the 30 s lead and the held CVs lose mass);
+    /// the circulator is stopped;
     /// the full bank (TECDOC-1382's ~15 % Δk/k) drops the fission power to a
     /// few % of its pre-trip value within a minute, below the decay heat.
     /// Correctness checks only, not a comparison with anything.
@@ -6127,7 +7264,10 @@ mod tests {
     /// Results: printed below.
     #[test]
     fn the_design_basis_dlofc_scrams_and_leaves_the_decay_heat_to_the_passive_path() {
-        let mut plant = HtgrPlant::new();
+        // On the held-pressure ablation since 2026-12-03 (gh:#1721): the
+        // discharge pinned here is the prescribed curve's. The scram and the
+        // passive path on the modelled break: `modelled_dlofc` (DlofcScram).
+        let mut plant = HtgrPlant::new_one_node().without_primary_pressure_state();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut worst = 0.0f64;
         let mut p0 = 0.0;
@@ -6158,7 +7298,7 @@ mod tests {
         let d = plant.depressurisation.expect("running");
         let fission = plant.kinetics.total_power().get::<megawatt>();
         let decay = plant.kinetics.decay_heat_power().get::<megawatt>();
-        let want = 150.0 * (1.0 - petir::mathf::RealMath::r_exp(-60.0f64 / (150.0 / 6.58)));
+        let want = d.drainable_kg * (1.0 - petir::mathf::RealMath::r_exp(-60.0f64 / (d.drainable_kg / 6.58)));
         println!(
             "design-basis DLOFC, 60 s after the rupture: fission {fission:.4} MW (pre-trip {p0:.4} MW), \
              decay {decay:.4} MW, discharged {:.2} kg (predicted {want:.2}), flow {:.3} kg/s, \
@@ -6171,6 +7311,12 @@ mod tests {
         assert!(plant.primary.mass_flow().get::<kilogram_per_second>() < 0.5);
         assert!(fission < 0.05 * p0, "fission {fission} of {p0} MW");
         assert!(decay > fission, "the decay heat dominates after the scram");
+        // The snapshot reports the scenario scram (gh:#2034): by 60 s the bank
+        // is fully in (7.06 s + the bank's travel), and the trend log and the
+        // drawn rods read it.
+        let mut snapshot = crate::app::state::HtgrSnapshot::default();
+        plant.write_snapshot(&mut snapshot);
+        assert_eq!(snapshot.scram_insertion_fraction, 1.0, "the DLOFC scram is reported");
     }
 
     /// The operator's switches pick the scenario: the design-basis DLOFC
@@ -6196,7 +7342,7 @@ mod tests {
     #[test]
     #[ignore = "indicative 30 min whole-plant DLOFC with air ingress (#420); minutes of wall time. Run with --ignored."]
     fn dlofc_with_air_ingress_indicative_30_min() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let lead = 600;
         let mut at_trip = Vec::new();
@@ -6300,7 +7446,7 @@ mod tests {
         let steps = (2.0 * 3600.0 / PLANT_TIMESTEP_S) as usize;
         let lead = 600;
         let run = |accident: bool| {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             let (mut p_min, mut t_min, mut p_peak_after, mut t_peak) = (f64::MAX, 0.0, 0.0, 0.0);
             for i in 0..(lead + steps) {
                 let mut commands = design_commands();
@@ -6381,7 +7527,7 @@ mod tests {
     /// restarts it from the current value (gh:#964).
     #[test]
     fn the_plant_tracks_the_peak_fuel_maximum_and_resets_it() {
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         assert!(plant.peak_fuel_record().peak_k.is_nan(), "nothing before a step");
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let mut commands = design_commands();
@@ -6412,7 +7558,7 @@ mod tests {
         assert_eq!(rec.peak_k, now);
         assert_eq!(rec.time_s, plant.sim_time.get::<second>());
         // A fresh plant (what Reset plant builds) starts empty.
-        assert!(HtgrPlant::new().peak_fuel_record().peak_k.is_nan());
+        assert!(HtgrPlant::new_one_node().peak_fuel_record().peak_k.is_nan());
     }
 
     /// gh:#970 acceptance (maintainer, 2026-10-19: the opening peak "needs to
@@ -6455,8 +7601,8 @@ mod tests {
         use uom::si::f64::TemperatureCoefficient;
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         let commands = PlantCommands::default();
-        let mut a = HtgrPlant::new();
-        let mut b = HtgrPlant::new();
+        let mut a = HtgrPlant::new_one_node();
+        let mut b = HtgrPlant::new_one_node();
         let cited = a.kinetics.temperature_coefficients();
         b.kinetics.set_temperature_coefficients(Some(cited)).expect("cited set");
         b.set_bank_worth_dk_k(Some(control_rods::bank_worth_dk_k())).expect("cited worth");
@@ -6516,7 +7662,7 @@ mod tests {
     #[test]
     fn a_fresh_plant_opens_without_a_spike_and_below_the_triso_limit() {
         const TRISO_LIMIT_K: f64 = 1600.0 + 273.15;
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         assert!((plant.kinetics.fuel_temperature().get::<kelvin>() - OPENING_CORE_TEMPERATURE_K).abs() < 1e-9);
         assert!((plant.core.temperature().get::<kelvin>() - OPENING_CORE_TEMPERATURE_K).abs() < 1e-9);
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
@@ -6565,7 +7711,7 @@ mod tests {
             ("opening state (PlantCommands::default)", PlantCommands::default()),
             ("design_commands (rated flow, design rods)", design_commands()),
         ] {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             for _ in 0..6000 {
                 plant.step(dt, commands.clone());
             }
@@ -6625,7 +7771,7 @@ mod tests {
         const HOLD_S: f64 = 2000.0;
         let flow = nominal_helium_flow().get::<kilogram_per_second>();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         plant.protection.set_enabled(false);
         let mut c = design_commands();
         c.helium_flow_setpoint = MassRate::new::<kilogram_per_second>(flow);

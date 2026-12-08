@@ -17,11 +17,6 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/gaspr/mod.rs::skip_list_matches_upstream",
     "crates/njoy-outram-park-fork/src/gaspr/mod.rs::species_mt_numbers_are_203_to_207",
     "crates/njoy-outram-park-fork/src/gaspr/mod.rs::two_species_channel_credits_both",
-    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::b10_gas_production_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::be9_gas_production_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::c12_gas_production_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::h2_gas_production_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/gaspr_vs_njoy2016.rs::li6_gas_production_matches_njoy",
 ]
 
 [module."mod.rs"]
@@ -233,7 +228,7 @@ test = true
 id = "fn:c24ea319c72dca58"
 name = "recon_za"
 qual = "recon_za"
-hash = "sha256:5dd67f967b73cc43e7e04d9c9deaff3c5d84b6d1823db1502d2c0874c56ab28a"
+hash = "sha256:fa3181da3b0a821f495e6f9e4f7e9b472156292586e4f1a4a153d542de50b589"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -284,9 +279,132 @@ hash = "sha256:e3c8465ade02eb6754e17bb3601ea28891cd3ad1c4c687f70e435e6ee9eaaf1b"
 doc_hash = "sha256:592ba7571c50cdc5d0976d34586f7c523577bd1ff9bf2eb0f8786d83a93b0155"
 test = true
 
+[module."tape.rs"]
+path = "crate::gaspr::tape"
+
+[[module."tape.rs".function]]
+id = "fn:8fe03ce543dfbfc2"
+name = "EMAX"
+qual = "EMAX"
+item = "const"
+shape = "const"
+hash = "sha256:9e573c50a5b06f01001a96c089c6b96999b33f22ee7c3d3d939a83e26e3e35c6"
+doc_hash = "sha256:4c51bcd664ea6c46eb52cd4deb93fabe61d07b815c8db082e96a112487ea0ba7"
+
+[[module."tape.rs".function]]
+id = "fn:3beaa45c080c8275"
+name = "counts_toward_threshold"
+qual = "counts_toward_threshold"
+hash = "sha256:f7142e6edf4cbc9500be8d02dec172af483262b8521aeda6b1a0b54b31c2cfac"
+doc_hash = "sha256:e7d2e873fde9f6edeaedc2c90246096fa258ede5be22674a0ac19e8091d5a864"
+
+[[module."tape.rs".function]]
+id = "fn:a86c7992daf4a5b0"
+name = "gaspr_tape"
+qual = "gaspr_tape"
+hash = "sha256:afafe8e7335deef2b7f416d6bc71eb3806d8a3a91a6c2c92349d5c943cdfb8b2"
+doc_hash = "sha256:05cb7f045116bdc5868ed041f06eda8e4f260f98ee58f2b2a1f29feb1c984dd1"
+
+[[module."tape.rs".function]]
+id = "fn:906494a4424db110"
+name = "in_level_ranges"
+qual = "in_level_ranges"
+hash = "sha256:73e7a87791c37b06f299827940ecf18ec6949d5b686b7750cfa7384f70a1c76f"
+doc_hash = "sha256:3190f2ebeaa6a8a016174d9c5b091b64a3eeaeee666dac5b5a0d483428520873"
+
+[[module."tape.rs".function]]
+id = "fn:13b2661b7aac5389"
+name = "level_ranges"
+qual = "level_ranges"
+hash = "sha256:504276feb3748d5091c7996d125f7559fc05960996ded723ea89afce59d4e94f"
+doc_hash = "sha256:34af647d97684f624a18c7d4554c9d40a11a078b49083e714f4d7939889abc2e"
+
+[[module."tape.rs".function]]
+id = "fn:5081f853661e3e55"
+name = "nint"
+qual = "nint"
+hash = "sha256:a4d5ccf610f23c0d7797c83f1facb44488d617130ce078acb724ca645a7956d7"
+doc_hash = "sha256:dcfbe257e7ba705e6075ce4da898b07608c61584247c7faefcf96e2a493829b8"
+
+[[module."tape.rs".function]]
+id = "fn:3835f0808dce7226"
+name = "np_of"
+qual = "np_of"
+hash = "sha256:7dc624d5c1d185f30ca4da6287d208157e038405dbcc8235e0cf1e693bdc0e81"
+doc_hash = "sha256:7f9f653e4e370f0c38c37c01266c9bd0564c4d87ca1c683aa3e3b755de5c0db4"
+
+[[module."tape.rs".function]]
+id = "fn:45ab2ad32a66c551"
+name = "open"
+qual = "open"
+hash = "sha256:8a7b1839f8bd0153340b6df39e5987b72e1fd828a2c644d7383348fd73ef4c9b"
+doc_hash = "sha256:51635130f2371b579055b38f5a20cc3a3c1eee2cbf5dad3b45ebf51c4c28e4fa"
+
+[[module."tape.rs".function]]
+id = "fn:3a823b0b78342bc9"
+name = "open_gives_the_gas_threshold_point"
+qual = "open_gives_the_gas_threshold_point"
+hash = "sha256:74569019b87e398dd0e380b68e7ad2bfae2c844d86756677917b16e548204bb4"
+doc_hash = "sha256:4a74b7048c64d2d43402278e45c1b3cb2bcc1c617d9ede897a8b580343fcff45"
+test = true
+
+[[module."tape.rs".function]]
+id = "fn:d3102b7bdab7227a"
+name = "pass1"
+qual = "pass1"
+hash = "sha256:358c4b491f771df389bb91aa040ec84b678188887af2e51c3502592b7fd3ce2c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tape.rs".function]]
+id = "fn:eaf4bd7e2143c044"
+name = "pass1_ladder_follows_the_fortran"
+qual = "pass1_ladder_follows_the_fortran"
+hash = "sha256:73a26cfb5ee9ed3d4c1c1fdfe7ea844cd6241bf3c5c75f051a312394fb0f63e4"
+doc_hash = "sha256:864c0cc045c3d0b03a7bb071e8751f82d5ecb98c49fbf08a8f9abeb546461f18"
+test = true
+
+[[module."tape.rs".function]]
+id = "fn:7cfdb39a986a21ef"
+name = "pass2_yields"
+qual = "pass2_yields"
+hash = "sha256:7f0e067bf0cf25444ce7437d27e072027a4843c755d4c34bce052f2079fb9f9c"
+doc_hash = "sha256:331ea11862225a83ad6cfa881c4d7f77a46e26d048eb6a95c91b2705e1aea9ce"
+
+[[module."tape.rs".function]]
+id = "fn:bf5a6659d2db6d8f"
+name = "pass2_yields_follow_the_fortran"
+qual = "pass2_yields_follow_the_fortran"
+hash = "sha256:fd05e9e6cc31f221669597ab6969ebf295a5b499f46aa142f1c07fd5c7e56b6a"
+doc_hash = "sha256:7a908c208e2f7948914a070523aac8030363c1c15d4506b42f7adc2091845795"
+test = true
+
+[[module."tape.rs".function]]
+id = "fn:bbcdae0b32b06891"
+name = "tab1_section"
+qual = "tab1_section"
+hash = "sha256:a365395d31cb8904e2f9613a0435b4cb367926d84d4613b464dfdf439eae68f5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tape.rs".function]]
+id = "fn:c06181564d9033f9"
+name = "write_gas"
+qual = "write_gas"
+hash = "sha256:4d7f3df311db03e7f42f8c3b8741bdb16838f6e021b7219a3fe82897eca91d3b"
+doc_hash = "sha256:6bbd5df2af5a2b3764b3b766b1cc24065eab39c1c89b9095e3be7472f72a9e06"
+
+[[module."tape.rs".function]]
+id = "fn:a2b989f2a1431462"
+name = "write_gas_starts_one_point_below_the_first_nonzero"
+qual = "write_gas_starts_one_point_below_the_first_nonzero"
+hash = "sha256:d15d21bc692ecf57f21bf41d37f73682f292067c4e2c400712e0d81949b32573"
+doc_hash = "sha256:5cc60dfebed2e88cc2e437a982898f2cd8ccbd8539ef36d0dac26837f2a14c1a"
+test = true
+
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -303,11 +421,6 @@ passed = [
     "#11",
     "#12",
     "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
 ]
 failed = []
 

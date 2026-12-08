@@ -3,8 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sp3"
 test_ids = [
-    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/mod.rs::dispatch_kind_and_keff_across_variants",
-    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/mod.rs::scaffolds_report_not_implemented",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sp3/tests.rs::approaches_diffusion_as_slab_grows",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sp3/tests.rs::differs_on_small_slab",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/sp3/tests.rs::kinf_reduces_to_diffusion",
@@ -251,6 +249,72 @@ qual = "with_values"
 hash = "sha256:88f041a36e60b458fcc0a413b1092e8c1cf2c7cd4abab332c9d5637996a5f56b"
 doc_hash = "sha256:7711dc19e0531470a9cf57a26ffb6940c6fcfa7020c21000610275bb691ce947"
 
+[module."pseudo_time.rs"]
+path = "crate::genfoam::neutronics::sp3::pseudo_time"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:9a06c2792e60dfcf"
+name = "eigenvalue_time_step"
+qual = "Sp3Neutronics::eigenvalue_time_step"
+hash = "sha256:afb98a64c0ad7a0ed867c7c657b8217fe248f7cb02174a4aca0ac2b461dae935"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:8736691d03036e92"
+name = "eigenvalue_time_step_inner"
+qual = "Sp3Neutronics::eigenvalue_time_step_inner"
+hash = "sha256:1a81ba214c9d5327f16db1760c51067bc25aabf810be52937d796d2a7e756656"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:2c23649bc784d5b0"
+name = "pseudo_time_max_delta_t"
+qual = "Sp3Neutronics::pseudo_time_max_delta_t"
+hash = "sha256:e3cd671692667c31061e472f2e474d811f93e22b7ea6f35ab6a69ccc4e7368d9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:0d65610597bf6e30"
+name = "pseudo_time_power"
+qual = "Sp3Neutronics::pseudo_time_power"
+hash = "sha256:72e4cfd273b9c76700765968813c614e2002ffdc2e8f4bb0896cec507f43280a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:a9fd4563dc322572"
+name = "rebuild_flux_upstream"
+qual = "Sp3Neutronics::rebuild_flux_upstream"
+hash = "sha256:ce1d256737079bb4d23b686f26fc936c4723afdb53ab3f60f93893b7e57b6214"
+doc_hash = "sha256:74a0570a82df23a8ca074d9babab39b69db14004680041d6ec8e75cd3b879c9d"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:cd9e98697bee2ae0"
+name = "scale_moments_by"
+qual = "Sp3Neutronics::scale_moments_by"
+hash = "sha256:75c0b58c4a7c86875674c6961f161a46a27eca65929081e5199c8a4aae8e13c3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:3f4535454c8ea7e5"
+name = "set_uniform_second_moment"
+qual = "Sp3Neutronics::set_uniform_second_moment"
+hash = "sha256:837ec7c524bbee2b0c674819713083eea9e7f3dcd69fc66dc4187a1ecf87cc54"
+doc_hash = "sha256:258054e4c9661f2e9e075f704388947e684e41406b86a8b7f2f28568fe3a92a8"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:8cfacbfbf0657eae"
+name = "upstream_power"
+qual = "Sp3Neutronics::upstream_power"
+hash = "sha256:3af796f86a4a83a20fabfc2aebbba3dab6c5365edd7035cfeeaf8f9dc7e5ba31"
+doc_hash = "sha256:5a54df7a0156071aa9e075b4861118109a0066ffe30306ebd85ec172b9607c21"
+
+[[module."pseudo_time.rs".function]]
+id = "fn:445815b0333c8650"
+name = "upstream_power_with"
+qual = "Sp3Neutronics::upstream_power_with"
+hash = "sha256:1a9e166b3a0d3b61759f5f74cf88e06cbae3e892579a5a1ead6883e12a68b1a9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
 [module."tests.rs"]
 path = "crate::genfoam::neutronics::sp3::tests"
 
@@ -260,7 +324,7 @@ name = "OneGroup"
 qual = "OneGroup"
 item = "type"
 shape = "struct"
-hash = "sha256:b99548d99149b5c4d277ef599733e3bf84ec5851ff53f59f79209ffbe483826e"
+hash = "sha256:99ca1afb05148fad75416ad335eb9ee724b6e522798fd648ede0da6288abada9"
 doc_hash = "sha256:12862993c1a2b874862f927b556f85ca49216b643f60925db024dd7763da68d2"
 test = true
 
@@ -276,7 +340,7 @@ test = true
 id = "fn:b62072f10d8b6a74"
 name = "diffusion_slab_k"
 qual = "OneGroup::diffusion_slab_k"
-hash = "sha256:54e37ac26c2cc82b144092ec9b1358cfde86d480e6395e311e9c4c158e13b870"
+hash = "sha256:478214f9a235332843f87029fa768d7ca5de3e9f05a4fc5fd53b6c9363ea7c8a"
 doc_hash = "sha256:ba03bb242da653f32c8e8ed9fbed0392276adf009d16f32a0b014e88680fa515"
 test = true
 
@@ -376,6 +440,14 @@ hash = "sha256:23b8c6be8dcbcc312207b14ee892922a3e1af3c9509f0b84cce8ca5e9e07f8ab"
 doc_hash = "sha256:34639e4b6a2005f849850aa2a83d592ab33f4fdec5780011c9406323b22d1606"
 test = true
 
+[[module."tests.rs".function]]
+id = "fn:7cbc57a8445eabfd"
+name = "workflow_chain_runs_for_sp3"
+qual = "workflow_chain_runs_for_sp3"
+hash = "sha256:c2a8097d7627d45b0a05245e6f4d7d7a83de498cec4c116b26d66ba51c0a2ae3"
+doc_hash = "sha256:5cc609e125586236e7c72fd1595554eabc7a3b3ecba86ebd7836b9a6f8fe785a"
+test = true
+
 [module."transient.rs"]
 path = "crate::genfoam::neutronics::sp3::transient"
 
@@ -395,8 +467,8 @@ hash = "sha256:ff3651a5e94a7230e605c811d90250cab97bb15667df638ae934f5f9370340a2"
 doc_hash = "sha256:918386b14e8b3a7e4fcdf42998decd43bbb9064fb3f331628fd84d2c12f05520"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -404,8 +476,6 @@ passed = [
     "#2",
     "#3",
     "#4",
-    "#5",
-    "#6",
 ]
 failed = []
 

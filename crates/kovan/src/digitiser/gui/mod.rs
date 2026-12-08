@@ -41,6 +41,9 @@ pub struct Startup {
     /// A paper in that root to activate immediately (`--paper`), which
     /// lands on the PDF reader when the paper has a source PDF.
     pub paper: Option<String>,
+    /// A code workspace to open on the Code Review tab (`--code`; GitHub
+    /// #2065), so the review flow is reachable by a test or an agent.
+    pub code: Option<String>,
 }
 
 /// Open the digitiser window, optionally pre-loading `image_arg` as the plot
@@ -99,6 +102,9 @@ pub fn run(image_arg: Option<String>, startup: Startup) -> Result<(), String> {
                 {
                     eprintln!("kovan: {e}");
                 }
+            }
+            if let Some(dir) = startup.code {
+                app.open_code_review(std::path::PathBuf::from(dir));
             }
             Ok(Box::new(app))
         }),

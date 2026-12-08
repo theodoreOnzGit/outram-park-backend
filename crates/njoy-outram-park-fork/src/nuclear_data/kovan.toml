@@ -3,57 +3,6 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/nuclear_data"
 test_ids = [
-    "crates/njoy-outram-park-fork/src/gaminr/gpanel.rs::photon_vector_average_via_shared_engine",
-    "crates/njoy-outram-park-fork/src/groupr/fission_matrix.rs::invalid_inputs_rejected",
-    "crates/njoy-outram-park-fork/src/groupr/fission_matrix.rs::separable_matrix_row_sums_and_proportionality",
-    "crates/njoy-outram-park-fork/src/groupr/fission_matrix.rs::watt_group_chi_normalizes_and_is_fast",
-    "crates/njoy-outram-park-fork/src/groupr/gaminr_matrix.rs::conservation_under_varying_flux_and_yield",
-    "crates/njoy-outram-park-fork/src/groupr/gaminr_matrix.rs::gendf_matrix_record_round_trips",
-    "crates/njoy-outram-park-fork/src/groupr/gaminr_matrix.rs::pair_production_deposits_annihilation_photons",
-    "crates/njoy-outram-park-fork/src/groupr/gaminr_matrix.rs::production_matrix_conserves_yield",
-    "crates/njoy-outram-park-fork/src/groupr/matrix.rs::bad_input_is_rejected",
-    "crates/njoy-outram-park-fork/src/groupr/matrix.rs::elastic_matrix_hydrogen_reaches_all_lower_groups",
-    "crates/njoy-outram-park-fork/src/groupr/matrix.rs::elastic_matrix_is_kinematically_banded_carbon",
-    "crates/njoy-outram-park-fork/src/groupr/matrix.rs::gendf_matrix_record_round_trips",
-    "crates/njoy-outram-park-fork/src/groupr/matrix.rs::identity_feed_conserves_probability_on_diagonal_band",
-    "crates/njoy-outram-park-fork/src/groupr/matrix.rs::p0_row_sum_equals_vector_cross_section",
-    "crates/njoy-outram-park-fork/src/groupr/matrix_panel.rs::constant_xs_heavy_target_is_diagonal",
-    "crates/njoy-outram-park-fork/src/groupr/matrix_panel.rs::continuum6_feed_runs_through_the_same_matrix_driver",
-    "crates/njoy-outram-park-fork/src/groupr/matrix_panel.rs::hydrogen_row_sums_to_cross_section",
-    "crates/njoy-outram-park-fork/src/groupr/panel.rs::average_is_bounded_by_xs_extremes",
-    "crates/njoy-outram-park-fork/src/groupr/panel.rs::constant_under_one_over_e_is_exact",
-    "crates/njoy-outram-park-fork/src/groupr/panel.rs::constant_xs_averages_to_constant_under_any_weight",
-    "crates/njoy-outram-park-fork/src/groupr/panel.rs::flat_weight_linear_xs_equals_midpoint_value",
-    "crates/njoy-outram-park-fork/src/groupr/panel.rs::geometric_refinement_converges_to_analytic_integral",
-    "crates/njoy-outram-park-fork/src/groupr/panel.rs::zero_flux_group_returns_zero",
-    "crates/njoy-outram-park-fork/src/groupr/self_shielded.rs::fully_shielded_floor_is_the_minimum",
-    "crates/njoy-outram-park-fork/src/groupr/self_shielded.rs::group_xs_strictly_increasing_in_dilution",
-    "crates/njoy-outram-park-fork/src/groupr/self_shielded.rs::infinite_dilution_equals_vector_average",
-    "crates/njoy-outram-park-fork/src/groupr/self_shielded.rs::urr_table_shields_below_flux_only",
-    "crates/njoy-outram-park-fork/src/groupr/slowing_down.rs::invalid_inputs_are_rejected",
-    "crates/njoy-outram-park-fork/src/groupr/slowing_down.rs::multi_moderator_zero_source_matches_homogeneous",
-    "crates/njoy-outram-park-fork/src/groupr/slowing_down.rs::slowing_down_infinite_dilution_returns_weight",
-    "crates/njoy-outram-park-fork/src/groupr/slowing_down.rs::slowing_down_reduces_to_bondarenko_pure_absorber",
-    "crates/njoy-outram-park-fork/src/groupr/unresolved.rs::self_shielding_monotone_in_dilution",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::all_four_phases_sum_additively",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::all_three_phases_sum_additively",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::capture_deposits_e_plus_q",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::charged_particle_only_exit_deposits_e_plus_q",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::continuum_inelastic_is_single_neutron_with_spectrum_mean",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::discrete_level_heating_is_reduced_by_negative_q",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::elastic_and_capture_sum_additively",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::eval_interpolates_between_grid_points",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::fission_heating_is_positive_and_order_200_mev",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::fission_heating_matches_energy_balance_formula",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::h5_sums_additively_with_all_prior_phases",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::heavy_target_transfers_small_fraction",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::hydrogen_elastic_loses_half_its_energy",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::multineutron_without_spectrum_contributes_nothing",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::n2n_heating_is_small_and_positive_at_14_mev",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::n2n_heating_subtracts_two_neutron_means",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::n3n_and_n4n_use_higher_multiplicity",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::nn_alpha_family_uses_single_neutron_formula",
-    "crates/njoy-outram-park-fork/src/heatr/tests.rs::single_neutron_at_q_zero_matches_elastic_formula",
     "crates/njoy-outram-park-fork/src/nuclear_data/delayed.rs::parses_mf1_455_ldg0_six_groups",
     "crates/njoy-outram-park-fork/src/nuclear_data/delayed.rs::parses_mf5_455_lf5_two_groups",
     "crates/njoy-outram-park-fork/src/nuclear_data/delayed.rs::unsupported_lf_returns_none",
@@ -80,66 +29,6 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/nuclear_data/weighting.rs::maxwellian_peaks_at_kt",
     "crates/njoy-outram-park-fork/src/nuclear_data/weighting.rs::one_over_e_is_monotone_decreasing",
     "crates/njoy-outram-park-fork/src/nuclear_data/weighting.rs::watt_default_is_peaked_and_nonnegative",
-    "crates/njoy-outram-park-fork/tests/ace_ce_decode_reference_library.rs::ace_nubar_equals_the_endf_evaluation",
-    "crates/njoy-outram-park-fork/tests/ace_ce_decode_reference_library.rs::every_secondary_law_in_the_reference_library_decodes",
-    "crates/njoy-outram-park-fork/tests/ace_ce_decode_reference_library.rs::the_elastic_angular_block_decodes",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::an_lnw_chain_becomes_a_mixture_carrying_each_applicability",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::an_unknown_law_names_the_set_upstream_accepts",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::law_11_scales_watt_b_by_the_inverse_of_a",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::law_2_is_a_discrete_line_and_law_33_is_law_3",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::law_5_and_law_67_are_refused_with_upstreams_own_reason",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::law_66_carries_npsx_and_apsx_and_refuses_to_pose_as_a_spectrum",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::law_7_is_a_maxwellian_and_keeps_its_interpolation_regions",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family.rs::law_9_is_an_evaporation_spectrum_in_ev",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family_vs_njoy2016.rs::be9_mt16_is_law_61_so_law_67_never_appears",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family_vs_njoy2016.rs::c12_and_na23_carry_evaporation_laws_with_openmcs_own_numbers",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family_vs_njoy2016.rs::every_law_in_the_four_tables_decodes",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family_vs_njoy2016.rs::h2_mt16_is_phase_space_and_converts_to_a_usable_spectrum",
-    "crates/njoy-outram-park-fork/tests/ace_dlw_law_family_vs_njoy2016.rs::na23_mt91_is_a_two_law_chain_switching_over_at_12_mev",
-    "crates/njoy-outram-park-fork/tests/ace_nu_single_block_with_dnu.rs::single_prompt_block_plus_dnu_gives_the_total",
-    "crates/njoy-outram-park-fork/tests/ace_photon_production_read.rs::h2s_single_entry_is_the_6_25_mev_capture_line",
-    "crates/njoy-outram-park-fork/tests/ace_photon_production_read.rs::na23_carries_the_mftype_13_form_and_c12_a_non_isotropic_entry",
-    "crates/njoy-outram-park-fork/tests/ace_photon_production_read.rs::u235s_583_photon_subsections_decode_with_openmcs_census",
-    "crates/njoy-outram-park-fork/tests/continuum_law_coverage_survey.rs::every_mf6_continuum_section_yields_an_evaluated_law",
-    "crates/njoy-outram-park-fork/tests/groupr_u235_mf10_golden.rs::endf_mf10_isomer_production_matches_loosely",
-    "crates/njoy-outram-park-fork/tests/groupr_u235_mf10_golden.rs::njoy_pendf_mf10_isomer_production_matches",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_derived_quantities_golden.rs::njoy_pendf_derived_quantities_match_gendf",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_elastic_matrix_golden.rs::njoy_pendf_elastic_matrix_matches_gendf_mf6",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_elastic_matrix_golden.rs::njoy_pendf_p3_elastic_matrix_matches_gendf_mf6_lord3",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_gendf_golden.rs::crate_reconr_broadr_vs_njoy_gendf",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_gendf_golden.rs::njoy_flux_calculator_heterogeneity",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_gendf_golden.rs::njoy_flux_calculator_slowing_down",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_gendf_golden.rs::njoy_pendf_isolates_the_group_averaging_engine",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_gendf_golden.rs::njoy_unresr_pendf_urr_self_shielding",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_inelastic_matrix_golden.rs::njoy_pendf_inelastic_matrices_1sigz",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_inelastic_matrix_golden.rs::njoy_pendf_inelastic_matrices_6sigz",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_inelastic_matrix_golden.rs::njoy_pendf_inelastic_vectors_1sigz",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_inelastic_matrix_golden.rs::njoy_pendf_inelastic_vectors_6sigz",
-    "crates/njoy-outram-park-fork/tests/heatr_kerma_vs_kinematics.rs::kerma_reproduces_the_closed_form_heating_models",
-    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::energy_balance_subtracts_mt442_and_nothing_else",
-    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::heating_matches_njoy_where_elastic_and_mf12_capture_are_the_only_channels",
-    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::mt301_energy_balance_against_njoy_is_recorded",
-    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::mt301_local1_kinematic_against_njoy_is_recorded",
-    "crates/njoy-outram-park-fork/tests/heatr_mt442_vs_njoy2016.rs::mt4_is_not_heated_beside_the_levels",
-    "crates/njoy-outram-park-fork/tests/heatr_vs_njoy2016.rs::kerma_matches_njoy_local_deposition_in_the_capture_regime",
-    "crates/njoy-outram-park-fork/tests/mf6_continuum_angular_vs_endf.rs::o16_mt91_is_kalbach_mann_and_reaches_transport",
-    "crates/njoy-outram-park-fork/tests/mf6_continuum_emission_vs_tape.rs::mf6_continuum_emission_satisfies_the_tape_s_own_invariants",
-    "crates/njoy-outram-park-fork/tests/mf6_continuum_emission_vs_tape.rs::mf6_continuum_mean_outgoing_energy_matches_the_recorded_values",
-    "crates/njoy-outram-park-fork/tests/mf6_law6_phase_space.rs::be9_mt16_law7_is_converted_not_faked",
-    "crates/njoy-outram-park-fork/tests/mf6_law6_phase_space.rs::h2_mt16_phase_space_matches_upstreams_closed_form",
-    "crates/njoy-outram-park-fork/tests/mf6_law7_conversion.rs::law7_conversion_preserves_the_evaluations_moments",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mdgxs_part_i.rs::delayed_beta_and_nu_fission",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mdgxs_part_i.rs::delayed_chi_spectrum",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mdgxs_part_i.rs::precursor_decay_rates",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mdgxs_part_ii.rs::delayed_group_condensation",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::collapse_to_notebook_two_group_structure",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::flux_weighted_self_shielded_mgxs",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::groupr_elastic_scatter_matrix_u235",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::groupr_engine_vector_group_average",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_i.rs::self_shielded_mgxs_dilution_limits_u238",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_ii.rs::group_collapsed_chi",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/mgxs_part_ii.rs::scatter_matrix_xs",
-    "crates/njoy-outram-park-fork/tests/openmc_notebooks_data/nuclear_data.rs::secondary_nubar_and_fission_spectrum",
 ]
 
 [module."delayed.rs"]
@@ -213,7 +102,7 @@ name = "DelayedNuBar"
 qual = "DelayedNuBar"
 item = "type"
 shape = "struct"
-hash = "sha256:3145182af213d2de58dc6307370ff48d107d7000306aa8e2e26269db3bb3fa48"
+hash = "sha256:083f60d0aa9eaf2e1a7af4d895939cf5c631710c7fe276ee23c604e761945af4"
 doc_hash = "sha256:252eb9002eda9d862fc3ca7a92545b5f89a8e167fe8d0dff34bbf8dbb90fcd27"
 
 [[module."delayed.rs".function]]
@@ -263,7 +152,7 @@ doc_hash = "sha256:6cd6f3072090cbc453918a568da9828022e31da922cef707385de4ab47941
 id = "fn:f9686341140eef1e"
 name = "sample_polynomial"
 qual = "DelayedNuBar::sample_polynomial"
-hash = "sha256:97674a9342e7ec017b5caaabd16b848a89bb4140f90a05ceadc722cf8bb5689b"
+hash = "sha256:33e0f3c9839e73702ac301168ca015c5f28334223cd75acc6145c4f34fc2563e"
 doc_hash = "sha256:4b73424038c76e1bd891f1581e65ae0c23ea2e0cf862e281001a60849ec94c09"
 
 [[module."delayed.rs".function]]
@@ -435,7 +324,7 @@ name = "Mgxs"
 qual = "Mgxs"
 item = "type"
 shape = "struct"
-hash = "sha256:3d6946138b128f0f2edb3e982d101a8f968262cf2e6ecef077aa13b920a3ed8e"
+hash = "sha256:e8683e0d61b235af68b1d5c4f205a1dd6d2dd335b5f2aad97f2626cf505d73a2"
 doc_hash = "sha256:a1f2b89c97a2678840d8c0a4761e1753b47f3525c097555ff4246d4c42b3247e"
 
 [[module."mod.rs".function]]
@@ -456,7 +345,7 @@ doc_hash = "sha256:48a2a6cffb2c0b7695214d262667a35c7d7531c5f7589083e832324ceee47
 id = "fn:262a9e2479ab0ccd"
 name = "fast_group_bounds"
 qual = "Mgxs::fast_group_bounds"
-hash = "sha256:baae1d060c0c0c2eb0f11f4b694510c64d5e4a4666466cce013df91c2ad9b0ea"
+hash = "sha256:de3de6bfaa2053d314b8aebb10ade66b3ee9ca5be641c78dfa3abf9ff194425c"
 doc_hash = "sha256:5755585f67b152f8c2980e512aecf154ad7b3233ed4a144c410a819ef9e70ab9"
 
 [[module."mod.rs".function]]
@@ -486,7 +375,7 @@ name = "MgxsLibrary"
 qual = "MgxsLibrary"
 item = "type"
 shape = "struct"
-hash = "sha256:7e30d4fc2f4796d5eed1e2d33c7479dcea23bacd0fd67619b1553bfc823fe116"
+hash = "sha256:d1803b7c4244ec99759dad2ce03916df28815fc87d6a19c1ef41a4a0bd415f14"
 doc_hash = "sha256:fc569304f3e21d0ae0ed31c7deaeef1ba82f29b1b5ac188fd672148a22c88ee4"
 
 [[module."mod.rs".function]]
@@ -500,7 +389,7 @@ doc_hash = "sha256:5d39855ff6939ee000fc42b29d7043bc71c2d1bc15a26728d89737d05de2c
 id = "fn:0c3b2eb7656d0d17"
 name = "core"
 qual = "MgxsLibrary::core"
-hash = "sha256:a4a12e1eb2a5b128a564686ebb6bcd68ca0aeac7c8cfe2474e144442d74eb184"
+hash = "sha256:b6c0a177bdfbc2e1cc67679083121655d47305470a52b534729ef148ab1c68f4"
 doc_hash = "sha256:7acfcfb036fd3545fda65c58229de2d92ce5fcb810a6e21d767cbbfd84a63b15"
 
 [[module."mod.rs".function]]
@@ -660,7 +549,7 @@ name = "ChiTabular"
 qual = "ChiTabular"
 item = "type"
 shape = "struct"
-hash = "sha256:0efcfb32aedeacb369a04d4305497508c512c5546950159f7e310e1508e2beff"
+hash = "sha256:42e7264d86cd4470bc6bac1e33a2aa7796b6daa82d447e8a7846f54303392285"
 doc_hash = "sha256:8d257b723ff0548a73be569a7b59411abd946f23cdbcd4b4d16d5f66ea0a21b5"
 
 [[module."secondary.rs".function]]
@@ -840,7 +729,7 @@ name = "ContinuumKalbachRow"
 qual = "ContinuumKalbachRow"
 item = "type"
 shape = "struct"
-hash = "sha256:bd64186af101f9032acb12d7b3ed9c16274d26faf53586486ce99a8eb77f7376"
+hash = "sha256:df5454395d77bd37b93ba2613b6f3121930794d96e26bfbac3b3590de20a7a88"
 doc_hash = "sha256:7ec33200caa97bbc1eb1e06fb1dace4b66269cf18bbc20f381e651647e4cf952"
 
 [[module."secondary.rs".function]]
@@ -861,14 +750,14 @@ doc_hash = "sha256:c2247af53411947b8263cc947e4b21975b41fc8cc65f55682fe3e0fb8b99b
 id = "fn:bfc15283ef72aa3e"
 name = "mubar"
 qual = "ContinuumKalbachRow::mubar"
-hash = "sha256:6e804c7ba3406cdbac507e92374d275da7a40d4bd4c5325766d56ba426396e4e"
+hash = "sha256:03dee96d20e0703ac8731b3ae7f1e102db1ee50e19634a4b042528c8d10c7b06"
 doc_hash = "sha256:55fbcc4d75eeacc3e447ad05f48a6f6ee4280dad2bce1c06d033fdc53aa06f03"
 
 [[module."secondary.rs".function]]
 id = "fn:45145972a674ff89"
 name = "sample_mu"
 qual = "ContinuumKalbachRow::sample_mu"
-hash = "sha256:dc44b002c74c131d6915986d41f1286ec7e3fbe8de2053bf47984b1dfb5a5f83"
+hash = "sha256:14a537c700b21898848460237b7ef771a3410e1fbe91a8b339b24ea4c1d146e0"
 doc_hash = "sha256:459da09b281b90406f216945bb38b84741da318b1b32a5c16b8df917275ff5b6"
 
 [[module."secondary.rs".function]]
@@ -886,7 +775,7 @@ name = "FissionSpectrum"
 qual = "FissionSpectrum"
 item = "type"
 shape = "enum"
-hash = "sha256:bd31a9a90bcda2cbfb886e21706ca610878f94e6a67b1902e55945054446e279"
+hash = "sha256:cd3395c2b11020fd0583b18bf15870dcbda6612b240251a430a944c54bfadb80"
 doc_hash = "sha256:8d3fc7068138faeb8f33da8c9b86072fcd09ef3a94416b0a688efb4a8490d05e"
 
 [[module."secondary.rs".function]]
@@ -921,7 +810,7 @@ doc_hash = "sha256:f462fe084d06a8382bec906eef72034027c3feb1e9f5191f2d91e46927b3a
 id = "fn:0dae6bbe15731772"
 name = "weight"
 qual = "FissionSpectrum::weight"
-hash = "sha256:42eda716ecc6d6b736fe922a4aa17d3a1fd6fdd39f13fe83cb1904d9cdc812c3"
+hash = "sha256:c1b8b1b7168cf37028c006850b56bb4c04769b81de427a4d6a148c0c0a4bc7f7"
 doc_hash = "sha256:f9a4d64753341bf8a491b6a525a47f879fccd344dcfafcfbb92f98be52b6a57a"
 
 [[module."secondary.rs".function]]
@@ -930,7 +819,7 @@ name = "NuBar"
 qual = "NuBar"
 item = "type"
 shape = "struct"
-hash = "sha256:5cc9d4af7d0771822f06d92e3d35bd8faf62db7d848a718dde52e080d336d500"
+hash = "sha256:64aa514b5961524c47cc021655ffe55fded9471cd8df156cd92abb4af0ddbb0a"
 doc_hash = "sha256:04ed5a8d30b11bae991247325f7c145ba4f6416d37906ac05f556bdcceb80d8e"
 
 [[module."secondary.rs".function]]
@@ -944,7 +833,7 @@ doc_hash = "sha256:d92708694609f010a209b76dc9a11ab6bc12877522f6fbb50f3c983319c2b
 id = "fn:0c37342d4a3bd8d1"
 name = "from_endf"
 qual = "NuBar::from_endf"
-hash = "sha256:6f2bb649c2b8d79f7bd57648832094ba64975cdf516229cf85de838285043fb9"
+hash = "sha256:fe2f641af4739090a5d0eed83f60312168efb77845be3549552be9c83258d452"
 doc_hash = "sha256:41c73802052c072414bceb3dbc14624fb9c292d11d5a01107e4122543a1fa1ff"
 
 [[module."secondary.rs".function]]
@@ -1023,7 +912,7 @@ doc_hash = "sha256:cba66bdac101243f5b122c0d68418e9550879cd92b71107c5400e41c3907f
 id = "fn:a40de5dea4f4d709"
 name = "lab_angle_energy_emission"
 qual = "lab_angle_energy_emission"
-hash = "sha256:03072fd5443a276b5018b5aaae4122635a862de773c0e205d090e4cf4648b545"
+hash = "sha256:1704550291fb0f7ad89c4bce46d1bb1c68a8c09eb0a78f3e515e0114853c5175"
 doc_hash = "sha256:caef81364521d69b99b74a6ee26c0c9b8c5436eab4f2d955b6ba9f690f27832d"
 
 [[module."secondary.rs".function]]
@@ -1106,7 +995,7 @@ test = true
 id = "fn:b9dd98f61b58328e"
 name = "phase_space_chi"
 qual = "phase_space_chi"
-hash = "sha256:f8b820dfeaa5270c1ab10ca3c4e5052819e6c7cb22fa1a41218ffbddbcf03fa3"
+hash = "sha256:01b9ba714855c9511b538a7ace3fa7c7a878e41d141797830f0e410fb55a4d77"
 doc_hash = "sha256:3f64c2c0eac980caf20e69c55c1efb99be5254c093afb2f3274f6a8629d10340"
 
 [[module."secondary.rs".function]]
@@ -1136,7 +1025,7 @@ test = true
 id = "fn:e21099cf7f1b106a"
 name = "survey_mf5_lf_codes"
 qual = "survey_mf5_lf_codes"
-hash = "sha256:64f2d6ef9a357efc85f474c0762e7246bcf5706061442fa068e8459b115d6f08"
+hash = "sha256:96bdf6158a123f04936fb4f30ae792ca8e514ccaa8812f796bcf44319e047d4f"
 doc_hash = "sha256:cc6da2d1400ca3119b8e4d018bcc225ab225613823145688721017a3e973fa0e"
 test = true
 
@@ -1166,7 +1055,7 @@ doc_hash = "sha256:349bfbd93686d39b04145e4e4de14842bdfbc2847635e3c5b7ccabea927d2
 id = "fn:49318179f3250842"
 name = "tabulated1d_core"
 qual = "tabulated1d_core"
-hash = "sha256:81298831fd41cdb59b3a0ffa69199ef13a81b63486e49838dbd2acdf86d93831"
+hash = "sha256:ec0f549f8a09dd4ea4f47100acd2189b2d4ed52be219d0e2e018edddbc8636a1"
 doc_hash = "sha256:e8dc94e2e57dc398754847049a454947919c7fe87140498de27eb203b8b520d3"
 
 [[module."secondary.rs".function]]
@@ -1210,7 +1099,7 @@ name = "WeightingSpectrum"
 qual = "WeightingSpectrum"
 item = "type"
 shape = "enum"
-hash = "sha256:0a8c57db9a29b15ce39df6929e9760ab216d736a2cd3ace76db1bdb6d183326b"
+hash = "sha256:d3a96a6d3ac65d9f1f7ba06fda3675bb9562042e31efbc9adc5b451623a6d58f"
 doc_hash = "sha256:bd3310b9130e4d616f6cfb742bcc62a1cab41e4c41a195911167f272107581b7"
 
 [[module."weighting.rs".function]]
@@ -1224,7 +1113,7 @@ doc_hash = "sha256:018183cfef11c8dfd92583421fb6c6eb3c49175ba37f8174018500c249f1d
 id = "fn:a27382b90022b7c9"
 name = "weight"
 qual = "WeightingSpectrum::weight"
-hash = "sha256:8806032c5038e8ccbbe0b37f2f3d83d229601eba52029e8165d65938501686bd"
+hash = "sha256:e6f24053c0f3678ba16efaa77adb7c3b25f7b46ce1d3de9fe5cffa37612774b1"
 doc_hash = "sha256:3d27c3bb166fa3e324ae87b0a88b0fa90e5ec62584ccb2620352b7393812af98"
 
 [[module."weighting.rs".function]]
@@ -1252,8 +1141,8 @@ doc_hash = "sha256:833dcffd2f3516f1d6ee6d1787e7bbd4b665e417027b33aa1f25463b36f20
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -1282,117 +1171,6 @@ passed = [
     "#23",
     "#24",
     "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#43",
-    "#44",
-    "#45",
-    "#46",
-    "#47",
-    "#48",
-    "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
-    "#99",
-    "#100",
-    "#101",
-    "#102",
-    "#103",
-    "#104",
-    "#105",
-    "#106",
-    "#107",
-    "#108",
-    "#109",
-    "#110",
-    "#111",
-    "#112",
-    "#113",
-    "#114",
-    "#115",
-    "#116",
-    "#117",
-    "#118",
-    "#119",
-    "#120",
-    "#121",
-    "#122",
-    "#123",
-    "#124",
-    "#125",
-    "#126",
-    "#127",
-    "#128",
-    "#129",
-    "#130",
-    "#131",
-    "#132",
-    "#133",
-    "#134",
-    "#135",
-    "#136",
 ]
 failed = []
 

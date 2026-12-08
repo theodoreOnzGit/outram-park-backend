@@ -1,0 +1,186 @@
+schema_version = 1
+kind = "code_folder"
+crate = "petir"
+dir = "crates/petir/src/ode"
+
+[module."implicit.rs"]
+path = "crate::ode::implicit"
+
+[[module."implicit.rs".function]]
+id = "fn:8b4c1a5fd458340a"
+name = "GSL_DBL_EPSILON"
+qual = "GSL_DBL_EPSILON"
+item = "const"
+shape = "const"
+hash = "sha256:6d7574d0cac8ccec002819a0b95dc6ce8c789c594af5fa4ebadef828e7c98d56"
+doc_hash = "sha256:aaee3d3fe8d24f337db248df170bd0f7a4bc39ce5dab8cf22eff93acfdb8bff0"
+
+[[module."implicit.rs".function]]
+id = "fn:b89444d7a6e892db"
+name = "GSL_DBL_MAX"
+qual = "GSL_DBL_MAX"
+item = "const"
+shape = "const"
+hash = "sha256:ddaec1a05e888e4d8d423f7f55a916e109a9540f6ebbba655df4358bc6b8cbc3"
+doc_hash = "sha256:ff272881c585ed8d4ffa90d209279248c3c6703ad877caca1d0f69dfb877682e"
+
+[[module."implicit.rs".function]]
+id = "fn:d43f977d01c84dfe"
+name = "ImplicitTolerance"
+qual = "ImplicitTolerance"
+item = "type"
+shape = "struct"
+hash = "sha256:5481602ef42201736044d383951760d7e32b446c9b81ed50634ea803f2740578"
+doc_hash = "sha256:b04012c674a3f5d98376291c4220ea9221740dbaa28999345f8cf6ce0e2c659d"
+
+[[module."implicit.rs".function]]
+id = "fn:c76cf9a617c86fd8"
+name = "MODNEWTON1_MAX_ITER"
+qual = "MODNEWTON1_MAX_ITER"
+item = "const"
+shape = "const"
+hash = "sha256:ed6ac8b9e9ad2123dc212d671e57e228ccd726211314b5e6aef11a14786683d6"
+doc_hash = "sha256:7c29eef73e6c795e37a1baf99e74fe9dc2367a7a9bf82cb022f0213756e93d4b"
+
+[[module."implicit.rs".function]]
+id = "fn:e6c094205ba27af8"
+name = "ModNewton1"
+qual = "ModNewton1"
+item = "type"
+shape = "struct"
+hash = "sha256:4b4de23401147b8e239d7fc46ab508e4afe4c7987389c5be5c6b146848dbe361"
+doc_hash = "sha256:b1cde6f17627d5f4f212b13c5538e180e2c20c7ae6c7ddf6a084631573780330"
+
+[[module."implicit.rs".function]]
+id = "fn:ce11aa226d27bac8"
+name = "init"
+qual = "ModNewton1::init"
+hash = "sha256:f935fbc7a183baf02a9546ecf15667e1820733450b088c33f7a926a4638cff60"
+doc_hash = "sha256:3c412f9155868f29c278bca4c6f14b585b369878c35cb913ae7aa4085dd7892f"
+
+[[module."implicit.rs".function]]
+id = "fn:77374b98833e5e68"
+name = "solve"
+qual = "ModNewton1::solve"
+hash = "sha256:3de69421d9c03d40457e3f0b8b5e4e5a9236f537ff6c7e87a61b479b33d1e471"
+doc_hash = "sha256:8092661b138db5a7b6abcb6f37131cef218f3407ddf5b383ac3870e26e714893"
+
+[[module."implicit.rs".function]]
+id = "fn:481241bf4c8ac722"
+name = "backward_euler_on_a_linear_scalar_is_the_closed_form"
+qual = "backward_euler_on_a_linear_scalar_is_the_closed_form"
+hash = "sha256:be67247af0f8b77a333acb991cda53fd297028a7bc8fc0209a168e4331c4a57a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."implicit.rs".function]]
+id = "fn:fb60f05244445cc1"
+name = "backward_euler_step"
+qual = "backward_euler_step"
+hash = "sha256:3b2cdc8782e2975d13031d4ed6eb03b4ae56e71011c6cc6f29e31eb2254b7293"
+doc_hash = "sha256:cbc11476410f337053bf53e2de65925f719c3835c63d28aca0ef9668b1111609"
+
+[[module."implicit.rs".function]]
+id = "fn:f87108b8becdd204"
+name = "bad_grids_and_tolerances_are_rejected"
+qual = "bad_grids_and_tolerances_are_rejected"
+hash = "sha256:33d43378c5bd8d4db096122cb2bcfbabf19bdd60fa207c3dbb127240ad85dbf1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."implicit.rs".function]]
+id = "fn:6e747312dea71be7"
+name = "bdf2_on_a_linear_scalar_is_the_closed_form"
+qual = "bdf2_on_a_linear_scalar_is_the_closed_form"
+hash = "sha256:6e5aab167d25e28b80dfe3144e098ace85177764ed6e62868f16508d0dc2fdaa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."implicit.rs".function]]
+id = "fn:a48aedd9593d1e08"
+name = "bdf2_step"
+qual = "bdf2_step"
+hash = "sha256:e5eab8d04486d5d15d83e624f9be653bb1bc347e67194e511bff5d80f53ea75e"
+doc_hash = "sha256:c4fbcc8302a4bd7c221e764c9b84d2045526dbd9303484dc87ba0203afa87015"
+
+[[module."implicit.rs".function]]
+id = "fn:e6abff45179eb673"
+name = "check_grid"
+qual = "check_grid"
+hash = "sha256:b0dae8b7ac0e570fedb2b2adf6cf5b2860d432cb44a7c6c7c9ff2ad84f0793f3"
+doc_hash = "sha256:3a73c0eb1798bb3b17df6d238170883e44feefb217ebe336b1b324a01ab94c2c"
+
+[[module."implicit.rs".function]]
+id = "fn:19a3ed5a9c081ced"
+name = "decreasing_grid_integrates_backwards"
+qual = "decreasing_grid_integrates_backwards"
+hash = "sha256:ebc045af55e18d014c59250129775eb68aa94034b00a67acfdd73d2b98ec7e64"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."implicit.rs".function]]
+id = "fn:41ea76f723850898"
+name = "errlevel"
+qual = "errlevel"
+hash = "sha256:d0e22554cc93f96d6f32268f35c6bed400033c22864f4b20d3e6d5f4b489bc62"
+doc_hash = "sha256:abb0c3897011726a8c0ec8b2e58b7c7b62a8e26bc6998cf7ed011a0354123baa"
+
+[[module."implicit.rs".function]]
+id = "fn:d33f5fd1d8d2ab80"
+name = "fd_jacobian"
+qual = "fd_jacobian"
+hash = "sha256:9b4e6887fdcc2a8030e926d16e51f4b658914e5c674f3e3d821a87337b89b8e9"
+doc_hash = "sha256:dba3126a97e2164417f22be5773514197c96196c48baa689c76f393f75846982"
+
+[[module."implicit.rs".function]]
+id = "fn:99822b40cdada737"
+name = "fd_jacobian_matches_the_analytic_one"
+qual = "fd_jacobian_matches_the_analytic_one"
+hash = "sha256:1c861c0f6cb5872a08284e5952246d2afd085b7437eab7fc56f34cbdc1cf5bf0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."implicit.rs".function]]
+id = "fn:d68f437c879c14ab"
+name = "newton_divergence_is_reported_not_hidden"
+qual = "newton_divergence_is_reported_not_hidden"
+hash = "sha256:cb69e3b348fc92deb94f9ed2274950f59aa771e8c7c0744a9c2c285568f36457"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."implicit.rs".function]]
+id = "fn:bfe6864948fd122d"
+name = "non_finite_jacobian_is_a_domain_error"
+qual = "non_finite_jacobian_is_a_domain_error"
+hash = "sha256:10134b2fbb5c1309c2b836e04a20daa8ff54bf68c9f39b4176aab847a5491a14"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."implicit.rs".function]]
+id = "fn:d419197c581d2b84"
+name = "one_stage_step"
+qual = "one_stage_step"
+hash = "sha256:c640e11a2511e7b8a3adc25b544fb8e9ac5c52194e2bc31f933482861ad8893d"
+doc_hash = "sha256:099277c3990ea5406bb2c6ced4768275c96ca330c88111acbaef190305982fe1"
+
+[[module."implicit.rs".function]]
+id = "fn:74dda33d3e505d45"
+name = "solve_backward_euler"
+qual = "solve_backward_euler"
+hash = "sha256:9100242705194f33d6510d5b9c202fb1ecfc7b4023f2441bc48c71f2b2b5d5d2"
+doc_hash = "sha256:17f6eed8ac6b62e1c2c3cb1c2f10430305665451c9a8cc91f368e9befcb1ae89"
+
+[[module."implicit.rs".function]]
+id = "fn:171861b3eb131b50"
+name = "solve_bdf2"
+qual = "solve_bdf2"
+hash = "sha256:5bfe788c1e7a7fc028e39927bde6837306679210404ae3d76b5c0e55eef59f60"
+doc_hash = "sha256:ef04603740dafb20fb6d349c633e1bd1c7ea5b2c4b9b0b375131e6a652d992c0"
+
+[[module."implicit.rs".function]]
+id = "fn:8f3aa03b1602e27b"
+name = "tol"
+qual = "tol"
+hash = "sha256:56887331eb5eddb847eed158927e56a974807237330b9ad0fad2b03c68535279"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

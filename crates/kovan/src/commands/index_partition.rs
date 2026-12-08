@@ -293,8 +293,10 @@ pub fn run_partition(
 
     eprintln!("index-partition: {} ({closure} packages in the closure)", members.join(", "));
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let cargo_jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
+    let scip_threads = std::env::var("KOVAN_SCIP_THREADS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
     let mut check = Command::new(&cargo);
-    check.current_dir(&root).args(["check", "--release", "--all-targets", "--message-format=json"]);
+    check.current_dir(&root).args(["check", "--release", "-j", &cargo_jobs, "--all-targets", "--message-format=json"]);
     for m in &members {
         check.args(["-p", m]);
     }
@@ -309,13 +311,27 @@ pub fn run_partition(
     let project = rust_project(&meta, &outputs, &members, &sysroot, Some(&view.to_string_lossy()), &external)?;
     std::fs::write(view.join("rust-project.json"), serde_json::to_string_pretty(&project).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
+    // Also persist a workspace-path copy beside `partition.json` so editors
+    // (e.g. Neovim `rust-analyzer` via `linkedProjects`) can load only this
+    // partition's dependency closure instead of the full workspace.
+    let editor_project = rust_project(&meta, &outputs, &members, &sysroot, None, &external)?;
+    std::fs::write(
+        out.join("rust-project.json"),
+        serde_json::to_string_pretty(&editor_project).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
 
     let scip = out.join("partition.scip");
     let _ = std::fs::remove_file(&scip);
     let log = std::fs::File::create(out.join("rust-analyzer.log")).map_err(|e| e.to_string())?;
     let (program, _) = super::scip_stack::scip_program(&root);
     let mut cmd = Command::new(program);
-    cmd.arg("scip").arg(&view).arg("--output").arg(&scip).arg("--exclude-vendored-libraries");
+    cmd.arg("scip")
+        .arg(&view)
+        .arg("--output")
+        .arg(&scip)
+        .arg("--exclude-vendored-libraries")
+        .args(["--num-threads", &scip_threads]);
     cmd.current_dir(&view).stdout(log.try_clone().map_err(|e| e.to_string())?).stderr(log);
     super::scip_stack::raise_child_stack_limit(&mut cmd);
     let ra_started = Instant::now();
@@ -401,13 +417,89 @@ pub fn run_plan(root: &Path, max_closure: usize, max_members: usize) -> Result<P
     Ok(PlanFile { host, max_closure, max_members, partitions })
 }
 
+/// The covering-by-roots plan (GitHub #2065): one partition per root, each
+/// writing every member inside its root's closure, so no crate is written
+/// twice ([`kovan_common::code_index::partition::plan_roots`]). The plan
+/// file records no budget (`max_closure` and `max_members` 0).
+pub fn run_plan_roots(root: &Path) -> Result<PlanFile, String> {
+    let host = host_triple(root)?;
+    let meta = metadata(root, &host)?;
+    let partitions = kovan_common::code_index::partition::plan_roots(&meta)?;
+    Ok(PlanFile { host, max_closure: 0, max_members: 0, partitions })
+}
+
+/// Write a single-crate (or small-set) `rust-project.json` with real
+/// workspace paths for editor LSPs (`rust-analyzer` via `linkedProjects`),
+/// without running `rust-analyzer scip` or loading the rest of the workspace.
+/// Defaults to `<root>/target/kovan-scip/rust-project-<crate>.json` (or
+/// `rust-project.json` when multiple crates are given).
+pub fn write_editor_rust_project(
+    root: &Path,
+    members: &[String],
+    out: Option<&Path>,
+) -> Result<PathBuf, String> {
+    if members.is_empty() {
+        return Err("rust-project: specify at least one crate name".into());
+    }
+    let root = dunce::canonicalize(root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let host = host_triple(&root)?;
+    let meta = metadata(&root, &host)?;
+    let mut members = members.to_vec();
+    members.sort();
+    members.dedup();
+    let closure = kovan_common::code_index::partition::closure(&meta, &members)?.len();
+    eprintln!("rust-project: {} ({closure} packages in the closure)", members.join(", "));
+
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let cargo_jobs = std::env::var("KOVAN_CARGO_JOBS")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| "1".into());
+    let mut check = Command::new(&cargo);
+    check.current_dir(&root).args(["check", "--release", "-j", &cargo_jobs, "--message-format=json"]);
+    for m in &members {
+        check.args(["-p", m]);
+    }
+    let check_out = check.stderr(Stdio::inherit()).output().map_err(|e| format!("cargo check: {e}"))?;
+    let outputs = BuildOutputs::from_messages(&String::from_utf8_lossy(&check_out.stdout));
+    let sysroot = capture(&root, "rustc", &["--print", "sysroot"])?;
+    let external = external_path_folders(&meta, &members);
+    let project = rust_project(&meta, &outputs, &members, &sysroot, None, &external)?;
+
+    let dest = match out {
+        Some(p) => p.to_path_buf(),
+        None => {
+            let dir = root.join("target").join("kovan-scip");
+            std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            if members.len() == 1 {
+                dir.join(format!("rust-project-{}.json", members[0]))
+            } else {
+                dir.join("rust-project.json")
+            }
+        }
+    };
+    if let Some(parent) = dest.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+    }
+    std::fs::write(&dest, serde_json::to_string_pretty(&project).map_err(|e| e.to_string())?)
+        .map_err(|e| format!("{}: {e}", dest.display()))?;
+    Ok(dest)
+}
+
 /// Local partitioned indexing settings (GitHub #1672, Phase F), from the
 /// environment: `KOVAN_INDEX_JOBS` (concurrent workers, default 1: each
 /// loads up to ~12 GiB on this workspace), `KOVAN_INDEX_MAX_CLOSURE` (750),
-/// `KOVAN_INDEX_MAX_MEMBERS` (8), `KOVAN_INDEX_MEMORY_MIB` (0: none),
-/// `KOVAN_INDEX_TIMEOUT` (s, 0: none), `KOVAN_INDEX_RETRIES` (1).
+/// `KOVAN_INDEX_MAX_MEMBERS` (2), `KOVAN_INDEX_MEMORY_MIB` (0: none),
+/// `KOVAN_INDEX_TIMEOUT` (s, 0: none), `KOVAN_INDEX_RETRIES` (1),
+/// `KOVAN_INDEX_PLAN` (`roots`: cover by roots, GitHub #2065,
+/// [`kovan_common::code_index::partition::plan_roots`]; anything else: the
+/// closure-budget plan).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalSettings {
+    /// Cover by roots instead of the closure-budget plan (GitHub #2065).
+    pub roots: bool,
     pub jobs: usize,
     pub max_closure: usize,
     pub max_members: usize,
@@ -421,9 +513,10 @@ impl LocalSettings {
     pub fn from(get: impl Fn(&str) -> Option<String>) -> LocalSettings {
         let n = |k: &str, d: u64| get(k).and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(d);
         LocalSettings {
+            roots: get("KOVAN_INDEX_PLAN").is_some_and(|v| v.trim() == "roots"),
             jobs: n("KOVAN_INDEX_JOBS", 1).max(1) as usize,
             max_closure: n("KOVAN_INDEX_MAX_CLOSURE", 750) as usize,
-            max_members: n("KOVAN_INDEX_MAX_MEMBERS", 8).max(1) as usize,
+            max_members: n("KOVAN_INDEX_MAX_MEMBERS", 2).max(1) as usize,
             memory_mib: n("KOVAN_INDEX_MEMORY_MIB", 0),
             timeout_s: n("KOVAN_INDEX_TIMEOUT", 0),
             retries: n("KOVAN_INDEX_RETRIES", 1) as usize,
@@ -478,7 +571,11 @@ pub fn generate_partitioned(
     let dir = root.join("target").join("kovan-scip");
     let parts_dir = dir.join("parts");
     std::fs::create_dir_all(&parts_dir).map_err(|e| format!("{}: {e}", parts_dir.display()))?;
-    let plan = run_plan(root, settings.max_closure, settings.max_members)?;
+    let plan = if settings.roots {
+        run_plan_roots(root)?
+    } else {
+        run_plan(root, settings.max_closure, settings.max_members)?
+    };
     let keys = partition_keys(root, &plan)?;
     ctl.say(format!(
         "index: partitioned rust-analyzer index, {} partitions, {} at a time (KOVAN_INDEXER=monolithic for one whole-workspace run)",
@@ -674,7 +771,8 @@ mod tests {
     #[test]
     fn local_settings_and_indexer_choice() {
         let none = LocalSettings::from(|_| None);
-        assert_eq!(none, LocalSettings { jobs: 1, max_closure: 750, max_members: 8, memory_mib: 0, timeout_s: 0, retries: 1 });
+        assert_eq!(none, LocalSettings { roots: false, jobs: 1, max_closure: 750, max_members: 2, memory_mib: 0, timeout_s: 0, retries: 1 });
+        assert!(LocalSettings::from(|k| (k == "KOVAN_INDEX_PLAN").then(|| "roots".to_string())).roots);
         let set = LocalSettings::from(|k| match k {
             "KOVAN_INDEX_JOBS" => Some("0".into()),
             "KOVAN_INDEX_MEMORY_MIB" => Some(" 9000 ".into()),

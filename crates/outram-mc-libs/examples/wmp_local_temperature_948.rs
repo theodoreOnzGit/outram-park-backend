@@ -660,7 +660,7 @@ fn keff_case(t_k: f64, with_mp: bool) -> (Material, Vec<Nuclide>) {
                 atom_density: n_c,
             },
         ],
-        temperature: t_k,
+        temperature_kelvin: t_k,
     };
     (m, vec![u5, u8, c])
 }
@@ -777,7 +777,7 @@ fn stage_majorant() {
     println!("| material T K | nodes | worst Σt/Σmaj | at E eV | energies checked | build s |\n|---|---|---|---|---|---|");
     for &t in &TEMPS {
         let mut m = m0.clone();
-        m.temperature = t;
+        m.temperature_kelvin = t;
         let tb = Instant::now();
         let maj = Majorant::bounding(std::slice::from_ref(&m), &nucs, 1.0e-5, 2.0e7, 4096, 8, 0.0);
         let bs = tb.elapsed().as_secs_f64();
@@ -792,7 +792,7 @@ fn stage_majorant() {
     }
     // The control: a majorant built at 293.6 K, audited at 1500 K.
     let mut cold = m0.clone();
-    cold.temperature = 293.6;
+    cold.temperature_kelvin = 293.6;
     let maj = Majorant::bounding(
         std::slice::from_ref(&cold),
         &nucs,
@@ -803,7 +803,7 @@ fn stage_majorant() {
         0.0,
     );
     let mut hot = m0;
-    hot.temperature = 1500.0;
+    hot.temperature_kelvin = 1500.0;
     let a = maj.audit(std::slice::from_ref(&hot), &nucs, 1.0e-5, 2.0e7, 4000);
     println!(
         "\ncontrol: majorant built at 293.6 K, audited at 1500 K: worst {:.4} at {:.4e} eV",

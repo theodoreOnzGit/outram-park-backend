@@ -1,0 +1,396 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-mesh"
+dir = "crates/outram-foam-mesh/src/decompose"
+
+[module."domain.rs"]
+path = "crate::decompose::domain"
+
+[[module."domain.rs".function]]
+id = "fn:67ed3bf0811a9c10"
+name = "DecomposeError"
+qual = "DecomposeError"
+item = "type"
+shape = "enum"
+hash = "sha256:3fc99c43e459bdc0cd79a00ee4a325ba8f9f8a8b327fd4eaaa8a69aff251288e"
+doc_hash = "sha256:f395251c3c1add09bf70b8a86c38f892d7595fd060e47ea89dd566bbe57f8b6c"
+
+[[module."domain.rs".function]]
+id = "fn:83be0035842a9896"
+name = "Decomposition"
+qual = "Decomposition"
+item = "type"
+shape = "struct"
+hash = "sha256:eb6573f7111b1c6e92c88080342ef414eaa187a948ef4cce38a45b9d25f7668b"
+doc_hash = "sha256:b291a1f3fe2fa6118bf4504231adc5e50605cf0a06fe16913d3f8241d8c2ee56"
+
+[[module."domain.rs".function]]
+id = "fn:68e3a30831a30c48"
+name = "ProcessorAddressing"
+qual = "ProcessorAddressing"
+item = "type"
+shape = "struct"
+hash = "sha256:a682eed2f08d27fdfedf2bfe9b5b5d9d5ec9a166afd75d3d113fe86377c5f07e"
+doc_hash = "sha256:db7010afc4d093fc31a68483f990d46e6c8190508d5257e51239551df12bfd4c"
+
+[[module."domain.rs".function]]
+id = "fn:dc3cd44a28da6d88"
+name = "boundary_addressing"
+qual = "ProcessorAddressing::boundary_addressing"
+hash = "sha256:5210cd33989b1b0d2dbf6a6ef84a7f54b5ad4aebdbb9661d33588b142b759677"
+doc_hash = "sha256:fbd84618530a30e81e620962e1f1b80e2c446316ab86b54cb188d4ea3135c452"
+
+[[module."domain.rs".function]]
+id = "fn:87b1ac04b4d9bf01"
+name = "n_processor_patches"
+qual = "ProcessorAddressing::n_processor_patches"
+hash = "sha256:980aa9d6a6078d2f6ef2c8f99ae50d24c50d28f0faf029dbbf47daa557d696aa"
+doc_hash = "sha256:d99e4cc423a781d46473dba628e0b5e6430195a2fb1a8ba86c895907a1a46e01"
+
+[[module."domain.rs".function]]
+id = "fn:27b3289005842809"
+name = "processor_mesh"
+qual = "ProcessorAddressing::processor_mesh"
+hash = "sha256:9e53aabe8f4555b06551ed38975ed19a2e0cd4239d000e6daf0cd650ef2fd5b8"
+doc_hash = "sha256:d3e5c71dc75b74e6b5b81abc99fd8227d608222f89a4d35d9e994fcf898d5ca8"
+
+[[module."domain.rs".function]]
+id = "fn:13bd2db12ecdf232"
+name = "decompose_mesh"
+qual = "decompose_mesh"
+hash = "sha256:1457e186f5244a7cd4393bb3a6268c68586537240316d9a30d96963bba143701"
+doc_hash = "sha256:67fe10f9dfbd4fb437f8bad52229243510636373adbc3d3f8db0c326a38f3c94"
+
+[[module."domain.rs".function]]
+id = "fn:a8bc521903dcc7de"
+name = "decompose_par"
+qual = "decompose_par"
+hash = "sha256:55d0e10e788c76c4803b2d2f59f68961027f34db4b98e56f39056d322f7694c9"
+doc_hash = "sha256:697cd9845c35972b29e2485b74013962bf8bfc209763d13483343fc1cd6d7720"
+
+[[module."domain.rs".function]]
+id = "fn:1188f5af5c40795d"
+name = "esi_cell_centres"
+qual = "esi_cell_centres"
+hash = "sha256:32acf180f4ad3f51918a5f38fcd46e42479623fc9017c5e5145ccaeb08e0689c"
+doc_hash = "sha256:cd6d86a268e081f4e39241255e86eb25d1fad2f5ac254bed5d74d5d8a4972a55"
+
+[[module."domain.rs".function]]
+id = "fn:9d91cb6fb0785b65"
+name = "reverse_face"
+qual = "reverse_face"
+hash = "sha256:ac9d00fce9d98546a42edceac707e10e6a57b6943e7fe2ee96f7fabd46f02b21"
+doc_hash = "sha256:a5729448797f367b16e17b5f44f0daf77cd6d4b11b7ba61538abe76ada51dbb8"
+
+[[module."domain.rs".function]]
+id = "fn:876dbdda4a0fc863"
+name = "write_processor_cases"
+qual = "write_processor_cases"
+hash = "sha256:3e0ee7c7838241a3abdcf5cdaafbbe51085ca297bd36efcc6ced9bbea47ab068"
+doc_hash = "sha256:a7060c9697042d8c0ec4291253c82a6748727c6b305ac82ab6dbc0c5ddc3ce6a"
+
+[module."geom.rs"]
+path = "crate::decompose::geom"
+
+[[module."geom.rs".function]]
+id = "fn:da6fdc32682b8fd3"
+name = "GeomDecomp"
+qual = "GeomDecomp"
+item = "type"
+shape = "struct"
+hash = "sha256:c5d0d4d2c6661f9cbebc359cc5519bc071ba15769a4d003894539b31e09fb28f"
+doc_hash = "sha256:c88eb03d4624b10e78817181efea778d215a94967f001e3230bbe6f7ce4c72ca"
+
+[[module."geom.rs".function]]
+id = "fn:286c5a79cc01f4e1"
+name = "adjust_points"
+qual = "GeomDecomp::adjust_points"
+hash = "sha256:612d1a3ab1dcac58ede7cbca4f97ce538e9a37107d9226cd2f851155a1b564c8"
+doc_hash = "sha256:738e443e9a2643423dec981d9857b207330961433c9dc314d9b535c2d0ae5e0f"
+
+[[module."geom.rs".function]]
+id = "fn:d4afbc6245fcc2ad"
+name = "decompose"
+qual = "GeomDecomp::decompose"
+hash = "sha256:ba775b9be4cbf0b0d196a0a562dcaab7e989fab7ace7b5359a2ec36c60242014"
+doc_hash = "sha256:4f519a017883b197d48f4560c499a52a028ca8a3033504db58feaa066f6bbefd"
+
+[[module."geom.rs".function]]
+id = "fn:41af03ca944f50b6"
+name = "n_domains"
+qual = "GeomDecomp::n_domains"
+hash = "sha256:e70fc09c530b3e66a96f9a231cdf78a07b9e7cfc869a4faa6b8d8f61712c3d15"
+doc_hash = "sha256:e2fa86f49b3ca6a3cd7cd7ead3483ffa532d066706abfae97e91000099ed6f4c"
+
+[[module."geom.rs".function]]
+id = "fn:9e93ac02dcc6c660"
+name = "new"
+qual = "GeomDecomp::new"
+hash = "sha256:d463c5bad22c5d23c9d85ff18a37055bf6382867f76fb4c108385d6f54357750"
+doc_hash = "sha256:622b74732be33c8e6e536444c6aa9c4604b07531f4bca0b0c563ea89149f587b"
+
+[[module."geom.rs".function]]
+id = "fn:b296925750b5ce6d"
+name = "with_delta"
+qual = "GeomDecomp::with_delta"
+hash = "sha256:3def256198287276db72e67d94e3245432492077315bba15ad6cce7421aea219"
+doc_hash = "sha256:4b2327e62ceed09decbaec7a3eb7bdebb69b931d078f433e9c80181c20ede0c7"
+
+[[module."geom.rs".function]]
+id = "fn:f5749b1e04483495"
+name = "with_order"
+qual = "GeomDecomp::with_order"
+hash = "sha256:9940f6f876dea837f6fe85c834996bb5af182615ba818d89b64d0606feb2b71a"
+doc_hash = "sha256:2cba3ffda35e247436a3ca4ef57808f01379c5a4526a21e0dd9924633b67e208"
+
+[[module."geom.rs".function]]
+id = "fn:0895c9d99dee65f4"
+name = "GeomMethod"
+qual = "GeomMethod"
+item = "type"
+shape = "enum"
+hash = "sha256:837f3a3891690b84a4b9180e8f64dee776997a9fde5a011a02d1ac4aa9bbcec1"
+doc_hash = "sha256:f1b6c65990813f3cd9493642372d8f617bb55c1d7ab84e5b88a5dba261f40530"
+
+[[module."geom.rs".function]]
+id = "fn:ebe45397ac949e63"
+name = "assign_equal"
+qual = "assign_equal"
+hash = "sha256:2e44bbc5dec7c2da55df7618c1bfcf1d164377e8e1526a67feab7b89adff4d01"
+doc_hash = "sha256:1f37bf35080e54f2c9c547421568ef69fcb113d184c8e76b8dd5262112385ae2"
+
+[[module."geom.rs".function]]
+id = "fn:94ebc404be0ea11f"
+name = "assign_weighted"
+qual = "assign_weighted"
+hash = "sha256:628bda0bbdc2c54c611795e7783ee420498fe58b65e0ba1b4982d3276e8432e8"
+doc_hash = "sha256:edf432fd907bdbbec00a238fc69830e1b4cf85a419f99dad7ba95ba7fc20b82d"
+
+[[module."geom.rs".function]]
+id = "fn:53f7fe11a1628197"
+name = "equal_bands_put_the_extra_cells_first"
+qual = "equal_bands_put_the_extra_cells_first"
+hash = "sha256:7df2410e691b6c5df22c55a98078bc85cdbcc73a3ebb998b590714cb0359349d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."geom.rs".function]]
+id = "fn:a51bb9dce7c2ee3b"
+name = "grid"
+qual = "grid"
+hash = "sha256:db228c15f790409f9488f0958625b532352ab638a5ec8176aa3e00d2674210c0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."geom.rs".function]]
+id = "fn:6bf6aadf2767798d"
+name = "hierarchical_decompose"
+qual = "hierarchical_decompose"
+hash = "sha256:951520526304a1983a152da5e06d50556c1e962492a1bd788cd2777ef13f63fc"
+doc_hash = "sha256:5ff4687633f1a609e84a3465ed7502a79bb2c46a533f03c4c51e2de972795316"
+
+[[module."geom.rs".function]]
+id = "fn:b982af1d2520c760"
+name = "hierarchical_gives_bricks_in_the_requested_order"
+qual = "hierarchical_gives_bricks_in_the_requested_order"
+hash = "sha256:1f07c60c9edccedb1bd7eb37085e237be0200506921c13b58271eb05ae1fdc0b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."geom.rs".function]]
+id = "fn:700cea4065745791"
+name = "order_parsing_and_rotation"
+qual = "order_parsing_and_rotation"
+hash = "sha256:57697c3bf06b1000d3ec291d4e05feac09087876c45a8ecf5497f7605ae1252b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."geom.rs".function]]
+id = "fn:959a784c4d3c7f65"
+name = "rotation_from_delta"
+qual = "rotation_from_delta"
+hash = "sha256:82544e05aea51cd41cddb040fe6b0bf8f142d052977bb4c0c8a83ad3be1e54a6"
+doc_hash = "sha256:89a9dfd8ea1fcbdc94cc7689e5dee83c632fa8538b9c860a37d06b2d20d254be"
+
+[[module."geom.rs".function]]
+id = "fn:192eb35e5a96e884"
+name = "simple_decompose"
+qual = "simple_decompose"
+hash = "sha256:ca0e79171cb88396b9aa4b95a6308402799da7fcc2b890b8722d300419f2ab62"
+doc_hash = "sha256:dcaddaf369e066a0ee3d537cb9938b8f1b6e90b9faa017e40d91193afc68ce21"
+
+[[module."geom.rs".function]]
+id = "fn:e720cc29d865376f"
+name = "simple_decompose_weighted"
+qual = "simple_decompose_weighted"
+hash = "sha256:0e5d5a6b0741da030d4522d2ac17fcca70109a7412fcdf65b474cab21c01c039"
+doc_hash = "sha256:eb4d775594d1f37bc1573c316e7f2269160b2df1784abde1871fdce0171f5ab9"
+
+[[module."geom.rs".function]]
+id = "fn:415853870d9299c6"
+name = "simple_on_a_grid_makes_equal_counts"
+qual = "simple_on_a_grid_makes_equal_counts"
+hash = "sha256:f87a7e0103adc6529ca8f7127068c28a47e4f5eaf6055c38f54f5f8a07c8e45c"
+doc_hash = "sha256:181e000d4d61a12984091235046062a0a43a3fc22dbdc8ea70d53ff6f0402fe4"
+test = true
+
+[[module."geom.rs".function]]
+id = "fn:b5654d1e6cd65800"
+name = "sort_component"
+qual = "sort_component"
+hash = "sha256:c933451ef9fae80c962a3d4735a5f7a1479379d0cf411568d993f7055a202cf3"
+doc_hash = "sha256:9e39e2b97cec7f4b7a389ba67bf319a35bb8f6f4661b8993949c65f63dd9c624"
+
+[[module."geom.rs".function]]
+id = "fn:27b85413a68c63c9"
+name = "weighted_bands_follow_the_cumulative_weight"
+qual = "weighted_bands_follow_the_cumulative_weight"
+hash = "sha256:0719c8304414d1ebf7370d11eab212829c21ea226aeed6798261ec4659dad466"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."mod.rs"]
+path = "crate::decompose"
+
+[module."std_sort.rs"]
+path = "crate::decompose::std_sort"
+
+[[module."std_sort.rs".function]]
+id = "fn:969f5c3b7cfd29f1"
+name = "THRESHOLD"
+qual = "THRESHOLD"
+item = "const"
+shape = "const"
+hash = "sha256:e48fb545eb0476005024177c99d01a4cd4a328a338a0072cd5311c13bd9b31ad"
+doc_hash = "sha256:d756256878ddffdea1a2305cb7e3761631b53acbe09c91ed533dba4c017287b0"
+
+[[module."std_sort.rs".function]]
+id = "fn:781eeeb3f75f7c20"
+name = "adjust_heap"
+qual = "adjust_heap"
+hash = "sha256:dd4da2c251a65e7c23e6193a91c4772e985d1e863a9783a41a898c9bc0e0a47e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:2c0dde8e69576b6b"
+name = "check_sorted"
+qual = "check_sorted"
+hash = "sha256:3b53fd6c44608aad293def445f922f6ba7aca497ebedb5a5963778033cee18fb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."std_sort.rs".function]]
+id = "fn:ccded3e11977c223"
+name = "final_insertion_sort"
+qual = "final_insertion_sort"
+hash = "sha256:53631e5118d637bd7666cd49e1707a701f00f31546a359345c3bad4ee44fd84c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:f33d6cd7cae0f449"
+name = "heap_fallback_sorts"
+qual = "heap_fallback_sorts"
+hash = "sha256:cff4e1daf718ad9c25e8c5a9ffeb086f496cae7a8041b06fbfdf9d5de2c9f8ca"
+doc_hash = "sha256:95ec459e70a8105337db0d56db1ced8453b29a518f0314573a6b5700921cba8e"
+test = true
+
+[[module."std_sort.rs".function]]
+id = "fn:93cf313a0a3d1baa"
+name = "insertion_sort"
+qual = "insertion_sort"
+hash = "sha256:b61546ff2c452849f99bf66861ab61b0160bfa3e5cb53cbfb2b5b37cbcfcb9ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:2570c33bb1c1726e"
+name = "introsort_loop"
+qual = "introsort_loop"
+hash = "sha256:ed1aef6c6d8c94ea3647cedaf675ddb56ea11608e0a46e9fafc06545b800a26e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:a64e573b84df7cd1"
+name = "keys"
+qual = "keys"
+hash = "sha256:fa26433109665fcdb8c5120aa8fa4a1cc376a80109cd3b2048fcdb4011bd1d9a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."std_sort.rs".function]]
+id = "fn:4cd34f2fd245960a"
+name = "lg"
+qual = "lg"
+hash = "sha256:319de76a7cef7cf395d525fc446a8d0e38d29dc5d271d3bfd77f30b3d8e729b3"
+doc_hash = "sha256:6063b50bdc2d61360662ab6e499f926a8876bc5dfc9a76b51364cc9b4e96e30e"
+
+[[module."std_sort.rs".function]]
+id = "fn:5aefe6b72a2dff35"
+name = "lg_is_floor_log2"
+qual = "lg_is_floor_log2"
+hash = "sha256:f50e83809082e9a4e8b7ab93adf9caea59afad80c111144148a00f477f3026be"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."std_sort.rs".function]]
+id = "fn:5561886e4a200867"
+name = "make_heap"
+qual = "make_heap"
+hash = "sha256:a97e86c3b0354acf35982345f4c755ee909523eb2b05c0ab72089c6d97a709e0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:f8a5362d18dfc4ff"
+name = "move_median_to_first"
+qual = "move_median_to_first"
+hash = "sha256:b4ae66c847457e9feeb45b38dce0c1750732dd518d405e49f678222f42ab1211"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:0638a9e92b3880e7"
+name = "partial_sort_all"
+qual = "partial_sort_all"
+hash = "sha256:e065a0d1257c31ac3ee1400b53f17566062a983b13e59a0400d9298169cf8367"
+doc_hash = "sha256:c94422040ae5301598d85e1b3f5c7b513a97974f23c9326ef52cecf1c6a4abec"
+
+[[module."std_sort.rs".function]]
+id = "fn:71d7aedc96c75124"
+name = "sorts_every_size_with_ties_into_a_permutation"
+qual = "sorts_every_size_with_ties_into_a_permutation"
+hash = "sha256:cb88309824d4c5f682480c067f41d86307e8437d1ef61ac49766bb9c976b9e4d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."std_sort.rs".function]]
+id = "fn:d89df732d73e9df2"
+name = "std_sort_by"
+qual = "std_sort_by"
+hash = "sha256:e8cd6aa1afe042da77c8949aab7c94e703eec520d6ece229146e64cd9d52065d"
+doc_hash = "sha256:79f281593dd132bbe9fb510923d722c66bef4156fbeafe0948163a5d225079d5"
+
+[[module."std_sort.rs".function]]
+id = "fn:5b7e6737fec61b2c"
+name = "std_sort_by_with_depth"
+qual = "std_sort_by_with_depth"
+hash = "sha256:dc1ef10556517d79bf9355132be3c22fc427e1f81c6b35bcf30a8cd001b8399c"
+doc_hash = "sha256:e7730c65b3d0db302974680e3763305822cc6e3a5d7ac14828daecac2aed0201"
+
+[[module."std_sort.rs".function]]
+id = "fn:29e9bac6809ee37c"
+name = "unguarded_linear_insert"
+qual = "unguarded_linear_insert"
+hash = "sha256:a84a1fbc89b973c5b2909dead7a1e9b7954267c29f3482734df5066497f749df"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:d94aeee35b8facbe"
+name = "unguarded_partition"
+qual = "unguarded_partition"
+hash = "sha256:94226deafafbbdb3e0367696951f6a5f3d1f35c5e722ff36a3d410eaa64ee0c7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."std_sort.rs".function]]
+id = "fn:a01dcab958338195"
+name = "unguarded_partition_pivot"
+qual = "unguarded_partition_pivot"
+hash = "sha256:a5f8010f3d664f99e84da116ffa7702ba7b3fda262715df831f9776f5c431a5f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"

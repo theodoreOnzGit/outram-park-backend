@@ -6,17 +6,6 @@ test_ids = [
     "crates/outram-park-fork-coolprop/src/mixtures/departure.rs::gaussian_matches_finite_difference",
     "crates/outram-park-fork-coolprop/src/mixtures/departure.rs::gerg_exponential_matches_finite_difference",
     "crates/outram-park-fork-coolprop/src/mixtures/departure.rs::power_matches_finite_difference",
-    "crates/outram-park-fork-coolprop/tests/all_binary_pairs_smoke.rs::every_binary_pair_evaluates_at_a_representative_state",
-    "crates/outram-park-fork-coolprop/tests/mixture_departure_function.rs::departure_function_is_actually_exercised",
-    "crates/outram-park-fork-coolprop/tests/mixture_departure_function.rs::pure_r32_limit_is_exact",
-    "crates/outram-park-fork-coolprop/tests/mixture_departure_function.rs::r32_r125_blend_state_is_physical",
-    "crates/outram-park-fork-coolprop/tests/mixture_nitrogen_oxygen.rs::air_like_mixture_matches_known_air_properties",
-    "crates/outram-park-fork-coolprop/tests/mixture_nitrogen_oxygen.rs::malformed_composition_is_rejected",
-    "crates/outram-park-fork-coolprop/tests/mixture_nitrogen_oxygen.rs::pure_nitrogen_limit_is_exact",
-    "crates/outram-park-fork-coolprop/tests/mixture_predefined.rs::air_composition_matches_coolprop_reference",
-    "crates/outram-park-fork-coolprop/tests/mixture_predefined.rs::air_speed_of_sound_and_compressibility_match_reference",
-    "crates/outram-park-fork-coolprop/tests/mixture_predefined.rs::composition_hygiene_rejects_unnormalized",
-    "crates/outram-park-fork-coolprop/tests/mixture_predefined.rs::r410a_predefined_constructs_and_evaluates",
 ]
 
 [module."departure.rs"]
@@ -28,14 +17,14 @@ name = "DepartureTerm"
 qual = "DepartureTerm"
 item = "type"
 shape = "enum"
-hash = "sha256:2c7af7a3fdcd79f34edc6a0cbf763e9ec064edfd2462e908529b5880b86b02de"
+hash = "sha256:94d32653f572a5d643a8e6a4caf27df608befbf7bd769533c7e39a75a62794fe"
 doc_hash = "sha256:6ae6751c0260d59e865d3aa973edda7af30f6b2fd85e28726d0f8f22a602fe69"
 
 [[module."departure.rs".function]]
 id = "fn:757345c82bc029d0"
 name = "accumulate"
 qual = "DepartureTerm::accumulate"
-hash = "sha256:cbcaff20e6bc463dd0a0e4812a4fe71b7b4cca5da5cc14356227d1e72bc03bee"
+hash = "sha256:8b6759ed3265b407fece3628a01dc452f41e7f3071a85aa2adbd59e0392cc920"
 doc_hash = "sha256:52ab955b473327e3685165e46153c56ffd0263c785e252687dbc7183199b891d"
 
 [[module."departure.rs".function]]
@@ -102,7 +91,7 @@ name = "Mixture"
 qual = "Mixture"
 item = "type"
 shape = "struct"
-hash = "sha256:11e4e1edb73f8be26158b300e1dc276c9960724b877415510b6990484225657d"
+hash = "sha256:aaeea66a0778b0818e0d82cde2bdc2dc5ae352b56f9bca1e1a667776fae86900"
 doc_hash = "sha256:4c81a0577700147907195a6ac3864fb92d2c582ebf6cf542d21e491f09204972"
 
 [[module."mod.rs".function]]
@@ -137,7 +126,7 @@ doc_hash = "sha256:f14825b85e992d75fdad26f7cf00c4bcd3a950cb8bc563b6590e0d7928052
 id = "fn:177175197ca5210a"
 name = "state_trho_molar"
 qual = "Mixture::state_trho_molar"
-hash = "sha256:c7a968a3e9b33abf3a66ed7996565f079ec44ca8aa0c3600403fb8e75fc667da"
+hash = "sha256:b1c06bd8ca59ed7b8c4c0592d217fe0a74fa2891526f087741418d4393f21270"
 doc_hash = "sha256:b9390cfcdae91c6b675049a66bcfa0da26bc3ff4d766998a07c51f43ce9e63c8"
 
 [[module."mod.rs".function]]
@@ -196,7 +185,7 @@ doc_hash = "sha256:ae53d9161f9cd682c6eb06b3752eee729f284100675e046d32ae2fb1c2a46
 id = "fn:cfa6a66f17fd5247"
 name = "reducing_density"
 qual = "reducing_density"
-hash = "sha256:3a6a0fa70f863f770acdef494c94e7369f111328e8ed95b2a3b372c906d7b458"
+hash = "sha256:84d1cdac03111a08d1019456b1f5ce0e6c2e3822f779833e1f308628ea844665"
 doc_hash = "sha256:c39af02ef63f7d002a968fe9ef843976128452c02bb1400ed825e85c2cc22e7a"
 
 [[module."reducing.rs".function]]
@@ -207,24 +196,13 @@ hash = "sha256:c1985fb8bfcee4eae2bf2f0b9143236b3e9ee5683fffc2002b76b9b235f25c1a"
 doc_hash = "sha256:b35c6dbfa6be6e7e6b35ef50c1b8e5fd75ac4379f4794a17c0ca4ca139ef34ae"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
     "#1",
     "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
 ]
 failed = []
 

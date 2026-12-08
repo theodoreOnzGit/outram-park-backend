@@ -108,7 +108,7 @@ test = true
 id = "fn:267b8b990c3eb82a"
 name = "pair"
 qual = "pair"
-hash = "sha256:4e84504a8d314a676769f9b9834a7009c7028e2b66e2c6105eab9bb9dbee597b"
+hash = "sha256:089f9190ff8816420739a9c659e7c40c43bb2ac44e1f46d01e6b46fc5d3861e2"
 doc_hash = "sha256:303b5d07f201e5826621f24d6ec2a5c5ba91eb5eddc71a7808e50c1b7dc062c9"
 test = true
 
@@ -121,8 +121,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

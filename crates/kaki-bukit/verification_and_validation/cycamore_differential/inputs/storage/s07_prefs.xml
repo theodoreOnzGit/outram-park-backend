@@ -1,0 +1,14 @@
+<simulation>
+  <control><duration>12</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes><spec><lib>cycamore</lib><name>Source</name></spec><spec><lib>cycamore</lib><name>Sink</name></spec><spec><lib>cycamore</lib><name>Storage</name></spec><spec><lib>cycamore</lib><name>Mixer</name></spec><spec><lib>cycamore</lib><name>Conversion</name></spec><spec><lib>agents</lib><name>NullRegion</name></spec><spec><lib>agents</lib><name>NullInst</name></spec></archetypes>
+  <facility><name>S1</name><config><Source><outcommod>u1</outcommod><outrecipe>A</outrecipe><throughput>5</throughput></Source></config></facility>
+  <facility><name>S2</name><config><Source><outcommod>u2</outcommod><outrecipe>B</outrecipe><throughput>5</throughput></Source></config></facility>
+  <facility><name>T</name><config><Storage><in_commods><val>u1</val><val>u2</val></in_commods><in_commod_prefs><val>1</val><val>2</val></in_commod_prefs><out_commods><val>s</val></out_commods><throughput>8</throughput></Storage></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>s</val></in_commods><capacity>100</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist><entry><prototype>S1</prototype><number>1</number></entry><entry><prototype>S2</prototype><number>1</number></entry><entry><prototype>T</prototype><number>1</number></entry><entry><prototype>K</prototype><number>1</number></entry></initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>A</name><basis>mass</basis><nuclide><id>U235</id><comp>0.04</comp></nuclide><nuclide><id>U238</id><comp>0.96</comp></nuclide></recipe>
+  <recipe><name>B</name><basis>mass</basis><nuclide><id>U235</id><comp>0.2</comp></nuclide><nuclide><id>U238</id><comp>0.8</comp></nuclide></recipe>
+  <recipe><name>C</name><basis>mass</basis><nuclide><id>Pu239</id><comp>0.7</comp></nuclide><nuclide><id>Pu240</id><comp>0.3</comp></nuclide></recipe>
+</simulation>

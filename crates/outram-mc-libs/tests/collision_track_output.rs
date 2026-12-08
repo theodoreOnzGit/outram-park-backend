@@ -78,13 +78,13 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
             id: 1,
             name: "HEU".into(),
             components: vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         },
         Material {
             id: 11,
             name: "water".into(),
             components: vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         },
     ];
     let nucs = ["U235", "U238", "H1", "O16"]

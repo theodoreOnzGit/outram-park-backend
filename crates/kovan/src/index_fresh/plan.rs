@@ -60,20 +60,22 @@ pub struct CostEstimate {
     pub message: String,
 }
 
-/// The cost message (#780: scaled honestly or said to be unknown). The
-/// only measured reference is outram-park-backend's own runs: 4 to 7 min on
-/// a 16-core desktop (2026-10-07), and 8 to 23 min on a 15 GB laptop, where
-/// the long runs had a second rust-analyzer beside them (2026-10-10 and
-/// 2026-10-11, #821).
+/// The cost message (#780: scaled honestly or said to be unknown).
+/// ~~The only measured reference is outram-park-backend's own runs: 4 to 7
+/// min on a 16-core desktop (2026-10-07), and 8 to 23 min on a 15 GB
+/// laptop, with a 15–16 GB peak (#821).~~ CHANGED 2026-12-07 (GitHub
+/// #2065): the default index is structural (syn, no rust-analyzer), and the
+/// semantic one runs partition by partition since 2026-11-19 (#1668); the
+/// figures are `crates/kovan/docs/stamping-refresh-speed.md`'s and
+/// `partitioned-indexing.md`'s.
 pub fn cost_message(crates: usize, rs_files: usize, rs_lines: usize) -> String {
+    // ~~Each backend's cost in one paragraph~~ CHANGED 2026-12-07 (#2065):
+    // the dialog shows the chosen backend's pros and cons
+    // (`IndexBackendKind::pros`/`cons`), so this says only the size.
     format!(
-        "This target: {crates} crate(s), {rs_files} indexed .rs file(s), {rs_lines} lines. For scale, \
-         outram-park-backend (48 crates) took about 4\u{2013}7 minutes on a 16-core desktop and \
-         10\u{2013}20 minutes on a 15 GB laptop, with a \
-         15\u{2013}16 GB memory peak in rust-analyzer. The cost grows with the code AND its dependencies \
-         (rust-analyzer loads those too, and builds build scripts and proc macros first), so this \
-         target's time and memory are not known in advance; a small crate is usually far quicker. \
-         rust-analyzer runs at low priority (nice) and can be cancelled."
+        "This target: {crates} crate(s), {rs_files} indexed .rs file(s), {rs_lines} lines. \
+         What each backend costs on it is listed with the choice below; every run is at low priority \
+         (nice), can be cancelled, and leaves the last good index in place until it finishes."
     )
 }
 
@@ -195,6 +197,90 @@ pub struct FreshChoices {
     pub corrupt: Option<CorruptAction>,
     /// Use this SCIP index instead of running rust-analyzer (tests, CI).
     pub scip: Option<PathBuf>,
+    /// Semantic validation: run `rust-analyzer scip` instead of the
+    /// structural (syn) index, the default (GitHub #2065).
+    pub semantic: bool,
+    /// Compiler callees from stable rustc's MIR (`index --mir`, GitHub
+    /// #2065). Ignored with `semantic`.
+    pub mir: bool,
+}
+
+/// The three ways to find each function's callees, as the index dialog
+/// offers them (GitHub #2065): one dropdown, each with what it costs and
+/// what it gives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IndexBackendKind {
+    /// syn, by name and path: no compiler, no rust-analyzer.
+    Structural,
+    /// stable rustc's MIR (`cargo check --emit=mir`), call sites from syn.
+    Compiler,
+    /// rust-analyzer's SCIP index, partition by partition.
+    Semantic,
+}
+
+impl IndexBackendKind {
+    /// Every choice, in the dropdown's order.
+    pub const ALL: [IndexBackendKind; 3] = [IndexBackendKind::Structural, IndexBackendKind::Compiler, IndexBackendKind::Semantic];
+
+    /// The dropdown's text.
+    pub fn label(self) -> &'static str {
+        match self {
+            IndexBackendKind::Structural => "Structural (syn)",
+            IndexBackendKind::Compiler => "Compiler (rustc MIR)",
+            IndexBackendKind::Semantic => "Semantic (rust-analyzer SCIP)",
+        }
+    }
+
+    /// What it gives, measured on outram-park-backend
+    /// (`crates/kovan/docs/mir-calls.md`, `code-index.md`).
+    pub fn pros(self) -> &'static [&'static str] {
+        match self {
+            IndexBackendKind::Structural => &[
+                "No compiler and no rust-analyzer: works on any checkout",
+                "Light: about 2.4 GB and 6 minutes on 4 cores for this workspace",
+                "Never guesses: a call that fits several functions is left unresolved",
+            ],
+            IndexBackendKind::Compiler => &[
+                "Every callee chosen by the compiler (stable rustc, no nightly)",
+                "99 % of rust-analyzer's edges, plus about 32,000 calls rust-analyzer cannot type",
+                "About 2 GB; after the first run, only what changed is recompiled (3\u{2013}6 min)",
+            ],
+            IndexBackendKind::Semantic => &[
+                "rust-analyzer's own view, as the editor sees it",
+                "Also writes go-to-definition and references (kovan_links.json)",
+            ],
+        }
+    }
+
+    /// What it costs or misses.
+    pub fn cons(self) -> &'static [&'static str] {
+        match self {
+            IndexBackendKind::Structural => &[
+                "Not compiler-verified: about two in three of rust-analyzer's edges, nine in ten right",
+                "Blind to methods on values other than `self` and to trait dispatch",
+            ],
+            IndexBackendKind::Compiler => &[
+                "The workspace must compile (`cargo check`); the first run takes about 20 minutes here",
+                "Builds into target/kovan-mir (several GB of disk)",
+                "Code the compiler does not build (other platforms, test code of an example that does not compile) keeps the structural answer",
+            ],
+            IndexBackendKind::Semantic => &[
+                "Up to 10\u{2013}12 GB of memory per partition and about an hour here: close the browser and editors first",
+                "Needs rust-analyzer installed; misses calls whose receiver it cannot type",
+            ],
+        }
+    }
+
+    /// The dialog's choices for this backend.
+    pub fn choices(self, founder: Option<String>, corrupt: Option<CorruptAction>) -> FreshChoices {
+        FreshChoices {
+            founder,
+            corrupt,
+            scip: None,
+            semantic: self == IndexBackendKind::Semantic,
+            mir: self == IndexBackendKind::Compiler,
+        }
+    }
 }
 
 /// What a fresh index did.
@@ -308,6 +394,8 @@ pub fn run_fresh(
     }
     let opts = IndexOptions {
         scip: choices.scip.clone(),
+        semantic: choices.semantic,
+        mir: choices.mir,
         ..IndexOptions::default()
     };
     let summary = index::run_controlled(&dir, &opts, ctl).map_err(FreshError::Index)?;

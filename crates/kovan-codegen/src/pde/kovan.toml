@@ -3,13 +3,6 @@ kind = "code_folder"
 crate = "kovan-codegen"
 dir = "crates/kovan-codegen/src/pde"
 test_ids = [
-    "crates/kovan-codegen/src/lib.rs::emitted_source_is_the_compiled_reference_verbatim",
-    "crates/kovan-codegen/src/lib.rs::generate_artifact_packages_source_and_provenance",
-    "crates/kovan-codegen/src/lib.rs::generate_artifact_propagates_unimplemented",
-    "crates/kovan-codegen/src/lib.rs::generate_dispatches_to_each_family",
-    "crates/kovan-codegen/src/lib.rs::generate_is_deterministic_across_families",
-    "crates/kovan-codegen/src/lib.rs::methods_compose_from_families",
-    "crates/kovan-codegen/src/lib.rs::unimplemented_catalogue_entries_report_the_method",
     "crates/kovan-codegen/src/pde/mod.rs::generate_is_deterministic",
     "crates/kovan-codegen/src/pde/mod.rs::poisson_1d_recovers_sine_solution",
     "crates/kovan-codegen/src/pde/mod.rs::unimplemented_variants_error",
@@ -46,7 +39,7 @@ test = true
 id = "fn:1b49d081f8c328cc"
 name = "poisson_1d_recovers_sine_solution"
 qual = "poisson_1d_recovers_sine_solution"
-hash = "sha256:85aaf3f95687006644bf57c83a4664c2ee629d52eb2bbbc28abd17cf185873eb"
+hash = "sha256:d958b9dc2ce84995f7269a7495aa5af540105a0832aa0a07508a8ab097314990"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -59,20 +52,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
     "#1",
     "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
 ]
 failed = []
 

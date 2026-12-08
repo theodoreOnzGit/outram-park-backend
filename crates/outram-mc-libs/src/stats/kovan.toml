@@ -482,7 +482,7 @@ doc_hash = "sha256:1cc296369b5faae1afbb26224b03c07dfd0057442d0c0d1959ffd08fbe64d
 test = true
 
 [module."learned_source_bias.rs"]
-path = "?"
+path = "crate::stats::learned_source_bias"
 
 [[module."learned_source_bias.rs".function]]
 id = "fn:df5b62ff4a597c90"

@@ -3,8 +3,6 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/groupr/mf6_feed"
 test_ids = [
-    "crates/njoy-outram-park-fork/src/groupr/matrix_panel.rs::continuum6_feed_runs_through_the_same_matrix_driver",
-    "crates/njoy-outram-park-fork/src/groupr/matrix_panel.rs::continuum6_refuses_the_fission_mts_that_need_nubar",
     "crates/njoy-outram-park-fork/src/groupr/mf6_feed/tests.rs::cm_frame_law1_respects_the_kinematic_lab_energy_ceiling",
     "crates/njoy-outram-park-fork/src/groupr/mf6_feed/tests.rs::flat_lab_spectrum_deposits_equally_and_sums_to_the_yield",
     "crates/njoy-outram-park-fork/src/groupr/mf6_feed/tests.rs::illegal_upscatter_is_folded_into_the_ingroup",
@@ -106,21 +104,21 @@ doc_hash = "sha256:aa455068a24727daef7a51c6b99ae31b80a373e41d97110c315faa132942e
 id = "fn:dfff50aadec649bf"
 name = "ismooth_histogram"
 qual = "ismooth_histogram"
-hash = "sha256:3a1a252c05ab0b45138651e879d5be343f3a51c989a57bb470e90c026b88dc70"
-doc_hash = "sha256:4e8c414de5cf9f7a473abc7857a6782122ed110c3282399e1c7106f462a7aeb3"
+hash = "sha256:86a014061625917a5ac13e43b629cfccceed846bbc4d4fa2a31fa7d939e4deb9"
+doc_hash = "sha256:0eff1dcaa7303b9282b7c7adea08f46ea8f64e3d34e82342da8f15bc916a3eee"
 
 [[module."records.rs".function]]
 id = "fn:e23f517781c620f2"
 name = "ismooth_linlin"
 qual = "ismooth_linlin"
-hash = "sha256:e672ae7eaf647ee337d8ba827e848fd21f9dc9918cb62d52ca366655bdaad9dd"
-doc_hash = "sha256:d09b201512047d7f8bdfc1c24f993c9fcb79ba597e7809046462cfce6eb2b410"
+hash = "sha256:cfe16da1f83eb6f7c5fb18247d749ba662350d6b3afa0b2afeeb2b2ea2330980"
+doc_hash = "sha256:3aa1beaa377132e0df34920be1a2aef8322b725fbbdc4b76a5530726092e1a9e"
 
 [[module."records.rs".function]]
 id = "fn:7f1acd39099fb533"
 name = "law1_low_energy_patch"
 qual = "law1_low_energy_patch"
-hash = "sha256:ddec4ecfbea00304d7a97ebfea0b5cd18273d0e05d2aab789176c38615ed87ef"
+hash = "sha256:54c23813215546e38816b6700bdb07c4ce098437ad8e3db6e456673be18dbbce"
 doc_hash = "sha256:dd92c39df76a66d9aad1fe66a254601acb34628f8fa348aed8b5325b781b66e0"
 
 [[module."records.rs".function]]
@@ -179,7 +177,7 @@ test = true
 id = "fn:644e5a4f04188416"
 name = "cm_frame_law1_respects_the_kinematic_lab_energy_ceiling"
 qual = "cm_frame_law1_respects_the_kinematic_lab_energy_ceiling"
-hash = "sha256:6630322b533629b0322d9c2ea4b042aa6d25eee92253d52f65a5691fb156ebb6"
+hash = "sha256:8eee20db505707e907fba1715bc5fede2e6b052b148e6803c9e73cb30becd26e"
 doc_hash = "sha256:440d27dd0023759f01ef405d30a3a76ff59d97451ede24ca379e7054fa43a7a2"
 test = true
 
@@ -304,8 +302,8 @@ doc_hash = "sha256:16cfc62eb97b9554799ac39d34307660f63cd2c86e39f7364e80d7669496f
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -319,8 +317,6 @@ passed = [
     "#8",
     "#9",
     "#10",
-    "#11",
-    "#12",
 ]
 failed = []
 

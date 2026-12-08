@@ -32,21 +32,37 @@
 //!
 //! | | owns | this crate |
 //! |---|---|---|
-//! | [`Context`] | clock, recipes, build/decom schedule | this module |
+//! | [`Context`] | clock, recipes, build/decom schedule, the random number generator | this module |
 //! | `Simulation` | the agent arena and the phase loop | [`agents`](crate::agents) |
 //!
-//! An agent is then *handed* `&Context` for the duration of a phase call
+//! An agent is then *handed* the context for the duration of a phase call
 //! rather than holding a pointer to it. That is a real interface change and it
 //! is stated here rather than hidden: an agent cannot mutate the simulation
 //! from inside `Tick`, it returns what it wants and the driver applies it.
 //!
+//! # The random stream (gh:#2016)
+//!
+//! Upstream draws every random number from one process-wide
+//! `static boost::random::mt19937`, so the order of draws across agents and
+//! phases is part of a simulation's result. Here that stream is an ordinary
+//! owned field, [`Context::rng_mut`]: no interior mutability (the workspace
+//! rule allows shared mutable state only as `Arc<RwLock<_>>`, which `no_std`
+//! does not have), so the phases that can draw (`tick`, `material_requests`,
+//! `material_bids`, `respond_to_trades`, `accept_trades`) receive
+//! `&mut Context`, and the driver passes its own context (a disjoint field
+//! borrow) instead of a copy. Cloning a `Context` therefore **forks** the
+//! stream; the driver never clones it, which is what keeps exactly one stream
+//! in upstream's draw order.
+//!
 //! # Not carried over
 //!
-//! The output recorder, the prototype registry (Rust resolves archetypes at
-//! compile time through an enum), and the `Package`/`TransportUnit`
-//! registries. Packaging is a recent upstream feature that discretises a trade
-//! into shippable units; it is a genuine feature gap here, noted in
-//! [`agents`](crate::agents) rather than silently skipped.
+//! The output recorder and the prototype registry (Rust resolves archetypes at
+//! compile time through an enum). ~~And the `Package`/`TransportUnit`
+//! registries … a genuine feature gap here.~~ **CORRECTED 2026-12-01
+//! (gh:#2017):** the package and transport-unit registries are ported
+//! ([`Context::add_package`], [`Context::package`],
+//! [`Context::add_transport_unit`], [`Context::transport_unit`]; the types are
+//! in [`package`](crate::package)).
 
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
@@ -55,6 +71,8 @@ use alloc::vec::Vec;
 use crate::agent::AgentId;
 use crate::composition::Composition;
 use crate::error::{CyclusError, Result};
+use crate::random::RandomNumberGenerator;
+use crate::package::{Package, TransportUnit, UNPACKAGED, UNRESTRICTED};
 use crate::sim::{SimInfo, Timer};
 
 /// A scheduled build: which prototype, under which parent, at which time step.
@@ -89,6 +107,14 @@ pub struct Context {
     recipes: BTreeMap<String, Composition>,
     build_queue: Vec<ScheduledBuild>,
     decom_queue: Vec<ScheduledDecom>,
+    /// The simulation's one random stream (upstream `rng_`, forwarding to
+    /// the process-wide `static Generator gen_`). Plain owned state: a clone
+    /// of the context is a fork of the stream (see the module docs).
+    rng: RandomNumberGenerator,
+    packages: BTreeMap<String, Package>,
+    transport_units: BTreeMap<String, TransportUnit>,
+    unpackaged: Package,
+    unrestricted: TransportUnit,
 }
 
 impl Context {
@@ -98,11 +124,18 @@ impl Context {
     ///
     /// Whatever [`SimInfo::validate`] reports.
     pub fn new(info: SimInfo) -> Result<Self> {
+        // Upstream InitSim: rng_->Initialize(si).
+        let rng = RandomNumberGenerator::with_seed(info.seed);
         Ok(Self {
+            rng,
             timer: Timer::new(info)?,
             recipes: BTreeMap::new(),
             build_queue: Vec::new(),
             decom_queue: Vec::new(),
+            packages: BTreeMap::new(),
+            transport_units: BTreeMap::new(),
+            unpackaged: Package::unpackaged(),
+            unrestricted: TransportUnit::unrestricted(),
         })
     }
 
@@ -122,6 +155,63 @@ impl Context {
     #[must_use]
     pub fn timer(&self) -> &Timer {
         &self.timer
+    }
+
+    // ------------------------------------------------------------- random
+
+    /// The simulation's random number generator, for a sampling call.
+    pub fn rng_mut(&mut self) -> &mut RandomNumberGenerator {
+        &mut self.rng
+    }
+
+    /// The generator's current state, read-only.
+    #[must_use]
+    pub fn rng(&self) -> &RandomNumberGenerator {
+        &self.rng
+    }
+
+    /// Upstream `Context::seed()`.
+    #[must_use]
+    pub fn seed(&self) -> u64 {
+        self.sim_info().seed
+    }
+
+    /// Upstream `Context::stride()`.
+    #[must_use]
+    pub fn stride(&self) -> u64 {
+        self.sim_info().stride
+    }
+
+    /// Upstream `Context::random()`: the raw 32-bit draw, returned through
+    /// upstream's `int` (wrapping).
+    #[allow(clippy::cast_possible_wrap)]
+    pub fn random(&mut self) -> i32 {
+        self.rng.random() as i32
+    }
+
+    /// Upstream `Context::random_01()`.
+    pub fn random_01(&mut self) -> f64 {
+        self.rng.random_01()
+    }
+
+    /// Upstream `Context::random_uniform_int(low, high)`, `[low, high]`.
+    pub fn random_uniform_int(&mut self, low: i32, high: i32) -> i32 {
+        self.rng.random_uniform_int(low, high)
+    }
+
+    /// Upstream `Context::random_uniform_real(low, high)`.
+    pub fn random_uniform_real(&mut self, low: f64, high: f64) -> f64 {
+        self.rng.random_uniform_real(low, high)
+    }
+
+    /// Upstream `Context::random_normal_real(mean, std_dev, low, high)`.
+    pub fn random_normal_real(&mut self, mean: f64, std_dev: f64, low: f64, high: f64) -> f64 {
+        self.rng.random_normal_real(mean, std_dev, low, high)
+    }
+
+    /// Upstream `Context::random_normal_int(mean, std_dev, low, high)`.
+    pub fn random_normal_int(&mut self, mean: f64, std_dev: f64, low: i32, high: i32) -> i32 {
+        self.rng.random_normal_int(mean, std_dev, low, high)
     }
 
     /// The clock, mutably — for the driver that advances it.
@@ -184,22 +274,134 @@ impl Context {
         self.recipes.keys().map(String::as_str).collect()
     }
 
+    // ------------------------------------------- packages and transport units
+
+    /// Registers a package type. Upstream `Context::AddPackage`.
+    ///
+    /// Quantities are kilograms. Upstream's XML loader defaults an omitted
+    /// `fill_min` to `eps()` (1e-6), an omitted `fill_max` to `DBL_MAX` and an
+    /// omitted strategy to `"first"`; a caller building a simulation from a
+    /// deck passes those.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if the name is taken (upstream "Package … already
+    /// exists!"); whatever [`Package::create`] refuses.
+    pub fn add_package(
+        &mut self,
+        name: &str,
+        fill_min: f64,
+        fill_max: f64,
+        strategy: &str,
+    ) -> Result<()> {
+        if self.packages.contains_key(name) {
+            return Err(CyclusError::Key("a package with that name already exists"));
+        }
+        match Package::create(name, fill_min, fill_max, strategy) {
+            Ok(p) => {
+                self.packages.insert(name.to_string(), p);
+                Ok(())
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Looks up a package. Upstream `Context::GetPackage`: `"unpackaged"` is
+    /// always the default package.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if no package of that name is registered.
+    pub fn package(&self, name: &str) -> Result<&Package> {
+        if name == UNPACKAGED {
+            return Ok(&self.unpackaged);
+        }
+        if self.packages.is_empty() {
+            return Err(CyclusError::Key("no user-created packages exist"));
+        }
+        match self.packages.get(name) {
+            Some(p) => Ok(p),
+            None => Err(CyclusError::Key("invalid package name")),
+        }
+    }
+
+    /// Registers a transport-unit type. Upstream `Context::AddTransportUnit`.
+    ///
+    /// Fills are package counts. Upstream's XML loader reads them as doubles
+    /// and converts to `int`; an omitted `fill_max` (`DBL_MAX`) converts to
+    /// `INT_MIN` on x86-64 and `Create` then refuses it, so a deck must give
+    /// `fill_max` explicitly. An omitted `fill_min` (`eps()`) converts to 0
+    /// and an omitted strategy is `"first"`.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if the name is taken; whatever
+    /// [`TransportUnit::create`] refuses.
+    pub fn add_transport_unit(
+        &mut self,
+        name: &str,
+        fill_min: i32,
+        fill_max: i32,
+        strategy: &str,
+    ) -> Result<()> {
+        if self.transport_units.contains_key(name) {
+            return Err(CyclusError::Key("a transport unit with that name already exists"));
+        }
+        match TransportUnit::create(name, fill_min, fill_max, strategy) {
+            Ok(t) => {
+                self.transport_units.insert(name.to_string(), t);
+                Ok(())
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Looks up a transport unit. Upstream `Context::GetTransportUnit`:
+    /// `"unrestricted"` is always the default unit.
+    ///
+    /// # Errors
+    ///
+    /// [`CyclusError::Key`] if no transport unit of that name is registered.
+    pub fn transport_unit(&self, name: &str) -> Result<&TransportUnit> {
+        if name == UNRESTRICTED {
+            return Ok(&self.unrestricted);
+        }
+        if self.transport_units.is_empty() {
+            return Err(CyclusError::Key("no user-created transport units exist"));
+        }
+        match self.transport_units.get(name) {
+            Some(t) => Ok(t),
+            None => Err(CyclusError::Key("invalid transport unit name")),
+        }
+    }
+
     // ------------------------------------------------------------- scheduling
 
     /// Schedules a prototype to be built under `parent` at time step `t`.
     /// Upstream `Context::SchedBuild`.
     ///
-    /// Passing a `t` at or before the current time schedules it for the next
-    /// step, matching upstream's `-1` default meaning "as soon as possible".
+    /// `t == -1` schedules it for the next step, upstream's default meaning
+    /// "as soon as possible". ~~Passing any other `t` at or before the current
+    /// time schedules it for the next step.~~ **CORRECTED 2026-12-01
+    /// (gh:#2012):** any other `t` at or before the current time is an error,
+    /// as upstream's `Timer::SchedBuild` throws `ValueError` for it; the old
+    /// silent move to the next step hid `DeployInst`'s build-time-0 failure
+    /// (`cycamore_differential` case `d08_build_time_zero`).
     ///
     /// # Errors
     ///
-    /// [`CyclusError::Value`] if `prototype` is empty.
+    /// [`CyclusError::Value`] if `prototype` is empty, or if `t` (other than
+    /// `-1`) is not after the current time step.
     pub fn sched_build(&mut self, parent: AgentId, prototype: &str, t: i64) -> Result<()> {
         if prototype.is_empty() {
             return Err(CyclusError::Value("prototype name cannot be empty"));
         }
-        let time = if t <= self.time() { self.time() + 1 } else { t };
+        let time = if t == -1 { self.time() + 1 } else { t };
+        if time <= self.time() {
+            return Err(CyclusError::Value(
+                "Cannot schedule build for t < [current-time]",
+            ));
+        }
         self.build_queue.push(ScheduledBuild {
             parent,
             prototype: prototype.to_string(),
@@ -364,6 +566,22 @@ mod tests {
     }
 
     #[test]
+    fn a_build_at_or_before_the_current_step_is_an_error_as_upstream() {
+        let mut c = ctx();
+        c.timer_mut().advance(); // step 1
+        for t in [0, 1] {
+            match c.sched_build(AgentId(0), "LWR", t) {
+                Ok(()) => panic!("a build at {t} from step 1 must fail"),
+                Err(e) => assert_eq!(
+                    e,
+                    CyclusError::Value("Cannot schedule build for t < [current-time]")
+                ),
+            }
+        }
+        assert!(c.build_queue().is_empty());
+    }
+
+    #[test]
     fn an_empty_prototype_name_is_rejected() {
         let mut c = ctx();
         assert_eq!(
@@ -392,5 +610,27 @@ mod tests {
         c.timer_mut().advance(); // step 2
         c.sched_decom(AgentId(1), 0);
         assert_eq!(c.decom_queue()[0].time, 2);
+    }
+
+    /// Upstream `AddPackage`/`GetPackage`/`AddTransportUnit`/`GetTransportUnit`
+    /// (gh:#2017): the defaults always resolve; unknown names and duplicates
+    /// are `KeyError`s.
+    #[test]
+    fn package_and_transport_unit_registries() {
+        let mut c = ctx();
+        assert!(matches!(c.package(UNPACKAGED), Ok(p) if p.fill_max() == f64::MAX));
+        assert!(matches!(c.package("crate"), Err(CyclusError::Key(_))));
+        assert!(matches!(c.transport_unit(UNRESTRICTED), Ok(t) if t.fill_max() == i32::MAX));
+        assert!(matches!(c.transport_unit("truck"), Err(CyclusError::Key(_))));
+        assert!(c.add_package("crate", 1.0, 2.0, "equal").is_ok());
+        assert!(matches!(c.add_package("crate", 1.0, 2.0, "equal"), Err(CyclusError::Key(_))));
+        assert!(c.add_package(UNPACKAGED, 1.0, 2.0, "first").is_err());
+        assert!(matches!(c.package("other"), Err(CyclusError::Key(_))));
+        assert!(matches!(c.package("crate"), Ok(p) if p.fill_min() == 1.0));
+        assert!(c.add_transport_unit("truck", 1, 2, "hybrid").is_ok());
+        assert!(matches!(c.add_transport_unit("truck", 1, 2, "hybrid"), Err(CyclusError::Key(_))));
+        assert!(c.add_transport_unit("bad", 3, 2, "hybrid").is_err());
+        assert!(matches!(c.transport_unit("other"), Err(CyclusError::Key(_))));
+        assert!(matches!(c.transport_unit("truck"), Ok(t) if t.fill_min() == 1));
     }
 }

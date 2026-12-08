@@ -266,7 +266,9 @@ pub fn almost_eq_default(m: &Material, other: &Material) -> Result<bool> {
 ///
 /// Because step 1 normalises `c` to sum to 1, step 3's sum is just
 /// `min_ratio * m.quantity()` — upstream's explicit re-sum is arithmetically
-/// redundant, and is kept here only so the two files read alike.
+/// redundant up to rounding, and is kept so the result matches upstream to the
+/// bit: it is a plain left-to-right sum in nuclide order, as upstream writes
+/// it, not the Kahan [`comp_math::sum`].
 ///
 /// # Returns
 ///
@@ -304,7 +306,15 @@ pub fn amount(m: &Material, c: &Composition) -> f64 {
     let mult = min_ratio * qty(m);
     let mut scaled = want;
     comp_math::normalize(&mut scaled, mult);
-    comp_math::sum(&scaled)
+    // Upstream re-sums with a plain loop in map order, not `compmath::Sum`
+    // (`mat_query.cc`, `sum += it->second`). CORRECTED 2026-12-01: this was
+    // `comp_math::sum` (sorted Kahan), one ulp off upstream in 2 % of the
+    // kernel differential's cases.
+    let mut total = 0.0;
+    for qty in scaled.values() {
+        total += qty;
+    }
+    total
 }
 
 /// An owning inspector over a [`Material`]. Upstream `MatQuery`.

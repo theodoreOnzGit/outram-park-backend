@@ -51,6 +51,16 @@ doc_hash = "sha256:7d058fed7d7cb966f378a8c2b412a041c82eb4536368e4fd47692cf5fdecc
 test = true
 
 [[module."mod.rs".function]]
+id = "fn:40881da75a04dcc1"
+name = "LESS_THAN_1E_10"
+qual = "LESS_THAN_1E_10"
+item = "const"
+shape = "const"
+hash = "sha256:9e46219eb887938f263ab6baa6252a576a92d6a52f36f5f602de365156316433"
+doc_hash = "sha256:ae983e3a2860a8ae03010a17de78ee4b0e36d85e9d6f247489a96c4376070c38"
+test = true
+
+[[module."mod.rs".function]]
 id = "fn:4688890492273a92"
 name = "Precision"
 qual = "Precision"
@@ -147,8 +157,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

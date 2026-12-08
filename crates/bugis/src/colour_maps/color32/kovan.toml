@@ -1,0 +1,154 @@
+schema_version = 1
+kind = "code_folder"
+crate = "bugis"
+dir = "crates/bugis/src/colour_maps/color32"
+
+[module."crameri.rs"]
+path = "crate::colour_maps::color32::crameri"
+
+[[module."crameri.rs".function]]
+id = "fn:57607798d8c49808"
+name = "batlow"
+qual = "batlow"
+hash = "sha256:e806c6cd4d5196a7a39ff103dc6bc1dd6dbad438f2c581a2aea97ba3e2429e40"
+doc_hash = "sha256:cb85526fbb417eadc47467bd0d355c8c403031f6e4aa80d770ad220d887c2b0a"
+
+[[module."crameri.rs".function]]
+id = "fn:995c651cde4ae8dc"
+name = "batlow_is_monotonic_in_lightness"
+qual = "batlow_is_monotonic_in_lightness"
+hash = "sha256:e4cb41d0635c55bd86b7459ef24f29333b91b362d4e4deceea3fb54fcc891598"
+doc_hash = "sha256:fddaf3eb90f22693087ea9d5f28bfcff0b0910a47c5afe78ce850b3e2afd2026"
+test = true
+
+[[module."crameri.rs".function]]
+id = "fn:66633ea1fdf26f8e"
+name = "cyclic_map_wraps_without_a_seam"
+qual = "cyclic_map_wraps_without_a_seam"
+hash = "sha256:dab0ac0433f76e2745eb7036216b4f6d7cc4e985c5213bea388e7c8ae215c88e"
+doc_hash = "sha256:f8d55164e9eda9a60f74e0298d08f95abd30b2372e2c911af96efa4791db993f"
+test = true
+
+[[module."crameri.rs".function]]
+id = "fn:e91d08bd3f8cf285"
+name = "endpoints_are_exact"
+qual = "endpoints_are_exact"
+hash = "sha256:e0cf201bfa8d087f73cdd8724a2dd5c1cb12051ec9edcd371803b180012c3fb1"
+doc_hash = "sha256:f850b304f1c2432a2a3f2ca085a56187bb6fcc0440c5087a0234b5a45d388f1c"
+test = true
+
+[[module."crameri.rs".function]]
+id = "fn:33a318d5dc123073"
+name = "lajolla"
+qual = "lajolla"
+hash = "sha256:d825d2d6611fd320a4806a5c774a67788aab53cec73cd80bb8d96a1ca8228cb6"
+doc_hash = "sha256:e019b8c796bd78006e34eef9ee5da410dfab8ed5101de5f3133ebe4d2ad20a2c"
+
+[[module."crameri.rs".function]]
+id = "fn:357730c7ac219b91"
+name = "non_cyclic_maps_clamp"
+qual = "non_cyclic_maps_clamp"
+hash = "sha256:d480fa113a722dcadb3f4d1074aa195e896d840bb61fa5af50c52583d0f4b2b8"
+doc_hash = "sha256:f3cc454d8b6428fd03dfe92760d78a2304c04a17d5ca4e8143ec22a41b41a31c"
+test = true
+
+[[module."crameri.rs".function]]
+id = "fn:ba71472c698c0f64"
+name = "roma"
+qual = "roma"
+hash = "sha256:9b5a8755816d47279256632e3fddd820ac84bbe50213344c99401bb45b8edfa1"
+doc_hash = "sha256:9401cfa6effa4b816a7191204e752db9c946fbd15697edd622d85b0441fd8525"
+
+[[module."crameri.rs".function]]
+id = "fn:faa19632c084fe6d"
+name = "roma_o"
+qual = "roma_o"
+hash = "sha256:1547e5ce07467a57fbbc9ee82055dd13f313b635034ffb395fd11d719cc04a3d"
+doc_hash = "sha256:e1a0fc93141c515b0f339fbdba40bb4610007e3f5208ec98f4695c4074afac84"
+
+[[module."crameri.rs".function]]
+id = "fn:b39107897b52fa0a"
+name = "tables_are_complete"
+qual = "tables_are_complete"
+hash = "sha256:bf87e06749994439f17765a1a0b8e0186ed949546f07ab5a1e6abc529c219940"
+doc_hash = "sha256:aab57f5f074999aea4c0899119f1d1ab655704eb91c339c3b278e5352dc2f881"
+test = true
+
+[[module."crameri.rs".function]]
+id = "fn:289283282b18e550"
+name = "vik"
+qual = "vik"
+hash = "sha256:8a6f4d1aacb1ccee9adf11aadbbcfb617f62c2eb6722c592c3b4f842323e8f54"
+doc_hash = "sha256:bc35b6cdc7a3ef4fe4f5b2c5d79e04dbb4da00fcbac7abe50ac36a34bd948a53"
+
+[[module."crameri.rs".function]]
+id = "fn:8a850d9f12e7f371"
+name = "vik_midpoint_is_near_neutral"
+qual = "vik_midpoint_is_near_neutral"
+hash = "sha256:94696e53d2f5c1f0e4c15408bbe0ff5dc1bc2302ae9b692aa01c206e6eb52c5f"
+doc_hash = "sha256:1fcad9dda5a5fca9f534bab489868b022dec1ed8756605378159c63090b2c4b5"
+test = true
+
+[module."mod.rs"]
+path = "crate::colour_maps::color32"
+
+[[module."mod.rs".function]]
+id = "fn:6a95a236e1dd3d2f"
+name = "hot_to_cold_colour_mark_1"
+qual = "hot_to_cold_colour_mark_1"
+hash = "sha256:50d060b611a9847d3589310680447b0dea8a9b4df99424a7630962e671488af6"
+doc_hash = "sha256:2b5db66b360840245388b107eb3856bb23aeb9d8dd2cd6a5bb4b0bcb07293005"
+
+[[module."mod.rs".function]]
+id = "fn:b47a33dd7f59830e"
+name = "hot_to_cold_colour_mark_2"
+qual = "hot_to_cold_colour_mark_2"
+hash = "sha256:373bf569bcee073a5d9c9e9217f897752f260143e999ef69f768894d23e28a4d"
+doc_hash = "sha256:519a5b4d3a1f4b83f124f654d16dad805bbb14c5240d83076c6813cdfe7b850e"
+
+[[module."mod.rs".function]]
+id = "fn:da25d02b093bf064"
+name = "hot_to_cold_mark_1_clamps_out_of_range"
+qual = "hot_to_cold_mark_1_clamps_out_of_range"
+hash = "sha256:72a0cbffb54bf672e9d16b2d77476e28ffe2f803edc48cc5bf7290a17f662d7b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:143c6b20b236dde6"
+name = "hot_to_cold_mark_1_endpoints"
+qual = "hot_to_cold_mark_1_endpoints"
+hash = "sha256:10a689485f4732c63683ae37c0acd7b7aa8ddfd4bed46b9cc9a4a58cf83a9a1f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:26d48672fe0a41c4"
+name = "hot_to_cold_mark_2_endpoints"
+qual = "hot_to_cold_mark_2_endpoints"
+hash = "sha256:5100db098a4b18bfb8d94c62fa220f011eb144a69861010ba6dadae130dcfeba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:20df19eb7564b2a9"
+name = "steam_quality_colour_mark_1"
+qual = "steam_quality_colour_mark_1"
+hash = "sha256:4051685ce570af5e13981bb57fb6d0e85d85d1472bb402ce929ae2ab739f2d2c"
+doc_hash = "sha256:0e41cb292f8f2d9fc2753de614e71428b8fd050391170fbc2a6269af596b80fd"
+
+[[module."mod.rs".function]]
+id = "fn:8555f4fc6c05c7b8"
+name = "steam_quality_mark_1_clamps_out_of_range"
+qual = "steam_quality_mark_1_clamps_out_of_range"
+hash = "sha256:495780ed9e0297ed8c8151722203af0deea176eac1ea31afabf23ad85bbe5ae9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:b0242c4f7a9b508f"
+name = "steam_quality_mark_1_endpoints"
+qual = "steam_quality_mark_1_endpoints"
+hash = "sha256:c3d0c9e4303e952edb495d6e7fa4335b96418ba0e299528910605ddcb55a4caa"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

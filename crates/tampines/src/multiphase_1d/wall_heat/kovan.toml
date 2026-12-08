@@ -1,0 +1,31 @@
+schema_version = 1
+kind = "code_folder"
+crate = "tampines"
+dir = "crates/tampines/src/multiphase_1d/wall_heat"
+
+[module."tests.rs"]
+path = "crate::multiphase_1d::wall_heat::tests"
+
+[[module."tests.rs".function]]
+id = "fn:2c758aa77ce61a68"
+name = "heat_flux_and_wall_temperature_split_by_the_linear_contact_partition"
+qual = "heat_flux_and_wall_temperature_split_by_the_linear_contact_partition"
+hash = "sha256:4ea94f2f5c96513dd935e6bac4c357530d372540b403dd30a6cf473950d843ab"
+doc_hash = "sha256:d245841277cf7402dcbd12aa389fd8ab5f530840ec84d5a658969fd8bb4ee438"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:59ec8717db4233d0"
+name = "phase"
+qual = "phase"
+hash = "sha256:cce2a738d699c1cfea2f05db016541dab5c8abeda0bc2d9bee34695523c7dd91"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:1a5813a580fb854a"
+name = "the_relap5_variant_uses_the_dispatcher_on_each_phase"
+qual = "the_relap5_variant_uses_the_dispatcher_on_each_phase"
+hash = "sha256:53f09d86f5c76e856b2e273681b2f92cd7fa59953d8eae0d987dfb8af66f6fb2"
+doc_hash = "sha256:7c725aee944073c5b56481c98faa68a562b2cdf52f52a3014910edc7d0aad4ba"
+test = true

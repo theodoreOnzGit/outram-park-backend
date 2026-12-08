@@ -1,0 +1,312 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-foam-appbuilder-lib"
+dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/fem"
+
+[module."mod.rs"]
+path = "crate::genfoam::thermo_mechanics::fem"
+
+[[module."mod.rs".function]]
+id = "fn:bb7e97dd6de4f2df"
+name = "CellMaterial"
+qual = "CellMaterial"
+item = "type"
+shape = "struct"
+hash = "sha256:90c83a2e24d8de2a56bad095eb4a21265d615d68a2b06116fe096f0445322a7d"
+doc_hash = "sha256:c3abb32df785178594d97d998ba56c02b1f768016277d9202f1adbfcf5d121ec"
+
+[[module."mod.rs".function]]
+id = "fn:2147e88ad48de4f6"
+name = "FemPatch"
+qual = "FemPatch"
+item = "type"
+shape = "enum"
+hash = "sha256:5a8df5ad18240366dd04331790b86a9c043a152166339f100a06eb34af5f9484"
+doc_hash = "sha256:4ee26c5d80b1cdc49b3ba1473a2b5f690c94414e163065e9f585ac8ea2c3278d"
+
+[[module."mod.rs".function]]
+id = "fn:f21ecc5136a9dd2d"
+name = "FemSettings"
+qual = "FemSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:a6c2ff9f939fa43363ede3586a1c1c2a7ff89b94affef5b3db4e7a38d8bfce5e"
+doc_hash = "sha256:c2ebc677683c890e2cd0f020751a8fe763dddbd54a2d7848fee2561a65a91800"
+
+[[module."mod.rs".function]]
+id = "fn:7e653cbf1b94474c"
+name = "default"
+qual = "FemSettings::default"
+hash = "sha256:613d6a9ddd01f59a7a0d720cf3da0e5c1c05c18bff5f0ae07de6de67c6ebb478"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:f57c8f60ac898030"
+name = "FemSolveLog"
+qual = "FemSolveLog"
+item = "type"
+shape = "struct"
+hash = "sha256:f04d9616b0adc8d73bcb9e3e6cfbbd64e59e6135f02f6635964623da48eebe6d"
+doc_hash = "sha256:54e5c9e19da7830f8f22133e3e2ce6237c9b871dfaf1ad468a0e2c81823c5e51"
+
+[[module."mod.rs".function]]
+id = "fn:c174bd516c4c0dd1"
+name = "FemThermoElastic"
+qual = "FemThermoElastic"
+item = "type"
+shape = "struct"
+hash = "sha256:bdad9ca2df8ed0b4eafee4b64db9c615090eb4f6a4cf15dc304eb8bbe70c0872"
+doc_hash = "sha256:c33e31b5613850c7d0134d6b829654f145bb524162b83b85c44c8ba2252ade97"
+
+[[module."mod.rs".function]]
+id = "fn:03c58c844e07e4b1"
+name = "dirichlet"
+qual = "FemThermoElastic::dirichlet"
+hash = "sha256:516459a85fe543dab9d9e0aef8b7f0cde3f6aca3238cf5a43cafe66764efd784"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:74e8862d14e7e2a5"
+name = "displacement"
+qual = "FemThermoElastic::displacement"
+hash = "sha256:840ba92b362bd1f12afef505c8b5693ef51d0e8264b49a20f3102d7914eaaff7"
+doc_hash = "sha256:4b3d33522af569cc9fc941916297d3c17461c48b3c3de6b3c43620ef3fe8e320"
+
+[[module."mod.rs".function]]
+id = "fn:de0c5ffd3b4986f9"
+name = "fem_mesh"
+qual = "FemThermoElastic::fem_mesh"
+hash = "sha256:ba0b98fbb17946b5ab7c9f05ea93bdff0d808d87f9b870dfc5c330c1b6405a65"
+doc_hash = "sha256:e2bb97e00cfe81f50a07edf72c22dea0c93aee8f4b4d64e3f0e55e021d817015"
+
+[[module."mod.rs".function]]
+id = "fn:41a419256eff993f"
+name = "mesh"
+qual = "FemThermoElastic::mesh"
+hash = "sha256:4e38952003eb4273c9850c1fd1be731dd9534634de0fc60bbe6333bb56c4b0f0"
+doc_hash = "sha256:8ffd6d712c292562482fc420976d817674aeb8fe60c49696972d0fb851085c69"
+
+[[module."mod.rs".function]]
+id = "fn:6cf518b20219d774"
+name = "new"
+qual = "FemThermoElastic::new"
+hash = "sha256:dc33ba73805f6b6f427c9d447ab8bd01b8e45491f6c90e25ad3baaf7bc019bb3"
+doc_hash = "sha256:58bd4a767bdc90bb9c2826730fb3fee4a6031f700ac20b4fd8cb51f680f1d781"
+
+[[module."mod.rs".function]]
+id = "fn:3d50e20aa3ece6d8"
+name = "nodal_displacement"
+qual = "FemThermoElastic::nodal_displacement"
+hash = "sha256:617cde4d56384bf909781656464f1c525b1d7518715bbeaab10ea3730580f24e"
+doc_hash = "sha256:0e474026ec43f10d58fe68f5412e98917f31acc442f1ea77311e2ff8b243cc4b"
+
+[[module."mod.rs".function]]
+id = "fn:594b1a7b9a193d04"
+name = "node_displacement"
+qual = "FemThermoElastic::node_displacement"
+hash = "sha256:67f12504bc34a23e4bc4ba9bb3ab7ef1e49f5eb6071772fdcce2bcfc13871852"
+doc_hash = "sha256:7222cee1a409bd466b3edb1a87cc5d96b4ec2a51cf440ce44e45fa7442b838d1"
+
+[[module."mod.rs".function]]
+id = "fn:63b225d0a45b349a"
+name = "recover"
+qual = "FemThermoElastic::recover"
+hash = "sha256:0beec078a05a567a9911d1f5683303644fc1827ada03b42597cf8cd71a9eca55"
+doc_hash = "sha256:02efcf1f8d24403b92f23e235e28f35b110f6ac7666f95b9656d19933bea69ca"
+
+[[module."mod.rs".function]]
+id = "fn:77291ee41770f1d5"
+name = "sigma_eq"
+qual = "FemThermoElastic::sigma_eq"
+hash = "sha256:0f4139095b4bf2d7d9878315de0176282f53499db48159d56610abe6208e12a7"
+doc_hash = "sha256:0362b66541fed2fb79d4005f081096bcde96097b288694afb19ffd8a5e9b9a8a"
+
+[[module."mod.rs".function]]
+id = "fn:ec7bfbf82483d4de"
+name = "solve"
+qual = "FemThermoElastic::solve"
+hash = "sha256:df89bdc7c6703e53ce5f775ae64fe8b04776993229d445614103f73d29a0a533"
+doc_hash = "sha256:f4810e2f7a363169a1bdd14f1697aefbdeeaa7e35dc448c85acd928b8aa87bb8"
+
+[[module."mod.rs".function]]
+id = "fn:a96c8b86a84d572a"
+name = "stress"
+qual = "FemThermoElastic::stress"
+hash = "sha256:8eca7d5a9844762179abc4a65722372a86f856510940e06c6c6401e70096841a"
+doc_hash = "sha256:07cc57bc01a4e1782b80c53cb61c5e578014dc9de3534411f095a8af8038b276"
+
+[[module."mod.rs".function]]
+id = "fn:d3162f3eee48d878"
+name = "StiffnessNormalisation"
+qual = "StiffnessNormalisation"
+item = "type"
+shape = "enum"
+hash = "sha256:e92f21e069c1d33a260a5f14de105a62c798fdbc271593b9914e9dc48b9d7496"
+doc_hash = "sha256:9170674ccad2900d45b56c43e40d69149921bc0a1e9beb2df6974f3dab7babe0"
+
+[[module."mod.rs".function]]
+id = "fn:2ea53552a6b38011"
+name = "cell_materials"
+qual = "cell_materials"
+hash = "sha256:0d2efdfe6fdc17dd7a1904f41bdb40ef043b9334ebaaed1552d2a17b8b7e607c"
+doc_hash = "sha256:effe1fe199eeb5db93fa68654d171fb823b9264d7242601d5cf871036889f147"
+
+[module."tests.rs"]
+path = "crate::genfoam::thermo_mechanics::fem::tests"
+
+[[module."tests.rs".function]]
+id = "fn:69d319b754ef26f8"
+name = "box_block"
+qual = "box_block"
+hash = "sha256:5993d65849894c87021a328ee0b66a7378513a20410d556d182bcac0fb087f7a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:8b49c04f8d240955"
+name = "decomposition_fills_every_cell_and_covers_every_patch"
+qual = "decomposition_fills_every_cell_and_covers_every_patch"
+hash = "sha256:1b5b32898a86071ecfdd0057fc7cc459492c35fb34de459ec6c69a215e3eedf0"
+doc_hash = "sha256:aea433c36731b9589b10b8f1347cd6044a766d54938fa9ed31470a4975aefded"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:445c9b2e870ae718"
+name = "element_volume"
+qual = "element_volume"
+hash = "sha256:0d705c2ad8eec89a46c22a6465506adbf52ff58b031b07c0016d99d67387ee4d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:490fe06a8105595c"
+name = "mismatched_topology_is_refused"
+qual = "mismatched_topology_is_refused"
+hash = "sha256:5e3d2bdf0a0f8f7f21b69f72253dcbf687e10c1fa7a35ee04d4b85d9e800c45f"
+doc_hash = "sha256:77ea538d81818250f2f84ee1d7e605a5016cdc3c504960f0c88169389469e27b"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:97f723764e3668a1"
+name = "patch_mapping_and_default_discretisation"
+qual = "patch_mapping_and_default_discretisation"
+hash = "sha256:d107c1538c46df85c7e616a26acea5889fa5c413f8c258b6518fd8cb9ce03f9b"
+doc_hash = "sha256:1dce5584b6644ebf6870638a21e9fc74019b4e42976609c7764cd91c6a1529d8"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f91e3c2b65df75ef"
+name = "solver_refuses_bad_inputs"
+qual = "solver_refuses_bad_inputs"
+hash = "sha256:9a3e4079adf04c77bfd14dda729373c5277a54a1289264d0c2355272afe69543"
+doc_hash = "sha256:e0d7f9d86739585e2faf970ee0f68b24fc8dff9721b8815a42c3d84404c55c12"
+test = true
+
+[module."topology.rs"]
+path = "crate::genfoam::thermo_mechanics::fem::topology"
+
+[[module."topology.rs".function]]
+id = "fn:e14a59a52bb2c6e6"
+name = "FemElementChoice"
+qual = "FemElementChoice"
+item = "type"
+shape = "enum"
+hash = "sha256:ef192091d96a1ce58a75a46b4a3b644afb23da532fa4f37c1b22a5677ae45cfa"
+doc_hash = "sha256:9aaeb3bea799c6f3085c17b0737519ed58e40acc3bc0e5f7ae94683285cb5a22"
+
+[[module."topology.rs".function]]
+id = "fn:f540fc5ddae0398f"
+name = "FemMesh"
+qual = "FemMesh"
+item = "type"
+shape = "struct"
+hash = "sha256:cdc1b276746ea38039da63fc7e2b7e7b661529dcb2b62d853a478a38338063e2"
+doc_hash = "sha256:03e4839a113a2664b66ad3635b4d8be0da96647be3c93ee066b5968fb3394593"
+
+[[module."topology.rs".function]]
+id = "fn:61a239819456ea74"
+name = "build"
+qual = "FemMesh::build"
+hash = "sha256:375a2923b62fae95cb12ebe76c82beddbdedde3803f092b9b6d5e7d870579f65"
+doc_hash = "sha256:2fc951271b035592bd5b1c80efdb8fe7e9562efc3f4de1cec4cc136e4a4054dc"
+
+[[module."topology.rs".function]]
+id = "fn:1f8cfbd940091918"
+name = "FemTopology"
+qual = "FemTopology"
+item = "type"
+shape = "struct"
+hash = "sha256:09be2b381dea3c0f6897725e3b57bad0bed07155cc8686554045fd163e27a282"
+doc_hash = "sha256:8bbad5e37da61d1b3ad8e3e06472dccdfb419e7f04294539f29ef9070510275f"
+
+[[module."topology.rs".function]]
+id = "fn:8832ed3cf4bb9ec7"
+name = "read"
+qual = "FemTopology::read"
+hash = "sha256:b26c8a17c33a394aaf4a466a258e36aff132f401badf8511b0e2c40af98ffff3"
+doc_hash = "sha256:da7ae2a8b846b9e8ef1ce0a21736913f3cba974f4445928dc72f7deadfbc8383"
+
+[[module."topology.rs".function]]
+id = "fn:3e841d370cf7ef87"
+name = "PatchFacet"
+qual = "PatchFacet"
+item = "type"
+shape = "struct"
+hash = "sha256:fd5d3e23c24cd03e8802c2c9d99cae757dc546a7d31323b544ad231d1694213b"
+doc_hash = "sha256:656c0015d6bc198087937cd72d7d14a872028ad957ac97ffc26b4c9ceb24d61f"
+
+[[module."topology.rs".function]]
+id = "fn:1f303159d9a83fe3"
+name = "case_err"
+qual = "case_err"
+hash = "sha256:418817b8045b8fce8ad794485f2dac185a4b76d92240ab1bee30f81e923c4187"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."topology.rs".function]]
+id = "fn:78f7c0f252e9edbb"
+name = "cell_face_loops"
+qual = "cell_face_loops"
+hash = "sha256:50d18c8685dbf3f9071334b1e5de984880c0450a64426e120cad2fa6fca80bbe"
+doc_hash = "sha256:3d97be3157c2c498d00286ab3206e466142aee29203bd78549b426345bd1f5e4"
+
+[[module."topology.rs".function]]
+id = "fn:2a9a9d1835ffcd2d"
+name = "cone_tets"
+qual = "cone_tets"
+hash = "sha256:42c7764a70cd4398b1516f2b99bac832c169b2307d5ea9f275ebbf6a5c77753d"
+doc_hash = "sha256:a1c1147c0e73f041fd5ea323ad226df08bc29f55ebf5dba70461e701d73ad7b4"
+
+[[module."topology.rs".function]]
+id = "fn:5f4f3edf6804869e"
+name = "cross"
+qual = "cross"
+hash = "sha256:e2707741b4f4e4e45c8d585b25da6f986a43709bfcfe079506af405bc6bc990f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."topology.rs".function]]
+id = "fn:37eefb71e12e8bc8"
+name = "dot"
+qual = "dot"
+hash = "sha256:cec9037570794573bf84e2eb5b2041dd4ca81638b5a6fbc9634c14520897011e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."topology.rs".function]]
+id = "fn:c30531dd6b60a281"
+name = "fan"
+qual = "fan"
+hash = "sha256:9f2a3d7dfb310ecbaa5f6efe62fd167452efd6c35b51a1afc69724710aa21025"
+doc_hash = "sha256:38038578771857f4a1119f8100b4b615a3f9f20ee29b143061c04a557ef99283"
+
+[[module."topology.rs".function]]
+id = "fn:1f45a0b10e1d7ce3"
+name = "hex_nodes"
+qual = "hex_nodes"
+hash = "sha256:5b3ddb12f197bbbbecc5e02938bc54556f4ccb51563ca6e1a869c105c660b8e8"
+doc_hash = "sha256:55bdde0b26482a56e3061fdc136961f77ec8245fdf4947c09720136a6ff3e4bd"
+
+[[module."topology.rs".function]]
+id = "fn:19f598440f025a53"
+name = "sub"
+qual = "sub"
+hash = "sha256:2b160ddb58ce049deecf914549ecb432a75a9253038675991238130ebd193d4a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"

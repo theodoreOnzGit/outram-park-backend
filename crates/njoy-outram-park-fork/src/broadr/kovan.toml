@@ -19,33 +19,6 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/broadr/mod.rs::erfc_at_zero_is_one",
     "crates/njoy-outram-park-fork/src/broadr/mod.rs::f_funcs_at_zero_match_fzero",
     "crates/njoy-outram-park-fork/src/broadr/mod.rs::one_over_v_is_preserved_at_low_y",
-    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::be9_broadened_pendf_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::c12_broadened_pendf_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::f19_broadened_pendf_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::h2_broadened_pendf_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::li6_broadened_pendf_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/broadr_light_nuclide_pendf_golden.rs::si30_broadened_pendf_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/broadr_u238_urr_seam.rs::u238_urr_seam_survives_reconr_and_bounded_broadr",
-    "crates/njoy-outram-park-fork/tests/errorr_mf32_ar37_golden.rs::tier2_crate_pendf_reported",
-    "crates/njoy-outram-park-fork/tests/errorr_mf32_cl35_rml_golden.rs::tier2_crate_pendf_reported",
-    "crates/njoy-outram-park-fork/tests/errorr_mf32_j33u238_lrf3_golden.rs::tier2_crate_pendf_and_listing",
-    "crates/njoy-outram-park-fork/tests/errorr_mf33_golden.rs::tier2_be9_crate_reconr_broadr",
-    "crates/njoy-outram-park-fork/tests/errorr_mf33_golden.rs::tier2_h2_crate_reconr_broadr",
-    "crates/njoy-outram-park-fork/tests/groupr_u238_gendf_golden.rs::crate_reconr_broadr_vs_njoy_gendf",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_ar37_mlbw_urr",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_cl35_rml",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_light_nuclides_lrp0",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::broadr_si30_rm",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_ar37_mlbw_urr_and_mf10",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_si30_rm",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_sr88_rml_background_rmatrix",
-    "crates/njoy-outram-park-fork/tests/pendf_stages_vs_njoy2016.rs::reconr_u234_rm_urr",
-    "crates/njoy-outram-park-fork/tests/reconr_ar37.rs::library_broaden_records_temperature",
-    "crates/njoy-outram-park-fork/tests/u238_doppler_verification/main.rs::capture_doppler_matches_openmc",
-    "crates/njoy-outram-park-fork/tests/u238_doppler_verification/main.rs::capture_pipeline_is_physical",
-    "crates/njoy-outram-park-fork/tests/unr_block_write_vs_njoy2016.rs::build_full_with_purr_writes_a_block_that_reads_back_as_generated",
-    "crates/njoy-outram-park-fork/tests/wasm_fallback.rs::broadening_is_reproducible_run_to_run",
-    "crates/njoy-outram-park-fork/tests/wasm_fallback.rs::doppler_broaden_runs_under_wasm",
 ]
 
 [module."broadn.rs"]
@@ -108,7 +81,7 @@ qual = "NSTACK"
 item = "const"
 shape = "const"
 hash = "sha256:2d57bd79397a204b69f061cd9f2970b2033898cb7d2940f94e83ff03244aa525"
-doc_hash = "sha256:679f6a42ae5e80ff697e87839ba269d2c1c6ca46598d2adf37b603fdc5920c75"
+doc_hash = "sha256:0fd7454aae1fc05155b1d1cb015849f17f114d06a55ca3a9e670e4244a096841"
 
 [[module."broadn.rs".function]]
 id = "fn:47dd23cc4a126492"
@@ -491,8 +464,22 @@ test = true
 id = "fn:9ca1f3eb36ef8175"
 name = "broadr_joint"
 qual = "broadr_joint"
-hash = "sha256:19cfb0df4e060b1a1e9a8c21581dc7ea184ef6cee129093631d3b83f2dc151b7"
-doc_hash = "sha256:96d7b715528f2287c6efd8e73e6bfa3d1ef01a8f4e51e2c139dbd1fcf8d62fca"
+hash = "sha256:27c9f85c4a61e45213a506cd64c5712fe435f37a6cca5decc070e287aead4cd4"
+doc_hash = "sha256:7c282373e09f8c06e2895a3d94294ae757576d1dca6b9d1bc13c2c41f93e891a"
+
+[[module."joint.rs".function]]
+id = "fn:810c8cf75017d4ed"
+name = "broadr_joint_pairs"
+qual = "broadr_joint_pairs"
+hash = "sha256:e7273a50bd4c30a7a312d66bfde0de38cdeb0ef47ad960f33d71afa184d5b535"
+doc_hash = "sha256:1fe9b7f58beffee8ad2bed911f97f3bd1a13b9fce9815b574a67b6b438e1e5ed"
+
+[[module."joint.rs".function]]
+id = "fn:9b58a3216e70ae09"
+name = "broadr_joint_rounding"
+qual = "broadr_joint_rounding"
+hash = "sha256:fd5e77d212730682940bba2474a3cf4ff343ec9de6fae56eca00480530441e87"
+doc_hash = "sha256:9abd1de974a692b384617477891f3e2a619c68eb7b966eac950c9c96922c48d0"
 
 [[module."joint.rs".function]]
 id = "fn:4825f3f9f2503b58"
@@ -513,28 +500,28 @@ doc_hash = "sha256:0b6277bec25faa4fc704a735e6b723fcadd2bee03a60eb46027d5ad21a036
 id = "fn:2091b27d95cb42a0"
 name = "erfc"
 qual = "erfc"
-hash = "sha256:29b50a26d1f4dd1e09b97f1dd35964c380268c152ca4598f5ad5c4566b103a39"
-doc_hash = "sha256:a5241486ee02e6f8edb04a44f9c726aaeb2ed18cdaa81a8422977a27792503db"
+hash = "sha256:8a6ecaf238eb3525a744a4ada3722fb2fc4342175b3fa93139a13ae42bcad856"
+doc_hash = "sha256:b865198f7d24cca722c3bbd07e689f9e781b617c7f8604d77a698ac64c073d32"
 
 [[module."joint.rs".function]]
 id = "fn:79e1b2d87eda58e5"
 name = "erfc_consts"
 qual = "erfc_consts"
-hash = "sha256:3454ec59a6cb5996446264b3422246fe21b575dcab5f981c798b2f95be1c24c7"
+hash = "sha256:ff4d9f0a87099c958fcdc2439f4654db4982ad45ced75ac86b4c86be53573cb8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."joint.rs".function]]
 id = "fn:e07937c4e30daf3c"
 name = "funky"
 qual = "funky"
-hash = "sha256:df284c2fb745d03f93aa672a0072167c6c9054e869b9d23898eefde8027f2c98"
+hash = "sha256:c8badf4a81e299417973318ee27744fc6f94cc4df614987fb4ccd1e22629258e"
 doc_hash = "sha256:fe84e38d89f389ef76434e99071f7991da6ddcc0455f3494ef276a4811d3b4e4"
 
 [[module."joint.rs".function]]
 id = "fn:ba1794a10c9b0f44"
 name = "hnabb"
 qual = "hnabb"
-hash = "sha256:a6d8c167cf6d2eba512f0cd8e6322770b4ccafa1194ade4a63bc98a3af7e1d0f"
+hash = "sha256:cd2e63fae3ea1cf00125833511b0529814b63e5259c38580e2d88b93c2543871"
 doc_hash = "sha256:ce8cf93a9a6d18cb393c7ece38fa34bf452f2797eb4cf01b9cef5eff61665a9a"
 
 [[module."joint.rs".function]]
@@ -564,7 +551,7 @@ test = true
 id = "fn:b6bc0f9959550962"
 name = "result"
 qual = "result"
-hash = "sha256:3ac07da76a1d91b28220c4fcc29c278fbd1dacaf72afcc091f8885bc68261ee1"
+hash = "sha256:dd6055845a3c4fee37ec8ff625d9e003afb835a3f1fda6200b2302079feda637"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -580,7 +567,7 @@ id = "fn:ecfc63585609abe7"
 name = "skipped"
 qual = "skipped"
 hash = "sha256:38b2efcca001b6f9f86f69300d171435f7cf3f78a4edc7edb83985b7bcf7d73e"
-doc_hash = "sha256:5eedb3a2e44696c47f11c9676c5fa3a4e0b9dc2fbd2fd1307eed5409c292fa27"
+doc_hash = "sha256:c7c9fd0c8b2e5a19ba4892d5095ad5ead8ba82d9f01f7581854f53a2746876d6"
 
 [module."mod.rs"]
 path = "crate::broadr"
@@ -652,14 +639,28 @@ id = "fn:ea1bd0239c09e88e"
 name = "broaden_result"
 qual = "broaden_result"
 hash = "sha256:3884821b6ac3ef1e795fa8175b37de595ba5ce44604ce0d89dcd74a7332b7aa1"
-doc_hash = "sha256:3ea9426911f87c5e0e0ab69bc03d2ec90b27a276b4a18aab0536bbe4d4d233f1"
+doc_hash = "sha256:a97914bdc01b7b65addbf3f04ce17e438cf5a06996a74449d16e6dc337d21986"
+
+[[module."mod.rs".function]]
+id = "fn:069f1ab96c7ec50e"
+name = "broaden_result_with_pairs"
+qual = "broaden_result_with_pairs"
+hash = "sha256:f96ed03714c521f5aee8040b3bfeca2a725a4b0552082e44e316bf2567b83235"
+doc_hash = "sha256:cc63fbef372951919d1e19c15c8f0a77c8c25081cd12d5fcc3c8e06014982617"
 
 [[module."mod.rs".function]]
 id = "fn:3cb81801054aa0f8"
 name = "broaden_result_with_tolerance"
 qual = "broaden_result_with_tolerance"
-hash = "sha256:ee630620944c1b500db25a61b1d8f54ef18c6ad6870fb7bc98e476fce0662a2f"
+hash = "sha256:58cc06a3c3ff37313236a6ec54b7264d3bf250269fe35cc31c33efd8d9c0b7a7"
 doc_hash = "sha256:c4f05e05b5e8dacb35f1cb24dbad383d51c49467610efd414603cec1dad6a301"
+
+[[module."mod.rs".function]]
+id = "fn:58b32fd6e22cd7c3"
+name = "broaden_result_with_tolerance_and_pairs"
+qual = "broaden_result_with_tolerance_and_pairs"
+hash = "sha256:c8a92f3483eda8a132e07bce6ce78c90d14562da4a79a3aed0eb53598f6f76c0"
+doc_hash = "sha256:0a7bf67c853836fc5290c117e35e85a83a63e37563382d679e7480fca42c9b31"
 
 [[module."mod.rs".function]]
 id = "fn:ea2557571cbb132c"
@@ -688,7 +689,7 @@ doc_hash = "sha256:8a3ffc1f24216781fb9688753362a6984462e5d9fc8e54d914f781cbcca34
 id = "fn:1c6f1a42ae68fb05"
 name = "broadening_limit_is_top_of_resolved_range_capped_at_emax_and_6p5mev"
 qual = "broadening_limit_is_top_of_resolved_range_capped_at_emax_and_6p5mev"
-hash = "sha256:a54af1c46bde8778ae09238d4eef635d9bad29968e0404886b5da85eb5528990"
+hash = "sha256:c9dfc4614c572cb28b4ef3484d4a44f91eb13810cbe9dcf8861817ae2d3c9502"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -696,7 +697,7 @@ test = true
 id = "fn:4910ae3698108891"
 name = "broadening_limit_stops_below_first_threshold_for_non_resonance_nuclide"
 qual = "broadening_limit_stops_below_first_threshold_for_non_resonance_nuclide"
-hash = "sha256:decf6e5fb3d9bd6172562404c014362ece82b778b8ee42096f41209b0c124bb1"
+hash = "sha256:27f7f2dab1a87047f37597d0539e7182c24e9ffca706b4eb4bc5c4e7c9024caf"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -720,7 +721,7 @@ test = true
 id = "fn:72c65c0b7aabc645"
 name = "bsigma_reference"
 qual = "bsigma_reference"
-hash = "sha256:3a648ee4542359d226fbe6a5c86225ecea996705a5633968c502f267947c407b"
+hash = "sha256:1f956d17188556bd87ea2c3bceb60584561d82ce8f4ab73a77346775b268b84f"
 doc_hash = "sha256:abc105bccfe5345d60af82359e1abf88ef98299fca32140ea25bc84bdb98c2dd"
 test = true
 
@@ -736,14 +737,14 @@ id = "fn:ce138eba40e5d531"
 name = "doppler_broaden"
 qual = "doppler_broaden"
 hash = "sha256:821f66f083395b8323f127ce176e0100937a48ad2b6f9175fec4645182f604a5"
-doc_hash = "sha256:e9d67549d1bec00c20da6935898310d97f3bded1d70695722024fcde070d6d1d"
+doc_hash = "sha256:1275746ce083b6bbbbc93c8d5fe9867dfd3ba63a654dfda7e05c18aca74c2778"
 
 [[module."mod.rs".function]]
 id = "fn:1a35d5f709fb6cd4"
 name = "doppler_broaden_below"
 qual = "doppler_broaden_below"
 hash = "sha256:9cbc8602a9a6793ec3540719d5f17c82a73e9ec738586fca26a02f2c0a14e385"
-doc_hash = "sha256:022535b59056edb622ca45ca004408b6fadce60464bc5066d5f8cc4aa2662edf"
+doc_hash = "sha256:34b199d5e744d32cf6312c7891548f5df4b535bba7e6959fe10174d48c020597"
 
 [[module."mod.rs".function]]
 id = "fn:1eb53cdd9101a115"
@@ -780,14 +781,14 @@ test = true
 id = "fn:701e2ae1c3cc1ecc"
 name = "erfc_nonneg"
 qual = "erfc_nonneg"
-hash = "sha256:e570ba08733809e17ddf87b7818e236f4d8f2d9929e93694c566838c012c2ad1"
+hash = "sha256:4959f114c2bee73dbc70f0cdae631d1bf3bc1971290e78d44cd199fa3fceff4a"
 doc_hash = "sha256:a1e08a6b5fc75af1a848ef1dde011bf78407d94e0dfbb5bb0d05b11c864b8b0b"
 
 [[module."mod.rs".function]]
 id = "fn:9a5a23b1fa770cde"
 name = "f_funcs"
 qual = "f_funcs"
-hash = "sha256:6f3b9bb182276b377a1d79ff43614a38b101f96c20f88308d53ef4121f0d13db"
+hash = "sha256:6a4777bcf9985964cb1bd8214a89d6fc15a378ced2cc9d958f2c1cb3511e6788"
 doc_hash = "sha256:88c3efcf3b902769229cca7ae24617df36956a4715e4358d58496faabcac52aa"
 
 [[module."mod.rs".function]]
@@ -855,11 +856,11 @@ id = "fn:973fc338295634cc"
 name = "threshold_candidate"
 qual = "threshold_candidate"
 hash = "sha256:fe67f4d2ffd30b82cbda04e76d938acd9c44b69c6eef638327711fae23aa5d13"
-doc_hash = "sha256:ec1aa27ece2120d19d5fe1a58ab29abe1669bea7f7abb0b1bd925570b28b19c7"
+doc_hash = "sha256:ce0cc9910bbd0b1f2fcc51145845877b4946b09170847305edd5394aba4d16ec"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -878,33 +879,6 @@ passed = [
     "#13",
     "#14",
     "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
 ]
 failed = []
 

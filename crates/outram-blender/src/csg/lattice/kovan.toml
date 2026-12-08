@@ -3,12 +3,6 @@ kind = "code_folder"
 crate = "outram-blender"
 dir = "crates/outram-blender/src/csg/lattice"
 test_ids = [
-    "crates/outram-blender/src/csg/geometry.rs::locate_pincell_two_region",
-    "crates/outram-blender/src/csg/gpu/flat.rs::a_self_fill_is_refused",
-    "crates/outram-blender/src/csg/gpu/flat.rs::a_sphere_cell_round_trips",
-    "crates/outram-blender/src/csg/gpu/flat.rs::a_torus_is_refused",
-    "crates/outram-blender/src/csg/gpu/index.rs::folded_lists_find_the_same_cell",
-    "crates/outram-blender/src/csg/gpu/index.rs::unbounded_openmc_boxes_are_tightened",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::distance_from_center_matches_hex_face_geometry",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::from_rings_3d_single_level_matches_2d",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::from_rings_3d_stacks_axial_levels",
@@ -19,11 +13,6 @@ test_ids = [
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::ring_fill_round_trip_y",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::valid_tile_count_matches_hexagon_formula",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::x_orientation_round_trip",
-    "crates/outram-blender/src/csg/plot/slice.rs::slice_classifies_material_void_and_outside",
-    "crates/outram-blender/src/csg/triso_particle.rs::triso_nested_shell_locate_material_at_point",
-    "crates/outram-blender/src/export.rs::csg_geometry_export_box_sphere_and_faceted",
-    "crates/outram-blender/tests/gpu_csg_parity.rs::gpu_trace_matches_the_cpu_plotter",
-    "crates/outram-blender/tests/gpu_csg_parity.rs::grid_index_matches_the_cpu_plotter",
 ]
 
 [module."hex.rs"]
@@ -62,7 +51,7 @@ name = "HexLattice"
 qual = "HexLattice"
 item = "type"
 shape = "struct"
-hash = "sha256:d0160d53e414231bcc7dcaf8776cefc781b599b9edb3370c3e9de6f5e591dffb"
+hash = "sha256:5af21db881dfb8438d526c70963c8106dd781b982f72a307c705fbcdc9f07fc7"
 doc_hash = "sha256:639a7fca60232230aa50522ef687cb89a51d8cc08b410d23224c9525d57aea22"
 
 [[module."hex.rs".function]]
@@ -83,8 +72,15 @@ doc_hash = "sha256:b8139f9d74ea6b351c22855c59ad8125eaa31e2f870ac8ef1fa58a3359e48
 id = "fn:b0bf98db38a83bb6"
 name = "distance"
 qual = "HexLattice::distance"
-hash = "sha256:b22719016d905df1d610393f238fdf837e359682d004c9f1bf460fc1d696b23f"
-doc_hash = "sha256:33074d303d814a91db184eac166a3b66e6c8949839ac3299adb949eb44b9f1c6"
+hash = "sha256:177f44de957bcad0c43095831a8543632ded628988a38a49ca4df0513b7e5cfa"
+doc_hash = "sha256:37fe5d7e6c2201e60b736edb8d0a49e697aca1bdb0d7e8dd2616acc31e0c7da1"
+
+[[module."hex.rs".function]]
+id = "fn:1095f42da99e192a"
+name = "distance_in_lattice_frame"
+qual = "HexLattice::distance_in_lattice_frame"
+hash = "sha256:ef41811374579a03183a62c3bccd924e498a2946f69b92f7cbe245653e4663ec"
+doc_hash = "sha256:80b9cc84694aaa8057f4a646dcc0aa3f39b06e8745e3d46c0b0c3f5a08f3a570"
 
 [[module."hex.rs".function]]
 id = "fn:cb51c6fe3ed54130"
@@ -218,7 +214,7 @@ test = true
 id = "fn:0d07f7a8c7d3a4e4"
 name = "distance_from_center_matches_hex_face_geometry"
 qual = "distance_from_center_matches_hex_face_geometry"
-hash = "sha256:6881211166a84cda0d58555e8ea62bf61965a6f606a310a378cc5c124eeb88de"
+hash = "sha256:68ce24c7f01d3424f717822486eee7e95a7811438a7546b076ac982ce2f345ee"
 doc_hash = "sha256:e619cb2867972f29eab6895ad3341a56aca9fe3503b9f070b1813848884bb657"
 test = true
 
@@ -258,7 +254,7 @@ test = true
 id = "fn:102ec1be047423f9"
 name = "notebook_lattice"
 qual = "notebook_lattice"
-hash = "sha256:953278c964ea75377443ea60502b8277e8f9468312f2b6e2400e59d619263836"
+hash = "sha256:86b82395efc0a8148b488af40c5db9846d6cc8aedd0bea8b54d380d805c84e9d"
 doc_hash = "sha256:fe35594210b20efe63eb7264aa372d63e7ac52cdad12c4c73f5f26af20faa7d7"
 test = true
 
@@ -314,7 +310,7 @@ test = true
 id = "fn:22c2c3807437cedf"
 name = "x_orientation_round_trip"
 qual = "x_orientation_round_trip"
-hash = "sha256:8f41d2d6bf55ffb8aa989bad5fc0d433207b75e38339e236ad28125ff79334e2"
+hash = "sha256:d55797d4bbe288d73f5b5c2b57e93eb5246fee900ea125d02f6ab0c1eba74bf6"
 doc_hash = "sha256:f809eb2822bb042fe5a0ded15ef6507bf9b963e45a92da0d81d7a5dfc0c2f1ca"
 test = true
 
@@ -392,12 +388,30 @@ doc_hash = "sha256:f350cf26b37a82207ea4157b7b23ee37d2268e6462b48aaae87c8883f4fd1
 path = "crate::csg::lattice::rect"
 
 [[module."rect.rs".function]]
+id = "fn:fb11195daed286cb"
+name = "FP_COINCIDENT"
+qual = "FP_COINCIDENT"
+item = "const"
+shape = "const"
+hash = "sha256:1369fae15e6dec7285a6cc6ee64cf212a8a608e39751386f336b06429f66d659"
+doc_hash = "sha256:dfe6aaa58a27e77f98d4d57d25d3d166edeff2e14143721f3af2354cc2093423"
+
+[[module."rect.rs".function]]
+id = "fn:bf042bb3e7094269"
+name = "FP_PRECISION"
+qual = "FP_PRECISION"
+item = "const"
+shape = "const"
+hash = "sha256:059f5353e5b7a681870f6ffc1b07cf1a8f2600d2a5ccce0428d50ab76b524bd7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."rect.rs".function]]
 id = "fn:d89a7a4cb065bdb7"
 name = "RectLattice"
 qual = "RectLattice"
 item = "type"
 shape = "struct"
-hash = "sha256:e528c0d03a34bd987e51de846f63ba343a50a275b32259ee0300c33d16e199b5"
+hash = "sha256:7a3880fce1bb3b8408633a53bd8d10b68bc18757368fada20ee7cb071bdfb911"
 doc_hash = "sha256:e342205cd785c505bb53ace65c51e484e363684c63e51365d8e3a4c3d843d20e"
 
 [[module."rect.rs".function]]
@@ -411,8 +425,8 @@ doc_hash = "sha256:61429229eec2457d352288508a2ced9de6180c4361e71ecae5400cda60aa5
 id = "fn:0854f17ddd5574a4"
 name = "distance"
 qual = "RectLattice::distance"
-hash = "sha256:970c9f0ba4544a346b115bb4ddcb9b6cfa2f0b4880e54f0a839074955e03adc6"
-doc_hash = "sha256:d1dd189410f4f0a22ee73874017d8fad804a26a427d486a071a551d5012ddd06"
+hash = "sha256:3c040f04b9e8958644cf73bc2f000bea7e5bededdc9aa3f4270887fcf574c825"
+doc_hash = "sha256:98a0e95df80c7809ea3e934804beca59fd9d169a3c00ce1ce037ecd4985827cc"
 
 [[module."rect.rs".function]]
 id = "fn:bce4669463a65de5"
@@ -449,9 +463,16 @@ qual = "RectLattice::universe_at"
 hash = "sha256:81fb7e8080b09bb75f1efab46b6d31763af793b89ad1d8656e921cc0f4c6da5b"
 doc_hash = "sha256:fe266559ae157eeb7ac89a7119922331bcad487820aaa85cb6a7cdae36864340"
 
+[[module."rect.rs".function]]
+id = "fn:aa1603ba2352a0d9"
+name = "isclose"
+qual = "isclose"
+hash = "sha256:b6f3d5ebf7ef3ce14213cc4b6698c84c740d331aa47c9f177a582fc1993066a5"
+doc_hash = "sha256:ac2e7039f8c54c907a6180937420e7f034065aabc2967976dd76fc4d96096d96"
+
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -464,17 +485,6 @@ passed = [
     "#7",
     "#8",
     "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
 ]
 failed = []
 

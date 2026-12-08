@@ -9,15 +9,6 @@ test_ids = [
     "crates/outram-park-fork-pflotran/src/flow/richards.rs::closed_domain_conserves_total_mass",
     "crates/outram-park-fork-pflotran/src/flow/richards.rs::haverkamp_sand_column_runs_and_wets_up",
     "crates/outram-park-fork-pflotran/src/flow/richards.rs::saturated_1d_steady_state_is_linear",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::flow_mode_run_matches_direct_simulation",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::infiltration_column_runs_and_is_physically_sensible",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::output_writers_produce_wellformed_csv_and_vtk",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::richards_transport_coupling_advects_a_tracer",
-    "crates/outram-park-fork-pflotran/tests/integration.rs::th_coupling_advects_a_thermal_front",
-    "crates/outram-park-fork-pflotran/tests/regression.rs::transient_column_matches_frozen_baseline",
-    "crates/outram-park-fork-pflotran/tests/verification.rs::hydrostatic_column_matches_analytical_gravity",
-    "crates/outram-park-fork-pflotran/tests/verification.rs::mms_saturated_operator_is_second_order",
-    "crates/outram-park-fork-pflotran/tests/verification.rs::saturated_linear_profile_is_exact",
 ]
 
 [module."mod.rs"]
@@ -78,6 +69,201 @@ qual = "flow_mode_step_advances_time"
 hash = "sha256:6951b7af1677ae3a866cbc4b734e6306d214bf8846293873ce6730a774f0ba36"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[module."regression_run.rs"]
+path = "crate::flow::regression_run"
+
+[[module."regression_run.rs".function]]
+id = "fn:28e8912ebbb824a3"
+name = "LINESEARCH_ALPHA"
+qual = "LINESEARCH_ALPHA"
+item = "const"
+shape = "const"
+hash = "sha256:2e469d4eec341c4a4f23fde9766e1167947b5290cf4f9366bedb61e0592d9ba4"
+doc_hash = "sha256:b78b2239468a226b6f1c8aada2e644b13be1dd97901cb382b66d9bb0e5b322b0"
+
+[[module."regression_run.rs".function]]
+id = "fn:fac6a4c5a831e7e0"
+name = "NEWTON_MAX_ITERATIONS"
+qual = "NEWTON_MAX_ITERATIONS"
+item = "const"
+shape = "const"
+hash = "sha256:44fe4001661febd0404019c56dca8ef08495d4aa05813eccde956cc53ff2efce"
+doc_hash = "sha256:e34b544bb9518f6318be31581e86d0939a503b847f9921cd388539293f655238"
+
+[[module."regression_run.rs".function]]
+id = "fn:21f05778136aeda7"
+name = "PRESSURE_CHANGE_GOVERNOR"
+qual = "PRESSURE_CHANGE_GOVERNOR"
+item = "const"
+shape = "const"
+hash = "sha256:a26d66612502eb0664758bbace5899cfcdfb4f2cb4a58bf87f9c528291363307"
+doc_hash = "sha256:49104ec254030ebaab837dfa80259b74a81b1d543f5abde59d17e969a261a943"
+
+[[module."regression_run.rs".function]]
+id = "fn:6cb7c44e7caeaba9"
+name = "RegressionRunReport"
+qual = "RegressionRunReport"
+item = "type"
+shape = "struct"
+hash = "sha256:0d7a01867a053ea9b2ef335138b1d406dd4750b958d87c9d2896829040267536"
+doc_hash = "sha256:f390e7431415a67398f9c3ad3268115bb9529f657ef25475598fdda750822255"
+
+[[module."regression_run.rs".function]]
+id = "fn:adea57d0bfd8f99f"
+name = "SNES_ATOL"
+qual = "SNES_ATOL"
+item = "const"
+shape = "const"
+hash = "sha256:ef3cd63b0769552b8468d81ca3db15f9cf109211aebb3b9eb28b86c10485ed60"
+doc_hash = "sha256:e3f84c41c00f96fe93e4c06112e87a82312bf101a6616a67d552213e6c5c2616"
+
+[[module."regression_run.rs".function]]
+id = "fn:2351a9826ece17cd"
+name = "SNES_DIVTOL"
+qual = "SNES_DIVTOL"
+item = "const"
+shape = "const"
+hash = "sha256:c1178c5ccae57df0c02d171baeaab68d148693f81a72b43357abae3c26b919f3"
+doc_hash = "sha256:c71be90bea5946a5008c809fef55928edf896223abc9952a78db0321eb60ea62"
+
+[[module."regression_run.rs".function]]
+id = "fn:b81dc0a7e4019ff2"
+name = "SNES_RTOL"
+qual = "SNES_RTOL"
+item = "const"
+shape = "const"
+hash = "sha256:2d5154459a6aa1b91acaadb18345da6bff87735beb7642e01bab3c8b6886930e"
+doc_hash = "sha256:4e2f747169e938a67a513b68fea7b64661c3adf108136e1e22e3b4f62af4efa9"
+
+[[module."regression_run.rs".function]]
+id = "fn:2dfaa4e572525e37"
+name = "SNES_STOL"
+qual = "SNES_STOL"
+item = "const"
+shape = "const"
+hash = "sha256:2d5154459a6aa1b91acaadb18345da6bff87735beb7642e01bab3c8b6886930e"
+doc_hash = "sha256:008f372194260d71b04b3cd8c457d2706a45c6c94062a49465088acce94f9ac9"
+
+[[module."regression_run.rs".function]]
+id = "fn:61cec0887c8f0b32"
+name = "Setup"
+qual = "Setup"
+item = "type"
+shape = "struct"
+hash = "sha256:df17e56fb136e8d9154d7de8f3dffe1ef7e719455ea1862b1df4e5543f452844"
+doc_hash = "sha256:1bdcf8954ffae0d1efe60a11c3f3d66e7442c67e222c51e8cd83beb9ddae0f14"
+
+[[module."regression_run.rs".function]]
+id = "fn:1a3133b7c752fe74"
+name = "SolveOutcome"
+qual = "SolveOutcome"
+item = "type"
+shape = "enum"
+hash = "sha256:15bb332b7a3a7c1421cc3d4772bcf3047d8f7d162cf88ee0f22e93017abf7973"
+doc_hash = "sha256:a6f1258d3096fbab02b951be1fe90899af8b097e0a328d952f7a7b28c3ba9a54"
+
+[[module."regression_run.rs".function]]
+id = "fn:c21b60bdeae996cd"
+name = "Stepper"
+qual = "Stepper"
+item = "type"
+shape = "struct"
+hash = "sha256:0067fa44eb9e6fbdeab9f8acbd9cb94cc8be58a79ba43f8c27d556274083220a"
+doc_hash = "sha256:fb43f249512bb6f2285630bcb12a492e4665c5d6f957f6ff1bd342e64cc05d5d"
+
+[[module."regression_run.rs".function]]
+id = "fn:87b4c21d88d056e6"
+name = "new"
+qual = "Stepper::new"
+hash = "sha256:f3d58c454d7f02fb7d158fbe4b2139bb76b2fa3d2ef6c9894369cd5f568f465f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression_run.rs".function]]
+id = "fn:c9c7a5761bd3bdb5"
+name = "set_target_time"
+qual = "Stepper::set_target_time"
+hash = "sha256:7f01fed0ce6360f8ebfaaf1ef2f12a8b917231f170606dca1398ea51475e3fc0"
+doc_hash = "sha256:b783f59ff8408226a2f62f5605e00db24101ef7e6a41e914ebfa5fdc8f04cffb"
+
+[[module."regression_run.rs".function]]
+id = "fn:4df2b4c10513af9a"
+name = "update_dt"
+qual = "Stepper::update_dt"
+hash = "sha256:3d1a059503a161cea254bc565e895dbbed39c942029e4a3da47cb6b61598b772"
+doc_hash = "sha256:552af8f1e0569981b69fd6ecb620e1f1652331fd35f27a3befa1d9f0163b3496"
+
+[[module."regression_run.rs".function]]
+id = "fn:7c604d6700d10140"
+name = "TS_ACCELERATION"
+qual = "TS_ACCELERATION"
+item = "const"
+shape = "const"
+hash = "sha256:716fa36a178d4ac76b0df7020150c2a7c95c9c562a3f4686d06da5de31192c91"
+doc_hash = "sha256:75256ecc26edf080f416ecbec53f34024c45420c45d0967cb42dcb9e431e495f"
+
+[[module."regression_run.rs".function]]
+id = "fn:ef85dc0d2882a50a"
+name = "build_curves"
+qual = "build_curves"
+hash = "sha256:43eaa34650d1def041055e1b674c12172735d2b9f534419bd750c877089ffe47"
+doc_hash = "sha256:b7c9c6dad3f61cc9718f79b9c85f4cba24b5569de6981a0289e2f8acdb70ca7b"
+
+[[module."regression_run.rs".function]]
+id = "fn:bab609f56d9f6eee"
+name = "build_setup"
+qual = "build_setup"
+hash = "sha256:fb45cba5ce228e43716bac674faf13fa48781781312451252fee25272c5e3c58"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression_run.rs".function]]
+id = "fn:29bca868c2c47f1c"
+name = "condition_pressure"
+qual = "condition_pressure"
+hash = "sha256:195dbe1093c21d59e455ca61d884a9a288be4a0e99c22fd134dafedba7685bd7"
+doc_hash = "sha256:f6cce423a78d06d8952a819c9fd405859c1de9c7ec966e9bbf98c9486f0379bf"
+
+[[module."regression_run.rs".function]]
+id = "fn:329132cd96dd0569"
+name = "face_to_location"
+qual = "face_to_location"
+hash = "sha256:1bce3f06ddbe1de5ad437542bf66ed22b66ba41ca0039644e5354be7953d3a28"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression_run.rs".function]]
+id = "fn:c17ebf3411b8b0ad"
+name = "norm2"
+qual = "norm2"
+hash = "sha256:054e6c4923773d6191205d74432796ac571454ebd5e3d37badd998f594f6bc7a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression_run.rs".function]]
+id = "fn:898a4d9923386661"
+name = "run_regression_deck"
+qual = "run_regression_deck"
+hash = "sha256:bc7d3621b0d4a5da3772cab31457f7c5718cbf65e2117fb2b9283753294ecd80"
+doc_hash = "sha256:5eb8cdc36bb7ce7cf693e200bb005c1f8565951f58e9fef7b88facf06e8d198e"
+
+[[module."regression_run.rs".function]]
+id = "fn:79e3969f007f55c8"
+name = "saturation_field"
+qual = "saturation_field"
+hash = "sha256:76a7f012852a657d00bef0255cf993003f76e13b89d9b1c535161ad3a8623efc"
+doc_hash = "sha256:8df978b682889779bc8b9ae1096aa9f0f1d4fb53e225a9b5f685cd1967121a1b"
+
+[[module."regression_run.rs".function]]
+id = "fn:3af02aac530ebf2e"
+name = "snes_solve"
+qual = "snes_solve"
+hash = "sha256:366c415f019f4e2f98a8979173e9db9d555320dab7c09f90300edb2118a12538"
+doc_hash = "sha256:740c0fb6af70e9f7bb0418b2c84e6bcce19d772562da0a7374d6a6f05b0df40a"
+
+[[module."regression_run.rs".function]]
+id = "fn:e0d191606f467bac"
+name = "uniform_width"
+qual = "uniform_width"
+hash = "sha256:20bac8cf52b940cb8fb7bb8213c4cfbe521f64dc9b77cb0de93c113cd0e8f41e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."richards.rs"]
 path = "crate::flow::richards"
@@ -413,8 +599,8 @@ doc_hash = "sha256:933f611e42ac6c4a37d729c7305939672b1df8f06274e94ffcec3b4e04b2b
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -423,15 +609,6 @@ passed = [
     "#3",
     "#4",
     "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
 ]
 failed = []
 

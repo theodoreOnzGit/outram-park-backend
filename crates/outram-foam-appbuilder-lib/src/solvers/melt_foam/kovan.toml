@@ -10,9 +10,6 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/solvers/melt_foam/tests.rs::temperature_solver_defaults_to_a_tight_tolerance",
     "crates/outram-foam-appbuilder-lib/src/solvers/melt_foam/tests.rs::velocity_field_keeps_its_name_after_correction",
     "crates/outram-foam-appbuilder-lib/src/solvers/melt_foam/tests.rs::wall_face_fluxes_are_constrained_to_the_velocity_bc",
-    "crates/outram-foam-appbuilder-lib/tests/melting_vv_cases/main.rs::enthalpy_porosity_conserves_energy",
-    "crates/outram-foam-appbuilder-lib/tests/melting_vv_cases/main.rs::gallium_melting_cavity_gau_viskanta_configuration",
-    "crates/outram-foam-appbuilder-lib/tests/melting_vv_cases/main.rs::stefan_problem_matches_similarity_solution",
 ]
 
 [module."mod.rs"]
@@ -32,7 +29,7 @@ id = "fn:87903a6d2b5c0e8f"
 name = "boussinesq_coefficients"
 qual = "MeltFoam::boussinesq_coefficients"
 hash = "sha256:da91f2607301797d59f28fc7e4f606a38623dd4cab8577d8d889ddd9bca0d6f4"
-doc_hash = "sha256:3153bb80ca880053fd8ec8e2f11e42c8e9dc960a673c4aff4987a9d08b647bd1"
+doc_hash = "sha256:e49c38603842169de93d078bf9186dcb780b68de8dcaffc9902bc435ffb1c554"
 
 [[module."mod.rs".function]]
 id = "fn:732dda8785653b79"
@@ -138,8 +135,8 @@ doc_hash = "sha256:071b6c9219c657b31cbddc075d6baf85401a2b1dfc153dc3ae36824022e00
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -149,9 +146,6 @@ passed = [
     "#4",
     "#5",
     "#6",
-    "#7",
-    "#8",
-    "#9",
 ]
 failed = []
 

@@ -105,10 +105,14 @@ pub struct BuildInfo {
 /// graph is shown, never silent (Leak Before Break, `docs/kovan.md`).
 #[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
 pub struct CallGraphStatus {
-    /// `scip` or `lsp`.
+    /// `mir`, `scip` or `lsp`.
     #[serde(default)]
     pub backend: String,
-    /// `rust-analyzer --version` of the build.
+    /// The version line of the tool that built the graph:
+    /// ~~`rust-analyzer --version` of the build~~ **CORRECTED 2026-12-08:**
+    /// `none (rustc MIR: <rustc --version>)` when `backend` is `mir`,
+    /// `rust-analyzer --version` otherwise. The field keeps its name so older `build.json` files still
+    /// read.
     #[serde(default)]
     pub rust_analyzer: String,
     /// Crates whose graph is the last cached one, built from older source
@@ -153,6 +157,14 @@ pub struct Timing {
     pub parse_ms: f64,
 }
 
+/// Maximum number of crate call-graph slices kept resident in memory at once.
+/// Older crates are evicted on demand so browsing a 51-crate workspace never
+/// accumulates hundreds of megabytes of parsed JSON in RAM.
+const MAX_CACHED_CRATES: usize = 3;
+
+/// Maximum number of source files kept resident in memory at once.
+const MAX_CACHED_FILES: usize = 32;
+
 /// Everything loaded so far.
 #[derive(Default)]
 pub struct Shared {
@@ -164,10 +176,14 @@ pub struct Shared {
     pub search: Option<Load<SearchIndex>>,
     pub site_links: Option<Load<SiteLinks>>,
     pub crates: BTreeMap<String, Load<CrateSlice>>,
+    /// Most-recently-requested crate order for [`MAX_CACHED_CRATES`] eviction.
+    crate_order: Vec<String>,
     /// Per crate, the rustdoc pages that exist (paths under `api/`).
     pub api: BTreeMap<String, Load<BTreeSet<String>>>,
     /// Source files by workspace-relative path.
     pub files: BTreeMap<String, Load<String>>,
+    /// Most-recently-requested file order for [`MAX_CACHED_FILES`] eviction.
+    file_order: Vec<String>,
     pub timings: Vec<Timing>,
 }
 
@@ -237,6 +253,13 @@ impl Store {
     pub fn want_crate(&self, name: &str, repaint: impl Fn() + Clone + Send + 'static) {
         let file = {
             let mut s = self.shared.write().unwrap();
+            s.crate_order.retain(|k| k != name);
+            s.crate_order.push(name.to_string());
+            while s.crate_order.len() > MAX_CACHED_CRATES {
+                let oldest = s.crate_order.remove(0);
+                s.crates.remove(&oldest);
+                s.api.remove(&oldest);
+            }
             if s.crates.contains_key(name) {
                 return;
             }
@@ -269,7 +292,13 @@ impl Store {
     /// Load source file `file` unless it is loaded or loading.
     pub fn want_file(&self, file: &str, repaint: impl Fn() + Clone + Send + 'static) {
         let url = {
-            let s = self.shared.write().unwrap();
+            let mut s = self.shared.write().unwrap();
+            s.file_order.retain(|k| k != file);
+            s.file_order.push(file.to_string());
+            while s.file_order.len() > MAX_CACHED_FILES {
+                let oldest = s.file_order.remove(0);
+                s.files.remove(&oldest);
+            }
             if s.files.contains_key(file) {
                 return;
             }

@@ -20,11 +20,14 @@ this crate is ~~GPL-3.0-only~~ **AGPL-3.0-only** (relicensed 2026-10-20, gh:#973
 
 Tracked as epic **`op-r830`**.
 
-## The naming is provisional
+## ~~The naming is provisional~~ The name
 
-The maintainer deferred the naming decision. `kaki-bukit` follows
-the workspace `outram-park-fork-<project>` convention as a placeholder. If it
-is renamed, the package name, the directory, the root `Cargo.toml` member
+~~The maintainer deferred the naming decision. `kaki-bukit` follows
+the workspace `outram-park-fork-<project>` convention as a placeholder.~~
+**CORRECTED 2026-11-27:** the maintainer named the crate KAKI BUKIT on
+2026-09-18 (top of this file), replacing the provisional
+`outram-park-fork-cyclus`; the name is no longer provisional. If it is ever
+renamed again, the package name, the directory, the root `Cargo.toml` member
 entry, the `docs/` mirror filename and every `kaki_bukit::` path
 in doc examples all move together — the compiler catches the last of those, so
 do the rename with `cargo check` as the reference checker rather than a blind
@@ -164,11 +167,32 @@ V&V-documentation rule.
 an actual Cyclus run.~~ **CORRECTED 2026-11-13 (gh:#1431):** a first comparison
 against a CYCLUS 1.6.0 binary exists (`verification_and_validation/cyclus_differential_gh1431/`), covering Source/Sink
 exchange and the enrichment, Kahan, `comp_math` and decay kernels; it is not
-against the pinned commits (README there, "Route"). Still missing: every
-facility archetype beyond Source and Sink. ~~Building upstream Cyclus and
+against the pinned commits (README there, "Route"). **Since 2026-12-01** the
+kernel modules (`nuclide`, `composition`, `comp_math`, `material`, `product`,
+`res_buf`, `mat_query`, `position`, `symbolic`, `commodity`,
+`total_inv_tracker`, `decay`; and, from its second pass, `nucname`,
+`material_decay`, `toolkit::commodity_recipe_context`, `Position`'s ISO 6709
+string and `Squash`) are also compared against libcyclus built at
+the pinned commit: `verification_and_validation/cyclus_kernel_differential/`.
+~~Still missing: every
+facility archetype beyond Source and Sink.~~ **CORRECTED 2026-12-01:** every
+CYCAMORE archetype at `fee8c80` is ported and compared against the pinned
+build; index: `verification_and_validation/cycamore_differential/README.md`.
+~~Building upstream Cyclus and
 diffing a simple simulation's trade schedule against this port is the
-highest-value next step.~~ The remaining step is the same method on the
-archetypes that do not exist yet (gh:#1431 child issues).
+highest-value next step.~~ ~~The remaining step is the same method on the
+archetypes that do not exist yet (gh:#1431 child issues).~~ Not ported, so
+not compared: the Coin-OR MILP exchange solver (#2015). **Added
+2026-12-01:** the exchange kernel itself (`cyc_limits`, graph, greedy solver,
+preconditioner, translation) is compared bit for bit against libcyclus built
+at the pinned d4faab7 in `verification_and_validation/cyclus_exchange_differential/`
+(`tests/cyclus_exchange_differential.rs`); it found and fixed three port
+defects, listed in its README. **Added 2026-12-01 (gh:#2016):** the random number
+generator (`src/random/`: Boost 1.85's `mt19937` and every distribution
+CYCLUS wraps) is compared bit for bit in
+`verification_and_validation/cyclus_random_differential/`, and Storage's
+random buy-policy modes through the binary in
+`verification_and_validation/cycamore_differential/storage_random.md`.
 
 Proposing maturity is allowed; **declaring it is the maintainer's call alone.**
 
@@ -201,9 +225,13 @@ excluding `outram-park-digital-twin-engine` and `kovan` makes it pass.~~
 toolchain-mismatch reason above no longer applies. Not re-checked here by
 building kovan-cli in that container.
 
-Both prerequisites the workspace rule names **are** installed (checked, not
+~~Both prerequisites the workspace rule names **are** installed (checked, not
 assumed: `which rustdoc-md` and `rustup toolchain list`), so the mirror is
-generated through the two commands `kovan-cli api-docs` wraps:
+generated through the two commands `kovan-cli api-docs` wraps:~~
+**CORRECTED 2026-12-01:** in the cloud container of that date the nightly
+toolchain was installed but `rustdoc-md` was not (`which rustdoc-md` empty);
+`cargo install --root <scratch> rustdoc-md` installed it, and the mirror was
+regenerated with the two commands `kovan-cli api-docs` wraps:
 
 ```bash
 RUSTDOCFLAGS="-Z unstable-options --output-format json" \

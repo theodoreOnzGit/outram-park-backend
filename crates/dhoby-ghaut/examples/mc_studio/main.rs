@@ -704,6 +704,8 @@ mod app {
 /// Run with `cargo test -p dhoby-ghaut --examples --release`.
 #[cfg(all(test, not(target_os = "android")))]
 mod tests {
+    use petir::mathf::RealMath;
+
     use super::headless;
     use super::model::{self, GeomKind, Params};
 

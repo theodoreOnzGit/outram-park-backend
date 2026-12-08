@@ -8,6 +8,17 @@ test_ids = [
     "crates/outram-blender/tests/gpu_csg_parity.rs::shader_validates_without_a_gpu",
 ]
 
+[module."gpu_arap.rs"]
+path = "test:gpu_arap"
+
+[[module."gpu_arap.rs".function]]
+id = "fn:202c86ab5ce39b4f"
+name = "gpu_rotations_track_the_cpu_result_and_report_the_speed"
+qual = "gpu_rotations_track_the_cpu_result_and_report_the_speed"
+hash = "sha256:931c4c03018297dbf779cf2d937b27b6c17fe4aa0d2f83fb6812a459f412c192"
+doc_hash = "sha256:407083687e097535536ecd5d7cbdd3211e4faaf002ac36e731c3c3e34759a653"
+test = true
+
 [module."gpu_csg_parity.rs"]
 path = "test:gpu_csg_parity"
 
@@ -33,7 +44,7 @@ test = true
 id = "fn:58745c23fc05134e"
 name = "bored_model"
 qual = "bored_model"
-hash = "sha256:303d3d091b907e6fa8d13b064cf3e910971e5a776e4ef500963df8e6199afc93"
+hash = "sha256:0223d711e939790f2f497c0f2168cdb221d0a665d6270ea21ba98f25fc05b5e4"
 doc_hash = "sha256:fff8b307db41ec8e893e3553f8b6a2b8b2e7f2b32b152183f0341a3089eddae4"
 test = true
 
@@ -141,9 +152,337 @@ hash = "sha256:6daf4f7289accd029d61f16f3f44789b825cc5055cd1b61cbb28fa22b137496d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[module."gpu_virtual_crossing_mirror.rs"]
+path = "test:gpu_virtual_crossing_mirror"
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:46ffacfd633dcf92"
+name = "FP_COINCIDENT"
+qual = "FP_COINCIDENT"
+item = "const"
+shape = "const"
+hash = "sha256:549303cb0ce58063b81a35b1470d04549e65ab0a78eda173803f6c585acb1c73"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:1fcbf95110aeafad"
+name = "FP_PRECISION"
+qual = "FP_PRECISION"
+item = "const"
+shape = "const"
+hash = "sha256:ec209165d7a7f8502ecc5b767e5b0bd234dd5e53f7b1d4026d938f0a15a6a924"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:027874b15c9429f4"
+name = "INF"
+qual = "INF"
+item = "const"
+shape = "const"
+hash = "sha256:33fdb1fa96f9f77bcf486e3f0ad9ada63f2bea0c2785ecd90754916ee5fa99a8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:23f9308beb10622f"
+name = "Lcg"
+qual = "Lcg"
+item = "type"
+shape = "struct"
+hash = "sha256:fa4e0ba27e18db547eaa6c1ad8b4bef8cfc33a0814f23141cb0a15d850081d20"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:9026e6fc3f283c50"
+name = "next"
+qual = "Lcg::next"
+hash = "sha256:40a732511347be337cd1b9527f7b9bab642a0bd09969cdedb41cca0d3f2bce68"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:c817ae275f3f8b91"
+name = "MAX_VIRTUAL_HOPS"
+qual = "MAX_VIRTUAL_HOPS"
+item = "const"
+shape = "const"
+hash = "sha256:9cc98a75436073161adf2cf2df7f60d0aaae7b57639ba77677ada97401bedcad"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:e79d58218e4ba52b"
+name = "Outcome"
+qual = "Outcome"
+item = "type"
+shape = "struct"
+hash = "sha256:a3c54c77714813aa350036def165b80e3776d7e75a9c4401887265ea81acff9e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:e7608c223c3bfc56"
+name = "Region32"
+qual = "Region32"
+item = "type"
+shape = "struct"
+hash = "sha256:4eb3d39da96f5b829ff864f7b9d8550875703af54a74629424cb1d1fc97e2660"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:ad6fa6ca9444229a"
+name = "S32"
+qual = "S32"
+item = "type"
+shape = "enum"
+hash = "sha256:c33fe7142c7be4bf13016b3f8a813c2fc463cc670c9506d59685be072671e27e"
+doc_hash = "sha256:e7c00a936ab085d87c443f13fd5f5cf1524576cfbaba199d7e381e9eca2623d0"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:6c3f68ac5260a1fd"
+name = "T"
+qual = "T"
+item = "const"
+shape = "const"
+hash = "sha256:7aa9ac40c5d0ca9013600977d1e948741b8cd4f1158693f3f9b3f65be919a94d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:6369cb019dde8697"
+name = "bored_reflector_sector_from_the_camera"
+qual = "bored_reflector_sector_from_the_camera"
+hash = "sha256:233c252710bbbd33cba7f5b5f0acf2d0f4ffc89cf9e6c7b993a582241d93bf84"
+doc_hash = "sha256:8685c579ea259b249686aefd2bc60645fea46ebf86e30631d46c5525a055fc8c"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:95078ccf72bca9c5"
+name = "compare"
+qual = "compare"
+hash = "sha256:f42dec8973c28d75df1c8f1ed19a094f234eb42e6a497cdef219726aa7147ac7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:0540534821066d59"
+name = "contains"
+qual = "contains"
+hash = "sha256:ad57881cbb381f9a29babaa862506bb9389cac23b00525e400a432de1efd52ff"
+doc_hash = "sha256:253c12623eb17bcfd349909d152da39a792fac9aa394e6b8741a3832498faede"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:1bc4b1465fd2e397"
+name = "dot"
+qual = "dot"
+hash = "sha256:8b8d76d47f66e72c4fc5bdc3e1585ab219b05d375ad6fb5f9d25c37147b55d36"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:c3569dcafa2ab9ee"
+name = "eval"
+qual = "eval"
+hash = "sha256:dea3acae5545a0293de46d061db6dfe3017139b4f4e51fcb8809ecdf5b175a19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:9987d011bd3e44a4"
+name = "f32_mirror_matches_the_f64_cpu_rule"
+qual = "f32_mirror_matches_the_f64_cpu_rule"
+hash = "sha256:bc019a457403995a435b29b5e3a6aed3adee4ce900ccff42d24c3ed2c414c367"
+doc_hash = "sha256:fb98c074a824cd0d5541eb81072576a0e13390fd08d031fa8dac6e55fd92df61"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:46cc990308f0ed34"
+name = "hs"
+qual = "hs"
+hash = "sha256:baaae26e4fa0140f883ce95425b3b3c58a9f3d623dfd2772bf21ed5d9af553ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:826facd94504739f"
+name = "nearest"
+qual = "nearest"
+hash = "sha256:0b1f0e897f0b529df765b0e7cf817cc90dab4b48775c224984b19ff8b4ef21f3"
+doc_hash = "sha256:38282d118af9b31ebf7247cfc2d9d19004077342912ba3f5d16d7e804e61d0a1"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:97b81a5aba28efa8"
+name = "normal"
+qual = "normal"
+hash = "sha256:ef61dc3fcc6d38a15254b41f6a33c826e8684137ba4e73f0d175e47f5657c34f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:0a410a7cacf9d92e"
+name = "sense"
+qual = "sense"
+hash = "sha256:a068650af5e1eeeda19b7ef209f1035314980fd82e4afd4e8d9f0771a3b4bafb"
+doc_hash = "sha256:3ef2da61cdb5f01d8a581e4ddadaa1f0938fad3ebb36e7b40f99fc7c821deb54"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:606468c89b6d4e8c"
+name = "shader_carries_the_virtual_crossing_rule"
+qual = "shader_carries_the_virtual_crossing_rule"
+hash = "sha256:4dfd7f1b2ba0f97ef2ca8e4685cbf01df6de566c4fdd3952b280a635b88042d0"
+doc_hash = "sha256:f9fd7dfad229c6ab83a69b90540bee1decbd1e6118cddae308bfdae9969d308b"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:ae4a5e782aa88fc6"
+name = "sphere"
+qual = "sphere"
+hash = "sha256:340c2a87f2ccef68799f0c2b0c8bf7fcf7de9a92422938705bf45b5965cdce0d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:2f8c3cd54f7f0993"
+name = "surf_distance"
+qual = "surf_distance"
+hash = "sha256:35dfe67be7bdbd5236363d7ade5b8783c48501f5e43da5837a3bbf9c3c9cd3d1"
+doc_hash = "sha256:12bdfad8f9db6ba3c27a04db92e5baebebd5a8fe9bd567d9427f9964a8e0f493"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:678abbdc45cc9448"
+name = "to32"
+qual = "to32"
+hash = "sha256:2c4150b6220b95b3933ff4335872e0677847b67a7a0a011c61ce63a07a1ccf10"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."gpu_virtual_crossing_mirror.rs".function]]
+id = "fn:872b610812bdbb7c"
+name = "toks_distance"
+qual = "toks_distance"
+hash = "sha256:2a431e92a7d2bffb1261108516f1daa96863337dd2ec9529a242e04c90adfb05"
+doc_hash = "sha256:556806014fc6749e2364bd831f12a8c95e7939960be4937ee743dfa03fe1dab5"
+test = true
+
+[module."hash_order_determinism.rs"]
+path = "test:hash_order_determinism"
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:bddb7104f705c412"
+name = "CHILD_ENV"
+qual = "CHILD_ENV"
+item = "const"
+shape = "const"
+hash = "sha256:5f232a55540725c5e0a3ece91a177fbf48734761295319c4b04a92ec9f216376"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:da56350f45e86dd3"
+name = "PINNED_ARAP_DIGEST"
+qual = "PINNED_ARAP_DIGEST"
+item = "const"
+shape = "const"
+hash = "sha256:3f50c594959015a80a3ce5a2a7864151295585ac6eca84b06cfb4197e4a00c49"
+doc_hash = "sha256:ce6ebf624d2a805a9cd87724f944f9a836f7015554cf7c9835e62a25d1500809"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:fbfdd7878398521f"
+name = "PINNED_ARAP_ENERGY_BITS"
+qual = "PINNED_ARAP_ENERGY_BITS"
+item = "const"
+shape = "const"
+hash = "sha256:23a9ba371016e629a45c1e4ce34b269a668ea0a45ac3ce2cc5880b037ff6065e"
+doc_hash = "sha256:7005644bb929fa9fa24ff35ac02eeed04806ed74353a6a1f07a2aba115c56ffb"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:3f85fc6159317b73"
+name = "TEST_NAME"
+qual = "TEST_NAME"
+item = "const"
+shape = "const"
+hash = "sha256:40350f4df8ed15cfe5267c79e87473cdd67f3c9cc229811547fab60fe0b4276d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:0a3e582cbad1bcda"
+name = "bar_and_handles"
+qual = "bar_and_handles"
+hash = "sha256:75f547b76c4b891adfc3d9649749caa0d24c16ed161a038ecc1640ae95e2870e"
+doc_hash = "sha256:06095d60b0051550f56e4310a0b1e88d0fe987f353b44537fe182bfd4a2c0285"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:d572c8ebb2f9dfa6"
+name = "digest_mesh"
+qual = "digest_mesh"
+hash = "sha256:cb411c7cdee0e901e1111c449df1b7fb09c6e3ff39aadfb2a87edac7881cb573"
+doc_hash = "sha256:2a947fcbaea72d541f4d9f16ae4a6e1653c37c1c46729811f86c6b0bdeb9e680"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:f192ca50ea819795"
+name = "digest_points"
+qual = "digest_points"
+hash = "sha256:96c9dca3bc054b16f2c21374f7afd55364432f3374b6a88490badd6eab5ddda5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:d4854225b4a4d70f"
+name = "digests"
+qual = "digests"
+hash = "sha256:8dbb156ef729710910de79e953ddf039a0cfd872cc70ae473a20422cc2450994"
+doc_hash = "sha256:06fb8dbb5b0678e3e32aca0b8930f3d9e297d21e97a31445d054cf348cc6769e"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:806b3bbf8b23408e"
+name = "fnv"
+qual = "fnv"
+hash = "sha256:c9acc3caf02a90e360b0c2a0d9845bd4619cc15a9eb2deed8a8927854b03d761"
+doc_hash = "sha256:ed1589a37425be9d32fe4fbae1b2bfe4ad34d69155e2b82efddfdd10817fb720"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:b36fb9b785c17a58"
+name = "format"
+qual = "format"
+hash = "sha256:c378bfa04c846897b2f6371a804c63d7f4073afe3f71b3cb41eb5449920f0738"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:7ae939d48906c741"
+name = "mesh_operators_are_identical_across_calls_and_processes"
+qual = "mesh_operators_are_identical_across_calls_and_processes"
+hash = "sha256:9776fb7ce545a4af5b24f02e3ae2573d338067325df45bf96a943c52e1701f92"
+doc_hash = "sha256:27825134ebfb50180e3add20a28efbc4dd7c78714a0c8a1de9f49375875a2cc5"
+test = true
+
+[[module."hash_order_determinism.rs".function]]
+id = "fn:c1a129895ef631e3"
+name = "noisy_sphere"
+qual = "noisy_sphere"
+hash = "sha256:bf917c195da4f9c27426fa2c87e62202f8ae8c6aaf947f7f8352d24971cbe89d"
+doc_hash = "sha256:0e827620c20ea123ffb739a1f7bdcf3d260b28093533a9144e806849bd21c491"
+test = true
+
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

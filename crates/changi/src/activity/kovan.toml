@@ -61,13 +61,6 @@ test_ids = [
     "crates/changi/src/activity/units.rs::dilution_times_activity_is_a_time_integrated_concentration",
     "crates/changi/src/activity/units.rs::mean_concentration_divides_by_the_averaging_time",
     "crates/changi/src/activity/units.rs::uom_carries_the_curie_so_the_conversion_never_has_to_be_written_out",
-    "crates/changi/tests/activity_properties.rs::a_noble_gas_deposits_exactly_zero_through_the_whole_chain",
-    "crates/changi/tests/activity_properties.rs::a_stable_nuclide_through_the_whole_chain_matches_simulate_sensor_mode",
-    "crates/changi/tests/activity_properties.rs::decay_in_transit_is_monotone_in_the_half_life",
-    "crates/changi/tests/activity_properties.rs::deposition_scales_exactly_with_the_deposition_velocity",
-    "crates/changi/tests/activity_properties.rs::everything_downstream_is_exactly_linear_in_the_released_activity",
-    "crates/changi/tests/activity_properties.rs::ground_level_and_breathing_height_differ_by_a_sign_that_depends_on_distance",
-    "crates/changi/tests/activity_properties.rs::splitting_the_release_across_windows_conserves_the_total",
     "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::chemistry_curves_pass_through_the_transcription_checks",
     "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::decay_population_follows_the_decay_law",
     "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::failure_history_is_monotone_and_starts_at_end_of_irradiation",
@@ -527,7 +520,7 @@ test = true
 id = "fn:606d68f8aeff758e"
 name = "decay_weights_each_bin_by_its_own_exact_travel_time"
 qual = "decay_weights_each_bin_by_its_own_exact_travel_time"
-hash = "sha256:5ed6062891f83215d9d4c3ee473182917aee7a9809fb856a8549d9ee2fea6211"
+hash = "sha256:73cd2ec30209a679a74515139f17a993caddafcdaf28bd60113f7b16817b39df"
 doc_hash = "sha256:a3809562b56d97f6c49e9571199ccb655f59267b1b5219202a7dbc134eb1142b"
 test = true
 
@@ -680,15 +673,39 @@ test = true
 id = "fn:706d97586d493ed0"
 name = "bateman_two_step"
 qual = "bateman_two_step"
-hash = "sha256:af7781ea945f8e7e3242290f2c37850ef44cf8b3f7d8a96fc0de89115c183516"
+hash = "sha256:4f16071490426bdb7f2d91ffb040155be5b1376d747162445c6314e3741ea4f8"
 doc_hash = "sha256:e1960347023e27e9816cd11e083af59dcaf2d62a417c5321933c97c70366ed3e"
 physical_interface = true
+
+[[module."decay_transfer.rs".function]]
+id = "fn:6881d2168cc33b61"
+name = "bateman_two_step_matches_cram48"
+qual = "bateman_two_step_matches_cram48"
+hash = "sha256:31f43f7cf3e58c9da7ba778ebac12f6152f5dc48edfc75c9f8736ee73b0a446a"
+doc_hash = "sha256:fcbabc23897811c022d409cb0aa4788902347ee02b0cc691caec782212b0aa42"
+test = true
+
+[[module."decay_transfer.rs".function]]
+id = "fn:c50a5d48a27f6bf0"
+name = "cram48_matches_expm_on_the_two_step_matrix"
+qual = "cram48_matches_expm_on_the_two_step_matrix"
+hash = "sha256:32c9e9152de2100f5e925a63033f8fef68dfc99bbec312f2c1f4453ae8d8a29b"
+doc_hash = "sha256:b6286040fd1a6f37c08b32c4d121f93d69e6da0270ca07a6e441b3344bbf197b"
+test = true
+
+[[module."decay_transfer.rs".function]]
+id = "fn:a98e612716fb764f"
+name = "daughter_activity_by_matrix"
+qual = "daughter_activity_by_matrix"
+hash = "sha256:1090d54f3ff4cbbcb5b3a3186a6e1b36ee9183e81a3ce6cbdc56ff6fb563e03e"
+doc_hash = "sha256:121965d1d27003e0ab551c031bdb8190ab47aade7a76c82535fa7e4c3df80d9e"
+test = true
 
 [[module."decay_transfer.rs".function]]
 id = "fn:19a04572b9934962"
 name = "equal_decay_constants_use_the_analytic_limit"
 qual = "equal_decay_constants_use_the_analytic_limit"
-hash = "sha256:7e98ee17586dc5681f362f60ba7a14cfbd5de1ecf4eb3dc57483b9e674c77bf9"
+hash = "sha256:bb71eef610907708e94ad2ed874e9afbbf190f20683815bfd92f81540fed4903"
 doc_hash = "sha256:2e54aca344542c4bed1e02bb38382d67950e4df33a54c35b3d3c6162002a5d2f"
 test = true
 
@@ -706,6 +723,14 @@ name = "one_half_life_halves_it"
 qual = "one_half_life_halves_it"
 hash = "sha256:8b13af84f696dc4c8880a1d85bdb36abb3917f47daa902d32ca3b2b32e0adf8c"
 doc_hash = "sha256:a992c1868584df39dbf5bff30c33028984279c3161cf6efac5e21489dc8d98d2"
+test = true
+
+[[module."decay_transfer.rs".function]]
+id = "fn:1025a639ba442d44"
+name = "pairs"
+qual = "pairs"
+hash = "sha256:ea4875f4ed9553bda0c94acabd6f87b4cc21fa2220cfecace7f4d3eb2a7b3c9a"
+doc_hash = "sha256:e00386abe75ab1c10d7f297961fd6e3f2b697544dcd297dfd56512f7fdfbd76b"
 test = true
 
 [[module."decay_transfer.rs".function]]
@@ -737,7 +762,7 @@ test = true
 id = "fn:61b99c393f233b73"
 name = "the_gain_is_the_exponential"
 qual = "the_gain_is_the_exponential"
-hash = "sha256:56e558d0048df8b44c644df1f5bf220ac4c83097b20b8251a407f8a03cedaa9b"
+hash = "sha256:78fa096ed1eb45697eb7a4a5efc7faf1418130fbaf9e32c9af01d31d7480fd09"
 doc_hash = "sha256:3785618922cd4d9c18ea75f0a759b2b7648b665c4bb09d547a89383435975dbd"
 test = true
 
@@ -1477,8 +1502,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#3",
@@ -1536,13 +1561,6 @@ passed = [
     "#55",
     "#56",
     "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
 ]
 failed = []
 
@@ -1554,6 +1572,13 @@ passed = [
     "#0",
     "#1",
     "#2",
+    "#135",
+    "#136",
+    "#137",
+    "#138",
+    "#139",
+    "#140",
+    "#141",
     "#142",
     "#143",
     "#144",
@@ -1575,19 +1600,19 @@ passed = [
     "#160",
     "#161",
     "#162",
-    "#163",
-    "#164",
-    "#165",
-    "#166",
-    "#167",
-    "#168",
-    "#169",
 ]
 failed = []
 targets = [
     "#0",
     "#1",
     "#2",
+    "#58",
+    "#59",
+    "#60",
+    "#61",
+    "#62",
+    "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -1686,11 +1711,4 @@ targets = [
     "#160",
     "#161",
     "#162",
-    "#163",
-    "#164",
-    "#165",
-    "#166",
-    "#167",
-    "#168",
-    "#169",
 ]

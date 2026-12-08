@@ -60,7 +60,7 @@ name = "PeacemanWell"
 qual = "PeacemanWell"
 item = "type"
 shape = "struct"
-hash = "sha256:582a9b692a3a2dc605ab14dfcd9825cf66f539cb6dc8f2b124d38a6541150a2a"
+hash = "sha256:631e8e8a8a965d13f6476a601dae1ad0ce944e8a330071f3617a1365ab06f9f3"
 doc_hash = "sha256:cf83877d1c5f9600a8f35e1c0b2c6796b2d101522d02b7d5569c4f5d586c072e"
 
 [[module."mod.rs".function]]
@@ -81,7 +81,7 @@ doc_hash = "sha256:773c7aeaaebbd252e1fd03cc910d25165836b36df3d78a5ce66eb50ac9527
 id = "fn:95ca9414ef116ed3"
 name = "well_index"
 qual = "PeacemanWell::well_index"
-hash = "sha256:2dcf8b4a0a01d4958a46c17b6d0a074c770e850a7f46cc42b4b6d52bced46f3b"
+hash = "sha256:1caed9d9effa9f5911849ddc41b9afd85ef906b67a564f60459e2ee9a5c8159f"
 doc_hash = "sha256:d438269721ded3951b15dc927dd0b98675eaf669e3975a306e5b5f570e785dd7"
 
 [[module."mod.rs".function]]
@@ -230,7 +230,7 @@ test = true
 id = "fn:0d2eaba095b0218f"
 name = "well_index_matches_isotropic_closed_form"
 qual = "well_index_matches_isotropic_closed_form"
-hash = "sha256:de225c3f6ef23d417ef847566d1b69c2bd11200eeba2f6c3570a6ff9179fdc97"
+hash = "sha256:fe32fab4c977f0287c5ee7d773f86f62b6989b44947a0e695a70fa688e3ca758"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -243,8 +243,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

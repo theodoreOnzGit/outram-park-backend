@@ -92,7 +92,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
                 atom_density: 2.4984e-3,
             },
         ],
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
     }];
     let nucs = vec![
         Nuclide::from_core("U235").expect("U235 in CORE"),

@@ -1,0 +1,23 @@
+schema_version = 1
+kind = "code_folder"
+crate = "njoy-outram-park-fork"
+dir = "crates/njoy-outram-park-fork/tests/common"
+
+[module."mod.rs"]
+path = "test:acer_newfor0_and_tabize_vs_njoy2016::common"
+
+[[module."mod.rs".function]]
+id = "fn:478cb49fd2ef4239"
+name = "local_mmddyy"
+qual = "local_mmddyy"
+hash = "sha256:4f7a7426e1396d75bb82249c8cca3c0dcab33b1c711647d201eaec5e23ec90fa"
+doc_hash = "sha256:74491feb13c9cd86bdd050af30acf46715d6db76747c1d4730043d65df4b92e4"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:c6c65c5d4fc4bdac"
+name = "run_njoy_dated"
+qual = "run_njoy_dated"
+hash = "sha256:be23180196b73103fc1b89df11e66c721fc62c4d2cda74d3afa3da92b3544205"
+doc_hash = "sha256:569d3cc7496436d1735854cf164dcd913cc2c4a9b247b5f70c842f225d689a50"
+test = true

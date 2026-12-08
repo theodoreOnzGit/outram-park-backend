@@ -11,6 +11,7 @@ test_ids = [
     "crates/boon-lay/src/triso_atops_fork/run_file/mod.rs::time_units_match_upstream_factors",
     "crates/boon-lay/tests/triso_atops_code_to_code.rs::convert_time_factors_match_upstream",
     "crates/boon-lay/tests/triso_atops_upstream_run_file.rs::every_case_agrees_with_upstream_process_run_file",
+    "crates/dhoby-ghaut/tests/lesson_breathing.rs::well_mixed_matches_the_formula_and_stays_below_the_product",
 ]
 
 [module."mod.rs"]
@@ -95,8 +96,10 @@ reached_by = [
     "#1",
     "#2",
     "#3",
+    "#5",
     "#6",
     "#7",
+    "#8",
 ]
 
 [[module."mod.rs".function]]
@@ -106,7 +109,11 @@ qual = "TimeUnit::parse"
 hash = "sha256:48a765403379e66dd4a8549e3e096079126eab35e691976607ba056dd88822b6"
 doc_hash = "sha256:8d8f43ef3615f0c40f54794faa82366734540966e5b65f5b88cecc2df637a0ed"
 uses = ["fn:7211ef55974ed7bc"]
-reached_by = ["#7"]
+reached_by = [
+    "#5",
+    "#6",
+    "#7",
+]
 
 [[module."mod.rs".function]]
 id = "fn:f5caa9d482058451"
@@ -120,6 +127,10 @@ reached_by = [
     "#1",
     "#2",
     "#3",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
 ]
 
 [[module."mod.rs".function]]
@@ -135,6 +146,7 @@ reached_by = [
     "#1",
     "#2",
     "#3",
+    "#8",
 ]
 physical_interface = true
 
@@ -272,6 +284,7 @@ callees = [
     "fn:c913c848f17058e7",
     "fn:d20a025ddfbe2c46",
     "fn:e05d8fbccf283bab",
+    "fn:f5caa9d482058451",
 ]
 uses = [
     "fn:7211ef55974ed7bc",
@@ -320,8 +333,8 @@ uses = [
 reached_by = ["#7"]
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

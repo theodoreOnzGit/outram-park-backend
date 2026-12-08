@@ -92,7 +92,7 @@ name = "RotorBlading"
 qual = "RotorBlading"
 item = "type"
 shape = "struct"
-hash = "sha256:1bd2ca57582c76f8e57fd0889f6a17cc1a5ec23ed4756cdb673fc857b74db476"
+hash = "sha256:11072294b1658cd0bebed96dc8c9a6b2c372d90827aad435be0775e4cf838863"
 doc_hash = "sha256:6565a960f72abb201c259550313c87ef4f12102083a4303b71689d24f057ae9b"
 
 [[module."stage.rs".function]]
@@ -123,7 +123,7 @@ physical_interface = true
 id = "fn:0f421dd1ae575236"
 name = "reaction_tangential_velocity_change"
 qual = "RotorBlading::reaction_tangential_velocity_change"
-hash = "sha256:e9cf4ff7d742749912ab5806bc06b5b965626afb0129be6875f75ea52d003ce0"
+hash = "sha256:d74f2f44efbcad3df15049445d07bb23714576198ab3bd7cb299db03284b2e18"
 doc_hash = "sha256:6e1a2fde12e93766c5fe4fa5a72ce4eab6f9292e1f4b5857d8b0058c7f792210"
 physical_interface = true
 
@@ -282,7 +282,7 @@ test = true
 id = "fn:e4bae1fc987ec52d"
 name = "impulse_optimum_blade_speed_ratio_is_half_sin_nozzle_angle"
 qual = "impulse_optimum_blade_speed_ratio_is_half_sin_nozzle_angle"
-hash = "sha256:ca12e182de2b8e9a72199f2ea36da9920d52e2c899d674708e9d607452022a43"
+hash = "sha256:4a5a6638e7b26329396486425b337351215fbe5aba757c3c2ecd94e737949bd7"
 doc_hash = "sha256:5507a5b6b17e6bc91eadcc6c8766fad3bef1d16293edcc62b057a3b0c2798df6"
 test = true
 
@@ -435,14 +435,14 @@ name = "TransientMeanFlowTurbine"
 qual = "TransientMeanFlowTurbine"
 item = "type"
 shape = "struct"
-hash = "sha256:8d2178283007e1b2dc2d18c082b91a281701fc210144dba530aed736ed744345"
+hash = "sha256:a3c9f1577f1518ee3f77abde2d1b2960c500d85f5cc585dceea7cc260700e881"
 doc_hash = "sha256:25d949397f0132fbb8e086248e179fa6e1686b24575af05a0dbfe90f99b3d786"
 
 [[module."transient.rs".function]]
 id = "fn:7d40842a5b4ff2d0"
 name = "evaluate_stage"
 qual = "TransientMeanFlowTurbine::evaluate_stage"
-hash = "sha256:43c83e0762d093c34d0c812140c0e65be1397e780531448365638b891857b890"
+hash = "sha256:917542b2157970b4758748b8f367f832388ee67c761fc892021f151f4c98c676"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."transient.rs".function]]
@@ -456,16 +456,16 @@ doc_hash = "sha256:f558f9aec67e53953e9ca860a052a8eb60693243dd1b26fd0fe3e84d75894
 id = "fn:8ca190ba28e0e601"
 name = "initialise_uniform"
 qual = "TransientMeanFlowTurbine::initialise_uniform"
-hash = "sha256:e4e1aa4e179fbb36e0fd2554cd56813819a1b31a21fd35d416e9202611b77203"
-doc_hash = "sha256:7ef61bf4fd074f92fa614044baf4de9b9a3038b837e4453970b6c5039f271437"
+hash = "sha256:1c65d21f57a6e1bb43d621f7cbd920e60545460e4933e7f2169d93e6075fdc81"
+doc_hash = "sha256:24525aac9bfd1f7d4312de53d9e6fb7d5b623fe171532370e4425aecf0ae1436"
 physical_interface = true
 
 [[module."transient.rs".function]]
 id = "fn:094d60af2c2b04fc"
 name = "new"
 qual = "TransientMeanFlowTurbine::new"
-hash = "sha256:e781d49a247fa1949b6177189f3003399c4ad74d86a3455216091bba620f8bd2"
-doc_hash = "sha256:cbcbb6d91f5a835db4cd6fb42667d8a588b856ebf2b0dacb755a66b6b48ac132"
+hash = "sha256:4567a244b37e53542e9bb7ee33e215cd82a2305f0bb10cd3241d4fdc9596d762"
+doc_hash = "sha256:7366edb73f1d919c0a4d1eab2f6f3ff3fc2bc6a445464dddbea12dbd74ea8e5e"
 physical_interface = true
 
 [[module."transient.rs".function]]
@@ -502,8 +502,8 @@ doc_hash = "sha256:cb8f3b8e7d78bd93a4c1ba69a1ef6561ffafa0e302975fa557b9af635db22
 id = "fn:f133847a30c7fba3"
 name = "step"
 qual = "TransientMeanFlowTurbine::step"
-hash = "sha256:08bfcff9b505f99eeb085840db43826b87b506a4c9ebf771999106bb3e0cca00"
-doc_hash = "sha256:3ead4c8b77ad213730b0a5d256aef6a1eb2f1a29f5de5036cb809b8f3a8df583"
+hash = "sha256:a96a9b2a72c99f6282555e89cf7b6f8ad0a3ed1ec07fe937291cc1a0c5654dd6"
+doc_hash = "sha256:ce9c8dce945adbf33ec449988bf9a903174bac6926ff6f9ddd3886fcd2a99bf3"
 
 [[module."transient.rs".function]]
 id = "fn:0d39e5d797d477f0"
@@ -577,11 +577,11 @@ test = true
 physical_interface = true
 
 [[module."transient_tests.rs".function]]
-id = "fn:079f43ae593ca065"
-name = "constructor_selects_the_knp_hybrid_solver_mode"
-qual = "constructor_selects_the_knp_hybrid_solver_mode"
-hash = "sha256:c4e21d558c084465497df440bc6ddd17642f5d45f34475b2313f180c02ae31c8"
-doc_hash = "sha256:34caebe5bad1dae614c92cc2eb72034095bed5ca2a1fc03f6c79a0199e457641"
+id = "fn:8157e4450b3bbed4"
+name = "constructor_meshes_one_cell_per_stage"
+qual = "constructor_meshes_one_cell_per_stage"
+hash = "sha256:1cf68bb61a43541cc494b88773c18b231a52fde4cc329306412de08d5337ff4a"
+doc_hash = "sha256:b86617e5ff2624421139dcae4b216f269ae3df8bcebe41630cf28d84b494421e"
 test = true
 
 [[module."transient_tests.rs".function]]
@@ -596,7 +596,7 @@ test = true
 id = "fn:364150913529ca13"
 name = "impose_descending_pressure"
 qual = "impose_descending_pressure"
-hash = "sha256:59dd7e382f0c01e41ca953dd374440bfe2dcba7116abb5b524db2232dc776c1e"
+hash = "sha256:c4e65abaaef2d640c8a6b76d43758b4ab5bdf81724702e93a898575ccf3d5bad"
 doc_hash = "sha256:49f1b4854bbae3b2c1f8f857d1286b0e8593b7cc7bd1fe50902791e11a7c98c4"
 test = true
 
@@ -731,14 +731,14 @@ name = "VelocityTriangle"
 qual = "VelocityTriangle"
 item = "type"
 shape = "struct"
-hash = "sha256:4707a8f0348dd7c9052a3acfe30b3a015cf9ad143b055912ec3fccbff5b73080"
+hash = "sha256:713b55d90ca68ebc6da6961d71bb503fb41961c5ce4357461b0f7d8a46088b1e"
 doc_hash = "sha256:760fc8864a0cc882e2410189b2da8e2ac31f69039e5dd6138abed9b33b95b3f3"
 
 [[module."velocity_triangle.rs".function]]
 id = "fn:76696d7b3ef9451d"
 name = "angle_from_axial"
 qual = "VelocityTriangle::angle_from_axial"
-hash = "sha256:98ddfe0657c7a0b41350d4f6ef66049802886004a5ed31cadb4e44ee7134209b"
+hash = "sha256:0e024221c6a32373473cfbcc11dad0f93f9a3c176d08fee513e5a80969a5a5f1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -810,7 +810,7 @@ physical_interface = true
 id = "fn:1d5f243170699af7"
 name = "get_mean_relative_speed"
 qual = "VelocityTriangle::get_mean_relative_speed"
-hash = "sha256:cdc8f51f613129d32c55b991a64a00d7aaab9823a92c9d82a91e97ca71aae34b"
+hash = "sha256:566a3ec0de682d029cc170598c2d77220bee5c4228e41d813d3189aec3b5e8d5"
 doc_hash = "sha256:d50b30327c34e02021024844eb43541c75eec3ae6e5b781a4d656bc0cd91712e"
 physical_interface = true
 
@@ -866,7 +866,7 @@ physical_interface = true
 id = "fn:8200f89ead546c82"
 name = "magnitude"
 qual = "VelocityTriangle::magnitude"
-hash = "sha256:bb20ae6ad67a350825b48c32c71a1cf8d13cd2c253d4fee3866710a649630bf6"
+hash = "sha256:6352cf57129ab0450b38ffa49693d1586bc66fe1df1a2fdccc01e60132a65548"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -874,7 +874,7 @@ physical_interface = true
 id = "fn:e47c8df95df831dc"
 name = "new_from_nozzle_and_blade_angles"
 qual = "VelocityTriangle::new_from_nozzle_and_blade_angles"
-hash = "sha256:5742ee887361f91c72914ea9c6c630ad0677d5fdcfa387766d7c6781e64171ac"
+hash = "sha256:7e43a1bf47e8e122d13e8d76abc8c6f5202577e8bde13ea854b2b43497c51e79"
 doc_hash = "sha256:ac344214f491b3510237330f6563a3b925ea21f162d3b75708502a2df9e06247"
 physical_interface = true
 
@@ -887,8 +887,8 @@ doc_hash = "sha256:1036647e1de0271cfa1f8b9d876cbf2bd0e1df1605fc6a73d43709d828ff1
 physical_interface = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

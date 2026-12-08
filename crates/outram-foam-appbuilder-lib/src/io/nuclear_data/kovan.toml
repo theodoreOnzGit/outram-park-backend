@@ -10,14 +10,6 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/io/nuclear_data/tests.rs::an_unknown_variable_law_is_rejected_by_name",
     "crates/outram-foam-appbuilder-lib/src/io/nuclear_data/tests.rs::the_minimal_dictionary_round_trips_into_cross_section_data",
     "crates/outram-foam-appbuilder-lib/src/io/nuclear_data/writer.rs::written_nuclear_data_reads_back_identically",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::esfr_keff_against_upstream_run_at_its_converged_state",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::esfr_reference_state_keff_against_upstream",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::msfr_keff_against_upstream_run_at_its_converged_state",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::msfr_keff_against_upstream_with_per_cell_cross_sections",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::msfr_keff_against_upstream_with_precursor_drift",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::msfr_keff_with_upstreams_albedo_boundary",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::msfr_reactivity_coefficients_from_upstreams_perturbed_states",
-    "crates/outram-foam-appbuilder-lib/tests/genfoam_tutorial_keff.rs::msfr_reference_state_keff_brackets_upstream",
 ]
 
 [module."mod.rs"]
@@ -83,7 +75,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:3fd21fcccd0e564b"
 name = "read_nuclear_data"
 qual = "read_nuclear_data"
-hash = "sha256:eed3d74f0e7265e72b5ea3d16fcd53368c408d61f15ff81d009c72abf4080e51"
+hash = "sha256:f04a291dab544e80c28dd081a7cd9735744dfa9491aeaab732a311ef6e0ace15"
 doc_hash = "sha256:cccb91ab2597cce35551a0314bc48b591cb62fffddbab2117db192e060b54866"
 
 [[module."mod.rs".function]]
@@ -135,7 +127,7 @@ path = "crate::io::nuclear_data::tests"
 id = "fn:fb00d895096e6a48"
 name = "a_first_state_that_is_not_reference_is_rejected"
 qual = "a_first_state_that_is_not_reference_is_rejected"
-hash = "sha256:700cbcaf48394d535c2afec1e461a5976e0458835f931749a2ee2a135851498c"
+hash = "sha256:0e71b0995975039ae3d377546e831a669a4b93eeaca2724625b243d78f229b98"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -143,7 +135,7 @@ test = true
 id = "fn:139212b7c7d12a7b"
 name = "a_perturbed_state_inherits_the_reference_parameters_it_omits"
 qual = "a_perturbed_state_inherits_the_reference_parameters_it_omits"
-hash = "sha256:3c7281f3c35e93a308ea7930bee0b96ee9a0f5209a559289b1c0abceb2d8c952"
+hash = "sha256:9d0d77aec930901e4e339704d0ede5b6bc4bcc93716c437895a0b3f36f384d1f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -151,7 +143,7 @@ test = true
 id = "fn:18f2f81308ee1df6"
 name = "a_wrong_array_length_is_rejected_where_the_file_name_is_still_known"
 qual = "a_wrong_array_length_is_rejected_where_the_file_name_is_still_known"
-hash = "sha256:e940b5efe87f7dcde7934b18a5765b5ce0e6fbdf35dab7b0cf53abd94ad1ad4b"
+hash = "sha256:c7aab5bc91bbd992705e067fc5fc27999ff39b0e1892e95fc084ddf57cbbd054"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -159,7 +151,7 @@ test = true
 id = "fn:82b8b78d37c59dbb"
 name = "an_include_is_spliced_relative_to_the_including_file"
 qual = "an_include_is_spliced_relative_to_the_including_file"
-hash = "sha256:240f9a5a2e84def38a5cab62180c170b4af34c11f43d682b4b56d5f255d92651"
+hash = "sha256:04b4679be5b3134f8d5fc40ea14f09971379eb2d1a35d0d1f301907408dc443f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -167,7 +159,7 @@ test = true
 id = "fn:630dd6fbf55381f8"
 name = "an_unknown_variable_law_is_rejected_by_name"
 qual = "an_unknown_variable_law_is_rejected_by_name"
-hash = "sha256:fc500977a00c1e5de5bf0bc79da9d6948cd2e88bac6ac78f960847a1436814cc"
+hash = "sha256:6f7ab87ddbee1bd80807a3a3429b440430214c4f943facf91f7d8a058eccf36a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -183,7 +175,7 @@ test = true
 id = "fn:acb69f4cd51f2f98"
 name = "read_str"
 qual = "read_str"
-hash = "sha256:983ea602c937d17bb86912c55f577125c47f51552be0c2fadb082e2b9abaf70d"
+hash = "sha256:ba945e46bf1e1bde67886aaeb94c41fbf738e70067098e0284f67f0ab289d5fd"
 doc_hash = "sha256:9925285548248adefd091b88cba28b882dd0a519c5c370f6e40ae1d58ae3a5f3"
 test = true
 
@@ -191,7 +183,7 @@ test = true
 id = "fn:b041208c10718929"
 name = "the_minimal_dictionary_round_trips_into_cross_section_data"
 qual = "the_minimal_dictionary_round_trips_into_cross_section_data"
-hash = "sha256:51589c83b516883cfdab87a674cfa7edf2b51ce884a83e57297b02973291d34d"
+hash = "sha256:669145089a203e908519a8302325d73b4c8e1102b44829183d4f53a247a1fe4f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -216,7 +208,7 @@ doc_hash = "sha256:4c17d1608edd4b5c8a50b9ecc8a3502989ebab9be654ba118ad613bb2c53b
 id = "fn:c2d5da0911bf1587"
 name = "written_nuclear_data_reads_back_identically"
 qual = "written_nuclear_data_reads_back_identically"
-hash = "sha256:e43e482ca538686a818ece6a79da2633c5b12730a8ad4d8c18b516671bbe7480"
+hash = "sha256:1a028d5ea09b74e1d8732ac8ef0d70e653922ae1bf69c45c60718c494c2777dd"
 doc_hash = "sha256:29fcbfd4b8bb4e645803073a34a9776a8b8c4e8a80d43ba1b970b39ad62a285a"
 test = true
 
@@ -236,8 +228,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -247,14 +239,6 @@ passed = [
     "#4",
     "#5",
     "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
 ]
 failed = []
 

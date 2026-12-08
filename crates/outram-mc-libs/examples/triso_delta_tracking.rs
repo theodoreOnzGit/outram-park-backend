@@ -91,7 +91,7 @@ fn main() {
         Material {
             id: 1,
             name: "HEU kernel".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -110,7 +110,7 @@ fn main() {
         Material {
             id: 2,
             name: "H matrix".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 3,
                 atom_density: 4.0e-2,

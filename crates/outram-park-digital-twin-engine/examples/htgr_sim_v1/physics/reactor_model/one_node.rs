@@ -1401,6 +1401,22 @@ pub fn helium_state_at(enthalpy: AvailableEnergy) -> FluidState {
 /// If both the seeded Newton and `state_ph` fail.
 pub fn helium_state_at_seeded(enthalpy: AvailableEnergy, seed_k: Option<f64>) -> FluidState {
     let pressure_pa = design().primary_pressure.get::<uom::si::pressure::pascal>();
+    helium_state_at_pressure_seeded(enthalpy, pressure_pa, seed_k)
+}
+
+/// [`helium_state_at_seeded`] at a given pressure `pressure_pa` \[Pa\]
+/// instead of the design 3.0 MPa: the same seeded outer Newton and the same
+/// `state_ph` fallback (gh:#1721, where the primary pressure became a state
+/// of the helium CVs, `super::super::primary_helium`).
+///
+/// # Panics
+///
+/// If both the seeded Newton and `state_ph` fail.
+pub fn helium_state_at_pressure_seeded(
+    enthalpy: AvailableEnergy,
+    pressure_pa: f64,
+    seed_k: Option<f64>,
+) -> FluidState {
     let h = enthalpy.get::<joule_per_kilogram>();
     let seed = match seed_k {
         Some(t) if t.is_finite() && t > 2.0 => Some(t),
@@ -1967,8 +1983,10 @@ impl PebbleBedPorousMediaNode {
         let mut solved_helium_enthalpy = helium_enthalpy_now;
         let mut helium_at_solution = self.helium_state;
         let mut near_wall_k =
-            0.5 * (t_n.get::<kelvin>() + passive_path.reflector_temperature().get::<kelvin>());
-        let mut reflector_k = passive_path.reflector_temperature().get::<kelvin>();
+            0.5 * (t_n.get::<kelvin>() + passive_path.reflector_inner_temperature().get::<kelvin>());
+        // The reflector rings (2026-12-01): unknowns 3 .. 3 + n, the RPV 3 + n.
+        let n_rings = passive_path.mesh().len();
+        let mut rings_k: Vec<f64> = passive_path.ring_temperatures_k().to_vec();
         let mut rpv_k = passive_path.rpv_temperature().get::<kelvin>();
         // The riser helium enters at the RPV-annuli CV's state -- the inlet
         // enthalpy this step was handed (gh:#397).
@@ -1977,10 +1995,11 @@ impl PebbleBedPorousMediaNode {
         );
         let mut coupling = passive_path.coupling(
             t_n,
+            ThermodynamicTemperature::new::<kelvin>(near_wall_k),
             helium_temperature_now,
             riser_inlet,
             mass_flow,
-            passive_path.reflector_temperature(),
+            &rings_k,
             passive_path.rpv_temperature(),
         );
         let mut linearised_helium_k = helium_temperature_now.get::<kelvin>();
@@ -2005,18 +2024,21 @@ impl PebbleBedPorousMediaNode {
                  capacitance-over-dt and conductance terms on every diagonal) and is never \
                  singular -- see the struct doc comment",
             );
-            let moved = (solution[0] - solved_solid_k)
-                .abs()
+            let moved = rings_k
+                .iter()
+                .zip(&solution[3..3 + n_rings])
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0, f64::max)
+                .max((solution[0] - solved_solid_k).abs())
                 .max((solution[2] - near_wall_k).abs())
-                .max((solution[3] - reflector_k).abs())
-                .max((solution[4] - rpv_k).abs());
+                .max((solution[3 + n_rings] - rpv_k).abs());
             solved_solid_k = solution[0];
             // The fluid unknown is h_f'/c_p,k (kelvin-scaled; see
             // `assemble_backward_euler_system`).
             solved_helium_enthalpy = solution[1] * linearisation.cp;
             near_wall_k = solution[2];
-            reflector_k = solution[3];
-            rpv_k = solution[4];
+            rings_k.copy_from_slice(&solution[3..3 + n_rings]);
+            rpv_k = solution[3 + n_rings];
 
             let dt_s_k = solved_solid_k - t_n.get::<kelvin>();
             let secant =
@@ -2053,10 +2075,11 @@ impl PebbleBedPorousMediaNode {
             linearisation_enthalpy = solved_helium_enthalpy;
             coupling = passive_path.coupling(
                 ThermodynamicTemperature::new::<kelvin>(solved_solid_k),
+                ThermodynamicTemperature::new::<kelvin>(near_wall_k),
                 ThermodynamicTemperature::new::<kelvin>(helium_at_solution.temperature),
                 riser_inlet,
                 mass_flow,
-                ThermodynamicTemperature::new::<kelvin>(reflector_k),
+                &rings_k,
                 ThermodynamicTemperature::new::<kelvin>(rpv_k),
             );
         }
@@ -2065,10 +2088,9 @@ impl PebbleBedPorousMediaNode {
         let dt_s = dt.get::<second>();
         let m_dot = mass_flow.get::<kilogram_per_second>();
         let h_in = helium_inlet_enthalpy.get::<joule_per_kilogram>();
-        let to_reflector_w = coupling.near_wall_to_reflector * (near_wall_k - reflector_k);
+        let to_reflector_w = coupling.near_wall_to_reflector * (near_wall_k - rings_k[0]);
         let to_rccs_w = coupling.rpv_to_rccs * (rpv_k - coupling.rccs_temperature_k);
-        let to_risers_w =
-            coupling.reflector_to_risers * (reflector_k - coupling.riser_helium_temperature_k);
+        let to_risers_w = coupling.heat_to_risers_w(&rings_k);
         self.last_step_energy = BedStepEnergy {
             source: heat_from_fuel.get::<watt>() * dt_s,
             solid_storage: solid_capacity.get::<joule_per_kelvin>()
@@ -2091,7 +2113,7 @@ impl PebbleBedPorousMediaNode {
         self.helium_enthalpy = solved_helium_enthalpy;
         self.helium_state = helium_at_solution;
         passive_path.commit(
-            ThermodynamicTemperature::new::<kelvin>(reflector_k),
+            &rings_k,
             ThermodynamicTemperature::new::<kelvin>(rpv_k),
             Power::new::<watt>(to_reflector_w),
             Power::new::<watt>(to_rccs_w),
@@ -2286,6 +2308,13 @@ fn helium_void_mass(helium_state: FluidState, void_volume: Volume) -> Mass {
 /// | reflector | | | `-G_w` | `C_r/dt + G_w + G_2 + G_riser` | `-G_2` | `C_r/dt T_r + G_riser T_cold` |
 /// | RPV | | | | `-G_2` | `C_v/dt + G_2 + G_3` | `C_v/dt T_v + G_3 T_rccs` |
 ///
+/// **Since 2026-12-01 the one reflector row is a stack of ring rows**
+/// (`decay_heat_removal::ReflectorMesh`), stamped by
+/// `CoreToRccsPath::stamp_rows`: ring `i` carries `C_i/dt`, its links
+/// `G_{i-1,i}` and `G_{i,i+1}` to its neighbours and its share of
+/// `G_riser`; `G_w` joins the near-wall node to ring 0 and `G_2` the
+/// outermost ring to the RPV. The table above is the one-ring case.
+///
 /// Every exchange appears with opposite signs in the two rows it joins, which
 /// is why the rows' sum is the exact energy identity.
 #[allow(clippy::too_many_arguments)]
@@ -2303,7 +2332,7 @@ fn assemble_backward_euler_system(
     linearisation_enthalpy: f64,
     passive_path: &CoreToRccsPath,
     coupling: &PassiveCoupling,
-) -> (SquareMatrix, [f64; 5]) {
+) -> (SquareMatrix, Vec<f64>) {
     let dt_s = dt.get::<second>();
     let h_a = conductance.get::<watt_per_kelvin>();
     let c_s = solid_capacity.get::<joule_per_kelvin>();
@@ -2316,17 +2345,13 @@ fn assemble_backward_euler_system(
     let h_in = helium_inlet_enthalpy.get::<joule_per_kilogram>();
     let q_source = reactor_thermal_power.get::<watt>();
 
-    let (g_s, g_f, g_w) = (
-        coupling.solid_to_near_wall,
-        coupling.helium_to_near_wall,
-        coupling.near_wall_to_reflector,
-    );
-    let (g_2, g_3) = (coupling.reflector_to_rpv, coupling.rpv_to_rccs);
-    let (c_r, c_v) = (coupling.reflector_capacity, coupling.rpv_capacity);
-    let t_r_n = passive_path.reflector_temperature().get::<kelvin>();
-    let t_v_n = passive_path.rpv_temperature().get::<kelvin>();
+    let (g_s, g_f) = (coupling.solid_to_near_wall, coupling.helium_to_near_wall);
 
-    let mut matrix = SquareMatrix::new(5);
+    // Rows 0-2: bed solid, bed helium, near-wall node; then the passive
+    // path's rings and RPV (2026-12-01, `CoreToRccsPath::stamp_rows`).
+    let n = 3 + passive_path.unknowns();
+    let mut matrix = SquareMatrix::new(n);
+    let mut rhs = vec![0.0; n];
     matrix.set(0, 0, c_s / dt_s + h_a + g_s);
     matrix.set(0, 1, -h_a);
     matrix.set(0, 2, -g_s);
@@ -2335,21 +2360,11 @@ fn assemble_backward_euler_system(
     matrix.set(1, 2, -g_f);
     matrix.set(2, 0, -g_s);
     matrix.set(2, 1, -g_f);
-    matrix.set(2, 2, g_s + g_f + g_w);
-    matrix.set(2, 3, -g_w);
-    matrix.set(3, 2, -g_w);
-    matrix.set(3, 3, c_r / dt_s + g_w + g_2 + coupling.reflector_to_risers);
-    matrix.set(3, 4, -g_2);
-    matrix.set(4, 3, -g_2);
-    matrix.set(4, 4, c_v / dt_s + g_2 + g_3);
-
-    let rhs = [
-        c_s / dt_s * t_s_n + q_source + h_a * offset,
-        m_f / dt_s * helium_enthalpy + m_dot * h_in - (h_a + g_f) * offset,
-        g_f * offset,
-        c_r / dt_s * t_r_n + coupling.reflector_to_risers * coupling.riser_helium_temperature_k,
-        c_v / dt_s * t_v_n + g_3 * coupling.rccs_temperature_k,
-    ];
+    matrix.set(2, 2, g_s + g_f);
+    rhs[0] = c_s / dt_s * t_s_n + q_source + h_a * offset;
+    rhs[1] = m_f / dt_s * helium_enthalpy + m_dot * h_in - (h_a + g_f) * offset;
+    rhs[2] = g_f * offset;
+    passive_path.stamp_rows(coupling, Some(dt_s), 2, 3, &mut matrix, &mut rhs);
 
     (matrix, rhs)
 }

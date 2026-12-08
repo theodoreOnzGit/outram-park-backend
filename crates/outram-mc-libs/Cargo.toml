@@ -1,6 +1,6 @@
 [package]
 name = "outram-mc-libs"
-version = "0.0.8"
+version = "0.0.9"
 authors.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -460,3 +460,8 @@ required-features = ["endf-pebble-cases"]
 # std-only (gh:#1605): without `std` the rayon call sites use `wasm_par`.
 rayon = { workspace = true, optional = true }
 ratatui = { workspace = true, optional = true }
+
+
+[[test]]
+name = "human_coded_godiva"
+path = "tests/human-coded/godiva.rs"

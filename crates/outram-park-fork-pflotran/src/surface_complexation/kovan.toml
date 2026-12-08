@@ -107,14 +107,14 @@ name = "SurfaceSite"
 qual = "SurfaceSite"
 item = "type"
 shape = "struct"
-hash = "sha256:ba7d948cc38f0c2fc9b0c165a9a03386b1b66210209a7e1df4194be800f80019"
+hash = "sha256:55751c8a3ce83a37c50dd9ea3262826cfee6301060f8c03328a9fc3ec110a1f1"
 doc_hash = "sha256:6d7ddbbf5d75163111c5c212e1da8b92288ad7c833f3968b3500f52cc6d1be83"
 
 [[module."mod.rs".function]]
 id = "fn:058785729db14875"
 name = "boltzmann_p"
 qual = "SurfaceSite::boltzmann_p"
-hash = "sha256:ce61a3f0d99f1d9f72fdaffa1ec197e13409cbc58517db194221f605ff5f221c"
+hash = "sha256:81e4e802316e0b03776d3c07a62664989b2fe4fc39c02585a88a020e961d80a5"
 doc_hash = "sha256:f10a0e9ecc115ffb342e98ffd1f51a9fde54fed0f1fef2f0560eb023f87ed2d0"
 
 [[module."mod.rs".function]]
@@ -135,7 +135,7 @@ doc_hash = "sha256:3dcc4eac11ee870a6e8996a764fc8f0b34e3b77d12ddf1af93a640b9863d3
 id = "fn:a06886ee02a9702c"
 name = "solve_potential"
 qual = "SurfaceSite::solve_potential"
-hash = "sha256:1d8180f0a9fd582eed6c6f18409657cdc1d55ae5b5672a3510f21ee3c2109559"
+hash = "sha256:206334a1426d236593294ecd6078b68b1077de3bbae6a88a2f4fc40524035b32"
 doc_hash = "sha256:906494e6d53c3528fbabcaf3e54a9ccb3172ebb86218cd84fbae68750419fe70"
 
 [[module."mod.rs".function]]
@@ -149,14 +149,14 @@ doc_hash = "sha256:66e84d1eefcda409a83d80893f5ad922c51c506b3d390c2c9fb4f6d7098d0
 id = "fn:ae171a7a9c36f976"
 name = "speciate"
 qual = "SurfaceSite::speciate"
-hash = "sha256:5b39781abc93e2cf9aff88208e9e03453a5f099da0b931cb6a9740e5c8c5ac96"
+hash = "sha256:1f8c8d34c8c290d35e818ff40164f7b21a0792483509591edcda2d556901ab99"
 doc_hash = "sha256:3a20c4b4ea71a6439590825a5e7469f7b0b1517c606bb4c334cecdccac80bfb2"
 
 [[module."mod.rs".function]]
 id = "fn:6c8c989437ff38f1"
 name = "species_at"
 qual = "SurfaceSite::species_at"
-hash = "sha256:10b01eec4c66c60f32f9a77e24252ffc7ee8ca9084bacf2ac75e283929b02900"
+hash = "sha256:7b69bb36a17f6872d3fa73cee9740bb5b843eaee76fc48de146f00da98ea189e"
 doc_hash = "sha256:228ae427202f8cc66717d78b456c3e55a6b3eb045c82bfb13248039d2da25f19"
 
 [[module."mod.rs".function]]
@@ -287,8 +287,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

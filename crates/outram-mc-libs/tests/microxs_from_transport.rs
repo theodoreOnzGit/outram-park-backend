@@ -114,8 +114,8 @@ fn microxs_and_flux_by_material_from_transport() {
     let geom = pincell(r_fuel, half);
     let comp = |i: usize, d: f64| NuclideComponent { nuclide_idx: i, atom_density: d };
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature: 293.6, components: vec![comp(0, 1.0e-3), comp(1, 2.2e-2)] },
-        Material { id: 2, name: "moderator".into(), temperature: 293.6, components: vec![comp(2, 6.6e-2)] },
+        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: vec![comp(0, 1.0e-3), comp(1, 2.2e-2)] },
+        Material { id: 2, name: "moderator".into(), temperature_kelvin: 293.6, components: vec![comp(2, 6.6e-2)] },
     ];
     let ks = KeffSettings { n_particles: 400, n_inactive: 8, n_active: 20, ..KeffSettings::default() };
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };

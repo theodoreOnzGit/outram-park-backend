@@ -27,7 +27,7 @@ doc_hash = "sha256:1e35dd88751be084dc22c5a6c20e94d9e9e6a296c38935673790e80e35767
 id = "fn:a09a076d79962538"
 name = "run"
 qual = "run#2"
-hash = "sha256:3ba585aff57930dae2e47f666451e2e10404e02dd079d7fda379651d2d2c4375"
+hash = "sha256:619cb62bb0d5bb78aa82e0a4d73ee43fd02d01b2841e8496c009b84c37eb6b16"
 doc_hash = "sha256:7a664bae87b503e43d73076fa12e4ff52302230e9e86bf004d66170ffdafd6a8"
 
 [[module."mod.rs".function]]
@@ -46,8 +46,8 @@ doc_hash = "sha256:bfd491bda7c5ce1c23e1690de03f300e501f3649d40cefffc4a20665fc9b6
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = ["#0"]
 failed = []

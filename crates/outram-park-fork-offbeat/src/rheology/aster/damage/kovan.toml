@@ -113,7 +113,7 @@ test = true
 id = "fn:15defc4ae9ddd510"
 name = "gtn_surface_has_the_two_exact_limits"
 qual = "gtn_surface_has_the_two_exact_limits"
-hash = "sha256:d8dd10687d8e9f46dbe0a2fa84fc058c1c24e91d40e6818891e08eae30d916ed"
+hash = "sha256:55937a0515e9537473b6e094835170b7d9a3fc89c1ad5a39143f94e306235ca8"
 doc_hash = "sha256:a2231aa80b58d189e443d7f31401b7d8691d8fb615fe6e9c3236c87e4ebdff07"
 test = true
 
@@ -241,7 +241,7 @@ test = true
 id = "fn:06830c1f9bf9f717"
 name = "upstream_nmvexi_reads_the_wrong_material_slots"
 qual = "upstream_nmvexi_reads_the_wrong_material_slots"
-hash = "sha256:39bf9262e70714a60ea1689dc68a07b1c7fa1eb79d46723c00ab70dc7b42b2c6"
+hash = "sha256:f72182837725b94661fa22e87db50f07a31c9bfa82c2a4b7337024e8cb8c03ee"
 doc_hash = "sha256:b24322a51dc111b3c0e1282cc947ed29cc0e458062ac9eb68bb15996cf7b5164"
 test = true
 
@@ -249,7 +249,7 @@ test = true
 id = "fn:4d122135425e15db"
 name = "vendochab_coupled_solve_is_first_order_in_time"
 qual = "vendochab_coupled_solve_is_first_order_in_time"
-hash = "sha256:310e1337d7893442a6231ccf70827cd7445a32dd62c746f51d6f0c860b140def"
+hash = "sha256:34da167c7656907cdf04b6db0329232cad5756c62937cfbabcdbd3e30c12bdae"
 doc_hash = "sha256:7a863130949581e73ef7698f1fdfcacc1b02177a9b8aaceac4c8cbb7f08a0dbd"
 test = true
 
@@ -281,7 +281,7 @@ test = true
 id = "fn:c72e83977f30a72f"
 name = "vendochab_flow_rate_matches_the_upstream_power_law"
 qual = "vendochab_flow_rate_matches_the_upstream_power_law"
-hash = "sha256:b5a4972f2c40d83a20b2fcb9e32c744b189e0510649b408767bcc09167783663"
+hash = "sha256:ea18c7d9f4f93211eb7d207f354a8baca35edf20df9f8d71d5eca8f311991b16"
 doc_hash = "sha256:616549548e3d21395b27dcc77202519df4e340c3620fab8c352c3b758779acee"
 test = true
 
@@ -297,7 +297,7 @@ test = true
 id = "fn:102190b62ec7e872"
 name = "vendochab_rate_guard_is_the_tangent_linearisation_at_the_switch"
 qual = "vendochab_rate_guard_is_the_tangent_linearisation_at_the_switch"
-hash = "sha256:5f6c4c43d290cbeb291e07dba5172ac17b048a9c64afabbc5c4e8addfdae04f6"
+hash = "sha256:a5c82869ca7d410a45822c2d1181654c51fe9cdea4d6f42dfa0b9bffa0d5b80f"
 doc_hash = "sha256:c7533e3c959e28ed290a3258690963406b0d53b40e22d960a0de4f4468c7173d"
 test = true
 
@@ -313,13 +313,13 @@ test = true
 id = "fn:2c10ff0404f60bb2"
 name = "visc_endo_lema_drives_damage_with_the_effective_stress"
 qual = "visc_endo_lema_drives_damage_with_the_effective_stress"
-hash = "sha256:9add966b1e5346202d413478f85083aa691bb0f7b71896e0a3dc917d65ef12e9"
+hash = "sha256:96249aa42e2a30411e011d10ab65e05b2f87f1bdbb850abdc8c3dc5ec765b9ca"
 doc_hash = "sha256:152185e5e941e3f886089f4b8dbb8a267632c4c0f3d5a8155e895ba46ab10186"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

@@ -6,27 +6,16 @@ test_ids = [
     "crates/raffles/src/distributions/seeded.rs::sample_exp_mean",
     "crates/raffles/src/distributions/seeded.rs::sample_normal_mean_and_variance",
     "crates/raffles/src/distributions/seeded.rs::uniform_stays_in_range",
-    "crates/raffles/src/estimators/autocorrelation.rs::ar1_recovers_the_exact_autocorrelation_time",
-    "crates/raffles/src/estimators/autocorrelation.rs::white_noise_is_not_inflated",
-    "crates/raffles/src/estimators/stationarity.rs::step_change_is_located",
-    "crates/raffles/src/estimators/stationarity.rs::transient_is_found_and_tail_passes",
 ]
 
 [module."seeded.rs"]
 path = "crate::distributions::seeded"
 
 [[module."seeded.rs".function]]
-id = "fn:5a927102a1aeba1b"
+id = "fn:82e9783468bce3b0"
 name = "cos"
-qual = "cos#1"
-hash = "sha256:287ff031165ebf8542ac935ba58c9956c595ffa23d704ca1485fa5bf27febfa5"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."seeded.rs".function]]
-id = "fn:4283c54b8ed60ed0"
-name = "cos"
-qual = "cos#2"
-hash = "sha256:6d5303dad29abbb0c2dcda6116e4e3bb13d24aa3036dda8a988bd277f64b9fb9"
+qual = "cos"
+hash = "sha256:e791f4bf4b61c1f2993f200b4f0e02c8e6f193d5cf5b1a5609e9e9db06fc5217"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."seeded.rs".function]]
@@ -69,7 +58,7 @@ doc_hash = "sha256:7cf5b6df24954aaeb756f8898f14fda41a16c1d9a9246decc0316c8a8ee68
 id = "fn:09834bec3d760c71"
 name = "sample_normal_mean_and_variance"
 qual = "sample_normal_mean_and_variance"
-hash = "sha256:3bf55c7b9c95fdb409b42ac7e4c803c600835304890dad92ff0e7d23ee4e8d2b"
+hash = "sha256:8781980e5e4d24074a8273a86e7fc7cd3bfec3372af68bb23efc4ac611cd26cc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -89,17 +78,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
     "#1",
     "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
 ]
 failed = []
 

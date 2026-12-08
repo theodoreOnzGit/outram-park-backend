@@ -46,8 +46,12 @@ incremental: per-crate documents cached under
 ~~`target/kovan-index/<crate>/<key>.json`~~ **CORRECTED 2026-10-07 (#772)**
 `target/kovan-index/<backend>/<crate>/<key>.json`, keyed by
 `kovan-cli call-graph-keys`, merged with `call-graph --merge`;
-`data.sh --check` pins that a merge equals one run. The backend is SCIP by
-default (~~one `rust-analyzer scip` over the workspace, about 4 min and 16 GiB
+`data.sh --check` pins that a merge equals one run. ~~The backend is SCIP by
+default~~ **CHANGED 2026-12-08 (GitHub #2065):** the backend is the
+compiler's MIR by default (`kovan-cli call-graph --backend mir`, one
+whole-workspace run over the default build, wasm32 and every feature;
+`crates/kovan/docs/mir-calls.md`), with SCIP as the loud fallback when the
+workspace does not compile. SCIP (~~one `rust-analyzer scip` over the workspace, about 4 min and 16 GiB
 peak~~ **CORRECTED 2026-11-19 (#1668):** a partitioned index, one bounded
 `rust-analyzer scip` per group of members, merged with `kovan-cli scip-merge`;
 peak ~12 GiB per partition, run one at a time locally and as a job matrix on

@@ -3,9 +3,6 @@ kind = "code_folder"
 crate = "outram-blender"
 dir = "crates/outram-blender/src/csg/plot"
 test_ids = [
-    "crates/outram-blender/src/csg/gpu/flat.rs::a_self_fill_is_refused",
-    "crates/outram-blender/src/csg/gpu/flat.rs::a_sphere_cell_round_trips",
-    "crates/outram-blender/src/csg/gpu/flat.rs::a_torus_is_refused",
     "crates/outram-blender/src/csg/plot/annotate.rs::annotation_preserves_the_raster",
     "crates/outram-blender/src/csg/plot/annotate.rs::nice_steps",
     "crates/outram-blender/src/csg/plot/colour.rs::default_colour_stream_matches_openmc",
@@ -16,9 +13,6 @@ test_ids = [
     "crates/outram-blender/src/csg/plot/image.rs::ppm_matches_upstream_layout",
     "crates/outram-blender/src/csg/plot/slice.rs::pixel_centres_and_orientation",
     "crates/outram-blender/src/csg/plot/slice.rs::slice_classifies_material_void_and_outside",
-    "crates/outram-blender/src/unstructured/plot.rs::column_slice_is_filled_inside_and_white_outside",
-    "crates/outram-blender/tests/gpu_csg_parity.rs::gpu_trace_matches_the_cpu_plotter",
-    "crates/outram-blender/tests/gpu_csg_parity.rs::grid_index_matches_the_cpu_plotter",
 ]
 
 [module."annotate.rs"]
@@ -121,8 +115,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:c1eaad2dc573f0d1"
 name = "fmt_tick"
 qual = "fmt_tick"
-hash = "sha256:93b2c9f3ec3570f825d425d0150faa7ea0422cb9c6531270f9280ad6239f5e75"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:2653b39d7b0a0428a74477809dfac4361308674442d57bd5d8c1cfbe61085e78"
+doc_hash = "sha256:c99724bfbb86c864919e012fba573838b74bc29e85ddea29514cb252856a4895"
 
 [[module."annotate.rs".function]]
 id = "fn:4dd1115e80c9f2f3"
@@ -142,8 +136,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:5eafec4970fc3207"
 name = "nice_step"
 qual = "nice_step"
-hash = "sha256:14250d6414c9e137390b0ccaea1548993b6423b9bdc0bd2b6c3dd5c95bb103ee"
-doc_hash = "sha256:33b302e875b87d058296f3cda20544b354294822c06f8b4d2855bc31c00ef34f"
+hash = "sha256:655dfd6dbbcab8b77e9ed13742967cf6bd5ed14516d347705ce3c49ed250ed8b"
+doc_hash = "sha256:1b81a9611a99c93d979a7d2d4e3374255309281427d4e58ddd57aeffa619c464"
 
 [[module."annotate.rs".function]]
 id = "fn:e281c0109603b3af"
@@ -371,7 +365,7 @@ name = "ImageData"
 qual = "ImageData"
 item = "type"
 shape = "struct"
-hash = "sha256:85bc10cdb6f445cb53891e348d87af884aad1123d700ac725ce998c5a15a68c6"
+hash = "sha256:770b99630732a2f905c3ffd8ee2b7eca7a9ca275370f7a244763d1f89bd0c6b2"
 doc_hash = "sha256:cd552b8d2edeb8c999169abe73b0287799ee6b56fd5295d4f3c79f015c17cca0"
 
 [[module."image.rs".function]]
@@ -420,14 +414,14 @@ doc_hash = "sha256:c61b509f00a74286c26dd7b679bafb11c078befd797e298bebb9e827387df
 id = "fn:5fc49fc203f283ac"
 name = "write_png"
 qual = "ImageData::write_png"
-hash = "sha256:833a8eb0b60d4e144735898ed8b977fc61ff1423d87faaee628addc52c25495b"
+hash = "sha256:7dacc95b4f41a3a9adfe56fb182df443f6645b93b35c718d968536d5a3f164e7"
 doc_hash = "sha256:834e06b66776c8ac13b2bf8e95b7b930b70ee7c939d1b40f94ecca417b13b8b2"
 
 [[module."image.rs".function]]
 id = "fn:6eeadaba16467f85"
 name = "write_ppm"
 qual = "ImageData::write_ppm"
-hash = "sha256:10293616903fab69dba3b1de83140ddd12e52f5f1fcf129509d3ccc9914709fe"
+hash = "sha256:551d920a78c836d960cc0354b2fad74fdef4f47150f6a35ca3b217ff64e054de"
 doc_hash = "sha256:c8d4d2854fb3db5b6a63f59ff8feb78ede076a5ab81be305012aeaf40c81d9d3"
 
 [[module."image.rs".function]]
@@ -452,8 +446,8 @@ doc_hash = "sha256:cdbb97c2339bacc85decb314e811e9e3800c12e30d2bb133132111dfb2ace
 id = "fn:37e60e53e9c940c1"
 name = "crc32"
 qual = "crc32"
-hash = "sha256:7390ef98ccdf0badd7eada18234191ff5a45b9fb401db17911ed654f56f39755"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:e251436e92015349773c36e8b34fa139b790d7ad5038036760be08772be6c40b"
+doc_hash = "sha256:e3cc078348b7fb8c52c3390d84a613b0ef6ac1527dd5897869e82b9dd02c8c6f"
 
 [[module."image.rs".function]]
 id = "fn:cb470400582bda28"
@@ -474,14 +468,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:32a88fbb57533155"
 name = "decode_png"
 qual = "decode_png"
-hash = "sha256:55f5d44009b926e2bce25e26d733921162344a26b540ddf22ebba67b78f0140b"
+hash = "sha256:1e4fd28b2931aa7ba92eb1fd8b9dddf572f43ee097ffaafe40ce89e6c6c05223"
 doc_hash = "sha256:19a7da402d8d33bb92497834f71c1d283c8f4423109e12ee39805e814fddbbba"
 
 [[module."image.rs".function]]
 id = "fn:dfdce0d8653352ce"
 name = "encode_png"
 qual = "encode_png"
-hash = "sha256:b4aac70934e0a86f1aa8951b6ae17bc59ad72f8b21aa811c4b489e84fc2ba023"
+hash = "sha256:01e0cbd612b071f2419b7b2eb837d1c5ad23a01dc12a2d6097c0d482e38b1cd4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."image.rs".function]]
@@ -547,7 +541,7 @@ name = "Camera"
 qual = "Camera"
 item = "type"
 shape = "struct"
-hash = "sha256:38b27d522a543182abae57b0b07f48d4af431ed67307ca65843a2e39c02fed07"
+hash = "sha256:49d4a2e3234365e02bd5e00355ec67e4c531d85ec6c81d9fe165d2b5068fbca1"
 doc_hash = "sha256:b6cd9c0ab476ca66280253177e39a168750fe62e26c96585042a54170cb7ee22"
 
 [[module."raytrace.rs".function]]
@@ -568,7 +562,7 @@ doc_hash = "sha256:458b1d037299e01163a6ef47133233ae5403115a372864b77b9f4c1f46351
 id = "fn:de793cc0f1f8ad73"
 name = "pixel_ray"
 qual = "Camera::pixel_ray"
-hash = "sha256:c65ce07c27efd677e58f8b78e6fb5ab5862623ac844466b2dd23caf78a643132"
+hash = "sha256:38d9d0bb96bf69f454cb31ced40e69bb38647d6560347393fa868e8207899fea"
 doc_hash = "sha256:bcb5c83fb89de2164b9d9dd37d561a3b3405ce6a7eadc45859c4c337ce04cdc5"
 
 [[module."raytrace.rs".function]]
@@ -739,14 +733,14 @@ name = "WireframeRayTracePlot"
 qual = "WireframeRayTracePlot"
 item = "type"
 shape = "struct"
-hash = "sha256:cad02126bc5c2d6746417e6b4e578118461244e1438e93ef980e5bfca5f08a43"
+hash = "sha256:a7f270181a0a596a6d8694e0a7d43f6a5985be8dc1fc68ac43ab0804d3992f62"
 doc_hash = "sha256:fc47840b188e713213581089d092944e9a8cf73cdbf0f8ba889e08f5254f2b7c"
 
 [[module."raytrace.rs".function]]
 id = "fn:ccdfaaa0ff549e41"
 name = "create_image"
 qual = "WireframeRayTracePlot::create_image"
-hash = "sha256:8185eb1148820831740dc5e75be5a1c0af7689a35f5774f461ad3ed63776f9f6"
+hash = "sha256:7fe2a61af84af19a0edad9a11f5b21f1d80b11b424198dd996058be3ce3398a7"
 doc_hash = "sha256:c6f61b5a64571d598ed0d6ea8a9f5813f50d2af1fab436ae468a32b8bbef1f11"
 
 [[module."raytrace.rs".function]]
@@ -1069,8 +1063,8 @@ doc_hash = "sha256:d6e78aab8a5955bae43769ac2b9366d2e5a8d37c471ee9f6b8279c0d3d255
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -1083,12 +1077,6 @@ passed = [
     "#7",
     "#8",
     "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
 ]
 failed = []
 

@@ -347,7 +347,7 @@ pub fn zoned_material_set(
         id,
         name: format!("{} ({what})", src.name),
         components: src.components.clone(),
-        temperature: src.temperature,
+        temperature_kelvin: src.temperature_kelvin,
     };
     mats.push(copy(&mats[mat::GRAPHITE], 75, "moderator balls"));
     for (r, what) in ["top reflector", "side reflector", "bottom reflector"]
@@ -361,7 +361,7 @@ pub fn zoned_material_set(
     }
     debug_assert_eq!(mats.len(), mat::ZONED_COUNT);
     for (slot, m) in mats.iter_mut().enumerate() {
-        m.temperature = temps.kelvin(zone_of_slot(slot));
+        m.temperature_kelvin = temps.kelvin(zone_of_slot(slot));
     }
     mats
 }
@@ -381,7 +381,7 @@ pub fn zoned_material_set(
 pub fn split_by_temperature(mats: &mut [Material], n_slots: usize) -> Vec<(usize, f64)> {
     let floor = mats
         .iter()
-        .map(|m| m.temperature)
+        .map(|m| m.temperature_kelvin)
         .min_by(f64::total_cmp)
         .expect("at least one material");
     let mut temps: Vec<Vec<f64>> = vec![Vec::new(); n_slots];
@@ -389,8 +389,8 @@ pub fn split_by_temperature(mats: &mut [Material], n_slots: usize) -> Vec<(usize
         for c in &m.components {
             assert!(c.nuclide_idx < n_slots, "{}: slot {} out of range", m.name, c.nuclide_idx);
             let v = &mut temps[c.nuclide_idx];
-            if !v.iter().any(|t: &f64| t.to_bits() == m.temperature.to_bits()) {
-                v.push(m.temperature);
+            if !v.iter().any(|t: &f64| t.to_bits() == m.temperature_kelvin.to_bits()) {
+                v.push(m.temperature_kelvin);
             }
         }
     }
@@ -405,7 +405,7 @@ pub fn split_by_temperature(mats: &mut [Material], n_slots: usize) -> Vec<(usize
         entries.extend(v.iter().map(|&t| (k, t)));
     }
     for m in mats.iter_mut() {
-        let t = m.temperature;
+        let t = m.temperature_kelvin;
         for c in &mut m.components {
             let k = c.nuclide_idx;
             let j = temps[k]
@@ -428,7 +428,7 @@ pub fn set_cell_temperatures(geometry: &mut Geometry, mats: &[Material]) {
     for c in &mut geometry.cells {
         if let CellFill::Material(m) = c.fill {
             if let Some(mm) = mats.get(m) {
-                c.temperature = Some(mm.temperature);
+                c.temperature = Some(mm.temperature_kelvin);
             }
         }
     }
@@ -557,7 +557,7 @@ mod tests {
                     atom_density: 1.0 + i as f64,
                 })
                 .collect(),
-            temperature: t,
+            temperature_kelvin: t,
         }
     }
 

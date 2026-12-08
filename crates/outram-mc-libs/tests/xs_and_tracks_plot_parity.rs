@@ -258,7 +258,7 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
             nuclide_idx: 0,
             atom_density: 8.5238e-2,
         }],
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
     };
     let mut rec = TrackRecorder::new(8, 60);
     run_fixed_source_traced(

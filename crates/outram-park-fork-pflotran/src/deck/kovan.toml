@@ -298,9 +298,271 @@ hash = "sha256:4f888623864cb3870e90a5939c6f5312c45a0a343bf9f3ce3c8ae3f1ee0bd2e9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[module."regression.rs"]
+path = "crate::deck::regression"
+
+[[module."regression.rs".function]]
+id = "fn:648f68551d325a1b"
+name = "RegressionCoupler"
+qual = "RegressionCoupler"
+item = "type"
+shape = "struct"
+hash = "sha256:3ee41a896f8667bbb36961236a8069d057b1cad13e8cec6b96ba18bc08a5851f"
+doc_hash = "sha256:b51857f3d92f18db0bf804c0048d9effa141d44a57e91fa2ea53fc78e6c9dfd3"
+
+[[module."regression.rs".function]]
+id = "fn:38125130f45d2e64"
+name = "RegressionCurves"
+qual = "RegressionCurves"
+item = "type"
+shape = "struct"
+hash = "sha256:fdad5f10bade0de8bcdcc458d20a8c314a71b002951fe27f2604794431150da4"
+doc_hash = "sha256:41d59d50dcb57cf5e0adf7a10547120d3d68b18d00b616b71c02ab49b6940523"
+
+[[module."regression.rs".function]]
+id = "fn:e15dbdf33a60de85"
+name = "RegressionDeck"
+qual = "RegressionDeck"
+item = "type"
+shape = "struct"
+hash = "sha256:1604cb2a2b2a3e51287d011616ca8b022b98234989aea194aa19e224f64fad37"
+doc_hash = "sha256:a4965d48e25607dc112188cdba4f513cac45a445c2b9eeb5c3fa73158a78112e"
+
+[[module."regression.rs".function]]
+id = "fn:f80d6c2d3655a0d6"
+name = "RegressionEosWater"
+qual = "RegressionEosWater"
+item = "type"
+shape = "struct"
+hash = "sha256:233d77bbe224cc950c74071757d5179754d088bff4cfc3d9d5b8fea3d39a5770"
+doc_hash = "sha256:2d1e36f73058ab52ae8b0d7f34856685d72c127bc5dac951c7f152787456761c"
+
+[[module."regression.rs".function]]
+id = "fn:16c7b288d7f0260d"
+name = "RegressionFace"
+qual = "RegressionFace"
+item = "type"
+shape = "enum"
+hash = "sha256:b8b21fbab997aadef63cd7d73aff5bddd0725e6c7599dee46f37fc1bdbf3735e"
+doc_hash = "sha256:99fc77211e62858fa2ab0db1222ce28889a7e11c1e21ba44bd4e2ddae2aa9e89"
+
+[[module."regression.rs".function]]
+id = "fn:e89a1f7786241d86"
+name = "RegressionFlowCondition"
+qual = "RegressionFlowCondition"
+item = "type"
+shape = "struct"
+hash = "sha256:2695243e295885a2a7c40b2e893c9ba54218c41600bbc9c70be07009f3c3f6fe"
+doc_hash = "sha256:dabc5d7e8c87a5d960d09c0a94fddf803f860c3dbb2ab67429700eb9a026b115"
+
+[[module."regression.rs".function]]
+id = "fn:70e0b9d31b606d5e"
+name = "RegressionFlowValue"
+qual = "RegressionFlowValue"
+item = "type"
+shape = "enum"
+hash = "sha256:5fb41b02e2ab3bd2b13621d4f2efd202a5693b479849c59bf93365b0015ebe20"
+doc_hash = "sha256:c3c8276215edc8369ec10bcaca85a5054f10a77d7bb9e983c50370d1d4d000fe"
+
+[[module."regression.rs".function]]
+id = "fn:c3a69e8257c4f391"
+name = "RegressionGrid"
+qual = "RegressionGrid"
+item = "type"
+shape = "struct"
+hash = "sha256:fe120a1c38ea70ab493ab43d04673a495fb53253fb97b431ec4ebc53d679010e"
+doc_hash = "sha256:8daa0039f588e650e482fa859fc7e11ec5b2076c35f82d997a0fe58c8b9e5a79"
+
+[[module."regression.rs".function]]
+id = "fn:802e23a3913fec25"
+name = "RegressionMaterial"
+qual = "RegressionMaterial"
+item = "type"
+shape = "struct"
+hash = "sha256:83e6d4a43678d32665291145bc45c0eb987b31b1c9659b3b4d45a056e7de1f45"
+doc_hash = "sha256:78251409a622ac7e024abbaa9b345ab3a5e61bb03773d9a45494e2810ecbc347"
+
+[[module."regression.rs".function]]
+id = "fn:662f9c2b24c8cdc1"
+name = "RegressionPermeabilityFunction"
+qual = "RegressionPermeabilityFunction"
+item = "type"
+shape = "enum"
+hash = "sha256:2272181acfd60af267f618c5b35710b7b6780993b6a9e3bd0dbd33ac87cdb24a"
+doc_hash = "sha256:5ec3666f5e0c2e33c8859ba0d7f93da291dbb25e8b0eec8d75a8354d53e7974b"
+
+[[module."regression.rs".function]]
+id = "fn:a2f8e665c8786871"
+name = "RegressionRegion"
+qual = "RegressionRegion"
+item = "type"
+shape = "struct"
+hash = "sha256:794dc8b2931b36968964bfe93bcedaa31a65a49fc2276db69151f6b2a65b0e86"
+doc_hash = "sha256:8e71e2d9a69b37760890ed7989d5a565225f6212a52501126f574804d982a801"
+
+[[module."regression.rs".function]]
+id = "fn:05ba03c272c26cce"
+name = "RegressionSaturationFunction"
+qual = "RegressionSaturationFunction"
+item = "type"
+shape = "enum"
+hash = "sha256:cf7ccbc24fa4d2c16dfe187a95e160bcc5b3adc777f14a2d5ce109f76b90f2ed"
+doc_hash = "sha256:69faf77689448b9788dce84dcd7c102b528d07eeeb027970090c22f8ab088de2"
+
+[[module."regression.rs".function]]
+id = "fn:cf645057dd14dcd7"
+name = "RegressionStrata"
+qual = "RegressionStrata"
+item = "type"
+shape = "struct"
+hash = "sha256:d3780491382b8fafe82bc63d37bf9f5a1e784700bdc72cf3879d14082c36fa4b"
+doc_hash = "sha256:d161246fb7ae2354fb1c105f635229f36fa4bd764bf801f01aa31d0236b8aa84"
+
+[[module."regression.rs".function]]
+id = "fn:ac318ce3e6a2eafe"
+name = "RegressionTime"
+qual = "RegressionTime"
+item = "type"
+shape = "struct"
+hash = "sha256:dc77bf76289b8ad1b1f3fc22cd5bdc9bdb98b1511ef77469682b68a7a371ec92"
+doc_hash = "sha256:594f2d1e6580392de13b0025be276c5f34b3f7c3f437a477c198c4ae832eb9a1"
+
+[[module."regression.rs".function]]
+id = "fn:f72eca7ee8d2c9ee"
+name = "next_time"
+qual = "next_time"
+hash = "sha256:fbf8b47317745f66756634a2d209d56575ac138552fd52aa8d722746e5527a4f"
+doc_hash = "sha256:5183d0bb72d42e3036f6e0bf41c2b9c8ee4c9aa96342295b6f2596fd3ebf5edc"
+
+[[module."regression.rs".function]]
+id = "fn:6e0f96d5264ce2d3"
+name = "next_upper"
+qual = "next_upper"
+hash = "sha256:494df35765f91ef6747d9a565c3aa920666945756f5332df8899d60e0c731030"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:1f7ffbbcdf2ccc4e"
+name = "parse_coupler"
+qual = "parse_coupler"
+hash = "sha256:3809f33a18efd7fe95bd3ee831491996df388258bec501c69ce691b054472185"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:1ae9d81d4cff69e8"
+name = "parse_curves_full"
+qual = "parse_curves_full"
+hash = "sha256:f95180f6b52ff4468bf3f2a4586b8e95a88a1bcf18de4981cd639a6845875ecb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:45864b54125da7de"
+name = "parse_eos"
+qual = "parse_eos"
+hash = "sha256:a4dac66eb46e266e19021a0ed67ce51d94f6d7fcae434c4aafd48c2b5f9f2348"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:bd1361dff9bd2e28"
+name = "parse_flow_condition"
+qual = "parse_flow_condition"
+hash = "sha256:507d4edff44e07562a7c60c4c0396b2e24a89e220b1dde7644ac31062eb83e8c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:607a6312ced970d2"
+name = "parse_grid_dxyz"
+qual = "parse_grid_dxyz"
+hash = "sha256:84b7a5e7330090320faa6ad97dc41bd7a1c601725257f913b0a62055f97e1930"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:a8136a695f2e8bf1"
+name = "parse_material_full"
+qual = "parse_material_full"
+hash = "sha256:bffe4537988175ae4607fe107a7fd2c7b5385adbb63f1359be842e6440b5f54c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:68a59a4fdeef3e0c"
+name = "parse_output"
+qual = "parse_output"
+hash = "sha256:07e27fbbf1018f9144e14aa3d5abb6b333362f09037bba100b15a63b4bb2c35e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:425c6732f61c24e8"
+name = "parse_region"
+qual = "parse_region"
+hash = "sha256:77001879a28a15a3a5e442a200a019585f36afb759e833f86fadfb00570b2016"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:11a34cdcc0505a91"
+name = "parse_regression"
+qual = "parse_regression"
+hash = "sha256:7b368f4c6c8e6bd2176d3b37bec04be5f7a73c5b0fe909f304d387a36b7b76cb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:f91a0cc57d5a06f6"
+name = "parse_regression_deck"
+qual = "parse_regression_deck"
+hash = "sha256:4621cbb3e36ca437a6fba2a03abaa95156d86065d51616d80c695daed2f157d4"
+doc_hash = "sha256:ef340868774bdff2382169b5e9fd3e3fc3ffd0edddf4bcd0d29ecd905110d4b2"
+
+[[module."regression.rs".function]]
+id = "fn:b7549d426f4b44bd"
+name = "parse_simulation_strict"
+qual = "parse_simulation_strict"
+hash = "sha256:92c84c86f15ad8f0fe300b8bcc1f13173a731bf1f5cf49cfd5739828eb3b89d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:96cd2b334a42d63e"
+name = "parse_strata"
+qual = "parse_strata"
+hash = "sha256:9ce51ecdb1f28d8df52015196d060d7cc1f46623bcf5e611d0802329c9d2fce1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:61122ac98ac5a46f"
+name = "parse_time_full"
+qual = "parse_time_full"
+hash = "sha256:228e02f274d0f19eafbbdf210f9d8c3371212f2137834f84f119980d64e4795c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:37854117c4cc26b6"
+name = "peek_text"
+qual = "peek_text"
+hash = "sha256:ca5d05a2af927084081fdd5e53489cbd5a9afe91ebec2fb9131abc06a7c8c5e3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."regression.rs".function]]
+id = "fn:58c2c5be56b8c9fc"
+name = "push_repeat_value"
+qual = "push_repeat_value"
+hash = "sha256:b33911d281bba43e1875d2ea24bde60cd2228368243bf9465216230dea6df178"
+doc_hash = "sha256:bfefed23a68d9cf4f87ae73c330b8ccbcc24fab815c91191e7a5831b8e7a9a5b"
+
+[[module."regression.rs".function]]
+id = "fn:6907357134e227aa"
+name = "skip_to_noskip"
+qual = "skip_to_noskip"
+hash = "sha256:59102e0dea6256787df6226d2403a88bb756ff1b100027265eb439a2386ac609"
+doc_hash = "sha256:ffb694c0fe7d9e7c3f8e09c5e007c26b5261702025c739446362c7392067ba6d"
+
+[[module."regression.rs".function]]
+id = "fn:83df27f630f831d4"
+name = "unsupported"
+qual = "unsupported"
+hash = "sha256:c50cbeca28dd7a97f996115bbb7928f7d75f647bb0e9478595687c968e7d8be4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

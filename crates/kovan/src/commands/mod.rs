@@ -35,6 +35,7 @@ pub mod kloc;
 pub mod lit;
 pub mod lsp_daemon;
 pub mod methods;
+pub mod mir_calls;
 pub mod outline;
 pub mod project;
 pub mod references;

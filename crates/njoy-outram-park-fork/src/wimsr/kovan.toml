@@ -2,11 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/wimsr"
-test_ids = [
-    "crates/njoy-outram-park-fork/src/wimsr/wimout.rs::e15_8_matches_fortran",
-    "crates/njoy-outram-park-fork/tests/wimsr_u238_njoy_golden.rs::library_matches_njoy_wimsd_tape",
-    "crates/njoy-outram-park-fork/tests/wimsr_u238_njoy_golden.rs::listing_stage_values",
-]
+test_ids = ["crates/njoy-outram-park-fork/src/wimsr/wimout.rs::e15_8_matches_fortran"]
 
 [module."gendf.rs"]
 path = "crate::wimsr::gendf"
@@ -44,6 +40,13 @@ name = "read_material"
 qual = "read_material"
 hash = "sha256:0d2825833c4df2553092c9b6c809f688b38678578fd6bf364c96b6c45cf948c7"
 doc_hash = "sha256:4f4b651c2f3b26982ab8f9a9fd51f3a5bc8bb7c82413e5965c7887bf956f74ed"
+
+[[module."gendf.rs".function]]
+id = "fn:133e177db8c089b2"
+name = "read_material_records"
+qual = "read_material_records"
+hash = "sha256:451aa05cbadb8861a5c5a789a68b212efa247b2c1af828d24dd16a5219d67fa4"
+doc_hash = "sha256:489ccd9772a85a8b37461d5183835fa8741f6ee4ad45844cc062b040c7ec6577"
 
 [module."input.rs"]
 path = "crate::wimsr::input"
@@ -111,6 +114,13 @@ qual = "run_gendf"
 hash = "sha256:ce04666f29ac6ba012b6a75839fc0d31911633b54789ee8cfbc1559d120bcc34"
 doc_hash = "sha256:07a303f45b57eb7c4ef71bad5724b2c65c8d05041c24bf8a5fcc90c20e64e602"
 
+[[module."mod.rs".function]]
+id = "fn:9bd926b62c9887ae"
+name = "run_gendf_records"
+qual = "run_gendf_records"
+hash = "sha256:03749c26d970a42ca41c0ee62171b1153c6011b35a504bd7f95eb14ad95468e4"
+doc_hash = "sha256:7d0874b3ed0b31c3c62e7120bcde7965464127a3b30d5ab825c76825b55da33c"
+
 [module."p1scat.rs"]
 path = "crate::wimsr::p1scat"
 
@@ -155,7 +165,7 @@ doc_hash = "sha256:db2b99b6572d8c440804b75a76945b4916f3130f2eee16fd6abfaac95cb21
 id = "fn:838da29f009b2569"
 name = "resint"
 qual = "resint"
-hash = "sha256:fd786900127470b5b6fec432e294418e3c52ce8ec65eef255bb1761a74748df2"
+hash = "sha256:cd98d88a28daae73a51d39c1631d9a161aa14802689a210f33448b3274b5ff80"
 doc_hash = "sha256:9b2b49e56719563cdea6c903fd1fe26e5b8bec9ee0b6eb70609a4a0ac60ac949"
 
 [module."wimout.rs"]
@@ -277,25 +287,21 @@ doc_hash = "sha256:3c23f84aa91d7f8d11fc1b66de5c68a01b3020720744e235cf62ab32c000f
 id = "fn:8dc182efb0a5241d"
 name = "scatter_block"
 qual = "scatter_block"
-hash = "sha256:0bc5660a3f34ce2cdaf95afdc2dccc776bac95e68354ceb4be66364fb8557324"
+hash = "sha256:5d33cd56d32696f31a63760252faad5a2927070a2f4c99f7c1c1fe0cafb31fe3"
 doc_hash = "sha256:73384db163786c2edbcc4a7663d5b29ab56408bbc7d2fc4651f00992e6f846fe"
 
 [[module."xsecs.rs".function]]
 id = "fn:bfb8913253820ff5"
 name = "xsecs"
 qual = "xsecs"
-hash = "sha256:52cfa6ed72808da7201561771457237102ce90f0884f8a5ddbed8922f0b81b02"
+hash = "sha256:e63171a671df95d91a6e41798e5708faa250798db8e79b22526f291bcbfb43ce"
 doc_hash = "sha256:5ab3abc7f84dcbd9fb3e3324e1aa077d9df5e18559df002652aad6abd7e466c6"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-]
+passed = ["#0"]
 failed = []
 
 [targeted_run]

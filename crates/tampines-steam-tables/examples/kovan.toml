@@ -105,7 +105,7 @@ doc_hash = "sha256:a92a8303c0108f3df3215be522659cf64165cb033b4b0f2b1f58f2c0d00ea
 id = "fn:f93fdf7b2613ced7"
 name = "region_5_residuals"
 qual = "region_5_residuals"
-hash = "sha256:3b5699ba73c42c5be6273dc9f984065feaf698fedd3316e1a3665be2aed72678"
+hash = "sha256:8828960355f407c506b5dc88cac9e10b0c0cf441dc4f1807ed6ddb111ff0e9d7"
 doc_hash = "sha256:e44bf3d6c47da4206869a25bb0e44e7133bc6d312755dec89c469c023942c408"
 
 [module."tutorial_rankine_cycle.rs"]
@@ -119,8 +119,8 @@ hash = "sha256:478ccf66368548eaab694c22cc8855de5c3efeb8605a482d92d81985ed54943c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

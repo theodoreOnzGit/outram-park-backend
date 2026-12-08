@@ -1,0 +1,79 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/depletion/microxs"
+
+[module."tests.rs"]
+path = "crate::depletion::microxs::tests"
+
+[[module."tests.rs".function]]
+id = "fn:8415fab0c2481ade"
+name = "constant_cross_section_collapses_to_itself"
+qual = "constant_cross_section_collapses_to_itself"
+hash = "sha256:0eb96fd3f8738ff452c63f89a83452884a4f6fe6ab8535a296a2927b0153731f"
+doc_hash = "sha256:b22ef902aba2172be7634ccda31e720dc3f9fd898245fd3a1767795e881bf4c2"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:8571d6bdf815631a"
+name = "edge_cases_follow_upstream_or_the_documented_departure"
+qual = "edge_cases_follow_upstream_or_the_documented_departure"
+hash = "sha256:fd3f9b75691bd84f508fd5ed2e7b75e262e02ade115b38c3c896642bb59bd73a"
+doc_hash = "sha256:2f8b47449d276d1253451bbf792382c96184ddb8ce56c824dab90588a10382ee"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:5ff0c753570e426e"
+name = "linear_cross_section_split_by_a_group_edge"
+qual = "linear_cross_section_split_by_a_group_edge"
+hash = "sha256:3c0d852a1d78b840ce19c575b8ccd8ec6e3452808f5c533bbd66038e7e887493"
+doc_hash = "sha256:3bcd45b52c9307fdeaf158db09d24887a363d864bd22e98d834d223e3c66dc6e"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:7369c84912fa9335"
+name = "merge_takes_the_union"
+qual = "merge_takes_the_union"
+hash = "sha256:67e1a0632a5273aa5b163635f4b688e2d8bdb81427ef619fd3ab14643178af2a"
+doc_hash = "sha256:f072cf02a552e8d0b223d73f271eceb7d228b0dad046211cd7820519cb8b7644"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:1c09bba93a1ea1d5"
+name = "names"
+qual = "names"
+hash = "sha256:b6aad4946149b85b3e75a99d727976b06efb4da1f534f2e1d7a464eb38bb6eef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:3d456c2be8ad5d02"
+name = "one"
+qual = "one"
+hash = "sha256:1cbeee59dc505cb4d47032c482fb22e9b3a74f98fd63381b83e6212b60feb619"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:84b9f21f82d183bf"
+name = "table"
+qual = "table"
+hash = "sha256:ab73e39fc992adb24f1558a057951b7eb22a05f2c2dd210b93d70b1c8c86b720"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:6d44aa5f7c6451aa"
+name = "temperature_interpolates_the_rate"
+qual = "temperature_interpolates_the_rate"
+hash = "sha256:9dc4144900382577b1ac8b38d19c45a9bce793354740ce5cb6fb42661a2051cf"
+doc_hash = "sha256:f8d754fd5e7debd69875c419fac736d98c67804e2e4a58738ea48bf890658cbf"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:13aed95d2ab0cbdc"
+name = "threshold_is_respected"
+qual = "threshold_is_respected"
+hash = "sha256:351bbc48c3e84c7dfd8c48ab9f4c7cb56172743c6f38247434188e7c9aaf9786"
+doc_hash = "sha256:016e0ad513e77a57540ea40dd6d86e365af646f4c17a883b67a5d04165a37716"
+test = true

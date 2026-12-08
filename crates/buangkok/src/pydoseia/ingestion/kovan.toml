@@ -2,20 +2,6 @@ schema_version = 1
 kind = "code_folder"
 crate = "buangkok"
 dir = "crates/buangkok/src/pydoseia/ingestion"
-test_ids = [
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::every_fixture_value_is_reproduced_within_its_group_tolerance",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_age_bracket_shift_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_calm_correction_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_ingestion_driver_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_daughter_lookup_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_gamma_line_lookup_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_exact_sector_width_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_intended_zeroing_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_petir_qag_instead_of_dqagse_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_single_counted_summary_ingestion_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_true_ln2_is_rejected",
-    "crates/buangkok/tests/pydoseia_code_to_code.rs::petir_plume_shine_also_reproduces_the_fixture",
-]
 
 [module."corrected.rs"]
 path = "crate::pydoseia::ingestion::corrected"
@@ -230,7 +216,7 @@ doc_hash = "sha256:5c6d681dbc1cf26157b5596ad0c52f268effa3cd1d624f6f4a89f6a6def9e
 id = "fn:43ad02399e33ef6d"
 name = "animal_products"
 qual = "animal_products"
-hash = "sha256:1789bea7f136739e68106e9512362e1d42e80dc8a7d5ecad8f012f3268052ee6"
+hash = "sha256:a352a83d3cd0d4517aa560b71388e442d99e48c07c2a4e487b3644612996bdd7"
 doc_hash = "sha256:64e0e132c8ab78e76f8471c107802816f181daabde7a33c0cff658c7aa21feb4"
 
 [[module."food_chain.rs".function]]
@@ -272,7 +258,7 @@ doc_hash = "sha256:c33282dbe377a7a74082fce28c5e5086dcebdb685d608b73d3e3a0f209c6a
 id = "fn:1c85f5e9256a3a90"
 name = "food_crop"
 qual = "food_crop"
-hash = "sha256:fcf6e98dc91b00343f89507d1e276c484b3d3f0d4c8b8ff6b529962ad9b3b388"
+hash = "sha256:2d6b826f1f0a2b13fcc64d217cba1a530a330014fede904447d9d4b77c0599b5"
 doc_hash = "sha256:e33084c71687f71bf7dfd8690ec20ee82d361395b97d3686e52d4b6e69cbbd72"
 
 [[module."food_chain.rs".function]]
@@ -504,23 +490,10 @@ hash = "sha256:dd21262405ca133b8d826dabed012cd6de99b079772e7d536fa1bd8a53f89e11"
 doc_hash = "sha256:69dd66212ad8293a63b538a268ba61000cce5ec9fe7d889abce68d9c6dd09d13"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-]
+passed = []
 failed = []
 
 [targeted_run]

@@ -231,7 +231,7 @@ doc_hash = "sha256:b16993007f05be8ca2df1ae4e64ba7e40bb69c597d5ec840ab03dc5187f50
 id = "fn:198c7fede22df16c"
 name = "every_basic_event_sits_on_a_listed_cv_and_component"
 qual = "every_basic_event_sits_on_a_listed_cv_and_component"
-hash = "sha256:cc09201036437dbf4aa3b1b9315906d897d2812b632f8d8cc166c3442df6c0ff"
+hash = "sha256:a2b3e2d797d41a91b67bb44722dc4f4cf6db408fe532fc02ea3964cbaffee221"
 doc_hash = "sha256:b9eeebac088e90509870afe03483071e544756ddc00bfc68fb6ac03cef07e60b"
 test = true
 
@@ -288,3 +288,10 @@ qual = "the_theatre_sample_matches_scram"
 hash = "sha256:8a09b6b365fe20fa44937586088ee369ca21980b7584e827eed7900117ab4441"
 doc_hash = "sha256:8258980feb9e855bb8132164ae8c150dcb3dba9ecad85435daf3cc9e990853cc"
 test = true
+
+[test_run]
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+suite = "full"
+passed = []
+failed = []

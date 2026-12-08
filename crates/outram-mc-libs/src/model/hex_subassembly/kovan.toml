@@ -1,0 +1,96 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-mc-libs"
+dir = "crates/outram-mc-libs/src/model/hex_subassembly"
+
+[module."tests.rs"]
+path = "crate::model::hex_subassembly::tests"
+
+[[module."tests.rs".function]]
+id = "fn:335c466b7f024869"
+name = "cm"
+qual = "cm"
+hash = "sha256:62a5af6259d2d9834d512430c704010b417cf17f4cd64cdafe1aeeedaf6a978f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+physical_interface = true
+
+[[module."tests.rs".function]]
+id = "fn:1e9c44be063dc1de"
+name = "generic"
+qual = "generic"
+hash = "sha256:b58a0b7492b7ea60c124d63c32b2a345e5f0a5f992f49cafbf97e700263978b9"
+doc_hash = "sha256:537f65894e9f9494638adbc33da0f837f0069585a4045902e054c4194b7103f4"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d840bc6aa9dbeb3c"
+name = "materials"
+qual = "materials"
+hash = "sha256:a7d2b3c7f75ed01f8482ed831a970bb21e0af8bf0a31b9a4bf27e28124b7c19e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f7d538077b59607a"
+name = "no_gap_and_bad_inputs"
+qual = "no_gap_and_bad_inputs"
+hash = "sha256:e14722078371932f93cc51680e1dbde3a4cd9b34e0b5679b671afa9b013ab9de"
+doc_hash = "sha256:5e647c0bce31a0c194d4731cfade2acae2c999d8672d12f2fb216a8f8f9e6c9c"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:49f865474b7edfee"
+name = "pin"
+qual = "pin"
+hash = "sha256:b14ac23f401028ac2b73e1809e474ecb1a8f8595f887eab0a18bb0d9a4360e69"
+doc_hash = "sha256:c94d6827259360947a63daf620ab33b1d64c2464500ae95a9d3199318abbff7d"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:53f712d096a6b673"
+name = "pin_count_and_bundle_structure"
+qual = "pin_count_and_bundle_structure"
+hash = "sha256:369b6c1f02711522dc5ad920472555179a1418e288ddbfcede58eaa62a21040f"
+doc_hash = "sha256:6c3e1e7b02754abf8e2d90be9f41d7cbef9920220fdade0648dfb99d4feccbe3"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d02908dbdb0e6cab"
+name = "pins_inside_duct_and_disjoint"
+qual = "pins_inside_duct_and_disjoint"
+hash = "sha256:7a90280df16d184a9a7e1e6d31397b0b9160e09a02a800291ebdd093eaec3095"
+doc_hash = "sha256:d11589b82da46749281213639f050862bd801f4c22fea8d12cbc23110650c2df"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:f9225856c022a3ee"
+name = "ring_of"
+qual = "ring_of"
+hash = "sha256:70113c312ff9dba9143528abdbca5974898814f86b7d1fe1a633bdb634cdc7ad"
+doc_hash = "sha256:8a90b5cb2c12fbdbc851ba9e7100b2756fc6a6b802dc940c98a1eed4d8b21060"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:afe30373fa338828"
+name = "smeared_coolant_is_the_volume_mix"
+qual = "smeared_coolant_is_the_volume_mix"
+hash = "sha256:b64068eae6477ef517e8074857233eaca7db9c71e32e50751e1d5cba503670cb"
+doc_hash = "sha256:b31112f75fec4ae04a32d39beb073093f0aaa72eee40a78a8cf69dfc869f32a8"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:ec5a16e000afc264"
+name = "volume_fractions_analytic_and_sampled"
+qual = "volume_fractions_analytic_and_sampled"
+hash = "sha256:6cda3d77cc2ab4a474bd177411008e4de02920a62f96efdace522bc852ea09ed"
+doc_hash = "sha256:23ea6d8d8eb27284d64cc5df9088b0539f9460d14d57d5a88d5e0d555a5e6ad5"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:396ca462b9ef3c23"
+name = "wire_wrap_room_is_checked"
+qual = "wire_wrap_room_is_checked"
+hash = "sha256:90b52095253d66f6de67de02b3fee7555a25daf01d7d5d0114941b56e218c782"
+doc_hash = "sha256:496f0c29a9535fd0f98edb08351db43797d7e4491a6795ca1d07ea0398c6d4ae"
+test = true

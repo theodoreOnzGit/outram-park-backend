@@ -8,15 +8,6 @@ test_ids = [
     "crates/outram-park-fork-pflotran/src/geochemistry/network.rs::no_secondary_returns_totals",
     "crates/outram-park-fork-pflotran/src/geochemistry/network.rs::validation_rejects_bad_shapes_and_totals",
     "crates/outram-park-fork-pflotran/src/geochemistry/network.rs::weak_acid_dissociation_analytical",
-    "crates/outram-park-fork-pflotran/src/kinetics/mod.rs::approach_to_equilibrium",
-    "crates/outram-park-fork-pflotran/src/kinetics/mod.rs::constructor_validation",
-    "crates/outram-park-fork-pflotran/src/kinetics/mod.rs::mole_conservation",
-    "crates/outram-park-fork-pflotran/src/kinetics/mod.rs::no_mineral_clamp",
-    "crates/outram-park-fork-pflotran/src/kinetics/mod.rs::supersaturated_precipitates_from_zero",
-    "crates/outram-park-fork-pflotran/src/reactive_transport/mod.rs::closed_domain_conserves_component_mass",
-    "crates/outram-park-fork-pflotran/src/reactive_transport/mod.rs::constructor_validates_inputs",
-    "crates/outram-park-fork-pflotran/src/reactive_transport/mod.rs::post_step_speciation_is_equilibrium",
-    "crates/outram-park-fork-pflotran/src/reactive_transport/mod.rs::single_component_matches_solute_transport",
 ]
 
 [module."mod.rs"]
@@ -76,7 +67,7 @@ name = "ReactionNetwork"
 qual = "ReactionNetwork"
 item = "type"
 shape = "struct"
-hash = "sha256:4a6f2205396dffde71fb2c68af5cd8fa96253ae55ead1ee710a75aa99e401112"
+hash = "sha256:7b54641faaef3ad0743af0dd814c69d7375a68ebb3aeb73e12c6335c7f0983f6"
 doc_hash = "sha256:9378c1d26d11edbcc45ca395c1538bd55b5c8e39774edc4d56e092ae0d69a5be"
 
 [[module."network.rs".function]]
@@ -111,7 +102,7 @@ doc_hash = "sha256:a42ca373901d8a5decd3b0e024add9d800a3eb9bfa674333d63fb69983261
 id = "fn:3116fa5babf1e0e6"
 name = "secondary_from_log_primary"
 qual = "ReactionNetwork::secondary_from_log_primary"
-hash = "sha256:3c3e5020b2ee1f4487f86c79b63bafacb626f8f16842e31711bf1c81d3b10296"
+hash = "sha256:8c2f09adcf7a6eb2252b475d4559e014da11f182c0c06ba782b4ea5c5002b26f"
 doc_hash = "sha256:b9ee2d38defaeb70031f1f281ca67b865bc8181fa69148c2d5e24ec9f47d76af"
 
 [[module."network.rs".function]]
@@ -125,7 +116,7 @@ doc_hash = "sha256:ea01cd6562efe7114235456b844455cc011708be82a04ceb6b6784d2297ac
 id = "fn:fb9d7a42de1389ac"
 name = "speciate"
 qual = "ReactionNetwork::speciate"
-hash = "sha256:3682e3b6fa4f5a868007d9ce163ee25681ce6c29f65cec1e1dc0de9dc9ef6c64"
+hash = "sha256:d4162879dea53acf995077fc3a6a99a7f16d79ed31da672428d14c9cb268e45d"
 doc_hash = "sha256:33bd19726bfcf403a989b773b3915a2720760c30a56cc4b8c7e19d4a59532f80"
 
 [[module."network.rs".function]]
@@ -158,7 +149,7 @@ test = true
 id = "fn:78cc6b3308c06dc0"
 name = "general_network_mass_balance_and_action"
 qual = "general_network_mass_balance_and_action"
-hash = "sha256:b8c1390d34b47eb5cd68d5e73b63d525e63eade1a09b28a4bb6981710ebc5715"
+hash = "sha256:4d9bf012194dcdd4badac9385d74ff41aaa7ffa878d0e49da529452c3ad20465"
 doc_hash = "sha256:d9392450b5d51f3e2de337ac34c879f8f27830704c44c3ef298c7c635bc1be3d"
 test = true
 
@@ -190,13 +181,13 @@ test = true
 id = "fn:c2b6b83d8a5a0b8f"
 name = "weak_acid_dissociation_analytical"
 qual = "weak_acid_dissociation_analytical"
-hash = "sha256:55362ae47e4f6e2a121e37b047f07b6108124a9683e7f79637bcb74b8cac06bc"
+hash = "sha256:7277f6389900686528f8fd1804f3817c1654bca19a0f8884926a34df429ece95"
 doc_hash = "sha256:d7bbefe401c1d6652bf3da439ebf25aea48a0121da508ab296a2e46f8a6ebb55"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -204,15 +195,6 @@ passed = [
     "#2",
     "#3",
     "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
 ]
 failed = []
 

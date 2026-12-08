@@ -156,32 +156,11 @@ hash = "sha256:c5616d22a2e0b26b3a531722d89449bd49b61c729ed572022f54b3d4d0589602"
 doc_hash = "sha256:ee90f470793fae7bd5aaf4a86fe54a54ceada8e14ca51c178268c8e0d1e3d770"
 
 [[module."mod.rs".function]]
-id = "fn:89bee7d00f9bcd92"
-name = "cross_surface"
-qual = "GeometryExt::cross_surface"
-hash = "sha256:462493c2ba407a3019cf135521218dbcad2c72e2ff10fb9761c746956fe42863"
-doc_hash = "sha256:60fb0a310d9f4ba1e92576709aa169be8dea23644fc1d31cb4593f27456b5f25"
-
-[[module."mod.rs".function]]
-id = "fn:bf087907ac6de26e"
-name = "cross_surface_in_frame"
-qual = "GeometryExt::cross_surface_in_frame"
-hash = "sha256:9ba34714a6e2b21aa698ae2e48ea12992664c8e7dbbc516ac8ed5ef4cc195ec5"
-doc_hash = "sha256:5f1230bdb273c63f3e5d0d120440090287ba1dc5e3865f560643f6fead0b1622"
-
-[[module."mod.rs".function]]
 id = "fn:1e9b91ce1dc2b936"
 name = "distance_out_of_level"
 qual = "GeometryExt::distance_out_of_level"
 hash = "sha256:3e421df26b2d28ca6e3d607fd6725467ae01168a373e189554289e58528e74c3"
 doc_hash = "sha256:114cb518108a541e3f66b3a9e8d4901e731c73ed10046e1df99572447a755f3e"
-
-[[module."mod.rs".function]]
-id = "fn:baffe911bdcae082"
-name = "sigma_t_at"
-qual = "GeometryExt::sigma_t_at"
-hash = "sha256:cf666f111f10af25e5c5b7e5c46099fdc9cdda28ae8fad2818e533fe0a82d0a5"
-doc_hash = "sha256:76d9076a725aeae0ae18c4fc9e71334d822866202357e9556a67520bdd5faf01"
 
 [[module."mod.rs".function]]
 id = "fn:ef8820a866dace85"
@@ -323,7 +302,7 @@ hash = "sha256:2007f89d0f5b2e0afd1bb7fe3d2a8b463014d2fc8f80d1a8d319b6f50f3f7d0b"
 doc_hash = "sha256:d21611fab835376da392828628c71af7c649c7fcb85872a5f036b522b6efd075"
 
 [module."periodic_tests.rs"]
-path = "?"
+path = "crate::geometry::crossing::periodic_tests"
 
 [[module."periodic_tests.rs".function]]
 id = "fn:8d15320742b23855"
@@ -355,6 +334,7 @@ name = "periodic_box"
 qual = "periodic_box"
 hash = "sha256:892e2de57adea5fd4afd81e8152ab96b3ff523a79abe6468332a15ad5c5b32ac"
 doc_hash = "sha256:be3df4172c58075669ec8e2f9b74cda5c5cf429aa2f7f3e501c40b1331dfdead"
+test = true
 
 [[module."periodic_tests.rs".function]]
 id = "fn:da083a74e232b5d3"
@@ -365,7 +345,7 @@ doc_hash = "sha256:52fa39d99df0ddc9ca94f90b5db34c6ec0aa198c6aca2616240395ed67aeb
 test = true
 
 [module."rotational_periodic_tests.rs"]
-path = "?"
+path = "crate::geometry::crossing::rotational_periodic_tests"
 
 [[module."rotational_periodic_tests.rs".function]]
 id = "fn:65a846f1d84fa025"
@@ -373,6 +353,7 @@ name = "angle_of"
 qual = "angle_of"
 hash = "sha256:50724668ae3a18f8968a1d5b592cb0a9b7fa16523ac4107e9b62d1b5708211b5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."rotational_periodic_tests.rs".function]]
 id = "fn:2164c7cf84a6c2fe"
@@ -428,6 +409,7 @@ name = "unit"
 qual = "unit"
 hash = "sha256:91d40361f66a6f3d6e8064caa92a3c1b8eb5a64a56057d55ba3c6b8426e4be47"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [[module."rotational_periodic_tests.rs".function]]
 id = "fn:493cac9ee52a215c"
@@ -435,6 +417,7 @@ name = "wedge"
 qual = "wedge"
 hash = "sha256:ac604c5eb72b92551d21d7ca385518f1386edda661cd09ec94fd4bdcef2407b2"
 doc_hash = "sha256:4d81de2d23c30b51843f3df6b6dfaa1ecd06ae92eda08e490a3458fd440f16c9"
+test = true
 
 [module."tests.rs"]
 path = "crate::geometry::crossing::tests"
@@ -467,7 +450,7 @@ test = true
 id = "fn:5653a0b1a01eff0a"
 name = "reflective_concentric_shells_do_not_leak"
 qual = "reflective_concentric_shells_do_not_leak"
-hash = "sha256:e5ef7e41f45594456379913be6dcd53d755923a0128c4e77ff6cda103d72f0a4"
+hash = "sha256:c56644de7bf99fa2f24891ff655fe05bf47b829a63fb6d64ecca08bba3cf99a5"
 doc_hash = "sha256:08f1e1f593e04236e2021fddd7c0cf13ed9fbc8921adebc584c76ef82e06a477"
 test = true
 

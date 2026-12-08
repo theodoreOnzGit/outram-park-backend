@@ -370,7 +370,7 @@ mod desktop {
         let fuel = Material {
             id: 1,
             name: "UCO fuel kernel".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: number_densities(
                 10.5,
                 &[
@@ -390,19 +390,19 @@ mod desktop {
         let buffer = Material {
             id: 2,
             name: "buffer".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: graphite_carbon(1.0),
         };
         let pyc1 = Material {
             id: 3,
             name: "PyC1".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: graphite_carbon(1.9),
         };
         let pyc2 = Material {
             id: 4,
             name: "PyC2".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: graphite_carbon(1.87),
         };
 
@@ -415,7 +415,7 @@ mod desktop {
         let sic = Material {
             id: 5,
             name: "SiC".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: number_densities(
                 3.2,
                 &[
@@ -431,7 +431,7 @@ mod desktop {
         let graphite = Material {
             id: 6,
             name: "graphite matrix/shell".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: graphite_carbon(1.1995),
         };
 
@@ -443,7 +443,7 @@ mod desktop {
         let flibe = Material {
             id: 7,
             name: "FLiBe".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: number_densities(
                 flibe_rho,
                 &[
@@ -1139,7 +1139,7 @@ mod desktop {
     /// resonances are where a peak can slip between sub-samples.
     ///
     /// The check therefore uses the **nuclides' own reconstructed grids**
-    /// ([`Nuclide::native_energy_grid`]), not another log grid: those are the
+    /// ([`Nuclide::native_energy_grid_with_thinning`]), not another log grid: those are the
     /// points σ(E) is actually tabulated on, so every resonance peak is a node.
     /// A log grid would miss the same peaks the majorant does and agree with it
     /// for the wrong reason.
@@ -1148,7 +1148,11 @@ mod desktop {
         let mut worst = (0.0_f64, 0.0_f64, 0usize); // ratio, energy, material
         let mut n_pts = 0usize;
         for nuc in nucs {
-            for e in nuc.native_energy_grid(1.0e-4, 2.0e7) {
+            let grid = match nuc.native_energy_grid_with_thinning(1.0e-4, 2.0e7, Some(1.0e-12)) {
+                Ok(grid) => grid,
+                Err(err) => panic!("native energy grid: {err}"),
+            };
+            for e in grid {
                 n_pts += 1;
                 let maj = majorant.at(e);
                 if !(maj > 0.0) {

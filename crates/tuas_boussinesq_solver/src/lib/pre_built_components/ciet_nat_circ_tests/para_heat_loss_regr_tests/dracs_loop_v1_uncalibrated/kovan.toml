@@ -26,7 +26,7 @@ test = true
 id = "fn:c6acfcce36b8c45c"
 name = "regression_long_test_uncalibrated_dracs_loop_set_c"
 qual = "regression_long_test_uncalibrated_dracs_loop_set_c"
-hash = "sha256:e92e631e516b84e8cf0993ce0a343c88f9ec2b9a58780422e7e2ab521f5c74ca"
+hash = "sha256:e4050c10894998d56d318612732e92985561b478f41508cd588ef102292d80bb"
 doc_hash = "sha256:117200bef5c2589f18e2ff0982a7fe21e97977a97bea971c67e2af58e562b677"
 
 [module."regression_dracs_loop_v1.rs"]
@@ -36,7 +36,7 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::para_heat_loss_regr_te
 id = "fn:d8dd43fddaa7b14d"
 name = "regression_dracs_loop_v1"
 qual = "regression_dracs_loop_v1"
-hash = "sha256:d4a51e067cadf2ed18e83003a3e345822c3f8ae30ef049aa294fcb2e5ee4f464"
+hash = "sha256:7191baa5be816da63453e5ce3f0743e3892054b5a88ae4a2f8c8fb50e6a0cbc9"
 doc_hash = "sha256:a3756afb4642c2cc600a0fa149f2792a0b7eafa6011010b00422d494aa33c52f"
 
 [module."validate_dracs_loop_v1.rs"]
@@ -46,12 +46,12 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::para_heat_loss_regr_te
 id = "fn:8837898541138cef"
 name = "validate_dracs_loop_v1"
 qual = "validate_dracs_loop_v1"
-hash = "sha256:b984b9b583e7ee40086d4c1fae76620d97b86f23f0fbfb8bf08bb004df57e4a9"
+hash = "sha256:9362b5a8fd91524f071b74222c9f5aecc80dfa976ed02f76635be0e18a22a5a6"
 doc_hash = "sha256:39032e0d2d15873cb439b0c782cb3b378f859565912c1d5f9869ec79e65148ba"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = ["#0"]
 failed = []

@@ -2,27 +2,85 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/solvers/rho_central_foam"
-test_ids = [
-    "crates/outram-foam-appbuilder-lib/src/case_runner.rs::missing_case_directory_is_an_io_error",
-    "crates/outram-foam-appbuilder-lib/src/case_runner.rs::unwired_solvers_refuse_before_reading_the_case",
-    "crates/outram-foam-appbuilder-lib/tests/sod_shock_tube_validation/main.rs::rho_central_foam_matches_sod_table_ii",
-    "crates/outram-foam-appbuilder-lib/tests/sod_shock_tube_validation/main.rs::sod_shock_tube_timed_series",
-    "crates/outram-foam-appbuilder-lib/tutorials/rho_central_foam_shock_tube.rs::shock_tube_openfoam_vs_rust_csv",
-    "crates/outram-foam-appbuilder-lib/tutorials/rho_central_foam_shock_tube.rs::shock_tube_pressure_matches_openfoam",
-    "crates/outram-foam-appbuilder-lib/tutorials/rho_central_foam_shock_tube.rs::shock_tube_shock_position",
-]
 
 [module."mod.rs"]
 path = "crate::solvers::rho_central_foam"
 
 [[module."mod.rs".function]]
-id = "fn:e9371b63b474da31"
-name = "GAMMA"
-qual = "GAMMA"
+id = "fn:10a93fac469a56e6"
+name = "Conserved"
+qual = "Conserved"
+item = "type"
+shape = "struct"
+hash = "sha256:c6ba923965808e7061f0548b97ce4b286a8f86f0081977f7aab0f0f3a8cb41db"
+doc_hash = "sha256:baf4372a24815d5fde8796998b4d1c38ad44978959bfb8e6217739484f0a4f15"
+
+[[module."mod.rs".function]]
+id = "fn:70a3b084e54a400f"
+name = "PerfectGas"
+qual = "PerfectGas"
+item = "type"
+shape = "struct"
+hash = "sha256:0087dc226841ddd12abf71e57404204f9244668b3fa2b931aa2ab819595b4403"
+doc_hash = "sha256:070a67becd2b34fb9e3ce579f80ea0e58e9956c03647851e3ba098da7f9fa924"
+
+[[module."mod.rs".function]]
+id = "fn:a701dcb12e4087c7"
+name = "cv"
+qual = "PerfectGas::cv"
+hash = "sha256:04d3d3b083585961ff042e256fe5d8bea45521e23186f870d298279bbd7426d0"
+doc_hash = "sha256:e7f4d2f5b02688414441a19f8ad504ad8ccb2dd0a790c2a7463bbfe6fa36df0f"
+
+[[module."mod.rs".function]]
+id = "fn:e9f15048d3f5f91a"
+name = "default"
+qual = "PerfectGas::default"
+hash = "sha256:4a4e4fa9caef9d34feacd2182f0c3247c1502db080d95af60a1712b0ffba42c8"
+doc_hash = "sha256:9e32f31a3754ea4dd61955863d8a21548c3c5cdab6eba95488476333ac93f70b"
+
+[[module."mod.rs".function]]
+id = "fn:a4899f83a36aafd3"
+name = "es"
+qual = "PerfectGas::es"
+hash = "sha256:e13939e64ea912b6a3ebe4b47312aaacbd234fa3d45d621e0ca7f7fdd5f12775"
+doc_hash = "sha256:2df0d52840ae7555a6ca9cf9d1b127eeadfb34ff5eeeaa8069b0475c56dfb07d"
+
+[[module."mod.rs".function]]
+id = "fn:3584cf9c7cd14277"
+name = "from_gamma"
+qual = "PerfectGas::from_gamma"
+hash = "sha256:1b87cae8d2e57b745e9107dd8eedfecfc9586bf9944de39d4492635218a0cdef"
+doc_hash = "sha256:25147fbe2dd518fccd5c940f8779497b7ec53fd1300693a38f0aa2eed7cd1cdf"
+
+[[module."mod.rs".function]]
+id = "fn:839c9c1ecea26239"
+name = "from_molar_weight_and_cp"
+qual = "PerfectGas::from_molar_weight_and_cp"
+hash = "sha256:31682c0008968d6c767ca91fce70c14a2f2e9feb3765483b65de6cf67db0aa85"
+doc_hash = "sha256:a4a487ba4bcab7246ec9080213c1ec0b24dcced07304a987027b981406b64455"
+
+[[module."mod.rs".function]]
+id = "fn:624be3e2e073604d"
+name = "psi"
+qual = "PerfectGas::psi"
+hash = "sha256:34f25c7046e052a082db7244d27f49adfb5e0463706896b5b77eacbb817a891f"
+doc_hash = "sha256:309b249c21473a6bc255a0ec1f7ba9b9b854d5891aca5b917fbcb16ef668802a"
+
+[[module."mod.rs".function]]
+id = "fn:fa32230f07118f96"
+name = "the"
+qual = "PerfectGas::the"
+hash = "sha256:3db4cbaf275ec88f63f96d92c62c82ed8e106061f6e12454f2528bbf41e6bf9f"
+doc_hash = "sha256:7e068bbb05f0b2bc913f4045827e586330258b5b9ccec568ab3b18c5ae2f5996"
+
+[[module."mod.rs".function]]
+id = "fn:671b7e1c53820135"
+name = "RR"
+qual = "RR"
 item = "const"
 shape = "const"
-hash = "sha256:e94c14cbcbd1607276777a07036c987c9aa1eb1b39156e42d98e410a657f40e0"
-doc_hash = "sha256:6589dc8cde223e6d4f4986e430c0928edf6e068afa2b12503bd7c09bf67dd975"
+hash = "sha256:1e480293bf8e939cc32b8dc47ef2807e9822d6c3fb596d0416cfcae12d3128a9"
+doc_hash = "sha256:6d4bba20f0d28411035298201c7d52335052b5adec01178bad4ffffd60f5f886"
 
 [[module."mod.rs".function]]
 id = "fn:d35627c0b0130167"
@@ -30,15 +88,22 @@ name = "RhoCentralFoam"
 qual = "RhoCentralFoam"
 item = "type"
 shape = "struct"
-hash = "sha256:e5a5d049ac0c1cf45613eede3e802c4241c9c76246a15e4510060b2bcac057ff"
-doc_hash = "sha256:74bd9e5a731aa95b55ffcc8e8686c77d70e6c0ae6399ec756e4d1c562a258d1d"
+hash = "sha256:2e3738ab9171189b9e36e09bdd270bac06e74d69f54823624be7580cc724d2f9"
+doc_hash = "sha256:d81f1a1b2c63db7eafac0b5a62859f57306d24332ef8d5bb9c9701397fdd8078"
+
+[[module."mod.rs".function]]
+id = "fn:ac3a79b6e9aec253"
+name = "init_state"
+qual = "RhoCentralFoam::init_state"
+hash = "sha256:ea08a3d2071714a1d33cfe97a7e8d6a7984a54d4060a307ab44e11d67db3607d"
+doc_hash = "sha256:0df9c1155a1ec653679df74b50da9228ed286070a58e6cccb5910fd1a4b41eab"
 
 [[module."mod.rs".function]]
 id = "fn:98aa935bd7a6a8b2"
 name = "new"
 qual = "RhoCentralFoam::new"
-hash = "sha256:4e922395286923074f7603b159d2634eed67b03636adb6a228d24ba291af23ab"
-doc_hash = "sha256:31e2ea4c1caa7ad5279d4395d2c9400abed6265188982ce370305d9558f86d2d"
+hash = "sha256:3c98dc1a07aba33a5e8380a3138bad0b2c6becf2da99fac7a4799c6eab2da7a0"
+doc_hash = "sha256:9aa4b2558accc1180ffa799920b49dfda817e96a320be0d9d1e5d4f73768a361"
 
 [[module."mod.rs".function]]
 id = "fn:448a39d881d9a479"
@@ -48,32 +113,82 @@ hash = "sha256:2b4d85517947749a446e89ad8c217c688eb66b871e18435691d1a3ba806bfcec"
 doc_hash = "sha256:103fdcdbe6a65b00e86f9b7916b6c721de5e913f95b3d347b2564b090a82a20a"
 
 [[module."mod.rs".function]]
+id = "fn:b32840ed72345986"
+name = "scalar_field"
+qual = "RhoCentralFoam::scalar_field"
+hash = "sha256:ff239a0ed4c5c849ce14b3a8aad7a294634ead24163062cddb75186dcae5bd66"
+doc_hash = "sha256:690bbe3bb22a8791d817af2dbec87c91bcb1b96d1628527b0dc7312ff81b5d0c"
+
+[[module."mod.rs".function]]
+id = "fn:089ea43db5ebb2e9"
+name = "set_initial_temperature"
+qual = "RhoCentralFoam::set_initial_temperature"
+hash = "sha256:fdf36c60bd30d5f3df35ab8a4afee377ecc788e364605b70b161cbc58c21c4d0"
+doc_hash = "sha256:8488c49118b498d57aca392f970bbe75bf30727439f8eb640e0ca7f7bf232b67"
+
+[[module."mod.rs".function]]
 id = "fn:fff0b6206af160cb"
 name = "step"
 qual = "RhoCentralFoam::step"
-hash = "sha256:7c6d6564f40827401a6f661ae64e47b8d01b693bdd9ffcfd9e986c869fb15502"
-doc_hash = "sha256:0b9c82948bfb30f707bcf96651704ec036a370afd0d90237b54b77cabd56e832"
+hash = "sha256:cbcb1409cde164fcbb0b247b506e8c773dd66f717b6bee88a0ed5c87f4a27c5c"
+doc_hash = "sha256:66d4b10c403ec2c2867f7f68ec85106e57c3b47255343498ce97098b2314cf1f"
 
 [[module."mod.rs".function]]
-id = "fn:45da647f08df728d"
-name = "velocity_component"
-qual = "velocity_component"
-hash = "sha256:4610d0ebd8a42819a3eacff78e32a2ba5a0cc6a93dff0c24fb7d409f2c27847f"
-doc_hash = "sha256:d3527a4eeaa689f13093091affae9ea5908f2ed0d7cd97df67bc7ce58e57772b"
+id = "fn:e13585f654c67cef"
+name = "step_with"
+qual = "RhoCentralFoam::step_with"
+hash = "sha256:c3510762ef10f91a9f3742dbe8866d17813966feafd20deefad2c30e404d5b74"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:df6d31ce42c5985e"
+name = "temperature"
+qual = "RhoCentralFoam::temperature"
+hash = "sha256:1125ad71af21d27437aa736c64aab5332996efd03e751a7ee517db967bf138c8"
+doc_hash = "sha256:9e33e15678bafcb6b20e1e3718274972cf1ec3243e18da2d4f301babc34b0ec4"
+
+[[module."mod.rs".function]]
+id = "fn:04a474b2bb5bd9d9"
+name = "vector_field"
+qual = "RhoCentralFoam::vector_field"
+hash = "sha256:ce17af062a1afc234fe703ae5de8cba8924ce0f40c641931ad03859d89ab67dd"
+doc_hash = "sha256:d4322dc07995ba276107ceef1395f69f1688fec5320e85ea6348992f96ec4e35"
+
+[[module."mod.rs".function]]
+id = "fn:c4ea0d7ba74925f9"
+name = "with_gas"
+qual = "RhoCentralFoam::with_gas"
+hash = "sha256:1abb87a48073948b195ec4491bc51a39f08194ccada44dff73482a72d1f6431c"
+doc_hash = "sha256:e1acc2df6621ea006ff4c7578a8ff14ccf8fab6335329626e05214474a413cbc"
+
+[[module."mod.rs".function]]
+id = "fn:ccc5a57acbb7ecc3"
+name = "T_STD"
+qual = "T_STD"
+item = "const"
+shape = "const"
+hash = "sha256:57578ea0fff799f370303b68bc8d24e23f1000c57760900a42e6fcd1722337ed"
+doc_hash = "sha256:40b3c860446e5ff04046beaea03d0542fcf876a7c002ddfead06cc23e5736f3a"
+
+[[module."mod.rs".function]]
+id = "fn:496561af9b000292"
+name = "is_empty_patch"
+qual = "is_empty_patch"
+hash = "sha256:c9184925a8305313cea85c355bccb1edb489c62494a5edd4a6da5da05475486a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:32e582ff68b6711c"
+name = "solution_directions"
+qual = "solution_directions"
+hash = "sha256:af5e1f087e3664e0639cd41936a9cb1a21f7d77f1438197f70678f7fd964bc31"
+doc_hash = "sha256:5017620266828f26298c7fa6865c17e9c316ce91395b0e20277d8692d33de742"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-]
+passed = []
 failed = []
 
 [targeted_run]

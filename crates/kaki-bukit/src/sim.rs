@@ -85,10 +85,16 @@ pub enum DecayMode {
     /// Upstream `"lazy"`: decay is applied implicitly whenever a composition
     /// is read, memoised along a shared decay chain.
     ///
-    /// **Not implemented here.** The memo is a `shared_ptr` graph of exactly
+    /// ~~**Not implemented here.** The memo is a `shared_ptr` graph of exactly
     /// the kind the workspace's Rust rules exclude, and "decay happens when
     /// you look at it" makes a result depend on which accessors a caller
-    /// happened to invoke. Selecting it is accepted so a configuration can
+    /// happened to invoke.~~ **CORRECTED 2026-12-01:** the material-level
+    /// semantics, memo included, are ported in
+    /// [`material_decay`](crate::material_decay) (a caller-owned
+    /// `DecayLines` replaces the `shared_ptr` graph) and compared against
+    /// libcyclus. The [`Simulation`](crate::agents::Simulation) driver does
+    /// not route materials through it, so a *simulation* in this mode is
+    /// still not supported: selecting it is accepted so a configuration can
     /// round-trip, but [`SimInfo::validate`] rejects it rather than silently
     /// behaving like [`DecayMode::Manual`].
     Lazy,
@@ -146,13 +152,21 @@ pub struct SimInfo {
     /// Duration of one time step, in seconds. Defaults to
     /// [`DEFAULT_TIME_STEP_DUR`].
     pub dt: u64,
-    /// Generic tolerance for this simulation. Defaults to
-    /// [`crate::limits::EPS`].
+    /// Generic tolerance for this simulation (upstream `<tolerance_generic>`,
+    /// `cy_eps`). Defaults to [`crate::limits::EPS`]. Read (since
+    /// 2026-12-01, `tiny_trades` differential) by the exchange solver and by
+    /// Source and Sink; other code still uses the constant.
     pub eps: f64,
-    /// Resource tolerance, in kilograms. Defaults to
-    /// [`crate::limits::EPS_RSRC`].
+    /// Resource tolerance, in kilograms (upstream `<tolerance_resource>`).
+    /// Defaults to [`crate::limits::EPS_RSRC`]. Read by the exchange's
+    /// transaction-recording rule; other code still uses the constant.
     pub eps_rsrc: f64,
-    /// Seed for a random number generator, for agents that need one.
+    /// Seed of the simulation's random number generator
+    /// ([`RandomNumberGenerator`](crate::random::RandomNumberGenerator),
+    /// owned by the [`Context`](crate::context::Context)). Upstream's
+    /// `uint64_t`; the engine's `seed` takes 32 bits, so only the low 32 bits
+    /// count. A CYCLUS deck can set 1 to 2147483647 through
+    /// `<control><seed>` (0 there means "from the clock").
     pub seed: u64,
     /// Stride length for a random number generator. Unused by this crate;
     /// carried because upstream carries it.

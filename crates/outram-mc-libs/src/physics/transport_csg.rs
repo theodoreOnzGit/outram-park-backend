@@ -2367,6 +2367,12 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             continue;
         }
 
+        // note, the 'history here is not a lifetime, but a Rust 
+        // loop label.
+        //
+        // This allows the break 'history; seen later to 
+        // break out from the correct loop rather than something unspecified 
+        // this is ok
         'history: loop {
             events += 1;
             if events > max_events {
@@ -2747,7 +2753,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // Same family as the `col_material` fix below and `bn:op-ra9f`
                 // above: a per-material quantity read from the wrong source at
                 // the collision site.
-                let mat_temp = material.temperature;
+                let mat_temp = material.temperature_kelvin;
                 let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed);
                 let nuc_idx = material.components[ci].nuclide_idx;
                 let ct_e_last = e;
@@ -3754,7 +3760,7 @@ mod leakage_tests {
         let m = Material {
             id: 1,
             name: "Godiva".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -5085,7 +5091,7 @@ mod scored_step_tests {
         let m = Material {
             id: 1,
             name: "HEU".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,

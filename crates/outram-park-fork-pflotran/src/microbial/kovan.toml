@@ -176,7 +176,7 @@ test = true
 id = "fn:fcb17fbbf771d451"
 name = "react_biomass_decays_when_starved"
 qual = "react_biomass_decays_when_starved"
-hash = "sha256:bac140aa03e50712aa03457909627dd3d0d38c8f37ed06c3b7cae288e99e865d"
+hash = "sha256:6b8a59f54f579620d54871277e9be71fa1ba898be2f908024e6579e3f0ec75ec"
 doc_hash = "sha256:897761d8606410d20dc86100589a7bf8440c25109c1b3c288c1cdb87907c3dab"
 test = true
 
@@ -204,8 +204,8 @@ doc_hash = "sha256:7975db5e59046e1f6e2f6c2228a2fd39bebcf0de00408a709f9224517e5ba
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

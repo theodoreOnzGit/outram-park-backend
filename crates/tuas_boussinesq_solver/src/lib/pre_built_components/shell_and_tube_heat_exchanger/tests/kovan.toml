@@ -21,7 +21,7 @@ path = "crate::pre_built_components::shell_and_tube_heat_exchanger::tests::basic
 id = "fn:e62fc76f27e6d993"
 name = "overall_htc_postprocessing_basic_test_shell_and_tube_heat_exchanger"
 qual = "overall_htc_postprocessing_basic_test_shell_and_tube_heat_exchanger"
-hash = "sha256:9d3c0551ee22292d02518ff9921a84610cb580eab79f5091bcbf0a2df61abde1"
+hash = "sha256:2aa03ea13de4f7a95fa2aa66a1f68ee4e9c550fe6841556334c5088c4a41365d"
 doc_hash = "sha256:dafb5b4bf8838d7ccd8b3c0cd22eee603d3aff854c2c0e1ac46464cc29e46b73"
 test = true
 
@@ -29,7 +29,7 @@ test = true
 id = "fn:a0bf764cf5406d3f"
 name = "shell_side_tube_bundle_area_basic_test_shell_and_tube_heat_exchanger"
 qual = "shell_side_tube_bundle_area_basic_test_shell_and_tube_heat_exchanger"
-hash = "sha256:fb4d17e8d54be8f61d30a3ae76a79866f0ac7caa58b2839b498571c65c52e949"
+hash = "sha256:ea988e3aac0c48c11679c74224a4a7f35e47f16b8adea80cf1bf8c156cd5e4bd"
 doc_hash = "sha256:a0c622097c643ddccd56099bac591d31f3fe62604aa1621047c09df2d3a533af"
 test = true
 
@@ -56,14 +56,14 @@ test = true
 id = "fn:b1964e3ee14dbcc0"
 name = "dhx_calibration_regression_unit_test_parasitic_heat_loss_only"
 qual = "dhx_calibration_regression_unit_test_parasitic_heat_loss_only"
-hash = "sha256:515071978617e8533464708d65002c792c225ad01254f99276b5bc6bfc5c2a8f"
+hash = "sha256:77219d02c30989d76f0b0a24ad5154b9261eca7db78d0e58ee84d9f1f6d39ce5"
 doc_hash = "sha256:2f96ab5d50b64e075a965627547e7b39063fb40db65cdc328a73b56f23c0fe58"
 
 [[module."calibration_functions.rs".function]]
 id = "fn:91f6fd788f2d4a98"
 name = "dhx_calibration_regression_unit_test_shell_to_tube_only"
 qual = "dhx_calibration_regression_unit_test_shell_to_tube_only"
-hash = "sha256:d37a11932b61726955aedf9310a20cb3885f1ea2bb59161d7971f9afe81141fb"
+hash = "sha256:a69eb6c91506162c980ee68a7dd4e6daa1b83e2787687c4cf20407f3116084e6"
 doc_hash = "sha256:2f96ab5d50b64e075a965627547e7b39063fb40db65cdc328a73b56f23c0fe58"
 
 [module."constructor_tests.rs"]
@@ -73,7 +73,7 @@ path = "crate::pre_built_components::shell_and_tube_heat_exchanger::tests::const
 id = "fn:93bedda76a86cfc3"
 name = "du_heat_exchanger_constructor_test"
 qual = "du_heat_exchanger_constructor_test"
-hash = "sha256:37d72e0590fd83193a4520d80d4c72089d7a640fc50b8f59c101a67ad143fe70"
+hash = "sha256:fb4839574ff137d03194ae217b3229b69e276b6d1fc7de91194347e4b55fd192"
 doc_hash = "sha256:55e2c140312aee33992f7a00277ce800459c73bbe626d811f9aafa26e5e0184a"
 test = true
 
@@ -81,7 +81,7 @@ test = true
 id = "fn:6c46c60e27e4b977"
 name = "insulated_sthe_constructor_test"
 qual = "insulated_sthe_constructor_test"
-hash = "sha256:6a41c30735a024c43352124f7225fe04cdb9e05fce49431d41d6e4f9712aec1b"
+hash = "sha256:e934efdb3f94ef659b0917da641e2ad90a60dbd13883887dc57739b7a3ab000a"
 doc_hash = "sha256:d5cd57ea2a881b3fb796f2ad5943f5bf439fbefafc6ea97b546a1505abeac9db"
 test = true
 
@@ -92,7 +92,7 @@ path = "crate::pre_built_components::shell_and_tube_heat_exchanger::tests::heat_
 id = "fn:3b3df93a05d413b5"
 name = "basic_test_shell_and_tube_heat_exchanger"
 qual = "basic_test_shell_and_tube_heat_exchanger"
-hash = "sha256:57edef8d8b3c34a44c030a730af21a0870df7ffcd03c62f5ecf41b34a6870a95"
+hash = "sha256:baa5a9fcab112ad0e7643c190c076f85a17729017db7b27dc951a0554757b701"
 doc_hash = "sha256:444475913eafae4141c51655d65ec86ec1f8771f27268f1be77cdaf1318960e2"
 test = true
 
@@ -100,7 +100,7 @@ test = true
 id = "fn:cee15f6115bce380"
 name = "basic_test_shell_and_tube_heat_exchanger_set_three"
 qual = "basic_test_shell_and_tube_heat_exchanger_set_three"
-hash = "sha256:6a372fd6ba00cc550e9f6ccb9ef843ac00860d11e58616092ec93b30a1af39b0"
+hash = "sha256:e54f8020f4dc05db6734d1dd9c88a59f084d05e639ca19acc19b676ac5dcdc58"
 doc_hash = "sha256:fb2307a09bd7144c37773a605c272d586f5d60cda1e8206b56c05fe8ee78257d"
 test = true
 
@@ -108,7 +108,7 @@ test = true
 id = "fn:f5a3e7273dc5e7cc"
 name = "basic_test_shell_and_tube_heat_exchanger_set_two"
 qual = "basic_test_shell_and_tube_heat_exchanger_set_two"
-hash = "sha256:a4f9ec4719512be038a2e7db5411359ca5bbae3514a64c295251ba0a2cf9cda3"
+hash = "sha256:f28a61556469dea62c4ed0d2f5adf3866d0aeefc4f9f9e2aef4d5781b39ce886"
 doc_hash = "sha256:4e8b03f8a6f90980fb086da6eff3da30b00ce2fd82c150ea687aa837673452b9"
 test = true
 
@@ -116,8 +116,8 @@ test = true
 path = "crate::pre_built_components::shell_and_tube_heat_exchanger::tests"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

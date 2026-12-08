@@ -92,7 +92,7 @@ fn main() {
         id: 70,
         name: "helium".into(),
         components: vec![],
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
     });
     let z = zone_composition(22).expect("zone 22");
     mats.push(Material {
@@ -108,7 +108,7 @@ fn main() {
             },
             ])
             .collect(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
     });
     // Per-material S(a,b) (gh:#462, #1581). Audited 2026-11-14: the graphite
     // slot is referenced by the graphite and the reflector only; the SiC slots

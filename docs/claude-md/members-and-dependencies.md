@@ -81,7 +81,7 @@ applies: only to crates declared mature".
 | `outram-park-fork-onix` | Pure-Rust fork of **ONIX** — Bateman/CRAM depletion + fission-product inventory. Since 2026-10-20 (gh:#999) its CRAM16 arithmetic is `petir::depletion::cram16_pfd` (moved, bit-identical, ONIX attributed in PETIR's NOTICE); `num-complex` dropped from the crate and from the root `[workspace.dependencies]` | |
 | `outram-park-fork-thermochimica` | Pure-Rust fork of **ORNL Thermochimica** — molten-salt Gibbs-energy minimisation. Scaffold | |
 | `boon-lay` | TRISO-particle / Lagrangian decay simulator; includes the TRISO-ATOPS fork. ~~Hosts the RustBCA copy~~ **CHANGED 2026-11-22 (gh:#1699):** the RustBCA copy moved to `kembangan`; `boon_lay::rustbca` re-exports it | `kembangan` (2026-11-22) |
-| `kaki-bukit` | **KAKI BUKIT** — agent-based nuclear fuel-cycle kernel, `no_std` fork of CYCLUS/CYCAMORE, numerics from `petir`. Scaffold, no human V&V | |
+| `kaki-bukit` | **KAKI BUKIT** — agent-based nuclear fuel-cycle kernel, `no_std` fork of CYCLUS/CYCAMORE, numerics from `petir`. ~~Scaffold~~ Every CYCAMORE archetype ported and code-to-code compared against CYCLUS/CYCAMORE built at the pinned commits (2026-12-01, #2003–#2017); no human V&V | |
 | `changi` | **CHANGI** — atmospheric dispersion, plume transport, deposition, ground contamination. Two ports: FLEXPART v10.4 ~~(scalar kernels only)~~ (**CORRECTED 2026-11-10, gh:#1428:** `src/flexpart/` has 40 modules, about 17,500 lines: advection, turbulence, CBL, convection, wet and dry deposition, OH chemistry, release, domain fill and concentration output, not only scalar kernels; checked by listing the module files) and the Gaussian puff model of `Hammerling-Research-Group/puff` (physics complete, MIT→~~GPL~~ AGPL one-way). Plus `changi::activity` (2026-09-21, **not a port, no upstream**): unit-release chi/Q, decay in transit, dry deposition; deposition velocities are uncited placeholders. **Research/education/V&V only** | |
 | `sembawang` | **SEMBAWANG** — ~~source term for CHANGI.~~ **Severe accident and source term, and orchestrator of the offsite chain** (2026-09-21, #235): drives CHANGI today, RAFFLES and REDHILL later; no dose. ~~Placeholder: nothing implemented~~ **CORRECTED 2026-09-21** — the TRISO fission-product **release** path exists (on `boon-lay`'s TRISO-ATOPS fork, under a caller-**prescribed** temperature transient and inventory). ~~**Severe-accident progression (melt, relocation, vessel failure, MCCI, hydrogen, aerosols) is NOT implemented.**~~ **CORRECTED 2026-10-29 (gh:#1033)**: progression exists only as `bwr_mark1`, a reduced, uncalibrated Fukushima Daiichi Unit 1 model (core heat-up, oxidation and H2, relocation, lower-head failure criterion, containment), moved from the `dhoby-ghaut` demo; outside the BSAF bands. MCCI and aerosols are NOT implemented. No human V&V | |
 | `redhill` | **REDHILL** — groundwater and geological transport of radionuclides after deposition. **Placeholder: nothing implemented** | |
@@ -192,6 +192,11 @@ structural mechanics "selectable by enum"):** `genfoam::thermo_mechanics::fem` r
 quadrature, `BMatrix`, CSR assembly, Dirichlet elimination and CG + ILU(0). farrer-park depends only on petir, uom,
 thiserror-nostd, hashbrown and outram-foam-basic-lib, so no cycle; checked: `cargo check --no-default-features --target
 x86_64-unknown-none` and `--target wasm32-unknown-unknown` on the appbuilder both pass with the edge;
+**`outram-foam-appbuilder-lib → outram-foam-mesh` as a normal edge (2026-11-27, gh:#1852,
+previously a dev-dependency only):** `genfoam::multi_region::mesh_deformation` reuses
+`outram_foam_mesh::dynamic_mesh::mesh_phi`, already bit-identical to ESI (gh:#1380), for the
+moving-mesh flux. outram-foam-mesh does not depend on the appbuilder, so no cycle; the
+appbuilder's `no_std` check passes with the edge;
 **`faer` (2026-10-20, gh #994):** `bedok` no longer depends on it (its sparse
 LU is `petir::sparse::SparseLu`, through its existing `bedok → petir` edge, so
 no new internal edge); ~~`outram-blender` keeps it only for one 3x3 dense SVD

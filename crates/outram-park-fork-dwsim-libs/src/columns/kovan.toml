@@ -54,15 +54,6 @@ test_ids = [
     "crates/outram-park-fork-dwsim-libs/src/columns/tridiagonal.rs::tdma_residual_is_zero_for_dominant_system",
     "crates/outram-park-fork-dwsim-libs/src/columns/tridiagonal.rs::tdma_solves_known_4x4_system",
     "crates/outram-park-fork-dwsim-libs/src/columns/tridiagonal.rs::tdma_solves_poisson_operator",
-    "crates/outram-park-fork-dwsim-libs/src/petroleum/crude_distillation.rs::cut_compositions_close_the_component_balance",
-    "crates/outram-park-fork-dwsim-libs/src/petroleum/crude_distillation.rs::light_sweet_crude_column_converges_and_is_physically_ordered",
-    "crates/outram-park-fork-dwsim-libs/src/petroleum/crude_plant.rs::every_cut_has_a_positive_rate",
-    "crates/outram-park-fork-dwsim-libs/src/petroleum/crude_plant.rs::the_plant_holds_its_steady_seed",
-    "crates/outram-park-fork-dwsim-libs/src/petroleum/crude_plant.rs::the_steady_answer_does_not_depend_on_the_inventory",
-    "crates/outram-park-fork-dwsim-libs/src/petroleum/crude_plant.rs::the_temperature_profile_stays_ordered",
-    "crates/outram-park-fork-dwsim-libs/tests/cut_to_stream.rs::a_crude_cut_reaches_a_stream_but_stops_at_entropy",
-    "crates/outram-park-fork-dwsim-libs/tests/prelude_workflow.rs::crude_workflow_needs_only_the_prelude",
-    "crates/outram-park-fork-dwsim-libs/tests/upstream_column_parity.rs::rigorous_column_tracks_upstream_dwsim_to_the_kij_difference",
 ]
 
 [module."bubble_point.rs"]
@@ -106,7 +97,7 @@ name = "WangHenkeSolver"
 qual = "WangHenkeSolver"
 item = "type"
 shape = "struct"
-hash = "sha256:819fe03b3b7ff6aa9fc077a656411e03a9ff08405933d8aaa25ad268bb144e6a"
+hash = "sha256:837c646481a323987643ed0a27e4e89623cc4e2439712b496159d5d55c55315a"
 doc_hash = "sha256:d73843f3bc8402040b2ee10b9ca4f16800d97dedade6b7d9298154a534df1202"
 
 [[module."bubble_point.rs".function]]
@@ -148,7 +139,7 @@ doc_hash = "sha256:5fd7921de7ffadc74cfada847e7ad00509068505749f452da56071275a3e3
 id = "fn:bf6e97688f465955"
 name = "solve_internal"
 qual = "WangHenkeSolver::solve_internal"
-hash = "sha256:f89eae7e022f025e1fa04e376f03d658ed2fdb591ca030dea7c9e2f77c0884ca"
+hash = "sha256:5a659eef27992c1794a045e41ac66bebcbb9db1cee0774f5a3b495157dcca8e7"
 doc_hash = "sha256:fe32965d8d5b0b690866b99f94004a38c95041132a9541b596160d2e70cad881"
 
 [[module."bubble_point.rs".function]]
@@ -255,7 +246,7 @@ name = "ModifiedWangHenkeSolver"
 qual = "ModifiedWangHenkeSolver"
 item = "type"
 shape = "struct"
-hash = "sha256:1a568333f098be6efa92c9bf0074906f84ad459d08a55ce6db1b6c0c36df7e00"
+hash = "sha256:d79f99c3b6ce603662483fac2749a1fe340983f73487f01b7962ad44b1b2e2fd"
 doc_hash = "sha256:2e66c20c41fd8c2afd9a36640d39ecf2a082aaaeb630df99276c07a3dcd34832"
 
 [[module."bubble_point2.rs".function]]
@@ -290,7 +281,7 @@ doc_hash = "sha256:dafb3003381aa260de928f1c5d143157ea28b4be1abfd23886909f07ff9a6
 id = "fn:a9e8cb9177c1306d"
 name = "solve_internal"
 qual = "ModifiedWangHenkeSolver::solve_internal"
-hash = "sha256:ecb2dd6669e645b358164d2ad83f3cb127531fca723483ac297afa6f79876b6b"
+hash = "sha256:9b9a95e4956eaf8a20ef15c771b6c877c5ae594cc76f8c01db6c39328383274f"
 doc_hash = "sha256:e7b6bfcff346769882600e3b0de99ea489c8390bd5ff255448d023adc21ac90b"
 
 [[module."bubble_point2.rs".function]]
@@ -686,7 +677,7 @@ doc_hash = "sha256:4e32a44f63470c24752ad7d7527c8d695e198b3bb8f5db752f9cd5d0a3623
 id = "fn:f0dc5deed89fcbfe"
 name = "broyden_finds_nonlinear_2d_root"
 qual = "broyden_finds_nonlinear_2d_root"
-hash = "sha256:8580512263743ae8a6757175513b7abc2acf125d799c3ef8cdabfb868d388ad9"
+hash = "sha256:66d5c1b249c5d3a8da499a5136fd5c7f5b52aff7f2e30833b05d9354c501abf8"
 doc_hash = "sha256:328a9ac11f686f98cbb495ddbcb10b602862e93422d1a87610e437659f3f57ab"
 test = true
 
@@ -738,7 +729,7 @@ test = true
 id = "fn:6e88d428e5c42113"
 name = "newton_finds_nonlinear_2d_root"
 qual = "newton_finds_nonlinear_2d_root"
-hash = "sha256:8ccab2e36cdf38a867778fcd990b6f6eb16c57b9d0f1f3a1c52959e800e211f1"
+hash = "sha256:cd638266bb2a5e343e44a2f9766477948b01405030b6971b9896e8a51f670951"
 doc_hash = "sha256:c2a32a22f7e668a253c049c4b19534dbc0b9828d37593ae81f16dffb6ab0bce9"
 test = true
 
@@ -1569,7 +1560,7 @@ doc_hash = "sha256:93dabca85448780cbfa2d247a41e8263b0b96c6aafd4956f2b78b824483a8
 id = "fn:0dfe421006a4c264"
 name = "log_ratio_or_zero"
 qual = "log_ratio_or_zero"
-hash = "sha256:b815d41d1d3465f425c97d574d16438aa67bd9c9a01d5d0118b68783f36ac412"
+hash = "sha256:528474361f3d678e52c96a8383d76d5c7d51d21449c190951949924dc6fce11b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."newton_raphson.rs".function]]
@@ -1645,7 +1636,7 @@ name = "ShortcutColumn"
 qual = "ShortcutColumn"
 item = "type"
 shape = "struct"
-hash = "sha256:aed54faf97a0113bf570eb344d0515389ac8218cff60949e813233b1c492ff0e"
+hash = "sha256:32bb88aad9c569fa9bc9834464a53dbf64337bc18e2b857709312f85d182ac56"
 doc_hash = "sha256:506a899cfa631a82cb74fe71dccf06f1cc43dba808c60aa25b1266e490e54dd3"
 
 [[module."shortcut.rs".function]]
@@ -1659,7 +1650,7 @@ doc_hash = "sha256:8cdcc57e76e6bc7fa71d3f3f5026e959179b410e42a2453453ec74880b59e
 id = "fn:ec62b6dfdaaf43e5"
 name = "solve"
 qual = "ShortcutColumn::solve"
-hash = "sha256:5f23ad4205a87f340bebb0707bef4e08b87194417cf14f298e079ef31f651a6b"
+hash = "sha256:ec101841666413371c19bc5049ee4fd70c6de5768e71a2cfee1c04bca35bcf4f"
 doc_hash = "sha256:be45b18f97b696819e0f8a5a6e111fc021e95a952a93f054a880883bd5a48951"
 
 [[module."shortcut.rs".function]]
@@ -1774,7 +1765,7 @@ test = true
 id = "fn:24308446f36d1c4a"
 name = "binary_fenske_underwood_gilliland_matches_hand_arithmetic"
 qual = "binary_fenske_underwood_gilliland_matches_hand_arithmetic"
-hash = "sha256:17c7bf24a84c5134d447782f9b89c7b43e41b8b7d598f7c6475acf2cce7ddc70"
+hash = "sha256:f46166e53e7d2d089981769ad60e6b26d6f4f8cc66e2ca86067178e3d101af9a"
 doc_hash = "sha256:616b1f7dbfd65d295e5e80c14831f1d17f4918870dc0dea061714fcbbf14cdcf"
 test = true
 
@@ -1882,7 +1873,7 @@ test = true
 id = "fn:52e455bfffa284e6"
 name = "underwood_objective"
 qual = "underwood_objective"
-hash = "sha256:a4272397f7d02bd88098439bd658c1979c510ecb03a1dbac7575aae50b2bae08"
+hash = "sha256:752b9024b91a8dbaf6bc1feab795333a441836471faa071ab58b16adef436402"
 doc_hash = "sha256:f8e2f0cf53b9e85e7f1c96cabd93097f5cd718054b5b36e1782015e6fd84e71a"
 
 [module."solver.rs"]
@@ -1978,7 +1969,7 @@ test = true
 id = "fn:f252d3f0a7976c17"
 name = "log_ratio"
 qual = "log_ratio"
-hash = "sha256:1b1378f6e327b65a4cfad5b4ec451d1754f915521b8ea78e2c82a110db2b1430"
+hash = "sha256:e9e64d565725a95620fa6739f09a68d0efb79b80b613e5774fc16d7fa6b5326b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."specs.rs".function]]
@@ -2023,7 +2014,7 @@ name = "SumRatesSolver"
 qual = "SumRatesSolver"
 item = "type"
 shape = "struct"
-hash = "sha256:57be23a21fae564cb7ebfabb3aef2dba1cc08ee80ef1275b81ba95eebb742dee"
+hash = "sha256:84c487355e0e821793ac06d8ae97ff874ebc29675284f7ef9bce5b0df1c61cf9"
 doc_hash = "sha256:cc7925e92cb280973fcb33f415902c19d1b4bd4cccc5c533c5337ce8d7825081"
 
 [[module."sum_rates.rs".function]]
@@ -2044,7 +2035,7 @@ doc_hash = "sha256:c685a7b52e1813b6194159e8aa5816072a17e51aa2c60c93b70f6df72dccf
 id = "fn:2b85455cb248daff"
 name = "solve"
 qual = "SumRatesSolver::solve"
-hash = "sha256:00626f72c66fa1ef8a78b50cebc4966488984f22398701cd0a90d2a7f33d732c"
+hash = "sha256:e65355441baef6434c22cc53b61d2a763091762351a962334511caa62ffbb0be"
 doc_hash = "sha256:bccdbf46d10be8334decf97f2f38828524de1dd744cc2b3e25155bc870028a1f"
 
 [[module."sum_rates.rs".function]]
@@ -2087,7 +2078,7 @@ name = "ColumnThermo"
 qual = "ColumnThermo"
 item = "type"
 shape = "struct"
-hash = "sha256:d441f7be11b56156534aa95de178b99973255e817cdd9b13d2246f3beda17240"
+hash = "sha256:ec62d88f23c85b66559edf320f37e77280094bbc00492b115c34ba80c315b70f"
 doc_hash = "sha256:0c60707c3e668833ada7927e4e59a5fc553833f7834d1ba6e3cf850bb5bfd31c"
 
 [[module."thermo_bridge.rs".function]]
@@ -2108,7 +2099,7 @@ doc_hash = "sha256:ac17deca8021317ab7649fe0d92e1cd72ccd6efea2f2325f2599b183360c3
 id = "fn:b890f33730b8edf6"
 name = "enthalpy_of_vaporization"
 qual = "ColumnThermo::enthalpy_of_vaporization"
-hash = "sha256:e2204f1699bb482c9b6b1eb993fb608c08defd11c0f98fd701b7ff0410f2785e"
+hash = "sha256:2a8d9af19ea38086dd000a57270c5322f273e77f8f4465ad61bb7f6e589324b5"
 doc_hash = "sha256:6ffae6a665443754f49e0ced1f59a2b011c417fc6b5edbe950f8849ac359b714"
 
 [[module."thermo_bridge.rs".function]]
@@ -2220,7 +2211,7 @@ doc_hash = "sha256:9330028324f7bbb51cc5862b93b4117f810e1dfc03c7c3229bc87cc8b689c
 id = "fn:8320026ca7df61b8"
 name = "vapor_pressure_of"
 qual = "ColumnThermo::vapor_pressure_of"
-hash = "sha256:1709d46319d5769df20075da58cb284f9892518dffe78fa36039ed2af334d3a1"
+hash = "sha256:5609b8f8c7582044ce8e40aab2db5276b6409197c0c22426cebed58341f4d158"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."thermo_bridge.rs".function]]
@@ -2375,8 +2366,8 @@ doc_hash = "sha256:55416c7d2539cfa15e969d8379a901243a1853460fe79344d9f9fb86e9d0b
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -2430,15 +2421,6 @@ passed = [
     "#48",
     "#49",
     "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
 ]
 failed = []
 

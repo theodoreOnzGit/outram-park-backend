@@ -54,7 +54,7 @@ use kovan_common::review::review_md::ReviewEntry;
 use kovan_common::review::signed_at::now_local;
 use kovan_common::review::state::StateKind;
 
-use super::{evaluate_loaded, join, load_workspace, Workspace, WorkspaceEvaluation, REVIEW_MD};
+use super::{join, load_workspace, Workspace, WorkspaceEvaluation, REVIEW_MD};
 use diff::FnDiff;
 use highlight::Highlight;
 use section::FunctionSection;
@@ -64,14 +64,16 @@ use walk::{WalkItem, WalkPlan};
 #[derive(Debug, Clone)]
 pub struct Snapshot {
     pub ws: Workspace,
-    pub we: WorkspaceEvaluation,
+    /// Shared with the kept evaluation (#2061), not copied.
+    pub we: std::sync::Arc<WorkspaceEvaluation>,
 }
 
 impl Snapshot {
-    /// Load the workspace and evaluate it (git; a worker's job).
+    /// Load the workspace and evaluate it (git; a worker's job), or reuse
+    /// the evaluation the state refresh kept when it is unchanged (#2061).
     pub fn load(root: &Path) -> Result<Snapshot, String> {
         let ws = load_workspace(root)?;
-        let we = evaluate_loaded(root, &ws);
+        let we = super::evaluate_loaded_shared(root, &ws);
         Ok(Snapshot { ws, we })
     }
 

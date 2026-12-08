@@ -7,19 +7,6 @@ test_ids = [
     "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/fluid_component_traits/unit_test_fluid_component_traits.rs::test_custom_fluid_component_mass_flowrate_from_pressure_change",
     "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/fluid_component_traits/unit_test_fluid_component_traits.rs::test_custom_fluid_component_pressure_change",
     "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/fluid_component_traits/unit_test_fluid_component_traits.rs::test_custom_fluid_component_pressure_loss",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/air_pipe_example.rs::simple_fluid_pipe_example_1",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/collection_fluid_components_in_parallel.rs::simple_fluid_collection_example_6",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/collection_fluid_components_in_series.rs::simple_fluid_collection_example_5",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/concurrency_and_multithreading_example.rs::coriolis_flowmeter_empirical_custom_component_example_3",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/coriolis_flowmeter_example.rs::coriolis_flowmeter_empirical_custom_component_example_3",
-    "crates/tuas_boussinesq_solver/src/lib/array_fluid_collections/fluid_component_collection/tests_and_examples/water_pipe_example.rs::water_pipe_with_internal_pump_example_2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_isothermal_test_components/isothermal_ctah_heater_branch_test/debugging_tests.rs::ctah_pump_should_give_zero_resistance",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::assert_if_hydraulic_diameter_of_heater_v1_is_correct",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::regression_heater_v1_porous_and_non_porous_conductance_pipe_to_insulation_arr",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::regression_heater_v2_insulated_and_non_insulated_conductance_fluid_arr_to_pipe",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::regression_heater_v2_insulated_and_non_insulated_conductance_twisted_tape_to_pipe_fluid_array",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/insulated_porous_media_fluid_components/tests/mod.rs::test_to_assert_if_conductance_from_insulation_to_ambient_is_correct",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/non_insulated_parallel_fluid_components/tests.rs::parallel_fluid_component_test",
 ]
 
 [module."mod.rs"]
@@ -73,7 +60,7 @@ name = "FluidComponentTrait"
 qual = "FluidComponentTrait"
 item = "type"
 shape = "trait"
-hash = "sha256:fcc6124ecc3e083bf80373cc27252a3909468c0b6a8e0f156cb300a728aacffd"
+hash = "sha256:2ff47aefb0ea996e9b6653515dffa3dc1c3482e770eb7992d41aeff1f6a8257d"
 doc_hash = "sha256:d3ce6c8c4849653837aa6dcfd45c57a7c510671ad02bfa9ba6ac103169734690"
 physical_interface = true
 
@@ -161,7 +148,7 @@ physical_interface = true
 id = "fn:e1c4ba339f84768e"
 name = "get_hydrostatic_pressure_change_at_ref_temperature"
 qual = "FluidComponentTrait::get_hydrostatic_pressure_change_at_ref_temperature"
-hash = "sha256:24c1be51ee7a35af92eba5b753e02af7c08b6da76ecd5c6e0cb5221148681ef8"
+hash = "sha256:e97e00833f6230d0f0c9368a266c4de8da5807039aa4780228d3718ea88440c8"
 doc_hash = "sha256:1b78a96e2bab9a8d80f9a827b965371c780dee4cb58b82d4e7d0e25ace1611eb"
 physical_interface = true
 
@@ -169,7 +156,7 @@ physical_interface = true
 id = "fn:3cb8bbf6374f0f05"
 name = "get_hydrostatic_pressure_change_immutable_at_ref_temperature"
 qual = "FluidComponentTrait::get_hydrostatic_pressure_change_immutable_at_ref_temperature"
-hash = "sha256:1ef462995ae26c61fc570ca30d03f2b9fa110fe9b2e70b4331742f8c6d65a05a"
+hash = "sha256:933bd8b42404fcbc9718fa56d65e5e4ae36291f2b706e7d83bad6e525e8eb7a3"
 doc_hash = "sha256:276233b1df93565228be04c27dfee32c510d385aa3b9c082af35e2e9a681bca9"
 physical_interface = true
 
@@ -299,7 +286,7 @@ name = "FluidCustomComponentCalcPressureChange"
 qual = "FluidCustomComponentCalcPressureChange"
 item = "type"
 shape = "trait"
-hash = "sha256:94209900d01e8de33bdfed9c27be3fa77d597eb4cdd91482243fbeac57428274"
+hash = "sha256:f53c09ad6c83f287c438a6d19fba9f64cec88a079110be7740b3ad5b8d5a205a"
 doc_hash = "sha256:5531466dcac8630b2a4c92ddb31a32fd66e4d11777fbe7abf1a4807cc0bbd6b7"
 physical_interface = true
 
@@ -323,7 +310,7 @@ physical_interface = true
 id = "fn:685d001b4b0cad76"
 name = "get_hydrostatic_pressure_change"
 qual = "FluidCustomComponentCalcPressureChange::get_hydrostatic_pressure_change"
-hash = "sha256:8d20c617892c935c084314db915584226ea6a0f3130c34888f496def7be936a1"
+hash = "sha256:de3a92486a20b11d6fff69287c61209671bf493337cf9d31c0f0a7ba30749930"
 doc_hash = "sha256:96eecbf1fff1927aea95a250cc709499e3898790352f9089cd405f0b5650ef80"
 physical_interface = true
 
@@ -388,7 +375,7 @@ name = "FluidPipeCalcPressureChange"
 qual = "FluidPipeCalcPressureChange"
 item = "type"
 shape = "trait"
-hash = "sha256:cc613c3a1ec6566625907c153431f0697a0b7371c355ff511b16f8b478bd164b"
+hash = "sha256:ee817df4257e8f71c37561dbe2a058717082f46744cb2a7e54ac00a7757a5ef1"
 doc_hash = "sha256:4613447f068f82f0967249d865679223b53b09ed6e23d906a1b3e3e904e79e6f"
 physical_interface = true
 
@@ -396,7 +383,7 @@ physical_interface = true
 id = "fn:4d2db3264979fd8a"
 name = "get_hydrostatic_pressure_change"
 qual = "FluidPipeCalcPressureChange::get_hydrostatic_pressure_change"
-hash = "sha256:8d20c617892c935c084314db915584226ea6a0f3130c34888f496def7be936a1"
+hash = "sha256:de3a92486a20b11d6fff69287c61209671bf493337cf9d31c0f0a7ba30749930"
 doc_hash = "sha256:96eecbf1fff1927aea95a250cc709499e3898790352f9089cd405f0b5650ef80"
 physical_interface = true
 
@@ -478,7 +465,7 @@ path = "crate::array_fluid_collections::fluid_component_collection::fluid_compon
 id = "fn:d7b82f6312b8a687"
 name = "test_custom_fluid_component_mass_flow_from_pressure_loss"
 qual = "test_custom_fluid_component_mass_flow_from_pressure_loss"
-hash = "sha256:0996ca0ba40b313437e3334aea4733716d18e8e2055aee27f816a95543b72b39"
+hash = "sha256:e353b54ce75b0eb858b7cd0bcd00821c740a3c0d33d66ce9e7e3aaa449134f5b"
 doc_hash = "sha256:6a2c78398f247619390e3eb32dced5a9a50def991e478e44d25364cca2c6b7ed"
 test = true
 
@@ -486,7 +473,7 @@ test = true
 id = "fn:5cbe92f12a7d093c"
 name = "test_custom_fluid_component_mass_flowrate_from_pressure_change"
 qual = "test_custom_fluid_component_mass_flowrate_from_pressure_change"
-hash = "sha256:f36bba46e53613adf392827ac4f9f4695c709669bd9e03fb9a25d0f84f59ba31"
+hash = "sha256:3a902c6217b242d1f424743820e92925acff471d84db8c1516a6afcb6661db2e"
 doc_hash = "sha256:7530b3f3938c9cdda280f7d3ddcf9f981490af5f1048c4ad5591f2f8dac11854"
 test = true
 
@@ -494,7 +481,7 @@ test = true
 id = "fn:23f41a9fa1a184ed"
 name = "test_custom_fluid_component_pressure_change"
 qual = "test_custom_fluid_component_pressure_change"
-hash = "sha256:10759140fff6c11734137639d35cc75c27250593daa779820737398847a22374"
+hash = "sha256:4389c1aca50e02e0a17b29a14b0428483f5e632fd54c84504239e2a9ca275a44"
 doc_hash = "sha256:c5859177becd333bb126b3abe5f209c22067da48b5c2c52c7a78152524137540"
 test = true
 
@@ -502,32 +489,19 @@ test = true
 id = "fn:72fb1c24b3faa581"
 name = "test_custom_fluid_component_pressure_loss"
 qual = "test_custom_fluid_component_pressure_loss"
-hash = "sha256:38b4ec1149e709291108e0a9fbdb0b1e719ca090248c47250788d34154f2c6bc"
+hash = "sha256:1f29d428b8c80176c5534e6039cb1af582703c36cd84e9f147f6b8daa3ac843c"
 doc_hash = "sha256:8be0f29c0bffd096f2dd6ad2a7d5c8a5d5733bd7d14282d6dfc084c95a568337"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
     "#1",
     "#2",
     "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
 ]
 failed = []
 

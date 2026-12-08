@@ -1,0 +1,159 @@
+schema_version = 1
+kind = "code_folder"
+crate = "bugis"
+dir = "crates/bugis/src/colour_maps/crameri"
+
+[module."mod.rs"]
+path = "crate::colour_maps::crameri"
+
+[[module."mod.rs".function]]
+id = "fn:5a3c41f154659d7f"
+name = "batlow"
+qual = "batlow"
+hash = "sha256:47c9b95179eb2bbe5b6972abfe70eaf41ed89589b83b5845944e0a6fd51c3f5f"
+doc_hash = "sha256:b4fdc0649605e2c0fb4847c978a20376f7421f17f82f701f20669abb88273187"
+
+[[module."mod.rs".function]]
+id = "fn:b12665bdb8759b0e"
+name = "batlow_is_monotonic_in_lightness"
+qual = "batlow_is_monotonic_in_lightness"
+hash = "sha256:e4cb41d0635c55bd86b7459ef24f29333b91b362d4e4deceea3fb54fcc891598"
+doc_hash = "sha256:fddaf3eb90f22693087ea9d5f28bfcff0b0910a47c5afe78ce850b3e2afd2026"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:853ab1c1bd8fe717"
+name = "cyclic_map_wraps_without_a_seam"
+qual = "cyclic_map_wraps_without_a_seam"
+hash = "sha256:dab0ac0433f76e2745eb7036216b4f6d7cc4e985c5213bea388e7c8ae215c88e"
+doc_hash = "sha256:f8d55164e9eda9a60f74e0298d08f95abd30b2372e2c911af96efa4791db993f"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:ab667458d43b9738"
+name = "endpoints_are_exact"
+qual = "endpoints_are_exact"
+hash = "sha256:115284242d18bf3ba7b2b3bd3381999448e140bc61749f1b98e9fa366fe61fb3"
+doc_hash = "sha256:f850b304f1c2432a2a3f2ca085a56187bb6fcc0440c5087a0234b5a45d388f1c"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:a56fe4fdaa85d036"
+name = "lajolla"
+qual = "lajolla"
+hash = "sha256:5c55851bc257e01abb1cd3679c8e287c7f87873e0bbbb197e4c649e833bb3cf9"
+doc_hash = "sha256:1b7c56052f098773af7ca32f8bf5c1c0eb672ab8f53dd047e8af3ef3ecbcc24f"
+
+[[module."mod.rs".function]]
+id = "fn:14be62f8c266c514"
+name = "non_cyclic_maps_clamp"
+qual = "non_cyclic_maps_clamp"
+hash = "sha256:d480fa113a722dcadb3f4d1074aa195e896d840bb61fa5af50c52583d0f4b2b8"
+doc_hash = "sha256:f3cc454d8b6428fd03dfe92760d78a2304c04a17d5ca4e8143ec22a41b41a31c"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:e57f9249f68ac44b"
+name = "rem_euclid_1"
+qual = "rem_euclid_1"
+hash = "sha256:56b7b85ecbccdc77bea6c3a546ec4887b25e274e037cc36a26d5f09942bfda0c"
+doc_hash = "sha256:573d8d07d1b6be40239bf6066e2980129852f92b8ea02e1bb80cd45685894814"
+
+[[module."mod.rs".function]]
+id = "fn:73dd8d06464b1221"
+name = "roma"
+qual = "roma"
+hash = "sha256:8118ea4fd749fd9a82d8dd2afa55ab529f80db6f3f985a716cf03e38549889de"
+doc_hash = "sha256:7ff3aa405aba2dc95a601c66476016ea152b69f3d3ce36c87f4e7e88cf37d476"
+
+[[module."mod.rs".function]]
+id = "fn:0bc4c8fe1f41d892"
+name = "roma_o"
+qual = "roma_o"
+hash = "sha256:ae62fd99689fe32134684744dce3e64269376d89302c0a232135fcd3ed615b8c"
+doc_hash = "sha256:20b6af8e3c55eb043912a5816bc33013c8d5f72791d62553ed6e54d8460fb8aa"
+
+[[module."mod.rs".function]]
+id = "fn:b81c8774bdcd6bb6"
+name = "sample"
+qual = "sample"
+hash = "sha256:682d37c2ee791bb5296217b78679fdf22a7ee06f6d1f84277904d1e65483309f"
+doc_hash = "sha256:0e262b5ef87a985974bf8a4224b33133336e11c26228db74b53e356614fabcca"
+
+[[module."mod.rs".function]]
+id = "fn:85b1aa1b59386fa1"
+name = "sample_cyclic"
+qual = "sample_cyclic"
+hash = "sha256:7e771a6b9ab6954279e87872a9162f6ba7679051013b0675a69f3a2687539efc"
+doc_hash = "sha256:1b79d5f6722c32493970bc676ea91fbb2e6967406625b09bc14ae2e769fae346"
+
+[[module."mod.rs".function]]
+id = "fn:15acfc04487f629f"
+name = "tables_are_complete"
+qual = "tables_are_complete"
+hash = "sha256:bf87e06749994439f17765a1a0b8e0186ed949546f07ab5a1e6abc529c219940"
+doc_hash = "sha256:aab57f5f074999aea4c0899119f1d1ab655704eb91c339c3b278e5352dc2f881"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:e969744df5ef5b84"
+name = "vik"
+qual = "vik"
+hash = "sha256:19b4d530477eef81d08cce453614388584afd54ac985805320d6ee21e7de48b6"
+doc_hash = "sha256:06368859d23b1a6627360d92de644dc0bfcd73cd61468afbdf6a3e8739b34be4"
+
+[[module."mod.rs".function]]
+id = "fn:65020f931be870f2"
+name = "vik_midpoint_is_near_neutral"
+qual = "vik_midpoint_is_near_neutral"
+hash = "sha256:8037577c58da769f0198080408758a8c6a7cdfad70d04046259b0cb5213cefdf"
+doc_hash = "sha256:1fcad9dda5a5fca9f534bab489868b022dec1ed8756605378159c63090b2c4b5"
+test = true
+
+[module."tables.rs"]
+path = "crate::colour_maps::crameri::tables"
+
+[[module."tables.rs".function]]
+id = "fn:2ebb4069e7fcf408"
+name = "BATLOW"
+qual = "BATLOW"
+item = "const"
+shape = "const"
+hash = "sha256:91a7174020213a9de8d0da0357996a411a8e8affb82946186fc725ee5c98859f"
+doc_hash = "sha256:f9435939add7bcd42a0b72e58e59897cea7b94edf55417787aeb432d51a3942c"
+
+[[module."tables.rs".function]]
+id = "fn:e4438fcb28769049"
+name = "LAJOLLA"
+qual = "LAJOLLA"
+item = "const"
+shape = "const"
+hash = "sha256:ab62c289b67a012b0f1dd5ed4c472a8b95de3da30b55c38e8d4004e23216f6ca"
+doc_hash = "sha256:242aa033723019a348fac921add561c3ca51fbeba596dc5cde2e7bfcfd0c467f"
+
+[[module."tables.rs".function]]
+id = "fn:8d20ed9ca75aaea9"
+name = "ROMA"
+qual = "ROMA"
+item = "const"
+shape = "const"
+hash = "sha256:d305f1b1f34569600090bbbf41ed32289c8288a76c7e0615d946dcf8bd7ac7de"
+doc_hash = "sha256:7573026785e5d01f0b3ce4b16391f52ae641c96f45862c7b899f8093311773b0"
+
+[[module."tables.rs".function]]
+id = "fn:cff730f6a53ffed1"
+name = "ROMA_O"
+qual = "ROMA_O"
+item = "const"
+shape = "const"
+hash = "sha256:c59671dbfd344ba34638de099fddce892a9f3f91108c2c27083b9205ed0da7af"
+doc_hash = "sha256:46f63b3fa965f62cc8ed5a79ec03fc1711f3388ad42b2bbfb4676ce45ba923b0"
+
+[[module."tables.rs".function]]
+id = "fn:13936215d395534f"
+name = "VIK"
+qual = "VIK"
+item = "const"
+shape = "const"
+hash = "sha256:d133d868ccfe9285cb6752951390fc4da90f6920386235e5b39756e0d50884fa"
+doc_hash = "sha256:d3dc11244f6227437bdecd8063dddbe7ba4c164c92c22e4ede64d2073f633520"

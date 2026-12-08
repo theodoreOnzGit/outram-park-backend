@@ -35,6 +35,8 @@ pub fn choices_from_flags(
     founder: Option<String>,
     corrupt_root: Option<&str>,
     scip: Option<PathBuf>,
+    semantic: bool,
+    mir: bool,
 ) -> Result<FreshChoices, String> {
     let founder = founder.or_else(|| keystore_founders().default_founder());
     let corrupt = match (corrupt_root, inspect_root(root)) {
@@ -53,6 +55,8 @@ pub fn choices_from_flags(
         founder,
         corrupt,
         scip,
+        semantic,
+        mir,
     })
 }
 
@@ -62,8 +66,10 @@ pub fn run_cli(
     founder: Option<String>,
     corrupt_root: Option<&str>,
     scip: Option<PathBuf>,
+    semantic: bool,
+    mir: bool,
 ) -> Result<(), String> {
-    let choices = choices_from_flags(root, founder, corrupt_root, scip)?;
+    let choices = choices_from_flags(root, founder, corrupt_root, scip, semantic, mir)?;
     run_fresh(root, &choices, &RunControl::default())
         .map(|_| ())
         .map_err(|e| e.to_string())

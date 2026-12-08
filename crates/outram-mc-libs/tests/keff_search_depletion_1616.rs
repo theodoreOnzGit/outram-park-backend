@@ -172,11 +172,11 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
     let i_b = nuclides.len();
     nuclides.push(Nuclide::from_core("B10").expect("B10 in CORE"));
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature: 293.6, components: fuel },
+        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: fuel },
         Material {
             id: 2,
             name: "water".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent { nuclide_idx: i_h, atom_density: 6.69e-2 },
                 NuclideComponent { nuclide_idx: i_o, atom_density: 3.345e-2 },

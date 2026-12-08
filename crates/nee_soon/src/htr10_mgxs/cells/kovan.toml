@@ -1,0 +1,65 @@
+schema_version = 1
+kind = "code_folder"
+crate = "nee_soon"
+dir = "crates/nee_soon/src/htr10_mgxs/cells"
+
+[module."tests.rs"]
+path = "crate::htr10_mgxs::cells::tests"
+
+[[module."tests.rs".function]]
+id = "fn:68116ed683def6c4"
+name = "Rng"
+qual = "Rng"
+item = "type"
+shape = "struct"
+hash = "sha256:daee095df285d1f06aceb0782c4fe2b40170cfe7eaf3915d86dc9bd6ce23c287"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:75b83f814213a115"
+name = "next"
+qual = "Rng::next"
+hash = "sha256:0159687fd2015e230d0543e7acca5862c20e543ff51aeef1df7d39ff040b0271"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:7d66f436a9df5db9"
+name = "rings_out_of_range_are_refused"
+qual = "rings_out_of_range_are_refused"
+hash = "sha256:026c358b4e5a4aabc2921392fa3297bae6fc25380df91c0b79a6eda6998fccad"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:71e5fb41ad0f22de"
+name = "sample"
+qual = "sample"
+hash = "sha256:1f00f736ccb0fe98926a635d4425c2577ded27183eb2a5be85000105a8fb67e0"
+doc_hash = "sha256:cf07a0c95339d123a0252efb41dc8a6723ac5ec49b167209541e672652272327"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:606e959a2c946c26"
+name = "seker_clusters_hold_seker_packing_and_the_core_fuel_rule"
+qual = "seker_clusters_hold_seker_packing_and_the_core_fuel_rule"
+hash = "sha256:593e1097d3a7c7f34545679fe5cdb3e8f7ab6fa9ec520502ff82aa2433c76857"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:01bdf9548344d4c8"
+name = "single_pebble_holds_the_core_pebble_at_simple_cubic_packing"
+qual = "single_pebble_holds_the_core_pebble_at_simple_cubic_packing"
+hash = "sha256:949c6a9aee9098ef09a08f384fecd307d6a6b8773a024503c82fb61327551d9c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:c80266aa0dae6c1b"
+name = "within"
+qual = "within"
+hash = "sha256:0aeb2127d8f96097dbe47893700474c2a6b0047f775678e21340122e4a07135d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

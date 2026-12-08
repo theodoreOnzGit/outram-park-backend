@@ -51,6 +51,7 @@
 //!    memo can hold one.
 
 use alloc::collections::BTreeMap;
+use core::sync::atomic::{AtomicU32, Ordering as AtomicOrdering};
 
 use crate::comp_math::{self, CompMap};
 use crate::error::{CyclusError, Result};
@@ -137,10 +138,40 @@ impl AtomicMasses {
 /// [`Composition::atom_frac`] and [`Composition::mass_frac`], or
 /// [`MatQuery`](crate::toolkit::mat_query::MatQuery) for quantities on a
 /// specific material.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// # Object identity (added 2026-12-01, gh:#2005)
+///
+/// Upstream compares compositions **by pointer** where it decides whether to
+/// recompute: `Material::Absorb` and `Material::ExtractComp` blend only
+/// `if (c0 != c1)`. Two separately built compositions with equal values are
+/// therefore blended (and the blend can differ from either in the last bit),
+/// while two handles to the same object are not. The Storage differential
+/// (case s06) showed the port, which compared by value, skipping a blend
+/// CYCLUS made and differing by 1 ulp. Each composition therefore carries an
+/// object tag, assigned at construction and kept by `clone` (a `shared_ptr`
+/// copy); [`same_object`](Composition::same_object) is upstream's pointer
+/// test. The tag is never recorded or exposed as an id (see point 2 of the
+/// module docs), and `==` still compares values.
+#[derive(Debug, Clone)]
 pub struct Composition {
     atom: CompMap,
     mass: CompMap,
+    obj: u32,
+}
+
+/// Source of [`Composition`] object tags. Uniqueness is all that matters; the
+/// values never reach any output.
+static NEXT_OBJ: AtomicU32 = AtomicU32::new(0);
+
+fn next_obj() -> u32 {
+    NEXT_OBJ.fetch_add(1, AtomicOrdering::Relaxed)
+}
+
+impl PartialEq for Composition {
+    /// Value equality on both bases; the object tag is ignored.
+    fn eq(&self, other: &Self) -> bool {
+        self.atom == other.atom && self.mass == other.mass
+    }
 }
 
 impl Composition {
@@ -178,7 +209,11 @@ impl Composition {
         for (&nuc, &qty) in &v {
             mass.insert(nuc, qty * masses.mass_of(nuc)?);
         }
-        Ok(Self { atom: v, mass })
+        Ok(Self {
+            atom: v,
+            mass,
+            obj: next_obj(),
+        })
     }
 
     /// Creates a composition whose components are in mass ratios.
@@ -194,7 +229,11 @@ impl Composition {
         for (&nuc, &qty) in &v {
             atom.insert(nuc, qty / masses.mass_of(nuc)?);
         }
-        Ok(Self { atom, mass: v })
+        Ok(Self {
+            atom,
+            mass: v,
+            obj: next_obj(),
+        })
     }
 
     /// Creates a composition of one pure nuclide. Upstream
@@ -252,6 +291,23 @@ impl Composition {
         frac(&self.mass, nuc)
     }
 
+    /// Whether `self` and `other` are the same composition object (one is a
+    /// clone of the other, or both of a common original). Upstream's
+    /// `Composition::Ptr` comparison `c0 == c1`; see the type docs.
+    #[must_use]
+    pub fn same_object(&self, other: &Self) -> bool {
+        self.obj == other.obj
+    }
+
+    /// The object identity [`same_object`](Self::same_object) compares: equal
+    /// for a composition and its clones, distinct otherwise. Added
+    /// 2026-12-01 so `material_decay::DecayLines` can key upstream's
+    /// per-object decay-line cache.
+    #[must_use]
+    pub fn object_id(&self) -> u32 {
+        self.obj
+    }
+
     /// The atom-basis composition normalised to sum to 1.
     #[must_use]
     pub fn normalized_atom(&self) -> CompMap {
@@ -293,13 +349,33 @@ impl Composition {
     }
 }
 
-/// `v[nuc] / sum(v)`, or `0.0` when the total is zero.
+/// `v[nuc]` after normalising `v` to sum to 1, or `0.0` when absent.
+///
+/// Upstream `MatQuery::mass_frac` / `atom_frac` copy the map, run
+/// `compmath::Normalize` on it and index it. `Normalize` multiplies by
+/// `1 / sum` (and does nothing when the sum is exactly 1 or 0), so this is
+/// `v[nuc] * (1 / sum)`, **not** `v[nuc] / sum`: the two differ in the last
+/// bit for some inputs.
+///
+/// ~~`v[nuc] / sum(v)`, or `0.0` when the total is zero.~~ **CORRECTED
+/// 2026-12-01 (gh:#2007):** the division was found by reading upstream before
+/// the Enrichment differential, whose product compositions and assays
+/// (`Offer_`, `UraniumAssayMass`, `ValidReq`) all go through it; the fix is
+/// what that differential measures as bit-identical. Independently confirmed
+/// by the kernel differential (`verification_and_validation/cyclus_kernel_differential/`,
+/// row P12: 40 800 `MatQuery` values bit-identical after this fix, 1-3 ulp
+/// differences in ~3 % before it).
 fn frac(v: &CompMap, nuc: Nuc) -> f64 {
+    let x = match v.get(&nuc) {
+        Some(q) => *q,
+        None => 0.0,
+    };
     let total = comp_math::sum(v);
-    if total == 0.0 {
-        return 0.0;
+    if total != 1.0 && total != 0.0 {
+        x * (1.0 / total)
+    } else {
+        x
     }
-    v.get(&nuc).copied().unwrap_or(0.0) / total
 }
 
 #[cfg(test)]

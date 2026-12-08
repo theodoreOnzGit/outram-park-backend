@@ -722,7 +722,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
     let materials = vec![Material {
         id: 1,
         name: "Godiva HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,

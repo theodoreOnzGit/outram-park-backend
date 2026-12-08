@@ -29,36 +29,6 @@ test_ids = [
     "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/dataset_c.rs::ciet_coupled_nat_circ_set_c8",
     "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/dataset_c.rs::ciet_coupled_nat_circ_set_c9",
     "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/coupled_dracs_loop_tests/sam_vs_tuas_vs_experiment_summary.rs::generate_coupled_natcirc_sam_vs_tuas_vs_experiment_md",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dhx_sthe_calibration/mod.rs::dhx_regression_set_c9",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v1_uncalibrated/mod.rs::quick_test_uncalibrated_dracs_loop",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c2",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c3",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c4",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c5",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c6",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c7",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_nat_circ_tests/para_heat_loss_regr_tests/dracs_loop_v2_calibrated/mod.rs::regression_long_test_calibrated_ver2_set_c8",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/regression_tests.rs::flow_diode_fwd_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/regression_tests.rs::flow_diode_reverse_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/regression_tests.rs::zero_flow_for_three_branch_ver_1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_1.rs::flow_diode_fwd_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_1.rs::flow_diode_reverse_flow_for_three_branch_ver1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_1.rs::zero_flow_for_three_branch_ver_1",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_2.rs::ctah_flow_short_test_dhx_blocked",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_2.rs::ctah_flow_short_test_reverse_diode_effect",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_3/mod.rs::ctah_flow_short_test_dhx_blocked",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/ciet_three_branch_plus_dracs/ciet_educational_simulator_loop_prototypes/version_3/mod.rs::ctah_flow_short_test_reverse_diode_effect",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/calibration_functions.rs::calibration_regression_set_c9_no_heat_loss",
-    "crates/tuas_boussinesq_solver/src/lib/pre_built_components/shell_and_tube_heat_exchanger/tests/calibration_functions.rs::calibration_regression_set_c9_no_heat_loss_mesh_refined",
 ]
 
 [module."dataset_a.rs"]
@@ -68,15 +38,15 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::coupled_dracs_loop_tes
 id = "fn:6857fe50aa82abca"
 name = "ciet_coupled_nat_circ_set_a1"
 qual = "ciet_coupled_nat_circ_set_a1"
-hash = "sha256:a9c5db4481c9c9119ad9c046ec98de6620824f539f71d6fd97deb06c271c5697"
-doc_hash = "sha256:dc5ea8f78c0adf8046418b683c50c27940569c989db8485e3f80a81952cfd9e2"
+hash = "sha256:6c4faf79e815b31e0e37e50cda21d20f286da9629066768d662fb3feecc09d33"
+doc_hash = "sha256:a2b8d5de0e8e31bb06f5b3820c0e479e2eaaf380215788db7a529164bd0418cc"
 test = true
 
 [[module."dataset_a.rs".function]]
 id = "fn:db5e193e237d2fb6"
 name = "ciet_coupled_nat_circ_set_a2"
 qual = "ciet_coupled_nat_circ_set_a2"
-hash = "sha256:9bcf17b4be754ee5b1c576a5ac951f4d23343340f2ba92ea5d215a1b82f6536e"
+hash = "sha256:6fc7fd4a001309eb444195fdd30ffeaca3bf5140e8795bc5d503fbaec4d87ce2"
 doc_hash = "sha256:7bbd9c8c57e2d6dff48f9e523f160e2d3f1d4660f32e022a4a947ff0a85dfa22"
 test = true
 
@@ -84,7 +54,7 @@ test = true
 id = "fn:d3136ec06cd04295"
 name = "ciet_coupled_nat_circ_set_a3"
 qual = "ciet_coupled_nat_circ_set_a3"
-hash = "sha256:f21fa05e41d807196225c4bedd8910db4ff442a13fefeba60eb91a6cc76e9944"
+hash = "sha256:a98c619963aac8c0a47fb8d52289db7bbdd369b39fb9ee96a131a1e1a502d296"
 doc_hash = "sha256:31e7d0a9d8ca5ae09b51115cecbf361e576bb1b9a2c35754e9d686bdf240ac6a"
 test = true
 
@@ -92,7 +62,7 @@ test = true
 id = "fn:4a853a5ff7ef304b"
 name = "ciet_coupled_nat_circ_set_a4"
 qual = "ciet_coupled_nat_circ_set_a4"
-hash = "sha256:b5193d40719285a09782e04a87a7cbfd5a345acdef882919d6f0539706a0ddfc"
+hash = "sha256:9ba1845730ea33b4d6278eeb912b96cdf8b32d07a87caaeaea9270e82c662e69"
 doc_hash = "sha256:5b91724da26f42101e25c2bb116ade1d5baa28cbb2ba790b7b5705046cb3e5d1"
 test = true
 
@@ -100,7 +70,7 @@ test = true
 id = "fn:fd5cfcea8695639f"
 name = "ciet_coupled_nat_circ_set_a5"
 qual = "ciet_coupled_nat_circ_set_a5"
-hash = "sha256:d5ba868824e9b2da134812daeecca16da8e443e2196c6d5d821afe664c9da369"
+hash = "sha256:57a408f6d12aecb9e5f5444bb33d6db17bcc81b225e31b14156cf5031026aca4"
 doc_hash = "sha256:0e7f75c809956e3600b1d102fe1dae2628950125919bfbf5c0e6bf447b2a7bb4"
 test = true
 
@@ -108,7 +78,7 @@ test = true
 id = "fn:674451ef70af3a0d"
 name = "ciet_coupled_nat_circ_set_a6"
 qual = "ciet_coupled_nat_circ_set_a6"
-hash = "sha256:c927e87dc384e98eb32f7e36a54212e5081f3302e4e8d0c038941d62d3062339"
+hash = "sha256:438f9d69f401f793e9e45040599d9013d4dcb759db1597f862dbe53782ee9981"
 doc_hash = "sha256:e7f7c17d029ba0fcf6e65387354f9bb382dae33f411240b8afcae40ef9b0996f"
 test = true
 
@@ -116,7 +86,7 @@ test = true
 id = "fn:6903040b9af760f3"
 name = "ciet_coupled_nat_circ_set_a7"
 qual = "ciet_coupled_nat_circ_set_a7"
-hash = "sha256:5ac4e9562a917c0290c24d6c2f44e00419c07b99c90d66e60ded7702471dbe84"
+hash = "sha256:dbd91e859ff167ce26f4bb1e05534c983410a4ca13652a490b97d4dacc0d2b58"
 doc_hash = "sha256:d037c2d0020152225a3a4f885ab68c5a55ad5f81f13a951aa9957509f5183f70"
 test = true
 
@@ -124,7 +94,7 @@ test = true
 id = "fn:d5ad3d510678a465"
 name = "regression_coupled_dracs_loop_version_7"
 qual = "regression_coupled_dracs_loop_version_7"
-hash = "sha256:b7a8474e4a89a509843e4aa26ccfed3f6fe826a18bf0c80884abaf8f40f10974"
+hash = "sha256:496838a767fd542d499a5263fb79bbd05cda114632091f39dc6f00fd6ca7eb76"
 doc_hash = "sha256:ff2275a84dfa9ba0eadbc11112a0540820e44f184f82001914cdb7a55f0a2ea6"
 test = true
 
@@ -135,15 +105,15 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::coupled_dracs_loop_tes
 id = "fn:56bcdf646fecda05"
 name = "ciet_coupled_nat_circ_set_b1"
 qual = "ciet_coupled_nat_circ_set_b1"
-hash = "sha256:4e5169a1cea5693c3b3d277b1130831cea475b7dcc9812d1fc070c7f5a52b89a"
-doc_hash = "sha256:92ff3f4fab029ae77fa0c3a5591d2ab8143373824986534e6972dc044029cfd6"
+hash = "sha256:e8b7a309dc90612605d62bf18a96532a357778836cf997ba6d67c32351410751"
+doc_hash = "sha256:015e1d325147f4fd47fe3bfa622906f5b64e781e10a1b95df025521207fe2eac"
 test = true
 
 [[module."dataset_b.rs".function]]
 id = "fn:b432b65e89fcea82"
 name = "ciet_coupled_nat_circ_set_b2"
 qual = "ciet_coupled_nat_circ_set_b2"
-hash = "sha256:bbe69db06752544a3e016f47b2d3e226802f2a9148ccd002aa4cf3188cace26c"
+hash = "sha256:ad04ed5baa7f6a55c7b6efa272967795e084af538632f01d9b6e3aaa0975c0be"
 doc_hash = "sha256:841fd30f85a996e9531b58917d48231719ecbbd59e8f96f705d4fb6e01a89d96"
 test = true
 
@@ -151,7 +121,7 @@ test = true
 id = "fn:4523be4765393008"
 name = "ciet_coupled_nat_circ_set_b3"
 qual = "ciet_coupled_nat_circ_set_b3"
-hash = "sha256:fec5175881a60471438517a307ca6a6b563df3bfb281aab120ad493f96255558"
+hash = "sha256:eb01415c43a47ee05bb900759628c08f726672bb165ff94191fae57c1d53c8eb"
 doc_hash = "sha256:20926eb846adbfe7cd5964f7e47e614b11f0936a087fb82027fb939dbee6f6ff"
 test = true
 
@@ -159,7 +129,7 @@ test = true
 id = "fn:2fb4def87c97ab01"
 name = "ciet_coupled_nat_circ_set_b4"
 qual = "ciet_coupled_nat_circ_set_b4"
-hash = "sha256:6dff2129c91c4329815f593563a47c5395d466eb2d1cfb369c0731a228759e96"
+hash = "sha256:5287dbaede92a4899104a69cbaee37ad2578405382c740a5c5596f18713c5cbd"
 doc_hash = "sha256:4ee16e8333bf6e49e3304cb870cd3c08d6a32c50eda9ebf13e6e8c95cbcc4da7"
 test = true
 
@@ -167,7 +137,7 @@ test = true
 id = "fn:e2699d4eecd0d631"
 name = "ciet_coupled_nat_circ_set_b5"
 qual = "ciet_coupled_nat_circ_set_b5"
-hash = "sha256:87cd494daaf92ab642a48396d0cc58a1bed3b754d217f6bef20c192ed3f38199"
+hash = "sha256:6b446456205f9331673204dd9f807ca18208c51486003dfd93fa8dc8a0c76030"
 doc_hash = "sha256:c6642cc51c630221b76c7c3b86e282c4390f6679c57eecae50806756c718334c"
 test = true
 
@@ -175,7 +145,7 @@ test = true
 id = "fn:61fc2db57a7be140"
 name = "ciet_coupled_nat_circ_set_b6"
 qual = "ciet_coupled_nat_circ_set_b6"
-hash = "sha256:559b9ba6700d9f17859397c3d2b4678952f85acb0078c891759f9c0060f4f2d0"
+hash = "sha256:896be754e6ead499415b58bee500344d3b88269d4898108dfa3feaf1a8ba2685"
 doc_hash = "sha256:3d9337e3a02e1f694293436d63df700c0d4231ecee1b51514ab87570887caa02"
 test = true
 
@@ -183,7 +153,7 @@ test = true
 id = "fn:47aa26622cb77b4b"
 name = "ciet_coupled_nat_circ_set_b7"
 qual = "ciet_coupled_nat_circ_set_b7"
-hash = "sha256:7c1d6c8abbba53f12875f75fc35ad2d4623ebda5cd0fd0fe3580689ec0b166cb"
+hash = "sha256:d9b94a3100acf51c5aa4d114be86fced96720d2784b3cc991f2383caae3da6f9"
 doc_hash = "sha256:2a368b372b72cd08d1e04138d35dc2f4844e9148a9e4147500584863276ba45d"
 test = true
 
@@ -191,7 +161,7 @@ test = true
 id = "fn:70a080fc60597b5d"
 name = "ciet_coupled_nat_circ_set_b8"
 qual = "ciet_coupled_nat_circ_set_b8"
-hash = "sha256:1285a35a856f866aa00cb86e4075aeb02e7b1fde2cbd66de91f6022ce3eff482"
+hash = "sha256:7725accdf13cffacd395e64662302aeb535b6221e6408e5409a2ca247c2def65"
 doc_hash = "sha256:8cbf620aeb3456e70221e67c9f94f29a97063a6715533a1c55dadb849b2855d2"
 test = true
 
@@ -199,7 +169,7 @@ test = true
 id = "fn:04d80f9fd6d049cd"
 name = "ciet_coupled_nat_circ_set_b9"
 qual = "ciet_coupled_nat_circ_set_b9"
-hash = "sha256:c2f0d27bd8e6be7dff16f2b571d28a5f138b98bd88a90e3e6500f2230f38e553"
+hash = "sha256:696e82fa39db27ef950b25b4966c156fe8eb314d12ac38f3d23455ca859c8236"
 doc_hash = "sha256:bf0d77a001e63621227f94c2df3091d584d06eff1a5809baaa15209e54758ebc"
 test = true
 
@@ -207,7 +177,7 @@ test = true
 id = "fn:b80db8feaf4a0bb5"
 name = "regression_coupled_dracs_loop_version_5"
 qual = "regression_coupled_dracs_loop_version_5"
-hash = "sha256:55f63bb60df66d7bc652b464a1edc1f8279684226333901b7afb6cfc9df9a2d1"
+hash = "sha256:d5338c46acab47401ae46020cb6142aa56d49255601cf01e4e1c145e8c719a4a"
 doc_hash = "sha256:17bd71bdffa5661482ef1fe08bc348644723bfa241d2bfd17484818c96526a4e"
 test = true
 
@@ -215,7 +185,7 @@ test = true
 id = "fn:3b80eff36668e5b9"
 name = "regression_coupled_dracs_loop_version_7"
 qual = "regression_coupled_dracs_loop_version_7"
-hash = "sha256:b7a8474e4a89a509843e4aa26ccfed3f6fe826a18bf0c80884abaf8f40f10974"
+hash = "sha256:496838a767fd542d499a5263fb79bbd05cda114632091f39dc6f00fd6ca7eb76"
 doc_hash = "sha256:90fb43c613433752bf84690000cbf65993fa69705012a6fa10f53b080dc5d1ce"
 test = true
 
@@ -226,7 +196,7 @@ path = "crate::pre_built_components::ciet_nat_circ_tests::coupled_dracs_loop_tes
 id = "fn:9b9bf757a110b254"
 name = "ciet_coupled_nat_circ_set_c1"
 qual = "ciet_coupled_nat_circ_set_c1"
-hash = "sha256:6f307969590bc993a73919c823df68dec6fd39cf092f1cff5b3b90066a2b58ba"
+hash = "sha256:151fb090915c04c6c933a7df7060c0acd32581571482df86dbda970645abcdcb"
 doc_hash = "sha256:d191c24e29f33b7f7d07e9eb07d22a25d3f5e4ffb3a29579d788ceb76a47070b"
 test = true
 
@@ -234,7 +204,7 @@ test = true
 id = "fn:282e84dfb9e3079d"
 name = "ciet_coupled_nat_circ_set_c2"
 qual = "ciet_coupled_nat_circ_set_c2"
-hash = "sha256:45d1d10b2f5daecc30532018c435a7a4c4831947c38aebdb46439d00051140c2"
+hash = "sha256:177bf582bcc2c65466e9b290b784e9799829cd98697e1ac0cd0d284269444ee5"
 doc_hash = "sha256:d314c9f01221dead08ece124a48a50420f794f09f7f4eda4076ac862e12a4165"
 test = true
 
@@ -242,7 +212,7 @@ test = true
 id = "fn:8e067cf244ecb8d7"
 name = "ciet_coupled_nat_circ_set_c3"
 qual = "ciet_coupled_nat_circ_set_c3"
-hash = "sha256:8e079056d196e3dfc21dbba4e0bc3ccf75003fe9ba0d4a4f661a612f2edd277f"
+hash = "sha256:26e13b69ca1710dc9e2896d06194337294130eea730e9aa7f720081f46aa049e"
 doc_hash = "sha256:a46c0e8f91a9965953a7ce95fc9975d19be513895948c41d58c478a8e945c6af"
 test = true
 
@@ -250,7 +220,7 @@ test = true
 id = "fn:4f52fce6dfc88dbd"
 name = "ciet_coupled_nat_circ_set_c4"
 qual = "ciet_coupled_nat_circ_set_c4"
-hash = "sha256:bf3359454c4ce5dfe7dcef20ad74367c14cf9ddec2eda9aceef70971bb8f6638"
+hash = "sha256:188c635d93ea44b02f158fd507346e352bb14c19f077b2a857fc46aedce994c9"
 doc_hash = "sha256:072ce0e3b40a2b0cad79bba9da536f32e252f3100a2551dd35ddf8665a257fef"
 test = true
 
@@ -258,7 +228,7 @@ test = true
 id = "fn:27cff56319a5dc65"
 name = "ciet_coupled_nat_circ_set_c5"
 qual = "ciet_coupled_nat_circ_set_c5"
-hash = "sha256:3485bfd6c9b7ac3125af3457643a9ba184955ed46e990dff963d8ee49601d1e1"
+hash = "sha256:a7df39635de969f25d182b8cf72bf19f276ac6134457bf7617032fff37dac712"
 doc_hash = "sha256:31ce53f0aa943ad7056fe2b06af63ff683a5444c78924e7c68b90a1dde2683ed"
 test = true
 
@@ -266,7 +236,7 @@ test = true
 id = "fn:f2487d56d71a3534"
 name = "ciet_coupled_nat_circ_set_c6"
 qual = "ciet_coupled_nat_circ_set_c6"
-hash = "sha256:3f2bdfb68ba3cf83ca32bb6f04b464d0b188fc88fd87b33b57eccc0b1cc9d140"
+hash = "sha256:7866c540347ddfe9fb7e51f9926220efa4938715341ab5fdb901d7710906993e"
 doc_hash = "sha256:b462b97a06e20f161970f80f356ce014a6298c2c78ab691b4d00afe4ac3da0d8"
 test = true
 
@@ -274,7 +244,7 @@ test = true
 id = "fn:9b467b8b33a5ab4b"
 name = "ciet_coupled_nat_circ_set_c7"
 qual = "ciet_coupled_nat_circ_set_c7"
-hash = "sha256:b046550a218b3ff0a455d08698bf6b78e6ae8467dfb7cc8f8358d7c7af2df77e"
+hash = "sha256:2f54babd5846e920f4f6cc4b2688dfaf178fe3446b58b358e43586f285f0b729"
 doc_hash = "sha256:8ea8d04e70a1f4c796a95040ba19a56551e56b147deed9426803957e3a218542"
 test = true
 
@@ -282,7 +252,7 @@ test = true
 id = "fn:2a49dbaea951c645"
 name = "ciet_coupled_nat_circ_set_c8"
 qual = "ciet_coupled_nat_circ_set_c8"
-hash = "sha256:1bac6854d804813fbe207cc684249eaf00dd0e81e2c0153b669313b7fca6f591"
+hash = "sha256:707c14bf47d00fd199e238bd26aa6b6d99e702135b3900d24252ae5b1aafadbe"
 doc_hash = "sha256:36b95ef426992e91036946aafd840dae77f3d7247fc01e6272ce7e7bc05eba5d"
 test = true
 
@@ -290,7 +260,7 @@ test = true
 id = "fn:51fcbf1a992cb389"
 name = "ciet_coupled_nat_circ_set_c9"
 qual = "ciet_coupled_nat_circ_set_c9"
-hash = "sha256:55d984680b4ebb066bbc04cd2010474166cb0e42dd4b76ba86e272895a820663"
+hash = "sha256:0766b1f3af5c6691234b7faa0f94dde69a0d9392089d3efe5b703ed6caf40ac6"
 doc_hash = "sha256:c5ed5018364604e8d4e2c0a6b6344298919b9980ca54cfcaa2b3fa82c7b6b0eb"
 test = true
 
@@ -298,7 +268,7 @@ test = true
 id = "fn:79a29c87f8136b28"
 name = "regression_coupled_dracs_loop_version_7"
 qual = "regression_coupled_dracs_loop_version_7"
-hash = "sha256:b7a8474e4a89a509843e4aa26ccfed3f6fe826a18bf0c80884abaf8f40f10974"
+hash = "sha256:496838a767fd542d499a5263fb79bbd05cda114632091f39dc6f00fd6ca7eb76"
 doc_hash = "sha256:90fb43c613433752bf84690000cbf65993fa69705012a6fa10f53b080dc5d1ce"
 test = true
 
@@ -355,7 +325,7 @@ physical_interface = true
 id = "fn:9e971cad029f3940"
 name = "dracs_loop_dhx_tube_temperature_diagnostics"
 qual = "dracs_loop_dhx_tube_temperature_diagnostics"
-hash = "sha256:b54245e27837ac35a51454b162b3871aec5adb7225e1973701e38d1082fffe84"
+hash = "sha256:ef7cd8d83c0d063a477a862539eb6b0d39523dc9b75dc047d54d980dcfd41d83"
 doc_hash = "sha256:25e22fedc8990b23852b599a863f8b9c53f33ba1fe4f9fcf2adbccb8b90e443b"
 physical_interface = true
 
@@ -363,7 +333,7 @@ physical_interface = true
 id = "fn:25ad57115dd18f3b"
 name = "dracs_loop_tchx_temperature_diagnostics"
 qual = "dracs_loop_tchx_temperature_diagnostics"
-hash = "sha256:4eefbe6676ae6c1027e36826fce5fa83b5ad728c7d51a6023e56156fa1cc615f"
+hash = "sha256:7230b121ae4a2933cae689c9c39b387ac0c5ba934ccc55ee366910297834e910"
 doc_hash = "sha256:8defc3136b904db76b0c04dd8836524a3bcd18b2192d12cc9a0215ff3dac966e"
 physical_interface = true
 
@@ -406,7 +376,7 @@ physical_interface = true
 id = "fn:83167dea9f09c557"
 name = "dracs_loop_dhx_tube_temperature_diagnostics"
 qual = "dracs_loop_dhx_tube_temperature_diagnostics"
-hash = "sha256:b54245e27837ac35a51454b162b3871aec5adb7225e1973701e38d1082fffe84"
+hash = "sha256:ef7cd8d83c0d063a477a862539eb6b0d39523dc9b75dc047d54d980dcfd41d83"
 doc_hash = "sha256:25e22fedc8990b23852b599a863f8b9c53f33ba1fe4f9fcf2adbccb8b90e443b"
 physical_interface = true
 
@@ -467,7 +437,7 @@ physical_interface = true
 id = "fn:cf4436f25e5d0557"
 name = "pri_loop_dhx_shell_temperature_diagnostics"
 qual = "pri_loop_dhx_shell_temperature_diagnostics"
-hash = "sha256:5889633cbe8fa215d371b9cf5b8b09ef3d325c1fc8e79960c1d1a0547df5c287"
+hash = "sha256:20f6416ac92154b4dcd0cfbe5f72ae181d64181b82a3eb4b04db582cad6b2810"
 doc_hash = "sha256:86101f3d31e62b93d7290801ba1201fcb03d9f841606bf6c00ff9a7b726bd919"
 physical_interface = true
 
@@ -475,7 +445,7 @@ physical_interface = true
 id = "fn:c56452c27bdd23be"
 name = "pri_loop_heater_temperature_diagnostics"
 qual = "pri_loop_heater_temperature_diagnostics"
-hash = "sha256:05ced24ac91b81ef8f424cc058ec3293624b5bae6760049b9c3810b67b25a51f"
+hash = "sha256:8f93f3b55a8b81dd6e6d17162d0c6a4bed68003538e226eab328058047cff93c"
 doc_hash = "sha256:32d3a92e3c5269a8e89140695257ee6ee90718a34b1d9da85ed5e50038405e38"
 physical_interface = true
 
@@ -526,7 +496,7 @@ test = true
 id = "fn:5be5165043189d04"
 name = "build_markdown"
 qual = "build_markdown"
-hash = "sha256:006a9e7b91fe46ab2ed46f096c3c522597a4e6742ca18a5840b66af9593d3dc5"
+hash = "sha256:e66de2b3442b5cabe117b7aee64c1d018f360ccac4bf21d6963d0063ea63246b"
 doc_hash = "sha256:b7e6392ee92c9ffef983b3108a6113f6c8f1078d3a9ffafa4881b23bddbe0b96"
 test = true
 
@@ -534,7 +504,7 @@ test = true
 id = "fn:e72ce187d60b03df"
 name = "flow_table"
 qual = "flow_table"
-hash = "sha256:91ed22b5d7a76d0d59e6ea65185cb7bac8eaf8456043aff3827f40cf607cb9d5"
+hash = "sha256:9f7d8797bd80019634fbb58e74c8fdafa3cf2b274fe23598e9a9aa096ffa212a"
 doc_hash = "sha256:d98c5a160b6ce5ba11104c82df9e84d4388e633ebee312e40d6e8e83560dbb0f"
 test = true
 
@@ -558,7 +528,7 @@ test = true
 id = "fn:2cb4438d0ec90359"
 name = "generate_coupled_natcirc_sam_vs_tuas_vs_experiment_md"
 qual = "generate_coupled_natcirc_sam_vs_tuas_vs_experiment_md"
-hash = "sha256:7841842be1f57c3c2645218d6916830553215a25789b57becd4320b4a3d38305"
+hash = "sha256:9bbca5d99796ab84a77087075a11072b88e6ff4525454846a37c1c05e77c02bc"
 doc_hash = "sha256:45cac3a13e1ff6d34da7e907dc181eb1b9827a528a37680adec1551f3f4b2ae1"
 test = true
 
@@ -579,8 +549,8 @@ doc_hash = "sha256:e6841d1537bf7e7919b701de70d3392e7e769057083324343d725044778e7
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -609,36 +579,6 @@ passed = [
     "#23",
     "#24",
     "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#43",
-    "#44",
-    "#45",
-    "#46",
-    "#47",
-    "#48",
-    "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
 ]
 failed = []
 

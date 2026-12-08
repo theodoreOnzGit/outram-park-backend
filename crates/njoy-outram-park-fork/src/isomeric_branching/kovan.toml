@@ -1,0 +1,71 @@
+schema_version = 1
+kind = "code_folder"
+crate = "njoy-outram-park-fork"
+dir = "crates/njoy-outram-park-fork/src/isomeric_branching"
+
+[module."tests.rs"]
+path = "crate::isomeric_branching::tests"
+
+[[module."tests.rs".function]]
+id = "fn:cbe1af51c431a747"
+name = "collapse_handles_histograms_groups_and_mf10"
+qual = "collapse_handles_histograms_groups_and_mf10"
+hash = "sha256:2f566ce4afeca2a1bd0cbe7a82eb6adc3017e4cc4b53aa6eb282b075cf47f839"
+doc_hash = "sha256:2dadd843ab3778555150335aa7d368187a95ce59cf30b487f4c1c356ea52aff8"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:fe4c37bd1660602a"
+name = "collapse_is_exact_for_a_linear_times_linear_product"
+qual = "collapse_is_exact_for_a_linear_times_linear_product"
+hash = "sha256:a385f8f4c2c58091047a263b3c7089b2ef89cb6c662077d9459f19db7d2f5b5a"
+doc_hash = "sha256:7f11bc1063d5a7b1d01a6d2b17373b94bd4d2c50d80d775823d22bd567228bd8"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:81944b836d1fd58f"
+name = "state"
+qual = "state"
+hash = "sha256:3a4cc54ceb7c84882b20d116a53160b91b9302de0e32ad2f3c00e5d3c428b961"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:d600769e60540729"
+name = "tab"
+qual = "tab"
+hash = "sha256:78bead0b6666f7e25cb8d532412d6ffee3e8cd94fa09230715a449d98a36dc7a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:15b22ebae96f0b20"
+name = "tape"
+qual = "tape"
+hash = "sha256:e0e2451505cecc388b0f53f9fc8a22b0edb6a6cb7302d13842ae0cf5e3c6b1c9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:70b801baf991150f"
+name = "u235_inelastic_isomer_reads_from_mf10"
+qual = "u235_inelastic_isomer_reads_from_mf10"
+hash = "sha256:1de0b3fa5389504b6a9db923441f3db8a94c17b188f0e83d58bb9d4152b22b34"
+doc_hash = "sha256:3f203f52bd7b7aeb0e429b8036367a28b44e0b12c2ad632416ce58c5debfce05"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:6b11839b07ef6bc1"
+name = "zn68_capture_branching_from_mf9"
+qual = "zn68_capture_branching_from_mf9"
+hash = "sha256:7edfc98fc88144a30bf75bf043977823397492f36316632408dda9f1387e7965"
+doc_hash = "sha256:ab93aac2b88e82187af78fcd0c4a7a712ab227c6e37d265a7c808ca0d2701af0"
+test = true
+
+[[module."tests.rs".function]]
+id = "fn:13802d34df3d8a4d"
+name = "zn68_ratios_written_to_a_chain"
+qual = "zn68_ratios_written_to_a_chain"
+hash = "sha256:50596d7fc5b4a60c5c3488dc49bc9060296121bc77c921bff4bcee340487ea25"
+doc_hash = "sha256:ee3666c5ecdd2fa72ee93b403048572966a11647df93b9a12a8d4eea3626ad93"
+test = true

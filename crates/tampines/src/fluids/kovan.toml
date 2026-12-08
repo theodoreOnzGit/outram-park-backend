@@ -13,11 +13,11 @@ qual = "TampinesFluid"
 item = "type"
 shape = "enum"
 hash = "sha256:aa2f2c1ea7ec59190b8345541c17492825e8f4f30255c3382a9197cec13c773f"
-doc_hash = "sha256:24fe19001ac4bd063ba5df10b1bbab5c3853bd80f9303627a0436f0b3464d1df"
+doc_hash = "sha256:17ad50d67fa7f29ce58db65a9a66458c3c98ffa977d47d22fc129828689d48c9"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

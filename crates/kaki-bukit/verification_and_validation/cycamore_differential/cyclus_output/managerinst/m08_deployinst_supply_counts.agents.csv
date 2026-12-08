@@ -1,0 +1,9 @@
+G,:cycamore:GrowthRegion,0,-1
+First,:cycamore:ManagerInst,0,-1
+Sink,:cycamore:Sink,0,-1
+Second,:cycamore:DeployInst,0,-1
+Source1,:cycamore:Source,1,-1
+Source2,:cycamore:Source,6,-1
+Source2,:cycamore:Source,6,-1
+Source2,:cycamore:Source,6,-1
+Source2,:cycamore:Source,6,-1

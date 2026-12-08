@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/lct008"
+test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_core_has_the_benchmark_rods_and_passes_its_self_check",
+    "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_pitch_case_reads_the_recorded_sweep",
+]
 
 [module."mod.rs"]
 path = "crate::mc_demo::lct008"
@@ -673,3 +677,13 @@ name = "new"
 qual = "Physics::new"
 hash = "sha256:d6a45991a31a099838fa2e6e21fe333bbebdff247972c477d29fa6e5e5c0ffc9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []

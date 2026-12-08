@@ -51,7 +51,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:b36544a8a88ec3ab"
 name = "main"
 qual = "main"
-hash = "sha256:f55a3738da39580ef35d41c2b73d72ef37870898575b1b4cfe4ac6b38b446489"
+hash = "sha256:eb99bbcf96e60d390db640dcba260ca63040118cb1149c930daaeeb51c60c980"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."plume_chi_over_q.rs".function]]
@@ -143,8 +143,8 @@ hash = "sha256:f2948ea7a2cfc4a9b8a99cf8228757c24ab78d6204ea96cb7959929d2bb7e034"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []
 failed = []

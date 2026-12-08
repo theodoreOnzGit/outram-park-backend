@@ -16,8 +16,6 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/resxsr/input.rs::defaults_are_zeroed",
     "crates/njoy-outram-park-fork/src/resxsr/resxs.rs::pendf_feeder_reads_resonance_mts",
     "crates/njoy-outram-park-fork/src/resxsr/resxs.rs::resxs_file_roundtrip",
-    "crates/njoy-outram-park-fork/tests/resxsr_h2_njoy_golden.rs::resxsr_h2_matches_njoy",
-    "crates/njoy-outram-park-fork/tests/resxsr_h2_njoy_golden.rs::resxsr_h2_two_temperatures_matches_njoy",
 ]
 
 [module."assemble.rs"]
@@ -140,14 +138,14 @@ test = true
 id = "fn:1e31c838d0de52ba"
 name = "run_resxs"
 qual = "run_resxs"
-hash = "sha256:c874d975f8a887d9e16552ce6fb7f754d59308610ab4c9ffb9f56802c01fe6ce"
+hash = "sha256:06dbe4cce796a6827bad79bf591222749d2026de80ec98f5dea73fbab30ded42"
 doc_hash = "sha256:35f0ef598ea769640321795c62e4872739a8132a77d7dc28c526b17114148ace"
 
 [[module."driver.rs".function]]
 id = "fn:a9ce365a243d0a28"
 name = "run_resxs_roundtrips"
 qual = "run_resxs_roundtrips"
-hash = "sha256:e65595b06d2af5c346c079dc7e439c726090b7efde4b02c4c921eeba373b9777"
+hash = "sha256:0bedb216a011cdba7e9e9bbb9c8a91892ec54f75299652c19d103b12aa9d64cf"
 doc_hash = "sha256:3d8a44a67b206bc7067e98d8a6f8106f5836d91f2e8aa4a0e120afa0c6c0eebf"
 test = true
 
@@ -415,7 +413,7 @@ name = "ResxsFile"
 qual = "ResxsFile"
 item = "type"
 shape = "struct"
-hash = "sha256:b233ee32a5fd6e624f69d36c7501fb89c84a90754c52bbb60514f1bdce03fa47"
+hash = "sha256:40f8ef894ec0198be8c89e973ee654779853348bce6eaf0a6dfb9bc4ecf05e0a"
 doc_hash = "sha256:607cf3d2e60ce14378849d28b49beaff9ba41daee97bb98132f46dfdfe1b7d8a"
 
 [[module."resxs.rs".function]]
@@ -429,14 +427,14 @@ doc_hash = "sha256:bafdaa31f96caf6ffb6e9c72442090c832c298cd2a72a8c4eeb03b0448b35
 id = "fn:9a8e7d7d9dc5048d"
 name = "read"
 qual = "ResxsFile::read"
-hash = "sha256:039dea1e42a39694d26170c2e47466c888d02586186ca2ab4cd519b1fbb89382"
+hash = "sha256:7b87fe618e0cba78ed68faa40dde7a6ffc2d22ab5266e60a5df42718fb80382e"
 doc_hash = "sha256:1b928c8a69a2ce9a637aa830c992e56dc399f9e283cb875f5da56e43a835c790"
 
 [[module."resxs.rs".function]]
 id = "fn:a44f3fc6e99b8f11"
 name = "write"
 qual = "ResxsFile::write"
-hash = "sha256:9b0d973efa5170fd00b7e9f745fff79f6dc30649d7665fd1b0870920655ca6bd"
+hash = "sha256:3897d19583302376446eebee2e791ced40495ad9be1b32d51eea4a0a9622215e"
 doc_hash = "sha256:4f056be1d3e370b0f4de98bb362b035ccef6e8da523d6a12d0e4a86ad37e8792"
 
 [[module."resxs.rs".function]]
@@ -556,14 +554,14 @@ doc_hash = "sha256:15f5a33679440ef24019ea62b7e0989459db4dd616fccdfb5ebfe28a9e86c
 id = "fn:bff1cebb7340b948"
 name = "read_record"
 qual = "read_record"
-hash = "sha256:2e28fad785971d11211328a26e4b7b151420a898ae4e822e4862e68c815ad510"
+hash = "sha256:d470932d1e1c36b2d8de07a0d21b2fa613339ffb73faaa07d640def02fc96981"
 doc_hash = "sha256:0f8f9d937355a08bd3c78035c8f9c5fe279220f2775b46de754b2931ba919809"
 
 [[module."resxs.rs".function]]
 id = "fn:9e060c4345801015"
 name = "resxs_file_roundtrip"
 qual = "resxs_file_roundtrip"
-hash = "sha256:6a31149a20561e2cf7f4107b43af761aeeae43b4626f4315ba5bc17b139929ea"
+hash = "sha256:53f936c92db74936b3327cc722543438c485c6d7c4813aab40e33a9c3560dba1"
 doc_hash = "sha256:6d27f8830cbf82ba451a30a4d38a14154bdb1422742c31e9824e6679920eb86a"
 test = true
 
@@ -571,12 +569,12 @@ test = true
 id = "fn:60a81d491da4af12"
 name = "write_record"
 qual = "write_record"
-hash = "sha256:f8392eabc0cf5614be784056c9b69bc1b63ec7719def1027721ecce85aac4deb"
+hash = "sha256:e137c65bbf7108287f66d0750642145c9669c220b0d360e01cc7310f7fa9a64b"
 doc_hash = "sha256:a9654d3d18858224e75bda860d7208ed06d123f0f95fbcb1ade4a9d36ec90a6e"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",
@@ -592,8 +590,6 @@ passed = [
     "#10",
     "#11",
     "#12",
-    "#13",
-    "#14",
 ]
 failed = []
 

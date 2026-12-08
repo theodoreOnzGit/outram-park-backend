@@ -95,7 +95,7 @@ test = true
 id = "fn:2e5da58f7527ac69"
 name = "fixture"
 qual = "fixture"
-hash = "sha256:e60e8bfd40700a5789edac2372d15f0b1f8cb12d63ce586e4a64360f37ad5b07"
+hash = "sha256:53e2e9741f754ea17b7c954796032226b61b37ce69ac83b965d2b637ed39aeee"
 doc_hash = "sha256:fd8c53f2215c49ab7dbfe49954ad3689052d734d15d35d218b5e842d0e29481d"
 test = true
 
@@ -164,8 +164,8 @@ doc_hash = "sha256:9ac460d32fd9b5bcb94739bf116b7f9f94d238ce6e05b1ac3bd3a2953ff4f
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
     "#0",

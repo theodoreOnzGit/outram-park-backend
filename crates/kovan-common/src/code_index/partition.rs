@@ -446,9 +446,70 @@ pub fn plan(meta: &Metadata, max_closure: usize, max_members: usize) -> Result<V
         .collect())
 }
 
+/// **Covering by roots** (GitHub #2065): every workspace member in exactly
+/// one partition, with no crate loaded by more than the partitions that
+/// need it. Members are taken largest closure first (then by name); each
+/// one not yet placed starts a partition, which also takes every other
+/// unplaced member whose own closure (its dev-dependencies included) lies
+/// inside the first one's. The partition therefore loads exactly its first
+/// member's closure, so its memory is that closure's, and every crate's
+/// documents are written once. On a workspace whose top crate depends on
+/// most of the others (outram-park-backend's digital-twin engine: 40 of
+/// 50), the first partition covers most of the workspace, and the rest
+/// need a few small ones. Deterministic.
+pub fn plan_roots(meta: &Metadata) -> Result<Vec<Partition>, String> {
+    let mut own: Vec<(BTreeSet<String>, String)> = Vec::new();
+    for m in meta.member_names() {
+        match closure(meta, std::slice::from_ref(&m)) {
+            Ok(c) => own.push((c, m)),
+            Err(e) => return Err(e),
+        }
+    }
+    own.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.1.cmp(&b.1)));
+    let mut placed: BTreeSet<String> = BTreeSet::new();
+    let mut out = Vec::new();
+    for (c, m) in &own {
+        if placed.contains(m) {
+            continue;
+        }
+        let mut members: Vec<String> = own
+            .iter()
+            .filter(|(c2, m2)| !placed.contains(m2) && (m2 == m || c2.is_subset(c)))
+            .map(|(_, m2)| m2.clone())
+            .collect();
+        members.sort();
+        for x in &members {
+            placed.insert(x.clone());
+        }
+        out.push(Partition { id: format!("p{:02}", out.len()), members, closure: c.len() });
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Methodology (GitHub #2065): on the three-member fixture, `app`'s
+    /// closure (with its dev-dependency and proc macro) holds `core`'s, so
+    /// covering by roots gives `app` and `core` one partition, loading
+    /// exactly `app`'s closure, and `lone` its own; every member is placed
+    /// once.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn covering_by_roots_places_each_member_once_inside_its_root() {
+        let m = meta();
+        let p = plan_roots(&m).unwrap();
+        assert_eq!(p.len(), 2, "{p:?}");
+        assert_eq!(p[0].members, vec!["app".to_string(), "core".to_string()]);
+        assert_eq!(p[0].closure, closure(&m, &["app".to_string()]).unwrap().len());
+        assert_eq!(closure(&m, &p[0].members).unwrap().len(), p[0].closure, "the partition loads only its root's closure");
+        assert_eq!(p[1].members, vec!["lone".to_string()]);
+        let mut all: Vec<String> = p.iter().flat_map(|x| x.members.clone()).collect();
+        all.sort();
+        assert_eq!(all, m.member_names());
+    }
 
     /// A three-member workspace: `app` depends on `core` (and dev-depends
     /// on `serde_like`), `core` on the registry crate `itoa_like`, `lone` on

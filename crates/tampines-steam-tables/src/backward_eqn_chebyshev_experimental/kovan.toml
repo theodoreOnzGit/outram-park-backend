@@ -39,364 +39,6 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::submitted_controls_survive_the_round_trip",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::trip_reset_is_consumed_not_latched",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::diagnose_p_rho_h_error",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::diagnose_p_rho_h_region_1_percentage_error",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::diagnose_p_rho_h_region_4_over_the_dome",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::p_rho_h_region_1_is_ill_conditioned_as_documented",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::p_rho_h_round_trips_forward_equations_given_region",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::p_rho_h_round_trips_over_the_two_phase_dome",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::rho_h_region_classifier_agrees_with_forward_dispatcher",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::rho_h_region_classifier_rejects_non_positive_density",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/p_rho_h.rs::rho_h_region_scores_agree_with_the_classifier_decision",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_4_near_critical_hs.rs::diagnose_region_4_near_critical_pressure_error",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_4_near_critical_hs.rs::region_4_near_critical_float_and_uom_entry_points_agree",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_4_near_critical_hs.rs::region_4_near_critical_pressure_matches_iapws",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_4_near_critical_hs.rs::region_4_near_critical_saturation_enthalpies_are_physical",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_5_t_ph_ps.rs::diagnose_region_5_round_trip_error",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_5_t_ph_ps.rs::region_5_backward_spot_check_1500_kelvin_1_mpa",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_5_t_ph_ps.rs::region_5_float_and_uom_entry_points_agree",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_5_t_ph_ps.rs::region_5_t_ph_round_trips_forward_equations",
-    "crates/tampines-steam-tables/src/backward_eqn_chebyshev_experimental/tests/region_5_t_ph_ps.rs::region_5_t_ps_round_trips_forward_equations",
-    "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::alpha_v_and_kappa_t_are_gated",
-    "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::checked_control_volume_constructors",
-    "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::in_range_ph_agrees_exactly_with_unchecked",
-    "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::in_range_ps_agrees_exactly_with_unchecked",
-    "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::out_of_range_ph_returns_err_not_panic",
-    "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::out_of_range_ps_returns_err_not_panic",
-    "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::ps_flash_accepts_exact_triple_point_isobar",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/pt_flash_eqm/envelope_corner_tests.rs::ph_flash_at_exactly_100_mpa_matches_iapws_verification_points",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::an_unreachable_state_panics_rather_than_returning_nonsense",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::conditioning_flags_the_subcooled_liquid_and_clears_the_vapour",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::non_finite_enthalpy_panics",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::non_positive_density_panics",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::region_1_round_trips_through_the_snap_and_the_fit",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::si_and_dimensioned_entry_points_agree",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::single_phase_quality_convention_holds",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::supercritical_quality_splits_on_the_critical_temperature",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::superheated_vapour_round_trips",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::the_explicit_route_defers_to_iteration_at_the_bubble_point",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::two_phase_state_reports_region_4_and_an_interior_quality",
-    "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::validity_predicate_accepts_reachable_states_and_rejects_nonsense",
-    "crates/tampines-steam-tables/src/interfaces/object_oriented_programming/mass_and_energy_balance.rs::add_mass_at_same_enthalpy_conserves_h_and_recovers_density",
-    "crates/tampines-steam-tables/src/interfaces/object_oriented_programming/mass_and_energy_balance.rs::mixing_lands_mass_weighted_enthalpy",
-    "crates/tampines-steam-tables/src/interfaces/object_oriented_programming/mass_and_energy_balance.rs::remove_mass_at_same_enthalpy_drops_pressure",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region1_test_1",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region1_test_2",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2a_test_1",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2a_test_2",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2b_test_1",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2b_test_2",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2b_test_3",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2c_test_1",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2c_test_2",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2c_test_3",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2c_test_4",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region2c_test_5",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region3a_test_1",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region3a_test_2",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region3b_test_1",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region3b_test_2",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region3b_test_3",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region3b_test_4",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region3b_test_5",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region4_test_1",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region4_test_2",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region4_test_3",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region4_test_4",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region4_test_5",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region4_test_6",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_regions.rs::region4_test_7",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/saturation_table_0_to_44_degc.rs::saturation_table_0_to_44_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/saturation_table_170_to_258_degc.rs::saturation_table_170_to_258_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/saturation_table_260_degc_to_crit_temp_373_946_degc.rs::saturation_table_260_degc_to_350_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/saturation_table_260_degc_to_crit_temp_373_946_degc.rs::saturation_table_355_degc_to_crit_373_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/saturation_table_45_to_89_degc.rs::saturation_table_45_to_89_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/saturation_table_90_to_168_degc.rs::saturation_table_90_to_168_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_0_1_bar.rs::single_phase_table_0_to_240_degc_except_triple_pt",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_0_1_bar.rs::single_phase_table_250_to_800_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_100_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_10_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_120_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_140_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_160_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_180_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_1_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_200_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_20_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_220_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_240_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_260_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_280_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_2_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_300_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_400_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_40_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_4_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_500_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_600_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_60_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_6_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_700_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_800_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_80_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/hs_flash_steam_table/single_phase_table_8_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_region4_edge_and_region5.rs::ph_flash_at_exact_psat_273_15_does_not_panic",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_region4_edge_and_region5.rs::region_5_above_its_pressure_limit_is_still_refused",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_region4_edge_and_region5.rs::region_5_ph_flash_round_trips_through_the_in_house_correlation",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/saturation_table_0_to_44_degc.rs::saturation_table_0_to_44_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/saturation_table_170_to_258_degc.rs::saturation_table_170_to_258_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/saturation_table_260_degc_to_crit_temp_373_946_degc.rs::saturation_table_260_degc_to_350_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/saturation_table_260_degc_to_crit_temp_373_946_degc.rs::saturation_table_355_degc_to_crit_373_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/saturation_table_45_to_89_degc.rs::saturation_table_45_to_89_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/saturation_table_90_to_168_degc.rs::saturation_table_90_to_168_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_0_006112127_bar.rs::single_phase_table_0_to_240_degc_except_triple_pt",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_0_006112127_bar.rs::single_phase_table_250_to_800_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_0_1_bar.rs::single_phase_table_0_to_240_degc_except_triple_pt",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_0_1_bar.rs::single_phase_table_250_to_800_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_100_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_10_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_120_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_140_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_160_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_180_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_1_bar.rs::single_phase_table_2_to_800_degc_except_triple_pt",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_200_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_20_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_220_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_240_bar.rs::single_phase_table_0_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_260_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_280_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_2_bar.rs::single_phase_table_2_to_800_degc_except_triple_pt",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_300_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_400_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_40_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_4_bar.rs::single_phase_table_2_to_800_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_500_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_600_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_60_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_6_bar.rs::single_phase_table_2_to_800_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_700_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_800_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_80_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ph_flash_steam_table/single_phase_table_8_bar.rs::single_phase_table_2_to_800_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/saturation_table_0_to_44_degc.rs::saturation_table_0_to_44_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/saturation_table_170_to_258_degc.rs::saturation_table_170_to_258_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/saturation_table_260_degc_to_crit_temp_373_946_degc.rs::saturation_table_260_degc_to_crit_temp_373_946_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/saturation_table_45_to_89_degc.rs::saturation_table_45_to_89_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/saturation_table_90_to_168_degc.rs::saturation_table_90_to_168_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_0_to_240_degc_except_triple_pt_0_00611_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_0_to_240_degc_except_triple_pt_0_1_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_250_to_750_degc_0_00611_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_250_to_750_degc_0_1_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_2_to_750_degc",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_2_to_750_degc_10_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_2_to_750_degc_4_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_2_to_750_degc_6_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_2_to_750_degc_except_triple_pt_1_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_0_00611_bar_to_10_bar.rs::single_phase_table_2_to_750_degc_except_triple_pt_2_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_100_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_120_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_140_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_160_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_180_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_200_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_20_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_220_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_40_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_60_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_20_bar_to_220_bar.rs::single_phase_table_2_to_750_degc_80_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_240_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_260_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_280_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_300_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_400_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_500_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_600_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_700_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/ps_flash_steam_table/single_phase_table_240_bar_to_1000_bar.rs::single_phase_table_2_to_750_degc_800_bar",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/region_5_flash_steam_table.rs::diagnose_the_hs_bracket_at_low_pressure",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/region_5_flash_steam_table.rs::hs_flash_round_trips_across_region_5",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/region_5_flash_steam_table.rs::ph_flash_round_trips_across_region_5",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/region_5_flash_steam_table.rs::ps_flash_round_trips_across_region_5",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/region_5_flash_steam_table.rs::region_5_grid_spans_the_documented_domain",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_saturation_fallback_against_the_root_find",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_40_bar_node_solution",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_conditioning_measure_across_regimes",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_cost_of_the_inversion_relative_to_a_ph_flash",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_full_pressure_sweep_at_the_40_bar_node",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_region_1_to_4_seam_at_the_worst_node",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_whether_pressure_error_is_solver_or_conditioning",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::p_rho_h_inverts_v_ph_across_the_steam_table",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::p_rho_h_reproduces_the_published_single_phase_tables",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::px_rho_h_dispatcher_across_the_whole_steam_table",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::supercritical_quality_follows_the_left_right_of_critical_convention",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::tpx_rho_h_recovers_quality_inside_the_dome",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::tpx_rho_h_reproduces_the_saturation_tables",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/vv_report_gen.rs::write_rho_h_flash_vv_report",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::axial_conduction_matches_analytical_fourier_decay",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::axial_peclet_spans_forced_flow_to_stagnation",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::clear_vectors_empties_after_step",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::flow_reversal_keeps_enthalpy_bounded_between_terminals",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::global_energy_balance_closes_across_the_boundaries",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::inlet_enthalpy_bc_actually_drives_the_field",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::inlet_outlet_bcs_drive_flow_and_outlet_pressure_settles_near_imposed_value",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::prescribed_inlet_mass_flowrate_is_imposed_exactly",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::pressure_bounding_clamps_transient_within_set_bounds",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::steam_generator_tube_boils_feedwater",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/mod.rs::correct_thermo_matches_independent_reference_flash",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/mod.rs::correct_thermo_survives_two_phase_boiling_cell",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/mod.rs::one_d_array_constructs_and_steps",
-    "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::w_px_eqm_100_bar",
-    "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::w_px_eqm_10_bar",
-    "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::w_px_eqm_1_bar",
-    "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::w_px_eqm_1_bar_finite_diff_vol",
-    "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::w_px_eqm_200_bar",
-    "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::w_px_eqm_50_bar",
-    "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::w_px_eqm_5_bar",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/choked_flow/single_phase_basic_choked_flow.rs::steam_flow_cd_nozzle",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/choked_flow/single_phase_basic_choked_flow.rs::steam_flow_cd_nozzle_2",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/joule_thomson.rs::superheated_steam",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_choked_flow_overexpanded.rs::dry_steam_test_overexpanded",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_choked_flow_overexpanded.rs::validate_against_cengel_choked_flow_nozzle",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_choked_flow_overexpanded.rs::validate_against_cengel_isentropic_steam_nozzle",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_subsonic_flow.rs::dry_steam_test",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/cd_nozzle_subsonic_flow.rs::wet_steam_test",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/diverging_nozzle_perfectly_expanded_supersonic.rs::diverging_nozzle_perfectly_expanded_subsonic_dry_steam",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/diverging_nozzle_perfectly_expanded_supersonic.rs::diverging_nozzle_perfectly_expanded_supersonic_dry_steam",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/golden_section_shared_search.rs::choke_pressures_of_the_four_solver_paths",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/golden_section_shared_search.rs::probe_reuse_moves_the_choke_far_below_the_stopping_rule",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/marviken_tests.rs::characterise_hem_maximum_flux_criterion",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/marviken_tests.rs::validate_against_marviken_test_23",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/marviken_tests.rs::validate_against_marviken_test_24",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_0_25",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_0_50",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_10_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_12_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_14_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_16_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_1_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_20_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_2_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_30_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_4_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_6_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/moody_critical_mass_flux_homogeneous_eqm.rs::isobar_pref_8_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_05",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_10",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_15",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_20",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_25",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_30",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_35",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_40",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_45",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_50",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_55",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_60",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_65",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_70",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_75",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_80",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_85",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_90",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_0_95",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_1_00",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/backward_throat_to_stagnation.rs::quality_bubble_point",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_05_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_10_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_15_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_20_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_25_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_30_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_35_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_40_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_45_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_50_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_55_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_60_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_65_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_70_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_75_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_80_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_85_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_90_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_0_95_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_1_00_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/generic_multiphase_stagnation.rs::quality_bubble_point_stagnation",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_05_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_10_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_15_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_20_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_25_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_30_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_35_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_40_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_45_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_50_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_55_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_60_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_65_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_70_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_75_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_80_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_85_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_90_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_0_95_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_1_00_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/in_dome_stagnation.rs::quality_bubble_point_in_dome",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_05_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_10_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_15_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_20_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_25_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_30_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_35_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_40_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_45_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_50_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_55_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_60_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_65_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_70_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_75_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_80_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_85_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_90_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_0_95_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_1_00_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_subcooled.rs::quality_bubble_point_subcooled",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_superheated.rs::quality_0_80_superheated",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_superheated.rs::quality_0_90_superheated",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_superheated.rs::quality_0_95_superheated",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/converging_diverging_nozzles/tests/zaloudek_mass_flux_hom_eqm/outside_dome_stagnation_superheated.rs::quality_1_00_superheated",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::every_stage_of_the_machine_mixes_both_mechanisms",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::impulse_only_stage_reports_zero_reaction_fraction",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::multistage_exhaust_is_wet_and_moisture_appears_part_way_down",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::multistage_expansion_conserves_energy",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::multistage_pressure_descends_monotonically",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::per_stage_isentropic_drops_exceed_the_single_step_drop",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::rising_pressure_stage_degrades_to_zero_work",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::single_mixed_stage_conserves_energy_and_uses_both_mechanisms",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::a_turning_shaft_delivers_electrical_power",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::heavier_electrical_load_slows_the_shaft",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::initialise_uniform_puts_superheated_steam_in_every_cell",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::machine_spins_up_from_rest",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::moving_steam_extracts_work_from_both_mechanisms",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::power_sources_are_consumed_by_the_step",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::shaft_speed_is_solved_rather_than_held",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::short_run_stays_bounded",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::standstill_develops_starting_torque_but_no_power",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::still_steam_extracts_no_work",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::total_shaft_power_is_the_sum_of_the_stages",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::zero_rotor_drop_fraction_gives_a_pure_impulse_stage",
-    "crates/tampines-steam-tables/src/thermal_conductivity/tests.rs::lambda_ph_two_phase_is_finite_and_bracketed",
-    "crates/tampines-steam-tables/tests/boundary_273_15_repro.rs::does_lambda_ph_eqm_work_in_region_5",
-    "crates/tampines-steam-tables/tests/boundary_273_15_repro.rs::does_the_ps_flash_reach_region_5_and_does_the_checked_facade",
-    "crates/tampines-steam-tables/tests/boundary_273_15_repro.rs::ph_to_t_inverse_undershoots_the_273_15_floor",
-    "crates/tampines-steam-tables/tests/boundary_273_15_repro.rs::the_checked_ph_facade_still_refuses_region_5_and_the_2273_k_ceiling_panics",
-    "crates/tampines-steam-tables/tests/heated_tube_never_undercuts_its_feedwater.rs::the_default_scheme_never_undercuts_the_feedwater",
-    "crates/tampines-steam-tables/tests/heated_tube_never_undercuts_its_feedwater.rs::the_linear_ablation_reproduces_the_walk_toward_the_floor",
-    "crates/tampines-steam-tables/tests/wasm_smoke.rs::edwards_blowdown_advances_under_wasm",
 ]
 
 [module."chebyshev.rs"]
@@ -1690,147 +1332,147 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:cc1ec7ad8f7eec0b"
 name = "piece_r2_0"
 qual = "piece_r2_0"
-hash = "sha256:6e6569a840999b71deaa1e7abff433d34bf4005941aa50b2057409a90d044949"
+hash = "sha256:3a593920b5cbff5d233439131581095f231da99ca7e7828d48a079b752ecb0c1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:d3f6a159964380b2"
 name = "piece_r2_1"
 qual = "piece_r2_1"
-hash = "sha256:f9793748e686c06d6351326d2996a1e0a071c974d33071f5cd64137c3b665771"
+hash = "sha256:77b5108fdddc5fd5bf5dc7c055f498fa99739d9c39add9bf433c4fa59f1524e3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:f1ed43645f5d232e"
 name = "piece_r2_2"
 qual = "piece_r2_2"
-hash = "sha256:518857276aafcdd47536afed8e89f618fbb301746eced0ce3ed7d9b4debf7987"
+hash = "sha256:7cba2614312da2159a0092538a0d3de28fbc7f93307c6ddb54d9e8e4dc6b2b3a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:3709196592ecaec1"
 name = "piece_r2_3"
 qual = "piece_r2_3"
-hash = "sha256:194a18c5223d69939b7797e6299849185f9ba0c8f0267a6ea1ae4a09835b21ab"
+hash = "sha256:fe432e3c2784219453e8a59387f0786a0a5f9c00c45fbc35ab7f7b9dc593cfe7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:aed76c9ee588fdf1"
 name = "piece_r2_4"
 qual = "piece_r2_4"
-hash = "sha256:d9886e10def4537560f4b4fd7d59f56f44473d603aed391d55392dd4cc1549d0"
+hash = "sha256:b00eec32a1ff9af704ed8257b657f35dcc22540eaef011257f7a91693b7c70cb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:ee1b4d13e1eb451c"
 name = "piece_r2_5"
 qual = "piece_r2_5"
-hash = "sha256:b812da60746810be9acacb651da1032aab8c084978e75a0db8a87bf82ce618f5"
+hash = "sha256:432822db60004030ae9cafe1e930c0ef96324b03e62162fb123e9071b32c1c5e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:fb05fc5455477bab"
 name = "piece_r3_0"
 qual = "piece_r3_0"
-hash = "sha256:35949c3ef8ff9ff7e8ed8b73f0942472fdc02ba6d1842e9f271f7e71eb4fc073"
+hash = "sha256:4b51d51ab5b90d2cf4eae454b6dcdc250d262b699fd59ecf9a46980cc902be4d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:ebf6837412f1ea65"
 name = "piece_r3_1"
 qual = "piece_r3_1"
-hash = "sha256:16bf6a54e48f282366fa78e8dacdced9cfa5efb601fb4d017d2e0a27924d406b"
+hash = "sha256:43c70c2c17331cf0586e6bfa0f8bd29242e992ff31344dc19d8ea082446d75f6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:00ba33a785121dc8"
 name = "piece_r3_2"
 qual = "piece_r3_2"
-hash = "sha256:e2dcacbaf46d981e87b33a63d672139987392fb431083a0603ba9f0a815b6a87"
+hash = "sha256:7df9afe7f2a4b0b570db15c438b9b03ef892b98be36b2d48a308e00a181e7939"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:ed9cef905a031f7e"
 name = "piece_r4_0"
 qual = "piece_r4_0"
-hash = "sha256:860148786ddf0b9cd05c7b599b48b323a0e53f75b2f2898c81dbc2dd5fdc6637"
+hash = "sha256:748a45ca895531565477bc3a11f6aaf39efd4aa013a50c676c6bffe9503fb21c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:3dfb9c0214ee75a6"
 name = "piece_r4_1"
 qual = "piece_r4_1"
-hash = "sha256:56614829279923028c75d94088cb365055b04cc596238d8c02cd2f3c7db713b5"
+hash = "sha256:67a7d3d49f6af289bbc265a162f8ace2029650366e01c34710e09c9966b94b66"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:cadadc2267fa19ec"
 name = "piece_r4_10"
 qual = "piece_r4_10"
-hash = "sha256:0b33981a7aaf42ebfa16817132eb4bbf06e6b9f5167ef62136530e4271c7a2b6"
+hash = "sha256:75bcbf11884dfcfc3312dad69b7ff2e25ab218351f858442b94870841ad1a0a3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:85f8520f2f296fdc"
 name = "piece_r4_2"
 qual = "piece_r4_2"
-hash = "sha256:3d5f17d258bfa14cad5894589c353a9f2877f8350a527b5dd85385fb9186d31c"
+hash = "sha256:fa10ddb94ad88e049988f04051566b59dd3376c7b4a44bb3e1efc30876423348"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:243d9cfca21bdf45"
 name = "piece_r4_3"
 qual = "piece_r4_3"
-hash = "sha256:362a81a7c32097a9b56fb8ceea2485cb9115fe5b334947f61e730f88650a7d30"
+hash = "sha256:a349f5261847e56cee491d04275d7a234030d23b7eab369722b856d83f8bc9c8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:4a0336d26dbfb0ae"
 name = "piece_r4_4"
 qual = "piece_r4_4"
-hash = "sha256:38da05407424a0bc950aa186e0d39f5a663e8223a49451838b64c55675993eea"
+hash = "sha256:2fca9dd9ed292d2fb04eb955e562b46ff52d19f7af4456e2693d319022af29eb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:3ed4b606a94235ef"
 name = "piece_r4_5"
 qual = "piece_r4_5"
-hash = "sha256:b1fffb9cd6ec6b7804e2a2edf5efc5684f3e25a1a00975092d73878fa903cb60"
+hash = "sha256:6221a66247bff36209e512b74b5d55604e824e8fb76607835d75539dc3e6fb80"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:8a6a823ba88da809"
 name = "piece_r4_6"
 qual = "piece_r4_6"
-hash = "sha256:c16a68c5306ac920d9548b3c69e4e71f7a07db64e1039073c09e35ee3a9e3f39"
+hash = "sha256:65db1b0930eaef4eec7342bc23a0b11be5369494accc14aa5f2f493e85b00ccb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:2cc8abc1abb7ef5c"
 name = "piece_r4_7"
 qual = "piece_r4_7"
-hash = "sha256:94e4f7f9fc9f5a1b938f4e7bd8429db5913b8a53d072f9a3ee5fdeed7d6f76cc"
+hash = "sha256:122c62be9c503b5a6e9e764e4ef5a2894871474d2f166a8b864d923b7df590a0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:b31c211b85b527eb"
 name = "piece_r4_8"
 qual = "piece_r4_8"
-hash = "sha256:ebe4a086d4fd242adba1435f578d3b57eaa0e7aafe496d573981a251a65e44d1"
+hash = "sha256:f386e28fe9fdbf09c0f161f1fa627e637240370a9bb6fd66b9b9cd217d2decbb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:756cc0cf2f9b3887"
 name = "piece_r4_9"
 qual = "piece_r4_9"
-hash = "sha256:68c5bbe62967cfeda15b5b41b7508ee6ce9b16f7c05d9f5ba5cd24616fe88720"
+hash = "sha256:ccf94c1f1127971d4cc6ce3e6f215b1155444acee9a5ed5bc49a94a423d2a0c2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
 id = "fn:edef0badc9d90492"
 name = "piece_r5"
 qual = "piece_r5"
-hash = "sha256:12caf40522235ddb47b87b256e61a00da4057e0a4833afd89a7fbbd0ade8620b"
+hash = "sha256:d2c53232cd7f142d4ddd6727b4ae7a35feda72cdf74279e64df8676fcc9a4ac8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."p_rho_h.rs".function]]
@@ -1872,7 +1514,7 @@ doc_hash = "sha256:2133abaa438e618aff3a8c55f10a4cb4d8b97e98f1abd6ce0cac36f3b17c9
 id = "fn:f5474565985b5006"
 name = "rho_h_region_scores"
 qual = "rho_h_region_scores"
-hash = "sha256:7370cb8fc8394d4dd610f504d9e5411a86ac1e71854d95814e50148d300436db"
+hash = "sha256:a93198c42270adcb4d3705a7b70ca043cbca4e0de8f87ffd88533170ca37e29c"
 doc_hash = "sha256:84c233c48e180c836c174f1e8f5fc006c92591a26643b2bb6068e73ec746b51c"
 
 [module."region_4_near_critical_hs.rs"]
@@ -2145,7 +1787,7 @@ doc_hash = "sha256:d02e92b97e8eb7c5f938bb55e27bd752d93295d34a9860d1b0f29bd1f1c6d
 id = "fn:26bb6729a20247d0"
 name = "bracket_hs_pressure"
 qual = "bracket_hs_pressure"
-hash = "sha256:f265c8b0213e55396222e9d594533533e3bbad2d23a2118d1c75fe4da6ade4af"
+hash = "sha256:878adc225c67e9370f5d037344235906f934bd948acbfe04b8c2a265956524e5"
 doc_hash = "sha256:c5c345b562cc50988767523101efb5822afef1415789b20762a1739bdb5e8bb0"
 
 [[module."region_5_t_ph_ps.rs".function]]
@@ -2176,7 +1818,7 @@ physical_interface = true
 id = "fn:475ec76fd513a3ad"
 name = "t_ph_5_explicit"
 qual = "t_ph_5_explicit"
-hash = "sha256:6edc55de3028d58ec2d8b274ec0c00fc3c5e639d3aa10fd6d0bf000b6024079f"
+hash = "sha256:79e0b76e3dd157219370802a33e035dbdbbea103fe5a059ea39a1671461e15ab"
 doc_hash = "sha256:9f17c4445b2637d2cf807b1dc1fc4c2bc8555a7e206a279743726a8dcbdf1d0d"
 
 [[module."region_5_t_ph_ps.rs".function]]
@@ -2191,373 +1833,14 @@ physical_interface = true
 id = "fn:24bf9d1ed09077cf"
 name = "t_ps_5_explicit"
 qual = "t_ps_5_explicit"
-hash = "sha256:36b710593c16179705aa3a0c598d5f53737e1aa0b1cc0bd1685e23d8ad713572"
+hash = "sha256:f2a76c82c0fc6186b59ed8cde6af4c75c38ea91a70174e7b35e7183a0b043ffd"
 doc_hash = "sha256:65c198c6c9cee32b9e47b8d1f6dbd91a016f2f5913062400cfaf17f7b646ab6f"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
-passed = [
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#43",
-    "#44",
-    "#45",
-    "#46",
-    "#47",
-    "#48",
-    "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
-    "#99",
-    "#100",
-    "#101",
-    "#102",
-    "#103",
-    "#104",
-    "#105",
-    "#106",
-    "#107",
-    "#108",
-    "#109",
-    "#110",
-    "#111",
-    "#112",
-    "#113",
-    "#114",
-    "#115",
-    "#116",
-    "#117",
-    "#118",
-    "#119",
-    "#120",
-    "#121",
-    "#122",
-    "#123",
-    "#124",
-    "#125",
-    "#126",
-    "#127",
-    "#128",
-    "#129",
-    "#130",
-    "#131",
-    "#132",
-    "#133",
-    "#134",
-    "#135",
-    "#136",
-    "#137",
-    "#138",
-    "#139",
-    "#140",
-    "#141",
-    "#142",
-    "#143",
-    "#144",
-    "#145",
-    "#146",
-    "#147",
-    "#148",
-    "#149",
-    "#150",
-    "#151",
-    "#152",
-    "#153",
-    "#154",
-    "#155",
-    "#156",
-    "#157",
-    "#158",
-    "#159",
-    "#160",
-    "#161",
-    "#162",
-    "#163",
-    "#164",
-    "#165",
-    "#166",
-    "#167",
-    "#168",
-    "#169",
-    "#170",
-    "#171",
-    "#172",
-    "#173",
-    "#174",
-    "#175",
-    "#176",
-    "#177",
-    "#178",
-    "#179",
-    "#180",
-    "#181",
-    "#182",
-    "#183",
-    "#184",
-    "#185",
-    "#186",
-    "#187",
-    "#188",
-    "#189",
-    "#190",
-    "#191",
-    "#192",
-    "#193",
-    "#194",
-    "#195",
-    "#196",
-    "#197",
-    "#198",
-    "#199",
-    "#200",
-    "#201",
-    "#202",
-    "#203",
-    "#204",
-    "#205",
-    "#206",
-    "#207",
-    "#208",
-    "#209",
-    "#210",
-    "#211",
-    "#212",
-    "#213",
-    "#214",
-    "#215",
-    "#216",
-    "#217",
-    "#218",
-    "#219",
-    "#220",
-    "#221",
-    "#222",
-    "#223",
-    "#224",
-    "#225",
-    "#226",
-    "#227",
-    "#228",
-    "#229",
-    "#230",
-    "#231",
-    "#232",
-    "#233",
-    "#234",
-    "#235",
-    "#236",
-    "#237",
-    "#238",
-    "#239",
-    "#240",
-    "#241",
-    "#242",
-    "#243",
-    "#244",
-    "#245",
-    "#246",
-    "#247",
-    "#248",
-    "#249",
-    "#250",
-    "#251",
-    "#252",
-    "#253",
-    "#254",
-    "#255",
-    "#256",
-    "#257",
-    "#258",
-    "#259",
-    "#260",
-    "#261",
-    "#262",
-    "#263",
-    "#264",
-    "#265",
-    "#266",
-    "#267",
-    "#268",
-    "#269",
-    "#270",
-    "#271",
-    "#272",
-    "#273",
-    "#274",
-    "#275",
-    "#276",
-    "#277",
-    "#278",
-    "#279",
-    "#280",
-    "#281",
-    "#282",
-    "#283",
-    "#284",
-    "#285",
-    "#286",
-    "#287",
-    "#288",
-    "#289",
-    "#290",
-    "#291",
-    "#292",
-    "#293",
-    "#294",
-    "#295",
-    "#296",
-    "#297",
-    "#298",
-    "#299",
-    "#300",
-    "#301",
-    "#302",
-    "#303",
-    "#304",
-    "#305",
-    "#306",
-    "#307",
-    "#308",
-    "#309",
-    "#310",
-    "#311",
-    "#312",
-    "#313",
-    "#314",
-    "#315",
-    "#316",
-    "#317",
-    "#318",
-    "#319",
-    "#320",
-    "#321",
-    "#322",
-    "#323",
-    "#324",
-    "#325",
-    "#326",
-    "#327",
-    "#328",
-    "#329",
-    "#330",
-    "#331",
-    "#332",
-    "#333",
-    "#334",
-    "#335",
-    "#336",
-    "#337",
-    "#338",
-    "#339",
-    "#340",
-    "#341",
-    "#342",
-    "#343",
-    "#344",
-    "#345",
-    "#346",
-    "#347",
-    "#348",
-    "#349",
-    "#350",
-    "#351",
-    "#352",
-    "#353",
-    "#354",
-    "#355",
-    "#356",
-    "#357",
-    "#358",
-    "#359",
-    "#360",
-    "#361",
-    "#362",
-    "#363",
-    "#364",
-    "#365",
-    "#366",
-    "#367",
-    "#368",
-    "#369",
-    "#370",
-    "#371",
-    "#372",
-    "#373",
-    "#374",
-    "#375",
-    "#376",
-    "#377",
-    "#378",
-    "#379",
-    "#380",
-    "#381",
-    "#382",
-    "#383",
-    "#384",
-    "#385",
-    "#386",
-    "#387",
-    "#388",
-    "#389",
-    "#390",
-    "#391",
-    "#392",
-    "#393",
-]
+passed = []
 failed = []
 
 [targeted_run]
