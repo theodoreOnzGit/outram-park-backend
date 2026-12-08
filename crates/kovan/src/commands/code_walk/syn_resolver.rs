@@ -195,7 +195,11 @@ pub(crate) struct SynResolver {
     /// dependency ([`Self::set_active_deps`]).
     active_deps: std::sync::RwLock<Option<std::collections::HashSet<usize>>>,
     /// Per member, the `--cfg` values its compilations had (features).
-    crate_cfg: HashMap<usize, std::collections::HashSet<String>>,
+    crate_cfg: HashMap<(String, String, usize), std::collections::HashSet<String>>,
+    /// The generation pass of the compilation being placed (a shard's
+    /// `pass`: empty for the default build, `features` for the
+    /// all-features one) ([`Self::set_active_pass`]).
+    active_pass: std::sync::RwLock<String>,
     /// Per file: its `use` names, glob re-exports and the items it declares
     /// (`struct`, `enum`, `type`, `trait`, `fn` names), read once for
     /// [`Self::follow_reexport`] and [`Self::type_module`].
@@ -1820,6 +1824,7 @@ impl SynResolver {
             active_target: std::sync::RwLock::new(String::new()),
             active_deps: std::sync::RwLock::new(None),
             crate_cfg: HashMap::new(),
+            active_pass: std::sync::RwLock::new(String::new()),
             aliases,
             renames,
             file_modules,
@@ -2560,7 +2565,15 @@ impl SynResolver {
         if cfg.is_empty() {
             return !d.wasm_only;
         }
-        match self.crate_cfg.get(&d.krate) {
+        let pass = match self.active_pass.read() {
+            Ok(p) => p.clone(),
+            Err(_) => String::new(),
+        };
+        // The features `d`'s crate had in this pass and target; a crate the
+        // pass compiled exactly as the default build did has its shard
+        // there only.
+        let features = self.crate_cfg.get(&(pass, active.clone(), d.krate)).or_else(|| self.crate_cfg.get(&(String::new(), active.clone(), d.krate)));
+        match features {
             Some(features) => {
                 let mut all = cfg.clone();
                 all.extend(features.iter().cloned());
@@ -2570,12 +2583,29 @@ impl SynResolver {
         }
     }
 
-    /// The `--cfg` values a crate was compiled with (its features,
-    /// `feature="std"`), from the MIR shards: `feature` predicates of its
-    /// declarations are then decided.
-    pub(crate) fn set_crate_cfg(&mut self, src_rel: &str, cfgs: &[String]) {
+    /// The `--cfg` values a crate was compiled with in a pass and for a
+    /// target (its features, `feature="std"`), from the MIR shards:
+    /// `feature` predicates of its declarations are then decided.
+    /// ~~Per crate~~ CHANGED 2026-12-08: per (pass, target, crate), so the
+    /// all-features pass does not turn the default build's `cfg(feature)`
+    /// alternatives on.
+    pub(crate) fn set_crate_cfg(&mut self, src_rel: &str, pass: &str, target: &str, cfgs: &[String]) {
         if let Some(k) = self.krate_of(src_rel) {
-            self.crate_cfg.entry(k).or_default().extend(cfgs.iter().cloned());
+            self.crate_cfg.entry((pass.to_string(), target.to_string(), k)).or_default().extend(cfgs.iter().cloned());
+        }
+    }
+
+    /// The generation pass of the compilation placed next (a shard's
+    /// `pass`).
+    pub(crate) fn set_active_pass(&self, pass: &str) {
+        match self.active_pass.write() {
+            Ok(mut p) => {
+                if *p != pass {
+                    *p = pass.to_string();
+                }
+            }
+            // A poisoned lock: a placing thread panicked; keep what it held.
+            Err(_) => {}
         }
     }
 

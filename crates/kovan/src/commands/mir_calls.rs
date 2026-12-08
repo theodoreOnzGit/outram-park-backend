@@ -57,6 +57,11 @@ use super::code_walk::syn_resolver::{mir_path, MirTarget, SynResolver};
 /// under it is a workspace crate even when cargo compiles it only as a
 /// dependency ([`wrapper_main`]).
 pub const MIR_WORKSPACE_ENV: &str = "KOVAN_MIR_WORKSPACE";
+/// The generation pass the wrapper runs under, recorded in each shard
+/// ([`MirShard::pass`]).
+pub const MIR_PASS_ENV: &str = "KOVAN_MIR_PASS";
+/// The all-features pass's name ([`cargo_check_features_units`]).
+pub const FEATURES_PASS: &str = "features";
 /// The environment variable that turns kovan-cli into the rustc wrapper:
 /// the folder the shards go to.
 pub const MIR_DIR_ENV: &str = "KOVAN_MIR_DIR";
@@ -69,7 +74,7 @@ pub const MIR_RUSTC_ENV: &str = "KOVAN_MIR_RUSTC";
 /// 3 (2026-12-07): examples compiled with `--test`.
 /// 4 (2026-12-07): each compilation's `--cfg` values (features).
 /// 5 (2026-12-07): function items held in locals read as values.
-pub const SHARD_SCHEMA: u32 = 8;
+pub const SHARD_SCHEMA: u32 = 9;
 
 /// A reader of one rustc MIR text format. New formats get new variants;
 /// an existing variant is never changed to fit a new compiler.
@@ -129,6 +134,10 @@ pub struct MirShard {
     /// what this compilation can load (schema 8).
     #[serde(default)]
     pub externs: Vec<String>,
+    /// The generation pass that compiled it: empty for the default build,
+    /// [`FEATURES_PASS`] for the all-features one (schema 9).
+    #[serde(default)]
+    pub pass: String,
     /// Its functions and their calls.
     pub functions: Vec<MirFn>,
 }
@@ -260,6 +269,7 @@ fn write_shard(mir: &Path, name: &str, src: &str, cfg: &[String], target: &str, 
         cfg: cfg.to_vec(),
         target: target.to_string(),
         externs: externs.to_vec(),
+        pass: std::env::var(MIR_PASS_ENV).unwrap_or_default(),
         functions: adapter.parse(&text),
     };
     let json = match serde_json::to_string(&shard) {
@@ -673,7 +683,7 @@ pub fn read_shards(dir: &Path) -> Result<BTreeMap<String, MirShard>, String> {
 pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a MirShard> + Clone, resolver: &mut SynResolver) -> MirReport {
     // Each crate's features decide its declarations' `feature` cfgs.
     for shard in shards.clone() {
-        resolver.set_crate_cfg(&relative_source(root, &shard.src), &shard.cfg);
+        resolver.set_crate_cfg(&relative_source(root, &shard.src), &shard.pass, &shard.target, &shard.cfg);
     }
     // A shard compiled for another target (wasm) is placed with that
     // target's cfg.
@@ -683,10 +693,10 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     }
     // What each compilation can load: the closure of its `--extern`
     // crates through the workspace libraries' own, for its target.
-    let mut lib_externs: std::collections::HashMap<(String, String), BTreeSet<String>> = std::collections::HashMap::new();
+    let mut lib_externs: std::collections::HashMap<(String, String, String), BTreeSet<String>> = std::collections::HashMap::new();
     for shard in shards.clone() {
         if resolver.is_library_source(&relative_source(root, &shard.src)) {
-            lib_externs.entry((shard.target.clone(), shard.crate_name.clone())).or_default().extend(shard.externs.iter().cloned());
+            lib_externs.entry((shard.pass.clone(), shard.target.clone(), shard.crate_name.clone())).or_default().extend(shard.externs.iter().cloned());
         }
     }
     let loadable = |shard: &MirShard, resolver: &SynResolver| -> Option<std::collections::HashSet<usize>> {
@@ -702,7 +712,10 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
             }
             if let Some(k) = resolver.member_of_lib(&name) {
                 out.insert(k);
-                if let Some(next) = lib_externs.get(&(shard.target.clone(), name.clone())) {
+                // That library as this pass compiled it, or as the default
+                // build did when the pass compiled it the same way.
+                let next = lib_externs.get(&(shard.pass.clone(), shard.target.clone(), name.clone())).or_else(|| lib_externs.get(&(String::new(), shard.target.clone(), name.clone())));
+                if let Some(next) = next {
                     stack.extend(next.iter().cloned());
                 }
             }
@@ -714,6 +727,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     let mut compiled = std::collections::HashSet::new();
     for shard in shards.clone() {
         resolver.set_active_target(&shard.target);
+        resolver.set_active_pass(&shard.pass);
         resolver.set_active_deps(loadable(shard, resolver));
         let src = relative_source(root, &shard.src);
         for f in &shard.functions {
@@ -734,6 +748,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     for shard in shards {
         rep.shards += 1;
         resolver.set_active_target(&shard.target);
+        resolver.set_active_pass(&shard.pass);
         resolver.set_active_deps(loadable(shard, resolver));
         let src = relative_source(root, &shard.src);
         for f in &shard.functions {
@@ -775,7 +790,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
                 rep.calls += 1;
                 // The same callee text from the same file places the same
                 // way: placed once.
-                let key = (caller.0.clone(), callee.clone(), format!("{}|{}", shard.target, shard.externs.join(",")));
+                let key = (caller.0.clone(), callee.clone(), format!("{}|{}|{}", shard.pass, shard.target, shard.externs.join(",")));
                 let placed = match memo.get(&key) {
                     Some(t) => t.clone(),
                     None => {
@@ -804,6 +819,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     }
     // Later questions (the graph's own call sites) are the host's.
     resolver.set_active_target("");
+    resolver.set_active_pass("");
     resolver.set_active_deps(None);
     rep
 }
@@ -1044,6 +1060,9 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
         // The wasm-only code (web demos, `cfg(target_arch = "wasm32")`
         // halves): compiled for wasm32 too when that target is installed.
         let wasm = cargo_check_wasm_units(root, &out, adapter, &rustc);
+        // Code behind features the default build leaves off (rust-analyzer
+        // indexes it): compiled with every member's features on.
+        let features = cargo_check_features_units(root, &out, adapter, &rustc);
         let shards = read_shards(&out)?;
         let stale_of = |units: &BTreeMap<String, String>| -> BTreeSet<String> {
             units
@@ -1055,9 +1074,10 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
                 .map(|(_, pkg)| pkg.clone())
                 .collect()
         };
-        let stale = stale_of(&units);
+        let mut stale = stale_of(&units);
+        stale.extend(stale_of(&features));
         let stale_wasm = stale_of(&wasm);
-        for key in shards.keys().filter(|k| !units.contains_key(*k) && !wasm.contains_key(*k)) {
+        for key in shards.keys().filter(|k| !units.contains_key(*k) && !wasm.contains_key(*k) && !features.contains_key(*k)) {
             let _gone = std::fs::remove_file(out.join(format!("{key}.shard.json")));
         }
         if stale.is_empty() && stale_wasm.is_empty() {
@@ -1092,6 +1112,92 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
         }
         cleaned = true;
     }
+}
+
+/// One `cargo check --workspace --all-targets` with the wrapper and every
+/// workspace member's features on (except [`FEATURES_LEFT_OFF`]), the
+/// shards marked [`FEATURES_PASS`]: the code behind features the default
+/// build leaves off (kembangan's `rustbca-std`, the `parallel` and `gpu`
+/// paths), which rust-analyzer indexes too. On by default (maintainer,
+/// 2026-12-08); `KOVAN_MIR_FEATURES=0` leaves it out. `--keep-going`: a
+/// compilation that fails with everything on is left out and said so.
+fn cargo_check_features_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) -> BTreeMap<String, String> {
+    if std::env::var("KOVAN_MIR_FEATURES").is_ok_and(|v| v.trim() == "0") {
+        return BTreeMap::new();
+    }
+    let features = match all_features(root) {
+        Ok(f) => f,
+        Err(e) => {
+            eprintln!("mir-calls: {e}; the all-features pass is left out");
+            return BTreeMap::new();
+        }
+    };
+    if features.is_empty() {
+        return BTreeMap::new();
+    }
+    let exe = match std::env::current_exe() {
+        Ok(e) => e,
+        Err(e) => {
+            eprintln!("mir-calls: current_exe: {e}");
+            return BTreeMap::new();
+        }
+    };
+    let jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
+    let mut cmd = cargo_command(root);
+    cmd.args(["check", "--release", "--workspace", "--all-targets", "--keep-going", "--message-format=json-render-diagnostics", "-j", &jobs]);
+    cmd.arg("--features").arg(features.join(","));
+    let output = cmd
+        .env(MIR_PASS_ENV, FEATURES_PASS)
+        .env("RUSTC_WRAPPER", &exe)
+        .env_remove("RUSTC_WORKSPACE_WRAPPER")
+        .env(MIR_DIR_ENV, out)
+        .env(MIR_ADAPTER_ENV, adapter.id())
+        .env(MIR_RUSTC_ENV, rustc)
+        .stderr(std::process::Stdio::inherit())
+        .output();
+    let output = match output {
+        Ok(o) => o,
+        Err(e) => {
+            eprintln!("mir-calls: cargo (all features): {e}");
+            return BTreeMap::new();
+        }
+    };
+    if !output.status.success() {
+        eprintln!("mir-calls: some all-features compilations failed ({}); the default build's shards stand for them", output.status);
+    }
+    let members = match workspace_member_ids(root) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("mir-calls: {e}");
+            return BTreeMap::new();
+        }
+    };
+    units_of_messages(&String::from_utf8_lossy(&output.stdout), &members)
+}
+
+/// Every feature of every workspace member, as `package/feature` (its
+/// `default` aside), except [`FEATURES_LEFT_OFF`].
+fn all_features(root: &Path) -> Result<Vec<String>, String> {
+    let json = crate::code_map::run_cargo_metadata(root, false)?;
+    let v: serde_json::Value = match serde_json::from_str(&json) {
+        Ok(v) => v,
+        Err(e) => return Err(format!("cargo metadata: {e}")),
+    };
+    let ids: BTreeSet<&str> = v["workspace_members"].as_array().into_iter().flatten().filter_map(|m| m.as_str()).collect();
+    let mut out = BTreeSet::new();
+    for p in v["packages"].as_array().into_iter().flatten() {
+        if !p["id"].as_str().is_some_and(|id| ids.contains(id)) {
+            continue;
+        }
+        let name = p["name"].as_str().unwrap_or_default();
+        for f in p["features"].as_object().into_iter().flat_map(|o| o.keys()) {
+            let spec = format!("{name}/{f}");
+            if f != "default" && !FEATURES_LEFT_OFF.contains(&spec.as_str()) {
+                out.insert(spec);
+            }
+        }
+    }
+    Ok(out.into_iter().collect())
 }
 
 /// The wasm target the web demos are built for.
@@ -1948,6 +2054,7 @@ not json"#;
             cfg: vec!["feature=\"std\"".into()],
             target: "wasm32-unknown-unknown".into(),
             externs: vec!["petir".into()],
+            pass: FEATURES_PASS.into(),
             functions: parse_mir_text_v1("fn f() -> () {\n    bb0: {\n        _0 = g() -> [return: bb1, unwind continue];\n    }\n}\n"),
         };
         let back: MirShard = serde_json::from_str(&serde_json::to_string(&shard).unwrap()).unwrap();

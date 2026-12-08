@@ -95,6 +95,14 @@ impl Win {
     pub fn open(&self) {}
 }
 
+pub struct Gp;
+impl Gp {
+    #[cfg(feature = \"gpu\")]
+    pub fn run(&self) {}
+    #[cfg(not(feature = \"gpu\"))]
+    pub fn run(&self) {}
+}
+
 pub mod core {
     pub fn innermost() {}
     pub struct Bx;
@@ -301,7 +309,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 53);
+    assert_eq!(r.declarations(), 55);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -481,6 +489,15 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     assert_eq!(r.mir_caller(lib, &header), MirTarget::Here(geo.to_string(), opens[0]));
     assert_eq!(r.mir_callee(lib, "geo::Win::open"), MirTarget::Here(geo.to_string(), opens[0]));
     r.set_active_target("");
+    // The all-features pass's `cfg(feature)` alternative from its shards,
+    // the default build's from the default shards.
+    r.set_crate_cfg(lib, "", "", &["feature=\"std\"".to_string()]);
+    r.set_crate_cfg(lib, "features", "", &["feature=\"std\"".to_string(), "feature=\"gpu\"".to_string()]);
+    let runs: Vec<u32> = ALPHA_GEO.lines().enumerate().filter(|(_, l)| l.trim() == "pub fn run(&self) {}").map(|(i, _)| i as u32 + 1).collect();
+    assert_eq!(r.mir_callee(lib, "geo::Gp::run"), MirTarget::Here(geo.to_string(), runs[1]));
+    r.set_active_pass("features");
+    assert_eq!(r.mir_callee(lib, "geo::Gp::run"), MirTarget::Here(geo.to_string(), runs[0]));
+    r.set_active_pass("");
     // A compilation that cannot load beta (its `--extern`s lack it, as a
     // wasm build lacks a host-only dependency) never places a call there.
     r.set_active_deps(Some(std::collections::HashSet::new()));
