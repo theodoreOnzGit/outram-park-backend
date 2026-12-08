@@ -7,21 +7,21 @@ dir = "crates/bugis/src/colour_maps"
 path = "crate::colour_maps"
 
 [[module."mod.rs".function]]
-id = "fn:a2395bd7ebabe9b9"
+id = "fn:0918f57c4a75df78"
 name = "hot_to_cold_colour_mark_1"
 qual = "hot_to_cold_colour_mark_1"
 hash = "sha256:f4822c784736b62a1e9b6ad8b28634c83cabe89f355c12c13552cae046cf009d"
 doc_hash = "sha256:04a63e3c034126f2789d3231495f58a6f8e99a5bd4db51d6676da4c92c0533d2"
 
 [[module."mod.rs".function]]
-id = "fn:f8b08daa55bfc491"
+id = "fn:cbcc564d262663f7"
 name = "hot_to_cold_colour_mark_2"
 qual = "hot_to_cold_colour_mark_2"
 hash = "sha256:3a0fee27dcc46cac3bd9be31f7c62bfc8f336134bb13bd92bd5e1b1e0a614b8a"
 doc_hash = "sha256:ce9a3b06f6b7fce992900e182921912af7f33a587d08fd9713204286aeb61b86"
 
 [[module."mod.rs".function]]
-id = "fn:f7312bddd2e1d872"
+id = "fn:586313c61748adf6"
 name = "hot_to_cold_mark_1_clamps_out_of_range"
 qual = "hot_to_cold_mark_1_clamps_out_of_range"
 hash = "sha256:72a0cbffb54bf672e9d16b2d77476e28ffe2f803edc48cc5bf7290a17f662d7b"
@@ -29,7 +29,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:bae8e30e40cef16e"
+id = "fn:5749448f1427b9e0"
 name = "hot_to_cold_mark_1_endpoints"
 qual = "hot_to_cold_mark_1_endpoints"
 hash = "sha256:3df43dda59c2d929a2f2c4dd565af39351ffc39d3dfbf7e271c17140acd74368"
@@ -37,7 +37,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:af9ef8a1ae7f79c2"
+id = "fn:5ee3b3778d1fa69a"
 name = "hot_to_cold_mark_2_endpoints"
 qual = "hot_to_cold_mark_2_endpoints"
 hash = "sha256:157336ef2c978c2f97700a3956b314e907e246d7b14507fb1c4c365d0f927986"
@@ -45,14 +45,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:1912b953b2449d92"
+id = "fn:e4951820153989ae"
 name = "hotness"
 qual = "hotness"
 hash = "sha256:6f88413080440e3beede8c8047149f8b54fff4ff7538e6c6a234e24c0f6b1d50"
 doc_hash = "sha256:2c9af671bdf2e8fa9bbb067c02f2f3de631f10a046dabdacf6c1be7e0b073679"
 
 [[module."mod.rs".function]]
-id = "fn:b4d226289889be15"
+id = "fn:3f18e4e7ecdf14c2"
 name = "hotness_clamps_onto_the_unit_interval"
 qual = "hotness_clamps_onto_the_unit_interval"
 hash = "sha256:46cdfeb30719fdba7c370aa1a74e293fe0a896f31a0961f642ea1b12d68fa000"
@@ -60,14 +60,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:562fd9f8bfa16d62"
+id = "fn:2fb6f2da19692fe2"
 name = "steam_quality_colour_mark_1"
 qual = "steam_quality_colour_mark_1"
 hash = "sha256:f19fd021b2f5db5b760a4ea63f103efdb668674f710de395d361dd914cc50ff8"
 doc_hash = "sha256:5660375773772174ff037a2269b01e0f4e71a7f535f57ef468c58489987163b8"
 
 [[module."mod.rs".function]]
-id = "fn:316fa35750c02cbd"
+id = "fn:058ba380e15ab461"
 name = "steam_quality_mark_1_clamps_out_of_range"
 qual = "steam_quality_mark_1_clamps_out_of_range"
 hash = "sha256:495780ed9e0297ed8c8151722203af0deea176eac1ea31afabf23ad85bbe5ae9"
@@ -75,7 +75,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."mod.rs".function]]
-id = "fn:11db13a1f52cd542"
+id = "fn:2e5c4da077f31cc0"
 name = "steam_quality_mark_1_endpoints"
 qual = "steam_quality_mark_1_endpoints"
 hash = "sha256:99a083f65826baebc9cac68b7d152f76da9562efef33d3fea55a3ee1b575011b"

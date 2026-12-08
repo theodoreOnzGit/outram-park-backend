@@ -122,7 +122,7 @@ doc_hash = "sha256:1d48097c2b5218ed77d873ce830735877d1f2e2412f100273efb5c32c580a
 path = "crate::array_fluid_collections::solid_array_lateral_coupling::axial_connection"
 
 [test_run]
-commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = []

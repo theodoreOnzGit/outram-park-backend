@@ -404,7 +404,7 @@ doc_hash = "sha256:ef32e772855da25e2ad488e3c42c33c7605fc89925017ab742cf1d118a378
 path = "crate::prelude"
 
 [test_run]
-commit = "e84fff8d7e523becdc8691537dd853d4a76c1ac9"
+commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
 cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
 suite = "full"
 passed = [
