@@ -262,7 +262,10 @@ jobs:
     needs: index-unify
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # ~~90~~ 150 (2026-12-08): the MIR backend took 70 of the 90 minutes on its
+    # first CI run (run 47970701945: three cargo passes 2659 s, derived cache
+    # 521 s, rust-cache warm only for the default pass), too close to the limit.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
