@@ -1662,3 +1662,10 @@ qual = "zoom_keeps_the_point_under_the_finger_and_reset_fits"
 hash = "sha256:b08508a6e8e06173e0045f2d24bf38aea6278974fa64f38f854ab6f8beec31ef"
 doc_hash = "sha256:9c294762236375b9158e898b9c2f41d886ef0f948ac55ae5976bc67520745bfe"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/isomeric_branching"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/isomeric_branching/tests.rs::collapse_handles_histograms_groups_and_mf10",
+    "crates/njoy-outram-park-fork/src/isomeric_branching/tests.rs::collapse_is_exact_for_a_linear_times_linear_product",
+    "crates/njoy-outram-park-fork/src/isomeric_branching/tests.rs::u235_inelastic_isomer_reads_from_mf10",
+    "crates/njoy-outram-park-fork/src/isomeric_branching/tests.rs::zn68_capture_branching_from_mf9",
+    "crates/njoy-outram-park-fork/src/isomeric_branching/tests.rs::zn68_ratios_written_to_a_chain",
+]
 
 [module."tests.rs"]
 path = "crate::isomeric_branching::tests"
@@ -69,3 +76,16 @@ qual = "zn68_ratios_written_to_a_chain"
 hash = "sha256:50596d7fc5b4a60c5c3488dc49bc9060296121bc77c921bff4bcee340487ea25"
 doc_hash = "sha256:ee3666c5ecdd2fa72ee93b403048572966a11647df93b9a12a8d4eea3626ad93"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

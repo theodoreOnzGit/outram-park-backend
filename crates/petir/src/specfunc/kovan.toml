@@ -103,18 +103,27 @@ test_ids = [
     "crates/petir/src/specfunc/fermi_dirac.rs::the_shape_and_the_edges",
     "crates/petir/src/specfunc/fermi_dirac.rs::the_zero_argument_values_match_the_zeta_identity",
     "crates/petir/src/specfunc/fermi_dirac.rs::upstreams_far_field_cut_is_exact_for_f_1_and_six_orders_early_for_f_2",
+    "crates/petir/src/specfunc/gamma.rs::beta_for_negative_non_integers_agrees_with_fdlibm",
     "crates/petir/src/specfunc/gamma.rs::beta_matches_its_closed_forms",
     "crates/petir/src/specfunc/gamma.rs::beta_rejects_non_positive_arguments",
+    "crates/petir/src/specfunc/gamma.rs::choose_agrees_with_exact_integers_on_every_branch",
     "crates/petir/src/specfunc/gamma.rs::choose_is_exact_for_small_arguments",
     "crates/petir/src/specfunc/gamma.rs::choose_is_symmetric_and_survives_the_naive_overflow",
+    "crates/petir/src/specfunc/gamma.rs::factorial_table_is_exact_then_correctly_rounded",
     "crates/petir/src/specfunc/gamma.rs::factorials_are_exact_where_f64_allows",
     "crates/petir/src/specfunc/gamma.rs::gamma_alternates_sign_on_the_negative_axis",
+    "crates/petir/src/specfunc/gamma.rs::gamma_branches_agree_with_fdlibm_tgamma",
     "crates/petir/src/specfunc/gamma.rs::gamma_has_no_value_at_the_poles",
+    "crates/petir/src/specfunc/gamma.rs::gamma_near_poles_agrees_with_the_exact_recurrence",
     "crates/petir/src/specfunc/gamma.rs::gamma_reproduces_the_exact_closed_forms",
     "crates/petir/src/specfunc/gamma.rs::just_outside_the_pade_window_lanczos_accuracy_returns",
+    "crates/petir/src/specfunc/gamma.rs::ln_beta_with_one_dominant_argument_has_no_cancellation",
     "crates/petir/src/specfunc/gamma.rs::ln_factorial_survives_where_factorial_overflows",
     "crates/petir/src/specfunc/gamma.rs::ln_gamma_agrees_with_independent_fdlibm_lgamma",
+    "crates/petir/src/specfunc/gamma.rs::ln_gamma_and_sign_near_every_pole_agree_with_fdlibm",
+    "crates/petir/src/specfunc/gamma.rs::ln_gamma_near_zero_agrees_with_fdlibm_and_the_subnormal_guard_holds",
     "crates/petir/src/specfunc/gamma.rs::ln_gamma_reflection_agrees_with_fdlibm_on_the_negative_axis",
+    "crates/petir/src/specfunc/gamma.rs::ln_gamma_without_a_fractional_part_is_refused_not_wrong",
     "crates/petir/src/specfunc/gamma.rs::pade_branches_make_the_zeros_of_ln_gamma_exact",
     "crates/petir/src/specfunc/gegenbauer.rs::lambda_one_gives_chebyshev_of_the_second_kind",
     "crates/petir/src/specfunc/gegenbauer.rs::lambda_one_half_gives_the_legendre_polynomials",
@@ -189,8 +198,10 @@ test_ids = [
     "crates/petir/src/specfunc/transport.rs::the_refusals_are_right",
     "crates/petir/src/specfunc/transport.rs::the_residual_is_the_quadrature_not_the_integrals",
     "crates/petir/src/specfunc/trig.rs::past_the_loss_cut_both_refuse",
+    "crates/petir/src/specfunc/trig.rs::sin_gsl_and_cos_gsl_are_accurate_in_every_octant",
     "crates/petir/src/specfunc/trig.rs::the_reduction_is_congruent_modulo_two_pi",
     "crates/petir/src/specfunc/trig.rs::the_results_are_in_the_stated_intervals",
+    "crates/petir/src/specfunc/trig.rs::the_sin_cos_split_equals_the_restrict_split",
     "crates/petir/src/specfunc/trig.rs::the_three_way_split_beats_the_naive_reduction_until_1e8",
     "crates/petir/src/specfunc/trig.rs::the_two_reductions_use_the_same_split",
     "crates/petir/src/specfunc/zeta.rs::eta_matches_its_relation_to_zeta",
@@ -5666,8 +5677,8 @@ hash = "sha256:f10d660b23f939c7c996d0e1b6192d418c0e977fa910f8082ce110148a7c256a"
 doc_hash = "sha256:2c328de7c98e3403e5f4c5807ad846a20b7c8216b31b78d6fd7abf24837f3102"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -5874,6 +5885,17 @@ passed = [
     "#201",
     "#202",
     "#203",
+    "#204",
+    "#205",
+    "#206",
+    "#207",
+    "#208",
+    "#209",
+    "#210",
+    "#211",
+    "#212",
+    "#213",
+    "#214",
 ]
 failed = []
 

@@ -2,6 +2,14 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/htr10_primary_loop"
+test_ids = [
+    "crates/tampines/src/htr10_primary_loop/tests.rs::bypass_splits",
+    "crates/tampines/src/htr10_primary_loop/tests.rs::data_copies_match_the_input_sheet",
+    "crates/tampines/src/htr10_primary_loop/tests.rs::draw_the_lumped_core_layout",
+    "crates/tampines/src/htr10_primary_loop/tests.rs::lumped_core_steady_state_balances_energy",
+    "crates/tampines/src/htr10_primary_loop/tests.rs::power_map_zone_fractions",
+    "crates/tampines/src/htr10_primary_loop/tests.rs::tabulated_series_interpolates_and_holds",
+]
 
 [module."core_model.rs"]
 path = "crate::htr10_primary_loop::core_model"
@@ -1387,3 +1395,17 @@ qual = "tabulated_series_interpolates_and_holds"
 hash = "sha256:429cbd6330bbc587bc06274c4d0cb50fc3bce267716a99e24c66227b3f0914f9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]
+failed = []

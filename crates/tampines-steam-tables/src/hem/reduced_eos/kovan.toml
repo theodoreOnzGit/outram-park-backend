@@ -2,6 +2,15 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/hem/reduced_eos"
+test_ids = [
+    "crates/tampines-steam-tables/src/hem/reduced_eos/tests.rs::isentropic_and_barotropic_match_their_closed_forms",
+    "crates/tampines-steam-tables/src/hem/reduced_eos/tests.rs::linear_eos_from_iapws97_reproduces_its_reference_and_neighbourhood",
+    "crates/tampines-steam-tables/src/hem/reduced_eos/tests.rs::stiffened_gas_liquid_against_iapws97_at_one_state",
+    "crates/tampines-steam-tables/src/hem/reduced_eos/tests.rs::stiffened_gas_matches_its_closed_forms_and_round_trips",
+    "crates/tampines-steam-tables/src/hem/reduced_eos/tests.rs::stiffened_gas_refuses_bad_parameters_and_states",
+    "crates/tampines-steam-tables/src/hem/reduced_eos/tests.rs::stiffened_gas_saturation_follows_iapws97_inside_its_fit_range",
+    "crates/tampines-steam-tables/src/hem/reduced_eos/tests.rs::water_shock_tube_on_stiffened_gas_tracks_iapws97",
+]
 
 [module."tests.rs"]
 path = "crate::hem::reduced_eos::tests"
@@ -79,3 +88,18 @@ qual = "water_shock_tube_on_stiffened_gas_tracks_iapws97"
 hash = "sha256:8b26a9c26ff67965412fc3358304640513ec435b38bb260422cc99c17e53109a"
 doc_hash = "sha256:f6ee9436c10834a5e8ea5e539a2fb9e544404378105ac0c56ccac58570169833"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]
+failed = []

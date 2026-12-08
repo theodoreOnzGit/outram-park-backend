@@ -54,6 +54,9 @@ test_ids = [
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::lanning_beyer_mox_porosity_rescaling_behaves",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::magni_mamox_is_dominated_by_americium",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::magni_mamox_relaxes_from_k0_to_kappa_inf_with_burnup",
+    "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::matpro_cthcon_zircaloy_matches_hand_values",
+    "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::matpro_fthcon_porosity_factor_exposes_the_slope_question",
+    "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::matpro_fthcon_uo2_matches_hand_values",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::matpro_uo2_at_1000_k_matches_the_accepted_magnitude",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::matpro_uo2_falls_monotonically_with_burnup",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::matpro_uo2_falls_with_porosity_and_with_gadolinia",
@@ -137,6 +140,8 @@ test_ids = [
     "crates/outram-park-fork-offbeat/src/materials/properties/poisson_ratio.rs::tobbe_15_15_ti_matches_the_hand_evaluated_expression",
     "crates/outram-park-fork-offbeat/src/materials/properties/poisson_ratio.rs::tobbe_15_15_ti_rises_linearly_with_temperature",
     "crates/outram-park-fork-offbeat/src/materials/properties/poisson_ratio.rs::value_clamps_where_value_checked_reports_out_of_range",
+    "crates/outram-park-fork-offbeat/src/materials/properties/relap7_heat_structure.rs::relap7_set_matches_hand_values",
+    "crates/outram-park-fork-offbeat/src/materials/properties/relap7_heat_structure.rs::relap7_set_wires_named_constants_and_ablates_one_slot",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::coefficient_is_the_derivative_of_strain",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::dead_zone_only_covers_the_immediate_neighbourhood_of_t_ref",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::expansion_is_positive_and_physically_plausible",
@@ -144,6 +149,7 @@ test_ids = [
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::hypostoichiometry_and_burnup_move_mox_expansion_the_expected_way",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::lemehov_enforces_the_upstream_composition_window",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::martin_branches_meet_at_923_kelvin",
+    "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::matpro_fthcon_uo2_strain_matches_hand_values",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::matpro_upuo2_reference_temperature_is_implicit_and_near_room_temperature",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::matpro_zy_alpha_phase_matches_upstream_hand_evaluation",
     "crates/outram-park-fork-offbeat/src/materials/properties/thermal_expansion.rs::matpro_zy_coefficient_matches_upstream_branch_slopes",
@@ -3263,8 +3269,8 @@ doc_hash = "sha256:a24ac52718008c7eeed0b0f074595f8e292217162f769af93c882b1d02eb4
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#36",
@@ -3415,6 +3421,12 @@ passed = [
     "#181",
     "#182",
     "#183",
+    "#184",
+    "#185",
+    "#186",
+    "#187",
+    "#188",
+    "#189",
 ]
 failed = []
 

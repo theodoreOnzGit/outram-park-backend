@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/process"
+test_ids = ["crates/njoy-outram-park-fork/src/process/settings.rs::builders_set_what_they_name"]
 
 [module."mod.rs"]
 path = "crate::process"
@@ -377,3 +378,10 @@ qual = "thermal_scattering"
 hash = "sha256:7a5d8061ccbae8424ab419dc83e57e58c8c278702c13d82231feb1943d98b58b"
 doc_hash = "sha256:f6c968fbf0fc94fae8e23e1e1802532003152574c3363859f972da9dae824fa5"
 physical_interface = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = ["#0"]
+failed = []

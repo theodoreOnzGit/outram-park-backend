@@ -2,6 +2,28 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/viewr"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/viewr/fmt.rs::fixed_point_fields",
+    "crates/njoy-outram-park-fork/src/viewr/fmt.rs::integer_and_octal_fields",
+    "crates/njoy-outram-park-fork/src/viewr/graph.rs::page_start_writes_the_background_polygon",
+    "crates/njoy-outram-park-fork/src/viewr/graph.rs::perspective_is_flat_for_the_default_view",
+    "crates/njoy-outram-park-fork/src/viewr/mod.rs::a_small_plot_makes_a_complete_postscript_file",
+    "crates/njoy-outram-park-fork/src/viewr/mod.rs::a_truncated_command_file_is_an_error",
+    "crates/njoy-outram-park-fork/src/viewr/mod.rs::state_persists_between_calls_as_in_the_fortran_process",
+    "crates/njoy-outram-park-fork/src/viewr/plot2d.rs::ascalv_picks_round_limits",
+    "crates/njoy-outram-park-fork/src/viewr/plot2d.rs::ascalv_refuses_unreasonable_input",
+    "crates/njoy-outram-park-fork/src/viewr/plot2d.rs::ascalv_small_span_branch",
+    "crates/njoy-outram-park-fork/src/viewr/plot3d.rs::log_limits_snap_to_one_two_five",
+    "crates/njoy-outram-park-fork/src/viewr/ps.rs::characters_escape_parentheses_and_octal_mode",
+    "crates/njoy-outram-park-fork/src/viewr/ps.rs::header_and_trailer_of_a_landscape_page",
+    "crates/njoy-outram-park-fork/src/viewr/ps.rs::move_and_draw_land_on_the_rotated_page",
+    "crates/njoy-outram-park-fork/src/viewr/symbols.rs::every_symbol_draws_something_and_is_deterministic",
+    "crates/njoy-outram-park-fork/src/viewr/symbols.rs::octagon_symbol_has_nine_points_and_a_fill",
+    "crates/njoy-outram-park-fork/src/viewr/text.rs::decoders",
+    "crates/njoy-outram-park-fork/src/viewr/text.rs::plain_text_width_is_the_sum_of_the_table",
+    "crates/njoy-outram-park-fork/src/viewr/text.rs::shift_characters_and_instructions_have_no_width",
+    "crates/njoy-outram-park-fork/src/viewr/text.rs::text3_draws_one_show_per_visible_character",
+]
 
 [module."axis.rs"]
 path = "crate::viewr::axis"
@@ -1101,10 +1123,31 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+]
 failed = []
 
 [targeted_run]

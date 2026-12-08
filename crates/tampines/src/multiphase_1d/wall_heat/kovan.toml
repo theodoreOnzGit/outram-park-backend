@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/multiphase_1d/wall_heat"
+test_ids = [
+    "crates/tampines/src/multiphase_1d/wall_heat/tests.rs::heat_flux_and_wall_temperature_split_by_the_linear_contact_partition",
+    "crates/tampines/src/multiphase_1d/wall_heat/tests.rs::the_relap5_variant_uses_the_dispatcher_on_each_phase",
+]
 
 [module."tests.rs"]
 path = "crate::multiphase_1d::wall_heat::tests"
@@ -29,3 +33,13 @@ qual = "the_relap5_variant_uses_the_dispatcher_on_each_phase"
 hash = "sha256:53f09d86f5c76e856b2e273681b2f92cd7fa59953d8eae0d987dfb8af66f6fb2"
 doc_hash = "sha256:7c725aee944073c5b56481c98faa68a562b2cdf52f52a3014910edc7d0aad4ba"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []

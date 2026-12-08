@@ -16,23 +16,29 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/bed.rs::the_fuel_fraction_matches_the_paper_to_within_one_tile",
     "crates/nee_soon/src/htr10_rmc/bed.rs::the_seker_bed_reproduces_table_3_per_plane_counts",
     "crates/nee_soon/src/htr10_rmc/bed.rs::the_seker_cell_has_the_derived_dimensions",
+    "crates/nee_soon/src/htr10_rmc/control_rod.rs::bank_curve_positions_are_the_published_ones",
     "crates/nee_soon/src/htr10_rmc/control_rod.rs::published_rod_travel_is_consistent",
     "crates/nee_soon/src/htr10_rmc/control_rod.rs::smeared_rod_composition_follows_the_published_geometry",
     "crates/nee_soon/src/htr10_rmc/core_design.rs::a_design_that_does_not_nest_is_refused",
     "crates/nee_soon/src/htr10_rmc/core_design.rs::inserted_rods_are_in_the_assembled_geometry",
+    "crates/nee_soon/src/htr10_rmc/core_design.rs::the_bank_is_ten_equal_rods",
     "crates/nee_soon/src/htr10_rmc/core_design.rs::the_default_design_builds_the_geometry_unchanged",
     "crates/nee_soon/src/htr10_rmc/core_design.rs::the_default_design_is_the_record_model",
     "crates/nee_soon/src/htr10_rmc/core_design.rs::the_design_fuel_fraction_and_particle_count_are_built",
     "crates/nee_soon/src/htr10_rmc/data.rs::every_component_names_a_planned_slot",
     "crates/nee_soon/src/htr10_rmc/data.rs::full_rod_metal_places_real_nickel_and_iron",
     "crates/nee_soon/src/htr10_rmc/data.rs::helium_coolant_is_natural_helium_at_one_atmosphere",
+    "crates/nee_soon/src/htr10_rmc/data.rs::leapr_is_the_default_thermal_law_source",
+    "crates/nee_soon/src/htr10_rmc/data.rs::load_failed_carries_the_njoy_reason",
     "crates/nee_soon/src/htr10_rmc/data.rs::natural_carbon_is_conserved_and_split_in_every_material",
+    "crates/nee_soon/src/htr10_rmc/data.rs::per_material_binding_refuses_a_mismatched_law_table",
     "crates/nee_soon/src/htr10_rmc/data.rs::simplified_rod_metal_maps_atom_for_atom",
     "crates/nee_soon/src/htr10_rmc/data.rs::tapes_resolve_from_a_chosen_folder_by_identity",
     "crates/nee_soon/src/htr10_rmc/data.rs::the_endf7_arm_keeps_elemental_natural_carbon",
     "crates/nee_soon/src/htr10_rmc/data.rs::the_full_case_is_refused_until_gh339_is_fixed",
     "crates/nee_soon/src/htr10_rmc/data.rs::thermal_laws_bind_to_both_carbon_isotopes",
     "crates/nee_soon/src/htr10_rmc/data_jobs.rs::every_slot_has_exactly_one_job_for_its_tape_and_law",
+    "crates/nee_soon/src/htr10_rmc/data_jobs.rs::the_free_paths_agree_and_per_material_binding_matches_the_legacy_slot",
     "crates/nee_soon/src/htr10_rmc/data_jobs.rs::the_jobs_path_builds_the_loaders_nuclides",
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::a_centre_outside_the_container_is_refused",
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::a_dem_csv_is_read_and_cut_to_a_ball_count",
@@ -40,9 +46,16 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::a_liggghts_bed_builds_with_one_cell_per_point",
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::a_seker_bed_rebuilt_from_its_centres_is_the_same_bed",
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::an_overlapping_pair_is_split_by_its_bisector",
+    "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::random_triso_packing_holds_the_lattices_particles",
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::the_dem_bed_cut_to_the_lattice_ball_count_is_the_beds_view_cut",
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::the_lens_volume_has_the_right_limits",
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::the_paper_assignment_leaves_the_conus_dummy",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::a_refused_setting_builds_nothing",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::a_slot_off_its_zone_temperature_moves_only_that_slot",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::one_temperature_is_the_single_temperature_model",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::the_command_line_sets_every_setting",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::the_rods_in_case_and_the_poured_bed_are_the_records",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::the_zoned_core_is_the_records_with_zone_slots",
     "crates/nee_soon/src/htr10_rmc/reflector.rs::boronated_and_plain_bricks_are_distinguishable",
     "crates/nee_soon/src/htr10_rmc/reflector.rs::every_zone_is_listed_exactly_once_except_the_cavity",
     "crates/nee_soon/src/htr10_rmc/reflector.rs::no_zone_is_denser_than_solid_reflector_graphite",
@@ -51,6 +64,8 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/tests.rs::every_boron_bearing_material_carries_natural_b11",
     "crates/nee_soon/src/htr10_rmc/tests.rs::every_piece_of_a_built_ball_has_one_identity",
     "crates/nee_soon/src/htr10_rmc/tests.rs::every_stated_quantity_closes_against_its_derivation",
+    "crates/nee_soon/src/htr10_rmc/tests.rs::find_kernel_near_lands_in_a_kernel",
+    "crates/nee_soon/src/htr10_rmc/tests.rs::fixed_layout_material_set_is_in_mat_order",
     "crates/nee_soon/src/htr10_rmc/tests.rs::no_two_balls_of_the_built_bed_overlap",
     "crates/nee_soon/src/htr10_rmc/tests.rs::the_axial_stack_matches_terry_at_every_loading",
     "crates/nee_soon/src/htr10_rmc/tests.rs::the_built_bed_is_57_percent_fuel_balls_and_the_conus_none",
@@ -65,6 +80,10 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/tests.rs::the_reference_curve_is_monotonic_and_brackets_criticality",
     "crates/nee_soon/src/htr10_rmc/tests.rs::the_reference_is_matched_to_the_bed_by_ball_count",
     "crates/nee_soon/src/htr10_rmc/tests.rs::the_sampled_bed_has_the_papers_packing_and_fuel_ball_fraction",
+    "crates/nee_soon/src/htr10_rmc/zones.rs::every_slot_has_its_zone",
+    "crates/nee_soon/src/htr10_rmc/zones.rs::the_reflector_boxes_fall_into_three_regions",
+    "crates/nee_soon/src/htr10_rmc/zones.rs::the_split_is_the_identity_at_one_temperature",
+    "crates/nee_soon/src/htr10_rmc/zones.rs::the_temperature_range_and_the_triso_warning",
 ]
 
 [module."bed.rs"]
@@ -4840,8 +4859,8 @@ hash = "sha256:8b1918d69554ec19957e8dcb823548ee77348bab77afe92bc87e94b9cd80c00f"
 doc_hash = "sha256:4f933468c945430db0ffb6084a37dd09c19d5f3c4ee37a17995d42befa6923cd"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -4906,6 +4925,25 @@ passed = [
     "#59",
     "#60",
     "#61",
+    "#62",
+    "#63",
+    "#64",
+    "#65",
+    "#66",
+    "#67",
+    "#68",
+    "#69",
+    "#70",
+    "#71",
+    "#72",
+    "#73",
+    "#74",
+    "#75",
+    "#76",
+    "#77",
+    "#78",
+    "#79",
+    "#80",
 ]
 failed = []
 

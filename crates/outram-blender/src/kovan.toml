@@ -8,6 +8,7 @@ test_ids = [
     "crates/outram-blender/src/arap.rs::arap_reproduces_a_rigid_motion",
     "crates/outram-blender/src/arap.rs::arap_without_handles_errors",
     "crates/outram-blender/src/arap.rs::closest_rotation_is_proper",
+    "crates/outram-blender/src/arap.rs::opt_in_api_keeps_the_cpu_default_bit_identical",
     "crates/outram-blender/src/array_patterns.rs::array_along_curve_follows_a_straight_spline",
     "crates/outram-blender/src/array_patterns.rs::array_along_curve_orients_to_the_tangent",
     "crates/outram-blender/src/array_patterns.rs::circular_array_makes_count_copies_on_a_ring",
@@ -206,6 +207,8 @@ test_ids = [
     "crates/outram-blender/src/knife.rs::two_parallel_chords_on_one_face_make_three_pieces",
     "crates/outram-blender/src/laplacian.rs::boundary_detection_grid_and_cube",
     "crates/outram-blender/src/laplacian.rs::cotangent_weights_of_right_triangle",
+    "crates/outram-blender/src/laplacian.rs::edge_weights_are_sorted_and_match_hash_accumulation_bitwise",
+    "crates/outram-blender/src/laplacian.rs::factor_spd_lower_maps_errors_and_solves_columns",
     "crates/outram-blender/src/laplacian.rs::laplacian_is_symmetric_with_zero_row_sums",
     "crates/outram-blender/src/laplacian.rs::smoothing_denoises_a_noisy_sphere",
     "crates/outram-blender/src/laplacian.rs::smoothing_denoises_a_perturbed_flat_grid",
@@ -253,6 +256,7 @@ test_ids = [
     "crates/outram-blender/src/merge.rs::merge_by_distance_within_a_subset",
     "crates/outram-blender/src/merge.rs::merge_edges_collapses_a_grid_edge",
     "crates/outram-blender/src/merge.rs::merge_two_cube_corners_at_center",
+    "crates/outram-blender/src/mesh.rs::from_polygons_matches_face_by_face_add_face",
     "crates/outram-blender/src/mesh.rs::shared_edge_is_deduplicated",
     "crates/outram-blender/src/mesh.rs::single_triangle_topology",
     "crates/outram-blender/src/modifiers.rs::array_cube_relative_offset",
@@ -13872,8 +13876,8 @@ doc_hash = "sha256:2addb55c190c6e716d7180fe957ad830f1890544b1d1f3becae42f7bcd826
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -14391,6 +14395,10 @@ passed = [
     "#512",
     "#513",
     "#514",
+    "#515",
+    "#516",
+    "#517",
+    "#518",
 ]
 failed = []
 

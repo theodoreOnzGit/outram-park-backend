@@ -2,6 +2,19 @@ schema_version = 1
 kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/openda"
+test_ids = [
+    "crates/raffles/src/openda/cost.rs::costs",
+    "crates/raffles/src/openda/dud.rs::dud_on_identity",
+    "crates/raffles/src/openda/enkf.rs::gain_and_localisation",
+    "crates/raffles/src/openda/ensr.rs::ensr_pf_steady",
+    "crates/raffles/src/openda/jama.rs::decomposition_reconstructs",
+    "crates/raffles/src/openda/linalg.rs::kernels_behave",
+    "crates/raffles/src/openda/models.rs::models_and_observations",
+    "crates/raffles/src/openda/noise.rs::stoch_vector_and_draws",
+    "crates/raffles/src/openda/powell.rs::powell_minimises",
+    "crates/raffles/src/openda/sequential.rs::filters_run",
+    "crates/raffles/src/openda/simplex.rs::simplex_minimises",
+]
 
 [module."cost.rs"]
 path = "crate::openda::cost"
@@ -1597,3 +1610,22 @@ name = "vertex_point"
 qual = "vertex_point"
 hash = "sha256:94625c427de570ff5b86931e0c3510f8f5471bafb99b7cbb2a2bfbefa8f838ed"
 doc_hash = "sha256:c47b203415e5caca6a661250d842bea4eb774330e977eaa65d37bcb6cc13dccd"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+]
+failed = []

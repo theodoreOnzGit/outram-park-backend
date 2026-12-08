@@ -2,6 +2,19 @@ schema_version = 1
 kind = "code_folder"
 crate = "bugis"
 dir = "crates/bugis/src/colour_maps/color32"
+test_ids = [
+    "crates/bugis/src/colour_maps/color32/crameri.rs::batlow_is_monotonic_in_lightness",
+    "crates/bugis/src/colour_maps/color32/crameri.rs::cyclic_map_wraps_without_a_seam",
+    "crates/bugis/src/colour_maps/color32/crameri.rs::endpoints_are_exact",
+    "crates/bugis/src/colour_maps/color32/crameri.rs::non_cyclic_maps_clamp",
+    "crates/bugis/src/colour_maps/color32/crameri.rs::tables_are_complete",
+    "crates/bugis/src/colour_maps/color32/crameri.rs::vik_midpoint_is_near_neutral",
+    "crates/bugis/src/colour_maps/color32/mod.rs::hot_to_cold_mark_1_clamps_out_of_range",
+    "crates/bugis/src/colour_maps/color32/mod.rs::hot_to_cold_mark_1_endpoints",
+    "crates/bugis/src/colour_maps/color32/mod.rs::hot_to_cold_mark_2_endpoints",
+    "crates/bugis/src/colour_maps/color32/mod.rs::steam_quality_mark_1_clamps_out_of_range",
+    "crates/bugis/src/colour_maps/color32/mod.rs::steam_quality_mark_1_endpoints",
+]
 
 [module."crameri.rs"]
 path = "crate::colour_maps::color32::crameri"
@@ -152,3 +165,22 @@ qual = "steam_quality_mark_1_endpoints"
 hash = "sha256:c3d0c9e4303e952edb495d6e7fa4335b96418ba0e299528910605ddcb55a4caa"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+]
+failed = []

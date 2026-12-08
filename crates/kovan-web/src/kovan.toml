@@ -7,16 +7,20 @@ test_ids = [
     "crates/kovan-web/src/data.rs::a_partial_call_graph_is_shown",
     "crates/kovan-web/src/data.rs::deep_dives_belong_to_the_crate_folder_they_live_in",
     "crates/kovan-web/src/data.rs::loads_land_in_the_background",
+    "crates/kovan-web/src/model.rs::a_test_has_its_libtest_name",
     "crates/kovan-web/src/model.rs::blocked_by_lists_callees_without_a_valid_stamp",
     "crates/kovan-web/src/model.rs::deep_links_round_trip",
     "crates/kovan-web/src/model.rs::links_back_to_the_site",
     "crates/kovan-web/src/model.rs::rustdoc_urls_follow_rustdocs_scheme",
+    "crates/kovan-web/src/model.rs::tests_are_callers_and_their_callees_unfold",
     "crates/kovan-web/src/model.rs::the_crate_view_layout_places_every_module_without_overlap",
+    "crates/kovan-web/src/model.rs::the_published_slice_keeps_tests_and_their_calls",
     "crates/kovan-web/src/model.rs::the_tree_follows_the_mod_structure",
     "crates/kovan-web/src/model.rs::types_and_constants_are_listed_with_the_functions",
     "crates/kovan-web/src/model.rs::unfolding_draws_each_function_once",
     "crates/kovan-web/src/search.rs::a_crate_is_found_by_its_backronym",
     "crates/kovan-web/src/search.rs::path_fragments_and_name_find_the_function",
+    "crates/kovan-web/src/search.rs::test_code_is_found_labelled_and_ranked_after_ordinary_code",
     "crates/kovan-web/src/syntax.rs::a_block_comment_carries_across_lines",
     "crates/kovan-web/src/syntax.rs::a_rust_line_is_cut_into_kinds_that_rebuild_it",
     "crates/kovan-web/src/syntax.rs::bad_spans_never_lose_or_split_text",
@@ -985,8 +989,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1007,6 +1011,10 @@ passed = [
     "#15",
     "#16",
     "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
 ]
 failed = []
 

@@ -51,8 +51,11 @@ test_ids = [
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::helium_conducts_far_better_than_xenon",
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::ideal_gas_density_round_trips",
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::invalid_compositions_are_rejected",
+    "crates/outram-park-fork-offbeat/src/gap/gas.rs::matpro_fit_refuses_unfitted_species_and_cp_is_monatomic",
+    "crates/outram-park-fork-offbeat/src/gap/gas.rs::matpro_pure_gas_fits_match_hand_values",
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::mixture_rule_reduces_exactly_to_the_pure_gas_value",
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::moles_follow_from_mass_and_molar_mass",
+    "crates/outram-park-fork-offbeat/src/gap/gas.rs::relap7_gap_gas_mixture_matches_hand_values",
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::released_xenon_monotonically_degrades_conductivity",
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::species_constants_match_upstream_tables",
     "crates/outram-park-fork-offbeat/src/gap/gas.rs::unnormalised_mass_fractions_are_rescaled",
@@ -1599,8 +1602,8 @@ doc_hash = "sha256:507f2ee678c1207c8fc7c29176f6f5b7e70d8eb70eb2380995c49551310e8
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1671,6 +1674,9 @@ passed = [
     "#65",
     "#66",
     "#67",
+    "#68",
+    "#69",
+    "#70",
 ]
 failed = []
 

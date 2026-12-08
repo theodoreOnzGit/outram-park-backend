@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/solvers/cht_multi_region_foam"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/solvers/cht_multi_region_foam/tests.rs::configuration_errors_are_reported",
+    "crates/outram-foam-appbuilder-lib/src/solvers/cht_multi_region_foam/tests.rs::fluid_at_rest_couples_to_a_solid",
+    "crates/outram-foam-appbuilder-lib/src/solvers/cht_multi_region_foam/tests.rs::interface_coupling_is_on_by_default",
+    "crates/outram-foam-appbuilder-lib/src/solvers/cht_multi_region_foam/tests.rs::layers_set_the_contact_conductance_and_pairing_is_checked",
+    "crates/outram-foam-appbuilder-lib/src/solvers/cht_multi_region_foam/tests.rs::radiative_flux_enters_ref_grad_only",
+]
 
 [module."mod.rs"]
 path = "crate::solvers::cht_multi_region_foam"
@@ -312,3 +319,16 @@ qual = "two_slabs"
 hash = "sha256:6d5f08c21d9ab4aa58b039b7a2ca4220999b33bdebb89a421a58521e9b964066"
 doc_hash = "sha256:4550f4b4e40647a78f3dab44b07772505ac390f12a95c39b49df3c7e4356e3d8"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

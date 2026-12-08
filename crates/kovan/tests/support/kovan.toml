@@ -13,3 +13,10 @@ qual = "rust_analyzer_runs"
 hash = "sha256:1a69519d133c4fa3922ebe359e71db791483689fc6e6d4f166efcb88bea9b27b"
 doc_hash = "sha256:a4581a8f14947ba56e280dee4fbe4564e049a017c761e2512bfc4ac65ca1bc58"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

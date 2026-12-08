@@ -3,6 +3,19 @@ kind = "code_folder"
 crate = "teh-o-prke"
 dir = "crates/teh-o-prke/src/zero_power_prke"
 test_ids = [
+    "crates/teh-o-prke/src/zero_power_prke/circulating.rs::a_loop_transit_off_the_step_grid_is_refused",
+    "crates/teh-o-prke/src/zero_power_prke/circulating.rs::v1_v2_the_circulating_equilibrium_holds_at_the_analytic_loss",
+    "crates/teh-o-prke/src/zero_power_prke/circulating.rs::v3_the_asymptotic_period_matches_the_circulating_inhour_root",
+    "crates/teh-o-prke/src/zero_power_prke/circulating.rs::v4_without_circulation_the_inhour_root_is_the_stationary_one",
+    "crates/teh-o-prke/src/zero_power_prke/n_group_prke.rs::construction_validates_inputs",
+    "crates/teh-o-prke/src/zero_power_prke/n_group_prke.rs::critical_equilibrium_holds",
+    "crates/teh-o-prke/src/zero_power_prke/n_group_prke.rs::explicit_and_implicit_agree_at_small_steps",
+    "crates/teh-o-prke/src/zero_power_prke/n_group_prke.rs::inhour_equation_one_group_closed_form",
+    "crates/teh-o-prke/src/zero_power_prke/n_group_prke.rs::inhour_equation_six_group",
+    "crates/teh-o-prke/src/zero_power_prke/n_group_prke.rs::rescale_to_beta_eff_keeps_group_shares",
+    "crates/teh-o-prke/src/zero_power_prke/n_group_prke.rs::six_group_point_kinetics_matches_six_group_prke_bitwise",
+    "crates/teh-o-prke/src/zero_power_prke/six_group_bit_identity_pin.rs::six_group_explicit_is_bit_identical_to_pre_1082_pin",
+    "crates/teh-o-prke/src/zero_power_prke/six_group_bit_identity_pin.rs::six_group_implicit_is_bit_identical_to_pre_1082_pin",
     "crates/teh-o-prke/src/zero_power_prke/tests.rs::prke_test_zero_reactivity",
     "crates/teh-o-prke/src/zero_power_prke/tests.rs::test_pu239_total_delayed_frac",
     "crates/teh-o-prke/src/zero_power_prke/tests.rs::test_u233_total_delayed_frac",
@@ -529,14 +542,27 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
     "#1",
     "#2",
     "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
 ]
 failed = []
 

@@ -40,6 +40,11 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::submitted_controls_survive_the_round_trip",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::trip_reset_is_consumed_not_latched",
+    "crates/teh-o-prke/src/ans_decay_heat.rs::conservatism_factor_and_mix_hand_evaluation",
+    "crates/teh-o-prke/src/ans_decay_heat.rs::draft1978_single_isotope_matches_decay_heat_bitwise",
+    "crates/teh-o-prke/src/ans_decay_heat.rs::neutron_capture_correction_hand_evaluation",
+    "crates/teh-o-prke/src/ans_decay_heat.rs::standards_have_the_right_isotope_slots_and_data",
+    "crates/teh-o-prke/src/ans_decay_heat.rs::user_coefficients_round_trip",
     "crates/teh-o-prke/src/control_rod_feedback.rs::test_halfway_insertion",
     "crates/teh-o-prke/src/decay_heat.rs::burst_function_decreases_monotonically",
     "crates/teh-o-prke/src/decay_heat.rs::cold_state_produces_no_decay_heat",
@@ -60,12 +65,18 @@ test_ids = [
     "crates/teh-o-prke/src/matrix.rs::lu_solve_2x2",
     "crates/teh-o-prke/src/matrix.rs::lu_solve_3x3",
     "crates/teh-o-prke/src/matrix.rs::lu_solve_needs_pivoting",
+    "crates/teh-o-prke/src/matrix.rs::openfoam_elimination_reports_singular_and_short_rhs",
+    "crates/teh-o-prke/src/matrix.rs::openfoam_elimination_solves_3x3_and_pivots",
     "crates/teh-o-prke/src/matrix.rs::scaled_pivoting_large_row_contrast",
     "crates/teh-o-prke/src/matrix.rs::singular_matrix_returns_err",
     "crates/teh-o-prke/src/nordheim_fuchs.rs::first_order_lag_reactivity_driver_smoke_test",
     "crates/teh-o-prke/src/nordheim_fuchs.rs::gamma_invariant_is_conserved",
     "crates/teh-o-prke/src/nordheim_fuchs.rs::negative_feedback_turns_over_a_prompt_excursion",
     "crates/teh-o-prke/src/nordheim_fuchs.rs::rejects_non_negative_feedback_coefficient",
+    "crates/teh-o-prke/src/point_reactor.rs::actinide_chain_reproduces_the_closed_form",
+    "crates/teh-o-prke/src/point_reactor.rs::density_to_fission_rate_to_power_by_hand",
+    "crates/teh-o-prke/src/point_reactor.rs::nordheim_fuchs_prompt_excursion",
+    "crates/teh-o-prke/src/point_reactor.rs::total_power_at_equilibrium_by_hand",
 ]
 
 [module."ans_decay_heat.rs"]
@@ -1449,8 +1460,8 @@ hash = "sha256:90be34e231303548a71a360a81e5f75b2ab2129c5bfa96ce73cc87f5708145a3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#36",
@@ -1479,6 +1490,17 @@ passed = [
     "#59",
     "#60",
     "#61",
+    "#62",
+    "#63",
+    "#64",
+    "#65",
+    "#66",
+    "#67",
+    "#68",
+    "#69",
+    "#70",
+    "#71",
+    "#72",
 ]
 failed = []
 

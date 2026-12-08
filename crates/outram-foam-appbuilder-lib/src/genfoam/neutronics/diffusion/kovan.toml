@@ -8,6 +8,7 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/diffusion/tests.rs::kinf_infinite_medium",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/diffusion/tests.rs::null_transient_holds_steady",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/diffusion/tests.rs::warm_start_reaches_the_same_k_in_fewer_iterations",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/diffusion/tests.rs::workflow_chain_normalises_to_p_target_and_holds_it",
 ]
 
 [module."eigenvalue.rs"]
@@ -586,8 +587,8 @@ hash = "sha256:0d0e25ceb30616c6e3ca34f29e76665d4b6457ddbd1b3e551a031d81fa03e51d"
 doc_hash = "sha256:ac48b4e4e93157a612f3526c95681cf556939f287272b94c0c3c6e5489687b6d"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -595,6 +596,7 @@ passed = [
     "#2",
     "#3",
     "#4",
+    "#5",
 ]
 failed = []
 

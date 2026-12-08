@@ -17,8 +17,15 @@ test_ids = [
     "crates/outram-park-fork-cfmesh/src/pipeline/layers_first.rs::close_walls_thin_the_layers_to_a_share_of_the_gap",
     "crates/outram-park-fork-cfmesh/src/pipeline/layers_first.rs::the_carved_source_is_refused",
     "crates/outram-park-fork-cfmesh/src/pipeline/layers_first.rs::the_helpers_do_what_they_say",
+    "crates/outram-park-fork-cfmesh/src/pipeline/multi_region.rs::a_missing_seed_and_the_carved_source_are_refused",
+    "crates/outram-park-fork-cfmesh/src/pipeline/multi_region.rs::a_region_meshed_alone_keeps_its_cavity_as_a_hole",
+    "crates/outram-park-fork-cfmesh/src/pipeline/multi_region.rs::nested_cubes_both_routes",
+    "crates/outram-park-fork-cfmesh/src/pipeline/multi_region.rs::two_cubes_dual_mesh_is_fitted_and_stitched",
+    "crates/outram-park-fork-cfmesh/src/pipeline/multi_region.rs::two_cubes_tet_mesh_is_fitted_at_the_interface",
     "crates/outram-park-fork-cfmesh/src/pipeline/p_mesh.rs::diagnose_p_mesh_workflow",
     "crates/outram-park-fork-cfmesh/src/pipeline/p_mesh.rs::voronoi_extractor_cells_are_the_interior_tet_vertices",
+    "crates/outram-park-fork-cfmesh/src/pipeline/region_join.rs::join_regions_refuses_a_bad_interface",
+    "crates/outram-park-fork-cfmesh/src/pipeline/region_join.rs::two_boxes_join_with_an_ami_pair",
     "crates/outram-park-fork-cfmesh/src/pipeline/staged.rs::no_layers_means_an_all_core_index",
     "crates/outram-park-fork-cfmesh/src/pipeline/staged.rs::staged_route_is_bit_identical_to_the_plain_route",
     "crates/outram-park-fork-cfmesh/src/pipeline/staged.rs::stages_are_in_order_and_end_with_the_returned_mesh",
@@ -1514,8 +1521,8 @@ doc_hash = "sha256:cc9e2ac201a01b553a8abccb7f502928124bc7cb9623b9965a87f661a04ff
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1548,5 +1555,12 @@ passed = [
     "#27",
     "#28",
     "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
 ]
 failed = []

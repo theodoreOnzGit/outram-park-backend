@@ -3,9 +3,13 @@ kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/surrogate"
 test_ids = [
+    "crates/raffles/src/surrogate/gaussian_process.rs::gp_interpolates_noise_free_data_and_loo_matches_refits",
+    "crates/raffles/src/surrogate/gaussian_process.rs::gp_refuses_bad_input",
+    "crates/raffles/src/surrogate/gaussian_process.rs::lml_gradient_matches_finite_differences",
     "crates/raffles/src/surrogate/polynomial.rs::a_polynomial_is_reproduced_exactly",
     "crates/raffles/src/surrogate/polynomial.rs::a_rank_deficient_design_is_refused_not_guessed",
     "crates/raffles/src/surrogate/polynomial.rs::badly_scaled_inputs_still_fit",
+    "crates/raffles/src/surrogate/polynomial.rs::each_output_is_the_scalar_fit",
     "crates/raffles/src/surrogate/polynomial.rs::malformed_fits_are_refused",
     "crates/raffles/src/surrogate/polynomial.rs::over_fitting_shows_up_out_of_sample",
     "crates/raffles/src/surrogate/polynomial.rs::the_basis_has_the_size_the_formula_says",
@@ -778,8 +782,8 @@ doc_hash = "sha256:78425829a24dce0c0e2ecf56c441127ae9e2ff8adbd29bb5775817296b26a
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -791,6 +795,10 @@ passed = [
     "#6",
     "#7",
     "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
 ]
 failed = []
 

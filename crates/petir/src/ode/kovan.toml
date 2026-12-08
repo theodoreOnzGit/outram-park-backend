@@ -2,6 +2,15 @@ schema_version = 1
 kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/ode"
+test_ids = [
+    "crates/petir/src/ode/implicit.rs::backward_euler_on_a_linear_scalar_is_the_closed_form",
+    "crates/petir/src/ode/implicit.rs::bad_grids_and_tolerances_are_rejected",
+    "crates/petir/src/ode/implicit.rs::bdf2_on_a_linear_scalar_is_the_closed_form",
+    "crates/petir/src/ode/implicit.rs::decreasing_grid_integrates_backwards",
+    "crates/petir/src/ode/implicit.rs::fd_jacobian_matches_the_analytic_one",
+    "crates/petir/src/ode/implicit.rs::newton_divergence_is_reported_not_hidden",
+    "crates/petir/src/ode/implicit.rs::non_finite_jacobian_is_a_domain_error",
+]
 
 [module."implicit.rs"]
 path = "crate::ode::implicit"
@@ -184,3 +193,18 @@ qual = "tol"
 hash = "sha256:56887331eb5eddb847eed158927e56a974807237330b9ad0fad2b03c68535279"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]
+failed = []

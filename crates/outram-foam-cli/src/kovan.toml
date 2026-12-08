@@ -3,6 +3,11 @@ kind = "code_folder"
 crate = "outram-foam-cli"
 dir = "crates/outram-foam-cli/src"
 crate_root = true
+test_ids = [
+    "crates/outram-foam-cli/src/set_fields.rs::field_value_triples_parse_and_unsupported_types_are_reported",
+    "crates/outram-foam-cli/src/set_fields.rs::regions_pair_keywords_with_dictionaries",
+    "crates/outram-foam-cli/src/topo_set.rs::actions_list_parses_and_label_file_round_trips",
+]
 
 [module."cfmesh.rs"]
 path = "crate::cfmesh"
@@ -253,10 +258,14 @@ hash = "sha256:e9f180fca79ce354e8a9622908a9af44a7cb4ec1f4099638375b46415071ead5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
 
 [targeted_run]

@@ -3,6 +3,11 @@ kind = "code_folder"
 crate = "kovan-literature"
 dir = "crates/kovan-literature/tests"
 test_ids = [
+    "crates/kovan-literature/tests/bsaf_cs137_release_rates.rs::every_point_lies_inside_the_axes_it_was_read_off",
+    "crates/kovan-literature/tests/bsaf_cs137_release_rates.rs::the_dataset_has_the_series_and_point_count_it_claims",
+    "crates/kovan-literature/tests/bsaf_cs137_release_rates.rs::the_digitised_integrals_agree_with_table_5_1_as_measured",
+    "crates/kovan-literature/tests/bsaf_cs137_release_rates.rs::the_per_series_files_and_the_combined_file_are_the_same_numbers",
+    "crates/kovan-literature/tests/bsaf_cs137_release_rates.rs::the_published_quality_table_matches_the_committed_data",
     "crates/kovan-literature/tests/citeproc_intermediate.rs::the_committed_references_cover_the_same_cases",
     "crates/kovan-literature/tests/citeproc_intermediate.rs::the_intermediate_dump_matches_citeproc_js_except_the_recorded_differences",
     "crates/kovan-literature/tests/citeproc_test_suite.rs::abbreviation_keys_are_normalised_as_the_runner_does",
@@ -47,8 +52,35 @@ test_ids = [
     "crates/kovan-literature/tests/zotero_local_library.rs::opt_in_real_data_folder_summary",
     "crates/kovan-literature/tests/zotero_local_library.rs::reading_from_bytes_equals_reading_the_folder",
     "crates/kovan-literature/tests/zotero_local_library.rs::unsupported_versions_are_refused",
+    "crates/kovan-literature/tests/zotero_search.rs::arxiv_new",
+    "crates/kovan-literature/tests/zotero_search.rs::arxiv_old",
+    "crates/kovan-literature/tests/zotero_search.rs::arxiv_with_doi",
+    "crates/kovan-literature/tests/zotero_search.rs::bnf_isbn",
+    "crates/kovan-literature/tests/zotero_search.rs::crossref_rest_article",
+    "crates/kovan-literature/tests/zotero_search.rs::crossref_rest_book",
+    "crates/kovan-literature/tests/zotero_search.rs::crossref_rest_preprint",
+    "crates/kovan-literature/tests/zotero_search.rs::doi_crossref",
+    "crates/kovan-literature/tests/zotero_search.rs::doi_datacite",
+    "crates/kovan-literature/tests/zotero_search.rs::doi_other_ra",
+    "crates/kovan-literature/tests/zotero_search.rs::eidr",
+    "crates/kovan-literature/tests/zotero_search.rs::eric_journal",
+    "crates/kovan-literature/tests/zotero_search.rs::eric_report",
     "crates/kovan-literature/tests/zotero_search.rs::every_reference_case_is_tested",
     "crates/kovan-literature/tests/zotero_search.rs::extract_identifiers_matches_upstream",
+    "crates/kovan-literature/tests/zotero_search.rs::isbn_loc",
+    "crates/kovan-literature/tests/zotero_search.rs::k10plus_isbn",
+    "crates/kovan-literature/tests/zotero_search.rs::libris_isbn",
+    "crates/kovan-literature/tests/zotero_search.rs::nlp_isbn",
+    "crates/kovan-literature/tests/zotero_search.rs::openalex",
+    "crates/kovan-literature/tests/zotero_search.rs::pmid",
+    "crates/kovan-literature/tests/zotero_search.rs::synthetic_ads_bibcode",
+    "crates/kovan-literature/tests/zotero_search.rs::synthetic_camara_isbn",
+    "crates/kovan-literature/tests/zotero_search.rs::synthetic_libris_isbn",
+    "crates/kovan-literature/tests/zotero_search.rs::synthetic_lulu",
+    "crates/kovan-literature/tests/zotero_search.rs::synthetic_medra",
+    "crates/kovan-literature/tests/zotero_search.rs::synthetic_open_worldcat",
+    "crates/kovan-literature/tests/zotero_search.rs::synthetic_who_isbn",
+    "crates/kovan-literature/tests/zotero_search.rs::who_isbn",
     "crates/kovan-literature/tests/zotero_search_failures.rs::arbitrary_responses_never_panic",
     "crates/kovan-literature/tests/zotero_search_failures.rs::connect_failure",
     "crates/kovan-literature/tests/zotero_search_failures.rs::garbage_body_to_doi_is_not_found_as_upstream",
@@ -3236,8 +3268,8 @@ doc_hash = "sha256:077c42c1941f6ea913ddc82c1e75fd1169de736632c0579c8668d6132aeef
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -3373,6 +3405,38 @@ passed = [
     "#130",
     "#131",
     "#132",
+    "#133",
+    "#134",
+    "#135",
+    "#136",
+    "#137",
+    "#138",
+    "#139",
+    "#140",
+    "#141",
+    "#142",
+    "#143",
+    "#144",
+    "#145",
+    "#146",
+    "#147",
+    "#148",
+    "#149",
+    "#150",
+    "#151",
+    "#152",
+    "#153",
+    "#154",
+    "#155",
+    "#156",
+    "#157",
+    "#158",
+    "#159",
+    "#160",
+    "#161",
+    "#162",
+    "#163",
+    "#164",
 ]
 failed = []
 

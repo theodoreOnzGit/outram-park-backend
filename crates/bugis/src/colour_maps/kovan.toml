@@ -2,6 +2,14 @@ schema_version = 1
 kind = "code_folder"
 crate = "bugis"
 dir = "crates/bugis/src/colour_maps"
+test_ids = [
+    "crates/bugis/src/colour_maps/mod.rs::hot_to_cold_mark_1_clamps_out_of_range",
+    "crates/bugis/src/colour_maps/mod.rs::hot_to_cold_mark_1_endpoints",
+    "crates/bugis/src/colour_maps/mod.rs::hot_to_cold_mark_2_endpoints",
+    "crates/bugis/src/colour_maps/mod.rs::hotness_clamps_onto_the_unit_interval",
+    "crates/bugis/src/colour_maps/mod.rs::steam_quality_mark_1_clamps_out_of_range",
+    "crates/bugis/src/colour_maps/mod.rs::steam_quality_mark_1_endpoints",
+]
 
 [module."mod.rs"]
 path = "crate::colour_maps"
@@ -81,3 +89,17 @@ qual = "steam_quality_mark_1_endpoints"
 hash = "sha256:99a083f65826baebc9cac68b7d152f76da9562efef33d3fea55a3ee1b575011b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]
+failed = []

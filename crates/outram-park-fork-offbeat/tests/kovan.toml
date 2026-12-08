@@ -5,6 +5,21 @@ dir = "crates/outram-park-fork-offbeat/tests"
 test_ids = [
     "crates/outram-park-fork-offbeat/tests/astest_ssnv101a.rs::ssnv101a_tension_shear_reproduces_code_aster",
     "crates/outram-park-fork-offbeat/tests/astest_ssnv126a.rs::ssnv126a_relaxation_reproduces_code_aster",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_behavioral.rs::bison_zy_growth_one_step_agrees_and_n_steps_follow_the_predicted_path_dependence",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_behavioral.rs::correlation_pyc_agrees_radial_and_tangential",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_behavioral.rs::fbr_mox_steps_stay_within_the_straddle_bound_of_the_port_closed_form",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_behavioral.rs::matpro_uo2_steps_converge_to_the_port_integral_within_the_derived_bound",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_behavioral.rs::single_step_models_agree_with_the_transcribed_kernels",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_conductivity.rs::conductivity_agrees_with_the_transcribed_offbeat_kernels_to_1e_14",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_corrosion.rs::oxidation_kinetics_agree_with_the_transcribed_kernels_and_mode_one_differs_only_when_crossing",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_creep.rs::creep_kernels_agree_with_the_transcribed_offbeat_kernels",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_gap.rs::gap_conductance_agrees_with_the_transcribed_kernels",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_properties.rs::properties_agree_with_the_transcribed_offbeat_kernels",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_thermal_expansion.rs::thermal_expansion_agrees_with_the_transcribed_offbeat_kernels",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_yield.rs::port_equals_the_intended_chain_and_differs_from_upstream_as_written_exactly_where_the_branches_differ",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_zy_parfume.rs::constant_poisson_ratios_match_the_upstream_defaults",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_zy_parfume.rs::poisson_matpro_zircaloy_consistent_units_agree_and_as_written_differs_as_predicted",
+    "crates/outram-park-fork-offbeat/tests/offbeat_differential_zy_parfume.rs::young_models_agree_with_the_transcribed_kernels",
 ]
 
 [module."astest_ssnv101a.rs"]
@@ -994,12 +1009,27 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
     "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
 ]
 failed = []
 

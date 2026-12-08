@@ -2,6 +2,31 @@ schema_version = 1
 kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/depletion"
+test_ids = [
+    "crates/petir/src/depletion/cram.rs::complex_arithmetic",
+    "crates/petir/src/depletion/cram.rs::degenerate_cases_and_errors",
+    "crates/petir/src/depletion/cram.rs::long_chain_atom_conservation",
+    "crates/petir/src/depletion/cram.rs::lu_replays_the_direct_solve_bit_for_bit",
+    "crates/petir/src/depletion/cram.rs::single_nuclide_decay_half_life",
+    "crates/petir/src/depletion/cram.rs::solver_enum_is_the_free_functions",
+    "crates/petir/src/depletion/cram.rs::stiff_two_nuclide_system",
+    "crates/petir/src/depletion/cram.rs::substeps_reproduce_the_exponential",
+    "crates/petir/src/depletion/cram.rs::three_nuclide_chain_and_conservation",
+    "crates/petir/src/depletion/cram.rs::two_nuclide_chain_bateman",
+    "crates/petir/src/depletion/integrators.rs::errors_are_reported",
+    "crates/petir/src/depletion/integrators.rs::exact_on_a_constant_matrix",
+    "crates/petir/src/depletion/integrators.rs::names_round_trip",
+    "crates/petir/src/depletion/integrators.rs::operator_call_counts",
+    "crates/petir/src/depletion/integrators.rs::si_average_weights",
+    "crates/petir/src/depletion/matrix.rs::lincomb_is_left_to_right",
+    "crates/petir/src/depletion/matrix.rs::out_of_range_is_reported_not_panicked",
+    "crates/petir/src/depletion/matrix_funcs.rs::coefficient_sums",
+    "crates/petir/src/depletion/matrix_funcs.rs::leqi_equal_steps",
+    "crates/petir/src/depletion/onix_cram.rs::a_singular_resolvent_is_an_error_not_a_nan",
+    "crates/petir/src/depletion/onix_cram.rs::agrees_with_the_ipf_form_to_round_off",
+    "crates/petir/src/depletion/onix_cram.rs::single_nuclide_matches_the_exponential",
+    "crates/petir/src/depletion/onix_cram.rs::wrong_length_inventory_is_reported",
+]
 
 [module."cram.rs"]
 path = "crate::depletion::cram"
@@ -1038,3 +1063,34 @@ qual = "wrong_length_inventory_is_reported"
 hash = "sha256:bee8560190035d974c95ee7960f118cdc4725c7afa45353632584fe991aeb81a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+]
+failed = []

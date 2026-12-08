@@ -31,7 +31,11 @@ test_ids = [
     "crates/kovan-common/src/mindmap_view.rs::connectors_are_symmetric_and_exist_for_every_spoke",
     "crates/kovan-common/src/mindmap_view.rs::expanded_fans_never_overlap_anything",
     "crates/kovan-common/src/mindmap_view.rs::fit_zoom_fits_the_tighter_axis",
+    "crates/kovan-common/src/mindmap_view.rs::milestones_rows_follow_the_iaea_chart",
     "crates/kovan-common/src/mindmap_view.rs::no_two_cards_overlap",
+    "crates/kovan-common/src/mindmap_view.rs::row_positions_read_left_to_right_then_down",
+    "crates/kovan-common/src/mindmap_view.rs::rows_layout_refuses_a_card_count_the_rows_do_not_hold",
+    "crates/kovan-common/src/mindmap_view.rs::rows_layouts_keep_every_card_clear",
     "crates/kovan-common/src/mindmap_view.rs::the_centre_card_has_room_at_every_ring_size",
     "crates/kovan-common/src/mindmap_view.rs::the_pan_margin_is_a_quarter_of_the_drawn_map",
     "crates/kovan-common/src/mindmap_view.rs::the_parent_card_clears_every_card_in_the_star",
@@ -1096,8 +1100,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1138,6 +1142,10 @@ passed = [
     "#35",
     "#36",
     "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
 ]
 failed = []
 

@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-turbulence-lib"
 dir = "crates/outram-foam-turbulence-lib/src/rng_k_epsilon"
+test_ids = [
+    "crates/outram-foam-turbulence-lib/src/rng_k_epsilon/mod.rs::correct_keeps_fields_positive_and_finite",
+    "crates/outram-foam-turbulence-lib/src/rng_k_epsilon/mod.rs::nut_uses_rng_cmu",
+    "crates/outram-foam-turbulence-lib/src/rng_k_epsilon/mod.rs::zero_strain_gives_zero_sources",
+]
 
 [module."mod.rs"]
 path = "crate::rng_k_epsilon"
@@ -110,3 +115,14 @@ qual = "zero_strain_gives_zero_sources"
 hash = "sha256:dc7be8df2afce0519059fdfc67bfd787e9be1a1fd758e901604ff14227d701d6"
 doc_hash = "sha256:43c2673457118058217d74ade4c920bea1f17a8caf8034f5b9dba196778e35ef"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []

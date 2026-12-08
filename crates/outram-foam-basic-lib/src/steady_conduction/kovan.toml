@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/steady_conduction"
+test_ids = [
+    "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::bad_inputs_are_errors",
+    "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_nested_shells_converge_at_second_order",
+    "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_picard_on_linear_conductivity_matches_kirchhoff_solution",
+    "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_single_layer_error_is_the_predicted_uniform_offset",
+    "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_voxel_sphere_converges_only_with_the_film_area_correction",
+]
 
 [module."closed_form.rs"]
 path = "crate::steady_conduction::closed_form"
@@ -562,3 +569,16 @@ qual = "vv_voxel_sphere_converges_only_with_the_film_area_correction"
 hash = "sha256:7f6fdabfd1c4d5fd12167bd90dfde6cbe6a13aa5a8071c4a8133501eae3d27b9"
 doc_hash = "sha256:7b1ffd12cfb575c111df51c46c5cd01d3d88402ff03c32e32dc7b2dd92d7178c"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

@@ -3,9 +3,21 @@ kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/components"
 test_ids = [
+    "crates/tampines/src/components/drain_tank.rs::d1_d2_the_source_drains_by_torricelli_and_the_tank_holds_it",
+    "crates/tampines/src/components/drain_tank.rs::d3_decay_heat_and_passive_removal_relax_exponentially",
+    "crates/tampines/src/components/drain_tank.rs::inflow_mixes_and_the_energy_books_close",
+    "crates/tampines/src/components/freeze_valve.rs::a_cooled_plug_stays_shut_and_its_books_close",
+    "crates/tampines/src/components/freeze_valve.rs::f1_f2_the_melt_front_follows_neumann_and_energy_is_conserved",
+    "crates/tampines/src/components/freeze_valve.rs::f3_the_plug_opens_when_the_front_reaches_its_thickness",
     "crates/tampines/src/components/helical_coil_sg_standalone.rs::odd_even_roughness_separates_a_checkerboard_from_a_ramp",
     "crates/tampines/src/components/helical_coil_sg_standalone.rs::the_implicit_coupling_converges_and_beats_real_time_at_the_largest_stable_substep",
     "crates/tampines/src/components/helical_coil_sg_standalone.rs::the_standalone_harness_is_deterministic",
+    "crates/tampines/src/components/pump_coastdown.rs::agrees_with_htr10_inertial_and_genfoam_velocity_rundown",
+    "crates/tampines/src/components/pump_coastdown.rs::frictionless_closed_form_halves_speed_at_tau",
+    "crates/tampines/src/components/pump_coastdown.rs::invalid_inputs_are_rejected",
+    "crates/tampines/src/components/pump_coastdown.rs::rk4_integrator_matches_closed_forms",
+    "crates/tampines/src/components/wall_condensation.rs::a_cold_wall_convects_and_condenses",
+    "crates/tampines/src/components/wall_condensation.rs::nitrogen_properties_match_a_hand_value",
 ]
 
 [module."condenser.rs"]
@@ -2564,13 +2576,25 @@ hash = "sha256:ac2d2f5584e31b45e17b376eff3cc678ec1035e834e47ca2a547e887b062a1bd"
 doc_hash = "sha256:0ee731979cd2b42b79df8be6bd71fe576bf89505b0dbf7b4b1f399feb8f34ffe"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
     "#1",
     "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
 ]
 failed = []
 

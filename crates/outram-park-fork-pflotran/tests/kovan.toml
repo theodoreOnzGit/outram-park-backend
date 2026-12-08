@@ -8,7 +8,25 @@ test_ids = [
     "crates/outram-park-fork-pflotran/tests/integration.rs::output_writers_produce_wellformed_csv_and_vtk",
     "crates/outram-park-fork-pflotran/tests/integration.rs::richards_transport_coupling_advects_a_tracer",
     "crates/outram-park-fork-pflotran/tests/integration.rs::th_coupling_advects_a_thermal_front",
+    "crates/outram-park-fork-pflotran/tests/mpi_sensitivity_gh1435.rs::distributed_results_by_rank_count",
     "crates/outram-park-fork-pflotran/tests/regression.rs::transient_column_matches_frozen_baseline",
+    "crates/outram-park-fork-pflotran/tests/regression_decks_gh1537.rs::deck_reader_rejects_unsupported_cards_and_honours_skip",
+    "crates/outram-park-fork-pflotran/tests/regression_decks_gh1537.rs::infiltration1d_against_gold",
+    "crates/outram-park-fork-pflotran/tests/regression_decks_gh1537.rs::linear_model_validation_and_slopes",
+    "crates/outram-park-fork-pflotran/tests/regression_decks_gh1537.rs::p17_deck_reader_reads_the_whole_infiltration1d_deck",
+    "crates/outram-park-fork-pflotran/tests/regression_decks_gh1537.rs::p18_linear_curves_bit_identical_to_upstream_kernel",
+    "crates/outram-park-fork-pflotran/tests/regression_decks_gh1537.rs::van_genuchten_pressure_deck_runs_and_unsupported_decks_are_refused",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p11_ifc67_vs_slightly_compressible_prediction_missed",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p12_viscosity_models",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p13_debye_huckel_constants",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p14_p15_linear_and_langmuir_isotherms",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p16_freundlich_convention",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p1_vg_saturation_exact_m",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p2_vg_saturation_inexact_m",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p5_p6_vg_mualem_kr",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p7_bc_burdine_kr",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p7_bc_saturation",
+    "crates/outram-park-fork-pflotran/tests/upstream_differential_gh1422.rs::p8_p9_p10_if97_region1",
     "crates/outram-park-fork-pflotran/tests/verification.rs::hydrostatic_column_matches_analytical_gravity",
     "crates/outram-park-fork-pflotran/tests/verification.rs::mms_saturated_operator_is_second_order",
     "crates/outram-park-fork-pflotran/tests/verification.rs::saturated_linear_profile_is_exact",
@@ -599,8 +617,8 @@ doc_hash = "sha256:4fe34c446912d54271b184fbcfe98def52088445d9912eea35f8fc26781dc
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -612,6 +630,24 @@ passed = [
     "#6",
     "#7",
     "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
 ]
 failed = []
 

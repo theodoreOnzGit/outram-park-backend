@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/solvers/solid_displacement_foam"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/solvers/solid_displacement_foam/tests.rs::mechanical_step_converges_and_is_finite",
+    "crates/outram-foam-appbuilder-lib/src/solvers/solid_displacement_foam/tests.rs::non_compact_normal_stress_is_refused_by_name",
+    "crates/outram-foam-appbuilder-lib/src/solvers/solid_displacement_foam/tests.rs::normalised_coefficients_follow_the_lame_algebra",
+    "crates/outram-foam-appbuilder-lib/src/solvers/solid_displacement_foam/tests.rs::pcg_dic_solves_a_chain_and_stops_at_once_when_converged",
+    "crates/outram-foam-appbuilder-lib/src/solvers/solid_displacement_foam/tests.rs::thermal_step_solves_temperature_between_its_dirichlet_bounds",
+]
 
 [module."mod.rs"]
 path = "crate::solvers::solid_displacement_foam"
@@ -384,3 +391,16 @@ qual = "thermal_step_solves_temperature_between_its_dirichlet_bounds"
 hash = "sha256:997240d4415d8dab9568df82e2d7448c80918397d3997b7b82c9712afa906e42"
 doc_hash = "sha256:b07b958ddcaf62c8f0e11a2663554d3cf260b828ec687c65a88afb9b681bc12a"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

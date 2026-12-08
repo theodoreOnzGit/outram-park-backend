@@ -150,6 +150,7 @@ test_ids = [
     "crates/bedok/src/matlab.rs::array3_linear_layout_matches_matlab",
     "crates/bedok/src/matlab.rs::min_abs_ignores_non_finite",
     "crates/bedok/src/matlab.rs::sparse_sums_duplicates_and_drops_zeros",
+    "crates/bedok/src/matlab.rs::the_sparse_backend_is_faer_by_default_and_the_port_on_request",
     "crates/bedok/src/neacrpa1t.rs::both_pwr_cases_undershoot_the_published_critical_boron",
     "crates/bedok/src/neacrpa1t.rs::the_hzp_configuration_differs_from_a2_in_exactly_five_ways",
     "crates/bedok/src/neacrpa1t.rs::the_rod_pattern_is_the_figure_3_1_near_all_in_configuration",
@@ -5255,8 +5256,8 @@ hash = "sha256:bde51b7a8c34437b65789a5826e04c5cd83a05fbd48381d357b78cd711f5611a"
 doc_hash = "sha256:4f8b89d5afe79c1798cb6d0679396ec5a487ef9f955e18f47548a76400bd10d1"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -5495,6 +5496,7 @@ passed = [
     "#233",
     "#234",
     "#235",
+    "#236",
 ]
 failed = []
 

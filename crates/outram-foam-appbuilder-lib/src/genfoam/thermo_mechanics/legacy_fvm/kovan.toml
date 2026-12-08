@@ -2,6 +2,23 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::axial_fuel_expansion_integrates_the_source_up_the_column",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::euler_d2dt2_coefficients_are_upstreams",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::euler_d2dt2_lags_the_quasi_static_displacement",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::flux_form_differs_from_the_compact_form_when_loaded",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::flux_form_reproduces_the_linear_stretch_like_the_compact_form",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::gap_contact_arithmetic_matches_the_hand_computation",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::least_squares_corrected_scheme_keeps_the_linear_stretch",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::mechanics_off_zeroes_the_displacements_and_thermal_solve_follows_the_forcing",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::old_time_levels_shift_once_per_step_and_delta_t0_follows_time",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::pbicg_dilu_solves_an_asymmetric_chain_and_exits_at_once_when_converged",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::traction_gradient_matches_the_hand_computation",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::traction_patch_in_the_solver",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::uniform_stretch_is_linear_and_mesh_displacement_drops_the_axial_part",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::unported_selections_are_refused",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermo_mechanics/legacy_fvm/tests.rs::zone_card_defaults_are_upstreams",
+]
 
 [module."case.rs"]
 path = "crate::genfoam::thermo_mechanics::legacy_fvm::case"
@@ -1083,3 +1100,26 @@ name = "scale"
 qual = "scale"
 hash = "sha256:5c08c764b8e730f3873467636103f9886ca766706f75ab4e18a88881969a4e93"
 doc_hash = "sha256:ed7dbecb7a1a4308d44cee4d1f161ff474095fcdaa48a880b6628fc62c34195e"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+]
+failed = []

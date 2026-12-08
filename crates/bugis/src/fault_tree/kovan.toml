@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "bugis"
 dir = "crates/bugis/src/fault_tree"
+test_ids = [
+    "crates/bugis/src/fault_tree/draw.rs::node_rect_stacks_label_over_symbol",
+    "crates/bugis/src/fault_tree/mod.rs::a_small_tree_lays_out_at_pinned_positions",
+    "crates/bugis/src/fault_tree/mod.rs::highlight_lights_members_and_their_ancestors",
+    "crates/bugis/src/fault_tree/mod.rs::shared_gates_become_transfers_and_malformed_input_terminates",
+    "crates/bugis/src/fault_tree/mod.rs::symbols_classify_and_label",
+]
 
 [module."draw.rs"]
 path = "crate::fault_tree::draw"
@@ -292,3 +299,16 @@ qual = "symbols_classify_and_label"
 hash = "sha256:84463584c65c060c264c726d9ece8901f7644812a8778e4ff2ca532c96a03f58"
 doc_hash = "sha256:74a49f25cef260fbfdff2a9fcd896a246691dec5baf06b7bc04f5012dfea8385"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

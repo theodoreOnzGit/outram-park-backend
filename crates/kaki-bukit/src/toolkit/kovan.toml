@@ -3,6 +3,10 @@ kind = "code_folder"
 crate = "kaki-bukit"
 dir = "crates/kaki-bukit/src/toolkit"
 test_ids = [
+    "crates/kaki-bukit/src/toolkit/building_manager.rs::a_tie_keeps_the_first_optimum_found",
+    "crates/kaki-bukit/src/toolkit/building_manager.rs::managers_and_builders_keep_registration_order_with_set_semantics",
+    "crates/kaki-bukit/src/toolkit/building_manager.rs::no_demand_or_no_columns_orders_nothing_and_bad_columns_are_refused",
+    "crates/kaki-bukit/src/toolkit/building_manager.rs::the_cheapest_covering_combination_is_chosen",
     "crates/kaki-bukit/src/toolkit/commodity.rs::add_does_not_overwrite_an_existing_registration",
     "crates/kaki-bukit/src/toolkit/commodity.rs::an_unregistered_commodity_reports_the_defaults_without_registering",
     "crates/kaki-bukit/src/toolkit/commodity.rs::capacity_and_cost_round_trip",
@@ -11,6 +15,8 @@ test_ids = [
     "crates/kaki-bukit/src/toolkit/commodity.rs::produced_commodities_are_sorted_by_name",
     "crates/kaki-bukit/src/toolkit/commodity.rs::rm_unregisters",
     "crates/kaki-bukit/src/toolkit/commodity.rs::setting_a_value_registers_an_unknown_commodity",
+    "crates/kaki-bukit/src/toolkit/commodity_recipe_context.rs::equality_compares_commodity_sets_by_size_only",
+    "crates/kaki-bukit/src/toolkit/commodity_recipe_context.rs::relations_round_trip_and_reads_insert",
     "crates/kaki-bukit/src/toolkit/enrichment.rs::assay_ignores_nuclides_that_are_not_u235_or_u238",
     "crates/kaki-bukit/src/toolkit/enrichment.rs::assay_of_a_material_with_no_uranium_is_zero",
     "crates/kaki-bukit/src/toolkit/enrichment.rs::atom_assay_exceeds_mass_assay_for_natural_uranium",
@@ -36,6 +42,14 @@ test_ids = [
     "crates/kaki-bukit/src/toolkit/mat_query.rs::moles_converts_kilograms_through_the_molar_mass",
     "crates/kaki-bukit/src/toolkit/mat_query.rs::set_fractions_sum_the_members",
     "crates/kaki-bukit/src/toolkit/mat_query.rs::wrapper_agrees_with_the_free_functions",
+    "crates/kaki-bukit/src/toolkit/matl_buy_policy.rs::a_size_distribution_without_max_is_refused",
+    "crates/kaki-bukit/src/toolkit/matl_buy_policy.rs::cumulative_cap_goes_dormant_for_the_fixed_length",
+    "crates/kaki-bukit/src/toolkit/matl_buy_policy.rs::init_buy_policy_parameters_checks_and_builds_as_upstream",
+    "crates/kaki-bukit/src/toolkit/matl_buy_policy.rs::rq_policy_posts_integral_exclusive_portfolios",
+    "crates/kaki-bukit/src/toolkit/matl_sell_policy.rs::a_named_package_needs_the_context",
+    "crates/kaki-bukit/src/toolkit/matl_sell_policy.rs::a_transport_unit_cuts_bids_and_trades",
+    "crates/kaki-bukit/src/toolkit/matl_sell_policy.rs::packaged_bids_and_trades_follow_upstream",
+    "crates/kaki-bukit/src/toolkit/matl_sell_policy.rs::quantized_bids_are_integral_and_exclusive",
     "crates/kaki-bukit/src/toolkit/position.rs::a_degree_of_latitude_is_about_111_km_anywhere",
     "crates/kaki-bukit/src/toolkit/position.rs::a_degree_of_longitude_shrinks_with_the_cosine_of_latitude",
     "crates/kaki-bukit/src/toolkit/position.rs::a_quarter_of_the_equator_matches_the_closed_form",
@@ -63,6 +77,7 @@ test_ids = [
     "crates/kaki-bukit/src/toolkit/res_buf.rs::popping_more_than_is_held_is_an_error_and_changes_nothing",
     "crates/kaki-bukit/src/toolkit/res_buf.rs::push_all_is_all_or_nothing",
     "crates/kaki-bukit/src/toolkit/res_buf.rs::push_tolerates_an_eps_sized_overshoot",
+    "crates/kaki-bukit/src/toolkit/res_buf.rs::pushes_strip_the_package_unless_kept",
     "crates/kaki-bukit/src/toolkit/res_buf.rs::repeated_split_pops_conserve_mass_to_machine_precision",
     "crates/kaki-bukit/src/toolkit/res_buf.rs::resources_come_out_oldest_first",
     "crates/kaki-bukit/src/toolkit/res_buf.rs::space_bookkeeping_tracks_pushes_and_pops",
@@ -79,6 +94,7 @@ test_ids = [
     "crates/kaki-bukit/src/toolkit/symbolic.rs::piecewise_nests",
     "crates/kaki-bukit/src/toolkit/symbolic.rs::piecewise_selects_the_right_piece_and_shifts_its_argument",
     "crates/kaki-bukit/src/toolkit/symbolic.rs::print_names_the_parameters",
+    "crates/kaki-bukit/src/toolkit/symbolic.rs::the_factories_parse_upstream_strings_and_join_pieces_continuously",
     "crates/kaki-bukit/src/toolkit/total_inv_tracker.rs::a_non_positive_cap_is_refused",
     "crates/kaki-bukit/src/toolkit/total_inv_tracker.rs::an_empty_buffer_set_is_refused",
     "crates/kaki-bukit/src/toolkit/total_inv_tracker.rs::capacity_is_the_lesser_of_the_tracker_and_the_buffers",
@@ -2827,8 +2843,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -2914,6 +2930,22 @@ passed = [
     "#80",
     "#81",
     "#82",
+    "#83",
+    "#84",
+    "#85",
+    "#86",
+    "#87",
+    "#88",
+    "#89",
+    "#90",
+    "#91",
+    "#92",
+    "#93",
+    "#94",
+    "#95",
+    "#96",
+    "#97",
+    "#98",
 ]
 failed = []
 

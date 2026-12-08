@@ -30,6 +30,8 @@ test_ids = [
     "crates/changi/src/activity/chi_over_q.rs::unit_response_agrees_with_the_ported_sum",
     "crates/changi/src/activity/decay_transfer.rs::a_stable_parent_produces_no_daughter",
     "crates/changi/src/activity/decay_transfer.rs::an_ingrowing_daughter_rises_before_it_falls",
+    "crates/changi/src/activity/decay_transfer.rs::bateman_two_step_matches_cram48",
+    "crates/changi/src/activity/decay_transfer.rs::cram48_matches_expm_on_the_two_step_matrix",
     "crates/changi/src/activity/decay_transfer.rs::equal_decay_constants_use_the_analytic_limit",
     "crates/changi/src/activity/decay_transfer.rs::negligibility_is_computed_not_assumed",
     "crates/changi/src/activity/decay_transfer.rs::one_half_life_halves_it",
@@ -1502,8 +1504,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#3",
@@ -1561,6 +1563,8 @@ passed = [
     "#55",
     "#56",
     "#57",
+    "#58",
+    "#59",
 ]
 failed = []
 
@@ -1572,8 +1576,6 @@ passed = [
     "#0",
     "#1",
     "#2",
-    "#135",
-    "#136",
     "#137",
     "#138",
     "#139",
@@ -1600,14 +1602,14 @@ passed = [
     "#160",
     "#161",
     "#162",
+    "#163",
+    "#164",
 ]
 failed = []
 targets = [
     "#0",
     "#1",
     "#2",
-    "#58",
-    "#59",
     "#60",
     "#61",
     "#62",
@@ -1711,4 +1713,6 @@ targets = [
     "#160",
     "#161",
     "#162",
+    "#163",
+    "#164",
 ]

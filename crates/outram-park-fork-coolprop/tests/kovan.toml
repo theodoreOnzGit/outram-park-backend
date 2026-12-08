@@ -8,6 +8,12 @@ test_ids = [
     "crates/outram-park-fork-coolprop/tests/all_incompressible_fluids_smoke.rs::every_fluid_evaluates_at_its_midrange_state",
     "crates/outram-park-fork-coolprop/tests/chung_viscosity.rs::chung_viscosity_increases_with_density_at_fixed_temperature",
     "crates/outram-park-fork-coolprop/tests/chung_viscosity.rs::chung_viscosity_isopentane_and_cyclopentane_gas_phase_ballpark",
+    "crates/outram-park-fork-coolprop/tests/coolprop_differential.rs::full_reference_report",
+    "crates/outram-park-fork-coolprop/tests/coolprop_differential.rs::subset_headline_guarantees",
+    "crates/outram-park-fork-coolprop/tests/coolprop_differential.rs::subset_reference_matches_the_committed_pins",
+    "crates/outram-park-fork-coolprop/tests/cross_platform_determinism.rs::one_ulp_input_perturbation_moves_the_hash",
+    "crates/outram-park-fork-coolprop/tests/cross_platform_determinism.rs::part_c_rho_pimple_200_steps_pimple",
+    "crates/outram-park-fork-coolprop/tests/cross_platform_determinism.rs::part_c_water_and_nitrogen_property_sweeps",
     "crates/outram-park-fork-coolprop/tests/helium_reference.rs::helium_critical_pressure",
     "crates/outram-park-fork-coolprop/tests/helium_reference.rs::helium_state_is_physical",
     "crates/outram-park-fork-coolprop/tests/helium_reference.rs::helium_triple_liquid_pressure",
@@ -47,10 +53,16 @@ test_ids = [
     "crates/outram-park-fork-coolprop/tests/mixture_predefined.rs::air_speed_of_sound_and_compressibility_match_reference",
     "crates/outram-park-fork-coolprop/tests/mixture_predefined.rs::composition_hygiene_rejects_unnormalized",
     "crates/outram-park-fork-coolprop/tests/mixture_predefined.rs::r410a_predefined_constructs_and_evaluates",
+    "crates/outram-park-fork-coolprop/tests/no_platform_libm_on_hot_path.rs::no_platform_libm_on_hot_path",
+    "crates/outram-park-fork-coolprop/tests/no_platform_libm_on_hot_path.rs::the_gate_flags_raw_calls_and_only_raw_calls",
     "crates/outram-park-fork-coolprop/tests/non_analytic_critical_region.rs::water_pressure_at_exact_critical_point",
     "crates/outram-park-fork-coolprop/tests/non_analytic_critical_region.rs::water_pressure_just_below_critical_isochore_is_sane",
+    "crates/outram-park-fork-coolprop/tests/pt_flash_stable_root.rs::conductivity_without_its_critical_term_is_none",
+    "crates/outram-park-fork-coolprop/tests/pt_flash_stable_root.rs::density_pt_returns_the_stable_root",
+    "crates/outram-park-fork-coolprop/tests/pt_flash_stable_root.rs::saturation_labels_are_ordered_near_the_critical_point",
     "crates/outram-park-fork-coolprop/tests/single_cv_and_flash.rs::cv_constructors_and_getters_agree",
     "crates/outram-park-fork-coolprop/tests/single_cv_and_flash.rs::density_pt_round_trip",
+    "crates/outram-park-fork-coolprop/tests/single_cv_and_flash.rs::equilibrium_speed_of_sound_matches_kieffer_fig9_at_1_bar",
     "crates/outram-park-fork-coolprop/tests/single_cv_and_flash.rs::flash_rejects_non_physical_input",
     "crates/outram-park-fork-coolprop/tests/single_cv_and_flash.rs::state_pt_ph_ps_round_trip",
     "crates/outram-park-fork-coolprop/tests/term_types_reference.rs::ammonia_gaob_bell_term",
@@ -1364,8 +1376,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1441,6 +1453,18 @@ passed = [
     "#70",
     "#71",
     "#72",
+    "#73",
+    "#74",
+    "#75",
+    "#76",
+    "#77",
+    "#78",
+    "#79",
+    "#80",
+    "#81",
+    "#82",
+    "#83",
+    "#84",
 ]
 failed = []
 

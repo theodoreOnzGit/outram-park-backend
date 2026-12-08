@@ -2,6 +2,16 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/cases"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/cases/double_pipe.rs::demo_case_numbers",
+    "crates/outram-foam-appbuilder-lib/src/cases/helical_coil.rs::dean_number_and_frenet_components",
+    "crates/outram-foam-appbuilder-lib/src/cases/helical_coil.rs::gradient_and_section_statistics_on_a_hand_set_field",
+    "crates/outram-foam-appbuilder-lib/src/cases/laminar_pipe.rs::a_nan_field_is_not_steady",
+    "crates/outram-foam-appbuilder-lib/src/cases/laminar_pipe.rs::fits_and_lengths",
+    "crates/outram-foam-appbuilder-lib/src/cases/laminar_pipe.rs::profile_instruments_on_an_exact_parabola",
+    "crates/outram-foam-appbuilder-lib/src/cases/laminar_pipe.rs::reference_values_of_the_stage0_case",
+    "crates/outram-foam-appbuilder-lib/src/cases/laminar_pipe.rs::wall_shear_is_the_one_sided_gradient_on_a_channel",
+]
 
 [module."double_pipe.rs"]
 path = "crate::cases::double_pipe"
@@ -491,3 +501,19 @@ doc_hash = "sha256:b7b126ff44bebac8e92677f22a32034e643939f499b7e9fed69862fc974de
 
 [module."mod.rs"]
 path = "crate::cases"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+]
+failed = []

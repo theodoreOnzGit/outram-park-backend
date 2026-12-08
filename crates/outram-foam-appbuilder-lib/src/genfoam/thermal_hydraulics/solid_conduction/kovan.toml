@@ -2,6 +2,24 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::a_uniform_source_cylinder_matches_the_parabola",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::b_composite_cylinder_with_radiating_gap",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::c_linear_conductivity_matches_the_kirchhoff_transform",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::capacity_factor_scales_storage_only",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::cell_exchange_matches_the_fin_solution",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::code_to_code_against_basic_lib_steady_conduction",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::constant_property_path_is_two_passes_and_bit_stable",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::d_transient_slab_matches_the_series",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::e_manufactured_solution_converges_at_second_order",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::enthalpy_form_storage_conserves_energy",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::gap_coefficient_hand_value",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::held_cells_are_eliminated_and_their_duty_is_reported",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::invalid_inputs_are_rejected",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::property_models_values_and_integrals",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::rz_mesh_geometry_and_lookup",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::vacuum_gap_with_large_temperature_drop_converges",
+]
 
 [module."gap.rs"]
 path = "crate::genfoam::thermal_hydraulics::solid_conduction::gap"
@@ -1058,3 +1076,27 @@ qual = "wedge"
 hash = "sha256:73c9fa7f803ef97f58600e95015fd901e82c3a2da77d33628def2f76842e70ed"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []

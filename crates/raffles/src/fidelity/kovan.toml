@@ -2,6 +2,26 @@ schema_version = 1
 kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/fidelity"
+test_ids = [
+    "crates/raffles/src/fidelity/build.rs::build_matches_the_direct_fit_bit_for_bit",
+    "crates/raffles/src/fidelity/build.rs::held_out_rules_and_failures",
+    "crates/raffles/src/fidelity/build.rs::poisoned_held_out_outputs_do_not_change_the_fit",
+    "crates/raffles/src/fidelity/build.rs::the_typed_path_reproduces_the_recorded_ishigami_fit_bit_for_bit",
+    "crates/raffles/src/fidelity/dataset.rs::malformed_datasets_are_refused",
+    "crates/raffles/src/fidelity/dataset.rs::multi_fidelity_levels_are_ordered",
+    "crates/raffles/src/fidelity/dataset.rs::the_split_is_fixed_at_construction",
+    "crates/raffles/src/fidelity/koh.rs::the_typed_route_calibrates_an_analytic_pair",
+    "crates/raffles/src/fidelity/models.rs::a_discrepancy_surrogate_corrects_the_low_fidelity_model",
+    "crates/raffles/src/fidelity/quantities.rs::channels_name_the_fields_and_their_si_units",
+    "crates/raffles/src/fidelity/quantities.rs::non_si_construction_round_trips_exactly",
+    "crates/raffles/src/fidelity/quantities.rs::wrong_width_is_refused",
+    "crates/raffles/src/fidelity/space.rs::bounds_and_priors_are_stated_in_uom",
+    "crates/raffles/src/fidelity/state_space.rs::typed_filters_on_a_linear_model_agree_with_the_kf",
+    "crates/raffles/src/fidelity/surrogate.rs::error_and_coverage_helpers",
+    "crates/raffles/src/fidelity/surrogate.rs::the_polynomial_route_is_typed_end_to_end",
+    "crates/raffles/src/fidelity/surrogate.rs::the_raven_routes_are_typed_end_to_end",
+    "crates/raffles/src/fidelity/surrogate.rs::the_smt_routes_are_typed_end_to_end",
+]
 
 [module."build.rs"]
 path = "crate::fidelity::build"
@@ -1349,3 +1369,29 @@ qual = "the_smt_routes_are_typed_end_to_end"
 hash = "sha256:581fbc36fd2d336208124b357d9105236144350c02c8f0cb01f261360b270d2e"
 doc_hash = "sha256:94c776d0f16914b4c638804783bea6c01d1df6062f1ae5cb8fb80fe3ae75cc3b"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+]
+failed = []

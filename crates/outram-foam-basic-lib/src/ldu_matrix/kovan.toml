@@ -8,6 +8,7 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/ldu_matrix/fv_vector_matrix.rs::a_field_returns_diagonal",
     "crates/outram-foam-basic-lib/src/ldu_matrix/fv_vector_matrix.rs::diagonal_system_solves_vector",
     "crates/outram-foam-basic-lib/src/ldu_matrix/ldu_matrix.rs::identity_multiply",
+    "crates/outram-foam-basic-lib/src/ldu_matrix/ldu_matrix.rs::openfoam_initial_residual_is_one_from_zero_and_zero_at_solution",
     "crates/outram-foam-basic-lib/src/ldu_matrix/ldu_matrix.rs::residual_exact_solution",
     "crates/outram-foam-basic-lib/src/ldu_matrix/ldu_matrix.rs::tridiag_multiply",
 ]
@@ -855,8 +856,8 @@ hash = "sha256:7d25585e1160554b311637faebd6634cbc9eaaf10a7f9460d8c65dbb283a917e"
 doc_hash = "sha256:18ca8c993504ff7e4c8901c0091bc9b089cde6e9544b9519ae008289720e52d8"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -866,6 +867,7 @@ passed = [
     "#4",
     "#5",
     "#6",
+    "#7",
 ]
 failed = []
 

@@ -13,6 +13,13 @@ test_ids = [
     "crates/outram-park-fork-offbeat/src/corrosion/acceleration.rs::the_acceleration_cadence_matches_the_order",
     "crates/outram-park-fork-offbeat/src/corrosion/acceleration.rs::the_dense_lu_solver_is_correct_and_refuses_singular_systems",
     "crates/outram-park-fork-offbeat/src/corrosion/acceleration.rs::the_recorded_convergence_counts_have_not_drifted",
+    "crates/outram-park-fork-offbeat/src/corrosion/exotherm.rs::degenerate_input_cannot_produce_a_heat_sink",
+    "crates/outram-park-fork-offbeat/src/corrosion/exotherm.rs::energy_per_hydrogen_is_a_constant_of_the_reaction",
+    "crates/outram-park-fork-offbeat/src/corrosion/exotherm.rs::heat_is_linear_in_growth_and_density",
+    "crates/outram-park-fork-offbeat/src/corrosion/exotherm.rs::oxidation_overtakes_decay_heat_between_1300_and_1500k",
+    "crates/outram-park-fork-offbeat/src/corrosion/exotherm.rs::reaction_enthalpy_is_derived_and_lands_in_the_published_band",
+    "crates/outram-park-fork-offbeat/src/corrosion/exotherm.rs::stoichiometry_agrees_with_the_hydrogen_module",
+    "crates/outram-park-fork-offbeat/src/corrosion/exotherm.rs::the_1800_1900k_window_poisons_this_module_too",
     "crates/outram-park-fork-offbeat/src/corrosion/hydrogen.rs::degenerate_geometry_and_parameters_degrade_safely",
     "crates/outram-park-fork-offbeat/src/corrosion/hydrogen.rs::ingress_flux_and_pickup_are_consistent",
     "crates/outram-park-fork-offbeat/src/corrosion/hydrogen.rs::pickup_never_exceeds_the_hydrogen_the_reaction_liberates",
@@ -1356,8 +1363,8 @@ doc_hash = "sha256:9d6565e785abeb988dafb4ebdd88dbd6816118911e8591c153addcbf427c0
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1404,6 +1411,13 @@ passed = [
     "#41",
     "#42",
     "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
 ]
 failed = []
 

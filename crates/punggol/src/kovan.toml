@@ -3,6 +3,21 @@ kind = "code_folder"
 crate = "punggol"
 dir = "crates/punggol/src"
 crate_root = true
+test_ids = [
+    "crates/punggol/src/decay_spectrum.rs::chain_sources_become_spectra",
+    "crates/punggol/src/decay_spectrum.rs::combine_covers_all_branches",
+    "crates/punggol/src/decay_spectrum.rs::decay_spectrum_python_class",
+    "crates/punggol/src/decay_spectrum.rs::discrete_mean_integral_and_clip",
+    "crates/punggol/src/decay_spectrum.rs::intensity_clip_keeps_the_largest_until_tolerance",
+    "crates/punggol/src/decay_spectrum.rs::material_photons_units_filters_and_single_component_pick",
+    "crates/punggol/src/decay_spectrum.rs::merge_sums_equal_lines_and_sorts",
+    "crates/punggol/src/decay_spectrum.rs::mixture_clip_drops_negligible_continuum_and_returns_the_lone_component",
+    "crates/punggol/src/decay_spectrum.rs::np_sum_matches_hand_pairwise_blocks",
+    "crates/punggol/src/decay_spectrum.rs::resolved_spectrum_integral_ignores_and_sampling",
+    "crates/punggol/src/decay_spectrum.rs::spectrum_to_distribution_has_the_same_integral",
+    "crates/punggol/src/decay_spectrum.rs::tabular_histogram_and_linlin_integral_and_mean",
+    "crates/punggol/src/lib.rs::the_scope_is_recorded",
+]
 
 [module."decay_spectrum.rs"]
 path = "crate::decay_spectrum"
@@ -650,3 +665,24 @@ qual = "the_scope_is_recorded"
 hash = "sha256:4f9ff7679689693144fa171b172dd1344f020b93896c77c9d870d233b078c775"
 doc_hash = "sha256:d30a9fef6efd08dd57a03e2dc728f7e1c376a47b4006df1ab196844b5e0d599d"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+]
+failed = []

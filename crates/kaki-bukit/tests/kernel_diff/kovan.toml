@@ -157,3 +157,10 @@ qual = "ulps"
 hash = "sha256:6a0fc7b9934e612f120493fce063aa7a1df74bffe4b0a81f9907b6cbb3e633ae"
 doc_hash = "sha256:bba58f78546f0441d5e1a9e1eed2ae5e06b5bc8e3b18bed0f2758ba477495212"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

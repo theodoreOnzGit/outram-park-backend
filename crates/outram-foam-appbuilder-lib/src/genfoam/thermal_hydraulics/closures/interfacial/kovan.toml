@@ -3,6 +3,13 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial"
 test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/regime_map_2d_tests.rs::by_regime_model_follows_interpolate_value",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/regime_map_2d_tests.rs::concave_domain_classification_matches_a_winding_number_test",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/regime_map_2d_tests.rs::hash_little_matches_the_lookup3_reference_vectors",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/regime_map_2d_tests.rs::interior_points_belong_to_one_regime_and_the_weights_sum_to_one",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/regime_map_2d_tests.rs::interpolation_band_straddles_a_shared_boundary",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/regime_map_2d_tests.rs::rand48_reproduces_the_gcc_draws",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/regime_map_2d_tests.rs::walk_order_is_a_permutation_in_hash_bucket_order",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/tests.rs::annular_cutoff_branch_has_a_documented_jump_discontinuity",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/tests.rs::bubble_diameter_reproduces_ideal_gas_scaling",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/interfacial/tests.rs::contact_partition_endpoints_and_composition",
@@ -801,8 +808,8 @@ doc_hash = "sha256:a9c1c12ce7bd4a798b08c26ac3ff73f04a9d97c481e6912f535907cf6732d
 physical_interface = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -820,6 +827,13 @@ passed = [
     "#12",
     "#13",
     "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
 ]
 failed = []
 

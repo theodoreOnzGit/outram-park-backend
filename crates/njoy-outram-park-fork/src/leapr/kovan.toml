@@ -31,6 +31,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/leapr/endout.rs::incoherent_elastic_roundtrips",
     "crates/njoy-outram-park-fork/src/leapr/endout.rs::inelastic_only_roundtrips_through_thermr",
     "crates/njoy-outram-park-fork/src/leapr/endout.rs::isabt_stores_the_asymmetric_law",
+    "crates/njoy-outram-park-fork/src/leapr/endout.rs::lln_one_is_read_back_as_s",
     "crates/njoy-outram-park-fork/src/leapr/frequency.rs::normalization_first_moment_recovers_tbeta",
     "crates/njoy-outram-park-fork/src/leapr/frequency.rs::start_produces_finite_physical_integrals",
     "crates/njoy-outram-park-fork/src/leapr/generate.rs::always_regenerate_ignores_a_stale_disk_cache_entry",
@@ -2123,8 +2124,8 @@ doc_hash = "sha256:a46f7951f7b81f70f5d120674e5c9d752caf9cda3330d04581fa0f9717b29
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -2177,6 +2178,7 @@ passed = [
     "#47",
     "#48",
     "#49",
+    "#50",
 ]
 failed = []
 

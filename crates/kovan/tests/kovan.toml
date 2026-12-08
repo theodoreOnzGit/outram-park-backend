@@ -39,7 +39,10 @@ test_ids = [
     "crates/kovan/tests/digitiser_synthetic.rs::pipeline_is_deterministic_end_to_end",
     "crates/kovan/tests/digitiser_synthetic.rs::png_encode_decode_path_preserves_the_trace",
     "crates/kovan/tests/index_fresh_cli.rs::index_fresh_on_a_single_crate_and_a_workspace",
+    "crates/kovan/tests/index_partition_cli.rs::partitions_merge_into_the_same_call_graph_as_the_monolithic_index",
     "crates/kovan/tests/local_library_compat.rs::local_kovan_folder_parses_unchanged",
+    "crates/kovan/tests/no_macro_declared_modules.rs::no_module_in_the_workspace_is_declared_by_a_macro",
+    "crates/kovan/tests/no_macro_declared_modules.rs::the_scanner_sees_a_macro_declared_module_and_nothing_else",
     "crates/kovan/tests/review_kinds_764.rs::old_kind_names_read_as_before",
     "crates/kovan/tests/review_kinds_764.rs::review_entries_parse_as_artifacts",
     "crates/kovan/tests/review_kinds_764.rs::rewriting_through_kovan_keeps_every_review_field",
@@ -1341,8 +1344,8 @@ doc_hash = "sha256:6988bde215e46b1aac6bb74cbf67fc88a180a0626c785914ef4ed3e94fb25
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1401,6 +1404,9 @@ passed = [
     "#53",
     "#54",
     "#55",
+    "#56",
+    "#57",
+    "#58",
 ]
 failed = []
 

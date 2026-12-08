@@ -115,3 +115,10 @@ qual = "rates_at"
 hash = "sha256:393c36ce2c2b92d4411825b2c889c2cf4e49d6ec598eff1e622af1cd311b1ee9"
 doc_hash = "sha256:868b8f5a4463dc2d85aaacab9ccc10526d461c22aa8f39899c0ea145dc17db57"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

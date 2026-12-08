@@ -5,6 +5,7 @@ dir = "crates/outram-foam-basic-lib/src/matrix"
 test_ids = [
     "crates/outram-foam-basic-lib/src/matrix/square_matrix.rs::fully_zero_matrix_returns_err",
     "crates/outram-foam-basic-lib/src/matrix/square_matrix.rs::hilbert_5x5_residual_acceptable",
+    "crates/outram-foam-basic-lib/src/matrix/square_matrix.rs::inverse_times_vector_solves_and_singular_is_err",
     "crates/outram-foam-basic-lib/src/matrix/square_matrix.rs::lu_identity",
     "crates/outram-foam-basic-lib/src/matrix/square_matrix.rs::lu_multiple_rhs",
     "crates/outram-foam-basic-lib/src/matrix/square_matrix.rs::lu_solve_2x2",
@@ -253,8 +254,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -266,6 +267,7 @@ passed = [
     "#6",
     "#7",
     "#8",
+    "#9",
 ]
 failed = []
 
@@ -276,7 +278,6 @@ suite = "targeted"
 passed = []
 failed = []
 targets = [
-    "#9",
     "#10",
     "#11",
     "#12",
@@ -312,4 +313,5 @@ targets = [
     "#42",
     "#43",
     "#44",
+    "#45",
 ]

@@ -18,6 +18,7 @@ test_ids = [
     "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::symmetric_impulse_matches_closed_form_euler_work",
     "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/tests.rs::symmetric_impulse_reports_near_zero_degree_of_reaction",
     "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::a_turning_shaft_delivers_electrical_power",
+    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::constructor_meshes_one_cell_per_stage",
     "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::heavier_electrical_load_slows_the_shaft",
     "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::initialise_uniform_puts_superheated_steam_in_every_cell",
     "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::machine_spins_up_from_rest",
@@ -887,8 +888,8 @@ doc_hash = "sha256:1036647e1de0271cfa1f8b9d876cbf2bd0e1df1605fc6a73d43709d828ff1
 physical_interface = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -917,6 +918,7 @@ passed = [
     "#23",
     "#24",
     "#25",
+    "#26",
 ]
 failed = []
 

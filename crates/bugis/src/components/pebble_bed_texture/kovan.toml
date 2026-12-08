@@ -133,3 +133,10 @@ qual = "the_strategy_switches_on_speckle_and_texture_limits"
 hash = "sha256:4a1374acc4ff5b89951554fa741716106cb47cbb3043e84abb7f5ef704a334b0"
 doc_hash = "sha256:7f04b6beafcbaf89a5cf11ad129843b41ac3c756542a01d275cf5350c3cd7437"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

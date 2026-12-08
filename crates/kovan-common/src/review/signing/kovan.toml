@@ -3,6 +3,13 @@ kind = "code_folder"
 crate = "kovan-common"
 dir = "crates/kovan-common/src/review/signing"
 test_ids = [
+    "crates/kovan-common/src/review/signing/founders_tests.rs::a_vote_is_refused_while_a_founder_key_is_active",
+    "crates/kovan-common/src/review/signing/founders_tests.rs::add_days_matches_chrono_and_refuses_bad_dates",
+    "crates/kovan-common/src/review/signing/founders_tests.rs::an_old_single_founder_root_loads_and_verifies_unchanged",
+    "crates/kovan-common/src/review/signing/founders_tests.rs::handover_by_adding_a_second_founder_then_retiring_the_first",
+    "crates/kovan-common/src/review/signing/founders_tests.rs::the_unsigned_last_resort_counts_only_when_nobody_has_an_active_key",
+    "crates/kovan-common/src/review/signing/founders_tests.rs::tie_at_close_deadline_and_a_fixed_electorate",
+    "crates/kovan-common/src/review/signing/founders_tests.rs::vote_thresholds_for_one_to_four_maintainers",
     "crates/kovan-common/src/review/signing/history_tests.rs::key_revocation_events",
     "crates/kovan-common/src/review/signing/history_tests.rs::legacy_v1_fields_migrate_into_history",
     "crates/kovan-common/src/review/signing/history_tests.rs::retire_unretire_cycles_keep_every_event",
@@ -12,8 +19,23 @@ test_ids = [
     "crates/kovan-common/src/review/signing/ivv_tests.rs::attestation_verifies_and_tampering_fails",
     "crates/kovan-common/src/review/signing/ivv_tests.rs::keystore_refuses_bad_statements",
     "crates/kovan-common/src/review/signing/ivv_tests.rs::organisation_records_verify_and_need_a_maintainer",
+    "crates/kovan-common/src/review/signing/ivv_tests.rs::organisation_retirements_need_the_founder_and_take_effect_from_their_date",
     "crates/kovan-common/src/review/signing/ivv_tests.rs::review_v3_signs_the_attestation",
     "crates/kovan-common/src/review/signing/ivv_tests.rs::statements_cannot_be_replayed_as_another_kind",
+    "crates/kovan-common/src/review/signing/retirement_tests.rs::an_unsigned_retirement_cannot_switch_off_a_signer",
+    "crates/kovan-common/src/review/signing/retirement_tests.rs::old_unsigned_retirements_load_and_keep_counting",
+    "crates/kovan-common/src/review/signing/retirement_tests.rs::signed_retirements_count_and_unsigned_new_ones_have_no_effect",
+    "crates/kovan-common/src/review/signing/roster_tests.rs::forged_unsigned_and_ineligible_roster_events_have_no_effect",
+    "crates/kovan-common/src/review/signing/roster_tests.rs::handover_keeps_old_stamps_passes_authority_and_keeps_marks",
+    "crates/kovan-common/src/review/signing/roster_tests.rs::novice_marks_and_promotions_are_scoped_and_dated",
+    "crates/kovan-common/src/review/signing/roster_tests.rs::roster_event_bytes_cover_every_field",
+    "crates/kovan-common/src/review/signing/roster_tests.rs::scope_and_role_change_from_their_date_and_old_stamps_keep_their_verdict",
+    "crates/kovan-common/src/review/signing/session_tests.rs::auto_lock_after_the_timeout",
+    "crates/kovan-common/src/review/signing/session_tests.rs::export_then_import_on_a_fresh_machine",
+    "crates/kovan-common/src/review/signing/session_tests.rs::import_refusals",
+    "crates/kovan-common/src/review/signing/session_tests.rs::lock_now_and_other_keys_ask_again",
+    "crates/kovan-common/src/review/signing/session_tests.rs::no_plaintext_key_material_on_disk_after_a_session",
+    "crates/kovan-common/src/review/signing/session_tests.rs::one_unlock_signs_two_stamps",
     "crates/kovan-common/src/review/signing/signed_at_tests.rs::signed_at_is_signed",
     "crates/kovan-common/src/review/signing/signed_at_tests.rs::signing_sets_signed_at_from_the_clock",
     "crates/kovan-common/src/review/signing/signed_at_tests.rs::v3_fixture_bytes_pinned_and_verified",
@@ -2465,8 +2487,8 @@ doc_hash = "sha256:980650ef103115ae53a30f1994a7094e0e1a68015039d98923a2ec4e4dc80
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -2501,6 +2523,28 @@ passed = [
     "#29",
     "#30",
     "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
+    "#52",
+    "#53",
 ]
 failed = []
 

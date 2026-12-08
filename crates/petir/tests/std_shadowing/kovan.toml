@@ -153,3 +153,10 @@ qual = "transfer_fn_group"
 hash = "sha256:5a4e0594dc2a1963e00fe5ff94092bcabb868ae86eb8e0b39f73ff187019cc8b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

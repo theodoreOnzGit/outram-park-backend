@@ -5,6 +5,11 @@ dir = "crates/outram-foam-basic-lib/src/fv_operators"
 test_ids = [
     "crates/outram-foam-basic-lib/src/fv_operators/adjust_phi.rs::balances_net_outflow",
     "crates/outram-foam-basic-lib/src/fv_operators/adjust_phi.rs::no_adjustment_when_balanced",
+    "crates/outram-foam-basic-lib/src/fv_operators/les_filter.rs::all_value_types_are_filtered",
+    "crates/outram-foam-basic-lib/src/fv_operators/les_filter.rs::anisotropic_filter_x_coefficient_and_accessors",
+    "crates/outram-foam-basic-lib/src/fv_operators/les_filter.rs::laplace_filter_has_no_flux_through_the_boundary",
+    "crates/outram-foam-basic-lib/src/fv_operators/les_filter.rs::simple_filter_matches_the_face_average_by_hand",
+    "crates/outram-foam-basic-lib/src/fv_operators/les_filter.rs::uniform_field_is_a_fixed_point_of_all_filters",
 ]
 
 [module."adjust_phi.rs"]
@@ -378,12 +383,17 @@ hash = "sha256:0c7e3794373ab7d56bf890b5278c95b4ea45837b6983e2d577de65ae368e1e7b"
 doc_hash = "sha256:a5804c617eead5e7f240de9fe920a5e3ecc9afbdaa19262bb449605dd025819e"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
     "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
 ]
 failed = []
 

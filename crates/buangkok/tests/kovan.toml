@@ -17,6 +17,7 @@ test_ids = [
     "crates/buangkok/tests/plume_shine_petir_vs_quadpack.rs::plain_qag_measurement_on_the_fixture_cases",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::decay_constants_match_the_fixture_half_life_rows",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::every_fixture_value_is_reproduced_within_its_group_tolerance",
+    "crates/buangkok/tests/pydoseia_code_to_code.rs::every_known_difference_names_one_fixture_row",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_age_bracket_shift_is_rejected",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_calm_correction_is_rejected",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_corrected_ingestion_driver_is_rejected",
@@ -28,6 +29,7 @@ test_ids = [
     "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_single_counted_summary_ingestion_is_rejected",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::mutation_true_ln2_is_rejected",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::petir_plume_shine_also_reproduces_the_fixture",
+    "crates/buangkok/tests/pydoseia_code_to_code.rs::speed_means_and_boundary_totals_bit_identical_counts_are_pinned",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::the_fixture_contains_nan_cases",
     "crates/buangkok/tests/pydoseia_code_to_code.rs::upstream_hukkoo_self_test_table_is_reproduced_exactly",
 ]
@@ -993,8 +995,8 @@ doc_hash = "sha256:fb26137f8af95e6c444591c570776a1d0501b38c214653e240a444301e036
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1024,6 +1026,8 @@ passed = [
     "#24",
     "#25",
     "#26",
+    "#27",
+    "#28",
 ]
 failed = []
 

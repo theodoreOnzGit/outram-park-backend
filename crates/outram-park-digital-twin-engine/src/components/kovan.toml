@@ -55,6 +55,11 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/src/components/heat_exchanger.rs::the_physics_path_draws_its_arrangement_but_paints_no_temperature",
     "crates/outram-park-digital-twin-engine/src/components/heat_exchanger.rs::the_scalar_path_and_builders_reach_the_art",
     "crates/outram-park-digital-twin-engine/src/components/mod.rs::a_crude_plant_snapshot_drives_the_widget",
+    "crates/outram-park-digital-twin-engine/src/components/peak_fuel_corner.rs::a_clear_corner_keeps_the_full_size",
+    "crates/outram-park-digital-twin-engine/src/components/peak_fuel_corner.rs::the_corner_keeps_clear_of_the_steam_generator",
+    "crates/outram-park-digital-twin-engine/src/components/peak_fuel_corner.rs::the_corner_shrinks_clear_of_a_steam_generator_under_both_corners",
+    "crates/outram-park-digital-twin-engine/src/components/peak_fuel_corner.rs::the_corner_size_is_the_maintainers_and_fits_a_phone",
+    "crates/outram-park-digital-twin-engine/src/components/peak_fuel_corner.rs::with_no_room_the_compact_card_takes_the_lesser_overlap",
     "crates/outram-park-digital-twin-engine/src/components/pipe.rs::length_is_proportional_to_run_length",
     "crates/outram-park-digital-twin-engine/src/components/pipe.rs::the_art_carries_the_pipes_cells_and_draws",
     "crates/outram-park-digital-twin-engine/src/components/pipe.rs::thickness_is_proportional_to_cross_sectional_area",
@@ -2227,8 +2232,8 @@ doc_hash = "sha256:0c6f0d50a911602cf68a6238eccb18d4166a9ef3b9ae85a7483f2fd6a96fd
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#29",
@@ -2278,6 +2283,11 @@ passed = [
     "#73",
     "#74",
     "#75",
+    "#76",
+    "#77",
+    "#78",
+    "#79",
+    "#80",
 ]
 failed = []
 

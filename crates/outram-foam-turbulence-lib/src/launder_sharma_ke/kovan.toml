@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-turbulence-lib"
 dir = "crates/outram-foam-turbulence-lib/src/launder_sharma_ke"
+test_ids = [
+    "crates/outram-foam-turbulence-lib/src/launder_sharma_ke/mod.rs::damping_functions_tend_to_one_at_high_reynolds_number",
+    "crates/outram-foam-turbulence-lib/src/launder_sharma_ke/mod.rs::k_sink_and_epsilon_source_follow_the_equations",
+]
 
 [module."mod.rs"]
 path = "crate::launder_sharma_ke"
@@ -68,3 +72,13 @@ qual = "vx"
 hash = "sha256:b8e1d88ee4bfa0e843673c772fc6aae5a8629591774ebd9fa9ddbfd12625f510"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []

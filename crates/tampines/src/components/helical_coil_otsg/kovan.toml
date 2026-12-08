@@ -2,6 +2,24 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/components/helical_coil_otsg"
+test_ids = [
+    "crates/tampines/src/components/helical_coil_otsg/correlations.rs::chen_edelstein_matches_the_ht_library",
+    "crates/tampines/src/components/helical_coil_otsg/correlations.rs::coil_friction_tends_to_the_straight_tube",
+    "crates/tampines/src/components/helical_coil_otsg/correlations.rs::coil_nusselt_is_continuous_at_both_ends_of_the_blend",
+    "crates/tampines/src/components/helical_coil_otsg/correlations.rs::forster_zuber_matches_the_ht_library",
+    "crates/tampines/src/components/helical_coil_otsg/correlations.rs::lockhart_martinelli_matches_the_fluids_library",
+    "crates/tampines/src/components/helical_coil_otsg/correlations.rs::schmidt_critical_reynolds_matches_the_fluids_library",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::ablations_close_and_move_the_answer_the_right_way",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::an_exhausted_pressure_is_an_error",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::axial_grid_convergence",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::correct_physics_is_the_default",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::geometry_is_derived_and_validated",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::illustrative_case_solves_closes_and_orders_its_regimes",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::shooting_steps_one_march_at_a_time",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::single_phase_march_tends_to_the_straight_limit",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::single_phase_straight_tube_limit_correlations",
+    "crates/tampines/src/components/helical_coil_otsg/tests.rs::the_region_query_sees_the_assembled_helix",
+]
 
 [module."correlations.rs"]
 path = "crate::components::helical_coil_otsg::correlations"
@@ -840,3 +858,27 @@ qual = "the_region_query_sees_the_assembled_helix"
 hash = "sha256:c1a600bb43885d9a75f2e8fd72e253fe4cdd77d739589a82be482c919255cbca"
 doc_hash = "sha256:c372700e59b2483f8cda7fb3b863d668434cdd549dafe92719b4558ada477d2d"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []

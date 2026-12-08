@@ -4,6 +4,7 @@ crate = "kovan-common"
 dir = "crates/kovan-common/src/review/evidence"
 test_ids = [
     "crates/kovan-common/src/review/evidence/args.rs::full_partial_and_refused_arguments",
+    "crates/kovan-common/src/review/evidence/output.rs::a_windows_root_makes_sources_workspace_relative",
     "crates/kovan-common/src/review/evidence/output.rs::detail_sections_are_not_results_and_plain_output_still_parses",
     "crates/kovan-common/src/review/evidence/output.rs::package_ids_and_summaries_parse",
     "crates/kovan-common/src/review/evidence/tests.rs::a_complete_full_run_with_failures_counts_and_round_trips",
@@ -699,8 +700,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -712,6 +713,7 @@ passed = [
     "#6",
     "#7",
     "#8",
+    "#9",
 ]
 failed = []
 

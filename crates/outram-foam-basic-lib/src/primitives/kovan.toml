@@ -4,8 +4,11 @@ crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/primitives"
 test_ids = [
     "crates/outram-foam-basic-lib/src/primitives/eigen.rs::a_near_degenerate_spectrum_still_gives_an_orthonormal_basis",
+    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::a_rotated_repeated_root_goes_through_the_cubic_as_upstream",
+    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::a_small_shear_below_rootsmall_is_dropped_as_upstream_does",
     "crates/outram-foam-basic-lib/src/primitives/eigen.rs::complex_spectrum_is_reported",
     "crates/outram-foam-basic-lib/src/primitives/eigen.rs::diagonal_eigenvalues_are_the_diagonal_sorted",
+    "crates/outram-foam-basic-lib/src/primitives/eigen.rs::diagonal_repeated_roots_take_upstreams_diagonal_branch",
     "crates/outram-foam-basic-lib/src/primitives/eigen.rs::eigenvectors_satisfy_the_eigenvalue_equation",
     "crates/outram-foam-basic-lib/src/primitives/eigen.rs::general_tensor_with_real_spectrum",
     "crates/outram-foam-basic-lib/src/primitives/eigen.rs::repeated_eigenvalues_still_give_an_orthonormal_basis",
@@ -1817,8 +1820,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1854,6 +1857,9 @@ passed = [
     "#30",
     "#31",
     "#32",
+    "#33",
+    "#34",
+    "#35",
 ]
 failed = []
 
@@ -1864,9 +1870,6 @@ suite = "targeted"
 passed = []
 failed = []
 targets = [
-    "#33",
-    "#34",
-    "#35",
     "#36",
     "#37",
     "#38",
@@ -1900,4 +1903,7 @@ targets = [
     "#66",
     "#67",
     "#68",
+    "#69",
+    "#70",
+    "#71",
 ]

@@ -2,6 +2,28 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-fork-moltres"
 dir = "crates/outram-park-fork-moltres/tests"
+test_ids = [
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k10_monotone_cubic_interpolation_is_bit_identical",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k11_bicubic_spline_matches_moose",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k12_least_squares_branch_is_bit_identical",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k13_mev_to_joule_conversion_order_matches_moltres",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k1_table_interpolation_is_bit_identical",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k2_inscatter_is_bit_identical",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k3_k4_delayed_source_and_decay_are_bit_identical",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k5_prompt_fission_is_bit_identical_after_translation",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k6_precursor_source_is_within_a_few_ulp",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::k9_spline_interpolation_is_bit_identical",
+    "crates/outram-park-fork-moltres/tests/moltres_kernel_differential_gh1400.rs::reference_file_has_expected_record_counts",
+    "crates/outram-park-fork-moltres/tests/moltres_solution_differential_gh1400.rs::s1_vacuum_boundaries_match_moltres_gold",
+    "crates/outram-park-fork-moltres/tests/moltres_solution_differential_gh1400.rs::s2_k_inf_matches_moltres_gmm_none_and_linear",
+    "crates/outram-park-fork-moltres/tests/moltres_solution_differential_gh1400.rs::s3_linear_port_to_spline_and_monotone_gold_gap_is_the_omission",
+    "crates/outram-park-fork-moltres/tests/moltres_solution_differential_gh1400.rs::s4_reduced_feedback_against_table_interpolation",
+    "crates/outram-park-fork-moltres/tests/moltres_solution_differential_gh1400.rs::s5_spline_and_monotone_cubic_k_inf_match_moltres_gold",
+    "crates/outram-park-fork-moltres/tests/moltres_solution_differential_gh1400.rs::s6_json_material_k_inf_matches_moltres_gold",
+    "crates/outram-park-fork-moltres/tests/moltres_solution_differential_gh1400.rs::s7_json_reader_follows_upstream_quirks",
+    "crates/outram-park-fork-moltres/tests/msre_n4_precursor_drift_tm1626.rs::n4_moltres_drift_against_exact_and_tm1626",
+    "crates/outram-park-fork-moltres/tests/msre_n4_precursor_drift_tm1626.rs::n4_on_the_n1_monte_carlo_shape",
+]
 
 [module."moltres_kernel_differential_gh1400.rs"]
 path = "test:moltres_kernel_differential_gh1400"
@@ -525,3 +547,31 @@ qual = "n4_on_the_n1_monte_carlo_shape"
 hash = "sha256:f66adc9255029a0dcab81261ca33244201001148da894cfa6f49ec26a5e5e968"
 doc_hash = "sha256:4de81523c7dcee5c500b2b592539dea8feb37b419ff4b816de04b8cf2e4e8232"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+]
+failed = []

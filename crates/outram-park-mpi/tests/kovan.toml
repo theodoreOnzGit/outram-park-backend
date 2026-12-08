@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-mpi"
 dir = "crates/outram-park-mpi/tests"
+test_ids = [
+    "crates/outram-park-mpi/tests/mpich_differential.rs::forced_mpich_algorithms_identify_the_default_ones",
+    "crates/outram-park-mpi/tests/mpich_differential.rs::port_matches_mpich_4_2_0_narrow_values",
+    "crates/outram-park-mpi/tests/mpich_differential.rs::port_matches_mpich_4_2_0_wide_values",
+    "crates/outram-park-mpi/tests/mpich_differential.rs::recursive_doubling_model_reproduces_mpich_40_lane_hash_and_orders_differ",
+    "crates/outram-park-mpi/tests/mpich_differential.rs::recursive_doubling_model_reproduces_mpich_allreduce_bits",
+]
 
 [module."mpich_differential.rs"]
 path = "test:mpich_differential"
@@ -297,3 +304,16 @@ qual = "wl"
 hash = "sha256:b9e3f8e33dac98048a213df03f834693b796b46f00adb4cd4ce5a35b47067a15"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

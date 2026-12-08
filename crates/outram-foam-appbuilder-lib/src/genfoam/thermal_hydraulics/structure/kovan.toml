@@ -16,6 +16,7 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/structure/power_model.rs::fixed_power_steady_state_matches_hand_calc",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/structure/power_model.rs::fixed_temperature_evaluates_profile",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/structure/power_model.rs::power_off_zeroes_source",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/structure/power_model.rs::power_profile_follows_upstream_recursion_and_the_closed_form_stays_selectable",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/structure/power_model.rs::power_profile_scales_initial_density",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/structure/power_off.rs::field_value_above_threshold_no_delay",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/structure/power_off.rs::field_value_below_threshold",
@@ -745,8 +746,8 @@ hash = "sha256:07da173791d3a32f42035d7d834fe034fbfe7926674b245ae5f1cf94859f72a1"
 doc_hash = "sha256:6a403c035a64168c73c7836034260927f309e9fbb08e3a214e996a3ffdf1c425"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -769,6 +770,7 @@ passed = [
     "#17",
     "#18",
     "#19",
+    "#20",
 ]
 failed = []
 

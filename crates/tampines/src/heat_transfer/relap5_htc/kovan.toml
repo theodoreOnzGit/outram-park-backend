@@ -2,6 +2,17 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/heat_transfer/relap5_htc"
+test_ids = [
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::inayatov_multiplier_clips",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::invalid_inputs_are_rejected",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::kazimi_carelli_matches_hand_calculation_and_clips",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::pipe_selects_free_convection_at_low_re_high_gr",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::pipe_switches_laminar_to_turbulent_at_the_crossover",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::pipe_switches_to_liquid_metal_below_prandtl_0_1",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::rod_bundle_applies_inayatov_and_liquid_metal_forms_with_clipping",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::seban_shimazaki_matches_hand_calculation",
+    "crates/tampines/src/heat_transfer/relap5_htc/tests.rs::wall_heat_transfer_forms_groups_and_h",
+]
 
 [module."tests.rs"]
 path = "crate::heat_transfer::relap5_htc::tests"
@@ -126,3 +137,20 @@ qual = "water_like"
 hash = "sha256:93143d3f48ca5546c96ab9b884060e026154e607415434f31faf52d4d4b5a08b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+]
+failed = []

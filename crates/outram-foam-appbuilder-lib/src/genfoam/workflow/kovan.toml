@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/workflow"
+test_ids = [
+    "crates/outram-foam-appbuilder-lib/src/genfoam/workflow/reactor_state.rs::missing_entries_default_to_one_and_garbage_is_refused",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/workflow/reactor_state.rs::parses_what_upstream_writes_and_round_trips",
+    "crates/outram-foam-appbuilder-lib/src/genfoam/workflow/reactor_state.rs::writes_and_reads_a_time_directory",
+]
 
 [module."allrun.rs"]
 path = "crate::genfoam::workflow::allrun"
@@ -449,3 +454,14 @@ item = "type"
 shape = "struct"
 hash = "sha256:a686215600f8b604bf453bba117ae0a50aed77f1aa049f5234b52c1bea8e7d63"
 doc_hash = "sha256:c2c7c898a421f0af2f5ea65591713a1800c6d504fa88cb1b93da747e7ae7c239"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []

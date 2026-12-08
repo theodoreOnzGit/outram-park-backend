@@ -2,6 +2,12 @@ schema_version = 1
 kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/sparse"
+test_ids = [
+    "crates/petir/src/sparse/cholesky.rs::solves_a_small_spd_system_and_rejects_an_indefinite_one",
+    "crates/petir/src/sparse/lu.rs::an_empty_column_is_structurally_singular_and_a_rectangle_is_refused",
+    "crates/petir/src/sparse/lu.rs::solves_a_small_unsymmetric_system",
+    "crates/petir/src/sparse/mod.rs::triplets_sort_rows_sum_duplicates_and_keep_zeros",
+]
 
 [module."amd.rs"]
 path = "crate::sparse::amd"
@@ -1031,3 +1037,15 @@ name = "upper_in_place"
 qual = "upper_in_place"
 hash = "sha256:baac21488ba48980914d65b2ef367241712a2632765bb07821dd30e37c8f670d"
 doc_hash = "sha256:94f800140fe3b92f929ad4fce5992d872b90db4072fc9218f9263eb733297340"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
+failed = []

@@ -2,6 +2,12 @@ schema_version = 1
 kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/surrogate/smt"
+test_ids = [
+    "crates/raffles/src/surrogate/smt/core.rs::derivatives_match_finite_differences",
+    "crates/raffles/src/surrogate/smt/linalg.rs::small_dense_helpers_on_hand_cases",
+    "crates/raffles/src/surrogate/smt/mfk.rs::one_level_is_krg_and_undetermined_levels_are_refused",
+    "crates/raffles/src/surrogate/smt/pls.rs::pls_rotation_on_a_one_direction_problem",
+]
 
 [module."core.rs"]
 path = "crate::surrogate::smt::core"
@@ -544,3 +550,15 @@ name = "x_rotations"
 qual = "x_rotations"
 hash = "sha256:5fe713b93d49cb790ce707973195fca0aa2b77c8dad7d1c840eaad7b2c17575d"
 doc_hash = "sha256:f56189d80aaa815c16036c86dd6f6833c5636aeb38462ad6b800f23981ae741d"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
+failed = []

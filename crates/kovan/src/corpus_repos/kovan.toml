@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
 dir = "crates/kovan/src/corpus_repos"
+test_ids = [
+    "crates/kovan/src/corpus_repos/progress.rs::git_progress_lines_are_parsed",
+    "crates/kovan/src/corpus_repos/progress.rs::lines_fold_into_the_progress_shown",
+    "crates/kovan/src/corpus_repos/progress.rs::the_cli_reporter_writes_one_updating_line",
+]
 
 [module."progress.rs"]
 path = "crate::corpus_repos::progress"
@@ -228,3 +233,14 @@ qual = "the_cli_reporter_writes_one_updating_line"
 hash = "sha256:220ab10985bfe4601b07b63a715416f8a69b0c4ad8f5ece603b5004b2b8be53c"
 doc_hash = "sha256:ea41696e6207e50eed21a196abaf5fd6cebf82285ff161dcba21264243df92b8"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []

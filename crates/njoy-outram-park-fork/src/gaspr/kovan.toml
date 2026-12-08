@@ -17,6 +17,10 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/gaspr/mod.rs::skip_list_matches_upstream",
     "crates/njoy-outram-park-fork/src/gaspr/mod.rs::species_mt_numbers_are_203_to_207",
     "crates/njoy-outram-park-fork/src/gaspr/mod.rs::two_species_channel_credits_both",
+    "crates/njoy-outram-park-fork/src/gaspr/tape.rs::open_gives_the_gas_threshold_point",
+    "crates/njoy-outram-park-fork/src/gaspr/tape.rs::pass1_ladder_follows_the_fortran",
+    "crates/njoy-outram-park-fork/src/gaspr/tape.rs::pass2_yields_follow_the_fortran",
+    "crates/njoy-outram-park-fork/src/gaspr/tape.rs::write_gas_starts_one_point_below_the_first_nonzero",
 ]
 
 [module."mod.rs"]
@@ -403,8 +407,8 @@ doc_hash = "sha256:5cc60dfebed2e88cc2e437a982898f2cd8ccbd8539ef36d0dac26837f2a14
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -421,6 +425,10 @@ passed = [
     "#11",
     "#12",
     "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
 ]
 failed = []
 

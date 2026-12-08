@@ -2,6 +2,12 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/archive"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/archive/tests.rs::crc32_matches_the_standard_check_value",
+    "crates/njoy-outram-park-fork/src/archive/tests.rs::truncated_or_corrupted_archives_never_panic",
+    "crates/njoy-outram-park-fork/src/archive/tests.rs::written_archives_read_back_exactly",
+    "crates/njoy-outram-park-fork/src/archive/tests.rs::zip64_end_record_and_extra_field_are_read",
+]
 
 [module."mod.rs"]
 path = "crate::archive"
@@ -284,3 +290,15 @@ name = "write_zip"
 qual = "write_zip"
 hash = "sha256:426d0af898ab6058005c4779e178a074c6dc1a7360610c7ceb0b9d6314b23e82"
 doc_hash = "sha256:9dc3a0239d5e1e941e690a3044fd266840bad54a65242ff95ccbabe61b3d82b1"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
+failed = []

@@ -7,6 +7,7 @@ test_ids = [
     "crates/kaki-bukit/src/exchange/bid.rs::a_shared_offer_tag_is_recorded",
     "crates/kaki-bukit/src/exchange/bid.rs::a_zero_or_negative_offer_is_rejected",
     "crates/kaki-bukit/src/exchange/bid.rs::an_overridden_preference_must_be_positive_and_finite",
+    "crates/kaki-bukit/src/exchange/constraint.rs::a_bid_supplied_converter_cannot_be_evaluated_without_its_bid",
     "crates/kaki-bukit/src/exchange/constraint.rs::a_constant_converter_ignores_the_resource",
     "crates/kaki-bukit/src/exchange/constraint.rs::a_constraint_reports_its_capacity_and_converts_through_it",
     "crates/kaki-bukit/src/exchange/constraint.rs::a_non_positive_capacity_is_rejected_as_upstream_does",
@@ -17,6 +18,7 @@ test_ids = [
     "crates/kaki-bukit/src/exchange/graph.rs::a_default_node_is_unlimited_and_a_missing_preference_reads_as_zero",
     "crates/kaki-bukit/src/exchange/graph.rs::a_request_group_auto_groups_its_exclusive_nodes_and_a_supply_group_does_not",
     "crates/kaki-bukit/src/exchange/graph.rs::add_arc_wires_both_node_arc_lists_and_derives_exclusivity",
+    "crates/kaki-bukit/src/exchange/graph.rs::an_exclusive_arc_on_a_non_finite_quantity_is_an_error_as_upstream_throws",
     "crates/kaki-bukit/src/exchange/graph.rs::an_exclusive_bid_needs_a_request_at_least_as_large",
     "crates/kaki-bukit/src/exchange/graph.rs::an_exclusive_request_needs_a_bid_at_least_as_large",
     "crates/kaki-bukit/src/exchange/graph.rs::has_arcs_follows_the_preference_map_as_upstream_does",
@@ -25,6 +27,8 @@ test_ids = [
     "crates/kaki-bukit/src/exchange/graph.rs::two_exclusive_nodes_agree_within_two_ulps_but_not_three",
     "crates/kaki-bukit/src/exchange/graph.rs::unknown_ids_are_key_errors_not_panics",
     "crates/kaki-bukit/src/exchange/greedy.rs::a_match_below_the_epsilon_is_not_recorded",
+    "crates/kaki-bukit/src/exchange/greedy.rs::a_nan_first_capacity_disables_the_bid_constraints_as_upstream_does",
+    "crates/kaki-bukit/src/exchange/greedy.rs::a_nan_later_capacity_is_skipped",
     "crates/kaki-bukit/src/exchange/greedy.rs::a_node_with_no_group_is_a_state_error",
     "crates/kaki-bukit/src/exchange/greedy.rs::a_request_larger_than_one_bid_is_split_across_two",
     "crates/kaki-bukit/src/exchange/greedy.rs::a_request_node_takes_the_maximum_over_its_constraints_and_a_bid_the_minimum",
@@ -2035,8 +2039,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -2107,6 +2111,10 @@ passed = [
     "#65",
     "#66",
     "#67",
+    "#68",
+    "#69",
+    "#70",
+    "#71",
 ]
 failed = []
 

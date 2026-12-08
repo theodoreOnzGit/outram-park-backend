@@ -31,6 +31,15 @@ test_ids = [
     "crates/farrer-park/tests/plasticity.rs::consistent_tangent_by_numerical_perturbation",
     "crates/farrer-park/tests/plasticity.rs::newton_converges_quadratically_with_the_consistent_tangent",
     "crates/farrer-park/tests/plasticity.rs::uniaxial_j2_against_closed_form",
+    "crates/farrer-park/tests/prisms_differential.rs::band_average_matches_prisms_fatigue_for_equal_weights",
+    "crates/farrer-park/tests/prisms_differential.rs::fatemi_socie_fip_is_bit_identical_to_prisms_fatigue",
+    "crates/farrer-park/tests/prisms_differential_crystal.rs::hardening_matches_prisms",
+    "crates/farrer-park/tests/prisms_differential_crystal.rs::power_law_increment_matches_prisms",
+    "crates/farrer-park/tests/prisms_differential_crystal.rs::resolved_shear_matches_prisms_trace_form",
+    "crates/farrer-park/tests/prisms_differential_crystal.rs::rodrigues_matches_odfpoint_bit_for_bit",
+    "crates/farrer-park/tests/prisms_differential_crystal.rs::rotated_stiffness_matches_elasticmoduli",
+    "crates/farrer-park/tests/prisms_differential_crystal.rs::slip_tables_match_the_prisms_deck",
+    "crates/farrer-park/tests/prisms_differential_moose_j2.rs::j2_radial_return_matches_moose_transcription",
 ]
 
 [module."analytical.rs"]
@@ -974,8 +983,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1006,6 +1015,15 @@ passed = [
     "#25",
     "#26",
     "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
 ]
 failed = []
 

@@ -2,6 +2,16 @@ schema_version = 1
 kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/filtering"
+test_ids = [
+    "crates/raffles/src/filtering/consistency.rs::quadratic_forms",
+    "crates/raffles/src/filtering/discretization.rs::closed_forms_and_ordering",
+    "crates/raffles/src/filtering/ekf.rs::a_linear_ekf_is_the_kf",
+    "crates/raffles/src/filtering/enkf.rs::draws_have_their_moments",
+    "crates/raffles/src/filtering/kalman.rs::defaults_and_errors",
+    "crates/raffles/src/filtering/numpy_ops.rs::the_kernels_are_correct_linear_algebra",
+    "crates/raffles/src/filtering/sigma_points.rs::points_reproduce_their_moments",
+    "crates/raffles/src/filtering/ukf.rs::error_paths",
+]
 
 [module."consistency.rs"]
 path = "crate::filtering::consistency"
@@ -742,3 +752,19 @@ name = "unscented_transform"
 qual = "unscented_transform"
 hash = "sha256:58b66c8c5b94e38b2a620f10e7e7fe3a15d50e9ee4f95f7f9119315b377011eb"
 doc_hash = "sha256:861ad6bfab123b23755f51d9191f524fec4d43dfc6b063ee730675dfa51376f5"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+]
+failed = []

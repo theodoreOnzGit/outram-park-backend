@@ -2,6 +2,16 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::export_reproduces_an_openmc_written_chain_byte_for_byte",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::export_round_trips_every_committed_chain",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::floats_print_as_python_str",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::reduce_follows_upstream_docstring_example",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::reduce_restricts_fission_yields",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::set_branch_ratios_fills_the_ground_remainder",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::set_branch_ratios_validates_like_upstream",
+    "crates/njoy-outram-park-fork/src/hdf5/depletion_chain_ops/tests.rs::zam_reads_gnds_names",
+]
 
 [module."tests.rs"]
 path = "crate::hdf5::depletion_chain_ops::tests"
@@ -107,3 +117,19 @@ qual = "zam_reads_gnds_names"
 hash = "sha256:75fca6a352c8f0e949711bed533cc874dbe22e89056d93a74199cc7aaf643e0e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+]
+failed = []

@@ -61,6 +61,15 @@ test_ids = [
     "crates/kovan/src/autocomplete.rs::library_candidates_paper_matches_author_and_title_not_just_citekey",
     "crates/kovan/src/autocomplete.rs::library_candidates_paper_omits_bibliography_entries_with_no_library_paper",
     "crates/kovan/src/autocomplete.rs::wiki_candidates_covers_papers_and_collections",
+    "crates/kovan/src/bookmarks.rs::a_bad_file_is_unreadable_not_a_panic",
+    "crates/kovan/src/bookmarks.rs::a_failed_write_is_reported",
+    "crates/kovan/src/bookmarks.rs::add_rename_and_delete",
+    "crates/kovan/src/bookmarks.rs::an_old_folder_loads_and_a_written_file_reads_back",
+    "crates/kovan/src/bookmarks.rs::fuzzy_find_ranks_names_and_targets",
+    "crates/kovan/src/bookmarks.rs::keystore_reviewers_come_from_the_key_files",
+    "crates/kovan/src/bookmarks.rs::targets_describe_themselves",
+    "crates/kovan/src/bookmarks.rs::the_store_reads_writes_and_keeps_a_corrupt_file",
+    "crates/kovan/src/bookmarks.rs::the_user_is_the_keystore_reviewer_then_the_login",
     "crates/kovan/src/classify.rs::a_cancelled_cascade_never_happens_the_ui_just_does_not_call_it",
     "crates/kovan/src/classify.rs::a_different_kind_sharing_the_heading_is_not_clobbered",
     "crates/kovan/src/classify.rs::a_legacy_section_with_an_unusable_bbox_still_migrates_with_its_page",
@@ -122,6 +131,9 @@ test_ids = [
     "crates/kovan/src/corpus.rs::the_map_is_the_concept_tree_and_the_old_topics_are_gone",
     "crates/kovan/src/corpus.rs::the_root_has_the_nineteen_iaea_issues_in_order",
     "crates/kovan/src/corpus.rs::the_taxonomy_is_a_well_formed_tree",
+    "crates/kovan/src/corpus_repos.rs::a_bad_url_still_fails_with_gits_message",
+    "crates/kovan/src/corpus_repos.rs::a_cancelled_clone_puts_the_folder_back",
+    "crates/kovan/src/corpus_repos.rs::a_clone_reports_progress_and_lands_the_same_clone",
     "crates/kovan/src/corpus_repos.rs::a_cloned_kovan_repository_brings_its_corpora_with_it",
     "crates/kovan/src/corpus_repos.rs::a_later_url_becomes_origin_but_never_replaces_one",
     "crates/kovan/src/corpus_repos.rs::a_library_without_git_or_remotes_gets_local_repositories",
@@ -218,6 +230,7 @@ test_ids = [
     "crates/kovan/src/mindmap.rs::extract_summary_reads_up_to_the_next_heading",
     "crates/kovan/src/mindmap.rs::literature_card_counts_artifacts_and_backlinks",
     "crates/kovan/src/mindmap.rs::star_cards_show_concepts_with_papers_as_citations",
+    "crates/kovan/src/mindmap.rs::the_corpus_root_follows_the_iaea_chart_rows",
     "crates/kovan/src/mindmap.rs::unsorted_papers_appear_under_a_synthetic_card",
     "crates/kovan/src/mindmap_layout.rs::ascii_render_is_deterministic",
     "crates/kovan/src/mindmap_layout.rs::ascii_render_reflects_expansion_and_relations",
@@ -318,6 +331,7 @@ test_ids = [
     "crates/kovan/src/repository.rs::registering_the_private_submodule_keeps_other_entries",
     "crates/kovan/src/repository.rs::restricted_pdfs_are_never_part_of_the_saved_tree",
     "crates/kovan/src/repository.rs::save_repository_commits_the_private_submodule_first_and_records_a_gitlink",
+    "crates/kovan/src/repository.rs::save_stores_what_git_add_would_under_autocrlf",
     "crates/kovan/src/repository.rs::save_with_a_note_commits_it_under_the_generated_subject",
     "crates/kovan/src/repository.rs::save_without_a_note_writes_exactly_the_old_message",
     "crates/kovan/src/repository.rs::saving_commits_the_open_corpus_and_bumps_only_its_gitlink",
@@ -379,6 +393,7 @@ test_ids = [
     "crates/kovan/src/scip.rs::decodes_and_resolves_by_location",
     "crates/kovan/src/scip.rs::derived_items_are_generated",
     "crates/kovan/src/scip.rs::duplicate_documents_merge_and_same_file_picks_nearest",
+    "crates/kovan/src/scip.rs::partitions_merge_and_resolve_across_each_other",
     "crates/kovan/src/scip.rs::paths_mentioning_a_folder_are_listed_for_the_not_indexed_warning",
     "crates/kovan/src/scip.rs::truncated_input_is_an_error",
     "crates/kovan/src/scip.rs::windows_separators_in_document_paths_are_normalised",
@@ -387,6 +402,10 @@ test_ids = [
     "crates/kovan/src/session.rs::open_reads_the_existing_markdown_stub",
     "crates/kovan/src/session.rs::save_document_persists_and_clears_dirty",
     "crates/kovan/src/session.rs::set_markdown_marks_dirty_only_on_an_actual_change",
+    "crates/kovan/src/site_search.rs::pages_are_read_and_found_by_their_full_text",
+    "crates/kovan/src/site_search.rs::the_preview_is_the_first_real_paragraph",
+    "crates/kovan/src/site_search.rs::the_tokeniser_answers_the_shared_fixture",
+    "crates/kovan/src/site_search.rs::the_walk_skips_what_has_its_own_search",
     "crates/kovan/src/standard_corpus.rs::a_corpus_pdf_outside_the_folder_is_found_by_id",
     "crates/kovan/src/standard_corpus.rs::a_different_paper_with_the_corpus_id_is_refused",
     "crates/kovan/src/standard_corpus.rs::an_earlier_in_place_ingest_is_reused",
@@ -11764,8 +11783,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -12161,6 +12180,25 @@ passed = [
     "#390",
     "#391",
     "#392",
+    "#393",
+    "#394",
+    "#395",
+    "#396",
+    "#397",
+    "#398",
+    "#399",
+    "#400",
+    "#401",
+    "#402",
+    "#403",
+    "#404",
+    "#405",
+    "#406",
+    "#407",
+    "#408",
+    "#409",
+    "#410",
+    "#411",
 ]
 failed = []
 

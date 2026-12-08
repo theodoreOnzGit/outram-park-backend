@@ -1160,3 +1160,10 @@ qual = "the_budget_boundary_does_not_wrap"
 hash = "sha256:12283f2334bec4a2483111caa72551f2545db38093f2265f7a1a9efa25c71539"
 doc_hash = "sha256:2c15595996f3a058777492c134cd198e15954a2a3ce36317399ddbb519d8d199"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = []
+failed = []

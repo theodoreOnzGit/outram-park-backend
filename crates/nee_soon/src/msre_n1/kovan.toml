@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "nee_soon"
 dir = "crates/nee_soon/src/msre_n1"
+test_ids = ["crates/nee_soon/src/msre_n1/tallies.rs::tallies_have_their_documented_shape"]
 
 [module."tallies.rs"]
 path = "crate::msre_n1::tallies"
@@ -80,3 +81,10 @@ qual = "tallies_have_their_documented_shape"
 hash = "sha256:76e8077c6774c9ad8c4b0a7cb31aea1ac07dacb427dbe0457ef6b222a75ad2e8"
 doc_hash = "sha256:ea4f6e156968e661d944de64218a7c22defba16e68c6b58562574d58c188c6a9"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = ["#0"]
+failed = []

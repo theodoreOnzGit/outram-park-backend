@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/deck/groupr"
+test_ids = [
+    "crates/njoy-outram-park-fork/src/deck/groupr/gout.rs::binary_copy_is_record_for_record",
+    "crates/njoy-outram-park-fork/src/deck/groupr/gout.rs::text_copy_runs_nsh_on_through_end_lines",
+]
 
 [module."charged_elastic.rs"]
 path = "crate::deck::groupr::charged_elastic"
@@ -346,3 +350,13 @@ qual = "text_copy_runs_nsh_on_through_end_lines"
 hash = "sha256:efab80ff44df6866d6eea35eb5bff6e0772c2630903519e7d10d014465308015"
 doc_hash = "sha256:9dcd91165831808619fb44ba73c6efc0a4e1d9227782b78245da2fe304db0b24"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []

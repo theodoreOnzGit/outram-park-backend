@@ -2,6 +2,12 @@ schema_version = 1
 kind = "code_folder"
 crate = "kembangan"
 dir = "crates/kembangan/tests"
+test_ids = [
+    "crates/kembangan/tests/rustbca_upstream_differential.rs::cascades_against_upstream",
+    "crates/kembangan/tests/rustbca_upstream_differential.rs::dump_full_output_when_asked",
+    "crates/kembangan/tests/rustbca_upstream_differential.rs::kernel_and_functions_against_upstream",
+    "crates/kembangan/tests/rustbca_upstream_differential.rs::reference_has_the_expected_shape",
+]
 
 [module."rustbca_upstream_differential.rs"]
 path = "test:rustbca_upstream_differential"
@@ -147,3 +153,15 @@ qual = "ulps"
 hash = "sha256:e422ba744d30b2ff50d5a88ed80d640d9aaa0a42b94966f69171a90da33f7b1b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
+failed = []

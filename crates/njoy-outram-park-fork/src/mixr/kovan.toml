@@ -13,6 +13,7 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/mixr/mix.rs::missing_reaction_yields_empty_grid",
     "crates/njoy-outram-park-fork/src/mixr/mix.rs::mix_produces_roundtrippable_tape",
     "crates/njoy-outram-park-fork/src/mixr/mix.rs::nsub_from_awi_windows_match_fortran",
+    "crates/njoy-outram-park-fork/src/mixr/mix.rs::sigfig_power_of_ten_is_libgcc_on_every_platform",
     "crates/njoy-outram-park-fork/src/mixr/mix.rs::sigfig_rounds_to_seven_figures",
     "crates/njoy-outram-park-fork/src/mixr/mix.rs::union_grid_interpolates_disjoint_energies",
     "crates/njoy-outram-park-fork/src/mixr/mix.rs::zero_where_one_input_absent_below_range",
@@ -308,8 +309,8 @@ hash = "sha256:a83076f995d07b7e20c950e0f7900637303daeff20be87707343560070174471"
 doc_hash = "sha256:66d82b8d527cb54f3ef3fcf02c9d00fddae7f97c4c106a22634fa677ed2934f5"
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -325,6 +326,7 @@ passed = [
     "#10",
     "#11",
     "#12",
+    "#13",
 ]
 failed = []
 

@@ -3,6 +3,11 @@ kind = "code_folder"
 crate = "outram-park-fork-onix"
 dir = "crates/outram-park-fork-onix/tests"
 test_ids = [
+    "crates/outram-park-fork-onix/tests/cram16_move_fingerprints.rs::cram16_move_is_bit_identical",
+    "crates/outram-park-fork-onix/tests/onix_differential.rs::case1_cram16_vs_onix_cram16",
+    "crates/outram-park-fork-onix/tests/onix_differential.rs::case1_scalar_underflow_cases_return_only_rounding_noise",
+    "crates/outram-park-fork-onix/tests/onix_differential.rs::case2_burnup_matrix_vs_onix_mat_builder",
+    "crates/outram-park-fork-onix/tests/onix_differential.rs::case3_ten_step_burn_vs_onix",
     "crates/outram-park-fork-onix/tests/vv_bateman.rs::burnup_step_transmutation",
     "crates/outram-park-fork-onix/tests/vv_bateman.rs::cram16_stiff_diagonal",
     "crates/outram-park-fork-onix/tests/vv_bateman.rs::decay_chain_matches_bateman",
@@ -404,8 +409,8 @@ doc_hash = "sha256:f4b827819206b767b0a4775bd5a440406d42e1fdba5d49dc219102e33f135
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -415,6 +420,11 @@ passed = [
     "#4",
     "#5",
     "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
 ]
 failed = []
 

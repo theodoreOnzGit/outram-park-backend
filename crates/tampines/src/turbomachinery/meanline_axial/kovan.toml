@@ -2,6 +2,25 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/turbomachinery/meanline_axial"
+test_ids = [
+    "crates/tampines/src/turbomachinery/meanline_axial/cascade.rs::velocity_triangles_are_consistent",
+    "crates/tampines/src/turbomachinery/meanline_axial/choking.rs::mach_crit_and_step_rules",
+    "crates/tampines/src/turbomachinery/meanline_axial/deviation.rs::interpolants_clamp_and_meet_their_ends",
+    "crates/tampines/src/turbomachinery/meanline_axial/fluid_tests.rs::g1_fluid_layer_against_coolprop",
+    "crates/tampines/src/turbomachinery/meanline_axial/fluid_tests.rs::input_pairs_agree_on_one_state",
+    "crates/tampines/src/turbomachinery/meanline_axial/geometry_tests.rs::degree_trigonometry_follows_upstream",
+    "crates/tampines/src/turbomachinery/meanline_axial/geometry_tests.rs::draw_meridional_channels",
+    "crates/tampines/src/turbomachinery/meanline_axial/geometry_tests.rs::full_geometry_matches_turboflow",
+    "crates/tampines/src/turbomachinery/meanline_axial/geometry_tests.rs::invalid_geometry_is_refused",
+    "crates/tampines/src/turbomachinery/meanline_axial/losses.rs::interp_and_smooth_minimum_follow_numpy",
+    "crates/tampines/src/turbomachinery/meanline_axial/turbine_tests.rs::g3_noise_floor_from_flash_closure",
+    "crates/tampines/src/turbomachinery/meanline_axial/turbine_tests.rs::g3_residual_system_matches_turboflow_at_identical_unknowns",
+    "crates/tampines/src/turbomachinery/meanline_axial/turbine_tests.rs::g4_converged_solve_matches_turboflow",
+    "crates/tampines/src/turbomachinery/meanline_axial/turbine_tests.rs::options_beyond_the_references",
+    "crates/tampines/src/turbomachinery/meanline_axial/validation_tests.rs::g5_kofskey_1972_one_stage",
+    "crates/tampines/src/turbomachinery/meanline_axial/validation_tests.rs::g5_kofskey_1972_two_stage",
+    "crates/tampines/src/turbomachinery/meanline_axial/validation_tests.rs::g5_kofskey_1974",
+]
 
 [module."cascade.rs"]
 path = "crate::turbomachinery::meanline_axial::cascade"
@@ -1303,3 +1322,28 @@ qual = "validate"
 hash = "sha256:3e38ed7adfcb265a8c04e38a2c7e166da879dd52c6a5308efcaff57922f00393"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+]
+failed = []

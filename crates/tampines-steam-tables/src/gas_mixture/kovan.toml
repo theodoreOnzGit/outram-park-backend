@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/gas_mixture"
+test_ids = [
+    "crates/tampines-steam-tables/src/gas_mixture/melcor_ncg.rs::gas_heat_capacities_follow_melcors_fits",
+    "crates/tampines-steam-tables/src/gas_mixture/tests.rs::dalton_partial_pressures_and_if97_steam",
+    "crates/tampines-steam-tables/src/gas_mixture/tests.rs::nasa7_heat_capacities_match_reference_values",
+    "crates/tampines-steam-tables/src/gas_mixture/tests.rs::steam_below_the_triple_point_is_refused_with_an_explicit_message",
+    "crates/tampines-steam-tables/src/gas_mixture/tests.rs::temperature_from_energy_and_the_ablations",
+]
 
 [module."melcor_ncg.rs"]
 path = "crate::gas_mixture::melcor_ncg"
@@ -573,3 +580,16 @@ hash = "sha256:a7d1573d55a09225a92d8adc82d636adc7340c2b8394a9ddf6b21345268f2e60"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 physical_interface = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []

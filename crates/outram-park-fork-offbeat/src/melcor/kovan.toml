@@ -2,6 +2,21 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-fork-offbeat"
 dir = "crates/outram-park-fork-offbeat/src/melcor"
+test_ids = [
+    "crates/outram-park-fork-offbeat/src/melcor/aerosol.rs::fallout_and_deposition_follow_melcor",
+    "crates/outram-park-fork-offbeat/src/melcor/aerosol.rs::the_maeros_kernels_reach_their_limits",
+    "crates/outram-park-fork-offbeat/src/melcor/aerosol.rs::the_sectional_scheme_matches_smoluchowski_and_settles_exactly",
+    "crates/outram-park-fork-offbeat/src/melcor/aerosol.rs::tracers_move_with_the_particles",
+    "crates/outram-park-fork-offbeat/src/melcor/iodine.rs::hydrolysis_and_cs_oh_raise_the_partition",
+    "crates/outram-park-fork-offbeat/src/melcor/iodine.rs::the_iodine_equilibrium_closes",
+    "crates/outram-park-fork-offbeat/src/melcor/params.rs::r_gas_is_codata_to_its_stated_precision",
+    "crates/outram-park-fork-offbeat/src/melcor/rn_volume.rs::a_volume_conserves_cesium_and_grows_its_aerosol",
+    "crates/outram-park-fork-offbeat/src/melcor/rn_volume.rs::classes_condense_by_area_unless_lumped",
+    "crates/outram-park-fork-offbeat/src/melcor/rn_volume.rs::condensate_adds_to_the_particles",
+    "crates/outram-park-fork-offbeat/src/melcor/vapour.rs::the_trap_melt_step_conserves_and_relaxes",
+    "crates/outram-park-fork-offbeat/src/melcor/vapour.rs::vapour_diffusivity_is_chapman_enskogs",
+    "crates/outram-park-fork-offbeat/src/melcor/vapour.rs::vapour_pressures_are_melcors_continuous_curves",
+]
 
 [module."aerosol.rs"]
 path = "crate::melcor::aerosol"
@@ -813,3 +828,24 @@ name = "vec"
 qual = "Writer::vec"
 hash = "sha256:0c81adc8613f1b7249b90b0932f367fc73f9d0c911b504a7f50460b74f02bc6e"
 doc_hash = "sha256:e8cd4d0b0900c90625cd0f50809aac47afa3b39f07c0b689d453c5dec7283cf8"
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+]
+failed = []

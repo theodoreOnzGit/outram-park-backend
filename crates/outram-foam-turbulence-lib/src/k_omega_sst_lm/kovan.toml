@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-foam-turbulence-lib"
 dir = "crates/outram-foam-turbulence-lib/src/k_omega_sst_lm"
+test_ids = [
+    "crates/outram-foam-turbulence-lib/src/k_omega_sst_lm/mod.rs::f_length_limits",
+    "crates/outram-foam-turbulence-lib/src/k_omega_sst_lm/mod.rs::re_thetac_branches",
+]
 
 [module."mod.rs"]
 path = "crate::k_omega_sst_lm"
@@ -95,3 +99,13 @@ qual = "re_thetac_branches"
 hash = "sha256:df6ee795ad9efd785593b65779db62cadf9bab9388234c12767b3bd74b2b17fe"
 doc_hash = "sha256:17aa8288e4fc057d5f49b9a9dcc2ca8ce6b7fc5da18758ea9bd26ec93266910e"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []

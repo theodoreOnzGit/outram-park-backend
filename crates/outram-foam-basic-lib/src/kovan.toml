@@ -4,18 +4,38 @@ crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src"
 crate_root = true
 test_ids = [
+    "crates/outram-foam-basic-lib/src/esi_octree.rs::find_line_returns_the_first_plate_along_the_ray_in_either_direction",
+    "crates/outram-foam-basic-lib/src/esi_octree.rs::rand48_matches_lrand48_first_values",
+    "crates/outram-foam-basic-lib/src/esi_octree.rs::scalar01_is_below_one_and_deterministic",
+    "crates/outram-foam-basic-lib/src/esi_octree.rs::search_order_visits_the_containing_octant_first",
+    "crates/outram-foam-basic-lib/src/esi_octree.rs::segment_and_triangle_box_tests",
     "crates/outram-foam-basic-lib/src/limiters.rs::consistency_at_r_one",
     "crates/outram-foam-basic-lib/src/limiters.rs::extrema_are_clipped",
     "crates/outram-foam-basic-lib/src/limiters.rs::known_spot_values",
     "crates/outram-foam-basic-lib/src/limiters.rs::limited_linear_matches_upstream_form",
     "crates/outram-foam-basic-lib/src/limiters.rs::non_finite_r_is_safe",
     "crates/outram-foam-basic-lib/src/limiters.rs::symmetric_limiters_satisfy_symmetry",
+    "crates/outram-foam-basic-lib/src/limiters.rs::van_albada_and_ospre_follow_upstream_for_negative_r",
     "crates/outram-foam-basic-lib/src/limiters.rs::within_sweby_tvd_envelope",
     "crates/outram-foam-basic-lib/src/linear_operator.rs::cg_op_spd_known_solution",
     "crates/outram-foam-basic-lib/src/linear_operator.rs::generic_drivers_agree_with_existing_fv_solvers",
     "crates/outram-foam-basic-lib/src/linear_operator.rs::ldu_operator_apply_matches_multiply_bitwise",
     "crates/outram-foam-basic-lib/src/linear_operator.rs::warm_start_is_honoured",
     "crates/outram-foam-basic-lib/src/linear_operator.rs::zero_rhs_shortcircuits",
+    "crates/outram-foam-basic-lib/src/radiation.rs::global_balance_holds",
+    "crates/outram-foam-basic-lib/src/radiation.rs::isothermal_equilibrium_is_exact",
+    "crates/outram-foam-basic-lib/src/radiation.rs::stefan_boltzmann_is_the_esi_truncated_constant_value",
+    "crates/outram-foam-basic-lib/src/radiation.rs::transparent_gap_recovers_the_grey_two_plate_exchange",
+    "crates/outram-foam-basic-lib/src/radiation.rs::warm_start_and_initial_solution",
+    "crates/outram-foam-basic-lib/src/radiation.rs::zero_gradient_patch_has_no_flux",
+    "crates/outram-foam-basic-lib/src/view_factor_generation.rs::baffle_blocks_the_ray_but_not_other_pairs",
+    "crates/outram-foam-basic-lib/src/view_factor_generation.rs::cube_six_faces_unity_row_sums_and_symmetry",
+    "crates/outram-foam-basic-lib/src/view_factor_generation.rs::g17_formatting_matches_printf",
+    "crates/outram-foam-basic-lib/src/view_factor_generation.rs::map_dist_and_lists_round_trip_structure",
+    "crates/outram-foam-basic-lib/src/view_factor_radiation.rs::agglomeration_order_is_first_appearance",
+    "crates/outram-foam-basic-lib/src/view_factor_radiation.rs::parse_round_trip",
+    "crates/outram-foam-basic-lib/src/view_factor_radiation.rs::shape_errors_and_cache",
+    "crates/outram-foam-basic-lib/src/view_factor_radiation.rs::two_black_plates_exchange",
 ]
 
 [module."compute.rs"]
@@ -1886,8 +1906,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -1902,6 +1922,26 @@ passed = [
     "#9",
     "#10",
     "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
 ]
 failed = []
 

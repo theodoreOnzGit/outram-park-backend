@@ -3,6 +3,8 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/tests"
 test_ids = [
+    "crates/outram-foam-basic-lib/tests/ami_face_area_weight_vs_openfoam.rs::face_area_weight_ami_matches_openfoam_esi",
+    "crates/outram-foam-basic-lib/tests/cell_zones_write.rs::cell_zones_file_has_openfoam_layout",
     "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_dispatch_floors_are_enforced",
     "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_gpu_degrades_and_does_not_lie",
     "crates/outram-foam-basic-lib/tests/hybrid_parity.rs::gate_parity_serial_vs_cpu_multi",
@@ -21,6 +23,43 @@ test_ids = [
     "crates/outram-foam-basic-lib/tests/non_orthogonal_laplacian.rs::corrected_laplacian_recovers_a_linear_field_on_a_wavy_mesh",
     "crates/outram-foam-basic-lib/tests/non_orthogonal_laplacian.rs::least_squares_gradient_is_exact_for_a_linear_field_on_a_wavy_mesh",
     "crates/outram-foam-basic-lib/tests/non_orthogonal_laplacian.rs::limited_scheme_is_monotone_between_orthogonal_and_corrected",
+    "crates/outram-foam-basic-lib/tests/openfoam_mixture_gh1378.rs::mixture_gh1378_pins",
+    "crates/outram-foam-basic-lib/tests/openfoam_mixture_gh1378.rs::mixture_gh1378_report",
+    "crates/outram-foam-basic-lib/tests/openfoam_mixture_gh1378.rs::residuals_are_the_kg_per_mol_unit_round_trip",
+    "crates/outram-foam-basic-lib/tests/openfoam_ode_code_to_code.rs::euler_default_max_steps_fails_like_upstream",
+    "crates/outram-foam-basic-lib/tests/openfoam_ode_code_to_code.rs::ode_vs_openfoam_pins",
+    "crates/outram-foam-basic-lib/tests/openfoam_ode_code_to_code.rs::ode_vs_openfoam_report",
+    "crates/outram-foam-basic-lib/tests/openfoam_rates_gh1378.rs::libm_localisation_report_and_pins",
+    "crates/outram-foam-basic-lib/tests/openfoam_rates_gh1378.rs::rates_gh1378_pins",
+    "crates/outram-foam-basic-lib/tests/openfoam_rates_gh1378.rs::rates_gh1378_report",
+    "crates/outram-foam-basic-lib/tests/openfoam_solvers_code_to_code.rs::initial_residual_is_upstream_one",
+    "crates/outram-foam-basic-lib/tests/openfoam_solvers_code_to_code.rs::krylov_bicgstab_ilu0_differs_from_upstream_pbicgstab_dilu",
+    "crates/outram-foam-basic-lib/tests/openfoam_solvers_code_to_code.rs::pbicgstab_dilu_vs_openfoam",
+    "crates/outram-foam-basic-lib/tests/openfoam_solvers_code_to_code.rs::pcg_dic_vs_openfoam",
+    "crates/outram-foam-basic-lib/tests/openfoam_solvers_code_to_code.rs::smooth_solver_gauss_seidel_upstream_form_vs_openfoam",
+    "crates/outram-foam-basic-lib/tests/openfoam_solvers_code_to_code.rs::smooth_solver_gauss_seidel_vs_openfoam",
+    "crates/outram-foam-basic-lib/tests/openfoam_thermo_code_to_code.rs::peng_robinson_mismatches_follow_z",
+    "crates/outram-foam-basic-lib/tests/openfoam_thermo_code_to_code.rs::thermo_vs_openfoam_pins",
+    "crates/outram-foam-basic-lib/tests/openfoam_thermo_code_to_code.rs::thermo_vs_openfoam_report",
+    "crates/outram-foam-basic-lib/tests/openfoam_thermo_gh1378.rs::thermo_gh1378_pins",
+    "crates/outram-foam-basic-lib/tests/openfoam_thermo_gh1378.rs::thermo_gh1378_report",
+    "crates/outram-foam-basic-lib/tests/operators_vs_openfoam.rs::operators_match_upstream_as_pinned",
+    "crates/outram-foam-basic-lib/tests/radiation_p1_analytic.rs::thick_slab_converges_to_the_p1_closed_form_at_second_order",
+    "crates/outram-foam-basic-lib/tests/radiation_p1_analytic.rs::thin_slab_converges_to_the_p1_closed_form_at_second_order",
+    "crates/outram-foam-basic-lib/tests/radiation_vs_openfoam.rs::hex_a_matches_openfoam",
+    "crates/outram-foam-basic-lib/tests/radiation_vs_openfoam.rs::hex_b_matches_openfoam",
+    "crates/outram-foam-basic-lib/tests/radiation_vs_openfoam.rs::slab_thick_matches_openfoam",
+    "crates/outram-foam-basic-lib/tests/radiation_vs_openfoam.rs::slab_thin_matches_openfoam",
+    "crates/outram-foam-basic-lib/tests/view_factor_chain_vs_openfoam.rs::convex_chain_is_bit_identical_to_esi_qr",
+    "crates/outram-foam-basic-lib/tests/view_factor_chain_vs_openfoam.rs::lshape_chain_is_bit_identical_to_esi_qr",
+    "crates/outram-foam-basic-lib/tests/view_factor_concentric_cylinders.rs::concentric_cylinders_converge_to_closed_form",
+    "crates/outram-foam-basic-lib/tests/view_factor_generation_vs_openfoam.rs::convex_cases_are_bit_and_byte_identical_to_viewfactorsgen",
+    "crates/outram-foam-basic-lib/tests/view_factor_generation_vs_openfoam.rs::lshape_every_candidate_ray_first_hit_equals_upstream_find_line",
+    "crates/outram-foam-basic-lib/tests/view_factor_generation_vs_openfoam.rs::lshape_non_convex_case_is_bit_and_byte_identical_to_viewfactorsgen",
+    "crates/outram-foam-basic-lib/tests/view_factor_vs_openfoam.rs::ascii_files_parse_to_what_upstream_read",
+    "crates/outram-foam-basic-lib/tests/view_factor_vs_openfoam.rs::parallel_plates",
+    "crates/outram-foam-basic-lib/tests/view_factor_vs_openfoam.rs::qr_matches_openfoam_viewfactor",
+    "crates/outram-foam-basic-lib/tests/view_factor_vs_openfoam.rs::radiosity_identity_and_cube_view_factors",
 ]
 
 [module."ami_face_area_weight_vs_openfoam.rs"]
@@ -3402,8 +3441,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "87559b02ec2e31d24ca04f998d459aad30344bc4"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
     "#0",
@@ -3424,6 +3463,45 @@ passed = [
     "#15",
     "#16",
     "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
+    "#52",
+    "#53",
+    "#54",
+    "#55",
+    "#56",
 ]
 failed = []
 

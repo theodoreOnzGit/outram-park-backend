@@ -3,6 +3,18 @@ kind = "code_folder"
 crate = "bugis"
 dir = "crates/bugis/src"
 crate_root = true
+test_ids = [
+    "crates/bugis/src/colour.rs::hex_round_trips_and_mix_hits_its_ends",
+    "crates/bugis/src/gruvbox.rs::the_dark_roles_are_auras_gruvbox_dark",
+    "crates/bugis/src/gui.rs::accents_follow_the_theme",
+    "crates/bugis/src/gui.rs::apply_sets_the_context_visuals",
+    "crates/bugis/src/gui.rs::dark_is_the_default_and_each_theme_round_trips",
+    "crates/bugis/src/gui.rs::ink_follows_the_theme",
+    "crates/bugis/src/tab_bar.rs::degenerate_inputs_stay_well_formed",
+    "crates/bugis/src/tab_bar.rs::five_tabs_shrink_to_fit_and_wide_tabs_are_capped_and_centred",
+    "crates/bugis/src/tab_bar.rs::seven_tabs_fit_a_phone_with_fitted_labels",
+    "crates/bugis/src/tab_bar.rs::three_tabs_fit_a_phone_and_tile_the_screen",
+]
 
 [module."colour.rs"]
 path = "crate::colour"
@@ -996,3 +1008,21 @@ qual = "three_tabs_fit_a_phone_and_tile_the_screen"
 hash = "sha256:a0b7548ce17c0df8c26483601162187ceebfc9be896b1ce750271e6787505173"
 doc_hash = "sha256:922d5a276d3e135818899cd671edb37aa2cf6555dfe8aab1edf57438a628d5fb"
 test = true
+
+[test_run]
+commit = "fc7f206167eb753061ed91d9f7128a6339840e6a"
+cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+]
+failed = []
