@@ -171,6 +171,25 @@ pub mod tb {
     }
 }
 
+pub mod tc {
+    pub trait Solo {
+        fn so(&self);
+    }
+}
+pub mod td {
+    pub struct D1;
+    impl crate::tc::Solo for D1 {
+        fn so(&self) {}
+    }
+}
+pub mod te {
+    use crate::tc::Solo;
+    pub struct D2;
+    impl Solo for D2 {
+        fn so(&self) {}
+    }
+}
+
 mod hidden {
     pub struct Hid;
     impl Hid {
@@ -213,6 +232,8 @@ fn workspace() -> (tempfile::TempDir, SynResolver) {
         // A file naming both beta and delta, importing delta's `Pair`; an
         // example importing it through an alias its `main.rs` declares.
         ("crates/alpha/src/imp.rs", "use delta::Pair;\nuse beta::spread;\npub fn f() {}\n"),
+        // Names both beta and delta, and calls delta's `spread` by its path.
+        ("crates/alpha/src/wp.rs", "use beta::View;\npub fn h() {\n    delta::spread();\n}\n"),
         ("crates/alpha/examples/ex2/main.rs", "use delta as dd;\nmod inner;\nfn main() {}\n"),
         ("crates/alpha/examples/ex2/inner.rs", "use crate::dd::Pair;\npub fn g() {}\n"),
     ] {
@@ -280,7 +301,7 @@ fn each_rule_places_a_call_where_a_reader_would() {
     let (d, mut r) = workspace();
     let root = d.path().to_path_buf();
     let root = &root;
-    assert_eq!(r.declarations(), 49);
+    assert_eq!(r.declarations(), 53);
     let lib = "crates/alpha/src/lib.rs".to_string();
     let geo = "crates/alpha/src/geo.rs".to_string();
     let shared = "crates/beta/src/shared.rs".to_string();
@@ -413,6 +434,13 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     assert_eq!(r.mir_callee("crates/beta/tests/t.rs", "only_in_tests"), MirTarget::Outside);
     assert_eq!(r.mir_callee("crates/beta/tests/t.rs", "helper_extra"), MirTarget::Outside);
     assert_eq!(r.mir_callee(lib, "dtool_only"), MirTarget::Outside);
+    // A bare name two named crates export: the one the file's own written
+    // path (`delta::spread()`) reaches.
+    assert_eq!(r.mir_callee("crates/alpha/src/wp.rs", "spread"), MirTarget::Here("crates/delta/src/lib.rs".to_string(), 1));
+    assert_eq!(
+        call_paths_of("fn f() {\n    a::b::<T>::c(1);\n    x::y::<u8>(2);\n    // z::w(3);\n    let s = \"q::r(\";\n    plain(4);\n}\n"),
+        vec![vec!["a".to_string(), "b".to_string(), "c".to_string()], vec!["x".to_string(), "y".to_string()]]
+    );
     // A bare type the caller's file imports: the imported one, also
     // through an alias the target's root declares (`use delta as dd;`).
     let delta_mate = MirTarget::Here("crates/delta/src/lib.rs".to_string(), line_of(DELTA_LIB, "    pub fn mate") + 1);
@@ -430,6 +458,10 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     // Two traits named `Wi`: the impl in the named trait's module.
     let tb = BETA_LIB.lines().enumerate().filter(|(_, l)| l.trim() == "fn wi(&self) {}").map(|(i, _)| i as u32 + 1).last().unwrap();
     assert_eq!(r.mir_callee(lib, "<beta::View as beta::tb::Wi>::wi"), MirTarget::Here("crates/beta/src/lib.rs".to_string(), tb));
+    // One trait, one impl writing its path and one importing it: the
+    // self type's module decides (`D1` is in `td`).
+    let td = BETA_LIB.lines().enumerate().filter(|(_, l)| l.trim() == "fn so(&self) {}").map(|(i, _)| i as u32 + 1).next().unwrap();
+    assert_eq!(r.mir_callee(lib, "<beta::td::D1 as beta::tc::Solo>::so"), MirTarget::Here("crates/beta/src/lib.rs".to_string(), td));
     // A method of a type a private module holds and the crate re-exports is
     // visible with it: beta's (named), not delta's.
     assert_eq!(r.mir_callee(lib, "Hid::make"), at("crates/beta/src/lib.rs", BETA_LIB, "        pub fn make"));

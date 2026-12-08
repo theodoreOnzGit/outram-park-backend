@@ -68,6 +68,9 @@ struct FileUses {
     path_heads: std::collections::HashSet<String>,
     /// The names of its out-of-line module declarations (`mod common;`).
     mod_decls: std::collections::HashSet<String>,
+    /// Every call it writes through a path of two or more segments
+    /// (`dhoby_ghaut::web_demo::lesson::parse::<R>(..)`), generics dropped.
+    call_paths: Vec<Vec<String>>,
 }
 
 /// The `use` declarations of one inline module of a file
@@ -400,6 +403,66 @@ fn let_binding_before(lines: &[String], fns: &[FnDecl], l: u32, name: &str) -> O
         }
     }
     None
+}
+
+/// The paths of two or more segments `text`'s code calls through
+/// (`a::b::f(` and `a::b::f::<T>(`), generics dropped; comments and
+/// literals are not read.
+fn call_paths_of(text: &str) -> Vec<Vec<String>> {
+    let code = super::source::blank_non_code(text);
+    let c: Vec<char> = code.chars().collect();
+    let ident = |ch: char| ch == '_' || ch.is_alphanumeric();
+    let mut out: Vec<Vec<String>> = Vec::new();
+    let mut i = 0usize;
+    while i < c.len() {
+        if !(ident(c[i]) && (i == 0 || !(ident(c[i - 1]) || c[i - 1] == ':'))) {
+            i += 1;
+            continue;
+        }
+        let mut segs: Vec<String> = Vec::new();
+        let mut j = i;
+        loop {
+            let start = j;
+            while j < c.len() && ident(c[j]) {
+                j += 1;
+            }
+            segs.push(c[start..j].iter().collect());
+            // `::<..>`: skip the generics.
+            if c.get(j) == Some(&':') && c.get(j + 1) == Some(&':') && c.get(j + 2) == Some(&'<') {
+                let mut depth = 0i32;
+                let mut k = j + 2;
+                while k < c.len() {
+                    match c[k] {
+                        '<' => depth += 1,
+                        '>' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                k += 1;
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                    k += 1;
+                }
+                j = k;
+            }
+            if c.get(j) == Some(&':') && c.get(j + 1) == Some(&':') && c.get(j + 2).is_some_and(|ch| ident(*ch)) {
+                j += 2;
+                continue;
+            }
+            break;
+        }
+        let mut k = j;
+        while k < c.len() && c[k] == ' ' {
+            k += 1;
+        }
+        if segs.len() >= 2 && c.get(k) == Some(&'(') && !out.contains(&segs) {
+            out.push(segs);
+        }
+        i = j.max(i + 1);
+    }
+    out
 }
 
 /// The names of `text`'s out-of-line module declarations (`mod common;`,
@@ -2781,7 +2844,13 @@ impl SynResolver {
                         in_module
                     }
                     _ => match bare && free.len() > 1 {
-                        true => self.named_by_caller(caller_rel, free),
+                        true => {
+                            let by_path = self.by_written_path(caller_rel, &p.name, &free, depth);
+                            match by_path.is_empty() {
+                                true => self.named_by_caller(caller_rel, free),
+                                false => by_path,
+                            }
+                        }
                         false => free,
                     },
                 }
@@ -2814,7 +2883,55 @@ impl SynResolver {
         };
         let local: Vec<&Def> = fitting.iter().copied().filter(|d| Some(d.krate) == krate).collect();
         let chosen = if local.len() == 1 { local } else { fitting };
+        // Still several (an example's `app::App` and the crate binary's):
+        // the one in the caller's own compilation, binaries told apart.
+        let chosen = match one_place(&chosen) == MirTarget::Ambiguous {
+            true => {
+                let own: Vec<&Def> = chosen
+                    .iter()
+                    .copied()
+                    .filter(|d| self.same_compilation(caller_rel, d) && binary_of(&d.rel) == binary_of(caller_rel))
+                    .collect();
+                if by_place(own.clone()).len() == 1 {
+                    own
+                } else {
+                    chosen
+                }
+            }
+            false => chosen,
+        };
         one_place(&chosen)
+    }
+
+    /// Of `candidates` (several declarations a bare compiler name fits),
+    /// those the caller's file reaches through a path it writes ending with
+    /// the name (`dhoby_ghaut::web_demo::lesson::parse(..)`, re-exports
+    /// followed); empty when no written path leads to exactly one of them.
+    fn by_written_path<'a>(&self, caller_rel: &str, name: &str, candidates: &[&'a Def], depth: u32) -> Vec<&'a Def> {
+        if depth > 3 {
+            return Vec::new();
+        }
+        let uses = self.uses_of(caller_rel);
+        let module = self.file_modules.get(caller_rel).map(|(_, m)| m.clone()).unwrap_or_default();
+        let lib: Vec<String> = self.krate_of(caller_rel).and_then(|k| self.members.get(k)).map(|m| m.lib_names.clone()).unwrap_or_default();
+        let mut places: Vec<(String, u32)> = Vec::new();
+        for path in uses.call_paths.iter().filter(|p| p.last().is_some_and(|l| l == name)) {
+            // A head the file imports (`lesson::parse` after `use x::lesson;`).
+            let full: Vec<String> = match uses.imports.get(&path[0]) {
+                Some(imp) if !matches!(path[0].as_str(), "crate" | "self" | "super") => imp.iter().chain(path[1..].iter()).cloned().collect(),
+                _ => path.clone(),
+            };
+            let text = self.absolute_use_path(&full.join("::"), &module, &lib);
+            if let MirTarget::Here(f, l) = self.mir_callee_depth(caller_rel, &text, depth + 1) {
+                if !places.contains(&(f.clone(), l)) {
+                    places.push((f, l));
+                }
+            }
+        }
+        match places.as_slice() {
+            [(f, l)] => candidates.iter().copied().filter(|d| d.rel == *f && d.line + 1 == *l).collect(),
+            _ => Vec::new(),
+        }
     }
 
     /// The module (crate index, module path) declaring the type `name` as
@@ -3094,6 +3211,7 @@ impl SynResolver {
             inline: inline_uses_of(&text),
             path_heads: path_heads_of(&text),
             mod_decls: mod_decls_of(&text),
+            call_paths: call_paths_of(&text),
         });
         if let Ok(mut cache) = self.file_uses.write() {
             cache.insert(rel.to_string(), u.clone());
@@ -3379,12 +3497,26 @@ impl SynResolver {
         if tsegs.is_empty() || by_place(in_impl.clone()).len() < 2 {
             return None;
         }
+        // Only when several traits have the name: otherwise every impl is
+        // of the one trait, however it was brought into scope.
+        let traits: BTreeSet<Vec<String>> = self
+            .by_name
+            .values()
+            .flatten()
+            .filter(|d| matches!(&d.container, Container::Trait { name } if *name == tr))
+            .map(|d| d.module.clone())
+            .collect();
+        if traits.len() < 2 {
+            return None;
+        }
+        let module_last = tsegs.last().cloned().unwrap_or_default();
         let here: Vec<&'a Def> = in_impl
             .iter()
             .copied()
             .filter(|d| {
                 self.module_fits(&tsegs, d)
-                    || self.uses_of(&d.rel).imports.get(&tr).is_some_and(|path| path.len() >= 2 && path[path.len() - 2] == *tsegs.last().unwrap_or(&String::new()))
+                    || d.impl_header.as_deref().is_some_and(|h| h.contains(&format!("{module_last}::{tr}")))
+                    || self.uses_of(&d.rel).imports.get(&tr).is_some_and(|path| path.len() >= 2 && path[path.len() - 2] == module_last)
             })
             .collect();
         match here.is_empty() {
