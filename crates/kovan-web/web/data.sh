@@ -256,8 +256,8 @@ mkdir -p "$CACHE/$BACKEND"
 for d in "$CACHE"/*/; do
   case "$(basename "$d")" in lsp|scip|mir) ;; *) rm -rf "$d" ;; esac
 done
-# The tool that built the graph, shown on the page beside the backend
-# (build.json's `rust_analyzer` field, kept for the schema): rustc for MIR.
+# The tool that built the graph, for this line: rustc for MIR. build.json's
+# `rust_analyzer` field is set again below, once the backend is final.
 if (( mir_ok )); then
   ra="$(rustc --version)"
 else

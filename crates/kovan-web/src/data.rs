@@ -110,8 +110,8 @@ pub struct CallGraphStatus {
     pub backend: String,
     /// The version line of the tool that built the graph:
     /// ~~`rust-analyzer --version` of the build~~ **CORRECTED 2026-12-08:**
-    /// `rustc --version` when `backend` is `mir`, `rust-analyzer --version`
-    /// otherwise. The field keeps its name so older `build.json` files still
+    /// `none (rustc MIR: <rustc --version>)` when `backend` is `mir`,
+    /// `rust-analyzer --version` otherwise. The field keeps its name so older `build.json` files still
     /// read.
     #[serde(default)]
     pub rust_analyzer: String,
