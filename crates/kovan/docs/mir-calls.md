@@ -27,9 +27,13 @@ adapter, comparisons) and `src/commands/code_walk/syn_resolver.rs`
    `--example` of each `crates/*/web/*/build.sh`, as
    `scripts/check-wasm-demos.sh` reads them); workspace crates compiled
    there only as dependencies get shards too (`KOVAN_MIR_WORKSPACE`). A unit
-   that does not build for wasm is left out and said so.
+   that does not build for wasm is left out and said so. **A third pass
+   turns every member's feature on** (added 2026-12-08, on by default,
+   `KOVAN_MIR_FEATURES=0` leaves it out): the code behind features the
+   default build leaves off, which rust-analyzer indexes too. Its shards are
+   marked `pass: "features"` and placed with that pass's features.
 2. **One adapter reads rustc's MIR text** (`MirAdapter::TextV1`) into kovan's
-   own per-compilation shard (`MirShard`, schema ~~4~~ ~~6~~ 8, in
+   own per-compilation shard (`MirShard`, schema ~~4~~ ~~6~~ ~~8~~ 9, in
    `target/kovan-mir/shards`). The adapter reads only function headers, call
    terminators, function-pointer coercions, ~~and nothing else~~ the
    function items named in a local's type (`let _3: &fn(u8) -> u8
@@ -116,7 +120,33 @@ Each edge one side has and the other lacks was then sorted by what the other
 side records at that call (`classify_against_index`, and for the graph a
 script over the raw placement dump, `KOVAN_MIR_DUMP`).
 
-**Results (2026-12-07, after the parity work; quote these).** Same clone, same
+**Results (2026-12-08, with the all-features pass; quote these).** Same
+clone and reference; 1,347 default, 52 wasm32 and 1,340 all-features shards
+(3 compilations fail with every feature on: outram-mc-libs' tests and
+`triso_gpu_benchmark`, cfmesh's `mesh_studio`; their default shards stand).
+
+| | Edges in both | Reference only | MIR only | Recall of the reference |
+|---|---|---|---|---|
+| Call graph (`call-graph-diff`, SCIP graph as reference) | 163,954 | 220 | 32,208 | **99.87 %** |
+| Function edges against the SCIP index | | | | 99.47 % |
+
+The 220: 120 the compiled code does not hold (dead branches, `cfg`'d match
+arms, locals taken for functions), 42 resolved outside the workspace (39 of
+them rust-analyzer's `f64::sqrt` and `format!` misreads), 34 another workspace
+function (rust-analyzer's, sampled), 23 callers no pass compiled (17 the
+example tests of #2066 at this clone's commit, since fixed on the branch; the
+rest the three all-features failures above and GPU-only tests), 1 ambiguous.
+The all-features pass added 215 MIR-only edges, read and right: the GPU
+paths (`compute::gpu::dispatch`), raffles' GNN, njoy's downloader, the
+`parallel` sums, kembangan's `rustbca-std` driver.
+
+| Cost (same container, `KOVAN_CARGO_JOBS=2`) | |
+|---|---|
+| Generation, every pass from nothing (schema change) | 1,490 s |
+| Placing the shards' calls | 123 s |
+
+**Results (2026-12-07, after the parity work; superseded by the table
+above).** Same clone, same
 reference, after the adapter, placement and wasm changes listed above (each
 measured on its own; MIR-only edges that each change added were read and
 found right, those it removed wrong). Final run: kovan at "the caller's
