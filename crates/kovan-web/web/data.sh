@@ -256,8 +256,14 @@ mkdir -p "$CACHE/$BACKEND"
 for d in "$CACHE"/*/; do
   case "$(basename "$d")" in lsp|scip|mir) ;; *) rm -rf "$d" ;; esac
 done
-ra="$(ra_version)"
-[[ -n "$ra" ]] || ra="rust-analyzer missing"
+# The tool that built the graph, shown on the page beside the backend
+# (build.json's `rust_analyzer` field, kept for the schema): rustc for MIR.
+if (( mir_ok )); then
+  ra="$(rustc --version)"
+else
+  ra="$(ra_version)"
+  [[ -n "$ra" ]] || ra="rust-analyzer missing"
+fi
 echo "data.sh: call graph backend $BACKEND, $ra"
 all_keys="$("$kc" call-graph-keys --workspace .)"
 want_hash="$(printf '%s\n' "$all_keys" | sha256sum | cut -d' ' -f1)"

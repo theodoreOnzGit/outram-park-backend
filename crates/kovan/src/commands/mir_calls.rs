@@ -1228,36 +1228,6 @@ fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &
         }
     };
     let jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
-    let mut cmd = cargo_command(root);
-    cmd.args(["check", "--release", "--target", WASM_TARGET, "--keep-going", "--message-format=json-render-diagnostics", "-j", &jobs]);
-    let mut selected: BTreeSet<&str> = packages.iter().map(String::as_str).collect();
-    selected.extend(demos.iter().map(|(p, _)| p.as_str()));
-    for p in &selected {
-        cmd.args(["-p", p]);
-    }
-    cmd.arg("--lib");
-    for (_, ex) in &demos {
-        cmd.args(["--example", ex]);
-    }
-    let output = cmd
-        .env(MIR_WORKSPACE_ENV, root)
-        .env("RUSTC_WRAPPER", &exe)
-        .env_remove("RUSTC_WORKSPACE_WRAPPER")
-        .env(MIR_DIR_ENV, out)
-        .env(MIR_ADAPTER_ENV, adapter.id())
-        .env(MIR_RUSTC_ENV, rustc)
-        .stderr(std::process::Stdio::inherit())
-        .output();
-    let output = match output {
-        Ok(o) => o,
-        Err(e) => {
-            eprintln!("mir-calls: cargo (wasm): {e}");
-            return BTreeMap::new();
-        }
-    };
-    if !output.status.success() {
-        eprintln!("mir-calls: some wasm32 compilations failed ({}); their code keeps the structural rules", output.status);
-    }
     let members = match workspace_member_ids(root) {
         Ok(m) => m,
         Err(e) => {
@@ -1265,7 +1235,58 @@ fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &
             return BTreeMap::new();
         }
     };
-    units_of_messages(&String::from_utf8_lossy(&output.stdout), &members)
+    let mut units = BTreeMap::new();
+    for selection in wasm_check_selections(&packages, &demos) {
+        let mut cmd = cargo_command(root);
+        cmd.args(["check", "--release", "--target", WASM_TARGET, "--keep-going", "--message-format=json-render-diagnostics", "-j", &jobs]);
+        cmd.args(&selection);
+        let output = cmd
+            .env(MIR_WORKSPACE_ENV, root)
+            .env("RUSTC_WRAPPER", &exe)
+            .env_remove("RUSTC_WORKSPACE_WRAPPER")
+            .env(MIR_DIR_ENV, out)
+            .env(MIR_ADAPTER_ENV, adapter.id())
+            .env(MIR_RUSTC_ENV, rustc)
+            .stderr(std::process::Stdio::inherit())
+            .output();
+        let output = match output {
+            Ok(o) => o,
+            Err(e) => {
+                eprintln!("mir-calls: cargo (wasm): {e}");
+                continue;
+            }
+        };
+        if !output.status.success() {
+            eprintln!("mir-calls: some wasm32 compilations failed ({}, {}); their code keeps the structural rules", selection.join(" "), output.status);
+        }
+        units.extend(units_of_messages(&String::from_utf8_lossy(&output.stdout), &members));
+    }
+    units
+}
+
+/// The target selections of the wasm pass, one `cargo check` each: every
+/// library in one, then each demo example on its own package. One command
+/// cannot carry both, because cargo applies `--example name` to every
+/// selected package that has an example of that name: `-p dhoby-ghaut -p
+/// outram-park-fork-cfmesh --example mesh_studio` also built cfmesh's
+/// native-only `mesh_studio` for wasm, which cannot build there.
+fn wasm_check_selections(packages: &[String], demos: &[(String, String)]) -> Vec<Vec<String>> {
+    let mut libs: BTreeSet<&str> = packages.iter().map(String::as_str).collect();
+    libs.extend(demos.iter().map(|(p, _)| p.as_str()));
+    let mut out = Vec::new();
+    if !libs.is_empty() {
+        let mut lib_args = Vec::new();
+        for p in libs {
+            lib_args.push("-p".to_string());
+            lib_args.push(p.to_string());
+        }
+        lib_args.push("--lib".to_string());
+        out.push(lib_args);
+    }
+    for (p, ex) in demos {
+        out.push(vec!["-p".to_string(), p.clone(), "--example".to_string(), ex.clone()]);
+    }
+    out
 }
 
 /// Whether the wasm target's standard library is installed: its
@@ -1942,6 +1963,23 @@ const TABLE::promoted[0]: &[fn(u8) -> u8; 1] = {
         );
         assert_eq!(fns[2].header, "caller::{closure#0}");
         assert_eq!(fns[2].calls, vec![("helper".to_string(), false)]);
+    }
+
+    /// Methodology: each wasm demo example gets its own `cargo check` on its own package,
+    /// so a like-named native example in another selected package (cfmesh's
+    /// `mesh_studio` beside dhoby-ghaut's) is never built for wasm; the
+    /// libraries share one.
+    ///
+    /// Result (2026-12-08): passes.
+    #[test]
+    fn each_wasm_demo_is_checked_on_its_own_package() {
+        let packages = vec!["outram-park-fork-cfmesh".to_string(), "petir".to_string()];
+        let demos = vec![("dhoby-ghaut".to_string(), "mesh_studio".to_string())];
+        let s = wasm_check_selections(&packages, &demos);
+        assert_eq!(s.len(), 2);
+        assert_eq!(s[0], ["-p", "dhoby-ghaut", "-p", "outram-park-fork-cfmesh", "-p", "petir", "--lib"]);
+        assert_eq!(s[1], ["-p", "dhoby-ghaut", "--example", "mesh_studio"]);
+        assert!(wasm_check_selections(&[], &[]).is_empty());
     }
 
     /// Methodology: the Pages demos a build script compiles for wasm32, as

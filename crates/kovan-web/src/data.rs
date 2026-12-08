@@ -105,10 +105,14 @@ pub struct BuildInfo {
 /// graph is shown, never silent (Leak Before Break, `docs/kovan.md`).
 #[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
 pub struct CallGraphStatus {
-    /// `scip` or `lsp`.
+    /// `mir`, `scip` or `lsp`.
     #[serde(default)]
     pub backend: String,
-    /// `rust-analyzer --version` of the build.
+    /// The version line of the tool that built the graph:
+    /// ~~`rust-analyzer --version` of the build~~ **CORRECTED 2026-12-08:**
+    /// `rustc --version` when `backend` is `mir`, `rust-analyzer --version`
+    /// otherwise. The field keeps its name so older `build.json` files still
+    /// read.
     #[serde(default)]
     pub rust_analyzer: String,
     /// Crates whose graph is the last cached one, built from older source
