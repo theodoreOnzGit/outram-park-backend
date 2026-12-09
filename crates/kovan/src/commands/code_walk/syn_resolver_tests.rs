@@ -768,3 +768,77 @@ fn renamed_traits_and_a_workspace_traits_only_impl_are_placed() {
     assert_ne!(r.mir_callee(file, "<String as std::fmt::Display>::fmt"), at("fn fmt"));
 }
 
+/// Methodology (GitHub #2071 item 1): `use_target` on every kind of `use`
+/// line a find-references needs, on a two-crate fixture (`a` depends on
+/// `b`), each answer as a reader of the files would place it:
+/// - `use crate::geo::area;`: `area` is `geo.rs`'s; `geo` (a module) and
+///   `crate` answer nothing;
+/// - `use b::tools::{one, two as second};`: `one`, `two` and the alias
+///   `second` are `tools.rs`'s, across the crate boundary;
+/// - `pub use b::deep;`: b's `pub use inner::deep` is followed to
+///   `inner.rs`;
+/// - in an inline `pub mod prelude { pub use super::geo::area as region; }`:
+///   `super` is taken from the inline module, so `area` and `region` are
+///   `geo.rs`'s;
+/// - `use std::fmt::Debug;` and a position on no `use` line: nothing.
+///
+/// Prediction (before the first run, 2026-12-09): all pass.
+///
+/// Result (2026-12-09): passes.
+#[test]
+fn a_use_path_resolves_to_the_function_it_names() {
+    let d = match tempfile::tempdir() {
+        Ok(d) => d,
+        Err(e) => panic!("a tempdir is needed for the fixture: {e}"),
+    };
+    let a_lib = "mod geo;\nuse crate::geo::area;\nuse b::tools::{one, two as second};\npub use b::deep;\npub mod prelude {\n    pub use super::geo::area as region;\n}\nuse std::fmt::Debug;\npub fn caller() {}\n";
+    for (f, t) in [
+        ("crates/a/src/lib.rs", a_lib),
+        ("crates/a/src/geo.rs", "pub fn area() {}\n"),
+        ("crates/b/src/lib.rs", "mod inner;\npub use inner::deep;\npub mod tools;\n"),
+        ("crates/b/src/inner.rs", "pub fn deep() {}\n"),
+        ("crates/b/src/tools.rs", "pub fn one() {}\npub fn two() {}\n"),
+    ] {
+        let path = d.path().join(f);
+        if let Some(parent) = path.parent() {
+            match std::fs::create_dir_all(parent) {
+                Ok(()) => {}
+                Err(e) => panic!("{f}: {e}"),
+            }
+        }
+        match std::fs::write(&path, t) {
+            Ok(()) => {}
+            Err(e) => panic!("{f}: {e}"),
+        }
+    }
+    let members = vec![
+        SynMember { dir: "crates/a".into(), lib_names: vec!["a".into()], deps: vec![1], roots: Vec::new() },
+        SynMember { dir: "crates/b".into(), lib_names: vec!["b".into()], deps: Vec::new(), roots: Vec::new() },
+    ];
+    let r = SynResolver::new(d.path(), members);
+    // The answer at the `nth` occurrence of `token` on a's line holding `marker`.
+    let at = |marker: &str, token: &str, nth: usize| -> Vec<(String, u32)> {
+        let (l, text) = match a_lib.lines().enumerate().find(|(_, t)| t.contains(marker)) {
+            Some(x) => x,
+            None => panic!("no line holds {marker}"),
+        };
+        let c = match text.match_indices(token).nth(nth) {
+            Some((i, _)) => i,
+            None => panic!("{token} is not on line {l}"),
+        };
+        r.use_target("crates/a/src/lib.rs", l as u32, c as u32)
+    };
+    let geo = vec![("crates/a/src/geo.rs".to_string(), 1)];
+    assert_eq!(at("use crate::geo::area", "area", 0), geo);
+    assert!(at("use crate::geo::area", "geo", 0).is_empty(), "a module segment names no function");
+    assert!(at("use crate::geo::area", "crate", 0).is_empty());
+    assert_eq!(at("tools::{one", "one", 0), vec![("crates/b/src/tools.rs".to_string(), 1)]);
+    assert_eq!(at("tools::{one", "two", 0), vec![("crates/b/src/tools.rs".to_string(), 2)]);
+    assert_eq!(at("tools::{one", "second", 0), vec![("crates/b/src/tools.rs".to_string(), 2)]);
+    assert!(at("tools::{one", "tools", 0).is_empty());
+    assert_eq!(at("pub use b::deep", "deep", 0), vec![("crates/b/src/inner.rs".to_string(), 1)]);
+    assert_eq!(at("super::geo::area", "area", 0), geo);
+    assert_eq!(at("super::geo::area", "region", 0), geo);
+    assert!(at("std::fmt::Debug", "Debug", 0).is_empty());
+    assert!(at("pub fn caller", "caller", 0).is_empty(), "not a use line");
+}

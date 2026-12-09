@@ -637,6 +637,154 @@ fn use_tree(tree: &syn::UseTree, prefix: &mut Vec<String>, out: &mut HashMap<Str
     }
 }
 
+/// The char offset in `code` of 0-based `line` and char index `character`;
+/// `None` past the end of the text or of the line.
+fn char_offset(code: &[char], line: u32, character: u32) -> Option<usize> {
+    let mut at = 0usize;
+    for _ in 0..line {
+        let nl = code[at..].iter().position(|c| *c == '\n')?;
+        at += nl + 1;
+    }
+    let len = code[at..].iter().position(|c| *c == '\n').unwrap_or(code.len() - at);
+    match (character as usize) <= len {
+        true => Some(at + character as usize),
+        false => None,
+    }
+}
+
+/// The `use` item of `code` (comments and literals blanked) containing
+/// char offset `offset`: the span from just after its `use` keyword to its
+/// `;`. `None` when the offset is in no `use` item.
+fn use_item_at(code: &[char], offset: usize) -> Option<(usize, usize)> {
+    let word = |c: char| c == '_' || c.is_alphanumeric();
+    let mut i = 0usize;
+    while i + 3 <= code.len() {
+        let is_use = code[i..i + 3] == ['u', 's', 'e']
+            && (i == 0 || !word(code[i - 1]))
+            && code.get(i + 3).is_some_and(|c| c.is_whitespace() || *c == '{' || *c == ':');
+        if !is_use {
+            i += 1;
+            continue;
+        }
+        let start = i + 3;
+        let end = match code[start..].iter().position(|c| *c == ';') {
+            Some(n) => start + n,
+            None => return None,
+        };
+        if offset >= i && offset <= end {
+            return Some((start, end));
+        }
+        if start > offset {
+            return None;
+        }
+        i = end + 1;
+    }
+    None
+}
+
+/// The paths of the `use` item spanning `code[start..end]`: each
+/// identifier as (first char, char past it, its path up to and including
+/// it, whether the path ends there). An alias (`two as second`) carries the
+/// path of the item it renames. A leading `::` is dropped.
+fn use_paths(code: &[char], start: usize, end: usize) -> Vec<(usize, usize, Vec<String>, bool)> {
+    let word = |c: char| c == '_' || c.is_alphanumeric();
+    let mut out: Vec<(usize, usize, Vec<String>, bool)> = Vec::new();
+    let mut groups: Vec<Vec<String>> = Vec::new();
+    let mut current: Vec<String> = Vec::new();
+    let mut last: Option<usize> = None;
+    let mut alias = false;
+    let mut i = start;
+    while i < end {
+        let c = code[i];
+        if word(c) {
+            let s = i;
+            while i < end && word(code[i]) {
+                i += 1;
+            }
+            let name: String = code[s..i].iter().collect();
+            if name == "as" && last.is_some() {
+                alias = true;
+                continue;
+            }
+            if alias {
+                out.push((s, i, current.clone(), true));
+                alias = false;
+                last = None;
+                continue;
+            }
+            current.push(name);
+            out.push((s, i, current.clone(), true));
+            last = Some(out.len() - 1);
+            continue;
+        }
+        match c {
+            ':' => {
+                if let Some(j) = last {
+                    out[j].3 = false;
+                }
+                last = None;
+            }
+            '{' => {
+                groups.push(current.clone());
+                last = None;
+            }
+            ',' => {
+                current = groups.last().cloned().unwrap_or_default();
+                last = None;
+            }
+            '}' => {
+                groups.pop();
+                current = groups.last().cloned().unwrap_or_default();
+                last = None;
+            }
+            '*' => last = None,
+            _ => {}
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The inline modules (`mod name { .. }`) around char offset `offset` of
+/// `code` (comments and literals blanked), outermost first.
+fn inline_module_at(code: &[char], offset: usize) -> Vec<String> {
+    let word = |c: char| c == '_' || c.is_alphanumeric();
+    let mut stack: Vec<Option<String>> = Vec::new();
+    for i in 0..offset.min(code.len()) {
+        match code[i] {
+            '{' => {
+                // `mod <name>` just before the brace.
+                let mut j = i;
+                while j > 0 && code[j - 1].is_whitespace() {
+                    j -= 1;
+                }
+                let name_end = j;
+                while j > 0 && word(code[j - 1]) {
+                    j -= 1;
+                }
+                let name: String = code[j..name_end].iter().collect();
+                while j > 0 && code[j - 1].is_whitespace() {
+                    j -= 1;
+                }
+                let kw_end = j;
+                while j > 0 && word(code[j - 1]) {
+                    j -= 1;
+                }
+                let kw: String = code[j..kw_end].iter().collect();
+                stack.push(match kw == "mod" && !name.is_empty() {
+                    true => Some(name),
+                    false => None,
+                });
+            }
+            '}' => {
+                stack.pop();
+            }
+            _ => {}
+        }
+    }
+    stack.into_iter().flatten().collect()
+}
+
 /// Whether file `rel` is module `m`: `m.rs`, `m/mod.rs`, or a file in a
 /// folder `m` (a submodule of it, for a function re-exported by `m`).
 fn is_module(rel: &str, m: &str) -> bool {
@@ -3355,6 +3503,65 @@ impl SynResolver {
             }
         }
         out
+    }
+
+    /// The workspace function(s) a `use` (or `pub use`) item names at
+    /// 0-based `line` and `character` (a char index in the line, as
+    /// [`Self::resolve_syn`] takes) of file `rel`, as (file, 1-based line
+    /// of the name), [`MirTarget::Here`]'s form (GitHub #2071 item 1:
+    /// find-references on the `use` lines naming a function).
+    ///
+    /// The segment under the cursor counts only when it ends a path
+    /// (`area` of `use crate::geo::area;`, `two` and its alias `second` of
+    /// `use b::tools::{one, two as second};`); a module segment, a glob, a
+    /// `self` or a std path answers nothing. The path is made absolute
+    /// ([`Self::absolute_use_path`], in the inline `mod` around the item)
+    /// and placed as a compiler path is ([`Self::mir_callee`]), so `pub
+    /// use` re-exports are followed. When several declarations fit (a cfg
+    /// alternative per platform), every one the path can name
+    /// ([`Self::by_path`]). Works with or without compiler shards loaded.
+    // No caller in kovan itself yet: the entry point multiphysics-lsp's
+    // verbatim port of this file calls (GitHub #2071 item 1), and the tests.
+    #[allow(dead_code)]
+    pub(crate) fn use_target(&self, rel: &str, line: u32, character: u32) -> Vec<(String, u32)> {
+        let text = match std::fs::read_to_string(self.root.join(rel)) {
+            Ok(t) => t,
+            Err(_) => return Vec::new(),
+        };
+        let code: Vec<char> = super::source::blank_non_code(&text).chars().collect();
+        let Some(offset) = char_offset(&code, line, character) else { return Vec::new() };
+        let Some((start, end)) = use_item_at(&code, offset) else { return Vec::new() };
+        let entries = use_paths(&code, start, end);
+        let Some(path) = entries.iter().find(|e| e.0 <= offset && offset < e.1 && e.3).map(|e| e.2.clone()) else { return Vec::new() };
+        if path.len() < 2 || path.last().is_some_and(|s| s == "self") {
+            return Vec::new();
+        }
+        let mut module = self.file_modules.get(rel).map(|(_, m)| m.clone()).unwrap_or_default();
+        module.extend(inline_module_at(&code, offset));
+        let lib: Vec<String> = self.krate_of(rel).and_then(|k| self.members.get(k)).map(|m| m.lib_names.clone()).unwrap_or_default();
+        let abs = self.absolute_use_path(&path.join("::"), &module, &lib);
+        // rustc prints the caller's own crate's items without the crate's
+        // name, as `mir_callee` reads them.
+        let own = lib.first().map(|l| format!("{l}::"));
+        let printed = match own.as_deref().and_then(|o| abs.strip_prefix(o)) {
+            Some(rest) => rest.to_string(),
+            None => abs.clone(),
+        };
+        match self.mir_callee_depth(rel, &printed, 0) {
+            MirTarget::Here(f, l) => vec![(f, l)],
+            MirTarget::Outside => Vec::new(),
+            MirTarget::Ambiguous => {
+                let Some((name, qual)) = path.split_last() else { return Vec::new() };
+                let defs = match self.by_name.get(name) {
+                    Some(d) => d,
+                    None => return Vec::new(),
+                };
+                match self.by_path(defs, qual, self.krate_of(rel)) {
+                    Some(ix) => ix.iter().map(|&i| (defs[i].rel.clone(), defs[i].line + 1)).collect(),
+                    None => Vec::new(),
+                }
+            }
+        }
     }
 
     /// A `use` path written in the file of module `module` of the crate
