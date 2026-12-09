@@ -292,6 +292,30 @@ dropdown, and lists the chosen backend's pros and cons
 On the command line: `kovan-cli index` (structural), `kovan-cli index
 --mir`, `kovan-cli index --semantic`, each also with `--fresh`.
 
+## The compiler's diagnostics from the same check (GitHub #2071)
+
+`mir_calls::generate_with_diagnostics` runs the check `generate` runs and
+also returns rustc's diagnostics (`MirDiagnostic`: pass, package, target and
+rustc's JSON message), so an editor needs no second `cargo check`. On the
+command line: `kovan-cli mir-calls --diagnostics <file>` writes them as a
+JSON array.
+
+- **It uses `--message-format=json`.** `generate` keeps
+  `json-render-diagnostics`, under which cargo renders the diagnostics to
+  stderr itself and its stdout carries no `compiler-message` record
+  (checked 2026-12-09): ~~the MIR check's stdout already holds them~~, as
+  #2071 had it, is true only of `json`. The rendered text is echoed to
+  stderr, so the log reads the same.
+- **The default build runs with `--keep-going`**, and a failure is returned
+  as `MirCheck::failed` rather than as an error. The shards are then
+  incomplete, and the call graph should not be placed from them.
+- **The passes overlap**, so one warning can come back once per pass. Each
+  record says which pass it came from.
+- **Pinned by** `tests/mir_diagnostics_2071.rs`: a fixture crate with an
+  E0308 on line 1 and a warning on line 2 returns both, then fails; with the
+  error fixed it returns the warning and succeeds. Both passed 2026-12-09,
+  as predicted.
+
 ## Diagnosis
 
 - `KOVAN_MIR_TRACE=<file>:<line>`: a caller's calls as the compiler printed

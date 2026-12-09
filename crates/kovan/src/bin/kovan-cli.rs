@@ -543,6 +543,11 @@ enum Command {
         /// A call-graph JSON document to compare with.
         #[arg(long)]
         compare: Option<PathBuf>,
+        /// Also write the compiler's diagnostics of the check to this file,
+        /// as a JSON array (GitHub #2071). A check with errors still writes
+        /// them, then stops with an error before placing calls.
+        #[arg(long)]
+        diagnostics: Option<PathBuf>,
     },
     /// One line `<crate> <key>` per workspace member: the cache key of its
     /// call-graph data in the incremental site build (#745). SHA-256 of the
@@ -1137,7 +1142,7 @@ fn run(command: Command) -> Result<(), String> {
                 None => commands::call_graph::run(&root, crates, out, &backend),
             }
         }
-        Command::MirCalls { root, mir_dir, compare } => commands::mir_calls::run(&root, mir_dir, compare),
+        Command::MirCalls { root, mir_dir, compare, diagnostics } => commands::mir_calls::run(&root, mir_dir, compare, diagnostics),
         Command::CallGraphDiff { a, b, list } => commands::call_graph::run_diff(&a, &b, list),
         Command::CallGraphKeys { workspace, crates } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())

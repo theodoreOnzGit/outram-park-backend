@@ -1044,6 +1044,107 @@ pub fn canary(root: &Path) -> Result<(MirAdapter, String), String> {
 /// compilations cargo no longer makes are removed. Returns the wall time,
 /// the adapter and the rustc line.
 pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdapter, String), String> {
+    match generate_run(root, out, None) {
+        Ok((took, adapter, rustc, _failed)) => Ok((took, adapter, rustc)),
+        Err(e) => Err(e),
+    }
+}
+
+/// One compiler diagnostic of a MIR check (GitHub #2071): a
+/// `compiler-message` record of cargo's JSON output, as cargo relays it.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct MirDiagnostic {
+    /// The pass that compiled it: empty for the default build,
+    /// [`WASM_TARGET`] for the wasm pass, [`FEATURES_PASS`] for the
+    /// all-features one. The passes overlap, so one warning can come back
+    /// once per pass.
+    pub pass: String,
+    /// cargo's package id of the compiled package.
+    pub package_id: String,
+    /// The compiled target's name.
+    pub target: String,
+    /// The package's `Cargo.toml`.
+    pub manifest_path: String,
+    /// rustc's JSON diagnostic (`level`, `message`, `spans`, `rendered`, ...).
+    pub message: serde_json::Value,
+}
+
+/// What [`generate_with_diagnostics`] returns.
+#[derive(Debug, Clone)]
+pub struct MirCheck {
+    /// Wall time of the whole check.
+    pub took: std::time::Duration,
+    /// The adapter the canary chose.
+    pub adapter: MirAdapter,
+    /// The `rustc -V` line.
+    pub rustc: String,
+    /// `Some(status)` when the default build failed (an error in the
+    /// workspace); its shards are then incomplete, and stale ones were not
+    /// cleaned.
+    pub failed: Option<String>,
+    /// Every compiler diagnostic of the passes, in cargo's order.
+    pub diagnostics: Vec<MirDiagnostic>,
+}
+
+/// [`generate`], also returning the compiler's diagnostics (GitHub #2071:
+/// an editor then needs no second `cargo check` for them). The cargo runs
+/// use `--message-format=json`, where [`generate`] lets cargo render the
+/// diagnostics to stderr (`json-render-diagnostics`, whose stdout carries
+/// none); the rendered text is echoed to stderr, so the log reads as
+/// before. The default build also runs with `--keep-going`, and a failure
+/// returns `Ok` with [`MirCheck::failed`] set instead of an error: a check
+/// that fails is when the diagnostics matter.
+pub fn generate_with_diagnostics(root: &Path, out: &Path) -> Result<MirCheck, String> {
+    let mut diagnostics = Vec::new();
+    match generate_run(root, out, Some(&mut diagnostics)) {
+        Ok((took, adapter, rustc, failed)) => Ok(MirCheck { took, adapter, rustc, failed, diagnostics }),
+        Err(e) => Err(e),
+    }
+}
+
+/// The `--message-format` of a cargo run: `json` when the diagnostics are
+/// collected (they are then in stdout), else cargo renders them.
+fn message_format(collect: bool) -> &'static str {
+    match collect {
+        true => "--message-format=json",
+        false => "--message-format=json-render-diagnostics",
+    }
+}
+
+/// The `compiler-message` records of cargo's JSON `stdout`, marked with
+/// `pass`, each one's rendered text echoed to stderr.
+fn diagnostics_of_messages(stdout: &str, pass: &str) -> Vec<MirDiagnostic> {
+    let mut out = Vec::new();
+    for line in stdout.lines() {
+        let v: serde_json::Value = match serde_json::from_str(line) {
+            Ok(v) => v,
+            Err(_) => continue,
+        };
+        if v["reason"] != "compiler-message" {
+            continue;
+        }
+        if let Some(r) = v["message"]["rendered"].as_str() {
+            eprint!("{r}");
+        }
+        out.push(MirDiagnostic {
+            pass: pass.to_string(),
+            package_id: v["package_id"].as_str().unwrap_or_default().to_string(),
+            target: v["target"]["name"].as_str().unwrap_or_default().to_string(),
+            manifest_path: v["manifest_path"].as_str().unwrap_or_default().to_string(),
+            message: v["message"].clone(),
+        });
+    }
+    out
+}
+
+/// [`generate`] and [`generate_with_diagnostics`]: with `diags`, the
+/// diagnostics are collected there and a failed default build is returned
+/// as its status (the fourth item) instead of an error.
+fn generate_run(
+    root: &Path,
+    out: &Path,
+    mut diags: Option<&mut Vec<MirDiagnostic>>,
+) -> Result<(std::time::Duration, MirAdapter, String, Option<String>), String> {
     let started = std::time::Instant::now();
     let (adapter, rustc) = canary(root)?;
     ensure_build_layout(&root.join("target").join("kovan-mir"), &rustc)?;
@@ -1056,13 +1157,30 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
     };
     let mut cleaned = false;
     loop {
-        let units = cargo_check_units(root, &out, adapter, &rustc)?;
+        // A second round (after a clean) reports the diagnostics afresh.
+        if let Some(d) = diags.as_mut() {
+            d.clear();
+        }
+        let (failed, units) = match cargo_check_units_with(root, &out, adapter, &rustc, diags.as_deref_mut()) {
+            Ok(r) => r,
+            Err(e) => return Err(e),
+        };
+        if let Some(status) = &failed {
+            if diags.is_none() {
+                return Err(format!("cargo check with the MIR wrapper failed ({status})"));
+            }
+        }
         // The wasm-only code (web demos, `cfg(target_arch = "wasm32")`
         // halves): compiled for wasm32 too when that target is installed.
-        let wasm = cargo_check_wasm_units(root, &out, adapter, &rustc);
+        let wasm = cargo_check_wasm_units(root, &out, adapter, &rustc, diags.as_deref_mut());
         // Code behind features the default build leaves off (rust-analyzer
         // indexes it): compiled with every member's features on.
-        let features = cargo_check_features_units(root, &out, adapter, &rustc);
+        let features = cargo_check_features_units(root, &out, adapter, &rustc, diags.as_deref_mut());
+        if failed.is_some() {
+            // With diagnostics only: the shards are incomplete, and the
+            // compilations that failed are not stale ones to clean.
+            return Ok((started.elapsed(), adapter, rustc, failed));
+        }
         let shards = read_shards(&out)?;
         let stale_of = |units: &BTreeMap<String, String>| -> BTreeSet<String> {
             units
@@ -1081,7 +1199,7 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
             let _gone = std::fs::remove_file(out.join(format!("{key}.shard.json")));
         }
         if stale.is_empty() && stale_wasm.is_empty() {
-            return Ok((started.elapsed(), adapter, rustc));
+            return Ok((started.elapsed(), adapter, rustc, None));
         }
         if cleaned {
             return Err(format!(
@@ -1121,7 +1239,7 @@ pub fn generate(root: &Path, out: &Path) -> Result<(std::time::Duration, MirAdap
 /// paths), which rust-analyzer indexes too. On by default (maintainer,
 /// 2026-12-08); `KOVAN_MIR_FEATURES=0` leaves it out. `--keep-going`: a
 /// compilation that fails with everything on is left out and said so.
-fn cargo_check_features_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) -> BTreeMap<String, String> {
+fn cargo_check_features_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str, diags: Option<&mut Vec<MirDiagnostic>>) -> BTreeMap<String, String> {
     if std::env::var("KOVAN_MIR_FEATURES").is_ok_and(|v| v.trim() == "0") {
         return BTreeMap::new();
     }
@@ -1144,7 +1262,7 @@ fn cargo_check_features_units(root: &Path, out: &Path, adapter: MirAdapter, rust
     };
     let jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
     let mut cmd = cargo_command(root);
-    cmd.args(["check", "--release", "--workspace", "--all-targets", "--keep-going", "--message-format=json-render-diagnostics", "-j", &jobs]);
+    cmd.args(["check", "--release", "--workspace", "--all-targets", "--keep-going", message_format(diags.is_some()), "-j", &jobs]);
     cmd.arg("--features").arg(features.join(","));
     let output = cmd
         .env(MIR_PASS_ENV, FEATURES_PASS)
@@ -1165,6 +1283,10 @@ fn cargo_check_features_units(root: &Path, out: &Path, adapter: MirAdapter, rust
     if !output.status.success() {
         eprintln!("mir-calls: some all-features compilations failed ({}); the default build's shards stand for them", output.status);
     }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    if let Some(d) = diags {
+        d.extend(diagnostics_of_messages(&stdout, FEATURES_PASS));
+    }
     let members = match workspace_member_ids(root) {
         Ok(m) => m,
         Err(e) => {
@@ -1172,7 +1294,7 @@ fn cargo_check_features_units(root: &Path, out: &Path, adapter: MirAdapter, rust
             return BTreeMap::new();
         }
     };
-    units_of_messages(&String::from_utf8_lossy(&output.stdout), &members)
+    units_of_messages(&stdout, &members)
 }
 
 /// Every feature of every workspace member, as `package/feature` (its
@@ -1210,7 +1332,7 @@ pub const WASM_TARGET: &str = "wasm32-unknown-unknown";
 /// and `--example` of each `crates/*/web/*/build.sh`). `--keep-going`: a
 /// unit that does not build for wasm is left out, the others kept. Empty
 /// when the target's standard library is not installed (said once).
-fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) -> BTreeMap<String, String> {
+fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str, mut diags: Option<&mut Vec<MirDiagnostic>>) -> BTreeMap<String, String> {
     if !wasm_target_installed(root) {
         eprintln!("mir-calls: {WASM_TARGET} is not installed (rustup target add {WASM_TARGET}); wasm-only code keeps the structural rules");
         return BTreeMap::new();
@@ -1238,7 +1360,7 @@ fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &
     let mut units = BTreeMap::new();
     for selection in wasm_check_selections(&packages, &demos) {
         let mut cmd = cargo_command(root);
-        cmd.args(["check", "--release", "--target", WASM_TARGET, "--keep-going", "--message-format=json-render-diagnostics", "-j", &jobs]);
+        cmd.args(["check", "--release", "--target", WASM_TARGET, "--keep-going", message_format(diags.is_some()), "-j", &jobs]);
         cmd.args(&selection);
         let output = cmd
             .env(MIR_WORKSPACE_ENV, root)
@@ -1259,7 +1381,11 @@ fn cargo_check_wasm_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &
         if !output.status.success() {
             eprintln!("mir-calls: some wasm32 compilations failed ({}, {}); their code keeps the structural rules", selection.join(" "), output.status);
         }
-        units.extend(units_of_messages(&String::from_utf8_lossy(&output.stdout), &members));
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        if let Some(d) = diags.as_mut() {
+            d.extend(diagnostics_of_messages(&stdout, WASM_TARGET));
+        }
+        units.extend(units_of_messages(&stdout, &members));
     }
     units
 }
@@ -1426,9 +1552,18 @@ fn cargo_command(root: &Path) -> std::process::Command {
     cmd
 }
 
-/// One `cargo check` with the wrapper; returns each workspace check-mode
-/// compilation's shard key (`<crate><suffix>`) with its package id spec.
-fn cargo_check_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) -> Result<BTreeMap<String, String>, String> {
+/// One `cargo check` with the wrapper (the default build): each workspace
+/// check-mode compilation's shard key (`<crate><suffix>`) with its package
+/// id spec, and the failing status when cargo failed. With `diags`, the
+/// diagnostics are collected there and the check runs with `--keep-going`
+/// ([`generate_with_diagnostics`]).
+fn cargo_check_units_with(
+    root: &Path,
+    out: &Path,
+    adapter: MirAdapter,
+    rustc: &str,
+    diags: Option<&mut Vec<MirDiagnostic>>,
+) -> Result<(Option<String>, BTreeMap<String, String>), String> {
     let exe = match std::env::current_exe() {
         Ok(e) => e,
         Err(e) => return Err(format!("current_exe: {e}")),
@@ -1436,7 +1571,10 @@ fn cargo_check_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) 
     let jobs = std::env::var("KOVAN_CARGO_JOBS").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "1".into());
     let features = required_features(root)?;
     let mut cmd = cargo_command(root);
-    cmd.args(["check", "--release", "--workspace", "--all-targets", "--message-format=json-render-diagnostics", "-j", &jobs]);
+    cmd.args(["check", "--release", "--workspace", "--all-targets", message_format(diags.is_some()), "-j", &jobs]);
+    if diags.is_some() {
+        cmd.arg("--keep-going");
+    }
     if !features.is_empty() {
         cmd.arg("--features").arg(features.join(","));
     }
@@ -1452,11 +1590,19 @@ fn cargo_check_units(root: &Path, out: &Path, adapter: MirAdapter, rustc: &str) 
         Ok(o) => o,
         Err(e) => return Err(format!("cargo: {e}")),
     };
-    if !output.status.success() {
-        return Err(format!("cargo check with the MIR wrapper failed ({})", output.status));
+    let failed = match output.status.success() {
+        true => None,
+        false => Some(output.status.to_string()),
+    };
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    if let Some(d) = diags {
+        d.extend(diagnostics_of_messages(&stdout, ""));
     }
-    let members = workspace_member_ids(root)?;
-    Ok(units_of_messages(&String::from_utf8_lossy(&output.stdout), &members))
+    let members = match workspace_member_ids(root) {
+        Ok(m) => m,
+        Err(e) => return Err(e),
+    };
+    Ok((failed, units_of_messages(&stdout, &members)))
 }
 
 /// Required features left off when generating (a system library this
@@ -1758,14 +1904,34 @@ pub fn host_cfg(root: &Path) -> String {
 /// `kovan-cli mir-calls`: generate the shards (unless `--mir-dir` names
 /// a folder of them), place their calls, and with `--compare
 /// <call-graph.json>` measure the edges against that graph.
-pub fn run(root: &Path, mir_dir: Option<PathBuf>, compare: Option<PathBuf>) -> Result<(), String> {
+pub fn run(root: &Path, mir_dir: Option<PathBuf>, compare: Option<PathBuf>, diagnostics: Option<PathBuf>) -> Result<(), String> {
     let root = match dunce::canonicalize(root) {
         Ok(r) => r,
         Err(e) => return Err(format!("{}: {e}", root.display())),
     };
-    let dir = match mir_dir {
-        Some(d) => d,
-        None => {
+    let dir = match (mir_dir, diagnostics) {
+        (Some(d), _) => d,
+        (None, Some(file)) => {
+            let d = root.join("target").join("kovan-mir").join("shards");
+            let check = match generate_with_diagnostics(&root, &d) {
+                Ok(c) => c,
+                Err(e) => return Err(e),
+            };
+            let json = match serde_json::to_string_pretty(&check.diagnostics) {
+                Ok(j) => j,
+                Err(e) => return Err(format!("diagnostics: {e}")),
+            };
+            if let Err(e) = std::fs::write(&file, json) {
+                return Err(format!("{}: {e}", file.display()));
+            }
+            eprintln!("mir-calls: {} diagnostics written to {}", check.diagnostics.len(), file.display());
+            if let Some(status) = check.failed {
+                return Err(format!("cargo check with the MIR wrapper failed ({status}); diagnostics in {}", file.display()));
+            }
+            eprintln!("mir-calls: {}, adapter {}: cargo check with --emit=mir took {:.0} s", check.rustc, check.adapter.id(), check.took.as_secs_f64());
+            d
+        }
+        (None, None) => {
             let d = root.join("target").join("kovan-mir").join("shards");
             let (took, adapter, rustc) = generate(&root, &d)?;
             eprintln!("mir-calls: {rustc}, adapter {}: cargo check with --emit=mir took {:.0} s", adapter.id(), took.as_secs_f64());
