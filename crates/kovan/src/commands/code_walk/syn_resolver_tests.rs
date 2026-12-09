@@ -842,3 +842,47 @@ fn a_use_path_resolves_to_the_function_it_names() {
     assert!(at("std::fmt::Debug", "Debug", 0).is_empty());
     assert!(at("pub fn caller", "caller", 0).is_empty(), "not a use line");
 }
+
+/// Methodology (GitHub #2069): a std function printed bare
+/// (`available_parallelism`) is not placed on a workspace stub of the same
+/// name that this compilation configures out. Fixture: as
+/// `outram-mc-libs/src/lib.rs`, a `mod thread` holding `pub(crate) use
+/// std::thread::available_parallelism;` under `cfg(feature = "std")` and a
+/// stub `fn available_parallelism` under `cfg(not(feature = "std"))`; the
+/// crate compiled with `feature="std"` on a Linux host. Before, `own_free`
+/// fell back to the stub when every candidate was configured out (5 such
+/// edges in the workspace graph). Now the call is outside; with the
+/// feature off, the stub is compiled and is the answer.
+///
+/// Prediction (before the first run, 2026-12-09): passes.
+///
+/// Result (2026-12-09): the first run failed in the test, not the code:
+/// it turned the feature off on the same resolver, and `set_crate_cfg`
+/// adds to a crate's set. With a fresh resolver for that half, passes.
+#[test]
+fn a_std_call_is_not_placed_on_a_configured_out_stub() {
+    let d = match tempfile::tempdir() {
+        Ok(d) => d,
+        Err(e) => panic!("a tempdir is needed for the fixture: {e}"),
+    };
+    let lib = "pub(crate) mod thread {\n    #[cfg(feature = \"std\")]\n    pub(crate) use std::thread::available_parallelism;\n    #[cfg(not(feature = \"std\"))]\n    pub(crate) fn available_parallelism() -> usize {\n        1\n    }\n}\npub fn cores() -> usize {\n    0\n}\n";
+    let rel = "crates/a/src/lib.rs";
+    match std::fs::create_dir_all(d.path().join("crates/a/src")) {
+        Ok(()) => {}
+        Err(e) => panic!("{e}"),
+    }
+    match std::fs::write(d.path().join(rel), lib) {
+        Ok(()) => {}
+        Err(e) => panic!("{e}"),
+    }
+    let mut r = SynResolver::new(d.path(), vec![SynMember { dir: "crates/a".into(), lib_names: vec!["a".into()], deps: Vec::new(), roots: Vec::new() }]);
+    r.set_host_cfg("target_arch=\"x86_64\"\nunix\n");
+    r.set_crate_cfg(rel, "", "", &["feature=\"std\"".to_string()]);
+    assert_eq!(r.mir_callee(rel, "available_parallelism"), MirTarget::Outside);
+    // With the feature off (a fresh resolver: `set_crate_cfg` adds to a
+    // crate's set), the stub is what is compiled.
+    let mut r = SynResolver::new(d.path(), vec![SynMember { dir: "crates/a".into(), lib_names: vec!["a".into()], deps: Vec::new(), roots: Vec::new() }]);
+    r.set_host_cfg("target_arch=\"x86_64\"\nunix\n");
+    r.set_crate_cfg(rel, "", "", &[]);
+    assert_eq!(r.mir_callee(rel, "available_parallelism"), MirTarget::Here(rel.to_string(), line_of(lib, "fn available_parallelism") + 1));
+}

@@ -3641,8 +3641,13 @@ impl SynResolver {
         // printed (visible, possibly re-exported) one.
         // A host compilation never compiles a declaration whose `cfg` is
         // false on this host (a wasm or Android alternative).
-        let native: Vec<&Def> = fits.iter().copied().filter(|d| self.host_compiles(d)).collect();
-        let fits = if native.is_empty() { fits } else { native };
+        // ~~When none is compiled here, all of them~~ CORRECTED 2026-12-09
+        // (GitHub #2069): only those, never a declaration whose `cfg` is
+        // false here. `host_compiles` already counts an undecided `cfg` as
+        // compiled, so the fallback only ever returned a configured-out
+        // stub (`outram_mc_libs::thread::available_parallelism`, under
+        // `cfg(not(feature = "std"))`, for std's own, printed bare).
+        let fits: Vec<&Def> = fits.iter().copied().filter(|d| self.host_compiles(d)).collect();
         // At the root module (`main`, a binary's helpers), the compilation's
         // own root file: `src/main.rs` and each `src/bin/*.rs` are one target
         // to [`target_of`] but separate compilations.
