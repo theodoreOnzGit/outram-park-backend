@@ -93,8 +93,13 @@ adapter, comparisons) and `src/commands/code_walk/syn_resolver.rs`
      example's `app::App` beside the crate binary's).
 5. **The graph.** The same builder as the structural index walks each
    function's call sites and answers each from that function's compiler
-   callees. A site whose name fits several of them (`a.get()` and `b.get()`
-   of two types) is answered with all of them, counted apart. Compiler
+   callees. ~~A site whose name fits several of them (`a.get()` and
+   `b.get()` of two types) is answered with all of them, counted apart.~~
+   **CHANGED 2026-12-09 (GitHub #2070):** a site is answered from them only
+   when the compiler's calls of its name settle it; a site whose name fits
+   several is answered by its written type, else left unresolved (see
+   "A call site settled by the compiler's calls of its name" below). "Answered with
+   all" remains only where a function has no call record. Compiler
    callees no site spells (operators on workspace types, functions passed by
    path) are added after the walk.
 
@@ -315,6 +320,155 @@ JSON array.
   E0308 on line 1 and a warning on line 2 returns both, then fails; with the
   error fixed it returns the warning and succeeds. Both passed 2026-12-09,
   as predicted.
+
+## Found by multiphysics-lsp's comparisons (GitHub #2069, #2070, #2071; 2026-12-09)
+
+multiphysics-lsp ports `mir_calls.rs` and `code_walk/syn_resolver.rs`
+verbatim. Its comparisons with Rust Glancer and rust-analyzer found five
+gaps that could only be closed here. Each is pinned by a test whose doc
+comment holds its method, prediction and result.
+
+### A `use` path to its declaration (#2071 item 1)
+
+`SynResolver::use_target(rel, line, character)` gives the workspace
+function(s) a `use` or `pub use` item names at a position, as (file, 1-based
+line). The segment under the cursor counts only when it ends a path, an
+alias counting as the item it renames; a module segment, a glob, `self` or
+a std path answers nothing. The path is made absolute in the inline `mod`
+around it and placed as a compiler path is (`mir_callee`), so `pub use`
+re-exports are followed; when several declarations fit (a cfg alternative
+per platform), all the path can name. kovan does not enable proc-macro2's
+`span-locations`, so the item and segment are found by a token scan of the
+blanked text, not by syn's spans.
+
+- **Fixture** (`a_use_path_resolves_to_the_function_it_names`): a plain
+  `use`, a group with a rename, a `pub use` re-export followed across
+  crates, `super::` inside an inline `mod`, and a module segment, a std path
+  and a non-`use` line that answer nothing. Passed as predicted.
+- **Whole workspace** (a throwaway sweep, 2026-12-09, not committed): every
+  path-ending segment of every `use` item in `crates/`, 69,684 of them
+  (most name types, traits, modules or std items). **12,416** answered with
+  a function; **0** of the answers is a function not of the name the `use`
+  names (or its alias's original); **0** non-final segments answered; 30
+  answered with several. The case multiphysics-lsp's doc names,
+  `use super::flat::{nint, ..}` (`heatr/driver/hout.rs:20`), gives
+  `flat.rs:26`, `fn nint`. multiphysics-lsp does not commit its 18 missed
+  references one by one, so this sweep, not that sample, is the check.
+
+### A std call on a configured-out stub (#2069)
+
+`own_free` fell back to every candidate when none was compiled for the
+compilation being placed. `host_compiles` already counts an undecided `cfg`
+as compiled, so the fallback only ever returned a declaration whose `cfg`
+is false: `outram_mc_libs::thread::available_parallelism` under
+`cfg(not(feature = "std"))`, for std's own, printed bare. The fallback is
+gone (`a_std_call_is_not_placed_on_a_configured_out_stub`).
+
+### A call site settled by the compiler's calls of its name (#2070)
+
+The compiler's callees are known per function, not per call site, so a
+site was answered with the one same-named callee even when it called a
+std method of that name (`cell_volumes.as_slice()` on a `Vec` beside
+`phi.internal.as_slice()` on a `Field`), and with every same-named callee
+when there were several (`f32` and `f64` impls of `r_ln`). Stable MIR has
+no spans on calls, but it does have every call, std ones too. Now
+`edges_of_shards` records, per caller and callee name, where the
+compiler's calls went and how many (`MirReport::call_names`), and a site
+is answered from the compiler only when every compiled call of its name
+went to that one declaration and at least as many were compiled as the
+body writes (`compiler_decides`). Otherwise:
+
+- a site whose written path names a type (`Vec::new()`,
+  `LduMatrix::new(..)`) or whose receiver is `self` gets the structural
+  answer when it is one of the callees or outside;
+- any other is left unresolved, never guessed (`mir_mixed` in the
+  generator line counts them);
+- the edge itself stays, through `mir_uncovered`, on the caller's
+  declaration line rather than on "the first line naming it", which was
+  the wrong line again.
+
+A turbofish hides a written type (`Vec::<u8>::new()`): `qualifier` stops
+at its `>`, so such a site stays unresolved
+(`a_call_site_is_answered_from_the_compiler_only_when_its_calls_settle_it`;
+the prediction had it outside).
+
+### The compiler's diagnostics (#2071 item 2)
+
+See "The compiler's diagnostics from the same check" above.
+
+### Placing in parallel (#2071 item 3)
+
+`edges_of_shards` places the shards on scoped threads (one per core, at
+most one per shard), each thread with its own memo, and merges each
+shard's result in shard order. The compilation being placed (target, pass,
+loadable crates) moved from three `RwLock` fields of the resolver to a
+per-thread value (`ACTIVE`), so each thread places its own. The serial
+function is kept unchanged as `edges_of_shards_serial`, the oracle.
+
+- **Fixture** (`placing_in_parallel_changes_nothing`): four shards
+  (default build, all-features pass, wasm32, a second crate): the two
+  `MirReport`s are equal field for field.
+- **This workspace's shards** (`the_parallel_placement_equals_the_serial_on_this_workspace`,
+  ignored, 2026-12-09): 2,780 shards, 5,123,335 calls, 199,481 edges:
+  **equal**. Serial 182.3 s, parallel 53.6 s on 4 threads (3.4×).
+  Hardware: Intel Xeon @ 2.10 GHz, 4 logical cores, 4 threads used, 15 GB RAM, Linux
+  6.18, CPU only, the container otherwise idle.
+
+### What it does to kovan's own graph
+
+Measured 2026-12-09 on this workspace (rustc 1.99.1, the same shards for
+both: the wrapper at one path, so cargo kept every compilation), `kovan-cli
+call-graph --backend mir`, before (`b84dd6a9b`) and after (`9a24c9c91`):
+
+| | before | after |
+|---|---|---|
+| calls (caller, callee, kind) | 197,118 | 196,990 |
+| call sites | 328,005 | 289,682 |
+| sites answered with several same-named callees | 13,496 | 2 |
+| sites the compiler's calls of the name do not settle | (none counted) | 39,384 |
+| resolved / ambiguous / outside | 314,150 / 9,790 / 582,079 | 289,974 / 14,954 / 587,639 |
+
+**Prediction (written before the runs):** the edges fall by 5 to 20
+(#2069's stub only; #2070, the diagnostics, `use_target` and the parallel
+placement change none); `Field::as_slice` loses at least 13 sites and
+`Rdf::set` at least 11.
+
+**Measured:**
+
+- **108 caller-callee pairs are gone, not 5 to 20: the prediction missed.**
+  107 of them were std calls placed on configured-out stubs by #2069's
+  fallback, the same defect on more names than the issue saw:
+  `tuas_boussinesq_solver`'s `spawn` (66), the `var` stubs of
+  outram-park-fork-cfmesh (18), outram-mc-libs (13) and nee_soon (3), two
+  `var_os` of nee_soon, and `available_parallelism` (5). The 108th is
+  `double_pipe_twin_web`'s `Engine::point` -> `generate.rs::ua`, whose
+  call reads `one_d::ua(..)` (not checked further). 4 pairs are new, all
+  kovan's own new code.
+- **20 pairs changed from `call` to `fn_value`.** Read in the source, the
+  "call" lines were other types' methods (`v.parse::<usize>()` as
+  `Show::parse`, `BTreeMap::new()` as `MatBuf::new`), and the compiler saw
+  the function only passed as a value there: the new kind is the right one.
+- **`Rdf::set`: 82 -> 71 sites**, exactly the 11 wrong `item.set(..)`.
+  **`Field::as_slice`: 974 -> 947**, the 13 wrong ones and 14 right ones in
+  the same callers (a caller calling both `Vec::as_slice` and
+  `Field::as_slice` now has neither line). `vol_integral`'s edge is on its
+  declaration line, not on `:1176`.
+- **Sites: 38,323 fewer.** A random sample of 20 of the lost line
+  instances (2026-12-09, seed 7) read in the source: about 13-14 were
+  wrong before (`format!(..)` as a workspace `format`, `Ratio::new` and
+  `Vec::new` as workspace `new`s, `<Htr10 as McRung>::legend` as
+  `Ugraphite::legend`, a field's method as its owner's), about 5-6 right
+  (`net.total_mass()`, `xctx.request(..)`, in callers that also call a
+  same-named method of another type). So roughly two thirds of the loss is
+  wrong lines removed and one third right lines given up, on a sample of
+  20. The edges are all kept. The first version of this rule had 160 fewer
+  sites: written types the structural rules could not settle (`Rgb::new`
+  with two `Rgb` types) were left unresolved; the written-type rule
+  answers them (the `Rgb::new` lines checked by hand, the rest not).
+
+**Which numbers to quote:** the after column. The before column's 13,496
+"answered with several" sites put each such line on every same-named
+callee, so it overstated the sites.
 
 ## Diagnosis
 

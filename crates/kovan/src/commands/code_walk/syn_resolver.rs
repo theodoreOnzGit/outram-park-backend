@@ -254,7 +254,9 @@ pub(crate) struct SynResolver {
     /// Call sites whose name fits several of the compiler's callees of the
     /// function (`a.get()` and `b.get()` of two types) that no structural
     /// rule split: answered with all of them (each is called there; which
-    /// line is which is not known).
+    /// line is which is not known). Since 2026-12-09 (GitHub #2070) only for
+    /// a function with no call record ([`Self::set_mir_names`]); with one,
+    /// such a site is [`Self::mir_mixed`]'s.
     pub(crate) mir_shared: usize,
     /// (caller, callee) pairs the compiler saw as a function passed by
     /// value, not called.
@@ -2505,7 +2507,9 @@ impl SynResolver {
                 } else {
                     // ~~unresolved~~ CHANGED 2026-12-07: the compiler says
                     // the function calls each of them; this site is one of
-                    // them. Answered with all, counted apart.
+                    // them. Answered with all, counted apart. (Reached
+                    // only without a call record for the function: with
+                    // one, `mixed_answer` answered above, GitHub #2070.)
                     self.mir_shared += 1;
                     self.counts.resolved += 1;
                     fits.iter().map(|d| self.site(d)).collect()
