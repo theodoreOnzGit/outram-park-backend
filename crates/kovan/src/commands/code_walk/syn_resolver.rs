@@ -2314,9 +2314,13 @@ impl SynResolver {
     /// the current function: `None` when the compiler's calls of the name
     /// settle it ([`compiler_decides`]), so the earlier rules answer; else
     /// the answer here (GitHub #2070). A site whose written path names a
-    /// type (`Vec::new()`, `LduMatrix::new(..)`) or whose receiver is
-    /// `self` is answered by the structural rules when they give one of
-    /// `fits` or outside; any other is left unresolved, never guessed.
+    /// type or trait (`Rgb::new(..)`, `Self::new()`) is the one of `fits`
+    /// with that self type or trait; with none, and no workspace
+    /// declaration of the name having it, outside (`Vec::new()`,
+    /// `egui::Stroke::new(..)`); with several (two impls of one trait),
+    /// unresolved. Otherwise a written module path or a `self` receiver is
+    /// answered by the structural rules when they give one of `fits` or
+    /// outside; any other site is left unresolved, never guessed.
     fn mixed_answer(&mut self, rel: &str, l: u32, c: u32, text: &str, name: &str, fits: &[Def]) -> Option<Vec<Site>> {
         if self.mir_names.is_empty() {
             return None;
@@ -2340,7 +2344,40 @@ impl SynResolver {
             let recv = before.trim_end().strip_suffix('.').unwrap_or("").trim_end();
             recv.ends_with("self") && !recv[..recv.len() - 4].ends_with(|ch: char| ch == '_' || ch.is_alphanumeric() || ch == '.')
         };
-        let typed = !method && !qualifier(text, c).is_empty();
+        let q = match method {
+            true => Vec::new(),
+            false => qualifier(text, c),
+        };
+        let typed = !q.is_empty();
+        // A written type (`Rgb::new`, `Self::new`, `RealMath::r_ln`): the
+        // compiler's callee of the name with that self type or trait. None
+        // of them, and no workspace declaration of the name with it: a
+        // foreign type's (`egui::Stroke::new`, `BTreeMap::new`).
+        let written = match q.last().map(String::as_str) {
+            Some("Self") => self.enclosing_impl(l).unwrap_or_default(),
+            Some(t) => t.to_string(),
+            None => String::new(),
+        };
+        if written.chars().next().is_some_and(char::is_uppercase) {
+            let has_type = |d: &Def| match (&d.impl_real, &d.container) {
+                (Some((self_ty, tr)), _) => bare_type(self_ty) == written || tr.as_deref().is_some_and(|t| bare_type(t) == written),
+                (None, Container::Impl { self_ty, trait_name }) => bare_type(self_ty) == written || trait_name.as_deref().is_some_and(|t| bare_type(t) == written),
+                _ => false,
+            };
+            let of_type: Vec<&Def> = fits.iter().filter(|d| has_type(d)).collect();
+            match of_type.as_slice() {
+                [d] => {
+                    self.counts.resolved += 1;
+                    return Some(vec![self.site(d)]);
+                }
+                [] if !self.by_name.get(name).is_some_and(|ds| ds.iter().any(has_type)) => return Some(self.outside()),
+                [] => {}
+                _ => {
+                    self.counts.ambiguous += 1;
+                    return Some(Vec::new());
+                }
+            }
+        }
         if typed || on_self {
             let saved = self.counts;
             let structural = self.resolve_syn(rel, l, c);

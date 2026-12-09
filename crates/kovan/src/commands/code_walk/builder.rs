@@ -919,6 +919,13 @@ impl Workspace {
                     true => decl.line + 1,
                     false => body.iter().find(|(_, code)| code.contains(d.name.as_str())).map_or(decl.line + 1, |(ln, _)| ln + 1),
                 };
+                // Passed as a value and also called (a site left unresolved
+                // above): a call, as its resolved site would have made it.
+                let called = match &self.resolver {
+                    Resolver::Syn(r) => r.mir_calls_named(&file, decl.line + 1, decl.body, &d.name).contains_key(&format!("{rel}:{line1}")),
+                    _ => false,
+                };
+                let value = value && !called;
                 if let Container::Trait { name } = &d.container {
                     push_gap(walk, Gap {
                         from: id,
