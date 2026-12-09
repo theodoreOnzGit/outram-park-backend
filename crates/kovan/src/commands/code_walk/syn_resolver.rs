@@ -39,7 +39,7 @@
 //! type, a macro's expansion) stay unresolved here and are what the semantic
 //! validation adds.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use super::source::{Container, FileIndex, FnDecl};
@@ -158,9 +158,32 @@ pub(crate) struct SynMember {
 struct Current {
     rel: String,
     lines: Vec<String>,
+    /// The same lines with comments and literals blanked
+    /// ([`FileIndex::code`]).
+    code: Vec<String>,
     fns: Vec<FnDecl>,
     /// Name brought into scope by a `use` -> its full path (`a::b::f`).
     imports: HashMap<String, Vec<String>>,
+}
+
+/// The compilation whose functions and calls are placed next
+/// ([`SynResolver::set_active_target`], `set_active_pass`,
+/// `set_active_deps`): a shard's target (empty for the host), its pass
+/// (empty for the default build, `features` for the all-features one) and
+/// the members it can load (the closure of its `--extern` crates; `None`:
+/// every dependency). Per thread, so shards can be placed on several
+/// threads at once (GitHub #2071 item 3); a thread that sets none sees the
+/// host's default build.
+#[derive(Debug, Default)]
+struct Active {
+    target: String,
+    pass: String,
+    deps: Option<std::collections::HashSet<usize>>,
+}
+
+thread_local! {
+    /// The calling thread's [`Active`].
+    static ACTIVE: std::cell::RefCell<Active> = std::cell::RefCell::new(Active::default());
 }
 
 /// Answers definition queries by name and path (module doc).
@@ -187,19 +210,11 @@ pub(crate) struct SynResolver {
     /// Other targets' cfg (`rustc --print cfg --target <triple>`), by
     /// triple ([`Self::set_target_cfg`]).
     target_cfg: HashMap<String, std::collections::HashSet<String>>,
-    /// The target of the compilation being placed (a shard's `--target`);
-    /// empty for the host ([`Self::set_active_target`]).
-    active_target: std::sync::RwLock<String>,
-    /// The members the compilation being placed can load (the closure of
-    /// its `--extern` crates for its target); `None`: not known, every
-    /// dependency ([`Self::set_active_deps`]).
-    active_deps: std::sync::RwLock<Option<std::collections::HashSet<usize>>>,
+    // ~~active_target, active_deps, active_pass: RwLock fields~~ MOVED
+    // 2026-12-09 (GitHub #2071 item 3) to the calling thread's [`ACTIVE`],
+    // so each placing thread has its own compilation.
     /// Per member, the `--cfg` values its compilations had (features).
     crate_cfg: HashMap<(String, String, usize), std::collections::HashSet<String>>,
-    /// The generation pass of the compilation being placed (a shard's
-    /// `pass`: empty for the default build, `features` for the
-    /// all-features one) ([`Self::set_active_pass`]).
-    active_pass: std::sync::RwLock<String>,
     /// Per file: its `use` names, glob re-exports and the items it declares
     /// (`struct`, `enum`, `type`, `trait`, `fn` names), read once for
     /// [`Self::follow_reexport`] and [`Self::type_module`].
@@ -244,6 +259,18 @@ pub(crate) struct SynResolver {
     /// (caller, callee) pairs the compiler saw as a function passed by
     /// value, not called.
     mir_values: std::collections::HashSet<((String, u32), (String, u32))>,
+    /// Per caller and callee name, where the compiler's calls of the name
+    /// went and how many ([`crate::commands::mir_calls::MirReport::call_names`]).
+    mir_names: crate::commands::mir_calls::CallNames,
+    /// The callers of [`Self::mir_names`] by file, as 1-based lines.
+    mir_names_lines: HashMap<String, Vec<u32>>,
+    /// Memo of [`Self::sites_named`]: (caller, name) -> call sites.
+    site_memo: HashMap<((String, u32), String), u32>,
+    /// Call sites whose name the compiler's calls do not settle (some went
+    /// to std, to another declaration, or fewer were compiled than the
+    /// source writes): answered by a written type or a `self` receiver,
+    /// else left unresolved (GitHub #2070).
+    pub(crate) mir_mixed: usize,
 }
 
 /// The `.rs` files under `dir`, recursively, skipping `target` and hidden
@@ -359,6 +386,73 @@ fn is_called(line: &str, col: u32) -> bool {
     let rest: String = line.chars().skip(col as usize).skip_while(|c| *c == '_' || c.is_alphanumeric()).collect();
     let rest = rest.trim_start();
     rest.starts_with('(') || rest.starts_with("::")
+}
+
+/// How many calls of `name` the code `lines` (comments and literals
+/// blanked) write: the name as a whole word followed by `(`, or by a
+/// turbofish (`::<..>`) and `(`, and not declared there (`fn name(`).
+/// A macro (`name!(`) is not a call of it.
+pub(crate) fn count_call_sites<'a>(lines: impl Iterator<Item = &'a str>, name: &str) -> u32 {
+    let word = |c: char| c == '_' || c.is_alphanumeric();
+    let mut n = 0u32;
+    if name.is_empty() {
+        return 0;
+    }
+    for line in lines {
+        let c: Vec<char> = line.chars().collect();
+        let w: Vec<char> = name.chars().collect();
+        let mut i = 0usize;
+        while i + w.len() <= c.len() {
+            if c[i..i + w.len()] != w[..] || (i > 0 && word(c[i - 1])) || c.get(i + w.len()).is_some_and(|ch| word(*ch)) {
+                i += 1;
+                continue;
+            }
+            let before: String = c[..i].iter().collect();
+            let declared = before.trim_end().ends_with("fn") && before.trim_end().len() >= 2 && !before.trim_end()[..before.trim_end().len() - 2].ends_with(|ch: char| word(ch));
+            let mut j = i + w.len();
+            while j < c.len() && c[j].is_whitespace() {
+                j += 1;
+            }
+            // A turbofish: `::<` up to its matching `>`.
+            if c.get(j) == Some(&':') && c.get(j + 1) == Some(&':') && c.get(j + 2) == Some(&'<') {
+                let mut depth = 0i32;
+                let mut k = j + 2;
+                while k < c.len() {
+                    match c[k] {
+                        '<' => depth += 1,
+                        '>' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                    k += 1;
+                }
+                j = k + 1;
+                while j < c.len() && c[j].is_whitespace() {
+                    j += 1;
+                }
+            }
+            if c.get(j) == Some(&'(') && !declared {
+                n += 1;
+            }
+            i += w.len();
+        }
+    }
+    n
+}
+
+/// Whether the compiler's calls of a name in a function (`calls`,
+/// placement -> count, [`crate::commands::mir_calls::placement_key`]) say
+/// that each of its `sites` call sites calls `target`: every compiled call
+/// of the name went there, and at least as many were compiled as the source
+/// writes (GitHub #2070: a same-named std method, `Vec::as_slice` beside a
+/// workspace `Field::as_slice`, or a site in configured-out code, makes
+/// them not say it).
+pub(crate) fn compiler_decides(calls: &BTreeMap<String, u32>, target: &str, sites: u32) -> bool {
+    calls.len() == 1 && calls.get(target).is_some_and(|m| sites <= *m)
 }
 
 /// Every name a file's `use` declarations bring into scope, with its full
@@ -1969,10 +2063,7 @@ impl SynResolver {
             alias_full,
             host_cfg: std::collections::HashSet::new(),
             target_cfg: HashMap::new(),
-            active_target: std::sync::RwLock::new(String::new()),
-            active_deps: std::sync::RwLock::new(None),
             crate_cfg: HashMap::new(),
-            active_pass: std::sync::RwLock::new(String::new()),
             aliases,
             renames,
             file_modules,
@@ -1989,6 +2080,10 @@ impl SynResolver {
             mir_counts: (0, 0),
             mir_shared: 0,
             mir_values: std::collections::HashSet::new(),
+            mir_names: HashMap::new(),
+            mir_names_lines: HashMap::new(),
+            site_memo: HashMap::new(),
+            mir_mixed: 0,
         }
     }
 
@@ -2031,10 +2126,7 @@ impl SynResolver {
         // Another crate's library, never its binaries (`src/bin/..`), and
         // only one the compilation being placed can load (for its target:
         // a dependency declared for the host only is not in a wasm build).
-        let loadable = match self.active_deps.read() {
-            Ok(a) => a.as_ref().is_none_or(|set| set.contains(&d.krate)),
-            Err(_) => true,
-        };
+        let loadable = ACTIVE.with(|a| a.borrow().deps.as_ref().is_none_or(|set| set.contains(&d.krate)));
         theirs.is_none() && binary_of(&d.rel).is_none() && loadable && self.members.get(k).is_some_and(|m| m.deps.contains(&d.krate))
     }
 
@@ -2051,7 +2143,7 @@ impl SynResolver {
             Err(_) => String::new(),
         };
         let idx = FileIndex::parse(&text);
-        self.current = Some(Current { rel: rel.to_string(), lines: idx.lines, fns: idx.fns, imports: imports_of(&text) });
+        self.current = Some(Current { rel: rel.to_string(), lines: idx.lines, code: idx.code, fns: idx.fns, imports: imports_of(&text) });
     }
 
     fn site(&self, d: &Def) -> Site {
@@ -2156,6 +2248,118 @@ impl SynResolver {
         self.mir = Some(callees);
     }
 
+    /// Where the compiler's calls of each name went, per caller
+    /// ([`crate::commands::mir_calls::MirReport::call_names`]): a call
+    /// site is then answered from the compiler only when they settle it
+    /// (GitHub #2070). Without them, the earlier rules alone.
+    pub(crate) fn set_mir_names(&mut self, names: crate::commands::mir_calls::CallNames) {
+        let mut lines: HashMap<String, Vec<u32>> = HashMap::new();
+        for (f, l) in names.keys() {
+            lines.entry(f.clone()).or_default().push(*l);
+        }
+        self.mir_names = names;
+        self.mir_names_lines = lines;
+        self.site_memo.clear();
+    }
+
+    /// The compiler's calls of `name` in the function at 1-based `line1` of
+    /// `file` and in the functions nested in its 0-based `body` (whose calls
+    /// the call graph gives it, [`crate::commands::mir_calls::merge_nested_callees`]),
+    /// as placement -> count. Empty without a record.
+    pub(crate) fn mir_calls_named(&self, file: &str, line1: u32, body: Option<(u32, u32)>, name: &str) -> BTreeMap<String, u32> {
+        let mut out: BTreeMap<String, u32> = BTreeMap::new();
+        let Some(lines) = self.mir_names_lines.get(file) else { return out };
+        for &l in lines {
+            let inside = l == line1 || body.is_some_and(|(a, b)| a < l && l - 1 <= b);
+            if !inside {
+                continue;
+            }
+            if let Some(places) = self.mir_names.get(&(file.to_string(), l)).and_then(|n| n.get(name)) {
+                for (p, c) in places {
+                    *out.entry(p.clone()).or_insert(0) += *c;
+                }
+            }
+        }
+        out
+    }
+
+    /// How many calls of `name` the body of the current file's function at
+    /// 1-based line `caller.1` writes ([`count_call_sites`]), memoised.
+    fn sites_named(&mut self, caller: &(String, u32), name: &str) -> u32 {
+        let key = (caller.clone(), name.to_string());
+        if let Some(n) = self.site_memo.get(&key) {
+            return *n;
+        }
+        let n = match self.current.as_ref() {
+            Some(cur) => match cur.fns.iter().find(|f| f.line + 1 == caller.1).and_then(|f| f.body.map(|b| (b, f.body_col))) {
+                Some(((a, b), col)) => {
+                    let body = (a..=b).filter_map(|ln| {
+                        cur.code.get(ln as usize).map(|t| match ln == a {
+                            true => t.chars().skip(col as usize + 1).collect::<String>(),
+                            false => t.clone(),
+                        })
+                    });
+                    let lines: Vec<String> = body.collect();
+                    count_call_sites(lines.iter().map(String::as_str), name)
+                }
+                None => 0,
+            },
+            None => 0,
+        };
+        self.site_memo.insert(key, n);
+        n
+    }
+
+    /// For a call site whose name `fits` some of the compiler's callees of
+    /// the current function: `None` when the compiler's calls of the name
+    /// settle it ([`compiler_decides`]), so the earlier rules answer; else
+    /// the answer here (GitHub #2070). A site whose written path names a
+    /// type (`Vec::new()`, `LduMatrix::new(..)`) or whose receiver is
+    /// `self` is answered by the structural rules when they give one of
+    /// `fits` or outside; any other is left unresolved, never guessed.
+    fn mixed_answer(&mut self, rel: &str, l: u32, c: u32, text: &str, name: &str, fits: &[Def]) -> Option<Vec<Site>> {
+        if self.mir_names.is_empty() {
+            return None;
+        }
+        let caller = self.mir_caller.clone()?;
+        let body = self.current.as_ref().and_then(|cur| cur.fns.iter().find(|f| f.line + 1 == caller.1).and_then(|f| f.body));
+        let calls = self.mir_calls_named(&caller.0, caller.1, body, name);
+        if calls.is_empty() {
+            return None;
+        }
+        let sites = self.sites_named(&caller, name);
+        if let [x] = fits {
+            if compiler_decides(&calls, &format!("{}:{}", x.rel, x.line + 1), sites) {
+                return None;
+            }
+        }
+        self.mir_mixed += 1;
+        let method = is_method_call(text, c);
+        let on_self = method && {
+            let before: String = text.chars().take(c as usize).collect();
+            let recv = before.trim_end().strip_suffix('.').unwrap_or("").trim_end();
+            recv.ends_with("self") && !recv[..recv.len() - 4].ends_with(|ch: char| ch == '_' || ch.is_alphanumeric() || ch == '.')
+        };
+        let typed = !method && !qualifier(text, c).is_empty();
+        if typed || on_self {
+            let saved = self.counts;
+            let structural = self.resolve_syn(rel, l, c);
+            self.counts = saved;
+            if let [(p, line, _)] = structural.as_slice() {
+                if p.as_path() == Path::new(OUTSIDE_SITE) {
+                    self.counts.outside += 1;
+                    return Some(structural);
+                }
+                if fits.iter().any(|f| self.root.join(&f.rel) == *p && f.line == *line) {
+                    self.counts.resolved += 1;
+                    return Some(structural);
+                }
+            }
+        }
+        self.counts.ambiguous += 1;
+        Some(Vec::new())
+    }
+
     /// The (caller, callee) pairs the compiler saw as a function value.
     pub(crate) fn set_mir_values(&mut self, values: std::collections::HashSet<((String, u32), (String, u32))>) {
         self.mir_values = values;
@@ -2228,6 +2432,10 @@ impl SynResolver {
             (true, Some(cur)) => cur.imports.get(&written).and_then(|p| p.last().cloned()),
             _ => None,
         };
+        let real = match &imported {
+            Some(r) => r.clone(),
+            None => written.clone(),
+        };
         let mut fits: Vec<Def> = Vec::new();
         for name in [Some(written), imported].into_iter().flatten() {
             if let Some(defs) = self.by_name.get(&name) {
@@ -2236,6 +2444,11 @@ impl SynResolver {
                         fits.push(d.clone());
                     }
                 }
+            }
+        }
+        if !fits.is_empty() {
+            if let Some(answer) = self.mixed_answer(rel, l, c, &text, &real, &fits) {
+                return answer;
             }
         }
         match fits.len() {
@@ -2658,26 +2871,21 @@ impl SynResolver {
 
     /// The target of the compilation whose functions and calls are placed
     /// next (a shard's `--target`; empty for the host).
+    /// For the calling thread only ([`ACTIVE`]).
     pub(crate) fn set_active_target(&self, triple: &str) {
-        match self.active_target.write() {
-            Ok(mut t) => {
-                if *t != triple {
-                    *t = triple.to_string();
-                }
+        ACTIVE.with(|a| {
+            let mut a = a.borrow_mut();
+            if a.target != triple {
+                a.target = triple.to_string();
             }
-            // A poisoned lock: a placing thread panicked; keep the host.
-            Err(_) => {}
-        }
+        });
     }
 
     /// The members the compilation whose calls are placed next can load
     /// (`None`: every dependency of its crate, as `cargo metadata` says).
+    /// For the calling thread only ([`ACTIVE`]).
     pub(crate) fn set_active_deps(&self, deps: Option<std::collections::HashSet<usize>>) {
-        match self.active_deps.write() {
-            Ok(mut d) => *d = deps,
-            // A poisoned lock: a placing thread panicked; keep what it held.
-            Err(_) => {}
-        }
+        ACTIVE.with(|a| a.borrow_mut().deps = deps);
     }
 
     /// The member whose library is named `name` (`petir`).
@@ -2699,10 +2907,10 @@ impl SynResolver {
     /// ([`Self::set_crate_cfg`]). (Unknown target: always, wasm-only
     /// declarations aside.)
     fn host_compiles(&self, d: &Def) -> bool {
-        let active = match self.active_target.read() {
-            Ok(t) => t.clone(),
-            Err(_) => String::new(),
-        };
+        let (active, pass) = ACTIVE.with(|a| {
+            let a = a.borrow();
+            (a.target.clone(), a.pass.clone())
+        });
         let cfg = match active.is_empty() {
             true => &self.host_cfg,
             false => match self.target_cfg.get(&active) {
@@ -2713,10 +2921,6 @@ impl SynResolver {
         if cfg.is_empty() {
             return !d.wasm_only;
         }
-        let pass = match self.active_pass.read() {
-            Ok(p) => p.clone(),
-            Err(_) => String::new(),
-        };
         // The features `d`'s crate had in this pass and target; a crate the
         // pass compiled exactly as the default build did has its shard
         // there only.
@@ -2745,16 +2949,14 @@ impl SynResolver {
 
     /// The generation pass of the compilation placed next (a shard's
     /// `pass`).
+    /// For the calling thread only ([`ACTIVE`]).
     pub(crate) fn set_active_pass(&self, pass: &str) {
-        match self.active_pass.write() {
-            Ok(mut p) => {
-                if *p != pass {
-                    *p = pass.to_string();
-                }
+        ACTIVE.with(|a| {
+            let mut a = a.borrow_mut();
+            if a.pass != pass {
+                a.pass = pass.to_string();
             }
-            // A poisoned lock: a placing thread panicked; keep what it held.
-            Err(_) => {}
-        }
+        });
     }
 
     /// The functions the compiler compiled ([`Self::compiled`]).

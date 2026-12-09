@@ -538,6 +538,7 @@ fn mir_workspace(root: &Path, all: &[Member], json: &str, dir: Option<&Path>) ->
     super::mir_calls::merge_nested_callees(root, &mut table, &mut values);
     resolver.set_mir(table);
     resolver.set_mir_values(values);
+    resolver.set_mir_names(rep.call_names);
     let ws = Workspace::open_with(root, resolver)?;
     Ok((
         ws,
@@ -560,8 +561,8 @@ fn with_syn_counts(mut g: Generator, ws: &Workspace) -> Generator {
     if g.backend == Backend::Mir {
         if let (Some(c), Some((m, s))) = (ws.syn_counts(), ws.mir_counts()) {
             g.rust_analyzer = format!(
-                "{}; call sites: {m} answered from the compiler's callees ({} of them shared by same-named callees), {s} by the structural rules; {} resolved, {} ambiguous left unresolved, {} outside the workspace",
-                g.rust_analyzer, ws.mir_shared(), c.resolved + c.unresolved, c.ambiguous, c.outside
+                "{}; call sites: {m} answered from the compiler's callees ({} of them shared by same-named callees, {} not settled by the compiler's calls of the name), {s} by the structural rules; {} resolved, {} ambiguous left unresolved, {} outside the workspace",
+                g.rust_analyzer, ws.mir_shared(), ws.mir_mixed(), c.resolved + c.unresolved, c.ambiguous, c.outside
             );
         }
         return g;

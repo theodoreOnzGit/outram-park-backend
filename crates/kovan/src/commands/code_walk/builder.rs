@@ -514,6 +514,15 @@ impl Workspace {
         }
     }
 
+    /// Call sites whose name the compiler's calls do not settle (GitHub
+    /// #2070; [`super::syn_resolver::SynResolver::mir_mixed`]).
+    pub(crate) fn mir_mixed(&self) -> usize {
+        match &self.resolver {
+            Resolver::Syn(s) => s.mir_mixed,
+            _ => 0,
+        }
+    }
+
     /// Call sites answered from the compiler's callees, and those left to
     /// the structural rules, when the resolver carries them.
     pub(crate) fn mir_counts(&self) -> Option<(usize, usize)> {
@@ -892,11 +901,24 @@ impl Workspace {
                     continue;
                 };
                 let idx = self.files.get(&file).ok_or_else(|| format!("{file}: not indexed"))?;
-                let call_line = idx
-                    .body_code(&decl)
-                    .into_iter()
-                    .find(|(_, code)| code.contains(d.name.as_str()))
-                    .map_or(decl.line + 1, |(ln, _)| ln + 1);
+                let body = idx.body_code(&decl);
+                // ~~Its line is the first body line naming it~~, unless the
+                // compiler's calls of the name do not say which site calls
+                // it (GitHub #2070: `cell_volumes.as_slice()` on a Vec, then
+                // `phi.internal.as_slice()` on a Field): then the
+                // declaration's, not a guessed line.
+                let unsettled = match &self.resolver {
+                    Resolver::Syn(r) => {
+                        let calls = r.mir_calls_named(&file, decl.line + 1, decl.body, &d.name);
+                        let sites = super::syn_resolver::count_call_sites(body.iter().map(|(_, code)| code.as_str()), &d.name);
+                        !calls.is_empty() && !super::syn_resolver::compiler_decides(&calls, &format!("{rel}:{line1}"), sites)
+                    }
+                    _ => false,
+                };
+                let call_line = match unsettled {
+                    true => decl.line + 1,
+                    false => body.iter().find(|(_, code)| code.contains(d.name.as_str())).map_or(decl.line + 1, |(ln, _)| ln + 1),
+                };
                 if let Container::Trait { name } = &d.container {
                     push_gap(walk, Gap {
                         from: id,

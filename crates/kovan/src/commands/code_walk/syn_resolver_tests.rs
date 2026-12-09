@@ -768,6 +768,7 @@ fn renamed_traits_and_a_workspace_traits_only_impl_are_placed() {
     assert_ne!(r.mir_callee(file, "<String as std::fmt::Display>::fmt"), at("fn fmt"));
 }
 
+
 /// Methodology (GitHub #2071 item 1): `use_target` on every kind of `use`
 /// line a find-references needs, on a two-crate fixture (`a` depends on
 /// `b`), each answer as a reader of the files would place it:
@@ -841,6 +842,109 @@ fn a_use_path_resolves_to_the_function_it_names() {
     assert_eq!(at("super::geo::area", "region", 0), geo);
     assert!(at("std::fmt::Debug", "Debug", 0).is_empty());
     assert!(at("pub fn caller", "caller", 0).is_empty(), "not a use line");
+}
+
+/// Methodology (GitHub #2070): a call site is answered from the compiler's
+/// callees only when the compiler's calls of its name settle it. Fixture:
+/// one crate with `Field::{as_slice, new}`, and the calls rustc would
+/// record for three functions (written by hand, as `edges_of_shards`
+/// records them):
+/// - `vol` calls `v.as_slice()` on a `Vec` and `f.as_slice()` on a `Field`,
+///   `Vec::<u8>::new()`, `Vec::new()` and `Field::new()`: one `as_slice`
+///   and two `new` went to std, one of each to `Field`. Before, both
+///   `as_slice` lines were `Field::as_slice`. Now the two method sites are
+///   unresolved (which is which is not known); `Vec::new()` is outside and
+///   `Field::new()` is `Field::new`, by their written types.
+///   `Vec::<u8>::new()` is unresolved, not outside: `qualifier` stops at
+///   a turbofish's `>`, so its type is not read.
+/// - `only` calls `f.as_slice()` once, compiled once: still `Field`'s.
+/// - `two` writes `f.as_slice()` twice, compiled once (one in configured-out
+///   code): both unresolved.
+///
+/// `count_call_sites` counts calls, turbofish calls and spaced calls, not a
+/// declaration, a macro or a longer name; `compiler_decides` needs one
+/// placement holding at least as many calls as sites.
+///
+/// Prediction (before the first run, 2026-12-09): passes, with
+/// `Vec::<u8>::new()` outside.
+///
+/// Result (2026-12-09): it was unresolved (the turbofish, above); the
+/// test now holds that and adds the plain `Vec::new()`, which is outside.
+/// Passes.
+#[test]
+fn a_call_site_is_answered_from_the_compiler_only_when_its_calls_settle_it() {
+    assert_eq!(count_call_sites(["a.f(1); b.f::<Vec<u8>>(2); fn f() {} f!(x); xf(1); f (3)"].into_iter(), "f"), 3);
+    let mut calls = BTreeMap::new();
+    calls.insert("a.rs:3".to_string(), 2u32);
+    assert!(compiler_decides(&calls, "a.rs:3", 2));
+    assert!(!compiler_decides(&calls, "a.rs:3", 3), "more sites than compiled calls");
+    calls.insert(String::new(), 1);
+    assert!(!compiler_decides(&calls, "a.rs:3", 1), "a std call of the same name");
+
+    let d = match tempfile::tempdir() {
+        Ok(d) => d,
+        Err(e) => panic!("a tempdir is needed for the fixture: {e}"),
+    };
+    let lib = "pub struct Field;\nimpl Field {\n    pub fn as_slice(&self) -> u8 { 0 }\n    pub fn new() -> Field { Field }\n}\npub fn vol(f: &Field, v: &Vec<f64>) {\n    let a = v.as_slice();\n    let b = f.as_slice();\n    let x = Vec::<u8>::new();\n    let z = Vec::new();\n    let y = Field::new();\n}\npub fn only(f: &Field) -> u8 {\n    f.as_slice()\n}\npub fn two(f: &Field) {\n    let a = f.as_slice();\n    let b = f.as_slice();\n}\n";
+    let rel = "crates/a/src/lib.rs";
+    match std::fs::create_dir_all(d.path().join("crates/a/src")) {
+        Ok(()) => {}
+        Err(e) => panic!("{e}"),
+    }
+    match std::fs::write(d.path().join(rel), lib) {
+        Ok(()) => {}
+        Err(e) => panic!("{e}"),
+    }
+    let mut r = SynResolver::new(d.path(), vec![SynMember { dir: "crates/a".into(), lib_names: vec!["a".into()], deps: Vec::new(), roots: Vec::new() }]);
+    let line1 = |needle: &str| line_of(lib, needle) + 1;
+    let as_slice = (rel.to_string(), line1("fn as_slice"));
+    let new = (rel.to_string(), line1("fn new"));
+    let key = |t: &(String, u32)| format!("{}:{}", t.0, t.1);
+    let mut table = HashMap::new();
+    let mut names: crate::commands::mir_calls::CallNames = HashMap::new();
+    let mut record = |caller: u32, callees: &[&(String, u32)], name_counts: &[(&str, &str, u32)]| {
+        table.insert((rel.to_string(), caller), callees.iter().map(|c| (*c).clone()).collect::<BTreeSet<_>>());
+        let at = names.entry((rel.to_string(), caller)).or_default();
+        for (name, place, n) in name_counts {
+            at.entry(name.to_string()).or_default().insert(place.to_string(), *n);
+        }
+    };
+    let (ka, kn) = (key(&as_slice), key(&new));
+    record(line1("pub fn vol"), &[&as_slice, &new], &[("as_slice", "", 1), ("as_slice", &ka, 1), ("new", "", 2), ("new", &kn, 1)]);
+    record(line1("pub fn only"), &[&as_slice], &[("as_slice", &ka, 1)]);
+    record(line1("pub fn two"), &[&as_slice], &[("as_slice", &ka, 1)]);
+    r.set_mir(table);
+    r.set_mir_names(names);
+    let file = d.path().join(rel);
+    let ask_at = |r: &mut SynResolver, caller: &str, marker: &str, token: &str, nth: usize| -> Vec<(String, u32)> {
+        r.set_mir_caller(rel, line1(caller));
+        let (l, text) = match lib.lines().enumerate().filter(|(_, t)| t.contains(marker)).nth(nth) {
+            Some(x) => x,
+            None => panic!("no line holds {marker}"),
+        };
+        let c = match text.find(token) {
+            Some(c) => c as u32,
+            None => panic!("{token} not on its line"),
+        };
+        let sites = r.definitions(&file, &[[l as u32, c]]).pop().unwrap_or_default();
+        sites
+            .into_iter()
+            .map(|(p, line, _)| match p.strip_prefix(d.path()) {
+                Ok(x) => (x.to_string_lossy().replace('\\', "/"), line),
+                Err(_) => ("<outside>".to_string(), 0),
+            })
+            .collect()
+    };
+    let field = |needle: &str| vec![(rel.to_string(), line_of(lib, needle))];
+    assert!(ask_at(&mut r, "pub fn vol", "v.as_slice()", "as_slice", 0).is_empty(), "the Vec line is not Field's");
+    assert!(ask_at(&mut r, "pub fn vol", "f.as_slice()", "as_slice", 0).is_empty(), "nor, unsettled, the Field line");
+    assert!(ask_at(&mut r, "pub fn vol", "Vec::<u8>::new()", "new", 0).is_empty(), "a turbofish hides the type");
+    assert_eq!(ask_at(&mut r, "pub fn vol", "Vec::new()", "new", 0), vec![("<outside>".to_string(), 0)]);
+    assert_eq!(ask_at(&mut r, "pub fn vol", "Field::new()", "new", 0), field("fn new"));
+    assert_eq!(ask_at(&mut r, "pub fn only", "    f.as_slice()", "as_slice", 0), field("fn as_slice"));
+    assert!(ask_at(&mut r, "pub fn two", "let a = f.as_slice()", "as_slice", 0).is_empty());
+    assert!(ask_at(&mut r, "pub fn two", "let b = f.as_slice()", "as_slice", 0).is_empty());
+    assert_eq!(r.mir_mixed, 7);
 }
 
 /// Methodology (GitHub #2069): a std function printed bare

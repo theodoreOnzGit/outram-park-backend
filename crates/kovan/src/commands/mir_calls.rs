@@ -629,7 +629,7 @@ pub fn parse_mir_text_v1(text: &str) -> Vec<MirFn> {
 pub type MirEdge = ((String, u32), (String, u32), bool);
 
 /// What [`edges_from_dir`] found.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct MirReport {
     pub shards: usize,
     pub functions: usize,
@@ -647,6 +647,44 @@ pub struct MirReport {
     /// Every function placed (file, 1-based line), with or without calls.
     pub callers: BTreeSet<(String, u32)>,
     pub edges: BTreeSet<MirEdge>,
+    /// Per placed caller, per callee name, where the compiler's calls of
+    /// that name went ([`placement_key`]) and how many there were: summed
+    /// over one compilation (a closure counts with its function), the most
+    /// of any one compilation (the passes overlap). Calls only, not
+    /// function values. A call site is answered from the compiler only
+    /// when these say which function it is (GitHub #2070).
+    pub call_names: CallNames,
+}
+
+/// [`MirReport::call_names`]: caller (file, 1-based line) -> callee name
+/// -> placement ([`placement_key`]) -> number of calls.
+pub type CallNames = std::collections::HashMap<(String, u32), std::collections::HashMap<String, BTreeMap<String, u32>>>;
+
+/// A placement as a [`CallNames`] key: `file:line` for a workspace
+/// function, `?` for an ambiguous one, empty for outside the workspace.
+pub(crate) fn placement_key(t: &MirTarget) -> String {
+    match t {
+        MirTarget::Here(f, l) => format!("{f}:{l}"),
+        MirTarget::Ambiguous => "?".to_string(),
+        MirTarget::Outside => String::new(),
+    }
+}
+
+/// Merges one compilation's `CallNames` into `into`, keeping the larger
+/// count of each (caller, name, placement).
+fn merge_call_names_max(into: &mut CallNames, one: CallNames) {
+    for (caller, names) in one {
+        let at = into.entry(caller).or_default();
+        for (name, places) in names {
+            let n = at.entry(name).or_default();
+            for (place, count) in places {
+                let c = n.entry(place).or_insert(0);
+                if count > *c {
+                    *c = count;
+                }
+            }
+        }
+    }
 }
 
 /// The shards (`*.shard.json`) in `dir`, by file stem.
@@ -681,6 +719,264 @@ pub fn read_shards(dir: &Path) -> Result<BTreeMap<String, MirShard>, String> {
 /// Every workspace edge of `shards`, placed with `resolver`. The source
 /// root a shard records is made workspace-relative against `root`.
 pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a MirShard> + Clone, resolver: &mut SynResolver) -> MirReport {
+    let list: Vec<&MirShard> = shards.collect();
+    // Each crate's features decide its declarations' `feature` cfgs.
+    for shard in &list {
+        resolver.set_crate_cfg(&relative_source(root, &shard.src), &shard.pass, &shard.target, &shard.cfg);
+    }
+    // A shard compiled for another target (wasm) is placed with that
+    // target's cfg.
+    let targets: BTreeSet<String> = list.iter().map(|s| s.target.clone()).filter(|t| !t.is_empty()).collect();
+    for t in &targets {
+        resolver.set_target_cfg(t, &target_cfg(root, t));
+    }
+    // What each compilation can load: the closure of its `--extern`
+    // crates through the workspace libraries' own, for its target.
+    let mut lib_externs: std::collections::HashMap<(String, String, String), BTreeSet<String>> = std::collections::HashMap::new();
+    for shard in &list {
+        if resolver.is_library_source(&relative_source(root, &shard.src)) {
+            lib_externs.entry((shard.pass.clone(), shard.target.clone(), shard.crate_name.clone())).or_default().extend(shard.externs.iter().cloned());
+        }
+    }
+    let threads = placing_threads(list.len());
+    // First every compiled function's place: a callee must be one of them
+    // (or bodiless), which rules out declarations configured out.
+    let parts = {
+        let r = &*resolver;
+        in_parallel(list.len(), threads, || (), |_, i| {
+            let shard = list[i];
+            r.set_active_target(&shard.target);
+            r.set_active_pass(&shard.pass);
+            r.set_active_deps(loadable_members(shard, r, &lib_externs));
+            let src = relative_source(root, &shard.src);
+            let mut here = Vec::new();
+            for f in &shard.functions {
+                if let MirTarget::Here(file, line) = r.mir_caller(&src, &f.header) {
+                    here.push((file, line));
+                }
+            }
+            here
+        })
+    };
+    let compiled: std::collections::HashSet<(String, u32)> = parts.into_iter().flatten().collect();
+    resolver.set_compiled(compiled);
+    let resolver = &*resolver;
+    let keep = std::env::var_os("KOVAN_MIR_DUMP").is_some();
+    let trace_of = std::env::var("KOVAN_MIR_TRACE").ok();
+    // Then each shard's calls, a memo per thread; merged in shard order.
+    let parts = in_parallel(
+        list.len(),
+        threads,
+        std::collections::HashMap::new,
+        |memo, i| place_shard(root, list[i], resolver, loadable_members(list[i], resolver, &lib_externs), memo, keep, trace_of.as_deref()),
+    );
+    let mut rep = MirReport::default();
+    for p in parts {
+        rep.shards += 1;
+        rep.functions += p.functions;
+        rep.calls += p.calls;
+        rep.outside += p.outside;
+        rep.ambiguous += p.ambiguous;
+        rep.unplaced_callers += p.unplaced_callers;
+        rep.unplaced.extend(p.unplaced);
+        rep.ambiguous_calls.extend(p.ambiguous_calls);
+        rep.raw.extend(p.raw);
+        rep.callers.extend(p.callers);
+        rep.edges.extend(p.edges);
+        merge_call_names_max(&mut rep.call_names, p.names);
+    }
+    // Later questions (the graph's own call sites) are the host's.
+    resolver.set_active_target("");
+    resolver.set_active_pass("");
+    resolver.set_active_deps(None);
+    rep
+}
+
+/// Threads for placing `shards` shards: the machine's, at most one per
+/// shard.
+fn placing_threads(shards: usize) -> usize {
+    let cores = match std::thread::available_parallelism() {
+        Ok(n) => n.get(),
+        Err(_) => 1,
+    };
+    cores.min(shards).max(1)
+}
+
+/// `work(state, i)` for every `i` in `0..n` on `threads` scoped threads,
+/// each with its own `state` from `init`; the results in `i` order, so the
+/// caller sees what a loop would have produced.
+fn in_parallel<T: Send, S>(n: usize, threads: usize, init: impl Fn() -> S + Sync, work: impl Fn(&mut S, usize) -> T + Sync) -> Vec<T> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut done: Vec<(usize, T)> = std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for _ in 0..threads {
+            handles.push(scope.spawn(|| {
+                let mut state = init();
+                let mut out = Vec::new();
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if i >= n {
+                        break;
+                    }
+                    out.push((i, work(&mut state, i)));
+                }
+                out
+            }));
+        }
+        let mut all = Vec::new();
+        for h in handles {
+            match h.join() {
+                Ok(part) => all.extend(part),
+                // A placing thread panicked: the same panic as on one thread.
+                Err(e) => std::panic::resume_unwind(e),
+            }
+        }
+        all
+    });
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, t)| t).collect()
+}
+
+/// The members `shard`'s compilation can load: the closure of its
+/// `--extern` crates through the workspace libraries' own
+/// (`lib_externs`), for its pass and target; `None` when it names none.
+fn loadable_members(
+    shard: &MirShard,
+    resolver: &SynResolver,
+    lib_externs: &std::collections::HashMap<(String, String, String), BTreeSet<String>>,
+) -> Option<std::collections::HashSet<usize>> {
+    if shard.externs.is_empty() {
+        return None;
+    }
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut stack: Vec<String> = shard.externs.clone();
+    let mut out = std::collections::HashSet::new();
+    while let Some(name) = stack.pop() {
+        if !seen.insert(name.clone()) {
+            continue;
+        }
+        if let Some(k) = resolver.member_of_lib(&name) {
+            out.insert(k);
+            // That library as this pass compiled it, or as the default
+            // build did when the pass compiled it the same way.
+            let next = lib_externs.get(&(shard.pass.clone(), shard.target.clone(), name.clone())).or_else(|| lib_externs.get(&(String::new(), shard.target.clone(), name.clone())));
+            if let Some(next) = next {
+                stack.extend(next.iter().cloned());
+            }
+        }
+    }
+    Some(out)
+}
+
+/// One shard's placed calls ([`place_shard`]), merged into a
+/// [`MirReport`] in shard order.
+#[derive(Debug, Default)]
+struct ShardPlacement {
+    functions: usize,
+    calls: usize,
+    outside: usize,
+    ambiguous: usize,
+    unplaced_callers: usize,
+    unplaced: Vec<String>,
+    ambiguous_calls: Vec<(String, u32, String)>,
+    raw: Vec<(String, u32, String, MirTarget)>,
+    callers: Vec<(String, u32)>,
+    edges: Vec<MirEdge>,
+    names: CallNames,
+}
+
+/// The calls of one shard placed, on the calling thread: the loop body of
+/// [`edges_of_shards_serial`], with the compilation `deps` can load and a
+/// `memo` this thread keeps across its shards.
+fn place_shard(
+    root: &Path,
+    shard: &MirShard,
+    resolver: &SynResolver,
+    deps: Option<std::collections::HashSet<usize>>,
+    memo: &mut std::collections::HashMap<(String, String, String), (MirTarget, String)>,
+    keep: bool,
+    trace_of: Option<&str>,
+) -> ShardPlacement {
+    let mut p = ShardPlacement::default();
+    resolver.set_active_target(&shard.target);
+    resolver.set_active_pass(&shard.pass);
+    resolver.set_active_deps(deps);
+    let src = relative_source(root, &shard.src);
+    for f in &shard.functions {
+        p.functions += 1;
+        // The `#[test]` harness's closure (`<test>::{closure#0}` calling
+        // the test and `assert_test_result`): not the test's own code.
+        if f.header.ends_with("::{closure#0}") && f.calls.iter().any(|(c, _)| c.starts_with("assert_test_result") || c.contains("::assert_test_result")) {
+            continue;
+        }
+        let caller = match resolver.mir_caller(&src, &f.header) {
+            MirTarget::Here(file, line) => (file, line),
+            other => {
+                if trace_of.is_some_and(|t| f.header.contains(t)) {
+                    eprintln!("unplaced {} (compilation {src}) => {other:?}", f.header);
+                    eprintln!("      {}", resolver.explain(&src, &mir_path(&f.header).name));
+                }
+                p.unplaced_callers += 1;
+                if keep {
+                    p.unplaced.push(f.header.clone());
+                }
+                continue;
+            }
+        };
+        p.callers.push(caller.clone());
+        let trace = trace_of.is_some_and(|t| t == format!("{}:{}", caller.0, caller.1));
+        if trace {
+            eprintln!("trace {}:{} = {}", caller.0, caller.1, f.header);
+            for (callee, value) in &f.calls {
+                let placed = resolver.mir_callee(&caller.0, callee);
+                eprintln!("    {callee}{} => {:?}", if *value { " (value)" } else { "" }, placed);
+                if placed != MirTarget::Here(String::new(), 0) && std::env::var_os("KOVAN_MIR_EXPLAIN").is_some() {
+                    eprintln!("      {}", resolver.explain(&caller.0, &mir_path(callee).name));
+                }
+            }
+        }
+        for (callee, value) in &f.calls {
+            p.calls += 1;
+            let key = (caller.0.clone(), callee.clone(), format!("{}|{}|{}", shard.pass, shard.target, shard.externs.join(",")));
+            let (placed, name) = match memo.get(&key) {
+                Some(t) => t.clone(),
+                None => {
+                    let t = resolver.mir_callee(&caller.0, callee);
+                    let name = mir_path(callee).name;
+                    memo.insert(key, (t.clone(), name.clone()));
+                    (t, name)
+                }
+            };
+            if !*value {
+                *p.names.entry(caller.clone()).or_default().entry(name).or_default().entry(placement_key(&placed)).or_insert(0) += 1;
+            }
+            if keep {
+                p.raw.push((caller.0.clone(), caller.1, callee.clone(), placed.clone()));
+            }
+            match placed {
+                MirTarget::Here(file, line) => p.edges.push((caller.clone(), (file, line), *value)),
+                MirTarget::Ambiguous => {
+                    p.ambiguous += 1;
+                    if keep {
+                        p.ambiguous_calls.push((caller.0.clone(), caller.1, callee.clone()));
+                    }
+                }
+                MirTarget::Outside => p.outside += 1,
+            }
+        }
+    }
+    p
+}
+
+/// [`edges_of_shards`] on one thread: the function as it was before
+/// placing ran in parallel (GitHub #2071 item 3), kept unchanged as the
+/// oracle the parallel one is checked against
+/// (`placing_in_parallel_changes_nothing`, and on the workspace's own
+/// shards, `the_parallel_placement_equals_the_serial_on_this_workspace`).
+// The oracle: called by the differential tests here and by the ports'
+// own (multiphysics-lsp), not by kovan's commands.
+#[allow(dead_code)]
+pub(crate) fn edges_of_shards_serial<'a>(root: &Path, shards: impl Iterator<Item = &'a MirShard> + Clone, resolver: &mut SynResolver) -> MirReport {
     // Each crate's features decide its declarations' `feature` cfgs.
     for shard in shards.clone() {
         resolver.set_crate_cfg(&relative_source(root, &shard.src), &shard.pass, &shard.target, &shard.cfg);
@@ -739,7 +1035,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     resolver.set_compiled(compiled);
     let resolver = &*resolver;
     let mut rep = MirReport::default();
-    let mut memo: std::collections::HashMap<(String, String, String), MirTarget> = std::collections::HashMap::new();
+    let mut memo: std::collections::HashMap<(String, String, String), (MirTarget, String)> = std::collections::HashMap::new();
     let keep = std::env::var_os("KOVAN_MIR_DUMP").is_some();
     // Diagnosis: `KOVAN_MIR_TRACE=<file>:<line>` prints that caller's calls
     // as the compiler printed them and where each was placed; any other
@@ -747,6 +1043,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
     let trace_of = std::env::var("KOVAN_MIR_TRACE").ok();
     for shard in shards {
         rep.shards += 1;
+        let mut names_here: CallNames = std::collections::HashMap::new();
         resolver.set_active_target(&shard.target);
         resolver.set_active_pass(&shard.pass);
         resolver.set_active_deps(loadable(shard, resolver));
@@ -791,14 +1088,18 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
                 // The same callee text from the same file places the same
                 // way: placed once.
                 let key = (caller.0.clone(), callee.clone(), format!("{}|{}|{}", shard.pass, shard.target, shard.externs.join(",")));
-                let placed = match memo.get(&key) {
+                let (placed, name) = match memo.get(&key) {
                     Some(t) => t.clone(),
                     None => {
                         let t = resolver.mir_callee(&caller.0, callee);
-                        memo.insert(key, t.clone());
-                        t
+                        let name = mir_path(callee).name;
+                        memo.insert(key, (t.clone(), name.clone()));
+                        (t, name)
                     }
                 };
+                if !*value {
+                    *names_here.entry(caller.clone()).or_default().entry(name).or_default().entry(placement_key(&placed)).or_insert(0) += 1;
+                }
                 if keep {
                     rep.raw.push((caller.0.clone(), caller.1, callee.clone(), placed.clone()));
                 }
@@ -816,6 +1117,7 @@ pub(crate) fn edges_of_shards<'a>(root: &Path, shards: impl Iterator<Item = &'a 
                 }
             }
         }
+        merge_call_names_max(&mut rep.call_names, names_here);
     }
     // Later questions (the graph's own call sites) are the host's.
     resolver.set_active_target("");
@@ -2266,6 +2568,156 @@ not json"#;
         assert_eq!(back.functions[0].calls, vec![("g".to_string(), false)]);
         assert_eq!(MirAdapter::from_id("mir-text-v1"), Some(MirAdapter::TextV1));
         assert_eq!(MirAdapter::from_id("nope"), None);
+    }
+
+    /// Methodology (GitHub #2071 item 3): placing shards on several
+    /// threads gives exactly what one thread gives. A two-crate fixture
+    /// with four shards (`a`'s default build, its all-features pass, a
+    /// wasm32 compilation of it, and `b`), each with workspace, std,
+    /// re-exported and closure calls, is placed by
+    /// [`edges_of_shards`] and by [`edges_of_shards_serial`] (the function
+    /// before the change, kept as the oracle), each on a fresh resolver; the
+    /// two [`MirReport`]s must be equal, field for field (edges, callers,
+    /// counts, per-name call records, and with `KOVAN_MIR_DUMP`'s lists).
+    ///
+    /// Prediction (before the first run, 2026-12-09): equal.
+    ///
+    /// Result (2026-12-09): equal.
+    #[test]
+    fn placing_in_parallel_changes_nothing() {
+        use super::super::code_walk::syn_resolver::SynMember;
+        let d = match tempfile::tempdir() {
+            Ok(d) => d,
+            Err(e) => panic!("a tempdir is needed for the fixture: {e}"),
+        };
+        let files = [
+            ("crates/a/src/lib.rs", "pub mod geo;\npub fn f() {\n    g();\n    geo::area();\n}\npub fn g() {\n    b::h();\n}\n#[cfg(target_arch = \"wasm32\")]\npub fn web() {}\n#[cfg(feature = \"gpu\")]\npub fn gpu() {}\n"),
+            ("crates/a/src/geo.rs", "pub fn area() {}\n"),
+            ("crates/b/src/lib.rs", "mod inner;\npub use inner::h;\npub fn h2() {}\n"),
+            ("crates/b/src/inner.rs", "pub fn h() {\n    crate::h2();\n}\n"),
+        ];
+        for (f, t) in files {
+            let path = d.path().join(f);
+            if let Some(parent) = path.parent() {
+                match std::fs::create_dir_all(parent) {
+                    Ok(()) => {}
+                    Err(e) => panic!("{f}: {e}"),
+                }
+            }
+            match std::fs::write(&path, t) {
+                Ok(()) => {}
+                Err(e) => panic!("{f}: {e}"),
+            }
+        }
+        let body = |calls: &[&str]| -> String {
+            let mut out = String::from("    bb0: {\n");
+            for (i, c) in calls.iter().enumerate() {
+                out.push_str(&format!("        _{} = {c}() -> [return: bb{}, unwind continue];\n", i + 1, i + 1));
+            }
+            out.push_str("    }\n");
+            out
+        };
+        let mir = |fns: &[(&str, &[&str])]| -> Vec<MirFn> {
+            let mut text = String::new();
+            for (h, calls) in fns {
+                text.push_str(&format!("fn {h}() -> () {{\n{}}}\n", body(calls)));
+            }
+            parse_mir_text_v1(&text)
+        };
+        let shard = |krate: &str, src: &str, target: &str, pass: &str, cfg: &[&str], externs: &[&str], functions: Vec<MirFn>| MirShard {
+            schema: SHARD_SCHEMA,
+            adapter: "mir-text-v1".into(),
+            rustc: "rustc test".into(),
+            crate_name: krate.into(),
+            src: d.path().join(src).to_string_lossy().to_string(),
+            cfg: cfg.iter().map(|c| c.to_string()).collect(),
+            target: target.into(),
+            externs: externs.iter().map(|c| c.to_string()).collect(),
+            pass: pass.into(),
+            functions,
+        };
+        let a_fns: &[(&str, &[&str])] = &[("f", &["g", "geo::area", "std::mem::drop", "Vec::<u8>::new"]), ("g", &["b::h", "h"]), ("f::{closure#0}", &["g", "g"]), ("geo::area", &[])];
+        let shards = vec![
+            shard("a", "crates/a/src/lib.rs", "", "", &["feature=\"std\""], &["b"], mir(a_fns)),
+            shard("a", "crates/a/src/lib.rs", "", FEATURES_PASS, &["feature=\"std\"", "feature=\"gpu\""], &["b"], {
+                let mut v = mir(a_fns);
+                v.extend(mir(&[("gpu", &["g"])]));
+                v
+            }),
+            shard("a", "crates/a/src/lib.rs", WASM_TARGET, "", &[], &["b"], {
+                let mut v = mir(a_fns);
+                v.extend(mir(&[("web", &["g", "f"])]));
+                v
+            }),
+            shard("b", "crates/b/src/lib.rs", "", "", &[], &[], mir(&[("inner::h", &["h2"]), ("h2", &["core::panicking::panic"])])),
+        ];
+        let members = vec![
+            SynMember { dir: "crates/a".into(), lib_names: vec!["a".into()], deps: vec![1], roots: Vec::new() },
+            SynMember { dir: "crates/b".into(), lib_names: vec!["b".into()], deps: Vec::new(), roots: Vec::new() },
+        ];
+        let fresh = || {
+            let mut r = SynResolver::new(d.path(), members.clone());
+            r.set_host_cfg("target_arch=\"x86_64\"\nunix\n");
+            r
+        };
+        let (mut r1, mut r2) = (fresh(), fresh());
+        let serial = edges_of_shards_serial(d.path(), shards.iter(), &mut r1);
+        let parallel = edges_of_shards(d.path(), shards.iter(), &mut r2);
+        assert!(serial.edges.len() >= 5, "the fixture places calls: {serial:?}");
+        assert!(serial.call_names.values().any(|n| n.contains_key("new")), "a std call is recorded by name");
+        assert_eq!(parallel, serial);
+    }
+
+    /// Methodology (GitHub #2071 item 3): the same comparison on this
+    /// workspace's own shards (`target/kovan-mir/shards`, written by any MIR
+    /// run), with the wall time of each. Ignored: it needs those shards and
+    /// takes minutes.
+    /// `cargo test --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --lib -- --ignored the_parallel_placement_equals_the_serial_on_this_workspace --nocapture`
+    ///
+    /// Prediction (before the first run, 2026-12-09): equal; the parallel
+    /// one faster by about the core count.
+    ///
+    /// Result: see `crates/kovan/docs/mir-calls.md`, "Placing in
+    /// parallel".
+    #[test]
+    #[ignore]
+    fn the_parallel_placement_equals_the_serial_on_this_workspace() {
+        let root = match dunce::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")) {
+            Ok(r) => r,
+            Err(e) => panic!("the workspace root: {e}"),
+        };
+        let shards = match read_shards(&root.join("target").join("kovan-mir").join("shards")) {
+            Ok(s) => s,
+            Err(e) => panic!("run a MIR generation first: {e}"),
+        };
+        let json = match crate::code_map::run_cargo_metadata(&root, false) {
+            Ok(j) => j,
+            Err(e) => panic!("cargo metadata: {e}"),
+        };
+        let fresh = || match super::super::call_graph::syn_resolver_for(&root, &json) {
+            Ok(mut r) => {
+                r.set_host_cfg(&host_cfg(&root));
+                r
+            }
+            Err(e) => panic!("resolver: {e}"),
+        };
+        let mut r1 = fresh();
+        let t = std::time::Instant::now();
+        let serial = edges_of_shards_serial(&root, shards.values(), &mut r1);
+        let serial_s = t.elapsed().as_secs_f64();
+        drop(r1);
+        let mut r2 = fresh();
+        let t = std::time::Instant::now();
+        let parallel = edges_of_shards(&root, shards.values(), &mut r2);
+        let parallel_s = t.elapsed().as_secs_f64();
+        eprintln!(
+            "{} shards, {} calls, {} edges: serial {serial_s:.1} s, parallel {parallel_s:.1} s on {} threads",
+            serial.shards,
+            serial.calls,
+            serial.edges.len(),
+            placing_threads(shards.len())
+        );
+        assert!(parallel == serial, "the parallel placement differs from the serial one");
     }
 
     /// Methodology: the build-folder marker. A folder with no marker (made
