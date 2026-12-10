@@ -1368,7 +1368,7 @@ hash = "sha256:e2d140934a5f815354fa7e27a3dc620f90c95e3c184bbd57b129c8c98c1d5b9d"
 doc_hash = "sha256:c7261b0e64616be14ade24ddd6ac63872f86516bddb73edaf9b4455827e4f84d"
 
 [test_run]
-commit = "b84dd6a9b5e08a15752eae0ac2feaf21572b9cb1"
+commit = "8b89c6a05651b6b875e9eeac56d0752c093d308d"
 cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
 suite = "full"
 passed = [
