@@ -311,6 +311,35 @@ pub fn plan(
     }
 
     let tree = tree_root(root, kind);
+
+    // 5. A rename's new name, in the concept's own entity file. Its label
+    // everywhere (the index's `name`, the map's node) comes from there, so
+    // moving the folder alone left the old name showing (2026-12-11). The
+    // file is edited where it is now; `apply` writes edits before it moves
+    // the folder, so the move carries the edited file along.
+    if let ConceptOp::Rename { new_name } = op {
+        let concept_dir = tree.join(path);
+        let mut config = match EntityConfig::load(&concept_dir) {
+            Ok(config) => config,
+            Err(e) => {
+                return Err(ConceptOpError::Document {
+                    path: concept_dir.join(crate::entity::ENTITY_MARKER),
+                    message: e.to_string(),
+                })
+            }
+        };
+        config.name = Some(new_name.trim().to_string());
+        match config.to_toml() {
+            Ok(toml) => edits.push((concept_dir.join(crate::entity::ENTITY_MARKER), toml)),
+            Err(message) => {
+                return Err(ConceptOpError::Document {
+                    path: concept_dir.join(crate::entity::ENTITY_MARKER),
+                    message,
+                })
+            }
+        }
+    }
+
     let dir = (
         tree.join(path),
         new_path.as_ref().map(|dest| tree.join(dest)),
@@ -526,5 +555,36 @@ mod tests {
             std::fs::read_to_string(root.paper_markdown("ong2026fuel")).unwrap(),
             before
         );
+    }
+    /// The renamed concept shows its new name. The map and the index draw a
+    /// concept's label from the `name` in its own entity file, so moving the
+    /// folder to the new slug alone left the old name on screen (maintainer,
+    /// 2026-12-11: "when i renamed a mindmap node, it doesn't show up").
+    /// A rename that changes only capitals or punctuation keeps its slug
+    /// and must still change the name.
+    #[test]
+    fn a_renamed_concept_shows_its_new_name() {
+        for (new_name, new_path) in [("Gas Reactors", "gas-reactors"), ("HTGRS!", "htgrs")] {
+            let (_d, root) = library();
+            let index = KnowledgeIndex::rebuild(&root);
+            let op = ConceptOp::Rename {
+                new_name: new_name.to_string(),
+            };
+            let plan = plan(&root, &index, "htgrs", EntityKind::Topic, &op).unwrap();
+            apply(&plan).unwrap();
+            let index = KnowledgeIndex::rebuild(&root);
+            let renamed = index
+                .collections
+                .iter()
+                .find(|c| c.kind == EntityKind::Topic && c.path == new_path)
+                .unwrap_or_else(|| panic!("{new_path} is in the index"));
+            assert_eq!(renamed.name, new_name, "renamed to {new_name:?}");
+            let child = index
+                .collections
+                .iter()
+                .find(|c| c.path == format!("{new_path}/fuel"))
+                .unwrap_or_else(|| panic!("{new_path}/fuel moved with it"));
+            assert_eq!(child.name, "Fuel", "a sub-concept keeps its own name");
+        }
     }
 }
