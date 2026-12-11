@@ -3579,7 +3579,14 @@ pub(crate) fn picker_window(
 /// The height a picker's list may take, leaving `below` for the rows under
 /// it, so the list grows with the window instead of a fixed cap. GUI drawing
 /// code (exempt).
+///
+/// ~~At least 80 pt~~ **CHANGED 2026-12-11:** at least one row. The list
+/// is laid out at this height whatever the window, so its floor is a floor
+/// on the window: at 80 pt the "Add connection…" window could not be
+/// dragged shorter than about 243 pt, above its own 200 pt minimum, and
+/// snapped back when let go (maintainer: "Won't shrink by drag"). The list
+/// scrolls, so one row loses nothing.
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 pub(crate) fn picker_list_height(ui: &egui::Ui, below: f32) -> f32 {
-    (ui.available_height() - below).max(80.0)
+    (ui.available_height() - below).max(ui.spacing().interact_size.y)
 }

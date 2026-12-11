@@ -4536,6 +4536,10 @@ impl PdfReaderState {
                         let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
+                            // egui keeps a scrolled list at least 64 pt tall
+                            // by default, which stopped the window shrinking
+                            // (maintainer, 2026-12-11: "Won't shrink by drag").
+                            .min_scrolled_height(0.0)
                             .auto_shrink(false)
                             .show(ui, |ui| {
                             if candidates.is_empty() {
@@ -4596,6 +4600,10 @@ impl PdfReaderState {
                         let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
+                            // egui keeps a scrolled list at least 64 pt tall
+                            // by default, which stopped the window shrinking
+                            // (maintainer, 2026-12-11: "Won't shrink by drag").
+                            .min_scrolled_height(0.0)
                             .auto_shrink(false)
                             .show(ui, |ui| {
                             if conns.is_empty() {
@@ -6845,5 +6853,50 @@ t_s,power_mw
             rect.left() >= 0.0 && rect.right() <= 400.0,
             "Connections: the window spans {rect:?} in a 400 pt screen"
         );
+    }
+    /// The "Add connection…" window shrinks to its 200 pt minimum by its
+    /// bottom edge and by its top edge, with a long source and 300
+    /// candidates (maintainer, 2026-12-11: "Won't shrink by drag").
+    /// Before, the list's 80 pt floor stopped both drags at 243 pt.
+    #[test]
+    fn the_add_connection_window_shrinks_by_either_edge() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false).unwrap();
+        for k in 0..300 {
+            let slug = format!("topic-{k}");
+            crate::entity::EntityConfig::topic(&slug, &format!("a topic {k}")).save(&root.topics_dir().join(&slug)).unwrap();
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        for (label, edge) in [("bottom edge", 1), ("top edge", 2)] {
+            let mut r = PdfReaderState::new();
+            r.connection_popup = Some(ConnectionPopup::Add { source: "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".into(), query: String::new(), kind: RelationKind::RelatedTo, kind_query: String::new() });
+            let ctx = egui::Context::default();
+            let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, 900.0));
+            let rect_now = |ctx: &egui::Context| ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Middle).find_map(|l| m.area_rect(l.id))).unwrap();
+            let mut frame = |events: Vec<egui::Event>| {
+                let input = egui::RawInput { screen_rect: Some(screen), events, ..egui::RawInput::default() };
+                let _ = ctx.run_ui(input, |ui| { r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None); });
+            };
+            for _ in 0..3 { frame(vec![]); }
+            let start = rect_now(&ctx);
+            let (grab, dir) = if edge == 1 {
+                (egui::pos2(start.center().x, start.max.y - 1.0), -1.0)
+            } else {
+                (egui::pos2(start.center().x, start.min.y + 1.0), 1.0)
+            };
+            frame(vec![egui::Event::PointerMoved(grab)]);
+            frame(vec![egui::Event::PointerButton { pos: grab, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
+            let mut trace = Vec::new();
+            for k in 1..=20 {
+                frame(vec![egui::Event::PointerMoved(grab + egui::vec2(0.0, dir * 12.0 * k as f32))]);
+                trace.push(rect_now(&ctx).height());
+            }
+            let target = grab + egui::vec2(0.0, dir * 240.0);
+            frame(vec![egui::Event::PointerButton { pos: target, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+            for _ in 0..3 { frame(vec![]); }
+            let end = rect_now(&ctx);
+            assert_eq!(start.height(), 410.0, "{label}: opens at its default size");
+            assert!(end.height() <= 205.0, "{label}: dragged 240 pt shorter, it is {end:?} (trace {trace:?})");
+        }
     }
 }
