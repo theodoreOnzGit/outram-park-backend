@@ -29,8 +29,22 @@ impl Shooter {
         size: Vec2,
         f: impl FnMut(&mut egui::Ui),
     ) -> FullOutput {
+        self.frame_with_events(ctx, size, Vec::new(), f)
+    }
+
+    /// [`Self::frame`] with input `events` (clicks, typed text) delivered
+    /// in the frame, for pictures of a view while it is being used
+    /// (GitHub #2058).
+    pub(crate) fn frame_with_events(
+        &mut self,
+        ctx: &Context,
+        size: Vec2,
+        events: Vec<egui::Event>,
+        f: impl FnMut(&mut egui::Ui),
+    ) -> FullOutput {
         let input = RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+            events,
             ..RawInput::default()
         };
         ctx.set_pixels_per_point(1.0);

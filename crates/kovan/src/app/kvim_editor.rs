@@ -976,6 +976,13 @@ impl KvimEditorState {
     /// happens — a single **click** returns its 0-based line so
     /// [`Self::ui_readonly`]'s caller can open a per-block editor. Returns
     /// `None` otherwise (and always, when editable).
+    /// Where the last frame drew the buffer's first character, for a test
+    /// that clicks into the editor (GitHub #2058).
+    #[cfg(test)]
+    pub(super) fn text_area_origin(&self) -> Pos2 {
+        self.text_area_origin
+    }
+
     fn text_area(&mut self, ui: &mut egui::Ui, read_only: bool) -> Option<usize> {
         let font = FontId::monospace(CHAR_SIZE);
         let char_width = ui.ctx().fonts_mut(|f| f.glyph_width(&font, ' ')).max(1.0);
