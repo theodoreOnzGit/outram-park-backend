@@ -4515,9 +4515,13 @@ impl PdfReaderState {
                             }
                             return;
                         };
-                        ui.horizontal(|ui| {
+                        // Rows here wrap, and each row's text wraps beside
+                        // its buttons, so a long id or title never sets the
+                        // window's width: it can be shrunk whatever it shows
+                        // (maintainer, 2026-12-11).
+                        ui.horizontal_wrapped(|ui| {
                             ui.label("connect");
-                            ui.monospace(&source);
+                            ui.add(egui::Label::new(egui::RichText::new(&source).monospace()).wrap());
                             ui.label("as:");
                             relation_kind_picker(ui, &mut kind, &mut kind_query);
                         });
@@ -4539,8 +4543,15 @@ impl PdfReaderState {
                             }
                             for c in &candidates {
                                 ui.horizontal(|ui| {
-                                    ui.label(format!("{} — {}", c.candidate.label, c.candidate.detail));
-                                    if ui.button("Add").clicked() {
+                                    let add = ui.button("Add");
+                                    ui.add(
+                                        egui::Label::new(format!(
+                                            "{} — {}",
+                                            c.candidate.label, c.candidate.detail
+                                        ))
+                                        .wrap(),
+                                    );
+                                    if add.clicked() {
                                         self.connection_message =
                                             match relation::add_connection(root, &source, &c.node, kind) {
                                                 Ok(_) => {
@@ -4593,7 +4604,6 @@ impl PdfReaderState {
                             for rel in &conns {
                                 ui.horizontal(|ui| {
                                     let (arrow, other) = relation_other_end(rel, &node);
-                                    ui.label(format!("{arrow} {other}"));
                                     if ui
                                         .button(rel.kind.label())
                                         .on_hover_text("click to cycle the relation kind")
@@ -4618,6 +4628,9 @@ impl PdfReaderState {
                                                 format!("could not delete connection: {e}");
                                         }
                                     }
+                                    // After the buttons, so it wraps in the
+                                    // width left and never widens the window.
+                                    ui.add(egui::Label::new(format!("{arrow} {other}")).wrap());
                                 });
                             }
                             });
@@ -6739,5 +6752,98 @@ t_s,power_mw
                 );
             }
         }
+    }
+    /// The rectangle of the "Add connection…" (or "Connections") window,
+    /// drawn for a few frames in a `width` x 700 pt screen, with a long
+    /// source id and a concept whose name is long and has no break.
+    fn connection_window_rect(popup: ConnectionPopup, width: f32) -> Rect {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false)
+            .unwrap();
+        let long = "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed";
+        crate::entity::EntityConfig::topic(long, &format!("{long} with a long title too"))
+            .save(&root.topics_dir().join(long))
+            .unwrap();
+        // A paper note connected to that concept, for the "Connections" list.
+        crate::entity::EntityConfig::paper(
+            crate::entity::CiteKey::parse("src").unwrap(),
+            crate::entity::Access::Open,
+        )
+        .save_paper(&root.paper_dir("src"))
+        .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let records = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = classify::insert_artifact(
+            &mut session,
+            &records,
+            "A note with a long heading that names a long unbroken identifier",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            "body",
+        )
+        .unwrap();
+        session.save_document().unwrap();
+        relation::add_connection(
+            &root,
+            &artifact_node("src", note.id()),
+            &crate::graph::collection_node(long),
+            RelationKind::RelatedTo,
+        )
+        .unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let mut r = PdfReaderState::new();
+        r.connection_popup = Some(popup);
+        let ctx = egui::Context::default();
+        for _ in 0..4 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 700.0))),
+                ..egui::RawInput::default()
+            };
+            let _ = ctx.run_ui(input, |ui| {
+                r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+            });
+        }
+        // The window is the one area on the middle layer.
+        ctx.memory(|m| {
+            m.areas()
+                .visible_layer_ids()
+                .into_iter()
+                .filter(|l| l.order == egui::Order::Middle)
+                .find_map(|l| m.area_rect(l.id))
+        })
+        .expect("the window was drawn")
+    }
+
+    /// The connection windows can be made narrow however long the text in
+    /// them (maintainer, 2026-12-11: "i want to be able to shrink and adjust
+    /// width even if the connection text is long"). Checked by drawing them
+    /// in a 400 pt screen: content that fits there is content the window
+    /// can be shrunk to.
+    #[test]
+    fn the_connection_windows_fit_a_narrow_screen_with_long_text() {
+        let source = "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".to_string();
+        let add = ConnectionPopup::Add {
+            source: source.clone(),
+            query: String::new(),
+            kind: RelationKind::RelatedTo,
+            kind_query: String::new(),
+        };
+        let rect = connection_window_rect(add, 400.0);
+        assert!(
+            rect.left() >= 0.0 && rect.right() <= 400.0,
+            "Add connection…: the window spans {rect:?} in a 400 pt screen"
+        );
+        let manage = ConnectionPopup::Manage {
+            node: crate::graph::collection_node(
+                "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed",
+            ),
+        };
+        let rect = connection_window_rect(manage, 400.0);
+        assert!(
+            rect.left() >= 0.0 && rect.right() <= 400.0,
+            "Connections: the window spans {rect:?} in a 400 pt screen"
+        );
     }
 }
