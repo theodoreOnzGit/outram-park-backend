@@ -66,20 +66,20 @@ impl TransferFnTraits for TransferFnSecondOrder {
                 sine_term,
             ) => {
                 // have to test if this works correctly
-                transfer_fn_no_zeroes.delay = dead_time;
-                cosine_term.delay = dead_time;
-                sine_term.delay = dead_time;
+                transfer_fn_no_zeroes.set_delay(dead_time);
+                cosine_term.set_delay(dead_time);
+                sine_term.set_delay(dead_time);
             }
             TransferFnSecondOrder::StableCriticallydamped(
                 non_zero_steady_state_mode,
                 decaying_mode,
             ) => {
-                non_zero_steady_state_mode.delay = dead_time;
-                decaying_mode.delay = dead_time;
+                non_zero_steady_state_mode.set_delay(dead_time);
+                decaying_mode.set_delay(dead_time);
             }
             TransferFnSecondOrder::StableOverdamped(non_zero_steady_state_mode, decaying_mode) => {
-                non_zero_steady_state_mode.delay = dead_time;
-                decaying_mode.delay = dead_time;
+                non_zero_steady_state_mode.set_delay(dead_time);
+                decaying_mode.set_delay(dead_time);
             }
             TransferFnSecondOrder::Unstable => todo!(),
             TransferFnSecondOrder::Undamped => todo!(),
@@ -474,9 +474,9 @@ pub fn test_dead_time() {
             sine_sinusoidal_decay,
         ) = second_order
         {
-            assert_eq!(tf_no_zeroes.delay, dead_time);
-            assert_eq!(cosine_sinusoidal_decay.delay, dead_time);
-            assert_eq!(sine_sinusoidal_decay.delay, dead_time);
+            assert_eq!(tf_no_zeroes.delay(), dead_time);
+            assert_eq!(cosine_sinusoidal_decay.delay(), dead_time);
+            assert_eq!(sine_sinusoidal_decay.delay(), dead_time);
         }
     }
 }

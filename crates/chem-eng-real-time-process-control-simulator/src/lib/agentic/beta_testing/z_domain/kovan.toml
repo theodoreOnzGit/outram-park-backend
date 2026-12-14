@@ -12,21 +12,21 @@ name = "ContinuousTransferFn"
 qual = "ContinuousTransferFn"
 item = "type"
 shape = "struct"
-hash = "sha256:252d8d3b88297a3e796c766aee9509d7f1e8408fa69cc3a2f77fa220c9face8b"
+hash = "sha256:f5bec7468ff8a971036caa3ecf5a00e36a6b02d26b7fd851b08eab2d3f9efadf"
 doc_hash = "sha256:8a2c9e7497f09a3ad2d3b264b793069542186cd1c923ea438df7a11d05e07047"
 
 [[module."continuous_tf.rs".function]]
 id = "fn:c8bae4d85c7535cd"
 name = "denominator_ascending_s"
 qual = "ContinuousTransferFn::denominator_ascending_s"
-hash = "sha256:3fc0f45f3dd796e638f00a9647a46f0519b800432c92ab02aa967dd94e1b11e2"
+hash = "sha256:9ffb75bb1fd5c20f3c9760e322804bb15afe82e89fd139df6640aaf3e4464811"
 doc_hash = "sha256:84b58f863d040cd00779c6b9222f3944969451be4144263d2ac60ff607a1f553"
 
 [[module."continuous_tf.rs".function]]
 id = "fn:b0dcddce8a90f78b"
 name = "first_order"
 qual = "ContinuousTransferFn::first_order"
-hash = "sha256:eabe92567c0e45472d99ddd6868e12e47fb91b3ddf5df38d6801aa37c1919af0"
+hash = "sha256:036b5cf5c2da1b69bc8f137a49bca6e7bf550ba6e494f7dcfb0a5da4ec871356"
 doc_hash = "sha256:78ada89c9dca73dcb83068f9dd1b3ba5f1dcbc0ffb689542d7a62a21f95767b4"
 physical_interface = true
 
@@ -34,28 +34,28 @@ physical_interface = true
 id = "fn:928831e4d76bd005"
 name = "new"
 qual = "ContinuousTransferFn::new"
-hash = "sha256:e05f1658e23688376334492e05d69ba7e1d33bc57265b9a44532a8b9839d192f"
+hash = "sha256:f4b317d322fabb0aca5b65c915203cf523bc20393200215d2fac7dbda7ea12fa"
 doc_hash = "sha256:25a2557dc12c6bb119e8059fa0e4f1f94bf9eca3e6e9c3866cca9d7473852fc2"
 
 [[module."continuous_tf.rs".function]]
 id = "fn:d30364fec8b36ddd"
 name = "numerator_ascending_s"
 qual = "ContinuousTransferFn::numerator_ascending_s"
-hash = "sha256:1a187f1a7ba8989096e6fa475f1da8ffbd2de3397c210a4503710bb032c9be3a"
+hash = "sha256:e547d501997b7c46f73b9e1515b77433bc379fa34be64f75042987983f1efdac"
 doc_hash = "sha256:9086c095e4ff63b23c941f9f53d4946e788af3c2df20b4ac9c1b9d2ebfacfe01"
 
 [[module."continuous_tf.rs".function]]
 id = "fn:5f9a2ba030555cd9"
 name = "order"
 qual = "ContinuousTransferFn::order"
-hash = "sha256:90d1f09d86f10eeb9b2692a06f108b787031732b0e033eaf362ba81c84281e0c"
+hash = "sha256:ad594f43bbb71467ec076d96cccf37d19580c777e081afa59ff7bff150307f19"
 doc_hash = "sha256:9c0ef694427284338ff5b58debae984191a7b2a43aaa5a7dc1d566bec1d053ae"
 
 [[module."continuous_tf.rs".function]]
 id = "fn:180a8964b476b87e"
 name = "second_order"
 qual = "ContinuousTransferFn::second_order"
-hash = "sha256:8b6c2d9a27b2da0c6bdc74931805c5dd67a52bd2166cc71c5c59bce5359b929d"
+hash = "sha256:956deaff503918611e56acbda3dbba8eab2da7e51d783d6a49cb944fdac9fbb8"
 doc_hash = "sha256:a96e4811f93e81cc1781f489d5b1363ab2d95981bd46c968ff3c2d254d6a5ac0"
 physical_interface = true
 
@@ -63,7 +63,7 @@ physical_interface = true
 id = "fn:3c13b7e2ae91a676"
 name = "steady_state_gain"
 qual = "ContinuousTransferFn::steady_state_gain"
-hash = "sha256:5323055cd9009e5cf000e95f9cc76993d61003437f6b3d4bf82ee5444ac14d1c"
+hash = "sha256:e80f6821c52c4a2c387142945c51b960c8d89cf4d10ac9291ff0a0d1e2d5a0a5"
 doc_hash = "sha256:703074ca1d96235ff28c6d769787c9bb2408f472a7f8c31f6545071962c21198"
 
 [module."conversion.rs"]
@@ -75,14 +75,21 @@ name = "C2dMethod"
 qual = "C2dMethod"
 item = "type"
 shape = "enum"
-hash = "sha256:d5e83c186df331e6cdc1916cb960ceec1e0881c8923be13830ee0aa29a9df0ea"
+hash = "sha256:251ae829e4a9b9af494f8dbe30658c1a6c4803b2e8771bb96913260198912a63"
 doc_hash = "sha256:56fd8fb757ebc36288a5613724508ee7409bfa309447fa85c3343796273dadb1"
+
+[[module."conversion.rs".function]]
+id = "fn:af419f206f801a1c"
+name = "to_petir"
+qual = "C2dMethod::to_petir"
+hash = "sha256:21cbcef1d6e67760a47eca9446dc489f09e52ef1596822acc9b37d870f9a68f8"
+doc_hash = "sha256:64c7d9681938b858a137d1d2a6e4a66d6bcd419a844e0b108f0c2a5ab8bebeeb"
 
 [[module."conversion.rs".function]]
 id = "fn:f739bfe7e6c444df"
 name = "to_discrete"
 qual = "ContinuousTransferFn::to_discrete"
-hash = "sha256:93d66060e16f08e940462ae0a042819eac9e10bb72fe62a4a072e62798358018"
+hash = "sha256:d891df4f7d99defc464c58e759eed25033fd96ff36e11bef28527e0c80faad64"
 doc_hash = "sha256:312e05b468e7dceb26a813b244b7c4c4d79bdf06e9a4be1e1ca112f0826ce5a9"
 physical_interface = true
 
@@ -92,213 +99,22 @@ name = "D2cMethod"
 qual = "D2cMethod"
 item = "type"
 shape = "enum"
-hash = "sha256:e138f678a1e259c2b176150075627450882029d7159f93078c87b30eec43fb60"
+hash = "sha256:e8be42ec89e3fa0075b513a403463a1448c7a2e0341ce1090ba0eeedc10b7aa6"
 doc_hash = "sha256:fca75be1922c4d312c5a9b89a376717a400ce8f9bb5cfc07ae97e4425fc8ba65"
+
+[[module."conversion.rs".function]]
+id = "fn:6727b3532a79a9bd"
+name = "to_petir"
+qual = "D2cMethod::to_petir"
+hash = "sha256:e135ac20ec61a5f3028082d4530feb2a081a30aa67b858dc41ed152d5819b306"
+doc_hash = "sha256:64c7d9681938b858a137d1d2a6e4a66d6bcd419a844e0b108f0c2a5ab8bebeeb"
 
 [[module."conversion.rs".function]]
 id = "fn:2b6528518446e6d1"
 name = "to_continuous"
 qual = "DiscreteTransferFn::to_continuous"
-hash = "sha256:b5854b7a1fe2febd9d12cc6c5dabad386d3e507e11b6b7519054aebb94232232"
+hash = "sha256:abdeb5979ba2b9a1e9509346f67a5996edaeff2f767bd0e4ffe47b12cb935404"
 doc_hash = "sha256:1f431cd05d0f6f59d6afdc113684b1c5e7ce245b2d777cd04088bebbe2bf2ba3"
-
-[[module."conversion.rs".function]]
-id = "fn:3460498bac219d9c"
-name = "bilinear_substitute"
-qual = "bilinear_substitute"
-hash = "sha256:1fa9d4f0fa71916dd292d66dbe2322c42f766a016a092f41e48e0acaf7500093"
-doc_hash = "sha256:734ae5d498dd70990deb8968072c74d17e45dfac5a1b88e3519ce7ef8a2c7dd6"
-
-[[module."conversion.rs".function]]
-id = "fn:8652294a13e47c7b"
-name = "bilinear_substitute_z"
-qual = "bilinear_substitute_z"
-hash = "sha256:5754d5f1b161a8e8dfbea9121fd2cba821354c3f09d0c18c88f366ee25de69fc"
-doc_hash = "sha256:0a676a5fc86c0760498f1cc975139defca306088290abceadafa5ff81ebf1155"
-
-[[module."conversion.rs".function]]
-id = "fn:7f4853f81d01bfac"
-name = "c2d_bilinear"
-qual = "c2d_bilinear"
-hash = "sha256:29e8816537f678bdb165f3a73ebab5811997e9e1cf88d2b132e04c4d1952cf85"
-doc_hash = "sha256:4b107f875c75b6c308b8bfd0303fa75e8dbd5af5b9bab5de49e30b8b738757c8"
-physical_interface = true
-
-[[module."conversion.rs".function]]
-id = "fn:744204a119daef10"
-name = "c2d_matched"
-qual = "c2d_matched"
-hash = "sha256:e60a775b09ec0259e2a579e1ffe2c65c51576cb4782d2e3c7329234f7f04089c"
-doc_hash = "sha256:1dabcdd98ff2dd5f2d62d5745cd618053b2a45b5d4e3ee0c58657d12166f5355"
-physical_interface = true
-
-[[module."conversion.rs".function]]
-id = "fn:19e530341887258b"
-name = "c2d_zoh"
-qual = "c2d_zoh"
-hash = "sha256:24c199d328df0c6484fd94f28a0468bd6a19fc4e36c8306816d32cab406d3d15"
-doc_hash = "sha256:c0b52ac3eb39f9ac858400ecf9e1cf28f5efa98abeffc6c7082527a7e95d6aed"
-physical_interface = true
-
-[[module."conversion.rs".function]]
-id = "fn:7ba2968d79985253"
-name = "d2c_bilinear"
-qual = "d2c_bilinear"
-hash = "sha256:4db73c61eff1c43c82031d16d2487f026bfd2f0d0cb66b4c68c6b9b30dbe5776"
-doc_hash = "sha256:8af32ff93a4ce271595aed660f6a418f6c861387a9d7b4a156745107a355714e"
-
-[[module."conversion.rs".function]]
-id = "fn:6302a88474142b2e"
-name = "d2c_matched"
-qual = "d2c_matched"
-hash = "sha256:83171c473d89b830742af00b1731450f93049401bbb56006f927cb4407f3d84d"
-doc_hash = "sha256:b48290c9d15a2c9cd4b88d3745e392ed5413ad105d90ad04758311c72c322f5c"
-
-[[module."conversion.rs".function]]
-id = "fn:969e65733d5aa09f"
-name = "phi1_cplx"
-qual = "phi1_cplx"
-hash = "sha256:378dd7254a0b1b5eeeaba8d365bc1ad77fadb1322aa313f91f992a228ccfb6df"
-doc_hash = "sha256:4f4d67018ad6daca79cb273e4b99b8035e2e4386db59f40bdf369dc4f8112cdd"
-
-[[module."conversion.rs".function]]
-id = "fn:ff2cc27bd1b12efa"
-name = "phi1_real"
-qual = "phi1_real"
-hash = "sha256:7811ba3d230704ad20347a8b1dca288e7f455ec11c0f1518fbd88b87934a543f"
-doc_hash = "sha256:09a407c901fe071ecc96bac734d248f74882f704c9f335a80056d1fdbec930b8"
-
-[[module."conversion.rs".function]]
-id = "fn:109633dd63f158c8"
-name = "prewarp_beta"
-qual = "prewarp_beta"
-hash = "sha256:c9fba0eab5055bd872ef2278caf5324da018190bdb33b96289d9ebf65543655c"
-doc_hash = "sha256:1912a5699af7436d2f52b7bfde3603b7bf7aa7d341d6d1749a21bebd37c113e2"
-physical_interface = true
-
-[[module."conversion.rs".function]]
-id = "fn:d1b722218ad7e868"
-name = "psi_real"
-qual = "psi_real"
-hash = "sha256:e11a15871d744f123ae5d9dd4b986d97cb6f98cd7c134eba3753dff42043460b"
-doc_hash = "sha256:2bdaeeca324d7438abf26105461631aff29146a0b8eec799b3abbcb31e56071b"
-
-[[module."conversion.rs".function]]
-id = "fn:59629e726ebad71e"
-name = "zoh_distinct"
-qual = "zoh_distinct"
-hash = "sha256:68ba2f359ae9ba143efaa97c792d8b843812f6d841e618f4115f83f156ddb1e6"
-doc_hash = "sha256:dd8543cf4b85343b98b4eeeade59faf4dadd853a517ff8d58b0a41e47af3ffec"
-
-[[module."conversion.rs".function]]
-id = "fn:51c10aa12aed9539"
-name = "zoh_repeated"
-qual = "zoh_repeated"
-hash = "sha256:56c744a5d90143d132f13d35a21c7cafa29d4957a2ed70f31c93c93d7b523166"
-doc_hash = "sha256:0cdaa0ce638b1aae6091d673610ba895c1c5d7a8dc253dd09b76dfa8318b49cb"
-
-[module."cplx.rs"]
-path = "crate::agentic::beta_testing::z_domain::cplx"
-
-[[module."cplx.rs".function]]
-id = "fn:978fd1e54529b5ea"
-name = "Cplx"
-qual = "Cplx"
-item = "type"
-shape = "struct"
-hash = "sha256:6d678d4001b178591b90427311014352f821b9c7f4dc836a6e3f80753b6a6df5"
-doc_hash = "sha256:ee19b4ef56ff8a41893639f1c9ce02e322a695f8f467cbeb1b92a8a8e629d150"
-
-[[module."cplx.rs".function]]
-id = "fn:12ae227f98674349"
-name = "abs"
-qual = "Cplx::abs"
-hash = "sha256:39455055a0046d15b6f830735368bbfb1492d5cfb2d3b9f8390b8694fdb363b8"
-doc_hash = "sha256:b9cc18785f97feb88a98c91d3f458fe8ec3bdaba3a17dd4e347f2e315ff2b8a7"
-
-[[module."cplx.rs".function]]
-id = "fn:6ff104d9691b294c"
-name = "add"
-qual = "Cplx::add"
-hash = "sha256:bd5b9f0c550c08c0a76d76b73609c6118f36c939f7a4e7fc6f829590799be86b"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."cplx.rs".function]]
-id = "fn:c34f4304b6f25594"
-name = "div"
-qual = "Cplx::div"
-hash = "sha256:74e75ea7ba7ee2ecefa2451854607c31503c119ee21468466653b941d7faf05b"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."cplx.rs".function]]
-id = "fn:b94284b436b5a551"
-name = "exp"
-qual = "Cplx::exp"
-hash = "sha256:0bb158db25b7e3287d0ae484fa65bbab15f0f97840b648aa3427653369f015cf"
-doc_hash = "sha256:046357420a6444882a7c73acd9909ae24665b9ef82f03caf2aff2e24ea54007e"
-
-[[module."cplx.rs".function]]
-id = "fn:581dbaa6a0bbe837"
-name = "is_non_finite"
-qual = "Cplx::is_non_finite"
-hash = "sha256:8174955d66e12a5761273db3f65267658fb700016baa0846fcbd6cd378bdb3f9"
-doc_hash = "sha256:f828b10822b8e5b39d9105c9708a89136fdf0b0178f0b9d640c6e6a07a36943a"
-
-[[module."cplx.rs".function]]
-id = "fn:513369f50d9df3c0"
-name = "ln"
-qual = "Cplx::ln"
-hash = "sha256:da0ff898419c0cd72602e1781e8af0d99ab91c81febea24b86dbdca325809432"
-doc_hash = "sha256:4e5acc0500f7691b13948bd3309d50dd6a912a251c22bdc2f50aa8c17596e621"
-
-[[module."cplx.rs".function]]
-id = "fn:e123507adac5cfd4"
-name = "mul"
-qual = "Cplx::mul#1"
-hash = "sha256:39791f339fb50faa045efc00ae8f341f1dfb89f566ec0bfbf36e27f8c2123868"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."cplx.rs".function]]
-id = "fn:aedecbbb3c2f09fd"
-name = "mul"
-qual = "Cplx::mul#2"
-hash = "sha256:941611c5a1657b3e604667143870eae783f0f39e097155c45b4ddc19621d4d12"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."cplx.rs".function]]
-id = "fn:11146d8bb7da03bd"
-name = "neg"
-qual = "Cplx::neg"
-hash = "sha256:4f20c19b1e55c25abe3864cf5f24fd7d58138ba407f20a694484cfd7b69740d0"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."cplx.rs".function]]
-id = "fn:3be3d2fd92c7ac4f"
-name = "new"
-qual = "Cplx::new"
-hash = "sha256:46cfa20c0413b770e02ab97a7fbe847534f316cbefcda3817527d476ea8294a7"
-doc_hash = "sha256:140a14890d0a853a0a98b70039b2ae09a27f263c35b71ce8eb595ee12dca5139"
-
-[[module."cplx.rs".function]]
-id = "fn:66271c0590439e19"
-name = "real"
-qual = "Cplx::real"
-hash = "sha256:54b23951a99b5a5edbf5fff76d5ecb6432cc9aab96293bb68bc84aaa1093a1ea"
-doc_hash = "sha256:abdb0de547e4937057268b4ca515e2c5d41d1d527cc58d14e39bd193dfbcb186"
-
-[[module."cplx.rs".function]]
-id = "fn:faa8b558a865247e"
-name = "sqrt"
-qual = "Cplx::sqrt"
-hash = "sha256:54779b0b3946fe35492542cb208d18d47edd9ae714321f610b1232cfd304810d"
-doc_hash = "sha256:22fbb28f86e2343f7403c9956ae0d4ac8c8691ae5f97fe45c94500a6b2456c1a"
-
-[[module."cplx.rs".function]]
-id = "fn:d900bf1ccbd7adf7"
-name = "sub"
-qual = "Cplx::sub"
-hash = "sha256:5d694b543ccd54594548e6acf93377c88b38b59d3db865a68f84c6b07795f902"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."discrete_tf.rs"]
 path = "crate::agentic::beta_testing::z_domain::discrete_tf"
@@ -309,14 +125,14 @@ name = "DiscreteTransferFn"
 qual = "DiscreteTransferFn"
 item = "type"
 shape = "struct"
-hash = "sha256:8583baddb62466f9e7f451717b97869e408dfcf99a01e18e100fa4f1830aa3eb"
+hash = "sha256:2d41f30d0bfe9c855898bc9f067852d6a6fa2a0aa6c4df1a8883d6f594663a38"
 doc_hash = "sha256:80c8434ce96fde874dddcd9e71eb2c04f5fe2916e2dcc13b4397d27a30ee84d9"
 
 [[module."discrete_tf.rs".function]]
 id = "fn:da9ae21d0127e801"
 name = "advance_one_sample"
 qual = "DiscreteTransferFn::advance_one_sample"
-hash = "sha256:d0b78175a84ea2f9dd92d5719e8633af0d0c31ad80ef8e9f1ab27bb857d07246"
+hash = "sha256:fe240e72907bfafac98e50d0d9a042648f0d9e06cbdc112c6cf63201ef7882a0"
 doc_hash = "sha256:862467702d080feb05033fc87628368307f2549dd9481f2f95816671724085b9"
 physical_interface = true
 
@@ -324,14 +140,14 @@ physical_interface = true
 id = "fn:293dd24b3795e2c0"
 name = "denominator_z_inverse"
 qual = "DiscreteTransferFn::denominator_z_inverse"
-hash = "sha256:3fc0f45f3dd796e638f00a9647a46f0519b800432c92ab02aa967dd94e1b11e2"
+hash = "sha256:5cce671cacc7f01b27e3e6611e5291178cd5352afeeb9a65c4fd96c7a67a4d03"
 doc_hash = "sha256:453cbf8189504e8da645381a08ab3c1fb74cb9daadb292c831af5c4a26c138e7"
 
 [[module."discrete_tf.rs".function]]
 id = "fn:9dd0bb9e17f3c69d"
 name = "from_z_descending_coefficients"
 qual = "DiscreteTransferFn::from_z_descending_coefficients"
-hash = "sha256:e32aa4daecbe6580a944a86eee3b35611d3d6dfc2141157fc935f133dd97b5f2"
+hash = "sha256:9e61040f2abbbdc6218ec5068b086c250d1058909f65b9016e675bdc98e13fce"
 doc_hash = "sha256:1c2f5da4eb91ed6eeed29b7742f2a71215528b0905115b7760573d3070e5b305"
 physical_interface = true
 
@@ -339,7 +155,7 @@ physical_interface = true
 id = "fn:aab3cd6a604a7e12"
 name = "from_z_inverse_coefficients"
 qual = "DiscreteTransferFn::from_z_inverse_coefficients"
-hash = "sha256:c362195dd3b0dc2492355ca7258e0ad19967e70376e1f910eab1ddfc2d9d4ba2"
+hash = "sha256:7bf7914607542bd7e0fa72f1d9d9e208634b8b5bc49e30d9ba3ff70ac8e2b4fa"
 doc_hash = "sha256:0af9bfc4b1b518a5565ebce1019b919ef3360e0b330a79023fc02569c24a72ae"
 physical_interface = true
 
@@ -347,21 +163,21 @@ physical_interface = true
 id = "fn:0c6f470f23006fce"
 name = "numerator_z_inverse"
 qual = "DiscreteTransferFn::numerator_z_inverse"
-hash = "sha256:1a187f1a7ba8989096e6fa475f1da8ffbd2de3397c210a4503710bb032c9be3a"
+hash = "sha256:a811d90f16cde34fa1253bdd5a74973af9476f225b5bd93f9a11f64f70f6c8da"
 doc_hash = "sha256:7a14063fedc06ecba999f7dce8b9f084b1fff7f07f9bb8ca584d576872b657ad"
 
 [[module."discrete_tf.rs".function]]
 id = "fn:8e86495d6159a07b"
 name = "reset"
 qual = "DiscreteTransferFn::reset"
-hash = "sha256:df69235e641a453108a082a300d3b8a22f75b8c2bd103cf7099da42448193c1c"
+hash = "sha256:591a0f1ef9c9eda11cd6337ea6dc625af284e10e1ba07aeb67f3c9c431e70327"
 doc_hash = "sha256:b601df82e9eee6cbba2f814e32d7c32d66305785eb3499b6d9bfaf97dd409c67"
 
 [[module."discrete_tf.rs".function]]
 id = "fn:ea0c3cb2884818fc"
 name = "sample_time"
 qual = "DiscreteTransferFn::sample_time"
-hash = "sha256:09b923fc61ddd28d50e1f0cbece2a5fd516ce802da5c76a33c5b97e3a4f650d6"
+hash = "sha256:1e6b95a132c3b48705add0d51f73e1b409c04bf4b2b98143f11a931aead7585b"
 doc_hash = "sha256:f432086d1409bc497732e873d5f94659036d8621d4f339e807aca5afa3aacceb"
 physical_interface = true
 
@@ -369,7 +185,7 @@ physical_interface = true
 id = "fn:a97e0d4905323482"
 name = "state_size"
 qual = "DiscreteTransferFn::state_size"
-hash = "sha256:867fe2a1b62978ef951a37a3a4417dbad4b1f476efc66e697c32b8d870abde0b"
+hash = "sha256:0fc8280e127d79caa04f54d7e44ca5fcb61fb8df575950402c8737e94936f5ca"
 doc_hash = "sha256:908a682826a5e280a6971490340a3ac064bdcc4c664b747c33a6dd7662ea6424"
 
 [module."mod.rs"]
@@ -384,167 +200,52 @@ shape = "enum"
 hash = "sha256:96a856a152a1736dc7cb24bb46d71e6710263d6e48dfe5b7e6b0e300f70d6f7d"
 doc_hash = "sha256:f80fe3541e15ffac7bbb000ffc91c2ff41a5d340b0234dc00da74e9d17f3dd4a"
 
-[module."polynomial.rs"]
-path = "crate::agentic::beta_testing::z_domain::polynomial"
+[[module."mod.rs".function]]
+id = "fn:95a92c54efd6ca25"
+name = "from_petir"
+qual = "from_petir"
+hash = "sha256:75ba55ab49748a3e1382ce770d78ad54b62e51ad5e89cb53aefd592eaff25124"
+doc_hash = "sha256:ffface88aba0bd243dbb46af2bf8f270d74966d38d1a2a5de25697ec9de3eaf0"
 
-[[module."polynomial.rs".function]]
-id = "fn:3d72702df9012b10"
-name = "add"
-qual = "add"
-hash = "sha256:f2c5675f4f5809eaf7d389b9a27c688a1763b1d547bcb2e187b81dbf9c1686c7"
-doc_hash = "sha256:4f9b0378d6074f1862222925d3f6fc5fac8084e2be238c6fb010c056d44918eb"
+[module."wrapper_tests.rs"]
+path = "crate::agentic::beta_testing::z_domain::wrapper_tests"
 
-[[module."polynomial.rs".function]]
-id = "fn:34dddeaf847383e0"
-name = "degree"
-qual = "degree"
-hash = "sha256:3c6985447a277ca8ba3df9b24b4de88a3cbfa690334444c5db5b3f7f148b0960"
-doc_hash = "sha256:441f25a76b085ec6c09570c68e54716ce7b39fa97ec178c6a0c34115ef19a8bc"
-
-[[module."polynomial.rs".function]]
-id = "fn:f44ac776ae9140f2"
-name = "eval"
-qual = "eval"
-hash = "sha256:58ded6b0bf410545df90b0ccf648698f2faf169646ea3a333dcc0b6a961a329c"
-doc_hash = "sha256:371581068e007423f24a509864f2f301c656d1b4297b427a318b389afc2c7e63"
-
-[[module."polynomial.rs".function]]
-id = "fn:7b2ae95632d4a273"
-name = "from_roots"
-qual = "from_roots"
-hash = "sha256:40bf13cccbd0aebfed14601fb5b8947291c87c9b6da5521f14bb170e3585057c"
-doc_hash = "sha256:aa2970b4bc14ba6aaf3a68ccdd7a84af386c918579ca3e5f48f1045af8823157"
-
-[[module."polynomial.rs".function]]
-id = "fn:e7613e794c2b7ac2"
-name = "mul"
-qual = "mul"
-hash = "sha256:57ffb9528d306f60463640b33c4e5fcf046683412b3d1cb2f3b09557b8aa540b"
-doc_hash = "sha256:ae4c56da9e21297fa578c5cb3eca77f964b74063776ee42b8457dc73840718b4"
-
-[[module."polynomial.rs".function]]
-id = "fn:c5cd4f4933b33588"
-name = "pow"
-qual = "pow"
-hash = "sha256:a1ef12d4d589b477f0e3cff768702b5db8581b891e3e0c939074124bed98842d"
-doc_hash = "sha256:35c67718829de7d6dcb0f73e66ee37dc2cf708a9f02826a3b0c458c0769fc238"
-
-[[module."polynomial.rs".function]]
-id = "fn:54a38d0168f9ba56"
-name = "roots_deg_le_2"
-qual = "roots_deg_le_2"
-hash = "sha256:cb03d9342319e1222176e3924e4e4b5b861fda1559da05beee4d7a77c11b7af1"
-doc_hash = "sha256:98d20a657780e0b23478387b34217687fa5d0568672f8154a7a39b75f9b35605"
-
-[[module."polynomial.rs".function]]
-id = "fn:e3569cbcfe5750af"
-name = "scale"
-qual = "scale"
-hash = "sha256:09aa2dfb47c3a82a1c44c3f0320681d238dc079e4ba1a06f53f11d7c0ba7d4bc"
-doc_hash = "sha256:f519ca4ee7f16317749abd190006678e493b9431e098e7c62e0eee87de193376"
-
-[[module."polynomial.rs".function]]
-id = "fn:7682494d1d3beaed"
-name = "trim"
-qual = "trim"
-hash = "sha256:fe2022197db18df6f9bc1f8856d5a6ab5635459dcf08303811978ab8cda85528"
-doc_hash = "sha256:3c95595e7f0124647eb5db72e496f8d56218b77d5349ea7d10a8d655d5636c7d"
-
-[module."verification_tests.rs"]
-path = "crate::agentic::beta_testing::z_domain::verification_tests"
-
-[[module."verification_tests.rs".function]]
-id = "fn:2de0c39f6e458a8e"
-name = "discrete_block_state_size_does_not_grow"
-qual = "discrete_block_state_size_does_not_grow"
-hash = "sha256:71a68782222dbca19f1435971d27e7c278c7141d6860144bae139b16926f5b29"
-doc_hash = "sha256:d8a0d4e1c80d4e32a532d01984e7072ad06db9ac86c8596f62900ed88c93e1e8"
+[[module."wrapper_tests.rs".function]]
+id = "fn:d994bb040240acaa"
+name = "c2d_and_stepping_are_bit_identical_to_petir"
+qual = "c2d_and_stepping_are_bit_identical_to_petir"
+hash = "sha256:bf5b1dd84014bc7af6ae7c9c2d97c034ad387c030c4fa9f378a23de1785e11d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
-[[module."verification_tests.rs".function]]
-id = "fn:6235ef2cfb301fa3"
-name = "error_paths_return_documented_variants"
-qual = "error_paths_return_documented_variants"
-hash = "sha256:0cff3bdc1b35b42af061555da93bf91cb244cf9adb4156a7142a49fc92812c07"
-doc_hash = "sha256:5cfc1123b1458c5f8352b9916bb02242579818c651c4c45ace82060930b6ffdf"
+[[module."wrapper_tests.rs".function]]
+id = "fn:f0a290d50f6d1db2"
+name = "d2c_and_discrete_constructors_are_bit_identical_to_petir"
+qual = "d2c_and_discrete_constructors_are_bit_identical_to_petir"
+hash = "sha256:41b5a3fc7cb5bcd1a2b2e5fcb13a4bc1f7629c361b105e2799ec782d34517778"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
-[[module."verification_tests.rs".function]]
-id = "fn:d24b769d57a62c56"
-name = "filt_docstring_example_impulse_response"
-qual = "filt_docstring_example_impulse_response"
-hash = "sha256:65dfb0aeaba4241a40999f0d8ed72429baf00d07a2c98b61b57ad5bca20f3f13"
-doc_hash = "sha256:71a3c5c1ee3a4aa964f55d42d8ab06623355dc875a0e729b66b657d76d8e799b"
+[[module."wrapper_tests.rs".function]]
+id = "fn:a09348841cf18512"
+name = "every_petir_error_maps_to_the_variant_of_the_same_name"
+qual = "every_petir_error_maps_to_the_variant_of_the_same_name"
+hash = "sha256:27b50e945bfdb2b983162fb778317c99be85a9c3baca603d671ec7373f0c4658"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
-[[module."verification_tests.rs".function]]
-id = "fn:ce57184e7c2daa4b"
-name = "lcg_sequence"
-qual = "lcg_sequence"
-hash = "sha256:c6b880eee4c55f419abb8df0f18e211528bc73529e9f9abb6240b9f1160842bc"
-doc_hash = "sha256:82548e4a1630bc8c4232adb84d33b199d1dc040a85741a7ace410f9e029cd4a3"
+[[module."wrapper_tests.rs".function]]
+id = "fn:999f55fbae31b8fa"
+name = "methods"
+qual = "methods"
+hash = "sha256:28971652c5f812af825b4233fb0ee039673b4ba600ce49701b7d55193cf58fc3"
+doc_hash = "sha256:4f46521e33803c62c39521f4b5bc8c78ddb7f603ec412e4b6f7f4600bf4d5654"
 test = true
 
-[[module."verification_tests.rs".function]]
-id = "fn:a3167c22ea8172d5"
-name = "matched_maps_poles_zeros_and_matches_dc_gain"
-qual = "matched_maps_poles_zeros_and_matches_dc_gain"
-hash = "sha256:4594259c2c5d639561568e61c17bdc1be0c86ce684bec6adeb275bd179a21359"
-doc_hash = "sha256:690023cd006298a98e83c708266ad27a0ebec2517dd10c79bccc6c5a43526729"
-test = true
-
-[[module."verification_tests.rs".function]]
-id = "fn:c49783ada3853a1c"
-name = "matched_round_trip_recovers_continuous_coefficients"
-qual = "matched_round_trip_recovers_continuous_coefficients"
-hash = "sha256:cc80da03ce66d2bd95a1bb8ea7d3f81bc2cf0999db2dd9af19deaed6942dd58a"
-doc_hash = "sha256:6eb7708ab4838d8de0e23b36eeb3cc46873c239c6c719931245f908f85c55b9c"
-test = true
-
-[[module."verification_tests.rs".function]]
-id = "fn:5243d9578b0b52a7"
-name = "prewarp_matches_continuous_frequency_response_at_w0"
-qual = "prewarp_matches_continuous_frequency_response_at_w0"
-hash = "sha256:ba8afe708f2560c7bc213cac296c5ebd3672ea5feef1f6a25e18b3e4b0e6f2d7"
-doc_hash = "sha256:ec91836c0f303a42e6c61065bfb2b61a1d71285d1b1c2a6d51ab2e0b6cc984d2"
-test = true
-
-[[module."verification_tests.rs".function]]
-id = "fn:f38f57b38b3a0edb"
-name = "tustin_integrator_is_trapezoidal_rule"
-qual = "tustin_integrator_is_trapezoidal_rule"
-hash = "sha256:5344bae27d9a0c6d8b7cc68f65fd2dd5fc7cc0319ebbff32618d32f8d9e3f2da"
-doc_hash = "sha256:7f161787c19e499a1a9258f76dabd379ab4efb145119a6b1df7d28a6229c87c2"
-test = true
-
-[[module."verification_tests.rs".function]]
-id = "fn:1d84498eb6032a53"
-name = "tustin_round_trip_recovers_continuous_coefficients"
-qual = "tustin_round_trip_recovers_continuous_coefficients"
-hash = "sha256:bd6148140e8ed8ce5a3bb15438cb4bd330a4c7a003ecc6c811ae6dd593a1da33"
-doc_hash = "sha256:d1d7ce724ee2c02ba18c27c1da27eb66718109b24d05076678f57408ee956f7c"
-test = true
-
-[[module."verification_tests.rs".function]]
-id = "fn:7949d3bd1f953add"
-name = "zoh_first_order_coefficients_match_analytic_closed_form"
-qual = "zoh_first_order_coefficients_match_analytic_closed_form"
-hash = "sha256:1ad779fd5cafeeddc98d34be5055f2bb69ddf44984a94b7cd477419c887be6a5"
-doc_hash = "sha256:5cf81aeffae3026089147574e8c46e79c83d8bf9d5ba8b1214aa4398eaa7a35c"
-test = true
-
-[[module."verification_tests.rs".function]]
-id = "fn:b6ff7891c49b4661"
-name = "zoh_first_order_reproduces_o1_recurrence_block"
-qual = "zoh_first_order_reproduces_o1_recurrence_block"
-hash = "sha256:a0e23c6bfce507cd63a7d71a62757d83b5776e0b32a9aa8ac1cd695b645b3ec0"
-doc_hash = "sha256:4a60193100588680c97068dbbd21e15b38553a1aa210ce24cec5e794ab0a45ec"
-test = true
-
-[[module."verification_tests.rs".function]]
-id = "fn:d2b9e881a6c17a27"
-name = "zoh_second_order_step_response_exact_at_samples"
-qual = "zoh_second_order_step_response_exact_at_samples"
-hash = "sha256:74c8c94880c5897e9fc0d362ed60abeda890a7d427b6e20749be2e39c51a296a"
-doc_hash = "sha256:47a23f063231e75b80dd7b0a1e824534910e2971254991a2ab12acaceb707550"
+[[module."wrapper_tests.rs".function]]
+id = "fn:ab8ba36d4d138b64"
+name = "ok"
+qual = "ok"
+hash = "sha256:6e3079913aca792c772a92900ad7860b3db4e2ac8d553e77e9dc59388cfff19d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true

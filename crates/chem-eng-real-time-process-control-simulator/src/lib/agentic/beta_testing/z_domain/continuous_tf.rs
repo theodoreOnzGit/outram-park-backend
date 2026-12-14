@@ -18,6 +18,11 @@
 //
 // You should have received a copy of the GNU General Public License along
 // with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// 2026-12-14 (gh:#2082): the ported logic now lives only in
+// `petir::transfer_fn` (PETIR is the maths crate), which carries the same
+// upstream attribution. This file keeps the public type, its documented
+// signatures and this crate's error type, and forwards to PETIR.
 
 //! SISO continuous-time transfer functions as polynomial coefficient
 //! vectors — the minimal `tf` surface the `c2d`/`d2c` port needs.
@@ -25,10 +30,10 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use uom::si::{f64::*, ratio::ratio, time::second};
+use uom::si::f64::*;
 
-use super::polynomial;
-use super::ZDomainError;
+use super::{from_petir, ZDomainError};
+use petir::transfer_fn::ContinuousTransferFn as PetirContinuous;
 
 /// A SISO continuous-time transfer function
 ///
@@ -64,13 +69,7 @@ use super::ZDomainError;
 ///   system can legitimately produce an unstable continuous model. The
 ///   stability-guaranteed types live in `stable_transfer_functions`.
 #[derive(Debug, Clone, PartialEq)]
-pub struct ContinuousTransferFn {
-    /// Numerator coefficients, ascending powers of `s` (coefficient of
-    /// `s^k` in units of `s^k`).
-    num: Vec<f64>,
-    /// Denominator coefficients, ascending powers of `s`; never all zero.
-    den: Vec<f64>,
-}
+pub struct ContinuousTransferFn(pub(crate) PetirContinuous);
 
 impl ContinuousTransferFn {
     /// Builds `G(s) = num(s)/den(s)` from coefficient vectors in
@@ -84,12 +83,10 @@ impl ContinuousTransferFn {
     /// [`ZDomainError::ZeroDenominator`] if `den` is empty or identically
     /// zero.
     pub fn new(num: Vec<f64>, den: Vec<f64>) -> Result<Self, ZDomainError> {
-        let num = polynomial::trim(num);
-        let den = polynomial::trim(den);
-        if den.is_empty() {
-            return Err(ZDomainError::ZeroDenominator);
+        match PetirContinuous::new(num, den) {
+            Ok(inner) => Ok(Self(inner)),
+            Err(e) => Err(from_petir(e)),
         }
-        Ok(ContinuousTransferFn { num, den })
     }
 
     /// Builds the first-order lag `G(s) = K_p / (tau_p s + 1)` — the same
@@ -106,14 +103,10 @@ impl ContinuousTransferFn {
     ///
     /// [`ZDomainError::NonPositiveTimeConstant`] if `process_time <= 0`.
     pub fn first_order(process_gain: Ratio, process_time: Time) -> Result<Self, ZDomainError> {
-        let tau = process_time.get::<second>();
-        if tau <= 0.0 {
-            return Err(ZDomainError::NonPositiveTimeConstant);
+        match PetirContinuous::first_order(process_gain, process_time) {
+            Ok(inner) => Ok(Self(inner)),
+            Err(e) => Err(from_petir(e)),
         }
-        Ok(ContinuousTransferFn {
-            num: vec![process_gain.get::<ratio>()],
-            den: vec![1.0, tau],
-        })
     }
 
     /// Builds the stable second-order form used across this crate,
@@ -142,44 +135,31 @@ impl ContinuousTransferFn {
         process_time: Time,
         damping_ratio: Ratio,
     ) -> Result<Self, ZDomainError> {
-        let tau = process_time.get::<second>();
-        let zeta = damping_ratio.get::<ratio>();
-        if tau <= 0.0 {
-            return Err(ZDomainError::NonPositiveTimeConstant);
+        match PetirContinuous::second_order(process_gain, process_time, damping_ratio) {
+            Ok(inner) => Ok(Self(inner)),
+            Err(e) => Err(from_petir(e)),
         }
-        if zeta <= 0.0 {
-            return Err(ZDomainError::NonPositiveDampingRatio);
-        }
-        Ok(ContinuousTransferFn {
-            num: vec![process_gain.get::<ratio>()],
-            den: vec![1.0, 2.0 * zeta * tau, tau * tau],
-        })
     }
 
     /// Numerator coefficients, ascending powers of `s` (`s^k` coefficient
     /// in units of `s^k`).
     pub fn numerator_ascending_s(&self) -> &[f64] {
-        &self.num
+        self.0.numerator_ascending_s()
     }
 
     /// Denominator coefficients, ascending powers of `s`.
     pub fn denominator_ascending_s(&self) -> &[f64] {
-        &self.den
+        self.0.denominator_ascending_s()
     }
 
     /// System order: the larger of numerator and denominator degree.
     pub fn order(&self) -> usize {
-        polynomial::degree(&self.num).max(polynomial::degree(&self.den))
+        self.0.order()
     }
 
     /// Steady-state (DC) gain `G(0) = num[0]/den[0]`, dimensionless.
     /// Returns infinity for an integrating system (`den[0] = 0`).
     pub fn steady_state_gain(&self) -> f64 {
-        let n0 = self.num.first().copied().unwrap_or(0.0);
-        // `first()` to match `n0` above, and so that an empty denominator --
-        // which no constructor here produces -- yields NaN rather than a
-        // panic. See the crate note on bare-metal lifting.
-        let d0 = self.den.first().copied().unwrap_or(0.0);
-        n0 / d0
+        self.0.steady_state_gain()
     }
 }

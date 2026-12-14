@@ -78,8 +78,8 @@ impl TransferFnTraits for TransferFnFirstOrder {
         match self {
             TransferFnFirstOrder::Stable(transfer_fn_no_zeroes, transfer_fn_for_zeroes) => {
                 // have to test if this works correctly
-                transfer_fn_no_zeroes.delay = dead_time;
-                transfer_fn_for_zeroes.delay = dead_time;
+                transfer_fn_no_zeroes.set_delay(dead_time);
+                transfer_fn_for_zeroes.set_delay(dead_time);
             }
             TransferFnFirstOrder::Unstable => todo!(),
             TransferFnFirstOrder::ConstantValueUndamped => todo!(),

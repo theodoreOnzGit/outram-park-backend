@@ -12,14 +12,14 @@ name = "DecaySinusoidResponse"
 qual = "DecaySinusoidResponse"
 item = "type"
 shape = "struct"
-hash = "sha256:a7c4dabb0b453b221425c3db576bfbfefeef061909a0072c073882b038842925"
+hash = "sha256:16ced330504b0473433c4cf6da49a59544f247eeef08efea2dcc76b56d039249"
 doc_hash = "sha256:0f07fd3e3edacfc8c6df434ac2616dbb2585d02bb6a9c51fa953d7df09efcb93"
 
 [[module."decaying_sinusoid.rs".function]]
 id = "fn:fb9f56b42323ac38"
 name = "calculate_response"
 qual = "DecaySinusoidResponse::calculate_response"
-hash = "sha256:c83e110293ba78e6063b5d69a0cc025e068d06593a09a1b0f78fc097f09a5997"
+hash = "sha256:ef1bf68282cac9e15f007f024aa23ed4e7d57f23e41d4047b0c6f15090fa6ac3"
 doc_hash = "sha256:78643c89bbce047fa540b33e6728d2d20b99935346c3b220cce6e0e6ade8aa7c"
 physical_interface = true
 
@@ -118,14 +118,14 @@ name = "FirstOrderResponse"
 qual = "FirstOrderResponse"
 item = "type"
 shape = "struct"
-hash = "sha256:24c948026554595686b69570dd9046bd18e2dca8651389407644a3ad259703eb"
+hash = "sha256:9d95f49199cc1f50f74f0a16de0e169e7c96033a08935e169871525c64414258"
 doc_hash = "sha256:53bc1352cd310aadcc37aab8dcaff63612e9472222647f8206f81c55a430dac7"
 
 [[module."first_order_transfer_fn.rs".function]]
 id = "fn:bd844f40bf7adf1e"
 name = "calculate_response"
 qual = "FirstOrderResponse::calculate_response"
-hash = "sha256:51524f5b72685c126c3c7c7d590f53d0c22b4f26ccd18586dbb8e8561615d446"
+hash = "sha256:9af7d83540a7bd3d02c8920f712b1e39c63f754091311200a6ed5311068cb6df"
 doc_hash = "sha256:895abc49cc7c5b29531610baedb43c537ece86dc8b5c6aaa51c3dbc337163676"
 physical_interface = true
 
@@ -267,14 +267,14 @@ name = "SecondOrderStableStepResponse"
 qual = "SecondOrderStableStepResponse"
 item = "type"
 shape = "struct"
-hash = "sha256:dedd61c05e7572c41dc333cc0078aa8b2618baf20f937bd332200a81a82d5c00"
+hash = "sha256:214e3f49c22f67c2fa6122d22cd28d2f82379349f37acc854b310570c4e3e824"
 doc_hash = "sha256:0f07fd3e3edacfc8c6df434ac2616dbb2585d02bb6a9c51fa953d7df09efcb93"
 
 [[module."second_order_transfer_fn.rs".function]]
 id = "fn:aabe0896fda7b39d"
 name = "calculate_response"
 qual = "SecondOrderStableStepResponse::calculate_response"
-hash = "sha256:46092674fd2dac5584fd63ad12a7ab0b3b515b4292ebd6ad12373bcb0f97388e"
+hash = "sha256:30fbc046bfb5fa9d165efbb41cf20fe5a2c89c6528191717672319a6bf1a0a84"
 doc_hash = "sha256:78643c89bbce047fa540b33e6728d2d20b99935346c3b220cce6e0e6ade8aa7c"
 physical_interface = true
 

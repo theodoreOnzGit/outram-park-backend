@@ -120,67 +120,13 @@ const LIFTS: &[Lift] = &[
         allowed_deviations: 3,
         reason: UFCS_1001,
     },
-    // --- from chem-eng (itself a GNU Octave control-package port) --------
-    Lift {
-        lifted: "transfer_fn/cplx.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/cplx.rs",
-        allowed_deviations: 1,
-        reason: UFCS_1001,
-    },
-    Lift {
-        lifted: "transfer_fn/polynomial.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/polynomial.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
-    Lift {
-        lifted: "transfer_fn/continuous_tf.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/continuous_tf.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
-    Lift {
-        lifted: "transfer_fn/discrete_tf.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/discrete_tf.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
-    Lift {
-        lifted: "transfer_fn/conversion.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/conversion.rs",
-        allowed_deviations: 1,
-        reason: UFCS_1001,
-    },
-    Lift {
-        lifted: "transfer_fn/first_order_transfer_fn.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/stable_transfer_functions/first_order_transfer_fn.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
-    Lift {
-        lifted: "transfer_fn/second_order_transfer_fn.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/stable_transfer_functions/second_order_transfer_fn.rs",
-        allowed_deviations: 2,
-        reason: UFCS_1001,
-    },
-    Lift {
-        lifted: "transfer_fn/first_order_transfer_fn_with_zeroes.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/stable_transfer_functions/first_order_transfer_fn_with_zeroes.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
-    Lift {
-        lifted: "transfer_fn/decaying_sinusoid.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/stable_transfer_functions/decaying_sinusoid.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
-    Lift {
-        lifted: "transfer_fn/step_fn.rs",
-        source: "chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/stable_transfer_functions/step_fn.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
+    // --- from chem-eng: none since 2026-12-14 -----------------------------
+    // The ten `transfer_fn/` lifts (cplx, polynomial, continuous_tf,
+    // discrete_tf, conversion, first_order_transfer_fn,
+    // first_order_transfer_fn_with_zeroes, second_order_transfer_fn,
+    // decaying_sinusoid, step_fn) left this table on 2026-12-14 (gh:#2082):
+    // chem-eng's agentic copies became wrappers over PETIR, so PETIR's files
+    // are the only copy and there is no source left to pin them against.
 ];
 
 /// The mechanical `no_std` substitutions, applied to the SOURCE before
@@ -332,8 +278,9 @@ fn the_lift_inventory_is_complete() {
         LIFTS.len(),
         // 19 until 2026-12-14; `linalg/square_matrix.rs` stopped being a lift
         // when PETIR's copy became the only one (gh:#2081, maintainer
-        // direction to deduplicate).
-        18,
+        // direction to deduplicate). ~~18~~ -> 8 the same day: the ten
+        // chem-eng `transfer_fn/` lifts went the same way (gh:#2082).
+        8,
         "the number of verbatim lifts changed; if that is intended, update this count"
     );
 }

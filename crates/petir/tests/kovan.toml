@@ -5938,7 +5938,7 @@ name = "LIFTED"
 qual = "LIFTED"
 item = "const"
 shape = "const"
-hash = "sha256:8e0e159728256cf0260fd15a5867ecd9a5048d2d66fb2b72190d78f8421db451"
+hash = "sha256:f659701a052dcaf34f88ae1db79851e4c907a2aa410d2fb0df2fb61f7e510301"
 doc_hash = "sha256:c77c7de30c24a79fe45c410f250979fb8efcc4960aa329fb5238daa5e8374f03"
 test = true
 
@@ -6059,7 +6059,7 @@ name = "EXCLUDED_DIRS"
 qual = "EXCLUDED_DIRS"
 item = "const"
 shape = "const"
-hash = "sha256:03cd84b807fca72edc729f411776a8663d96be0c398f4308b1caf97683e235ee"
+hash = "sha256:409291fa392abea43c0e02f5bd9fea76f122349399d297c728c5841c9031dceb"
 doc_hash = "sha256:9a6d6c452e0bd34bd3bae3aa51c9f72d79f0021195dafeb4ab66f14fd8ad8c2b"
 test = true
 
@@ -6069,7 +6069,7 @@ name = "EXCLUDED_LINES"
 qual = "EXCLUDED_LINES"
 item = "const"
 shape = "const"
-hash = "sha256:a545ca64524f619e4a39a19199e126f64cd07a1fc862a83f65c643db64d2e92d"
+hash = "sha256:4d53aab8abb754fde28aa865248ff15076840bd448b1e9dddfe0fbe27acd7703"
 doc_hash = "sha256:7b71e5e8a11f4a98087ec69f4810d3cbe5dbb97d4949c2c799ef6a9694d4dc0e"
 test = true
 
@@ -7066,7 +7066,7 @@ name = "LIFTS"
 qual = "LIFTS"
 item = "const"
 shape = "const"
-hash = "sha256:da54e773ddfdc391b036ff35d899cf278fc9bc8c05d1755df75e1aa8d54fd90f"
+hash = "sha256:ab83bdef9224ca29a2e588296a05dc789e4085fd88c3c30e88bd1abfbd963ebc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7126,7 +7126,7 @@ test = true
 id = "fn:577951ab201c3473"
 name = "the_lift_inventory_is_complete"
 qual = "the_lift_inventory_is_complete"
-hash = "sha256:1561b10f914a4fef1843d25efd979065a08e107d60bb9a476b15b1dbc51e781f"
+hash = "sha256:26925e656010a24e1d6e915c8b014d4e5e1751e0a3729a5777ca3796ff4a496f"
 doc_hash = "sha256:8f31a1ab25f3f1fdb78bca4e3f4e449a76c5e7d9f99a2ecde12f5e2e9cea09f8"
 test = true
 

@@ -18,6 +18,11 @@
 //
 // You should have received a copy of the GNU General Public License along
 // with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// 2026-12-14 (gh:#2082): the ported logic now lives only in
+// `petir::transfer_fn` (PETIR is the maths crate), which carries the same
+// upstream attribution. This file keeps the public type, its documented
+// signatures and this crate's error type, and forwards to PETIR.
 
 //! SISO discrete-time transfer functions in DSP (`z^-1`) form, advanced by
 //! an O(1) fixed-state recurrence — the `filt` surface of the Octave port.
@@ -31,10 +36,10 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use uom::si::{f64::*, ratio::ratio, time::second};
+use uom::si::f64::*;
 
-use super::polynomial;
-use super::ZDomainError;
+use super::{from_petir, ZDomainError};
+use petir::transfer_fn::DiscreteTransferFn as PetirDiscrete;
 
 /// A SISO discrete-time transfer function with sample time `T`, stored in
 /// DSP format (Octave `filt` convention — ascending powers of `z^-1`):
@@ -72,19 +77,7 @@ use super::ZDomainError;
 ///   irregular timestep. If your simulator steps irregularly, keep using
 ///   the continuous blocks.
 #[derive(Debug, Clone, PartialEq)]
-pub struct DiscreteTransferFn {
-    /// Numerator coefficients `b0, b1, ...` (ascending powers of `z^-1`,
-    /// dimensionless), scaled so that the denominator's `a0` is 1.
-    num: Vec<f64>,
-    /// Denominator coefficients `a0 = 1, a1, ...` (ascending powers of
-    /// `z^-1`, dimensionless).
-    den: Vec<f64>,
-    /// Sample interval `T` in seconds; strictly positive.
-    sample_time: Time,
-    /// Direct-form-II-transposed state; fixed length
-    /// `max(num.len(), den.len()) - 1`, never grows.
-    state: Vec<f64>,
-}
+pub struct DiscreteTransferFn(pub(crate) PetirDiscrete);
 
 impl DiscreteTransferFn {
     /// Builds a discrete transfer function from coefficients in **ascending
@@ -117,28 +110,10 @@ impl DiscreteTransferFn {
         den: Vec<f64>,
         sample_time: Time,
     ) -> Result<Self, ZDomainError> {
-        if sample_time.get::<second>() <= 0.0 {
-            return Err(ZDomainError::NonPositiveSampleTime);
+        match PetirDiscrete::from_z_inverse_coefficients(num, den, sample_time) {
+            Ok(inner) => Ok(Self(inner)),
+            Err(e) => Err(from_petir(e)),
         }
-        // Trailing zeros in z^-1 form are harmless but wasteful state:
-        // trim them (this cannot change a0).
-        let num = polynomial::trim(num);
-        let den = polynomial::trim(den);
-        let Some(&a0) = den.first() else {
-            return Err(ZDomainError::ZeroDenominator);
-        };
-        if a0 == 0.0 {
-            return Err(ZDomainError::AcausalSystem);
-        }
-        let num = polynomial::scale(&num, 1.0 / a0);
-        let den = polynomial::scale(&den, 1.0 / a0);
-        let n_state = num.len().max(den.len()).saturating_sub(1);
-        Ok(DiscreteTransferFn {
-            num,
-            den,
-            sample_time,
-            state: vec![0.0; n_state],
-        })
     }
 
     /// Builds a discrete transfer function from coefficients in
@@ -161,33 +136,10 @@ impl DiscreteTransferFn {
         den_descending_z: Vec<f64>,
         sample_time: Time,
     ) -> Result<Self, ZDomainError> {
-        // Ascending-in-z form for trimming, then back to descending.
-        let mut num_asc: Vec<f64> = num_descending_z.into_iter().rev().collect();
-        let mut den_asc: Vec<f64> = den_descending_z.into_iter().rev().collect();
-        num_asc = polynomial::trim(num_asc);
-        den_asc = polynomial::trim(den_asc);
-        if den_asc.is_empty() {
-            return Err(ZDomainError::ZeroDenominator);
+        match PetirDiscrete::from_z_descending_coefficients(num_descending_z, den_descending_z, sample_time) {
+            Ok(inner) => Ok(Self(inner)),
+            Err(e) => Err(from_petir(e)),
         }
-        let deg_num = polynomial::degree(&num_asc);
-        let deg_den = polynomial::degree(&den_asc);
-        if !num_asc.is_empty() && deg_num > deg_den {
-            return Err(ZDomainError::AcausalSystem);
-        }
-        // Divide both by z^deg_den: coefficient of z^k becomes coefficient
-        // of z^-(deg_den - k). In z^-1-ascending form, index j = deg_den - k.
-        // Index `deg_den - k` counts down from the end, which is what
-        // `iter_mut().rev()` walks -- no subscript, and no `deg_den - k` that
-        // could wrap if the ascending list were ever longer than the vector.
-        let mut num_zinv = vec![0.0; deg_den + 1];
-        for (slot, &c) in num_zinv.iter_mut().rev().zip(num_asc.iter()) {
-            *slot = c;
-        }
-        let mut den_zinv = vec![0.0; deg_den + 1];
-        for (slot, &c) in den_zinv.iter_mut().rev().zip(den_asc.iter()) {
-            *slot = c;
-        }
-        Self::from_z_inverse_coefficients(num_zinv, den_zinv, sample_time)
     }
 
     /// Advances the block by exactly one sample interval, applying the
@@ -198,62 +150,36 @@ impl DiscreteTransferFn {
     /// coefficient arrays (direct-form-II-transposed update); no history is
     /// stored (bead `op-fm5` discipline).
     pub fn advance_one_sample(&mut self, input: Ratio) -> Ratio {
-        let u = input.get::<ratio>();
-        // Destructured so `num`/`den` stay readable while `state` is borrowed
-        // mutably below; they are separate fields, so the borrows are disjoint.
-        let Self {
-            num, den, state, ..
-        } = self;
-        let b0 = num.first().copied().unwrap_or(0.0);
-        let y = b0 * u + state.first().copied().unwrap_or(0.0);
-
-        // state[i] <- b_{i+1} u + state[i+1] - a_{i+1} y
-        //
-        // The update ascends and reads one slot AHEAD, which is the slot it
-        // has not written yet. `split_first_mut` gives both without a
-        // subscript: `slot` is state[i] and `tail.first()` is state[i+1], or
-        // `None` at the end -- exactly upstream's `if i + 1 < n { .. } else
-        // { 0.0 }`.
-        let mut rest: &mut [f64] = state.as_mut_slice();
-        let mut i = 0usize;
-        while let Some((slot, tail)) = rest.split_first_mut() {
-            let b_next = num.get(i + 1).copied().unwrap_or(0.0);
-            let a_next = den.get(i + 1).copied().unwrap_or(0.0);
-            let carry = tail.first().copied().unwrap_or(0.0);
-            *slot = b_next * u + carry - a_next * y;
-            rest = tail;
-            i += 1;
-        }
-        Ratio::new::<ratio>(y)
+        self.0.advance_one_sample(input)
     }
 
     /// Resets the internal state to zero (a block at rest with zero past
     /// inputs and outputs).
     pub fn reset(&mut self) {
-        self.state.iter_mut().for_each(|s| *s = 0.0);
+        self.0.reset();
     }
 
     /// Numerator coefficients in ascending powers of `z^-1` (dimensionless;
     /// `a0`-normalised).
     pub fn numerator_z_inverse(&self) -> &[f64] {
-        &self.num
+        self.0.numerator_z_inverse()
     }
 
     /// Denominator coefficients in ascending powers of `z^-1`
     /// (dimensionless; leading coefficient is exactly 1).
     pub fn denominator_z_inverse(&self) -> &[f64] {
-        &self.den
+        self.0.denominator_z_inverse()
     }
 
     /// The sample interval `T` (seconds).
     pub fn sample_time(&self) -> Time {
-        self.sample_time
+        self.0.sample_time()
     }
 
     /// Number of state values the block carries. Fixed at construction
     /// (`max(deg num, deg den)`); regression tests assert it never grows
     /// with the sample index.
     pub fn state_size(&self) -> usize {
-        self.state.len()
+        self.0.state_size()
     }
 }

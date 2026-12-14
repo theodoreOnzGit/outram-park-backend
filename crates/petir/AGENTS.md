@@ -515,9 +515,12 @@ silently worse. That is the failure mode rule 2 prevents.
 
 ## Verbatim lifts: `tests/verbatim_provenance.rs` is not optional
 
-Files lifted from `outram-foam-basic-lib` and
-`chem-eng-real-time-process-control-simulator` must keep diffing clean against
-their sources. The test re-applies the documented `std` → `core`/`alloc`
+Files lifted from `outram-foam-basic-lib` ~~and
+`chem-eng-real-time-process-control-simulator`~~ must keep diffing clean against
+their sources. (**CHANGED 2026-12-14, gh:#2082:** `transfer_fn/` is PETIR's
+own now. chem-eng's agentic transfer functions and `z_domain` are same-named
+wrappers over it, so fix transfer-function maths here; `delay_access.rs`,
+`decaying_exponentials.rs` and `recurrence_tests.rs` arrived with that move.) The test re-applies the documented `std` → `core`/`alloc`
 substitutions and compares substantive lines.
 
 - **Do not "improve" a lifted file.** Fix the bug upstream and re-lift, so both
@@ -815,8 +818,8 @@ back **bit-identical throughout** — every iterate of every root finder and
 minimiser, every interpolated value, every RKF45 step and its error estimate.
 The full table is in [`docs/verification-summary.md`](docs/verification-summary.md).
 
-The ~~19~~ 18 verbatim lifts (19 until 2026-12-14, gh:#2081) are a separate lineage entirely (OpenFOAM via
-`outram-foam-basic-lib`, GNU Octave via `chem-eng`), pinned by
+The ~~19~~ ~~18~~ 8 verbatim lifts (19 until 2026-12-14, gh:#2081; 18 until the ten chem-eng `transfer_fn` lifts became PETIR's own the same day, gh:#2082) are a separate lineage entirely (OpenFOAM via
+`outram-foam-basic-lib`; ~~GNU Octave via `chem-eng`~~ the GNU Octave `transfer_fn` files are no longer lifts), pinned by
 `tests/verbatim_provenance.rs` rather than by any GSL comparison.
 
 ### Why a consumer should reach for `real::Real` — a measured case

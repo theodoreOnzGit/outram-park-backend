@@ -12,7 +12,7 @@ name = "TransferFnFirstOrder"
 qual = "TransferFnFirstOrder"
 item = "type"
 shape = "enum"
-hash = "sha256:39ab10aa90b53c413f3edcd152f427e447432632a9ce506e5a2f6288552ae819"
+hash = "sha256:c918aeb2e188fd7be2e58e0189fb033d943f4abebe8802dcd5d6833b26909f12"
 doc_hash = "sha256:219a1b3ed799f344ece1d2b103a088848a1fc073df626d31c73287d90ef80c57"
 
 [[module."generic_first_order.rs".function]]
@@ -49,7 +49,7 @@ physical_interface = true
 id = "fn:f364d87404442be5"
 name = "set_dead_time"
 qual = "TransferFnFirstOrder::set_dead_time"
-hash = "sha256:d4da354e6a9c6d993a0eac1b0c43a7f0d12e3f0deec4d7b93be0b46e4105cba3"
+hash = "sha256:cc1627a89f32399fc13eaf1990ad9871b3aee217ce5093784d2f68a99fbd16b7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -84,7 +84,7 @@ name = "TransferFnSecondOrder"
 qual = "TransferFnSecondOrder"
 item = "type"
 shape = "enum"
-hash = "sha256:ac5e692ef3ac9cca826832c5de8a17c92afa7c64022ec7f8c55bd3808bc99449"
+hash = "sha256:c9e4f1620b8bb248c283644d613c10296617b666b1ca88131fd528c3894cb1f9"
 doc_hash = "sha256:cb9d5581bf8315149488bec5ff7d6a77c8ab506559777e2d6df0cb1954ae276a"
 
 [[module."generic_second_order.rs".function]]
@@ -129,7 +129,7 @@ physical_interface = true
 id = "fn:8451a380f3f82823"
 name = "set_dead_time"
 qual = "TransferFnSecondOrder::set_dead_time"
-hash = "sha256:781a2665d5db16ffc1c5a52708e96f81d24f1d7aedf486512ca2ac4ee6dd44b8"
+hash = "sha256:a66ad20a6bb04c434d5a1446dbdd8a9539499fecc08e2d3fb3e598ce7cd80365"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
 
@@ -159,7 +159,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:5b5d747ecf64f215"
 name = "test_dead_time"
 qual = "test_dead_time"
-hash = "sha256:a65845b55af5c983181af3897067f8c81f1fbfdfaa0b96784d1c6719793fcd5d"
+hash = "sha256:972cca3e042c2e9c180e4bafecd4fdddc43bc058659f52396e4b9729a90856d0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

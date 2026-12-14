@@ -28,6 +28,11 @@
 //
 // You should have received a copy of the GNU General Public License along
 // with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// 2026-12-14 (gh:#2082): the ported logic now lives only in
+// `petir::transfer_fn` (PETIR is the maths crate), which carries the same
+// upstream attribution. This file keeps the public type, its documented
+// signatures and this crate's error type, and forwards to PETIR.
 
 //! z-domain (discrete-time) transfer functions and continuous <-> discrete
 //! conversion, ported from the GNU Octave control package.
@@ -89,12 +94,13 @@
 use crate::nostd_prelude::*;
 pub mod continuous_tf;
 pub mod conversion;
-pub(crate) mod cplx;
 pub mod discrete_tf;
-pub(crate) mod polynomial;
 
+/// Wrapper-level checks: each wrapper agrees with PETIR bit for bit, and
+/// every PETIR error maps to the variant of the same name. The port's own
+/// verification tests moved to `petir/src/transfer_fn/` with the logic.
 #[cfg(test)]
-mod verification_tests;
+mod wrapper_tests;
 
 pub use continuous_tf::ContinuousTransferFn;
 pub use conversion::{C2dMethod, D2cMethod};
@@ -162,4 +168,35 @@ pub enum ZDomainError {
     /// finite.
     #[error("prewarp frequency must lie in (0, pi/T)")]
     InvalidPrewarpFrequency,
+}
+
+/// Map a PETIR `z_domain` error onto this crate's [`ZDomainError`], variant
+/// for variant (same names, same meanings, gh:#2082).
+///
+/// PETIR's enum has one variant this one lacks,
+/// `UnstableDampingFactorForStableTransferFunction`, which only PETIR's
+/// stable blocks return and no `z_domain` function can; PETIR's enum is also
+/// `#[non_exhaustive]`, so the compiler requires an arm for variants it may
+/// add. Neither can reach this function from the calls in this module, and
+/// this crate's public error enum cannot grow a variant without changing its
+/// API, so that arm panics, naming the variant, rather than mislabel the
+/// error as one of the ten real ones.
+pub(crate) fn from_petir(error: petir::transfer_fn::ZDomainError) -> ZDomainError {
+    use petir::transfer_fn::ZDomainError as P;
+    match error {
+        P::ZeroDenominator => ZDomainError::ZeroDenominator,
+        P::NonPositiveTimeConstant => ZDomainError::NonPositiveTimeConstant,
+        P::NonPositiveDampingRatio => ZDomainError::NonPositiveDampingRatio,
+        P::NonPositiveSampleTime => ZDomainError::NonPositiveSampleTime,
+        P::AcausalSystem => ZDomainError::AcausalSystem,
+        P::UnsupportedOrder { order } => ZDomainError::UnsupportedOrder { order },
+        P::ImproperTransferFunction => ZDomainError::ImproperTransferFunction,
+        P::MatchedPoleZeroAtOrigin => ZDomainError::MatchedPoleZeroAtOrigin,
+        P::NonFinitePoleOrZero => ZDomainError::NonFinitePoleOrZero,
+        P::InvalidPrewarpFrequency => ZDomainError::InvalidPrewarpFrequency,
+        other => panic!(
+            "PETIR returned {other:?} from a z_domain call; no z_domain function \
+             returns it, so the wrapper in chem-eng's z_domain/mod.rs needs updating"
+        ),
+    }
 }
