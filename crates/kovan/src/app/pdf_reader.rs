@@ -1079,6 +1079,11 @@ pub struct PdfReaderState {
     /// The connection sub-popup opened from a saved artifact's right-click
     /// menu (op-30um.3), if any — see [`ConnectionPopup`].
     connection_popup: Option<ConnectionPopup>,
+    /// "Add connection…" chosen on a NOT-yet-saved annotation, as
+    /// `(page, index)` into [`Self::annotations`] (GitHub #2057): handled
+    /// later the same frame by [`Self::save_then_connect`], where the paper
+    /// session is free, so the note is saved and then connected.
+    connect_unsaved: Option<(usize, usize)>,
     /// Status text for the last connection CRUD action (op-30um.3), shown
     /// in [`Self::connection_popup_ui`] — e.g. an error from
     /// `add_connection`/`edit_connection`/`delete_connection` failing.
@@ -2375,11 +2380,17 @@ impl PdfReaderState {
         }
     }
 
+    ///
+    /// Returns the artifact id each annotation was saved as, keyed by its
+    /// `(page, index)` in [`Self::annotations`] before the save (GitHub
+    /// #2057: [`Self::save_then_connect`] connects the one the user chose);
+    /// empty when nothing was saved.
     fn save_annotations_into_project(
         &mut self,
         active_paper: Option<&mut PaperSession>,
         context_editor: &mut KvimEditorState,
-    ) {
+    ) -> Vec<((usize, usize), String)> {
+        let mut saved_ids: Vec<((usize, usize), String)> = Vec::new();
         // A still-open Annotate editor with text in it hasn't hit its own
         // "Save" yet — fold it in so the click doesn't silently drop it.
         if let Some(ed) = self.annotate_editor.take() {
@@ -2415,7 +2426,7 @@ impl PdfReaderState {
         pending.sort_by_key(|(p, _)| *p);
         if pending.is_empty() {
             self.message = "no annotations to save".to_string();
-            return;
+            return saved_ids;
         }
         let count: usize = pending.iter().map(|(_, a)| a.len()).sum();
 
@@ -2426,7 +2437,7 @@ impl PdfReaderState {
 
             let mut first_id: Option<String> = None;
             for (pg, anns) in &pending {
-                for ann in anns {
+                for (i, ann) in anns.iter().enumerate() {
                     let snippet: String = ann
                         .text
                         .split_whitespace()
@@ -2456,10 +2467,11 @@ impl PdfReaderState {
                     ) {
                         Ok(a) => {
                             first_id.get_or_insert_with(|| a.id().to_string());
+                            saved_ids.push(((*pg, i), a.id().to_string()));
                         }
                         Err(e) => {
                             self.message = format!("annotation save failed: {e}");
-                            return;
+                            return Vec::new();
                         }
                     }
                 }
@@ -2487,14 +2499,54 @@ impl PdfReaderState {
                     }
                     self.context_page_synced = None;
                 }
-                Err(e) => self.message = e.to_string(),
+                Err(e) => {
+                    self.message = e.to_string();
+                    return Vec::new();
+                }
             }
-            return;
+            return saved_ids;
         }
 
         // No paper open: the reader keeps the boxes until one is.
         self.message = "no paper open: ingest this PDF (or open its paper from the Wiki, Bibliography or Mindmap) so this saves into its notes".to_string();
         let _ = count;
+        saved_ids
+    }
+
+    /// "Add connection…" on a not-yet-saved annotation (GitHub #2057,
+    /// maintainer 2026-12-06: "PDF annotations in kovan can no longer link
+    /// to the mindmap"): save the reader's annotations into the paper
+    /// ([`Self::save_annotations_into_project`]), then open the connection
+    /// picker on the artifact that annotation became, exactly as the menu
+    /// of a saved one does. Before this, an unsaved box offered only Edit
+    /// and Delete, and nothing said it had to be saved first.
+    ///
+    /// With no paper open nothing can be saved, so nothing is connected and
+    /// the save's own message says why.
+    fn save_then_connect(
+        &mut self,
+        target: (usize, usize),
+        active_paper: Option<&mut PaperSession>,
+        context_editor: &mut KvimEditorState,
+    ) {
+        let citekey = active_paper.as_ref().map(|s| s.citekey().to_string());
+        let saved = self.save_annotations_into_project(active_paper, context_editor);
+        let id = saved
+            .into_iter()
+            .find(|(at, _)| *at == target)
+            .map(|(_, id)| id);
+        match (citekey, id) {
+            (Some(citekey), Some(id)) => {
+                self.connection_popup = Some(ConnectionPopup::Add {
+                    source: artifact_node(&citekey, &id),
+                    query: String::new(),
+                    kind: RelationKind::RelatedTo,
+                    kind_query: String::new(),
+                });
+            }
+            // Not saved: the save left its reason in `self.message`.
+            _ => {}
+        }
     }
 
     /// Ask the continuous canvas to scroll one page forward, clamped to the
@@ -4251,6 +4303,9 @@ impl PdfReaderState {
         ) {
             crop_result = Some(result);
         }
+        if let Some(target) = self.connect_unsaved.take() {
+            self.save_then_connect(target, active_paper.as_deref_mut(), context_editor);
+        }
         self.connection_popup_ui(ui.ctx(), root_index, active_paper.as_deref_mut());
 
         crop_result
@@ -4343,6 +4398,20 @@ impl PdfReaderState {
                                         Some(i),
                                     ));
                                 }
+                                close = true;
+                            }
+                            // GitHub #2057: an unsaved note can be linked
+                            // too; it is saved first (`save_then_connect`).
+                            let can_connect = root_index.is_some() && citekey.is_some();
+                            let add = ui
+                                .add_enabled(can_connect, egui::Button::new("Add connection…"))
+                                .on_hover_text("Saves this note into the paper, then links it")
+                                .on_disabled_hover_text(
+                                    "Open this PDF's paper (ingest it first) so the note can be \
+                                     saved and linked",
+                                );
+                            if add.clicked() {
+                                self.connect_unsaved = Some((self.active_page(), i));
                                 close = true;
                             }
                             if ui.button("Delete").clicked() {
@@ -5729,6 +5798,106 @@ mod tests {
     /// `project_root`/`project_markdown_rel` needed at all. GH issue #35
     /// 2026-09-02: the block is now a real `annotation` artifact, the
     /// in-memory overlay is dropped, and the shared editor is reloaded.
+    /// GitHub #2057 (maintainer, 2026-12-06: "PDF annotations in kovan can
+    /// no longer link to the mindmap"): "Add connection…" on a note that is
+    /// still only on the canvas saves it into the paper and opens the
+    /// connection picker on the artifact THAT note became, not another one.
+    /// Before, an unsaved box offered only Edit and Delete. Kovan
+    /// `AGENTS.md` lists this test as behaviour that must not regress.
+    #[test]
+    fn an_unsaved_annotation_is_saved_then_connected() {
+        use crate::entity::Access;
+        use crate::ingest::{self, IngestChoice};
+        use crate::root::{KovanRoot, RootConfig};
+        use crate::session::PaperSession;
+
+        // Same minimal, structurally valid one-page PDF fixture as
+        // `ingest.rs`'s own tests (`write_test_pdf`) — `ingest::preview`
+        // needs a real parseable PDF, not just any bytes.
+        fn write_test_pdf(path: &std::path::Path, title: &str) {
+            use lopdf::{dictionary, Document, Object};
+            let mut doc = Document::with_version("1.5");
+            let pages_id = doc.new_object_id();
+            let page_id = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id });
+            let pages = dictionary! { "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1 };
+            doc.objects.insert(pages_id, Object::Dictionary(pages));
+            let catalog_id =
+                doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+            doc.trailer.set("Root", catalog_id);
+            let info_id = doc.add_object(dictionary! { "Title" => Object::string_literal(title) });
+            doc.trailer.set("Info", info_id);
+            doc.save(path).unwrap();
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        let pdf_path = dir.path().join("incoming.pdf");
+        write_test_pdf(&pdf_path, "A Test Paper About Figures");
+        let preview = ingest::preview(&root, &pdf_path).unwrap();
+        let citekey = preview.suggested_citekey.clone();
+        ingest::ingest(
+            &root,
+            &preview,
+            IngestChoice {
+                citekey: citekey.clone(),
+                access: Access::Open,
+                topics: vec!["htgrs".into()],
+                projects: vec![],
+                target: None,
+            },
+        )
+        .unwrap();
+
+        let mut state = PdfReaderState::default();
+        let note = |text: &str, y: f32| Annotation {
+            min: Pos2::new(10.0, y),
+            max: Pos2::new(30.0, y + 10.0),
+            text: text.to_string(),
+            created_at: "2026-09-01T00:00:00Z".to_string(),
+            page_px: [100.0, 200.0],
+        };
+        state.annotations.insert(
+            0,
+            vec![note("the first note", 20.0), note("the note to link", 60.0)],
+        );
+
+        let mut session = match PaperSession::open(&root, &citekey) {
+            Ok(session) => session,
+            Err(e) => panic!("could not open the paper: {e}"),
+        };
+        let mut editor = KvimEditorState::default();
+        editor.load_text(session.markdown());
+
+        // The second note on page 1 is the one right-clicked.
+        state.save_then_connect((0, 1), Some(&mut session), &mut editor);
+
+        let source = match &state.connection_popup {
+            Some(ConnectionPopup::Add { source, .. }) => source.clone(),
+            other => panic!("the picker must open on the saved note: {other:?}"),
+        };
+        let index = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let linked = index
+            .anchored_to_page(1)
+            .into_iter()
+            .find(|a| artifact_node(&citekey, a.id()) == source);
+        match linked {
+            Some(a) => assert!(
+                a.body.contains("the note to link"),
+                "the picker opened on another note: {}",
+                a.body
+            ),
+            None => panic!("{source} is not one of the saved notes"),
+        }
+        assert!(state.annotations.get(&0).is_none_or(|v| v.is_empty()));
+
+        // With no paper open nothing is saved, so nothing is connected.
+        let mut loose = PdfReaderState::default();
+        loose.annotations.insert(0, vec![note("loose", 20.0)]);
+        loose.save_then_connect((0, 0), None, &mut editor);
+        assert!(loose.connection_popup.is_none());
+        assert!(loose.message.contains("no paper open"), "{}", loose.message);
+    }
+
     #[test]
     fn save_annotations_writes_into_the_active_papers_session_when_given_one() {
         use crate::entity::Access;

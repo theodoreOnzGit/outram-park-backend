@@ -5435,7 +5435,7 @@ name = "PdfReaderState"
 qual = "PdfReaderState"
 item = "type"
 shape = "struct"
-hash = "sha256:7d7376aa30aa7a72b2aa34f2f2d9861dc8f789d5f752182c0747e13ee4fe7171"
+hash = "sha256:16382731c9bc09ed4ad782455f5f23afced36b30765f258aadd9bf4faada4984"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."pdf_reader.rs".function]]
@@ -5519,7 +5519,7 @@ doc_hash = "sha256:0f5ff77bb404e1d108a4d2029e04b32579fbb2a9d7a5f0c093d06b04c61a9
 id = "fn:3e021c286774d0b5"
 name = "context_menu_ui"
 qual = "PdfReaderState::context_menu_ui"
-hash = "sha256:b3321337094f2a5bd0e9448716978b6b858acfdd3de6c57e153551ce64f9f1da"
+hash = "sha256:444f1d42b35fae40020cfd8608cb5a208a825dd9ea3ce48c379dbaf496b3cba4"
 doc_hash = "sha256:93e36fbb32bf126ad1ef67c92769f14fec3791988cbd750621582dd0d57d4b7c"
 
 [[module."pdf_reader.rs".function]]
@@ -5715,8 +5715,8 @@ doc_hash = "sha256:c49b509a85c41bfdd78127989e4bf3f266fe0bc44efffb5327f5ee65ec76a
 id = "fn:0c7c7acf730e6718"
 name = "save_annotations_into_project"
 qual = "PdfReaderState::save_annotations_into_project"
-hash = "sha256:992303e0fb5951255d246522d40bde66de89bca49b649f1bc9bb59224951f0fe"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:4b719a69cad66ab31f16ce3f7b28d5fa9d5b1b9c64781652b82bf85dd509e261"
+doc_hash = "sha256:596efd4bf7679168ad657c0e540700b9490aba57077ee99b6fe0c4955b8ac932"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:6cdd4f6f22ccf830"
@@ -5724,6 +5724,13 @@ name = "save_rotation"
 qual = "PdfReaderState::save_rotation"
 hash = "sha256:41bd482d186faa2010a2b22306d4251b7b1dab9b3eb72b4761504f608484439c"
 doc_hash = "sha256:accb85b74f525e90b11584457b08578e82e822a309b93dba62ba5db08e703153"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:02c7fa3b1cd5b4a1"
+name = "save_then_connect"
+qual = "PdfReaderState::save_then_connect"
+hash = "sha256:a36716367cbad9e3b03fb94063b81fae1c4b139312071ac7cf508f9f49755b93"
+doc_hash = "sha256:14d8e163e653d5898ed4e598dfc43220ad08001d2423c2474ef995e1490f12ef"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:b34ae9786b5f0c15"
@@ -5778,7 +5785,7 @@ doc_hash = "sha256:d7b7d740b92eaab1c46b6d6fa95fc16c862e6f6b1cefcba12f1040396291d
 id = "fn:3b9aec679105ba96"
 name = "ui"
 qual = "PdfReaderState::ui"
-hash = "sha256:79c15a3c53c434c61a8539644c530ee0fd989d897553d58016716150b0c398aa"
+hash = "sha256:a51887d3332471d916ca164a99ae28048b8f3a9464039560fbb62b3dd8d6d3a5"
 doc_hash = "sha256:679662f7466ae95c9db5cf7d887887ac2c797b2ddb56f4e24c51ed5f7e1337b8"
 
 [[module."pdf_reader.rs".function]]
@@ -6038,6 +6045,14 @@ name = "an_artifact_jump_before_the_canvas_is_ready_is_deferred"
 qual = "an_artifact_jump_before_the_canvas_is_ready_is_deferred"
 hash = "sha256:40ba2b303f3303ba357831b573eee22c8a84bb192cc450e7b3d5c715e8d0be43"
 doc_hash = "sha256:01ec79660250f58f906f7a67f30e2a281192c8922abe6c65a7128d664f991648"
+test = true
+
+[[module."pdf_reader.rs".function]]
+id = "fn:be8fdfb3bead2175"
+name = "an_unsaved_annotation_is_saved_then_connected"
+qual = "an_unsaved_annotation_is_saved_then_connected"
+hash = "sha256:081f507fc0f0213aedafd281db104d2e4d853395d8ac7375f5f464d093725d18"
+doc_hash = "sha256:b5baebb4d88f412ea8f2555c555946bb8679ae8d9b9871071d85283587d083a1"
 test = true
 
 [[module."pdf_reader.rs".function]]
@@ -6444,7 +6459,7 @@ id = "fn:585179452e64c47d"
 name = "save_annotations_writes_into_the_active_papers_session_when_given_one"
 qual = "save_annotations_writes_into_the_active_papers_session_when_given_one"
 hash = "sha256:3b1d37e952e30d7a52017e667a225cf4eb9a70b930cdc8025b5e4e3269a987ba"
-doc_hash = "sha256:cfdcfe1d21fcb930a88230199a17170437e522aa3dede3856a2adc164b1a252b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [[module."pdf_reader.rs".function]]

@@ -101,6 +101,23 @@ so its annotations opened with no PDF.
 | `standard_corpus::tests::a_paper_filed_under_an_alias_is_reused` | opening a corpus document reuses a paper filed under an alias, never a duplicate |
 | `standard_corpus::tests::a_paper_named_by_an_alias_finds_the_corpus_pdf_when_its_own_is_gone` | the PDF fallback, and that a paper no corpus name matches gets none |
 
+### PDF reader: an unsaved annotation can be linked to the mindmap
+
+Right-clicking a note that is still only on the canvas (not yet saved into
+the paper) offers **"Add connection…"**: it saves the reader's notes into
+the paper, then opens the connection picker on the artifact **that** note
+became (`PdfReaderState::save_then_connect`). With no paper open it is
+disabled and says to open or ingest the paper first.
+
+**Why it is pinned.** GitHub #2057 (maintainer, 2026-12-06: "PDF
+annotations in kovan can no longer link to the mindmap"): an unsaved box's
+menu offered only Edit and Delete; "Add connection…" existed only on a saved
+artifact's menu, and nothing said the note had to be saved first.
+
+| Test | Pins |
+|---|---|
+| `app::pdf_reader::tests::an_unsaved_annotation_is_saved_then_connected` | the chosen note (not another on the page) is saved and the picker opens on it; with no paper nothing is connected |
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**
