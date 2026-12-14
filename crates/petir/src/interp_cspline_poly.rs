@@ -348,7 +348,9 @@ fn dd_taylor(xp: f64, dd: &[f64], xa: &[f64]) -> Vec<f64> {
 /// assert!((p.eval(1.5).unwrap() - 4.75).abs() < 1e-12);
 /// assert!((p.eval_deriv(1.5).unwrap() - 4.0).abs() < 1e-12);
 /// assert!((p.eval_deriv2(1.5).unwrap() - 2.0).abs() < 1e-12);
-/// assert!((p.eval_integ(0.0, 3.0).unwrap() - 14.25).abs() < 1e-12);
+/// // CORRECTED 2026-12-14: was 14.25; the integral of 1 + x + x^2 over
+/// // [0, 3] is 3 + 4.5 + 9 = 16.5.
+/// assert!((p.eval_integ(0.0, 3.0).unwrap() - 16.5).abs() < 1e-12);
 /// ```
 #[derive(Debug, Clone)]
 pub struct PolynomialInterp {
