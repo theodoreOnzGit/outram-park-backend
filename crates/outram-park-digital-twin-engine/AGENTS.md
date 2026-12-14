@@ -391,6 +391,16 @@ could run the thing without watching it.
 optional convenience.** A simulator without a headless mode has no reference
 baseline, so it cannot be refactored safely and cannot be shown to still work
 afterwards.
+
+**Exception: the pre-agentic hand-coded FHR simulator** (maintainer,
+2026-12-14: "fhr_sim_v2 is an exception, priority is pre-agentic legacy
+record keeping"). `examples/hand-coded-fhr-sim-v2/`, the hand-coded
+`fhr_sim_v2` restored from `d58e02867` (gh:#2087), is kept as a record of the
+pre-agentic simulator and does **not** get a headless mode: adding one would
+put agentic code into the record. Only the changes its dependencies forced
+are made to it, and they are listed in its `main.rs` header. The exception
+covers that copy only, not the agentic `examples/fhr_sim_v2/`.
+
 This rule applies to **every** egui/eframe simulator in the workspace, not only
 this crate's. It moved here from the workspace `CLAUDE.md` on 2026-09-21; the
 other crates with GUI simulator examples (`tuas_boussinesq_solver`,

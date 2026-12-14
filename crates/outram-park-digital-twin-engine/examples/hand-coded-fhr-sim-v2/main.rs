@@ -47,11 +47,12 @@
 // 6. Android: every item here is gated off `target_os = "android"`, with an
 //    empty `main` there, as every GUI example in this crate is.
 //
-// NOT ADDED: the headless mode this crate's AGENTS.md requires of every egui
-// simulator. Adding one is agentic code in a ground-truth copy, so it waits
-// for the maintainer (gh:#2087). The agentic `fhr_sim_v2` has no
-// `--headless` mode either; it tests its kinetics loop and salt-freeze guard
-// headlessly from unit tests.
+// NOT ADDED, BY DECISION: the headless mode this crate's AGENTS.md requires
+// of every egui simulator. This copy is an exception (maintainer,
+// 2026-12-14: "fhr_sim_v2 is an exception, priority is pre-agentic legacy
+// record keeping"); adding one would put agentic code into the record. The
+// exception is recorded in the crate's AGENTS.md headless-mode rule
+// (gh:#2087).
 
 /// Android stub: the GUI example does not build on Android.
 #[cfg(target_os = "android")]
