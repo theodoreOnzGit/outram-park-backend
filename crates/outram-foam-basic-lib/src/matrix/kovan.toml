@@ -58,122 +58,6 @@ path = "crate::matrix"
 path = "crate::matrix::square_matrix"
 
 [[module."square_matrix.rs".function]]
-id = "fn:11cee6578cd45823"
-name = "MatrixError"
-qual = "MatrixError"
-item = "type"
-shape = "enum"
-hash = "sha256:e79408f6d0c3ffd62eb3337c173a3ff0438b18241e8eacc3299ce5db74aa62f3"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."square_matrix.rs".function]]
-id = "fn:1e109a34c6c793b7"
-name = "fmt"
-qual = "MatrixError::fmt"
-hash = "sha256:8faad970e0d0c1c3360201814f7d52ef828de1d0c052e4eff169c99b9d0c9c00"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."square_matrix.rs".function]]
-id = "fn:33a2eb8456953def"
-name = "SquareMatrix"
-qual = "SquareMatrix"
-item = "type"
-shape = "struct"
-hash = "sha256:4d7f5f966af0716ab4aa771cddf0a1126185199f366655de0170728a0b004dd3"
-doc_hash = "sha256:e5b8a384c789db8433f1f841f1a80c9e30a47dc55b94bb99c223290c8a3bd7c5"
-
-[[module."square_matrix.rs".function]]
-id = "fn:5ebc3d20a226d847"
-name = "add"
-qual = "SquareMatrix::add"
-hash = "sha256:9464f57058b38f12939e02d7be3dd6c8f912d52388cac9ef7595306a7eb4d6dd"
-doc_hash = "sha256:e5e0c1a0650e8d0033c3dd0ef8fd48c94d123efa4e8299ac22cc386bacdd70a4"
-
-[[module."square_matrix.rs".function]]
-id = "fn:33454f0a218ae854"
-name = "fill_zero"
-qual = "SquareMatrix::fill_zero"
-hash = "sha256:fd1e3141dd9563ff04d8087d9e2ba024714c156e26f58cf1e2d6dcf2e9d57f3a"
-doc_hash = "sha256:27a39c48663635b699165d7b6454f5c42b120bd2413c5dd201e07080579bc897"
-
-[[module."square_matrix.rs".function]]
-id = "fn:52c8c8d98c3cd1aa"
-name = "get"
-qual = "SquareMatrix::get"
-hash = "sha256:aab34dfbcf274fbba67ecea6a3e21c35cc3564a365a71cbb21b584e98f0c266d"
-doc_hash = "sha256:47e025c77fae799969d2a3194fc764d0614a74417e34c69f1a27a03a50152181"
-
-[[module."square_matrix.rs".function]]
-id = "fn:8722ac48c9b8ece0"
-name = "inverse"
-qual = "SquareMatrix::inverse"
-hash = "sha256:0456b3022164b5a52854b9f7100e84ceef6aa07784c13452cb0302004986a23a"
-doc_hash = "sha256:a04e76aa39371e8117d4f6bda8fb456f2e98280160cc354b847695f5828fe783"
-
-[[module."square_matrix.rs".function]]
-id = "fn:c4a9cfb577bccafb"
-name = "lu_back_substitute"
-qual = "SquareMatrix::lu_back_substitute"
-hash = "sha256:022c604287eb79c9151a715ca7bbe5adb8bf1949c9a2ebecae244f9824311210"
-doc_hash = "sha256:766af82f805acc35bf6c53f91830c744826fba72de79c48ab5b897234ad8ecdf"
-
-[[module."square_matrix.rs".function]]
-id = "fn:1c59ce411762727d"
-name = "lu_decompose"
-qual = "SquareMatrix::lu_decompose"
-hash = "sha256:ce9354d139358dea7d4fe7b550a0a2d44c1cc42da5a3dabad95b511ceed83dc7"
-doc_hash = "sha256:b45131bd9fe290f27cb3e48f93653cb64b43e3f9daabe9e493cf6ec551dce16a"
-
-[[module."square_matrix.rs".function]]
-id = "fn:039520010fa9459a"
-name = "multiply_vector"
-qual = "SquareMatrix::multiply_vector"
-hash = "sha256:d3d225f9cbe0a93c8d1398889b47c5cdec69c22c7f479e5165c861917802a38d"
-doc_hash = "sha256:ada27090a7b35f9ba2c59a0424b9eef3ee183a6dd69cb2a9836f1b2241ef0c66"
-
-[[module."square_matrix.rs".function]]
-id = "fn:416b13b7805317ff"
-name = "n"
-qual = "SquareMatrix::n"
-hash = "sha256:eb839fc31e736e7ee5ffebddd8d54cea15a1d8cef9b3965cae131f5f3546edfd"
-doc_hash = "sha256:8336f2b1e952d0e88f3a61e036350e283c8cab4215b56ce4774106b02e30cf97"
-
-[[module."square_matrix.rs".function]]
-id = "fn:04372eb2cb9f9bc3"
-name = "new"
-qual = "SquareMatrix::new"
-hash = "sha256:f02047503561467af5a572c11a369aa34c4fad26112d29a76a18dc7cc09db015"
-doc_hash = "sha256:a8b9b120a1e8b6c3c9d47025d0bcdb534403e6b20ccfb7119fec0de89828a542"
-
-[[module."square_matrix.rs".function]]
-id = "fn:4328a53ae6d13f08"
-name = "offset"
-qual = "SquareMatrix::offset"
-hash = "sha256:65133218391831af72934df2c76baf06a4834ed05149ce56d0cde942af1d1611"
-doc_hash = "sha256:b3b0a9d9e9a8a82a22a5f363513417d879793e4047d3b4a1a7577ab2420cb599"
-
-[[module."square_matrix.rs".function]]
-id = "fn:151aad4ebbbcd1a5"
-name = "set"
-qual = "SquareMatrix::set"
-hash = "sha256:d07d19c3a7f1cce5aca5bc41ff5dc919dce0ba024536b079bd860bd8901ffd16"
-doc_hash = "sha256:963a2b042d7158855d1040bc033b174f869f5097fd7d3049422dc7eb54f6995e"
-
-[[module."square_matrix.rs".function]]
-id = "fn:6dc82a6475c2f1e2"
-name = "solve"
-qual = "SquareMatrix::solve"
-hash = "sha256:7e599e2636ad38a670fd0c1c07b4aa27ad40d317e098a084f5d75225793cafa8"
-doc_hash = "sha256:ffab407f568e4db4cffcedb29813e1f19ad75fd0db22ce8d6cd74ee0167cad06"
-
-[[module."square_matrix.rs".function]]
-id = "fn:cc9b3328f8a6eb5b"
-name = "swap_entries"
-qual = "SquareMatrix::swap_entries"
-hash = "sha256:8866ca6456aa0b6c84e32ee6e7b247a05aa8e86174b9685c742dddae7f245eb7"
-doc_hash = "sha256:002918f900fbc0e869d9de42fdd00517bd78f8e6c8c68bce0309aad0f674d2d7"
-
-[[module."square_matrix.rs".function]]
 id = "fn:a48a216b72992c1a"
 name = "fully_zero_matrix_returns_err"
 qual = "fully_zero_matrix_returns_err"
@@ -234,6 +118,22 @@ id = "fn:ca272a234e3e423e"
 name = "lu_solve_needs_pivoting"
 qual = "lu_solve_needs_pivoting"
 hash = "sha256:52795c3a4946053f921e989b02cfc5221998b8d96142a68caf9e5a43d703c1bf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."square_matrix.rs".function]]
+id = "fn:4b1b64800604f815"
+name = "openfoam_elimination_reports_singular_and_short_rhs"
+qual = "openfoam_elimination_reports_singular_and_short_rhs"
+hash = "sha256:9b8f7973f96518e4746268f9ff6317efd47052e1229492186f4f4cb9feaf9e17"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."square_matrix.rs".function]]
+id = "fn:1afcaeea0efe7530"
+name = "openfoam_elimination_solves_3x3_and_pivots"
+qual = "openfoam_elimination_solves_3x3_and_pivots"
+hash = "sha256:71044e3ebe553372495e7adbfa9bf0115c9d5981fe4e5f7d8e2d8f88572801a8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

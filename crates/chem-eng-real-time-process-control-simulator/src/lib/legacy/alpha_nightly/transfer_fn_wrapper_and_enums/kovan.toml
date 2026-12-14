@@ -1,0 +1,248 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/transfer_fn_wrapper_and_enums"
+
+[module."generic_first_order.rs"]
+path = "crate::legacy::alpha_nightly::transfer_fn_wrapper_and_enums::generic_first_order"
+
+[[module."generic_first_order.rs".function]]
+id = "fn:760d7b251613c7d5"
+name = "TransferFnFirstOrder"
+qual = "TransferFnFirstOrder"
+item = "type"
+shape = "enum"
+hash = "sha256:9537c358d9d531eb9b82527f3fecde77ac2d421b7d42621c6e3d6abcb7c86ca3"
+doc_hash = "sha256:219a1b3ed799f344ece1d2b103a088848a1fc073df626d31c73287d90ef80c57"
+
+[[module."generic_first_order.rs".function]]
+id = "fn:2490a8206c0880bb"
+name = "csv_write_values"
+qual = "TransferFnFirstOrder::csv_write_values"
+hash = "sha256:7981b932a2d5667425369b8fbf01b1cb83909d43139f30e6d786661a5fdd5d86"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_first_order.rs".function]]
+id = "fn:05fc71df36693454"
+name = "default"
+qual = "TransferFnFirstOrder::default"
+hash = "sha256:caf941fc60d0209484eaec284c261061a3351940b7b6e16669b39801ee0da8c6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."generic_first_order.rs".function]]
+id = "fn:1e27f4e3c777114c"
+name = "into"
+qual = "TransferFnFirstOrder::into"
+hash = "sha256:3ce8b56505e0c6ddb590f3455a281a8341f625dbacca2674a7bb93ff2e33014b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."generic_first_order.rs".function]]
+id = "fn:4ff8ecd8f8801ebb"
+name = "new"
+qual = "TransferFnFirstOrder::new"
+hash = "sha256:39ab80bbd048ed1f91229b68c1d43c12306f88d29c1ab1ddc27da03d40214de3"
+doc_hash = "sha256:f5e66d9c60909366a4d5e7fb29a5e6814783d0cefd04f1ba4b8420b38ac1e85a"
+physical_interface = true
+
+[[module."generic_first_order.rs".function]]
+id = "fn:81451cb26162baf3"
+name = "set_dead_time"
+qual = "TransferFnFirstOrder::set_dead_time"
+hash = "sha256:31412d2019023a53e0371bd6b8f4dcbdd59bbe75bd77a925b238a15cc73863e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_first_order.rs".function]]
+id = "fn:91ebd0c7713e78d0"
+name = "set_user_input_and_calc"
+qual = "TransferFnFirstOrder::set_user_input_and_calc"
+hash = "sha256:d36846e668f105c8f0e9b83d1e39c41a22824ca2ceae154ac55fcb36157899bc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_first_order.rs".function]]
+id = "fn:3b2af1783644476c"
+name = "spawn_writer"
+qual = "TransferFnFirstOrder::spawn_writer"
+hash = "sha256:03751e3150eeb0f7833c882131d59039e983200ac903cc4ce34025819a092413"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."generic_first_order.rs".function]]
+id = "fn:7e25789146d42457"
+name = "try_from"
+qual = "TransferFnFirstOrder::try_from"
+hash = "sha256:4d44a7604a98432dd76a275502efa00516fce25bda8316121d1c2c5ec2c9b75e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."generic_second_order.rs"]
+path = "crate::legacy::alpha_nightly::transfer_fn_wrapper_and_enums::generic_second_order"
+
+[[module."generic_second_order.rs".function]]
+id = "fn:90d2ea69727ebb56"
+name = "TransferFnSecondOrder"
+qual = "TransferFnSecondOrder"
+item = "type"
+shape = "enum"
+hash = "sha256:2482deed78ebe51c3aea549e06cb49079f4eea647be587b172a7bbf857195c05"
+doc_hash = "sha256:cb9d5581bf8315149488bec5ff7d6a77c8ab506559777e2d6df0cb1954ae276a"
+
+[[module."generic_second_order.rs".function]]
+id = "fn:c60c3b34cd69b3be"
+name = "csv_write_values"
+qual = "TransferFnSecondOrder::csv_write_values"
+hash = "sha256:7981b932a2d5667425369b8fbf01b1cb83909d43139f30e6d786661a5fdd5d86"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_second_order.rs".function]]
+id = "fn:0d798e93bad7053c"
+name = "default"
+qual = "TransferFnSecondOrder::default"
+hash = "sha256:0c6a34694b5b6bdabb0c6a42d421830b4a26ceddbe80f4f1f949fa310de591c7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."generic_second_order.rs".function]]
+id = "fn:7e41b380b1431437"
+name = "into"
+qual = "TransferFnSecondOrder::into"
+hash = "sha256:5684b02b7cfb1bce7f3a94794acee70fbd1a4147357e501a732c947be3431f39"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."generic_second_order.rs".function]]
+id = "fn:0fb9c5ce66c0044c"
+name = "new"
+qual = "TransferFnSecondOrder::new"
+hash = "sha256:4961d275490f5fa30f7fe95310e10f81c6859e414b2d205e54d322cab504c328"
+doc_hash = "sha256:19c50ab5155cc0dfa1f49391fda9d30f4b1e4e534f15d49a4ce7b49e39235675"
+physical_interface = true
+
+[[module."generic_second_order.rs".function]]
+id = "fn:263ef7a8b119d760"
+name = "new_critdamped_stable_system"
+qual = "TransferFnSecondOrder::new_critdamped_stable_system"
+hash = "sha256:f2e54a06c1174da4691b658b3570a31eef63555faf869c3ca26bd752dafa50db"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_second_order.rs".function]]
+id = "fn:6c5bd22ff49d6c19"
+name = "new_overdamped_stable_system"
+qual = "TransferFnSecondOrder::new_overdamped_stable_system"
+hash = "sha256:7668386fdb37e7198bab7e8a21ded2aa2b2740491861183f6d2e771c241e5c17"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_second_order.rs".function]]
+id = "fn:b2822b7e5aee9a24"
+name = "new_underdamped_stable_system"
+qual = "TransferFnSecondOrder::new_underdamped_stable_system"
+hash = "sha256:6904e54b1c44679f29b3daa9e4fcfc65ce482ee34483d114d83a5320bd5d763b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_second_order.rs".function]]
+id = "fn:28ff709ce5a07cb1"
+name = "set_dead_time"
+qual = "TransferFnSecondOrder::set_dead_time"
+hash = "sha256:8704ff1b736686849823c0dc4c6124fc23e87919507373484aeb56be0176bb74"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_second_order.rs".function]]
+id = "fn:b010927640681f3b"
+name = "set_user_input_and_calc"
+qual = "TransferFnSecondOrder::set_user_input_and_calc"
+hash = "sha256:975b03b5009fc4593322f0252a51b300e417c4c2bc868a70da93325a90a6873a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."generic_second_order.rs".function]]
+id = "fn:9de8d152c83c6e83"
+name = "spawn_writer"
+qual = "TransferFnSecondOrder::spawn_writer"
+hash = "sha256:b2414d3cc144b5ea2acbcdb6ce2d4f29406090802125e12b86a3ce69e02ecf66"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."generic_second_order.rs".function]]
+id = "fn:bac0346c267eb2ba"
+name = "try_from"
+qual = "TransferFnSecondOrder::try_from"
+hash = "sha256:9631a86d6a87339442e13dba327dbcf7f3506ec11687ffcd1d647943a449efd0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."generic_second_order.rs".function]]
+id = "fn:8769c7aed2308275"
+name = "test_dead_time"
+qual = "test_dead_time"
+hash = "sha256:f0069994cddb0f93287a8772a89959103dfc8c6a2a1325b8db6aa834a6c056b4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."mod.rs"]
+path = "crate::legacy::alpha_nightly::transfer_fn_wrapper_and_enums"
+
+[[module."mod.rs".function]]
+id = "fn:84b3cb4eeef01249"
+name = "TransferFn"
+qual = "TransferFn"
+item = "type"
+shape = "enum"
+hash = "sha256:a6ee87b5e8b69fb3291fafe76aa007c679446a3566cdfe7ad56c7071bd563868"
+doc_hash = "sha256:0ec4b14b4a820d3a798a1dbbf210ebdbd5cad79ba5ea283b617c2cf04019c3e2"
+
+[[module."mod.rs".function]]
+id = "fn:4ca0529b36d3aa04"
+name = "csv_write_values"
+qual = "TransferFn::csv_write_values"
+hash = "sha256:5baaddaf68cff1cd0b5a80139fa1996e48853e88b867e7ae2205cef2555b37b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:4b7e917b8966b6be"
+name = "default"
+qual = "TransferFn::default"
+hash = "sha256:71ea28e4b9a3c5044494be98495be4ed791701c5d6f313a62f268916845e3f28"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:c45d56423f69b339"
+name = "set_dead_time"
+qual = "TransferFn::set_dead_time"
+hash = "sha256:f81dcc16f0533f2ee8e137c73a73b3843bb81cfce46cd037b36fcfcbcf773fba"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:e55a5c799457a0cb"
+name = "set_user_input_and_calc"
+qual = "TransferFn::set_user_input_and_calc"
+hash = "sha256:2617d071886e9b38927ed8b69ddd87122d7e4652c8bd1e067df35acd7c720fbd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:4267fac510f73db9"
+name = "spawn_writer"
+qual = "TransferFn::spawn_writer"
+hash = "sha256:915a9b1d29b0cb829b5cef569ef61dcd2a440f30626f91a825f97ceb49cb280b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:39aea4193679afa5"
+name = "TransferFnTraits"
+qual = "TransferFnTraits"
+item = "type"
+shape = "trait"
+hash = "sha256:1edda1a5763827aedc9bff6f7f4b38289a35bfc36f595f2cd7f672e97c24393f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:b6340a56e2507923"
+name = "set_dead_time"
+qual = "TransferFnTraits::set_dead_time"
+hash = "sha256:6893d520c0ea52f9689d103b7a1ad0c7e1ea2ad46daf725ba6cf6ad93e743705"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true

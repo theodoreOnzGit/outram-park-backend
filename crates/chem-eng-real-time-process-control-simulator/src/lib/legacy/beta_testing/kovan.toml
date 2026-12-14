@@ -1,0 +1,27 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/beta_testing"
+
+[module."mod.rs"]
+path = "crate::legacy::beta_testing"
+
+[[module."mod.rs".function]]
+id = "fn:c14bfcc6dca74fae"
+name = "TimeSquared"
+qual = "TimeSquared"
+item = "type"
+shape = "alias"
+hash = "sha256:7bef83dc77b7e2a67a25076413dc1d73a434e1875a78baeb2e1cb56b3c0146d9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:e14404516921229e"
+name = "timesq_test"
+qual = "timesq_test"
+hash = "sha256:82d12ad3ee3a77cff098317233cbece0c0064bfa93f1fdb23dd55b893f815727"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."prelude.rs"]
+path = "crate::legacy::beta_testing::prelude"

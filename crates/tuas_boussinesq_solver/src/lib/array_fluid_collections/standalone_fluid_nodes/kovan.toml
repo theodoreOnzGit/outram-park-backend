@@ -70,7 +70,7 @@ id = "fn:a0b4115d2681280f"
 name = "solve_conductance_matrix_power_vector"
 qual = "solve_conductance_matrix_power_vector"
 hash = "sha256:caf124a1b7e8386a03120b9f138e9a93d5f7dffb4fa2d244aa268447f00b90c4"
-doc_hash = "sha256:8f2c493ccec3b56f021284935657a465ff0efb2c47ce4ddfd965313e2ce26c94"
+doc_hash = "sha256:9406b2058b40b042723fc7d75736f39dbaf213b31bd0f20aa71b4538257121b3"
 physical_interface = true
 
 [module."shell_fluid_node.rs"]

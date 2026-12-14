@@ -1,0 +1,69 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/controllers/proportional_controller"
+
+[module."mod.rs"]
+path = "crate::legacy::alpha_nightly::controllers::proportional_controller"
+
+[[module."mod.rs".function]]
+id = "fn:28db39eb6d68ce02"
+name = "ProportionalController"
+qual = "ProportionalController"
+item = "type"
+shape = "struct"
+hash = "sha256:721b414905df012abd1068babfaf83aa896438a93a3fe4d883842679e4b59329"
+doc_hash = "sha256:66bc085e18c6957133c44f5f549d2f2f33e677aeed93ec0cdbac5e4704d28669"
+
+[[module."mod.rs".function]]
+id = "fn:3ecd2b613b4e11df"
+name = "csv_write_values"
+qual = "ProportionalController::csv_write_values"
+hash = "sha256:44b5ce0014e012275025b93851dad1e447a87439ad2c35a665737f4090da9582"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:95f003ed2c662725"
+name = "default"
+qual = "ProportionalController::default"
+hash = "sha256:44b011825b615995f4500828e3cc92da52bbac09baef00b1977d8bed1234c46b"
+doc_hash = "sha256:5370a1a91ad5a85211d7876285a673a10a489e8aa429ff6bb5d070523f6cdc89"
+
+[[module."mod.rs".function]]
+id = "fn:9bc67c9e2684f6a3"
+name = "into"
+qual = "ProportionalController::into"
+hash = "sha256:043cfc950bd5245181a14da74d39ccd4127d1206b00e5595afa127ca626c59af"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:92a7a36522a225c8"
+name = "new"
+qual = "ProportionalController::new"
+hash = "sha256:cc07243710785ae83d69c8437b52ff72b613d715d177fcfa150091bb64b772fd"
+doc_hash = "sha256:56b8d01ee3f2baeba3547031ba13a9d98ddac9b633a0b6403b2a9e3abe585e5f"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:e19b3de24e6fb242"
+name = "set_dead_time"
+qual = "ProportionalController::set_dead_time"
+hash = "sha256:6b2ab6f35f317dcd6382b4475ea6cf876c1a78435ffb4a5a0141599c7f5d0c8f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:cfa0bad0bf255637"
+name = "set_user_input_and_calc"
+qual = "ProportionalController::set_user_input_and_calc"
+hash = "sha256:1dddfca668f6b50e9820a89fa72546918a4a0f52c684c8ecb3c8d5800c34b81e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:a49295afd673539c"
+name = "spawn_writer"
+qual = "ProportionalController::spawn_writer"
+hash = "sha256:da4072fc6ac86ac8a4fbf9f37d800406a9722e96b4d03480d9234a772e4d4cfb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"

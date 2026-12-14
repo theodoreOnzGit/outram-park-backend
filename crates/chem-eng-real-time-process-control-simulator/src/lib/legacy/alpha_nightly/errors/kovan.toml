@@ -1,0 +1,37 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/errors"
+
+[module."mod.rs"]
+path = "crate::legacy::alpha_nightly::errors"
+
+[[module."mod.rs".function]]
+id = "fn:558c634c8f18da33"
+name = "ChemEngProcessControlSimulatorError"
+qual = "ChemEngProcessControlSimulatorError"
+item = "type"
+shape = "enum"
+hash = "sha256:f35e6963b3a933dcac4296aa9223df12743e4324e1d3dbce4b29226b7f366af8"
+doc_hash = "sha256:f36742855213afd5fea619f66de19a6cd9c15ad8d104ebc9c7af67c79cddf480"
+
+[[module."mod.rs".function]]
+id = "fn:186399c518a4b42e"
+name = "from"
+qual = "ChemEngProcessControlSimulatorError::from#1"
+hash = "sha256:0424583e49e2807cbd67718e4126afcfc7f3d71dd356e4e2f03275d83f38dc22"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:21bde6ce7ece3b56"
+name = "from"
+qual = "ChemEngProcessControlSimulatorError::from#2"
+hash = "sha256:7d81b1a8468943dcedb4134239db15f8cbdbef74135bc2e893f5a1960fdfd58d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:623b2fe5b5938da8"
+name = "into"
+qual = "ChemEngProcessControlSimulatorError::into"
+hash = "sha256:9541be90db1aaafcad9a69a3a5172bf378e6bde04fc02efdf6c641a31c028981"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"

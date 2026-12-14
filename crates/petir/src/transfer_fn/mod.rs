@@ -23,7 +23,7 @@
 //
 // PROVENANCE — LIFTED from
 //     crates/chem-eng-real-time-process-control-simulator/
-//       src/lib/beta_testing/z_domain/
+//       src/lib/agentic/beta_testing/z_domain/ (src/lib/beta_testing/ until 2026-12-14)
 // which is itself a port of the GNU Octave control package (GPL-3.0-or-later).
 // Both are GPL-3.0 and in-workspace, so no new licence obligation arises.
 //

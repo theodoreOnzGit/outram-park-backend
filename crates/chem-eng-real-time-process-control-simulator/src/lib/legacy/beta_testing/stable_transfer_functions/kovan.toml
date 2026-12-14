@@ -1,0 +1,398 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/beta_testing/stable_transfer_functions"
+
+[module."decaying_sinusoid.rs"]
+path = "crate::legacy::beta_testing::stable_transfer_functions::decaying_sinusoid"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:f9c0007e4f1c2192"
+name = "DecaySinusoidResponse"
+qual = "DecaySinusoidResponse"
+item = "type"
+shape = "struct"
+hash = "sha256:a7c4dabb0b453b221425c3db576bfbfefeef061909a0072c073882b038842925"
+doc_hash = "sha256:0f07fd3e3edacfc8c6df434ac2616dbb2585d02bb6a9c51fa953d7df09efcb93"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:fb9f56b42323ac38"
+name = "calculate_response"
+qual = "DecaySinusoidResponse::calculate_response"
+hash = "sha256:c83e110293ba78e6063b5d69a0cc025e068d06593a09a1b0f78fc097f09a5997"
+doc_hash = "sha256:78643c89bbce047fa540b33e6728d2d20b99935346c3b220cce6e0e6ade8aa7c"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:a872c9bd67263e30"
+name = "default"
+qual = "DecaySinusoidResponse::default"
+hash = "sha256:76b3aee7ed7b852bddff5e9201417c6eec382e8fc31046c37915beb36e916470"
+doc_hash = "sha256:ffba1fa2fa1c94c96aab479ea24b61349b6243f2b4f665bb24172f842f028f48"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:f3f11e2491d49ca2"
+name = "is_steady_state"
+qual = "DecaySinusoidResponse::is_steady_state"
+hash = "sha256:57fd883c701da922cee570559aa9decce0be9429c530c80d8bde332feb324ce6"
+doc_hash = "sha256:4a8af12c46cb8212677be43927c4381cb3443c54cbe8c5fb0715e41284467c3b"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:c4e9bc9846d38429"
+name = "new"
+qual = "DecaySinusoidResponse::new"
+hash = "sha256:2da7c019675a29fc5765a5e4e519d202ff691de134a3ed3960c8019ff59e4bb3"
+doc_hash = "sha256:632f5d6dcf8773d0c5f8a974b5bf948445d67a81e8085acfac3454e5a1d77561"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:920190ad27ee0860"
+name = "steady_state_value"
+qual = "DecaySinusoidResponse::steady_state_value"
+hash = "sha256:05cb20fd37505d291a869f17084c0b98f418a604bc28f1c286ee45b491668a45"
+doc_hash = "sha256:8e5e0d975db106cfb2ed4a696aceab8a84ffeec51a7b0a6b466359ecbdca3a6c"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:8d4c0751096ffbd7"
+name = "DecayingSinusoid"
+qual = "DecayingSinusoid"
+item = "type"
+shape = "struct"
+hash = "sha256:a3e559084b265cf444da5673cb6d4a9df9d059eba9b7213bcbe841529f535158"
+doc_hash = "sha256:0b8a2415190f7cae2e7b588712da98a014afcf918d48b26470b34987ecea2aa8"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:eb80729f616cf9c3"
+name = "clear_sinusoid_response_vector"
+qual = "DecayingSinusoid::clear_sinusoid_response_vector"
+hash = "sha256:5c90ed55df08255b4c189a46cf57faecf32bb2c6ffa4ea70a68a2edec56027b9"
+doc_hash = "sha256:e26f4df96da0251824257d936cada92d69596888c86bb2e067e93e767a35c7d1"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:7a51f5342f741de8"
+name = "default"
+qual = "DecayingSinusoid::default"
+hash = "sha256:1b7e95c769c88eb4f7560376a82bbbe95aa907e15ec301a76f3b769a448c9c51"
+doc_hash = "sha256:546e28511705311aec27d900a834de6971477c505fbcc42fd33c67978b070410"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:b5031a727b6ba0e4"
+name = "new_cosine"
+qual = "DecayingSinusoid::new_cosine"
+hash = "sha256:af82e7ce5733749abda8ed99a47a9875954f3b3fdb4a834dcfcc109228447112"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:8ed7886c84d7552d"
+name = "new_sine"
+qual = "DecayingSinusoid::new_sine"
+hash = "sha256:888dfa63f965de0b5c1a1cde1881827348c68c66f4514a67cff52750755508bd"
+doc_hash = "sha256:becd93fe63aebce19eee87f70ff63d719fdd0f1f555045d87013faae308cb47c"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:641d0c18254f4944"
+name = "set_user_input_and_calc_output"
+qual = "DecayingSinusoid::set_user_input_and_calc_output"
+hash = "sha256:be14d764892288ccb69f46685e8471a9971f67343858a7555a355e7cdb12dd94"
+doc_hash = "sha256:cbca36242d52b914d45741031804d845b129d4fd2250998e7e97cd9c814f49a3"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:d495870c730066df"
+name = "TransferFnSinusoidType"
+qual = "TransferFnSinusoidType"
+item = "type"
+shape = "enum"
+hash = "sha256:9b607cb2a73bdeef5953040251674579f6a381303b4f2a5a53a959e078a884db"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."first_order_transfer_fn.rs"]
+path = "crate::legacy::beta_testing::stable_transfer_functions::first_order_transfer_fn"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:d849c73c19103381"
+name = "FirstOrderResponse"
+qual = "FirstOrderResponse"
+item = "type"
+shape = "struct"
+hash = "sha256:24c948026554595686b69570dd9046bd18e2dca8651389407644a3ad259703eb"
+doc_hash = "sha256:53bc1352cd310aadcc37aab8dcaff63612e9472222647f8206f81c55a430dac7"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:bd844f40bf7adf1e"
+name = "calculate_response"
+qual = "FirstOrderResponse::calculate_response"
+hash = "sha256:51524f5b72685c126c3c7c7d590f53d0c22b4f26ccd18586dbb8e8561615d446"
+doc_hash = "sha256:895abc49cc7c5b29531610baedb43c537ece86dc8b5c6aaa51c3dbc337163676"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:c233e5674827d315"
+name = "default"
+qual = "FirstOrderResponse::default"
+hash = "sha256:bbaa74709a99be6b1cb625e2bd695f7dbb7062183ef39c0e3a6e2c5b08cee898"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:dd1c81a439867e54"
+name = "is_steady_state"
+qual = "FirstOrderResponse::is_steady_state"
+hash = "sha256:8d048da538088bf63b593954cd9b8a823c6e3d06bbd8e763f62dbf8df1c492f8"
+doc_hash = "sha256:09e934590d6bb0848b970f5165f239e4afc30244d196156b6d6cda498013330e"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:88cc6a45b48dfc69"
+name = "new"
+qual = "FirstOrderResponse::new"
+hash = "sha256:b0c6059f77ec6e6586879713e03ec016647ef60fbf6990e5f147ff5e40be067d"
+doc_hash = "sha256:632f5d6dcf8773d0c5f8a974b5bf948445d67a81e8085acfac3454e5a1d77561"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:bd360d99ecd4a507"
+name = "steady_state_value"
+qual = "FirstOrderResponse::steady_state_value"
+hash = "sha256:c84ed1df3245e79010679b767e144b4ce0a27a65b9d7f8e397eef23bb343f338"
+doc_hash = "sha256:3a8bead5a69737e6b7aa91f4a3a79532a827daf17bd8301f73db1dd873248d32"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:5a5ff9019c57d9ee"
+name = "FirstOrderStableTransferFnNoZeroes"
+qual = "FirstOrderStableTransferFnNoZeroes"
+item = "type"
+shape = "struct"
+hash = "sha256:19d677bf1b2c9dd4cf696936d97485ba5ca1e928a3f11b8ef42142fff703c588"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:1ed2c759e9109508"
+name = "clear_first_order_response_vector"
+qual = "FirstOrderStableTransferFnNoZeroes::clear_first_order_response_vector"
+hash = "sha256:5c90ed55df08255b4c189a46cf57faecf32bb2c6ffa4ea70a68a2edec56027b9"
+doc_hash = "sha256:e26f4df96da0251824257d936cada92d69596888c86bb2e067e93e767a35c7d1"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:14996f3e4c52b6c4"
+name = "default"
+qual = "FirstOrderStableTransferFnNoZeroes::default"
+hash = "sha256:7eb467a8f20391896af577e0ba1cab704beb89bb0067de9ef17210f14e19f38f"
+doc_hash = "sha256:2e5f0f3e39ec44f11ecd049c53f4aa97ad81c99b6174b591c0b31fe987974a02"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:d11c49468f120c6c"
+name = "new"
+qual = "FirstOrderStableTransferFnNoZeroes::new"
+hash = "sha256:9fe98771963120c3fed6271bf7eced9c7394c261a89a3f6d0e939daf67e96482"
+doc_hash = "sha256:becd93fe63aebce19eee87f70ff63d719fdd0f1f555045d87013faae308cb47c"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:7cf7260b478ee7d0"
+name = "new_filter"
+qual = "FirstOrderStableTransferFnNoZeroes::new_filter"
+hash = "sha256:89de64af853d7c29684872eb127f72744914c8cc946a898032128900cc168e78"
+doc_hash = "sha256:f0e985effaae2fcea7bfe8d257440644e3b6ba89bbb945c9121b6192e3311875"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:a74a540fe9a06eca"
+name = "set_user_input_and_calc_output"
+qual = "FirstOrderStableTransferFnNoZeroes::set_user_input_and_calc_output"
+hash = "sha256:2a09fd308da9cc12dc350e9601842c3b82b20c6ee64e497d193d3b5a6c3806d2"
+doc_hash = "sha256:cbca36242d52b914d45741031804d845b129d4fd2250998e7e97cd9c814f49a3"
+physical_interface = true
+
+[module."first_order_transfer_fn_with_zeroes.rs"]
+path = "crate::legacy::beta_testing::stable_transfer_functions::first_order_transfer_fn_with_zeroes"
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:94220ce634d57128"
+name = "FirstOrderStableTransferFnForZeroes"
+qual = "FirstOrderStableTransferFnForZeroes"
+item = "type"
+shape = "struct"
+hash = "sha256:cf32ca513bdd73348089b628934a0bdff29eb51ccd5c30fad15a97c1a51bc495"
+doc_hash = "sha256:fd5590edcfb620513179a0b7885947486a7c10f7280e2407100ecbff2e283912"
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:8310519adb8694ae"
+name = "clear_first_order_response_vector"
+qual = "FirstOrderStableTransferFnForZeroes::clear_first_order_response_vector"
+hash = "sha256:13f95c63a69aa4c73c9c61cd3fa4424d958f008b3c0934d283d37508186f9631"
+doc_hash = "sha256:e26f4df96da0251824257d936cada92d69596888c86bb2e067e93e767a35c7d1"
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:2d941b48e98b31c2"
+name = "clear_step_fn_response_vector"
+qual = "FirstOrderStableTransferFnForZeroes::clear_step_fn_response_vector"
+hash = "sha256:b54c6b24e94a7d4e00b30b882b8a75b1d9f14199ca90eed7fa9d34b270b27857"
+doc_hash = "sha256:e26f4df96da0251824257d936cada92d69596888c86bb2e067e93e767a35c7d1"
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:e167938256fcb492"
+name = "default"
+qual = "FirstOrderStableTransferFnForZeroes::default"
+hash = "sha256:1a4325936193a7f0319e55daed6fd1702259cd235c7b2c28a853ac1ffd1847ee"
+doc_hash = "sha256:374fd4c138bcfd8aaac1577569b91fe45a618061bc5c5bd21632077adbcc7b15"
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:287969707a5d4567"
+name = "new"
+qual = "FirstOrderStableTransferFnForZeroes::new"
+hash = "sha256:a607e88ce80235cc6034feba44fa6b7a44fb4fa1b25d06edfcc90027ba3ea02b"
+doc_hash = "sha256:a3129cb6071a95929a2edf290b68bcd163a1a9ef64709128cd318ba1e7860852"
+physical_interface = true
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:3ba54d3daf9c9066"
+name = "set_user_input_and_calc_output"
+qual = "FirstOrderStableTransferFnForZeroes::set_user_input_and_calc_output"
+hash = "sha256:5ca85184578c35012e09b351713b3b886d5d034becb479377f114e13faad10f7"
+doc_hash = "sha256:a35ce52051ae9a6e33028e86310435c94555c4bdde7f1b8318e79bfb6a92d28e"
+physical_interface = true
+
+[module."mod.rs"]
+path = "crate::legacy::beta_testing::stable_transfer_functions"
+
+[module."second_order_transfer_fn.rs"]
+path = "crate::legacy::beta_testing::stable_transfer_functions::second_order_transfer_fn"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:2186b0de00dc9476"
+name = "SecondOrderStableStepResponse"
+qual = "SecondOrderStableStepResponse"
+item = "type"
+shape = "struct"
+hash = "sha256:dedd61c05e7572c41dc333cc0078aa8b2618baf20f937bd332200a81a82d5c00"
+doc_hash = "sha256:0f07fd3e3edacfc8c6df434ac2616dbb2585d02bb6a9c51fa953d7df09efcb93"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:aabe0896fda7b39d"
+name = "calculate_response"
+qual = "SecondOrderStableStepResponse::calculate_response"
+hash = "sha256:46092674fd2dac5584fd63ad12a7ab0b3b515b4292ebd6ad12373bcb0f97388e"
+doc_hash = "sha256:78643c89bbce047fa540b33e6728d2d20b99935346c3b220cce6e0e6ade8aa7c"
+physical_interface = true
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:9eae8d1cc019c4a8"
+name = "default"
+qual = "SecondOrderStableStepResponse::default"
+hash = "sha256:af24df23e3357b14aabeb1073af89c8a868562bbb5a88a40f5b284ec2c9d3542"
+doc_hash = "sha256:65d830d9c6a62ed60ba256451ba1dcbee8d811a7bb26bf1e1f73df29efdc2f4f"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:82c6d7ef053c65b6"
+name = "is_steady_state"
+qual = "SecondOrderStableStepResponse::is_steady_state"
+hash = "sha256:356e6dfc2e960f15d558018057b6334358e84d78aee8c4c1f8cd47a763d304e5"
+doc_hash = "sha256:7d8f89cfe934891513cf47dacf2b1fbeebaf248e12333bbac617c729df3241b1"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:302878701e90bf16"
+name = "new"
+qual = "SecondOrderStableStepResponse::new"
+hash = "sha256:ec1fd7acb079ff1d26a5408bd2c473d1c030489fcfd76b4244814c84ac6f7fbd"
+doc_hash = "sha256:632f5d6dcf8773d0c5f8a974b5bf948445d67a81e8085acfac3454e5a1d77561"
+physical_interface = true
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:2ae7175cff8d9bea"
+name = "steady_state_value"
+qual = "SecondOrderStableStepResponse::steady_state_value"
+hash = "sha256:c84ed1df3245e79010679b767e144b4ce0a27a65b9d7f8e397eef23bb343f338"
+doc_hash = "sha256:3a8bead5a69737e6b7aa91f4a3a79532a827daf17bd8301f73db1dd873248d32"
+physical_interface = true
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:05d4a47624253056"
+name = "SecondOrderStableTransferFnNoZeroes"
+qual = "SecondOrderStableTransferFnNoZeroes"
+item = "type"
+shape = "struct"
+hash = "sha256:53cfa8156c634234c8d1e61fc0a4068afc6b651e04980582b75a3b3211a8faa9"
+doc_hash = "sha256:621ccf1f641f07a22de2ad0ca6e1a6cd76f4d47e1534d5771ea2dbde665a2dc9"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:befa997e79dc5957"
+name = "clear_second_order_response_vector"
+qual = "SecondOrderStableTransferFnNoZeroes::clear_second_order_response_vector"
+hash = "sha256:5c90ed55df08255b4c189a46cf57faecf32bb2c6ffa4ea70a68a2edec56027b9"
+doc_hash = "sha256:e26f4df96da0251824257d936cada92d69596888c86bb2e067e93e767a35c7d1"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:65b08211aad33256"
+name = "default"
+qual = "SecondOrderStableTransferFnNoZeroes::default"
+hash = "sha256:2613a8dc8279daada7ef1ae729338c7669ef89395555b8556862f4c1e24450c6"
+doc_hash = "sha256:db036a5b2fd13375b25a20b97d2a47da59db87a48ee8120308a2c986c7fd012e"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:1efe0a241ea3d0a1"
+name = "new"
+qual = "SecondOrderStableTransferFnNoZeroes::new"
+hash = "sha256:545a5b46e8568d5a66cadf610e99f2619a65a6cbce382d91102eb0562edac286"
+doc_hash = "sha256:becd93fe63aebce19eee87f70ff63d719fdd0f1f555045d87013faae308cb47c"
+physical_interface = true
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:14cf2047e74e4736"
+name = "set_user_input_and_calc_output"
+qual = "SecondOrderStableTransferFnNoZeroes::set_user_input_and_calc_output"
+hash = "sha256:d2f478f807edffa1af80b58db961b578b7521130d7a95aa3667514bc770652a8"
+doc_hash = "sha256:cbca36242d52b914d45741031804d845b129d4fd2250998e7e97cd9c814f49a3"
+physical_interface = true
+
+[module."step_fn.rs"]
+path = "crate::legacy::beta_testing::stable_transfer_functions::step_fn"
+
+[[module."step_fn.rs".function]]
+id = "fn:9b1df7509a9e8131"
+name = "StepFunction"
+qual = "StepFunction"
+item = "type"
+shape = "struct"
+hash = "sha256:fd03d01df40695adfba0f0aeea9e628f704e7c56cdfc1354c9fe664e187add7f"
+doc_hash = "sha256:93d4d70bd32aea25cb155dfec26ca7a7698e9c674e5cbca70988f7e67fa8579d"
+
+[[module."step_fn.rs".function]]
+id = "fn:b1a26f7dd706e139"
+name = "calculate_response"
+qual = "StepFunction::calculate_response"
+hash = "sha256:5080d893a1e2514e020c9203df06758f17494efd2ad97b6530d9c3df9ca1d4b8"
+doc_hash = "sha256:895abc49cc7c5b29531610baedb43c537ece86dc8b5c6aaa51c3dbc337163676"
+physical_interface = true
+
+[[module."step_fn.rs".function]]
+id = "fn:e54138231b434e6f"
+name = "default"
+qual = "StepFunction::default"
+hash = "sha256:d4db47dbec5b48da873ba6c6a6a7a0eb073389f8fd833cd1337c2da7bf5f6310"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."step_fn.rs".function]]
+id = "fn:03dc0fe189747585"
+name = "is_steady_state"
+qual = "StepFunction::is_steady_state"
+hash = "sha256:49a96fab0462fd6e4150d167b00a01a59553a451dfe465f7ff5f14296bd6b9ba"
+doc_hash = "sha256:9902b9f633ea549d5e3a7b79cc461f1301037191b4e6619a0421b3a18fb28232"
+
+[[module."step_fn.rs".function]]
+id = "fn:00fcc346f52cefb5"
+name = "new"
+qual = "StepFunction::new"
+hash = "sha256:38205e08fc5294b7bf573d1aa5904e94411f50c3f5a524212b3fb2fa5e92a5de"
+doc_hash = "sha256:632f5d6dcf8773d0c5f8a974b5bf948445d67a81e8085acfac3454e5a1d77561"
+physical_interface = true
+
+[[module."step_fn.rs".function]]
+id = "fn:ff2d0011deceb949"
+name = "steady_state_value"
+qual = "StepFunction::steady_state_value"
+hash = "sha256:c84ed1df3245e79010679b767e144b4ce0a27a65b9d7f8e397eef23bb343f338"
+doc_hash = "sha256:3a8bead5a69737e6b7aa91f4a3a79532a827daf17bd8301f73db1dd873248d32"
+physical_interface = true

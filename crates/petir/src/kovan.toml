@@ -184136,7 +184136,7 @@ qual = "PolynomialInterp"
 item = "type"
 shape = "struct"
 hash = "sha256:9821d502e4c2f9d9c4846abb82a990da42d52f86bdb1b3e9a709cf0ca6007753"
-doc_hash = "sha256:bc85a30d0f0e9a30c7cf88cdddc3685c49f4cb404bb19356decdf83aff47b09c"
+doc_hash = "sha256:3e5f2552674c1853de5a8e0a7c838211fcbe3639a44d6b3e90470f9733bd2bd4"
 
 [[module."interp_cspline_poly.rs".function]]
 id = "fn:4956935e04f9b18f"

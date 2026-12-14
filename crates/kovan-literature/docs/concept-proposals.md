@@ -613,7 +613,7 @@
 - [ ] **Control systems** · `control-systems` · origin `nrc`
   - sources: `nureg-0800-toc-rev6` 7.7 Control Systems; `rg-1.232-rev0` App. C, MHTGR-DC 13 Instrumentation and control
   - proposed kovan-concept tags:
-    - [ ] add `//! kovan-concept: 02-nuclear-safety/instrumentation-and-control/control-systems` to `crates/chem-eng-real-time-process-control-simulator/src/lib/stable/mod.rs`: Transfer functions and PID control. Real-time process-control blocks (first/second-order, PID). (new work)
+    - [ ] add `//! kovan-concept: 02-nuclear-safety/instrumentation-and-control/control-systems` to `crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/stable/mod.rs`: Transfer functions and PID control. Real-time process-control blocks (first/second-order, PID). (new work)
     - [ ] add `//! kovan-concept: 02-nuclear-safety/instrumentation-and-control/control-systems` to `crates/petir/src/transfer_fn/mod.rs`: Transfer-function numerics. Continuous and discrete transfer functions (Octave-derived). (port of GNU Octave)
 - [ ] **Information systems important to safety; control console and display instruments** · `information-systems-and-displays` · origin `nrc`
   - sources: `nureg-0800-toc-rev6` 7.5; `nureg-1537-part1` 7.6; `10cfr53` § 53.730 Defining, fulfilling, and maintaining the role of personnel in ensuring safe operations, (b) Human system interface design requirements

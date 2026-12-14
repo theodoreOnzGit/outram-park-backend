@@ -60,7 +60,49 @@ published to crates.io before the relicense (0.0.1-0.1.1) remain Apache-2.0
 forever**; the relicense affects future versions only. Do not flip this
 back without the maintainer's explicit direction.
 
+## Legacy and agentic copies (HARD RULE, maintainer 2026-12-14, gh:#2082)
+
+Maintainer direction: "the process control crate should have a legacy module
+and an agentic module. PETIR can provide the new maths for the agentically
+developed controllers", "Do NOT change the API, but regroup/refactor the
+chem-eng crate internally to pub(crate) legacy and then pub(crate) agentic",
+"make mechanical no_std edits to chem eng v0.1.1", and "Do NOT regress
+versions".
+
+- **`src/lib/legacy/`** (`pub(crate) mod legacy`) is this crate as published
+  at **v0.1.1** (`7c6eb468e`, 2026-06-19), the pre-agentic code: alpha, beta
+  and stable. It is **ground truth with minimal agentic interference**. The
+  only edits are mechanical and listed in `legacy/mod.rs`: `crate::legacy::`
+  paths, the `no_std` glob and `#[cfg(feature = "std")]` on CSV writers,
+  `petir` `RatioExt`/`QuantityMath` where no_std `uom` lacks `sqrt`/`exp`, a
+  lint `allow`, and the tier-status comments. **Do not fix, modernise or
+  reformat it.** Record a defect found there and fix it in the agentic copy.
+  The history-vector design it uses is the legacy design; the O(1) rule below
+  binds the agentic copy only.
+- **`src/lib/agentic/`** (`pub(crate) mod agentic`) is everything since
+  2026-08-11 (`a9f71f01e` onward). **The public API re-exports it**
+  (`pub use agentic::{alpha_nightly, beta_testing, stable}`), so every public
+  path is unchanged. Agentic work happens here.
+- **PETIR is the maths crate.** New maths for the agentic controllers goes in
+  `petir` (its `transfer_fn` module already holds the transfer-function and
+  `z_domain` maths, lifted from `beta_testing`) and this crate calls it. The
+  **PID controllers stay in this crate.** Deduplicating the agentic transfer
+  functions onto PETIR is the next step on gh:#2082, behind same-named
+  wrappers so the public API does not change.
+- **The regression gate** is `src/lib/legacy_vs_agentic.rs`: legacy and
+  agentic blocks driven with the same input on fixed and irregular grids must
+  agree within `exp(-20)` normwise, the truncation v0.1.1 makes when it
+  retires a response. Measured 2026-12-14: 9.1e-16 to 1.04e-9 over 16 cases.
+- **Tier meaning** (maintainer, 2026-12-14), in both copies:
+  **`alpha_nightly` is unverified and unvalidated; `beta_testing` is
+  stabilised and validated.** Keep them separate.
+- **Do not change the crate version** for this structure, and never move it
+  backwards.
+
 ## Layout (`src/lib/`)
+
+Since 2026-12-14 the tiers below live under `src/lib/agentic/` (public, via
+re-export); the v0.1.1 copies of the same tiers live under `src/lib/legacy/`.
 
 API stability tiers (import from the tier you want):
 

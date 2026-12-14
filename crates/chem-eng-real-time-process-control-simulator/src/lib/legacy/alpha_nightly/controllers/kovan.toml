@@ -1,0 +1,71 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/controllers"
+
+[module."mod.rs"]
+path = "crate::legacy::alpha_nightly::controllers"
+
+[[module."mod.rs".function]]
+id = "fn:be4b41e6c85bbc37"
+name = "AnalogController"
+qual = "AnalogController"
+item = "type"
+shape = "enum"
+hash = "sha256:afb7234cdeefb103045d77fe1256feb10837bde971b6e50f1d54be194eeb006a"
+doc_hash = "sha256:cbdf18fa80cf47947d4df8cde0a0a21c1d4ad75ab585ea51b14cf51af5d47d73"
+
+[[module."mod.rs".function]]
+id = "fn:da3f1652df53de11"
+name = "csv_write_values"
+qual = "AnalogController::csv_write_values"
+hash = "sha256:0bb2744e867c9529ee16a5db7b859f69c4d60a0e9ccb0fd6feb427ee422ca558"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:17015237b6ddd4c1"
+name = "new_filtered_pd_controller"
+qual = "AnalogController::new_filtered_pd_controller"
+hash = "sha256:6eb729699980062adabceff4be1eac5fd50e812aea6d2e41156c0c427e6c6fe1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:9cee1d37442d9dbb"
+name = "new_filtered_pid_controller"
+qual = "AnalogController::new_filtered_pid_controller"
+hash = "sha256:02fa11d2fedd061419f77d11b893ea6dd5f833b5ecc9c3c19e76fa0c15d813bb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:24715702119195ac"
+name = "new_pi_controller"
+qual = "AnalogController::new_pi_controller"
+hash = "sha256:7b2adfe24e54ed42ee9ddf41d4e4cff6af0226f53da247c7ce9d92b5b65b3507"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:1f89c562b79b0e58"
+name = "set_dead_time"
+qual = "AnalogController::set_dead_time"
+hash = "sha256:e1fa4815f63362c2121dc017e96829015e0e6a52e249132350cb25d79352767c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:581c4d2cf6f8cc9a"
+name = "set_user_input_and_calc"
+qual = "AnalogController::set_user_input_and_calc"
+hash = "sha256:c5b512df1113a2dbd3dd8e2dbd9abcb3c37016df567da4868d349e7b004fe06e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:8eeed5c0d724f15c"
+name = "spawn_writer"
+qual = "AnalogController::spawn_writer"
+hash = "sha256:16bfa689d9987c85f25f29baa488f76b3e0c551565672694eb500e11ebdf9159"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"

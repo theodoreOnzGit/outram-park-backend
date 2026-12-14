@@ -1,0 +1,40 @@
+schema_version = 1
+kind = "code_folder"
+crate = "petir"
+dir = "crates/petir/src/openfoam"
+
+[module."mod.rs"]
+path = "crate::openfoam"
+
+[module."scalar_matrices.rs"]
+path = "crate::openfoam::scalar_matrices"
+
+[[module."scalar_matrices.rs".function]]
+id = "fn:4fb2cb57cea6b3c0"
+name = "solve_gaussian_openfoam"
+qual = "SquareMatrix::solve_gaussian_openfoam"
+hash = "sha256:85268ccaddfb4263ab27303fe734e14f8827c36ee556b0baa5296cb953064980"
+doc_hash = "sha256:cf0479f63c41b552bb3f92950bea0f5927b9fe7fd5c59f4ae95c4b575b0b11d2"
+
+[[module."scalar_matrices.rs".function]]
+id = "fn:0990da8307e5e317"
+name = "openfoam_elimination_reports_singular_and_short_rhs"
+qual = "openfoam_elimination_reports_singular_and_short_rhs"
+hash = "sha256:a6330221b5f498bfe29a556f327a62bd82c082013499385f7989e805477ef2e9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scalar_matrices.rs".function]]
+id = "fn:f465e039db853688"
+name = "openfoam_elimination_solves_3x3_and_pivots"
+qual = "openfoam_elimination_solves_3x3_and_pivots"
+hash = "sha256:b1a51bbb64a6046edcaa32a12997e2fdeb1774e80fa5ada9052459dcd8c21bff"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."scalar_matrices.rs".function]]
+id = "fn:d609b661c3e48e42"
+name = "solve_gaussian"
+qual = "solve_gaussian"
+hash = "sha256:7e8f576056d9ca98b90514e0e38ea13f1340860818c5d3bc6a6d3d440d892ec7"
+doc_hash = "sha256:7a4165151b7ed3206faebe0a8f3d68c93c73ce49d33ea7f985c7f90c909d302b"

@@ -1,0 +1,10 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/stable"
+
+[module."mod.rs"]
+path = "crate::agentic::stable"
+
+[module."prelude.rs"]
+path = "crate::agentic::stable::prelude"
