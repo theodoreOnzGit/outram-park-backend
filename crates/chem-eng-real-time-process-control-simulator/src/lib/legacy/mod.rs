@@ -21,10 +21,16 @@
 //!    became `crate::legacy::…`, because the code now sits one module down.
 //! 2. `no_std`: the `crate::nostd_prelude::*` glob in each file (alloc types,
 //!    `petir::real::Real`); `std::` paths to `core::`/`alloc::`; anything that
-//!    writes a CSV file behind `#[cfg(feature = "std")]`; float methods that
-//!    `no_std` lacks called through `petir::real::Real`/`RealMath` (the
-//!    workspace's deterministic maths).
-//! 3. Lints: `#[allow(..)]` attributes so unused legacy items do not warn.
+//!    writes a CSV file behind `#[cfg(feature = "std")]`; `uom`'s `sqrt` and
+//!    `exp`, which `no_std` `uom` lacks, through PETIR's `RatioExt` /
+//!    `QuantityMath`.
+//! 3. PETIR maths (maintainer, 2026-12-14: "i'd rather use the PETIR
+//!    calls"): every transcendental the workspace's `no_platform_libm` gate
+//!    flags (`exp`, `sin`, `cos`, `sinh`, `cosh`, 29 lines) is spelled
+//!    `r_exp()` etc. through `petir::mathf::RealMath` / `petir::uom_math::RatioMath`,
+//!    so the legacy copy computes the same bits in `std` and `no_std` builds
+//!    and never reaches the platform libm. The formulas are unchanged.
+//! 4. Lints: `#[allow(..)]` attributes so unused legacy items do not warn.
 //!
 //! The numerics (the history-vector superposition of step responses, which
 //! the agentic code replaced with O(1) recurrences) are as v0.1.1 wrote them.
@@ -36,7 +42,7 @@
 //! - [`beta_testing`]: **stabilised and validated**.
 //! - [`stable`]: the stable API surface.
 
-// Mechanical edit 3: unused legacy items must not warn.
+// Mechanical edit 4 (lints): unused legacy items must not warn.
 #![allow(dead_code, unused_imports)]
 
 pub mod alpha_nightly;

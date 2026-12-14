@@ -74,8 +74,11 @@ versions".
   and stable. It is **ground truth with minimal agentic interference**. The
   only edits are mechanical and listed in `legacy/mod.rs`: `crate::legacy::`
   paths, the `no_std` glob and `#[cfg(feature = "std")]` on CSV writers,
-  `petir` `RatioExt`/`QuantityMath` where no_std `uom` lacks `sqrt`/`exp`, a
-  lint `allow`, and the tier-status comments. **Do not fix, modernise or
+  `petir` `RatioExt`/`QuantityMath` where no_std `uom` lacks `sqrt`/`exp`,
+  every transcendental routed through PETIR (`r_exp`, `r_sin`, ...;
+  maintainer: "i'd rather use the PETIR calls"), so it is no_std + alloc and
+  passes petir's `no_platform_libm` gate with no exemption, a lint `allow`,
+  and the tier-status comments. **Do not fix, modernise or
   reformat it.** Record a defect found there and fix it in the agentic copy.
   The history-vector design it uses is the legacy design; the O(1) rule below
   binds the agentic copy only.

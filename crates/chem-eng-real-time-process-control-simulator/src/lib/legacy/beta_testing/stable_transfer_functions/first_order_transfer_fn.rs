@@ -1,6 +1,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use petir::mathf::RealMath;
 use uom::{si::{f64::*, time::second, ratio::ratio}, ConstZero};
 
 use crate::legacy::beta_testing::errors::ChemEngProcessControlSimulatorError;
@@ -330,7 +331,7 @@ impl FirstOrderResponse {
 
         // u1(t - t1) * Kp * [1-exp(- [t-t1] / tau])
         let response: Ratio = self.steady_state_value()
-            * (1.0 - exponent_ratio.exp());
+            * (1.0 - exponent_ratio.r_exp());
 
         return response;
     }

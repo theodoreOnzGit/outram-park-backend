@@ -1,6 +1,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use petir::mathf::RealMath;
 use uom::{si::{f64::*, time::second, frequency::hertz, ratio::ratio}, ConstZero};
 
 use crate::legacy::alpha_nightly::errors::ChemEngProcessControlSimulatorError;
@@ -399,14 +400,14 @@ impl DecaySinusoidResponse {
             TransferFnSinusoidType::Sine => {
                 self.user_input
                 * self.magnitude 
-                * (-at).exp()
-                * (omega_t).sin()
+                * (-at).r_exp()
+                * (omega_t).r_sin()
             },
             TransferFnSinusoidType::Cosine => {
                 self.user_input
                 * self.magnitude 
-                * (-at).exp()
-                * (omega_t).cos()
+                * (-at).r_exp()
+                * (omega_t).r_cos()
             },
         };
 

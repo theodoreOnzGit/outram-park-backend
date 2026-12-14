@@ -1,6 +1,8 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use petir::mathf::RealMath;
+use petir::uom_math::RatioMath;
 use uom::{si::{f64::*, time::second, ratio::ratio}, ConstZero};
 use petir::transfer_fn::ratio_ext::RatioExt;
 
@@ -426,13 +428,13 @@ impl SecondOrderStableStepResponse {
                 * time_ratio.get::<uom::si::ratio::ratio>();
 
             let cosine_term: Ratio = Ratio::new::<ratio>(
-                omega_t_term.get::<ratio>().cos());
+                omega_t_term.get::<ratio>().r_cos());
             
             // next, sine term,
             // zeta / (1 - zeta^2) * sin ( sqrt(1 - zeta^2)/ tau * t)
 
             let sine_term = damping_factor / sqrt_one_minus_zeta_sq 
-                * omega_t_term.get::<ratio>().sin();
+                * omega_t_term.get::<ratio>().r_sin();
             
             // now we need 1 - exp(- zeta * t/tau) *
             // [ cos term + sine term ]
@@ -441,7 +443,7 @@ impl SecondOrderStableStepResponse {
 
             // exp(- zeta * t/tau) * [ cos term + sine term ]
             let exponential_term: Ratio = (
-                -damping_factor * time_ratio.get::<uom::si::ratio::ratio>()).exp()
+                -damping_factor * time_ratio.get::<uom::si::ratio::ratio>()).r_exp()
                 *cosine_and_sine_term;
 
             let scaled_response = Ratio::new::<ratio>(1.0) - exponential_term;
@@ -462,7 +464,7 @@ impl SecondOrderStableStepResponse {
                 1.0 + time_ratio.get::<uom::si::ratio::ratio>();
 
             let exponential_term = (
-                -time_ratio.get::<uom::si::ratio::ratio>()).exp()
+                -time_ratio.get::<uom::si::ratio::ratio>()).r_exp()
                 * one_plus_t_over_tau;
 
             let scaled_response = 1.0 - exponential_term;
@@ -484,13 +486,13 @@ impl SecondOrderStableStepResponse {
                 * time_ratio.get::<uom::si::ratio::ratio>();
 
             let cosh_term = Ratio::new::<ratio>(
-                omega_t_term.get::<ratio>().cosh());
+                omega_t_term.get::<ratio>().r_cosh());
 
             // next, sinh term,
             // zeta / (1 - zeta^2) * sinh ( sqrt(zeta^2 - 1)/ tau * t)
 
             let sinh_term = damping_factor / sqrt_zeta_sq_minus_one 
-                * omega_t_term.get::<ratio>().sinh();
+                * omega_t_term.get::<ratio>().r_sinh();
 
             // now we need 1 - exp(- zeta * t/tau) *
             // [ cosh term + sinh term ]
@@ -499,7 +501,7 @@ impl SecondOrderStableStepResponse {
 
             // exp(- zeta * t/tau) * [ cos term + sine term ]
             let exponential_term: Ratio = (
-                -damping_factor * time_ratio.get::<uom::si::ratio::ratio>()).exp()
+                -damping_factor * time_ratio.get::<uom::si::ratio::ratio>()).r_exp()
                 *cosh_term_plus_sinh_term;
 
             let scaled_response = Ratio::new::<ratio>(1.0)

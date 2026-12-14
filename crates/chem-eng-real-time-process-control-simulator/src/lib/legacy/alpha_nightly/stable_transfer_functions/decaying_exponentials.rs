@@ -1,6 +1,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use petir::mathf::RealMath;
 use uom::{si::{f64::*, time::second, frequency::hertz, ratio::ratio}, ConstZero};
 
 use crate::legacy::alpha_nightly::errors::ChemEngProcessControlSimulatorError;
@@ -483,7 +484,7 @@ impl DecaySecondOrderExponentialResponse {
                 // will have to do 
 
                 let exponent_ratio: Ratio = 
-                    lambda_t * (-lambda_t.get::<ratio>()).exp() 
+                    lambda_t * (-lambda_t.get::<ratio>()).r_exp() 
                     * inverse_lambda.get::<second>();
 
                 let exponent_decayed: bool =  at > Ratio::new::<ratio>(23.0) && 
@@ -540,10 +541,10 @@ impl DecaySecondOrderExponentialResponse {
                 //
                 let t_exponential_response = self.magnitude_alpha_times_user_input * 
                     time_elapsed.get::<second>() *
-                    (-alpha_t.get::<ratio>()).exp();
+                    (-alpha_t.get::<ratio>()).r_exp();
 
                 let exponential_response = self.magnitude_beta_times_user_input * 
-                    (-beta_t.get::<ratio>()).exp();
+                    (-beta_t.get::<ratio>()).r_exp();
 
                 t_exponential_response + exponential_response
 
@@ -557,9 +558,9 @@ impl DecaySecondOrderExponentialResponse {
                 // user input part checks out
                 
                 self.magnitude_alpha_times_user_input * 
-                    (-alpha_t.get::<ratio>()).exp() +
+                    (-alpha_t.get::<ratio>()).r_exp() +
                 self.magnitude_beta_times_user_input * 
-                    (-beta_t.get::<ratio>()).exp()
+                    (-beta_t.get::<ratio>()).r_exp()
             },
 
         };

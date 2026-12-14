@@ -40,10 +40,16 @@
 //! | alpha PI | 1.31e-15 | 6.58e-16 |
 //! | alpha PD filtered | 1.04e-9 | 6.32e-10 |
 //! | alpha first order, zero + 0.3 s dead time | 2.58e-10 | 2.33e-10 |
-//! | alpha second order underdamped | 1.21e-15 | 9.05e-16 |
+//! | alpha second order underdamped | ~~1.21e-15~~ 1.41e-15 | 9.05e-16 |
 //! | alpha second order overdamped | 5.09e-10 | 5.09e-10 |
 //! | beta first order, zero + 0.3 s dead time | 2.58e-10 | 2.33e-10 |
-//! | beta second order underdamped | 1.21e-15 | 9.05e-16 |
+//! | beta second order underdamped | ~~1.21e-15~~ 1.41e-15 | 9.05e-16 |
+//!
+//! **CORRECTED 2026-12-14:** after the legacy copy's transcendentals were
+//! routed through PETIR (maintainer: "i'd rather use the PETIR calls"),
+//! the underdamped fixed-grid cases moved from 1.21e-15 to 1.41e-15
+//! (round-off: PETIR's `sin`/`cos`/`exp` in place of the platform libm's);
+//! every other number is unchanged.
 //!
 //! Interpretation: the prediction held. Where no stored response reaches the
 //! retirement exponent inside the 60 s window, the copies agree to round-off

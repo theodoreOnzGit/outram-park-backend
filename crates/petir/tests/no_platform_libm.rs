@@ -79,14 +79,6 @@ const EXCLUDED_DIRS: &[(&str, &str)] = &[
         "the RustBCA port carries its own `Real` trait and its own routing \
          discipline, gated by `local_change_tests.rs` (gh:#995 owns it)",
     ),
-    (
-        "chem-eng-real-time-process-control-simulator/src/lib/legacy",
-        "the pre-agentic v0.1.1 ground truth (gh:#2082, maintainer \
-         2026-12-14: minimal agentic interference, mechanical no_std edits \
-         only); its numerics stay as written, and the public API serves the \
-         agentic copy, which this gate does scan. In a no_std build these \
-         calls resolve to `petir::real::Real` anyway",
-    ),
 ];
 
 /// Individual lines the gate does not flag: (path relative to `crates/`, a
