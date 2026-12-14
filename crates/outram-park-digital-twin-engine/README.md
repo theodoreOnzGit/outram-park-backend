@@ -253,7 +253,11 @@ fuel feedback at opening. The fuel feedback then shuts it down (keff 0.938,
 −10 $), and by 30 s the plant holds about 31 MW, fuel about 800 °C, keff
 1.0001, core inlet/outlet 515/540 °C, with no salt freeze; the turbine is
 still at 0.4 MW at 60 s. The GUI runs the same model, so it opens the same
-way. Not changed here; reported on gh:#2087.
+way. **Accepted by the maintainer, 2026-12-14** ("no need lah for fhr_sim_v3,
+or v2 for that matter ... it is just a demo. Not meant to show transients
+yet"): the opening is not changed, in this simulator or the hand-coded v2.
+Do not read the first seconds of a run as a modelled transient. Recorded in
+`AGENTS.md`.
 
 ### `hand-coded-fhr-sim-v2`
 

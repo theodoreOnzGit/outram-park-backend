@@ -228,6 +228,24 @@ Add a one-line note next to it:
 **This is lifted only by the maintainer**, in so many words. It is not
 inferred from a change being "large", nor from a number looking wrong.
 
+## FHR simulators: the prompt-supercritical opening is accepted (maintainer, 2026-12-14)
+
+**Maintainer direction, 2026-12-14:** "no need lah for fhr_sim_v3, or v2 for
+that matter, record this for me. The rationale is cos it is just a demo. Not
+meant to show transients yet."
+
+`fhr_sim_v3` (and the hand-coded `hand-coded-fhr-sim-v2`) open from 500 °C
+fuel, 567 K below the fuel-feedback reference temperature, so the plant goes
+prompt supercritical in its first 0.1 s (first headless run of `fhr_sim_v3`,
+2026-12-14: 526 MW and fuel at 1086 °C at t = 0.1 s, settling near 31 MW and
+~800 °C by 30 s; gh:#2087). **This is accepted, not a defect to fix:** the FHR
+simulators are demonstrations of a running plant and are not meant to show
+transients yet. Do not propose changing the opening state, do not file it,
+and do not ask the maintainer about it again. It stays recorded where a
+reader meets it (the README's `fhr_sim_v3` section) so nobody takes the
+opening seconds for a modelled transient. This acceptance is for the FHR
+simulators only; `htgr_sim_v1`'s opening rule below is unchanged.
+
 ## Empty precursors at opening are fine: do not raise them (maintainer, 2026-10-19)
 
 **Maintainer direction, 2026-10-19:** starting `htgr_sim_v1` with **no
