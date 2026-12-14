@@ -63,6 +63,76 @@ pub fn scip_path(workspace: &Path) -> PathBuf {
     workspace.join(SCIP_FILE)
 }
 
+/// A SCIP index left in [`SCIP_FILE`] by an earlier run: how large, and
+/// how long ago it was written. Read on the "Index fresh…" planning worker
+/// so the dialog can offer to delete it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OldScip {
+    pub path: PathBuf,
+    pub bytes: u64,
+    /// Whole days since it was written; `None` when the file system gives
+    /// no modification time.
+    pub age_days: Option<u64>,
+}
+
+impl OldScip {
+    /// "572 MB, written 14 days ago", for the dialog.
+    pub fn describe(&self) -> String {
+        let mb = self.bytes as f64 / 1.0e6;
+        let size = if mb >= 1.0 { format!("{mb:.0} MB") } else { format!("{} bytes", self.bytes) };
+        match self.age_days {
+            Some(0) => format!("{size}, written today"),
+            Some(1) => format!("{size}, written 1 day ago"),
+            Some(d) => format!("{size}, written {d} days ago"),
+            None => size,
+        }
+    }
+}
+
+/// The SCIP index an earlier run left in `workspace`, if there is one.
+///
+/// Nothing deletes it on its own (maintainer, 2026-12-11: "instead of
+/// auto-cleaning, give the user the option to clean old scip when clicking
+/// index fresh"). It matters because [`build`] falls back to it once `HEAD`
+/// has moved past a Compiler (MIR) index, and an index of an older commit
+/// can name files that no longer exist.
+pub fn old_scip(workspace: &Path) -> Option<OldScip> {
+    let path = scip_path(workspace);
+    let meta = match std::fs::metadata(&path) {
+        Ok(m) if m.is_file() => m,
+        Ok(_) | Err(_) => return None,
+    };
+    let age_days = match meta.modified() {
+        Ok(t) => match t.elapsed() {
+            Ok(d) => Some(d.as_secs() / 86_400),
+            Err(_) => Some(0),
+        },
+        Err(_) => None,
+    };
+    Some(OldScip {
+        path,
+        bytes: meta.len(),
+        age_days,
+    })
+}
+
+/// Delete the SCIP index in [`SCIP_FILE`], when the user has chosen to in
+/// the "Index fresh…" dialog. Only that file: the partitioned run's cache
+/// (`target/kovan-scip/parts/`) and the MIR shards (`target/kovan-mir/`,
+/// cargo's own build cache) stay (maintainer, 2026-12-11: "don't delete the
+/// old MIR shards, only delete old SCIP indicies"). Returns the line the
+/// run's report shows; a file already gone is not an error.
+pub fn remove_old_scip(workspace: &Path) -> Result<String, String> {
+    let path = scip_path(workspace);
+    match std::fs::remove_file(&path) {
+        Ok(()) => Ok(format!("removed the old SCIP index {}", path.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            Ok(format!("no old SCIP index at {}", path.display()))
+        }
+        Err(e) => Err(format!("removing {}: {e}", path.display())),
+    }
+}
+
 /// Whether the data folder can be used as it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DataState {
@@ -559,5 +629,31 @@ mod tests {
         assert!(report.describe().contains("did not index 1"));
         let build_json: serde_json::Value = serde_json::from_str(&read("build.json")).unwrap();
         assert_eq!(build_json["call_graph"]["missing"][0], "solo");
+    }
+    /// An old SCIP index is found with its size, and deleting it removes
+    /// only that file: the SCIP partitions and the MIR shards stay
+    /// (maintainer, 2026-12-11).
+    #[test]
+    fn an_old_scip_index_is_offered_and_only_it_is_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path();
+        assert_eq!(old_scip(p), None, "nothing to offer in an empty workspace");
+        put(p, SCIP_FILE, &"x".repeat(2_400_000));
+        put(p, "target/kovan-scip/parts/p0.scip", "a partition");
+        put(p, "target/kovan-mir/shards/solo-0.shard.json", "{}");
+
+        let old = old_scip(p).expect("the old index is found");
+        assert_eq!(old.bytes, 2_400_000);
+        assert_eq!(old.age_days, Some(0));
+        assert_eq!(old.describe(), "2 MB, written today");
+
+        let said = remove_old_scip(p).unwrap();
+        assert!(said.starts_with("removed the old SCIP index"), "{said}");
+        assert!(!scip_path(p).exists());
+        assert!(p.join("target/kovan-scip/parts/p0.scip").exists(), "SCIP partitions kept");
+        assert!(p.join("target/kovan-mir/shards/solo-0.shard.json").exists(), "MIR shards kept");
+        assert_eq!(old_scip(p), None);
+        let again = remove_old_scip(p).unwrap();
+        assert!(again.starts_with("no old SCIP index"), "{again}");
     }
 }

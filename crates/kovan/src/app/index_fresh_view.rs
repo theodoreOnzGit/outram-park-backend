@@ -17,6 +17,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
+use crate::code_review_data::{remove_old_scip, OldScip};
 use crate::commands::index_control::{Progress, RunControl};
 use crate::index_fresh::IndexBackendKind;
 use crate::index_fresh::{
@@ -40,15 +41,25 @@ struct Confirm {
     founder: Option<String>,
     corrupt: CorruptChoice,
     fresh_confirmed: bool,
+    /// A SCIP index an earlier run left, found while planning.
+    old_scip: Option<OldScip>,
 }
 
 enum State {
     Idle,
     Planning {
         dir: PathBuf,
-        slot: Slot<FreshPlan>,
+        slot: Slot<(FreshPlan, Option<OldScip>)>,
     },
     Confirm(Confirm),
+    /// The run is chosen and an old SCIP index is there: delete it first,
+    /// or keep it (maintainer, 2026-12-11: "give the user the option to
+    /// clean old scip when clicking index fresh").
+    CleanScip {
+        dir: PathBuf,
+        choices: FreshChoices,
+        old: OldScip,
+    },
     Running {
         dir: PathBuf,
         ctl: RunControl,
@@ -88,7 +99,7 @@ impl FreshPanel {
     /// (for the headless no-lag check in `code_map_view`).
     #[cfg(test)]
     pub(crate) fn run_now(&mut self, dir: PathBuf, choices: FreshChoices) {
-        self.state = start_run(dir, choices);
+        self.state = start_run(dir, choices, false);
     }
 
     /// Start planning for `dir` on a worker thread. GUI glue: the planning
@@ -97,11 +108,11 @@ impl FreshPanel {
         if self.busy() {
             return;
         }
-        let slot: Slot<FreshPlan> = Arc::new(RwLock::new(None));
+        let slot: Slot<(FreshPlan, Option<OldScip>)> = Arc::new(RwLock::new(None));
         let worker = slot.clone();
         let d = dir.clone();
         std::thread::spawn(move || {
-            let r = plan_fresh(&d);
+            let r = plan_fresh(&d).map(|plan| (plan, crate::code_review_data::old_scip(&d)));
             if let Ok(mut s) = worker.write() {
                 *s = Some(r);
             }
@@ -133,7 +144,7 @@ impl FreshPanel {
                         dir,
                         result: Err(e),
                     },
-                    Some(Ok(plan)) => {
+                    Some(Ok((plan, old_scip))) => {
                         let founder = plan.founders.default_founder();
                         State::Confirm(Confirm {
                             plan,
@@ -141,6 +152,7 @@ impl FreshPanel {
                             founder,
                             corrupt: CorruptChoice::Undecided,
                             fresh_confirmed: false,
+                            old_scip,
                         })
                     }
                 }
@@ -148,7 +160,19 @@ impl FreshPanel {
             State::Confirm(mut c) => match confirm_dialog(ui.ctx(), &mut c) {
                 Answer::Wait => State::Confirm(c),
                 Answer::Cancel => State::Idle,
-                Answer::Go(choices) => start_run(c.plan.dir.clone(), choices),
+                Answer::Go(choices) => match offer_scip_cleanup(c.backend, c.old_scip) {
+                    Some(old) => State::CleanScip {
+                        dir: c.plan.dir.clone(),
+                        choices,
+                        old,
+                    },
+                    None => start_run(c.plan.dir.clone(), choices, false),
+                },
+            },
+            State::CleanScip { dir, choices, old } => match clean_scip_dialog(ui.ctx(), &old) {
+                CleanAnswer::Wait => State::CleanScip { dir, choices, old },
+                CleanAnswer::Cancel => State::Idle,
+                CleanAnswer::Run { remove } => start_run(dir, choices, remove),
             },
             State::Running {
                 dir,
@@ -260,12 +284,14 @@ fn run_fresh_in_subprocess(
     serde_json::from_str(&text).map_err(|e| format!("parsing index fresh report: {e}"))
 }
 
-fn start_run(dir: PathBuf, choices: FreshChoices) -> State {
+/// Start the run on a worker thread; with `remove_scip`, the old SCIP index
+/// is deleted there first and the report says so.
+fn start_run(dir: PathBuf, choices: FreshChoices, remove_scip: bool) -> State {
     let ctl = RunControl::for_background();
     let slot: Slot<Vec<String>> = Arc::new(RwLock::new(None));
     let (worker_ctl, worker_slot, d) = (ctl.clone(), slot.clone(), dir.clone());
     std::thread::spawn(move || {
-        let r = run_fresh_in_subprocess(&d, &choices, &worker_ctl);
+        let r = run_after_cleanup(&d, &choices, &worker_ctl, remove_scip);
         if let Ok(mut s) = worker_slot.write() {
             *s = Some(r);
         }
@@ -276,6 +302,81 @@ fn start_run(dir: PathBuf, choices: FreshChoices) -> State {
         slot,
         last: Progress::default(),
     }
+}
+
+/// [`run_fresh_in_subprocess`], after deleting the old SCIP index when the
+/// user chose to. A failed deletion stops the run before it starts, so
+/// nothing is indexed on top of a choice that did not happen.
+fn run_after_cleanup(
+    dir: &std::path::Path,
+    choices: &FreshChoices,
+    ctl: &RunControl,
+    remove_scip: bool,
+) -> Result<Vec<String>, String> {
+    let removed = if remove_scip {
+        match remove_old_scip(dir) {
+            Ok(line) => Some(line),
+            Err(e) => return Err(e),
+        }
+    } else {
+        None
+    };
+    match run_fresh_in_subprocess(dir, choices, ctl) {
+        Ok(mut lines) => {
+            if let Some(line) = removed {
+                lines.insert(0, line);
+            }
+            Ok(lines)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// The old SCIP index to offer for deletion before a run with `backend`:
+/// any there is, except before a Semantic run, which writes a new one.
+fn offer_scip_cleanup(backend: IndexBackendKind, old: Option<OldScip>) -> Option<OldScip> {
+    match backend {
+        IndexBackendKind::Semantic => None,
+        _ => old,
+    }
+}
+
+enum CleanAnswer {
+    Wait,
+    Cancel,
+    Run { remove: bool },
+}
+
+/// The second popup: an old SCIP index is there; delete it, keep it, or go
+/// back. GUI drawing code (exempt); the choice is [`run_after_cleanup`]'s
+/// `remove_scip`, and the deletion [`remove_old_scip`], both tested.
+fn clean_scip_dialog(ctx: &egui::Context, old: &OldScip) -> CleanAnswer {
+    let mut answer = CleanAnswer::Wait;
+    egui::Modal::new(egui::Id::new("index-fresh-clean-scip")).show(ctx, |ui| {
+        ui.set_max_width(520.0_f32.min(ctx.content_rect().width() - 32.0));
+        ui.heading("Delete the old SCIP index?");
+        ui.add(egui::Label::new(egui::RichText::new(old.path.display().to_string()).monospace()).wrap());
+        ui.label(old.describe());
+        ui.label(
+            "This run does not write a SCIP index, so this one stays as it is: from an older \
+             commit. The Code Review data falls back to it once HEAD moves past a Compiler \
+             index, and an old one can name files that no longer exist.",
+        );
+        ui.weak("Only this file is deleted. The MIR shards and the SCIP partitions are kept.");
+        ui.separator();
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Delete it and index").clicked() {
+                answer = CleanAnswer::Run { remove: true };
+            }
+            if ui.button("Keep it and index").clicked() {
+                answer = CleanAnswer::Run { remove: false };
+            }
+            if ui.button("Cancel").clicked() {
+                answer = CleanAnswer::Cancel;
+            }
+        });
+    });
+    answer
 }
 
 /// The progress strip while a run is going. GUI drawing code (exempt).
@@ -520,5 +621,66 @@ fn corrupt_choice(ui: &mut egui::Ui, c: &mut Confirm, error: &str) {
             "I understand: start a fresh kovan_root.toml",
         );
         founder_picker(ui, c);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn put(root: &std::path::Path, rel: &str, text: &str) {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+
+    fn old() -> OldScip {
+        OldScip {
+            path: PathBuf::from("target/kovan-scip/index.scip"),
+            bytes: 1,
+            age_days: Some(14),
+        }
+    }
+
+    /// The deletion is offered before a Structural or Compiler run, and not
+    /// before a Semantic run, which writes a new index; nor when there is
+    /// no old index.
+    #[test]
+    fn the_old_scip_index_is_offered_unless_the_run_writes_a_new_one() {
+        assert_eq!(offer_scip_cleanup(IndexBackendKind::Structural, Some(old())), Some(old()));
+        assert_eq!(offer_scip_cleanup(IndexBackendKind::Compiler, Some(old())), Some(old()));
+        assert_eq!(offer_scip_cleanup(IndexBackendKind::Semantic, Some(old())), None);
+        assert_eq!(offer_scip_cleanup(IndexBackendKind::Structural, None), None);
+    }
+
+    /// "Delete it and index" deletes the old SCIP index before the run and
+    /// says so first in the report; "Keep it and index" leaves it. The run
+    /// is the structural index of a one-crate workspace, in process.
+    #[test]
+    fn delete_it_and_index_removes_the_old_scip_index_first() {
+        for remove in [true, false] {
+            let d = tempfile::tempdir().unwrap();
+            let p = d.path().join("solo");
+            put(&p, "Cargo.toml", "[package]\nname = \"solo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+            put(&p, "src/lib.rs", "/// Doubles.\npub fn f(x: u32) -> u32 {\n    x * 2\n}\n");
+            put(&p, crate::code_review_data::SCIP_FILE, "an index of an older commit");
+            let ctl = RunControl::default();
+            let lines = match run_after_cleanup(&p, &FreshChoices::default(), &ctl, remove) {
+                Ok(lines) => lines,
+                Err(e) if e.contains("cargo metadata") => {
+                    eprintln!("cargo metadata unavailable ({e}): skipped");
+                    return;
+                }
+                Err(e) => panic!("the run must succeed: {e}"),
+            };
+            let scip = crate::code_review_data::scip_path(&p);
+            if remove {
+                assert!(!scip.exists(), "deleted");
+                assert!(lines[0].starts_with("removed the old SCIP index"), "{lines:?}");
+            } else {
+                assert!(scip.exists(), "kept");
+                assert!(!lines.iter().any(|l| l.contains("SCIP index")), "{lines:?}");
+            }
+        }
     }
 }

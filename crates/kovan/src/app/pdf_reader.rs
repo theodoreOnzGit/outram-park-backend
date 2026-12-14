@@ -2808,7 +2808,7 @@ impl PdfReaderState {
             // viewport) makes the editor vanish (maintainer's bug 2026-09-02).
             if let Some(a) = artifacts.iter().find(|a| a.id() == id.as_str()) {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.strong(format!("editing: {}", a.heading));
                         if ui.button("Save").clicked() {
                             block_save = Some((id.clone(), self.block_editor.text()));
@@ -3100,7 +3100,7 @@ impl PdfReaderState {
                 .to_vec()
         });
 
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button("Open\u{2026}").clicked() {
                 on_open_clicked();
             }
@@ -3155,7 +3155,7 @@ impl PdfReaderState {
         if legacy_count > 0 || needs_header {
             let page_px = self.current_page_px();
             let mut outcome: Option<String> = None;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(if legacy_count > 0 && needs_header {
                     format!(
                         "{legacy_count} digitiser section(s) in the old format, and no paper header block."
@@ -3206,7 +3206,12 @@ impl PdfReaderState {
 
         let is_pdf = matches!(self.source, ReaderSource::Pdf(_));
 
-        ui.horizontal(|ui| {
+        // Every row above the page wraps (GitHub #2058). A plain
+        // `ui.horizontal` row wider than a half-screen window widens the
+        // reader's own area past the window's edge, and the "Page context"
+        // panel, placed against that edge, then sits partly off screen: the
+        // block editor's cursor walks out of view while typing.
+        ui.horizontal_wrapped(|ui| {
             if is_pdf {
                 ui.toggle_value(&mut self.show_thumbs, "\u{25A6} Pages")
                     .on_hover_text("Show the page thumbnails");
@@ -3317,7 +3322,7 @@ impl PdfReaderState {
 
         // --- in-document search (GH issue #35 2026-09-02) ---
         if is_pdf {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("\u{1F50D}");
                 let resp = ui.add(
                     egui::TextEdit::singleline(&mut self.search.query)
@@ -3380,7 +3385,7 @@ impl PdfReaderState {
              while editing, drag its corners to correct it.",
         );
         let mut save_clicked = false;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             match &active_citekey {
                 Some(citekey) => {
                     ui.label(format!("saving annotations into {citekey}'s notes"));
@@ -4510,9 +4515,13 @@ impl PdfReaderState {
                             }
                             return;
                         };
-                        ui.horizontal(|ui| {
+                        // Rows here wrap, and each row's text wraps beside
+                        // its buttons, so a long id or title never sets the
+                        // window's width: it can be shrunk whatever it shows
+                        // (maintainer, 2026-12-11).
+                        ui.horizontal_wrapped(|ui| {
                             ui.label("connect");
-                            ui.monospace(&source);
+                            ui.add(egui::Label::new(egui::RichText::new(&source).monospace()).wrap());
                             ui.label("as:");
                             relation_kind_picker(ui, &mut kind, &mut kind_query);
                         });
@@ -4527,6 +4536,10 @@ impl PdfReaderState {
                         let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
+                            // egui keeps a scrolled list at least 64 pt tall
+                            // by default, which stopped the window shrinking
+                            // (maintainer, 2026-12-11: "Won't shrink by drag").
+                            .min_scrolled_height(0.0)
                             .auto_shrink(false)
                             .show(ui, |ui| {
                             if candidates.is_empty() {
@@ -4534,8 +4547,15 @@ impl PdfReaderState {
                             }
                             for c in &candidates {
                                 ui.horizontal(|ui| {
-                                    ui.label(format!("{} — {}", c.candidate.label, c.candidate.detail));
-                                    if ui.button("Add").clicked() {
+                                    let add = ui.button("Add");
+                                    ui.add(
+                                        egui::Label::new(format!(
+                                            "{} — {}",
+                                            c.candidate.label, c.candidate.detail
+                                        ))
+                                        .wrap(),
+                                    );
+                                    if add.clicked() {
                                         self.connection_message =
                                             match relation::add_connection(root, &source, &c.node, kind) {
                                                 Ok(_) => {
@@ -4580,6 +4600,10 @@ impl PdfReaderState {
                         let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
+                            // egui keeps a scrolled list at least 64 pt tall
+                            // by default, which stopped the window shrinking
+                            // (maintainer, 2026-12-11: "Won't shrink by drag").
+                            .min_scrolled_height(0.0)
                             .auto_shrink(false)
                             .show(ui, |ui| {
                             if conns.is_empty() {
@@ -4588,7 +4612,6 @@ impl PdfReaderState {
                             for rel in &conns {
                                 ui.horizontal(|ui| {
                                     let (arrow, other) = relation_other_end(rel, &node);
-                                    ui.label(format!("{arrow} {other}"));
                                     if ui
                                         .button(rel.kind.label())
                                         .on_hover_text("click to cycle the relation kind")
@@ -4613,6 +4636,9 @@ impl PdfReaderState {
                                                 format!("could not delete connection: {e}");
                                         }
                                     }
+                                    // After the buttons, so it wraps in the
+                                    // width left and never widens the window.
+                                    ui.add(egui::Label::new(format!("{arrow} {other}")).wrap());
                                 });
                             }
                             });
@@ -6584,6 +6610,293 @@ t_s,power_mw
                 !r.pending_box_contains(outside),
                 "{outside:?} is outside the box and must not be captured"
             );
+        }
+    }
+
+    /// A one-page, blank, US-letter PDF, hand-written so the test needs no
+    /// fixture file. The cross-reference offsets are not exact; the PDF
+    /// reader repairs them, as it does for any slightly damaged file.
+    const ONE_PAGE_PDF: &str = "%PDF-1.4\n\
+        1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+        2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n\
+        3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >> endobj\n\
+        trailer << /Root 1 0 R /Size 4 >>\n%%EOF\n";
+
+    /// The right edge of the "Page context" panel, frame by frame, with a
+    /// block open in the inline editor: the reader drawn as the app draws it
+    /// (the literature list on the left, the reader in the central panel) in
+    /// a `width` x 900 pt window. Frame 2 clicks into the block editor and
+    /// every frame from 5 types into it (GitHub #2058). With
+    /// `KOVAN_SHOT_DIR` set, the first and last frames are saved as PNGs.
+    fn context_panel_right_edges_while_typing(pdf: bool, width: f32, frames: usize) -> Vec<f32> {
+        use crate::entity::Access;
+        use crate::research_record::ResearchRecordIndex;
+        use crate::root::RootConfig;
+
+        let dir = tempfile::tempdir().unwrap();
+        let page = if pdf {
+            let path = dir.path().join("page.pdf");
+            std::fs::write(&path, ONE_PAGE_PDF).unwrap();
+            path
+        } else {
+            let path = dir.path().join("page.png");
+            image::RgbImage::from_pixel(600, 800, image::Rgb([255, 255, 255]))
+                .save(&path)
+                .unwrap();
+            path
+        };
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::paper(
+            crate::entity::CiteKey::parse("src").unwrap(),
+            Access::Open,
+        )
+        .save_paper(&root.paper_dir("src"))
+        .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let index = ResearchRecordIndex::from_session(&session);
+        let long_line = "a long line of notes that does not wrap ".repeat(6);
+        let body = format!("{long_line}\n{long_line}\nshort");
+        let artifact = classify::insert_artifact(
+            &mut session,
+            &index,
+            "A note whose heading is long enough to matter in a narrow panel",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            &body,
+        )
+        .unwrap();
+        session.save_document().unwrap();
+
+        let mut r = PdfReaderState::new();
+        r.open(page.to_str().unwrap());
+        assert_eq!(
+            matches!(r.source, ReaderSource::Pdf(_)),
+            pdf,
+            "the page opened as the kind asked for: {}",
+            r.message
+        );
+        r.editing_block_id = Some(artifact.id().to_string());
+        r.block_editor.load_text(&body);
+        let mut context_editor = KvimEditorState::default();
+        context_editor.load_text(&std::fs::read_to_string(root.paper_markdown("src")).unwrap());
+
+        let ctx = egui::Context::default();
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let bg = ctx.global_style().visuals.panel_fill;
+        let shot_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let size = egui::vec2(width, 900.0);
+        let id = egui::Id::new("pdf_reader_context");
+        let mut click = Pos2::ZERO;
+        let mut edges = Vec::with_capacity(frames);
+        for f in 0..frames {
+            if f == 2 {
+                click = r.block_editor.text_area_origin() + egui::vec2(40.0, 5.0);
+            }
+            let mut events = Vec::new();
+            if f == 2 {
+                events.push(egui::Event::PointerMoved(click));
+            }
+            if f == 2 || f == 3 {
+                events.push(egui::Event::PointerButton {
+                    pos: click,
+                    button: egui::PointerButton::Primary,
+                    pressed: f == 2,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+            if f >= 5 {
+                events.push(egui::Event::Text("x".into()));
+            }
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::Panel::left("pdf_literature")
+                    .resizable(true)
+                    .default_size(260.0)
+                    .min_size(160.0)
+                    .show(ui, |ui| ui.label("literature list"));
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = r.ui(ui, || {}, |_| {}, Some(&mut session), &mut context_editor, None);
+                });
+            });
+            edges.push(
+                egui::containers::panel::PanelState::load(&ctx, id)
+                    .map_or(f32::NAN, |s| s.outer_rect.max.x),
+            );
+            if let Some(d) = &shot_dir {
+                if f == 0 || f + 1 == frames {
+                    let kind = if pdf { "pdf" } else { "image" };
+                    shots.save(&ctx, out, size, bg, &d.join(format!("gh2058-{kind}-{width}-f{f}.png")));
+                }
+            }
+        }
+        assert!(
+            r.block_editor.text().len() > body.len(),
+            "the typing reached the block editor (pdf={pdf}, {width} pt): {} mode, {} -> {} bytes",
+            r.block_editor.mode_label(),
+            body.len(),
+            r.block_editor.text().len()
+        );
+        edges
+    }
+
+    /// GitHub #2058: in a half-screen window the "Page context" panel must
+    /// stay inside the window while a block is being edited. Before the fix,
+    /// the rows above the page (`ui.horizontal`, never wrapping) were wider
+    /// than the window and pushed the panel's right edge past it, so the
+    /// editor's cursor walked off screen while typing: measured 2026-12-11
+    /// with an image open in an 800 pt window, 910 pt on the first frame and
+    /// 818 pt after; with the rows wrapping, 792 pt (the window less the
+    /// central panel's margin). A PDF shows more toolbar buttons, so it is
+    /// checked too.
+    #[test]
+    fn the_page_context_panel_stays_inside_a_half_screen_window_while_editing() {
+        for (pdf, width) in [(false, 800.0), (true, 800.0), (true, 960.0), (true, 1920.0)] {
+            let edges = context_panel_right_edges_while_typing(pdf, width, 20);
+            for (f, edge) in edges.iter().enumerate() {
+                assert!(
+                    *edge <= width,
+                    "pdf={pdf}, {width} pt window, frame {f}: the panel's right edge is at {edge} pt"
+                );
+            }
+        }
+    }
+    /// The rectangle of the "Add connection…" (or "Connections") window,
+    /// drawn for a few frames in a `width` x 700 pt screen, with a long
+    /// source id and a concept whose name is long and has no break.
+    fn connection_window_rect(popup: ConnectionPopup, width: f32) -> Rect {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false)
+            .unwrap();
+        let long = "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed";
+        crate::entity::EntityConfig::topic(long, &format!("{long} with a long title too"))
+            .save(&root.topics_dir().join(long))
+            .unwrap();
+        // A paper note connected to that concept, for the "Connections" list.
+        crate::entity::EntityConfig::paper(
+            crate::entity::CiteKey::parse("src").unwrap(),
+            crate::entity::Access::Open,
+        )
+        .save_paper(&root.paper_dir("src"))
+        .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let records = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = classify::insert_artifact(
+            &mut session,
+            &records,
+            "A note with a long heading that names a long unbroken identifier",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            "body",
+        )
+        .unwrap();
+        session.save_document().unwrap();
+        relation::add_connection(
+            &root,
+            &artifact_node("src", note.id()),
+            &crate::graph::collection_node(long),
+            RelationKind::RelatedTo,
+        )
+        .unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let mut r = PdfReaderState::new();
+        r.connection_popup = Some(popup);
+        let ctx = egui::Context::default();
+        for _ in 0..4 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 700.0))),
+                ..egui::RawInput::default()
+            };
+            let _ = ctx.run_ui(input, |ui| {
+                r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+            });
+        }
+        // The window is the one area on the middle layer.
+        ctx.memory(|m| {
+            m.areas()
+                .visible_layer_ids()
+                .into_iter()
+                .filter(|l| l.order == egui::Order::Middle)
+                .find_map(|l| m.area_rect(l.id))
+        })
+        .expect("the window was drawn")
+    }
+
+    /// The connection windows can be made narrow however long the text in
+    /// them (maintainer, 2026-12-11: "i want to be able to shrink and adjust
+    /// width even if the connection text is long"). Checked by drawing them
+    /// in a 400 pt screen: content that fits there is content the window
+    /// can be shrunk to.
+    #[test]
+    fn the_connection_windows_fit_a_narrow_screen_with_long_text() {
+        let source = "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".to_string();
+        let add = ConnectionPopup::Add {
+            source: source.clone(),
+            query: String::new(),
+            kind: RelationKind::RelatedTo,
+            kind_query: String::new(),
+        };
+        let rect = connection_window_rect(add, 400.0);
+        assert!(
+            rect.left() >= 0.0 && rect.right() <= 400.0,
+            "Add connection…: the window spans {rect:?} in a 400 pt screen"
+        );
+        let manage = ConnectionPopup::Manage {
+            node: crate::graph::collection_node(
+                "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed",
+            ),
+        };
+        let rect = connection_window_rect(manage, 400.0);
+        assert!(
+            rect.left() >= 0.0 && rect.right() <= 400.0,
+            "Connections: the window spans {rect:?} in a 400 pt screen"
+        );
+    }
+    /// The "Add connection…" window shrinks to its 200 pt minimum by its
+    /// bottom edge and by its top edge, with a long source and 300
+    /// candidates (maintainer, 2026-12-11: "Won't shrink by drag").
+    /// Before, the list's 80 pt floor stopped both drags at 243 pt.
+    #[test]
+    fn the_add_connection_window_shrinks_by_either_edge() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false).unwrap();
+        for k in 0..300 {
+            let slug = format!("topic-{k}");
+            crate::entity::EntityConfig::topic(&slug, &format!("a topic {k}")).save(&root.topics_dir().join(&slug)).unwrap();
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        for (label, edge) in [("bottom edge", 1), ("top edge", 2)] {
+            let mut r = PdfReaderState::new();
+            r.connection_popup = Some(ConnectionPopup::Add { source: "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".into(), query: String::new(), kind: RelationKind::RelatedTo, kind_query: String::new() });
+            let ctx = egui::Context::default();
+            let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, 900.0));
+            let rect_now = |ctx: &egui::Context| ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Middle).find_map(|l| m.area_rect(l.id))).unwrap();
+            let mut frame = |events: Vec<egui::Event>| {
+                let input = egui::RawInput { screen_rect: Some(screen), events, ..egui::RawInput::default() };
+                let _ = ctx.run_ui(input, |ui| { r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None); });
+            };
+            for _ in 0..3 { frame(vec![]); }
+            let start = rect_now(&ctx);
+            let (grab, dir) = if edge == 1 {
+                (egui::pos2(start.center().x, start.max.y - 1.0), -1.0)
+            } else {
+                (egui::pos2(start.center().x, start.min.y + 1.0), 1.0)
+            };
+            frame(vec![egui::Event::PointerMoved(grab)]);
+            frame(vec![egui::Event::PointerButton { pos: grab, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
+            let mut trace = Vec::new();
+            for k in 1..=20 {
+                frame(vec![egui::Event::PointerMoved(grab + egui::vec2(0.0, dir * 12.0 * k as f32))]);
+                trace.push(rect_now(&ctx).height());
+            }
+            let target = grab + egui::vec2(0.0, dir * 240.0);
+            frame(vec![egui::Event::PointerButton { pos: target, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+            for _ in 0..3 { frame(vec![]); }
+            let end = rect_now(&ctx);
+            assert_eq!(start.height(), 410.0, "{label}: opens at its default size");
+            assert!(end.height() <= 205.0, "{label}: dragged 240 pt shorter, it is {end:?} (trace {trace:?})");
         }
     }
 }
