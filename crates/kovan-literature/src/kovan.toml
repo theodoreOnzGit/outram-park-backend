@@ -1758,6 +1758,13 @@ hash = "sha256:bf1b70dc5b69804720b8002dfc863cc55815a02507175cf23a3a04af2c432948"
 doc_hash = "sha256:6a5e44cf0c7432079dfa5d90d3f81b053b502ea7e0311119927171825af4cd39"
 
 [[module."metadata.rs".function]]
+id = "fn:ac401879648f4664"
+name = "citekey_for"
+qual = "citekey_for"
+hash = "sha256:82a40a9d2c1d8e05220fff39855d4fe03e3b64a33d913d4d44930ff028886da5"
+doc_hash = "sha256:fa48383272d10451563d15af5ab606bc77ff310e05f27bf5d1edd2b780e06891"
+
+[[module."metadata.rs".function]]
 id = "fn:823a7a9246c99961"
 name = "clean_line"
 qual = "clean_line"

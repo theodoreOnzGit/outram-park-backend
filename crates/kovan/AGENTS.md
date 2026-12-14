@@ -65,6 +65,42 @@ took that path, so only corpus documents broke.
 |---|---|
 | `app::tests::a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf` | first open (notes paper not filed) and second open land on the corpus PDF in the reader; an artifact link into a corpus document takes the same first step |
 
+### Standard-corpus documents: one citekey, every other name an alias
+
+Every standard-corpus document has **one citekey**, hardcoded in
+`src/corpus_citekeys.rs` (maintainer, 2026-12-14: "I want all standard
+corpus papers aliased properly so this problem doesn't re-occur. We will use
+citekeys consistently and alias them to the id"; "This list ought to be
+hardcoded"). It is kovan's ingest rule (`kovan_literature::citekey_for`) on
+the entry's compiled metadata, with the `a`, `b`, … clash suffix. Its corpus
+id and the key ingest generates from its PDF are **aliases**, and every
+lookup resolves through `corpus_citekeys::resolve`. New notes papers are
+filed under the citekey; **existing files are never renamed** (maintainer:
+"Leave files, resolve by alias").
+
+- **Never change a citekey in that table**: it renames the document for
+  every user. If an entry's metadata is corrected, keep the citekey and list
+  it in `every_citekey_follows_kovans_rule`'s `EXCEPTIONS`.
+- **A new corpus entry needs its row** in the same change
+  (`every_corpus_document_has_one_row` fails otherwise).
+
+**Why it is pinned.** The NJOY2016 manual had three unconnected names: the
+corpus id `la-ur-17-20093`, the notes paper filed under it, and
+`2022laur1720093`, the library paper ingested from the same PDF before it
+moved into the standard corpus (2026-10-07), which holds the maintainer's
+NJOY annotations and relations. That paper's recorded PDF no longer existed,
+so its annotations opened with no PDF.
+
+| Test | Pins |
+|---|---|
+| `corpus_citekeys::tests::every_corpus_document_has_one_row` | every corpus entry has a hardcoded citekey |
+| `corpus_citekeys::tests::every_name_names_one_document` | no citekey, corpus id or alias names two documents; every citekey is valid |
+| `corpus_citekeys::tests::every_citekey_follows_kovans_rule` | the citekeys are kovan's ingest rule, so they match the library's style |
+| `corpus_citekeys::tests::the_njoy_manual_resolves_from_all_three_names` | `macfarlane2019njoy`, `la-ur-17-20093` and `2022laur1720093` are the NJOY manual |
+| `app::tests::every_name_of_a_standard_corpus_document_opens_its_pdf` | each name opens the corpus PDF; an alias-named library paper whose PDF moved opens (with its annotations) on the corpus PDF |
+| `standard_corpus::tests::a_paper_filed_under_an_alias_is_reused` | opening a corpus document reuses a paper filed under an alias, never a duplicate |
+| `standard_corpus::tests::a_paper_named_by_an_alias_finds_the_corpus_pdf_when_its_own_is_gone` | the PDF fallback, and that a paper no corpus name matches gets none |
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**

@@ -3507,14 +3507,14 @@ name = "LiteratureList"
 qual = "LiteratureList"
 item = "type"
 shape = "struct"
-hash = "sha256:ca442cfb06ba4dbd601e923c6351ed44ec9f3b05b412de34c5e165c6237e9017"
+hash = "sha256:4fd1dca7f5aaa82ddf0b4df3826de38ab117343b3e401a5a50a0e1b1d5323b55"
 doc_hash = "sha256:b16f0c4690523539cd1301376445ae3967e738ca614b8953ca47c11226a1b385"
 
 [[module."literature_list.rs".function]]
 id = "fn:000db825380b4745"
 name = "build"
 qual = "LiteratureList::build"
-hash = "sha256:6cb5774055a9c9e4f7af354a91456cb4c280f97db80110d16622922f4c8a3d1d"
+hash = "sha256:211ae149426cb7787c446ada744111472305893f2329197a7fe07d2f7d090187"
 doc_hash = "sha256:22a1649eafde832dee93488767baa9ba9eefa938e3ff18379bc3a4fe5510e855"
 
 [[module."literature_list.rs".function]]
@@ -3558,7 +3558,7 @@ doc_hash = "sha256:9252bd9f6d195a9509157318237d24605af4dd3d4228a1612a78f791b803b
 id = "fn:50463231f88e9e29"
 name = "standard_corpus_documents_are_listed_as_ingested"
 qual = "standard_corpus_documents_are_listed_as_ingested"
-hash = "sha256:83c1502213ab965772d3682b803712bc392fb32a27f6032edf477dfd8d51b1ec"
+hash = "sha256:ad12cf11d0867b6fad143c7f35e2e8eaba982db33826f2f95bb27b07aeac2992"
 doc_hash = "sha256:9fe04c2495e5352e8a556a158b8872666987c3b0262efad4b1dd159bb79dd5fa"
 test = true
 
@@ -3622,7 +3622,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:f247efcd089f149ef6ea9d2c396e1a1b523da730d831b5fa035795724d0abd1b"
+hash = "sha256:893ae58ebb1d088e084d0b13b1db5c2960c020de0a16e70c357e7ebcb76c5cc6"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -3867,14 +3867,14 @@ doc_hash = "sha256:bb8d5049762811afc6feeba59479cd19f637b1e9a44872aec3cdfcf93e0e5
 id = "fn:7a55d42805c31eaa"
 name = "open_paper_or_corpus_document"
 qual = "DigitiseApp::open_paper_or_corpus_document"
-hash = "sha256:8cdfeec55791d67db5af5296fd7150714ed1c883a80383173c31e2ef6c2d0e90"
+hash = "sha256:2c532a54f18eb1c907abd4b290411fc236edcc842c1b11ad3b1b609f47ac7c0f"
 doc_hash = "sha256:8343c69b1d051900957a7fe0d869ff7491a651840c14b8b8a8ebf22b1c5b882e"
 
 [[module."mod.rs".function]]
 id = "fn:6cd211d9dc1ebe1d"
 name = "open_paper_then_artifact"
 qual = "DigitiseApp::open_paper_then_artifact"
-hash = "sha256:1964f0eeee7144f37536b74cb7845da3e97ce43ebed118f70cf4cc1eda48b995"
+hash = "sha256:ab91628a34a489e53c5c0301d3bc25fa66398f8c296d73c9ec7d6847dd4e5e97"
 doc_hash = "sha256:7610bedb10d046134594d47b28be611dd913cdc07906522665ad23a3c4ed7893"
 
 [[module."mod.rs".function]]
@@ -4240,7 +4240,7 @@ test = true
 id = "fn:191e6404c8b10dd6"
 name = "a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf"
 qual = "a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf"
-hash = "sha256:314e46b6bd19a7f5f6816144bbaf6c0d627d481945748a981c60c47302dfe416"
+hash = "sha256:355f4c951c9abe50111d43968db27f448f23d086f7dfbbc0f341e83e81b24842"
 doc_hash = "sha256:071e4817498ede9c108325762f8b899d59fd45e02c82b02714335cb7c3fd3d8f"
 test = true
 
@@ -4433,6 +4433,14 @@ name = "erase_near_removes_only_the_point_under_the_pointer"
 qual = "erase_near_removes_only_the_point_under_the_pointer"
 hash = "sha256:ac4af297cb74794a05dc91cc9ead0f8d4970216cce1a3d96c1858a6c6f85c01d"
 doc_hash = "sha256:21c8eff990200c369f28f9de082a49e149d627aaa47ddddb108114f2dab46a5a"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:dcbf04bb05cb0259"
+name = "every_name_of_a_standard_corpus_document_opens_its_pdf"
+qual = "every_name_of_a_standard_corpus_document_opens_its_pdf"
+hash = "sha256:8d73990ca36d51847b49fba49af0b7909da6d2d2f835e0e3b08cd5737b917cd8"
+doc_hash = "sha256:1034fbce28ffc4a96fbd38f7fd79ccf511281dd8a42d12cbbddc97ce48e24d2c"
 test = true
 
 [[module."mod.rs".function]]

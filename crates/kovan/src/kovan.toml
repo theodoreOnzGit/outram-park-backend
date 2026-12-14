@@ -3954,6 +3954,87 @@ qual = "topics"
 hash = "sha256:71d7a88d674ec0f84ad5547412fdb793886963bb788d011f4857e26b50539993"
 doc_hash = "sha256:cad3d8de97d358e54ab051eb8e5087368e9baeca6c62ca45e3ba0046f180b204"
 
+[module."corpus_citekeys.rs"]
+path = "crate::corpus_citekeys"
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:f07c51878156d88d"
+name = "CITEKEYS"
+qual = "CITEKEYS"
+item = "const"
+shape = "const"
+hash = "sha256:57c995831fb3751241cb53531489573b05eca3d8025fafb1c4fab4fcb67923ab"
+doc_hash = "sha256:b0d04eda1142bbd9544aaa509b9827e5b9da525c6a1ee11637d94ae1f2e48f4a"
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:5a2f4a4d83702fdc"
+name = "CorpusCitekey"
+qual = "CorpusCitekey"
+item = "type"
+shape = "struct"
+hash = "sha256:90fbed745472a78fb764a4c7288ffed3e024a9f06701e627ffe5da6cb390a1e0"
+doc_hash = "sha256:52d0900f4cf50d003d98f8f1bc6a5212506dbfa5efe85e04f3366088e7bd07da"
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:3cb5f915b161c0f3"
+name = "citekey_of"
+qual = "citekey_of"
+hash = "sha256:7765e8bd9fe2733020ef00201a01d497fd71ea0579838069d9f684255403d3db"
+doc_hash = "sha256:937e93e49e30f29f3aa5a1cbce894fbb7bca3f12af196f3f2c4fa4bcdcb2a59a"
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:95e2b15447c6bd14"
+name = "every_citekey_follows_kovans_rule"
+qual = "every_citekey_follows_kovans_rule"
+hash = "sha256:92049c49946718ce2b933af4f0feaf496813e2e8a42440c858ef43f241a3b675"
+doc_hash = "sha256:e2a72ac7bcb45234326d27cf487d807df16282ae61378d84c0592758f4baf4e7"
+test = true
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:8bb4bf4b14db6164"
+name = "every_corpus_document_has_one_row"
+qual = "every_corpus_document_has_one_row"
+hash = "sha256:f2ee2b10d6ffa14fa974eade7d6b6ceaf9cebb512205a51aec21310dba412dd2"
+doc_hash = "sha256:09b221d3fcb05e55dcad38e61fd7326094d3f1ba038cea1370de8b426902e4a4"
+test = true
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:110d917dc2e12802"
+name = "every_name_names_one_document"
+qual = "every_name_names_one_document"
+hash = "sha256:623e5d60bcc8c07803c1f2b2468d55cb91e2412aef14c09e100af9b1b8afffa5"
+doc_hash = "sha256:d76e18629473b6f0d4317579194ae3cf7bf4c09d21e4753c1d66ff52fcadc861"
+test = true
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:6481988db308568b"
+name = "is_named"
+qual = "is_named"
+hash = "sha256:bc64cf397a4e1a08162fb18876ed73ea8fd9a9017eb111541e962c9fee54807e"
+doc_hash = "sha256:29498266599dcdbbee50b159e3642a87db2a5e0b455d205a1ee14a8d680e6a28"
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:3a382847f6b0aa98"
+name = "names_of"
+qual = "names_of"
+hash = "sha256:e72b7962beb79f1d3ba4ed26c333a6c582ea136b210bd872cb5fb12e315c6c9c"
+doc_hash = "sha256:419eb93308706ba10cb50a397e7d324d3880bc9dcf0189a2944e0f4478b9dc03"
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:a8bf85a2b6d04503"
+name = "resolve"
+qual = "resolve"
+hash = "sha256:22bdbe926e247ffbb5f39e7fed800074d45c5dcb046fecec58f11221dca90615"
+doc_hash = "sha256:86e2e47d6b03e44c771b91decccb12406f020120a84f4377ea653b4f851d1896"
+
+[[module."corpus_citekeys.rs".function]]
+id = "fn:a6fa94755d3795b1"
+name = "the_njoy_manual_resolves_from_all_three_names"
+qual = "the_njoy_manual_resolves_from_all_three_names"
+hash = "sha256:6885b3e9ab386768dd499b8324c60e14f9514b176cfa0a3b6db93b939fa4ed07"
+doc_hash = "sha256:57cadfd44534c6c0c0b25205dd2030c4ae21988c19cfcee7207d483804db61ba"
+test = true
+
 [module."corpus_repos.rs"]
 path = "crate::corpus_repos"
 
@@ -11678,19 +11759,37 @@ hash = "sha256:53649b5e8ebae1cc303c87c021ab96bec9baa30fa112e49dff2a8378a3dbc9d9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."standard_corpus.rs".function]]
+id = "fn:f72b20281099f0fd"
+name = "WASH_KEY"
+qual = "WASH_KEY"
+item = "const"
+shape = "const"
+hash = "sha256:258dc5c413b61853123c47f0a7dc1a3a963359e29ffa198c7fa12607bc047d76"
+doc_hash = "sha256:a5381899d8229669e9fb3070e7581020e107bc371cf8c91ec6053955090c1d73"
+test = true
+
+[[module."standard_corpus.rs".function]]
 id = "fn:594a15b8eb4eb268"
 name = "a_corpus_pdf_outside_the_folder_is_found_by_id"
 qual = "a_corpus_pdf_outside_the_folder_is_found_by_id"
-hash = "sha256:3e436492f61220886d45d9529a1984de1344e81d61d3de3f92f4be1e51e077d9"
+hash = "sha256:a2d0015e15cdba23041180587a13187ed6353d92f2c1a508750ffa6f87311486"
 doc_hash = "sha256:cb4d34f236c936de355ed9b44542e3b42eee626e88e0db6f94a50279d0468617"
 test = true
 
 [[module."standard_corpus.rs".function]]
-id = "fn:63fc5a13b8da4ef6"
-name = "a_different_paper_with_the_corpus_id_is_refused"
-qual = "a_different_paper_with_the_corpus_id_is_refused"
-hash = "sha256:9a90d6ef79ddbb4c6dcb044ae3fcb05b7f5cf7603ffe36e0d04200a3140520ad"
-doc_hash = "sha256:b170ed19015b133c576c2fd207a1f49d05a60061995f291bcbd215e7277f573d"
+id = "fn:d1767391749e8728"
+name = "a_paper_filed_under_an_alias_is_reused"
+qual = "a_paper_filed_under_an_alias_is_reused"
+hash = "sha256:87149021a341d4d6743925b26464f37be0aaa0649794562287d3d6b6dcf977ea"
+doc_hash = "sha256:18f0a9cb5c391d4359fc9e4959e07e228e73878e4c3dc932c304586e9bbc63f5"
+test = true
+
+[[module."standard_corpus.rs".function]]
+id = "fn:f51042722aa1c4f5"
+name = "a_paper_named_by_an_alias_finds_the_corpus_pdf_when_its_own_is_gone"
+qual = "a_paper_named_by_an_alias_finds_the_corpus_pdf_when_its_own_is_gone"
+hash = "sha256:1377d7afff260f6516f46600ec2f2f251123c8298947c1e68eed2f6c0aba73e6"
+doc_hash = "sha256:331dffbd36faafac4c717edf8eefb6a4ab63a3553cee6246074cb0932d710e30"
 test = true
 
 [[module."standard_corpus.rs".function]]
@@ -11713,7 +11812,7 @@ test = true
 id = "fn:25e3935daf34af4a"
 name = "bib_entry"
 qual = "bib_entry"
-hash = "sha256:5d228997e636aaf463ee1103005a511b9a7103a79f99a64dfcb1559841bccdb1"
+hash = "sha256:8486cbbda040e2523b8be9892de17fc8deb245e048a334c289329258f9d22dc9"
 doc_hash = "sha256:e1311f7b963a87ac9f8b39d4acd672c44a500ead19d631bc579519c534bb37a0"
 
 [[module."standard_corpus.rs".function]]
@@ -11727,15 +11826,15 @@ doc_hash = "sha256:7c316d5a0ef820edf714cc82b4ea11edfd0ea6856c11a4f934458772a5ae1
 id = "fn:59377c0caf56edbd"
 name = "ensure_paper"
 qual = "ensure_paper"
-hash = "sha256:6bc7b1fb2a853855acb0bc16e5f4d0550770f392493bcb39ba608b94678c6237"
+hash = "sha256:d86c19f7695fb7e79fe6a042596f142e96f5560b261392858e2624507f10579f"
 doc_hash = "sha256:7b5c2b300fb49a14387c66266ce08134ad12369c815e7c1fceb826f9d5da0d74"
 
 [[module."standard_corpus.rs".function]]
-id = "fn:daaee3f2a8ac7de1"
-name = "ensure_paper_files_one_note_keyed_by_the_corpus_id"
-qual = "ensure_paper_files_one_note_keyed_by_the_corpus_id"
-hash = "sha256:defdc442835e45d729c5fffe591f9862d3f6f0efd1bc40215f07cff63833be0c"
-doc_hash = "sha256:8d0b8bad0b921678e675d3ccb8589302ae3783f98dfad27f55b154bb493eb0c6"
+id = "fn:5bdf3b61f739a8f7"
+name = "ensure_paper_files_one_note_keyed_by_the_citekey"
+qual = "ensure_paper_files_one_note_keyed_by_the_citekey"
+hash = "sha256:0b85da2f8036a8daa34c95e1d0a5dc7ecae518fb5206d899ca6095e0b3b0ae5f"
+doc_hash = "sha256:0649200a9462bad4151f9ed1a5ffcc937a2bec5c08d15f8d629ef604ea394fa5"
 test = true
 
 [[module."standard_corpus.rs".function]]
@@ -11757,15 +11856,15 @@ test = true
 id = "fn:1a2ac9ac87985217"
 name = "paper_for"
 qual = "paper_for"
-hash = "sha256:1a0b8ec83980e9dd58f5eceaa0a83a406f42f88a7710d13785dff258943f8ac6"
+hash = "sha256:2518effb96256d562fcab002aa98923a90663eb3806c052bd9c47f48c634165d"
 doc_hash = "sha256:c79d6cc6332d525866523c51edb17aacd906fa4359543f17a4d29c6aba3f0002"
 
 [[module."standard_corpus.rs".function]]
 id = "fn:1b2b98daca709abf"
 name = "paper_pdf"
 qual = "paper_pdf"
-hash = "sha256:f5701c4c6b439d20744a6ad80d81c6c84a7fb04edaff23c115828a3457c8d30f"
-doc_hash = "sha256:22861b11dd7e307bd4f609217c636a3db21f59d1801ce1b372bef19924bf200a"
+hash = "sha256:e24c1d56ede08df86b538da156b031201712c405b110dc3c5978a8f404a6cf0d"
+doc_hash = "sha256:482035eeacf8320afd7f64cc0579b692820ea0cbfa3d396d8d08df79a9356b52"
 
 [[module."standard_corpus.rs".function]]
 id = "fn:329472e77cda4cb7"

@@ -1259,8 +1259,11 @@ impl DigitiseApp {
                 .join(crate::entity::ENTITY_MARKER)
                 .is_file()
         });
-        match (filed, crate::standard_corpus::entry(citekey)) {
-            (false, Some(_)) => self.open_corpus_document(citekey),
+        // Any of the document's names resolves (2026-12-14,
+        // `crate::corpus_citekeys`: its citekey, its corpus id, or the key
+        // ingest gave its PDF).
+        match (filed, crate::corpus_citekeys::resolve(citekey)) {
+            (false, Some(lit)) => self.open_corpus_document(lit.id),
             _ => self.activate_paper_and_navigate(citekey),
         }
     }
@@ -1281,13 +1284,23 @@ impl DigitiseApp {
     fn open_paper_then_artifact(&mut self, citekey: &str, artifact_id: &str) {
         self.pending_artifact = None;
         self.open_paper_or_corpus_document(citekey);
+        // The paper that opened: `citekey` itself, or the notes paper of the
+        // corpus document `citekey` names (filed under another of its
+        // names, `crate::corpus_citekeys`).
+        let same_document = |active: &str| {
+            active == citekey
+                || crate::corpus_citekeys::resolve(active)
+                    .zip(crate::corpus_citekeys::resolve(citekey))
+                    .is_some_and(|(a, b)| a.id == b.id)
+        };
         let opened = self
             .active_paper
             .as_ref()
-            .is_some_and(|p| p.session.citekey() == citekey);
-        if opened {
+            .map(|p| p.session.citekey().to_string())
+            .filter(|active| same_document(active));
+        if let Some(opened) = opened {
             self.pending_artifact = Some(PendingArtifact {
-                citekey: citekey.to_string(),
+                citekey: opened,
                 artifact_id: artifact_id.to_string(),
             });
         }
@@ -4563,8 +4576,8 @@ mod tests {
         assert_eq!(opened, dunce::canonicalize(&pdf).ok());
         assert_eq!(
             app.active_paper.as_ref().map(|p| p.session.citekey().to_string()).as_deref(),
-            Some(id),
-            "the corpus document opens as its notes paper, so notes save"
+            Some("macfarlane2019njoy"),
+            "the corpus document opens as its notes paper, filed under its citekey"
         );
 
         // A second open goes through the now-filed notes paper.
@@ -4579,6 +4592,77 @@ mod tests {
         app.open_paper_then_artifact(id, "some-artifact");
         assert_eq!(app.view, View::PdfReader);
         assert!(app.pending_artifact.is_some());
+    }
+
+    /// Maintainer, 2026-12-14: "I want all standard corpus papers aliased
+    /// properly so this problem doesn't re-occur". Every name of a corpus
+    /// document opens its PDF: its citekey, its corpus id, and the key ingest
+    /// gave its PDF. The last is the maintainer's real case: the NJOY
+    /// annotations live on a library paper `2022laur1720093` whose PDF moved
+    /// into the standard corpus, and it opened with no PDF. Kovan `AGENTS.md`
+    /// lists this test as behaviour that must not regress.
+    #[test]
+    fn every_name_of_a_standard_corpus_document_opens_its_pdf() {
+        let lit = match crate::standard_corpus::entry("la-ur-17-20093") {
+            Some(lit) => lit,
+            None => panic!("the NJOY2016 manual must be a standard-corpus entry"),
+        };
+        let file = match lit.corpus_file {
+            Some(file) => file,
+            None => panic!("the NJOY2016 manual must name its corpus file"),
+        };
+        let corpus_pdf_in = |root: &KovanRoot| {
+            let pdf = root.standard_corpus_dir().join(file);
+            match pdf.parent().map(std::fs::create_dir_all) {
+                Some(Ok(())) => {}
+                other => panic!("could not make the corpus folder: {other:?}"),
+            }
+            write_test_pdf(&pdf, "NJOY");
+            pdf
+        };
+        // Each name, in a fresh folder with no paper yet.
+        for name in ["macfarlane2019njoy", "la-ur-17-20093", "2022laur1720093"] {
+            let (_dir, root) = make_root();
+            let pdf = corpus_pdf_in(&root);
+            let mut app = DigitiseApp::default();
+            app.home.open_dir(root.path());
+            app.view = View::Mindmap;
+            app.open_paper_or_corpus_document(name);
+            assert!(!app.message_is_error, "{name}: {}", app.message);
+            assert_eq!(app.view, View::PdfReader, "{name}");
+            let opened = app.reader_path.as_ref().and_then(|p| dunce::canonicalize(p).ok());
+            assert_eq!(opened, dunce::canonicalize(&pdf).ok(), "{name}");
+        }
+        // The maintainer's library: a paper filed under the ingest key, its
+        // PDF recorded in the open corpus where it no longer is.
+        let (_dir, root) = make_root();
+        let pdf = corpus_pdf_in(&root);
+        let paper = root.new_paper_dir("2022laur1720093", Some("2022"));
+        let saved = EntityConfig::paper(
+            match crate::entity::CiteKey::parse("2022laur1720093") {
+                Ok(key) => key,
+                Err(e) => panic!("a valid citekey: {e}"),
+            },
+            Access::Open,
+        )
+        .with_pdf("../../../literature/open-corpus/theodore-open-corpus/2022laur1720093.pdf")
+        .save_paper(&paper);
+        match saved {
+            Ok(_) => {}
+            Err(e) => panic!("could not file the paper: {e}"),
+        }
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.open_paper_or_corpus_document("2022laur1720093");
+        assert!(!app.message_is_error, "{}", app.message);
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(
+            app.active_paper.as_ref().map(|p| p.session.citekey().to_string()).as_deref(),
+            Some("2022laur1720093"),
+            "the existing paper (and its annotations) opens, not a new one"
+        );
+        let opened = app.reader_path.as_ref().and_then(|p| dunce::canonicalize(p).ok());
+        assert_eq!(opened, dunce::canonicalize(&pdf).ok());
     }
 
     /// GH issue #35 2026-09-02: writing the active paper's Markdown changes

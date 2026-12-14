@@ -74,6 +74,7 @@ pub mod code_connections;
 pub mod code_review_artifacts;
 pub mod connections;
 pub mod corpus;
+pub mod corpus_citekeys;
 pub mod corpus_repos;
 pub mod corpus_tiers;
 pub mod digitiser;

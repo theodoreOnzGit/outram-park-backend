@@ -49,12 +49,16 @@
 //! Annotations, digitisations and research notes need a paper, because every
 //! paper-aware view works on a [`crate::session::PaperSession`]. So the first
 //! time a standard-corpus document is **opened** in a Kovan folder,
-//! [`ensure_paper`] files an ordinary paper for it, keyed by the corpus id:
+//! [`ensure_paper`] files an ordinary paper for it, ~~keyed by the corpus
+//! id~~ **CHANGED 2026-12-14** keyed by the document's citekey
+//! ([`crate::corpus_citekeys`], kovan's ingest rule on the compiled
+//! metadata; the corpus id is an alias). Notes papers filed before then keep
+//! their corpus-id name and are found by it:
 //!
 //! ```text
-//! papers/<year>/<corpus-id>/kovan.toml     [source] corpus = "<corpus-id>", access = "open"
-//! papers/<year>/<corpus-id>/<corpus-id>.md annotations, digitisations, notes
-//! bibliography.bib                         @techreport{<corpus-id>, ...} from the corpus metadata
+//! papers/<year>/<citekey>/kovan.toml     [source] corpus = "<corpus-id>", access = "open"
+//! papers/<year>/<citekey>/<citekey>.md   annotations, digitisations, notes
+//! bibliography.bib                       @techreport{<citekey>, ...} from the corpus metadata
 //! ```
 //!
 //! The PDF is never copied: `[source].pdf` points into the corpus checkout
@@ -257,7 +261,10 @@ pub fn bib_entry(lit: &CorpusLiterature) -> BibEntry {
     );
     BibEntry {
         entry_type: entry_type.to_string(),
-        cite_key: lit.id.to_string(),
+        // Its citekey since 2026-12-14 (`crate::corpus_citekeys`).
+        cite_key: crate::corpus_citekeys::citekey_of(lit.id)
+            .unwrap_or(lit.id)
+            .to_string(),
         fields,
     }
 }
@@ -271,14 +278,25 @@ pub fn paper_for(
     lit: &CorpusLiterature,
 ) -> Option<String> {
     let located = corpus.locate(lit).and_then(|p| dunce::canonicalize(&p).ok());
-    root.paper_dirs().into_iter().find_map(|dir| {
-        let config = EntityConfig::load(&dir).ok()?;
+    let dirs = root.paper_dirs();
+    let marked = dirs.iter().find_map(|dir| {
+        let config = EntityConfig::load(dir).ok()?;
         let source = config.source.as_ref()?;
         if source.corpus.as_deref() == Some(lit.id) {
             return Some(config.id);
         }
         let pdf = dunce::canonicalize(dir.join(source.pdf.as_ref()?)).ok()?;
         (Some(&pdf) == located.as_ref()).then_some(config.id)
+    });
+    // Else a paper filed under one of the document's names (2026-12-14,
+    // `crate::corpus_citekeys`: its citekey, or an alias such as the key an
+    // earlier ingest of the same PDF generated).
+    marked.or_else(|| {
+        dirs.iter().find_map(|dir| {
+            let config = EntityConfig::load(dir).ok()?;
+            let named = crate::corpus_citekeys::resolve(&config.id)?;
+            (named.id == lit.id).then_some(config.id)
+        })
     })
 }
 
@@ -321,18 +339,21 @@ pub fn ensure_paper(
     if let Some(existing) = paper_for(root, corpus, lit) {
         return Ok(existing);
     }
-    let citekey = CiteKey::parse(lit.id).map_err(StandardPaperError::Entity)?;
+    // Filed under the document's citekey (2026-12-14, maintainer: "We will
+    // use citekeys consistently"); before that, under its corpus id.
+    let key = crate::corpus_citekeys::citekey_of(lit.id).unwrap_or(lit.id);
+    let citekey = CiteKey::parse(key).map_err(StandardPaperError::Entity)?;
     if root
-        .paper_dir(lit.id)
+        .paper_dir(key)
         .join(crate::entity::ENTITY_MARKER)
         .is_file()
     {
         return Err(StandardPaperError::CiteKeyTaken {
-            citekey: lit.id.to_string(),
+            citekey: key.to_string(),
         });
     }
     let year = lit.year.map(|y| y.to_string());
-    let paper_dir = root.new_paper_dir(lit.id, year.as_deref());
+    let paper_dir = root.new_paper_dir(key, year.as_deref());
     let access = if lit.status.redistributable() {
         Access::Open
     } else {
@@ -370,12 +391,18 @@ pub fn ensure_paper(
         Err(e) => return Err(StandardPaperError::Ingest(e)),
     }
     let _ = crate::index::KnowledgeIndex::rebuild(root).save_cache(root);
-    Ok(lit.id.to_string())
+    Ok(key.to_string())
 }
 
 /// The PDF of paper `citekey`: its recorded `[source].pdf` when that file
 /// exists, else its standard-corpus document's file, if it is one and is
 /// downloaded. `None` otherwise.
+///
+/// A paper is a standard-corpus document's when its `[source] corpus` names
+/// one, or (since 2026-12-14) when its citekey is one of the document's
+/// names in [`crate::corpus_citekeys`]: the maintainer's NJOY annotations
+/// live on `2022laur1720093`, ingested from the PDF that later moved into
+/// the corpus, and now open on the corpus PDF.
 pub fn paper_pdf(root: &KovanRoot, corpus: &StandardCorpus, citekey: &str) -> Option<PathBuf> {
     let dir = root.paper_dir(citekey);
     let source = EntityConfig::load(&dir).ok()?.source?;
@@ -384,7 +411,14 @@ pub fn paper_pdf(root: &KovanRoot, corpus: &StandardCorpus, citekey: &str) -> Op
             return Some(p);
         }
     }
-    corpus.locate(entry(source.corpus.as_deref()?)?)
+    // The corpus document is the one `[source] corpus` names, else the one
+    // the paper's own citekey names (an alias such as the key ingest gave the
+    // PDF before it joined the corpus; 2026-12-14, `crate::corpus_citekeys`).
+    let lit = match source.corpus.as_deref() {
+        Some(id) => entry(id)?,
+        None => crate::corpus_citekeys::resolve(citekey)?,
+    };
+    corpus.locate(lit)
 }
 
 #[cfg(test)]
@@ -441,10 +475,15 @@ mod tests {
         assert!(text.contains("licence: public domain"), "{text}");
     }
 
-    /// Opening a corpus document files one paper keyed by its corpus id,
-    /// with corpus metadata, no copied PDF, and is idempotent.
+    /// WASH-1400's citekey (`crate::corpus_citekeys`).
+    const WASH_KEY: &str = "usnuclearregulatorycommission1975reactor";
+
+    /// Opening a corpus document files one paper keyed by ~~its corpus id~~
+    /// its citekey (CHANGED 2026-12-14, maintainer: "We will use citekeys
+    /// consistently"), with corpus metadata, no copied PDF, and is
+    /// idempotent.
     #[test]
-    fn ensure_paper_files_one_note_keyed_by_the_corpus_id() {
+    fn ensure_paper_files_one_note_keyed_by_the_citekey() {
         let (_tmp, root, corpus) = folder_with_wash(b"%PDF-1.4 synthetic wash");
         let before = std::fs::read_dir(
             root.standard_corpus_dir()
@@ -453,9 +492,9 @@ mod tests {
         .unwrap()
         .count();
         let key = ensure_paper(&root, &corpus, wash()).unwrap();
-        assert_eq!(key, "wash-1400");
-        let dir = root.paper_dir("wash-1400");
-        assert_eq!(dir, root.papers_dir().join("1975").join("wash-1400"));
+        assert_eq!(key, WASH_KEY);
+        let dir = root.paper_dir(WASH_KEY);
+        assert_eq!(dir, root.papers_dir().join("1975").join(WASH_KEY));
         let config = EntityConfig::load(&dir).unwrap();
         let source = config.source.clone().unwrap();
         assert_eq!(source.corpus.as_deref(), Some("wash-1400"));
@@ -467,17 +506,17 @@ mod tests {
                 &"02-nuclear-safety/severe-accidents/probabilistic-risk-assessment".to_string()
             ));
         assert_eq!(
-            dunce::canonicalize(paper_pdf(&root, &corpus, "wash-1400").unwrap())
+            dunce::canonicalize(paper_pdf(&root, &corpus, WASH_KEY).unwrap())
                 .unwrap(),
             dunce::canonicalize(corpus.locate(wash()).unwrap()).unwrap()
         );
         let bib = std::fs::read_to_string(root.bibliography_path()).unwrap();
-        assert!(bib.contains("@techreport{wash-1400,"), "{bib}");
+        assert!(bib.contains(&format!("@techreport{{{WASH_KEY},")), "{bib}");
         assert!(
             bib.contains("{U.S. Nuclear Regulatory Commission}"),
             "{bib}"
         );
-        assert_eq!(ensure_paper(&root, &corpus, wash()).unwrap(), "wash-1400");
+        assert_eq!(ensure_paper(&root, &corpus, wash()).unwrap(), WASH_KEY);
         assert_eq!(root.paper_dirs().len(), 1);
         let after = std::fs::read_dir(
             root.standard_corpus_dir()
@@ -505,12 +544,12 @@ mod tests {
         std::fs::write(&f, b"x").unwrap();
         let corpus = StandardCorpus::with_checkouts(vec![root.standard_corpus_dir(), clone]);
         ensure_paper(&root, &corpus, wash()).unwrap();
-        let source = EntityConfig::load(&root.paper_dir("wash-1400"))
+        let source = EntityConfig::load(&root.paper_dir(WASH_KEY))
             .unwrap()
             .source
             .unwrap();
         assert_eq!(source.pdf, None);
-        assert_eq!(paper_pdf(&root, &corpus, "wash-1400"), Some(f));
+        assert_eq!(paper_pdf(&root, &corpus, WASH_KEY), Some(f));
     }
 
     /// A paper that already records the corpus PDF (ingested in place
@@ -531,17 +570,49 @@ mod tests {
         assert_eq!(root.paper_dirs().len(), 1);
     }
 
-    /// A different paper squatting on the corpus id is refused, not merged.
+    /// ~~A different paper squatting on the corpus id is refused, not
+    /// merged.~~ CHANGED 2026-12-14 (maintainer: "alias them to the id";
+    /// "Leave files, resolve by alias"): the corpus id and the key ingest
+    /// gave the PDF are the document's aliases, so a paper filed under one
+    /// IS that document's notes and is reused, never duplicated. The second
+    /// case is the module doc's: the maintainer ingested WASH-1400 as
+    /// `2008muffletwond` before it was in the corpus.
     #[test]
-    fn a_different_paper_with_the_corpus_id_is_refused() {
+    fn a_paper_filed_under_an_alias_is_reused() {
+        for alias in ["wash-1400", "2008muffletwond"] {
+            let (_tmp, root, corpus) = folder_with_wash(b"%PDF-1.4 synthetic wash");
+            let dir = root.new_paper_dir(alias, Some("2008"));
+            EntityConfig::paper(CiteKey::parse(alias).unwrap(), Access::Open)
+                .save_paper(&dir)
+                .unwrap();
+            assert_eq!(ensure_paper(&root, &corpus, wash()).unwrap(), alias);
+            assert_eq!(root.paper_dirs().len(), 1, "{alias}");
+        }
+    }
+
+    /// A library paper named by an alias whose own PDF is gone opens on the
+    /// corpus PDF (2026-12-14). The maintainer's case: the NJOY manual's
+    /// annotations live on `2022laur1720093`, whose PDF moved from the open
+    /// corpus into the standard corpus on 2026-10-07; it opened with no PDF.
+    #[test]
+    fn a_paper_named_by_an_alias_finds_the_corpus_pdf_when_its_own_is_gone() {
         let (_tmp, root, corpus) = folder_with_wash(b"%PDF-1.4 synthetic wash");
-        let dir = root.new_paper_dir("wash-1400", Some("2001"));
-        EntityConfig::paper(CiteKey::parse("wash-1400").unwrap(), Access::Restricted)
+        let dir = root.new_paper_dir("2008muffletwond", Some("2008"));
+        EntityConfig::paper(CiteKey::parse("2008muffletwond").unwrap(), Access::Open)
+            .with_pdf("../../../literature/open-corpus/moved-away.pdf".to_string())
             .save_paper(&dir)
             .unwrap();
-        assert!(matches!(
-            ensure_paper(&root, &corpus, wash()),
-            Err(StandardPaperError::CiteKeyTaken { .. })
-        ));
+        assert_eq!(
+            paper_pdf(&root, &corpus, "2008muffletwond"),
+            corpus.locate(wash())
+        );
+        // A paper no corpus name matches still has no PDF.
+        let other = root.new_paper_dir("someone2020else", Some("2020"));
+        EntityConfig::paper(CiteKey::parse("someone2020else").unwrap(), Access::Open)
+            .with_pdf("gone.pdf".to_string())
+            .save_paper(&other)
+            .unwrap();
+        assert_eq!(paper_pdf(&root, &corpus, "someone2020else"), None);
     }
 }
+

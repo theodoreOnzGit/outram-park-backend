@@ -115,7 +115,7 @@ pub use concept_tree::{
     concept_tree, ConceptDocument, ConceptNode, ConceptOrigin, ConceptSource, ConceptStatus,
     ConceptTree, ConceptTreeError, DocumentTier,
 };
-pub use metadata::extract_metadata;
+pub use metadata::{citekey_for, extract_metadata};
 pub use pdf_import::{extract_assets, extract_pdf_text, pdf_to_markdown};
 
 /// Errors produced by the literature pipeline.

@@ -39326,13 +39326,20 @@ repositories, an entry lives in whichever one holds its file.
 Annotations, digitisations and research notes need a paper, because every
 paper-aware view works on a [`crate::session::PaperSession`]. So the first
 time a standard-corpus document is **opened** in a Kovan folder,
-[`ensure_paper`] files an ordinary paper for it, keyed by the corpus id:
+[`ensure_paper`] files an ordinary paper for it, ~~keyed by the corpus
+id~~ **CHANGED 2026-12-14** keyed by the document's citekey
+([`crate::corpus_citekeys`], kovan's ingest rule on the compiled
+metadata; the corpus id is an alias). Notes papers filed before then keep
+their corpus-id name and are found by it:
 
 ```text
-papers/<year>/<corpus-id>/kovan.toml     [source] corpus = "<corpus-id>", access = "open"
-papers/<year>/<corpus-id>/<corpus-id>.md annotations, digitisations, notes
-bibliography.bib                         @techreport{<corpus-id>, ...} from the corpus metadata
+papers/<year>/<citekey>/kovan.toml     [source] corpus = "<corpus-id>", access = "open"
+papers/<year>/<citekey>/<citekey>.md   annotations, digitisations, notes
+bibliography.bib                       @techreport{<citekey>, ...} from the corpus metadata
 ```
+
+(Hand-edited 2026-12-14 to match the source doc comment: regenerating this
+mirror needs a nightly toolchain that session did not have.)
 
 The PDF is never copied: `[source].pdf` points into the corpus checkout
 when it is inside the folder, and `[source].corpus` finds it wherever it
