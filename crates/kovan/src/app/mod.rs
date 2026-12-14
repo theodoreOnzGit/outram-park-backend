@@ -289,6 +289,16 @@ enum CalibrationShape {
 /// active-paper context" comment (op-sr4n). Constructed only by
 /// [`DigitiseApp::activate_paper`]; nothing else builds one, so there is
 /// exactly one place a paper becomes "the" active paper.
+/// An artifact to go to once its paper is on screen: step two of
+/// [`DigitiseApp::open_paper_then_artifact`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PendingArtifact {
+    /// The paper the artifact is in (must still be the active paper).
+    citekey: String,
+    /// The artifact's `[kovan] id`.
+    artifact_id: String,
+}
+
 struct ActivePaper {
     session: PaperSession,
     /// The paper's source PDF, resolved from its `kovan.toml`
@@ -432,6 +442,10 @@ pub struct DigitiseApp {
     /// [`Self::activate_paper`]; consumed by every paper-aware view instead
     /// of each independently prompting for a root/path.
     active_paper: Option<ActivePaper>,
+    /// Step two of opening an artifact from the Mindmap: the paper it is in
+    /// has been opened (step one), and this artifact is gone to once the
+    /// reader has drawn that paper ([`Self::load_pending_artifact`]).
+    pending_artifact: Option<PendingArtifact>,
     /// The shared knowledge state (op-dkll) — `None` until the first
     /// [`DigitiseApp::refresh_knowledge`] call, which happens as soon as a
     /// root opens (same place `self.wiki` is first constructed).
@@ -688,6 +702,7 @@ impl Default for DigitiseApp {
             code_review: code_review_view::CodeReviewView::default(),
             advanced_git: AdvancedGitState::default(),
             active_paper: None,
+            pending_artifact: None,
             workspace: None,
             pending_ingest_prompt: None,
             auto_ingest_opened_pdfs: false,
@@ -1223,6 +1238,82 @@ impl DigitiseApp {
                 });
             }
             Err(e) => self.set_error(format!("{citekey}: {e}")),
+        }
+    }
+
+    /// Open an artifact chosen on the Mindmap, in TWO steps (maintainer,
+    /// 2026-12-14: "open the paper first, and then load the artifact, make
+    /// it a two step thing"):
+    ///
+    /// 1. **now**, open the paper exactly as a paper link does
+    ///    ([`Self::activate_paper_and_navigate`]);
+    /// 2. **on a later frame**, once the reader has drawn that paper, go to
+    ///    the artifact ([`Self::load_pending_artifact`]).
+    ///
+    /// Before 2026-12-14 the Mindmap dropped the artifact id and only step
+    /// one happened, so the paper opened wherever it was last left. Pinned
+    /// by kovan's `AGENTS.md` and
+    /// `tests::a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact`.
+    fn open_paper_then_artifact(&mut self, citekey: &str, artifact_id: &str) {
+        self.pending_artifact = None;
+        self.activate_paper_and_navigate(citekey);
+        let opened = self
+            .active_paper
+            .as_ref()
+            .is_some_and(|p| p.session.citekey() == citekey);
+        if opened {
+            self.pending_artifact = Some(PendingArtifact {
+                citekey: citekey.to_string(),
+                artifact_id: artifact_id.to_string(),
+            });
+        }
+    }
+
+    /// Step two of [`Self::open_paper_then_artifact`]: go to the pending
+    /// artifact once its paper is the active one, the PDF reader is showing
+    /// and its canvas has drawn. Called at the top of every frame, so the
+    /// paper is always on screen first.
+    ///
+    /// Waits (keeps the request) while the canvas has not drawn; drops it
+    /// if the user has moved to another paper or another view, rather than
+    /// yanking them back later. An artifact id the paper does not hold, or
+    /// one without a page anchor, leaves the paper open and says so.
+    fn load_pending_artifact(&mut self) {
+        let Some(pending) = self.pending_artifact.take() else {
+            return;
+        };
+        let markdown = match self.active_paper.as_ref() {
+            Some(p) if p.session.citekey() == pending.citekey => p.session.markdown().to_string(),
+            _ => return,
+        };
+        if self.view != View::PdfReader {
+            return;
+        }
+        if !self.pdf_reader.canvas_ready() {
+            self.pending_artifact = Some(pending);
+            return;
+        }
+        let found = crate::artifact::parse_document(&markdown)
+            .artifacts
+            .into_iter()
+            .find(|a| a.id() == pending.artifact_id);
+        match found {
+            Some(artifact) => {
+                let anchored = artifact.toml.source.as_ref().and_then(|s| s.first_page()).is_some();
+                self.pdf_reader.go_to_artifact(&artifact);
+                if anchored {
+                    self.set_status(format!("opened {} at {}", pending.citekey, pending.artifact_id));
+                } else {
+                    self.set_status(format!(
+                        "opened {}: {} has no page anchor to go to",
+                        pending.citekey, pending.artifact_id
+                    ));
+                }
+            }
+            None => self.set_error(format!(
+                "opened {}, but it holds no artifact {}",
+                pending.citekey, pending.artifact_id
+            )),
         }
     }
 
@@ -3608,6 +3699,12 @@ impl eframe::App for DigitiseApp {
         // Mindmap: open it on the shared concept before it draws (#242).
         self.sync_shared_concept();
         self.poll_background_jobs();
+        // Step two of opening a Mindmap artifact: its paper was opened on an
+        // earlier frame; go to the artifact once the reader has drawn it.
+        self.load_pending_artifact();
+        if self.pending_artifact.is_some() {
+            ui.ctx().request_repaint();
+        }
         if !self.downloads.is_empty() {
             egui::Panel::bottom("downloads")
                 .show(ui, |ui| download_progress_view::ui(ui, &self.downloads));
@@ -3757,6 +3854,7 @@ impl eframe::App for DigitiseApp {
                     }
                 }
                 let mut opened_paper = None;
+                let mut opened_artifact: Option<(String, String)> = None;
                 let mut opened_corpus: Option<String> = None;
                 let mut sort_paper = None;
                 let mut open_setup = false;
@@ -3772,6 +3870,9 @@ impl eframe::App for DigitiseApp {
                         .ui(ui, root.as_ref(), index, graph, self.recent.as_ref())
                     {
                         Some(MindmapAction::OpenPaper(citekey)) => opened_paper = Some(citekey),
+                        Some(MindmapAction::OpenArtifact { citekey, artifact }) => {
+                            opened_artifact = Some((citekey, artifact))
+                        }
                         Some(MindmapAction::OpenCorpusLiterature(id)) => opened_corpus = Some(id),
                         Some(MindmapAction::SortPaper(citekey)) => sort_paper = Some(citekey),
                         // No Kovan folder yet and the user asked for
@@ -3824,6 +3925,9 @@ impl eframe::App for DigitiseApp {
                     // rather than each view picking its own paper-
                     // opening behaviour.
                     self.activate_paper_and_navigate(&citekey);
+                }
+                if let Some((citekey, artifact)) = opened_artifact {
+                    self.open_paper_then_artifact(&citekey, &artifact);
                 }
             }
             View::CodeMap => {
@@ -4262,6 +4366,73 @@ mod tests {
         };
         ingest::ingest(root, &preview, choice).unwrap();
         citekey
+    }
+
+    /// Opening an artifact from the Mindmap is TWO steps (maintainer,
+    /// 2026-12-14): the paper opens first, and the artifact is gone to only
+    /// once the reader has drawn that paper. Before 2026-12-14 the artifact
+    /// id was dropped and only the paper opened (kovan `AGENTS.md`).
+    ///
+    /// Headless: the app's own action handler and per-frame step are
+    /// called directly; the reader's first drawn frame is simulated.
+    #[test]
+    fn a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact() {
+        let (dir, root) = make_root();
+        let citekey = ingest_one(&root, dir.path(), "Pebble Bed Packing", Access::Open);
+        let mut session = PaperSession::open(&root, &citekey).unwrap();
+        session.append_block(
+            "# Packing Fraction\n\n```toml\n[kovan]\nid = \"packing-fraction\"\nkind = \"note\"\ncreated = \"c\"\nmodified = \"m\"\n\n[source]\npage = 1\n```\n",
+        );
+        session.save_document().unwrap();
+
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.open_paper_then_artifact(&citekey, "packing-fraction");
+
+        // Step one: the paper is open in the reader, the artifact not yet
+        // gone to.
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(app.active_paper.as_ref().map(|p| p.session.citekey()), Some(citekey.as_str()));
+        assert_eq!(
+            app.pending_artifact,
+            Some(PendingArtifact { citekey: citekey.clone(), artifact_id: "packing-fraction".to_string() })
+        );
+        assert_eq!(app.pdf_reader.requested_page().0, None, "no jump before the paper is drawn");
+
+        // A frame before the canvas has drawn: still waiting.
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_some(), "the jump must wait for the drawn paper");
+        assert_eq!(app.pdf_reader.requested_page().0, None);
+
+        // The reader draws the paper; the next frame takes step two.
+        app.pdf_reader.simulate_drawn_canvas();
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_none());
+        assert_eq!(app.pdf_reader.requested_page(), (Some(0), 0), "page 1, 0-based");
+    }
+
+    /// Step two gives up rather than yank the user back: another paper
+    /// opened meanwhile, or an id the paper does not hold.
+    #[test]
+    fn a_pending_artifact_is_dropped_when_the_user_moves_on_or_it_is_missing() {
+        let (dir, root) = make_root();
+        let first = ingest_one(&root, dir.path(), "First Paper", Access::Open);
+        let second = ingest_one(&root, dir.path(), "Second Paper", Access::Open);
+
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.open_paper_then_artifact(&first, "anything");
+        app.activate_paper_and_navigate(&second);
+        app.pdf_reader.simulate_drawn_canvas();
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_none());
+        assert_eq!(app.pdf_reader.requested_page().0, None, "no jump into the wrong paper");
+
+        app.open_paper_then_artifact(&second, "no-such-artifact");
+        app.pdf_reader.simulate_drawn_canvas();
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_none());
+        assert_eq!(app.view, View::PdfReader, "the paper stays open");
     }
 
     /// GH issue #286: a connection is written to the mind map's own files,

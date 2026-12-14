@@ -386,6 +386,14 @@ it depends on have concrete V&V at the unit-test level. The full rule, with
 what it does and does not cover, is in [`AGENTS.md`](AGENTS.md#no-regression-pins-until-there-is-concrete-vv-at-unit-test-level-hard-rule)
 (moved there the same day, maintainer: "Move to agents md pls").
 
+### Tests that must not regress (HARD RULE)
+
+**Maintainer, 2026-12-14.** Behaviour a maintainer or contributor has fixed
+and asked to stay fixed is pinned by named tests, listed in the crate's
+`AGENTS.md` under "Behaviour that must not regress". A failing one means the
+change is wrong: never edit, loosen, ignore or delete it. Full rule in
+[`AGENTS.md`](AGENTS.md#tests-that-must-not-regress-hard-rule).
+
 ## Search the workspace before building anything (HARD RULE)
 
 **Before attempting a solution — and before briefing an agent on one — scan

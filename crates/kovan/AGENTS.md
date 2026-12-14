@@ -4,6 +4,49 @@ Guidance for Claude Code (and other AI assistants) working in the `kovan`
 crate. The workspace `CLAUDE.md` binds here too; `README.md`, `NOTICE` (the
 AGPL boundary) and `DECISIONS.md` hold the crate's own records.
 
+## Behaviour that must not regress (HARD RULE)
+
+**Maintainer direction, 2026-12-14:** "list these tests as things that
+should not regress". Each behaviour below is pinned by the tests named. A
+change that makes one fail has broken the behaviour: fix the change, never
+the test, and never delete, `#[ignore]` or weaken one of these tests. Moving
+or renaming one updates this list in the same change.
+
+### Mindmap: an artifact opens its paper, THEN goes to the artifact
+
+Opening an artifact from the Mindmap, by a concept's right-click "linked
+artifact" entry or by double-clicking / "Follow" on a hyperlink card to one,
+**opens the paper and goes to that artifact** in it. It is **two steps**
+(maintainer, 2026-12-14: "open the paper first, and then load the artifact,
+make it a two step thing"):
+
+1. the paper opens at once, exactly as a paper link opens it
+   (`DigitiseApp::open_paper_then_artifact` → `activate_paper_and_navigate`);
+2. on a later frame, once the PDF reader has drawn that paper, the app goes
+   to the artifact (`DigitiseApp::load_pending_artifact` →
+   `PdfReaderState::go_to_artifact`). It waits while the canvas has not
+   drawn, and drops the request if the user has opened another paper or left
+   the reader, or if the paper holds no such artifact.
+
+**Why it is pinned.** Until 2026-12-14 the Mindmap dropped the artifact id
+(`LinkedArtifact` kept only the citekey, `link_target` built
+`LinkTarget::Paper(node.path)`, and `MindmapAction::OpenPaper` carries only a
+citekey), so the right paper opened but not at the right artifact. The
+artifact id must travel from the map node to the reader:
+`LinkedArtifact::artifact`, `LinkTarget::Artifact`,
+`MindmapAction::OpenArtifact`, `DigitiseApp::pending_artifact`.
+
+Tests (run with `cargo test --release -p
+knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --lib`):
+
+| Test | Pins |
+|---|---|
+| `app::tests::a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact` | the two steps, headless: paper open and no jump before the reader has drawn; the jump to the artifact's page after |
+| `app::tests::a_pending_artifact_is_dropped_when_the_user_moves_on_or_it_is_missing` | step two never jumps into another paper, and a missing id leaves the paper open |
+| `mindmap::tests::following_a_link_to_an_artifact_asks_for_the_artifact` | a hyperlink card to an artifact asks for the artifact; to a paper, the paper; to a concept, nothing |
+| `mindmap::tests::a_relation_from_a_paper_is_offered_on_the_menu_not_drawn_as_a_card` | a linked artifact on a concept's menu keeps its artifact id and opens the artifact |
+| `app::pdf_reader::tests::an_artifact_jump_before_the_canvas_is_ready_is_deferred` | the reader's own deferral of a jump until its canvas can satisfy it (2026-09-22) |
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**

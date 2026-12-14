@@ -204,6 +204,49 @@ means re-asserting whatever the model now says, which checks nothing.
     (same run, same bytes).
 - **First use:** `sembawang::bwr_mark1` after the swell fix (gh:#1810).
 
+## Tests that must not regress (HARD RULE)
+
+**Maintainer direction, 2026-12-14:** "ensure there is a section on tests
+that must not regress, these will be things maintainers or contributors
+define, to ensure fixed behavior stays".
+
+**What they are.** A maintainer or contributor fixes a behaviour (usually a
+bug they found by using the software) and names the tests that pin it. Those
+tests are then **must-not-regress tests**: the behaviour they pin is decided,
+and no later change may undo it.
+
+**Where they are listed.** In the crate's own `AGENTS.md`, under a section
+headed **"Behaviour that must not regress"**: one subsection per behaviour,
+saying what the behaviour is, who decided it and when (quoted), why it is
+pinned (what was broken), and a table of the tests by full path
+(`module::tests::name`) with what each pins and the command that runs them.
+A behaviour spanning crates is listed in each crate whose tests pin it.
+
+**Rules:**
+
+- **A failing must-not-regress test means the change is wrong.** Fix the
+  change. Do not edit the test to pass, loosen its assertions, `#[ignore]`
+  it, gate it off, or delete it.
+- **Only the maintainer changes the decided behaviour.** If a task seems to
+  need it changed, stop and ask, naming the test and the behaviour. Record
+  the answer in the crate's list with the date.
+- **Renaming or moving one of these tests** updates its row in the same
+  change, so the list never names a test that does not exist.
+- **Adding one:** when the maintainer or a contributor asks for a fixed
+  behaviour to stay fixed, write the test (headless where the behaviour is a
+  GUI one, as the egui headless rule already requires) and add its row.
+- **Not the same as a regression pin** (the rule above). A must-not-regress
+  test pins a *behaviour someone decided*, such as "clicking an artifact
+  opens it", not a model's numerical output. The pin rule's restrictions on
+  physics outputs still apply: a decided behaviour must not be pinned as a
+  model number.
+
+**Lists so far:**
+
+| Crate | Section |
+|---|---|
+| `kovan` | [`crates/kovan/AGENTS.md`](crates/kovan/AGENTS.md#behaviour-that-must-not-regress-hard-rule): the Mindmap opens an artifact's paper, then goes to the artifact (2026-12-14) |
+
 ## Tests never race for the same file: copy or duplicate it (HARD RULE)
 
 **Maintainer direction, 2026-11-27:** "if something is going to race cos of

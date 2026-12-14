@@ -112,6 +112,18 @@ pub enum MindmapAction {
     /// Research workspace (`op-9vo6.10`'s `PaperSession`), once that
     /// navigation exists.
     OpenPaper(String),
+    /// An ARTIFACT inside a paper was chosen (a linked artifact on a
+    /// concept's menu, or a hyperlink card to one): the caller opens the
+    /// paper and then, as a second step once the reader has drawn it, goes
+    /// to the artifact (`DigitiseApp::open_paper_then_artifact`). Before
+    /// 2026-12-14 the artifact id was dropped here and only the paper
+    /// opened; kovan's `AGENTS.md` pins the behaviour.
+    OpenArtifact {
+        /// The paper that holds the artifact.
+        citekey: String,
+        /// The artifact's `[kovan] id`.
+        artifact: String,
+    },
     /// A standard-corpus citation's "Open" was chosen: the caller opens
     /// that corpus document (its notes paper, filed on first open) by its
     /// corpus id (2026-09-30).
@@ -696,6 +708,9 @@ struct LinkedArtifact {
     kind: String,
     /// The paper to open.
     citekey: String,
+    /// The artifact inside it, when the linked end is an artifact rather
+    /// than the whole paper: opening it goes there, not just to the paper.
+    artifact: Option<String>,
 }
 
 /// What double-clicking a [`LinkCard`] does.
@@ -704,8 +719,15 @@ struct LinkedArtifact {
 enum LinkTarget {
     /// Travel to another concept.
     Concept(crate::node_id::NodeId),
-    /// Open a paper (an artifact link opens the paper that owns it).
+    /// Open a paper.
     Paper(String),
+    /// Open the paper, then go to this artifact in it (~~an artifact link
+    /// opens the paper that owns it~~ CHANGED 2026-12-14: it goes to the
+    /// artifact).
+    Artifact {
+        citekey: String,
+        artifact: String,
+    },
 }
 
 /// The user's links, cached like [`BibCache`]: both files are re-read only
@@ -810,6 +832,7 @@ impl LinkCache {
                 label: node_title(index, other),
                 kind: rel.kind.label().to_string(),
                 citekey: other.path.clone(),
+                artifact: other.artifact.clone(),
             });
         }
         out
@@ -829,13 +852,49 @@ fn node_title(index: Option<&KnowledgeIndex>, node: &crate::node_id::NodeId) -> 
     }
 }
 
-/// Where a link to `node` goes: another concept travels, a literature node
-/// (a paper, or one of its artifacts) opens that paper.
+/// Where a link to `node` goes: another concept travels, a paper opens, and
+/// an artifact opens its paper and then goes to the artifact (~~a
+/// literature node (a paper, or one of its artifacts) opens that paper~~
+/// CHANGED 2026-12-14: the artifact id was dropped here).
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 fn link_target(node: &crate::node_id::NodeId) -> LinkTarget {
     match node.kind {
         crate::node_id::EntryKind::Concept => LinkTarget::Concept(node.clone()),
-        crate::node_id::EntryKind::Literature => LinkTarget::Paper(node.path.clone()),
+        crate::node_id::EntryKind::Literature => match &node.artifact {
+            Some(artifact) => LinkTarget::Artifact {
+                citekey: node.path.clone(),
+                artifact: artifact.clone(),
+            },
+            None => LinkTarget::Paper(node.path.clone()),
+        },
+    }
+}
+
+/// The action following `target` asks of the caller, or `None` for a
+/// concept (the map travels there itself). One place for the double-click
+/// and the "Follow" menu item, so the two cannot drift.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn follow_action(target: &LinkTarget) -> Option<MindmapAction> {
+    match target {
+        LinkTarget::Concept(_) => None,
+        LinkTarget::Paper(citekey) => Some(MindmapAction::OpenPaper(citekey.clone())),
+        LinkTarget::Artifact { citekey, artifact } => Some(MindmapAction::OpenArtifact {
+            citekey: citekey.clone(),
+            artifact: artifact.clone(),
+        }),
+    }
+}
+
+/// The action opening a linked artifact from a concept's menu asks for:
+/// the artifact when the link names one, the paper otherwise.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn linked_artifact_action(linked: &LinkedArtifact) -> MindmapAction {
+    match &linked.artifact {
+        Some(artifact) => MindmapAction::OpenArtifact {
+            citekey: linked.citekey.clone(),
+            artifact: artifact.clone(),
+        },
+        None => MindmapAction::OpenPaper(linked.citekey.clone()),
     }
 }
 
@@ -1625,6 +1684,8 @@ impl MindmapState {
         // A hyperlink the user asked to remove (#285).
         let mut remove_link: Option<crate::node_id::NodeId> = None;
         let mut opened_paper = None;
+        // A followed link or linked artifact: a paper, or an artifact in one.
+        let mut followed: Option<MindmapAction> = None;
         let mut opened_corpus: Option<String> = None;
         let mut literature_card_for = None;
         let mut reclassify_for = None;
@@ -1962,10 +2023,10 @@ impl MindmapState {
                         for a in linked {
                             if ui
                                 .button(format!("\u{1F517} {}", a.label))
-                                .on_hover_text(format!("{} \u{2014} opens the paper", a.kind))
+                                .on_hover_text(format!("{} \u{2014} opens the paper at it", a.kind))
                                 .clicked()
                             {
-                                opened_paper = Some(a.citekey.clone());
+                                followed = Some(linked_artifact_action(a));
                                 ui.close();
                             }
                         }
@@ -2097,7 +2158,7 @@ impl MindmapState {
                 if resp.double_clicked() {
                     match &link.target {
                         LinkTarget::Concept(id) => drilled = Some(id.clone()),
-                        LinkTarget::Paper(citekey) => opened_paper = Some(citekey.clone()),
+                        other => followed = follow_action(other),
                     }
                 }
                 if resp.dragged() {
@@ -2114,7 +2175,7 @@ impl MindmapState {
                     if ui.button("Follow").clicked() {
                         match &link.target {
                             LinkTarget::Concept(id) => drilled = Some(id.clone()),
-                            LinkTarget::Paper(citekey) => opened_paper = Some(citekey.clone()),
+                            other => followed = follow_action(other),
                         }
                         ui.close();
                     }
@@ -2243,6 +2304,9 @@ impl MindmapState {
         }
         if let Some(citekey) = opened_paper {
             action = Some(MindmapAction::OpenPaper(citekey));
+        }
+        if let Some(follow) = followed {
+            action = Some(follow);
         }
         if let Some((repo_dir, entry)) = opened_review {
             action = Some(MindmapAction::OpenCodeReview { repo_dir, entry });
@@ -3111,6 +3175,15 @@ mod tests {
             linked[0].label
         );
         assert_eq!(linked[0].citekey, "wang2018multiphysics");
+        // 2026-12-14: the artifact id is kept, and opening the entry asks for
+        // the artifact, not just its paper (kovan AGENTS.md).
+        assert_eq!(linked[0].artifact.as_deref(), Some("conduction-coeff"));
+        match linked_artifact_action(&linked[0]) {
+            MindmapAction::OpenArtifact { citekey, artifact } => {
+                assert_eq!((citekey.as_str(), artifact.as_str()), ("wang2018multiphysics", "conduction-coeff"))
+            }
+            _ => panic!("a linked artifact must open the artifact, not only its paper"),
+        }
         assert!(
             cache.hyperlinks(&root, Some(&index), &here).is_empty(),
             "a relation must not also be drawn as a hyperlink card"
@@ -3185,6 +3258,29 @@ mod tests {
             1,
             "the same link is invisible from the mirror node it was made against"
         );
+    }
+
+    /// A hyperlink card to an artifact follows to the artifact; one to a
+    /// whole paper opens the paper; a concept travels (no action). Before
+    /// 2026-12-14 the artifact id was dropped here (kovan AGENTS.md).
+    #[test]
+    #[cfg(all(feature = "gui", not(target_os = "android")))]
+    fn following_a_link_to_an_artifact_asks_for_the_artifact() {
+        use crate::node_id::{Namespace, NodeId};
+        let artifact_node = candidate_node_id(&crate::graph::artifact_node("wang2018multiphysics", "conduction-coeff"))
+            .expect("an artifact node id");
+        match follow_action(&link_target(&artifact_node)) {
+            Some(MindmapAction::OpenArtifact { citekey, artifact }) => {
+                assert_eq!((citekey.as_str(), artifact.as_str()), ("wang2018multiphysics", "conduction-coeff"))
+            }
+            _ => panic!("a card linking an artifact must open the artifact"),
+        }
+        let paper_node = candidate_node_id(&crate::graph::paper_node("wang2018multiphysics")).expect("a paper node id");
+        match follow_action(&link_target(&paper_node)) {
+            Some(MindmapAction::OpenPaper(citekey)) => assert_eq!(citekey, "wang2018multiphysics"),
+            _ => panic!("a card linking a paper opens the paper"),
+        }
+        assert!(follow_action(&link_target(&NodeId::concept(Namespace::Library, "htgrs"))).is_none());
     }
 
     /// The finder hands back two identity syntaxes; both have to be readable

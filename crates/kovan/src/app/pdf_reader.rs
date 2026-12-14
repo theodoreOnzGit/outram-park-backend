@@ -2027,7 +2027,21 @@ impl PdfReaderState {
     ///
     /// Both are cleared by [`Self::reset_interaction_state`] when a document
     /// opens, and only filled in once the canvas has drawn a frame.
-    fn canvas_ready(&self) -> bool {
+    /// Test probe: pretend the canvas has drawn a frame (a viewport was
+    /// measured), as the first `ScrollArea` pass does on screen.
+    #[cfg(test)]
+    pub(super) fn simulate_drawn_canvas(&mut self) {
+        self.last_viewport = egui::vec2(800.0, 600.0);
+    }
+
+    /// Test probe: the page the canvas was last asked to scroll to
+    /// (0-based), and the page the reader considers current.
+    #[cfg(test)]
+    pub(super) fn requested_page(&self) -> (Option<usize>, usize) {
+        (self.scroll_request, self.annotate_page)
+    }
+
+    pub(super) fn canvas_ready(&self) -> bool {
         let px = self.pages.page_size_px();
         px.x > 0.0 && px.y > 0.0 && self.last_viewport != egui::Vec2::ZERO
     }
@@ -2047,7 +2061,7 @@ impl PdfReaderState {
     /// the page's top-left corner rather than the box (maintainer: "zooms to
     /// the wrong side"). The view is now centred on the region, placed with
     /// [`region_to_screen_rect`], the same mapping the boxes are drawn with.
-    fn go_to_artifact(&mut self, artifact: &Artifact) {
+    pub(super) fn go_to_artifact(&mut self, artifact: &Artifact) {
         let Some(page) = Self::artifact_page(artifact) else {
             return;
         };
