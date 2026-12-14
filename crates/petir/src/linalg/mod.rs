@@ -97,8 +97,10 @@ pub mod matrix;
 pub mod qr;
 pub mod svd;
 pub mod symmtd;
-/// Row-major dense `n x n` matrix with Crout LU, lifted verbatim from
-/// outram-foam-basic-lib. `MatrixError::Singular`'s `col` field is the
+/// Row-major dense `n x n` matrix with Crout LU, ~~lifted verbatim from
+/// outram-foam-basic-lib~~ first lifted from outram-foam-basic-lib, and since
+/// 2026-12-14 the workspace's only copy, which that crate re-exports
+/// (gh:#2081). `MatrixError::Singular`'s `col` field is the
 /// zero-based column at which the pivot vanished; the lint is suppressed here
 /// rather than in the lifted file, for the reason given in `crate::poly`.
 #[allow(missing_docs)]

@@ -249,6 +249,9 @@ pub mod min;
 pub mod multiroots;
 pub mod newton_krylov;
 pub mod ode;
+/// OpenFOAM maths shared by the workspace (gh:#2081): one copy here,
+/// re-exported by `outram-foam-basic-lib` as `openfoam_math`.
+pub mod openfoam;
 pub mod poly;
 pub mod real;
 pub mod rng;

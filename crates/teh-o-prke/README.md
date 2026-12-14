@@ -114,6 +114,10 @@ gh:#1439) moved unchanged into `outram-foam-basic-lib`. No loop forms:
 `outram-foam-basic-lib` depends on none of `teh-o-prke`, `chem-eng`, TUAS or
 `nee_soon` (checked with `cargo tree`). See `src/matrix.rs` and
 `outram-foam-basic-lib/src/matrix/square_matrix.rs` for the attribution.
+**Moved again the same day (gh:#2081):** the type now lives only in PETIR
+(`petir::linalg::square_matrix`, with `solve_gaussian_openfoam` in
+`petir::openfoam`), and `outram-foam-basic-lib` re-exports it; the attribution
+is in `crates/petir/src/openfoam/scalar_matrices.rs`.
 
 
 ## Bookkeeping status

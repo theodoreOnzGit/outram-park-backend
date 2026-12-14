@@ -49,6 +49,13 @@
 //! `ndarray-linalg` only behind its opt-in `blas-bench` feature), so it builds
 //! unchanged on Android and in a `no_std` build. The tests below stay here so
 //! TUAS keeps its own check on the solver it uses.
+//!
+//! **Moved again 2026-12-14 (gh:#2081, maintainer direction to deduplicate):**
+//! `outram-foam-basic-lib`'s `SquareMatrix` was itself identical to PETIR's
+//! `petir::linalg::square_matrix`, so PETIR's copy is now the only one and
+//! `outram-foam-basic-lib` re-exports it. `solve_gaussian_openfoam` now lives
+//! in `petir::openfoam::scalar_matrices`. This re-export therefore reaches
+//! PETIR's copy; the import path here is unchanged.
 
 pub use outram_foam_basic_lib::matrix::{MatrixError, SquareMatrix};
 

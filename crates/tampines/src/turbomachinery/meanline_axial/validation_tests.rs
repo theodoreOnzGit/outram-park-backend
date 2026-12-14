@@ -40,6 +40,7 @@ use std::vec::Vec;
 use super::reference_loader::load;
 use super::turbine::{MeanlineProblem, OperatingPoint};
 use super::turbine_tests::problem_from_reference;
+use petir::mathf::RealMath;
 
 /// One measured point and the port's result there.
 struct Row {
@@ -355,7 +356,7 @@ fn validate(config: &str, design_point: &str, angle_magnitudes: bool) -> (usize,
                         "alpha_out" if angle_magnitudes => e.abs() - sim.abs(),
                         "efficiency_ts" | "alpha_out" => e - sim,
                         "alpha_out cos %" => {
-                            let (ce, cs) = (e.to_radians().cos(), sim.to_radians().cos());
+                            let (ce, cs) = (e.to_radians().r_cos(), sim.to_radians().r_cos());
                             (ce - cs) / ce * 100.0
                         }
                         _ => (e - sim) / e * 100.0,

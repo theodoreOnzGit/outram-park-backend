@@ -77,7 +77,7 @@
 //! ESI v2506 is Gaussian elimination with partial pivoting (no row scaling), not
 //! `LUsolve`. Measured against the real class over 300 steps: this assembly with an identical copy of this LU
 //! is bit-identical to upstream in `P` on 5 of 300 steps (worst relative 1.2e-12), while the
-//! same assembly with the elimination (`teh-o-prke`'s `SquareMatrix::solve_gaussian_openfoam`)
+//! same assembly with the elimination (~~`teh-o-prke`'s~~ `SquareMatrix::solve_gaussian_openfoam`, in `petir::openfoam` since 2026-12-14, gh:#2081)
 //! is bit-identical on all 300. See `crates/teh-o-prke/verification_and_validation/genfoam_differential/`.
 //!
 //! ## Scope of this port

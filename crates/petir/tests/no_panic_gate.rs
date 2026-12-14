@@ -103,7 +103,9 @@ use std::path::{Path, PathBuf};
 /// in a `gsl_consts` module of their own, is a real question -- `bn:op-l87q`.
 const LIFTED: &[&str] = &[
     // --- from outram-foam-basic-lib -------------------------------------
-    "linalg/square_matrix.rs",
+    // `linalg/square_matrix.rs` left this list on 2026-12-14 (gh:#2081): it
+    // is no longer a lift but the workspace's only copy, so the indexing
+    // gate applies to it like any other PETIR file.
     "poly/roots.rs",
     "poly/linear_eqn.rs",
     "poly/quadratic_eqn.rs",

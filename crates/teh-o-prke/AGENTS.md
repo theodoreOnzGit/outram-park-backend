@@ -164,7 +164,10 @@ cargo run -p teh-o-prke --example fhr_sim_v1 --release   # FHR educational GUI
 no BLAS is needed; `Cargo.toml` has no `ndarray-linalg` and the solve is the
 pure-Rust `matrix::SquareMatrix`. Since 2026-12-14 that type, with
 `solve_gaussian_openfoam`, lives in `outram-foam-basic-lib` and
-`crate::matrix` re-exports it (a direct dependency, replacing an inlined copy).
+`crate::matrix` re-exports it (a direct dependency, replacing an inlined copy). **Moved again the same day (gh:#2081):** the type now lives only in PETIR
+(`petir::linalg::square_matrix`), `solve_gaussian_openfoam` in
+`petir::openfoam`, and `outram-foam-basic-lib` re-exports both; the import
+path here is unchanged.
 
 ## Conventions
 

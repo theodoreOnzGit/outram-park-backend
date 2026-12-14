@@ -105,6 +105,10 @@ pub mod limiters;
 pub mod math;
 /// Layer 1b — dense `SquareMatrix` with direct (LU) solve.
 pub mod matrix;
+/// PETIR's OpenFOAM maths module (`petir::openfoam`), re-exported so
+/// callers of this crate find the OpenFOAM routines that live in PETIR
+/// (gh:#2081): one copy in the workspace, reachable from here.
+pub use petir::openfoam as openfoam_math;
 /// Layer 2 — the finite-volume mesh: cells, faces, boundary patches, and
 /// geometric metrics.
 pub mod mesh;

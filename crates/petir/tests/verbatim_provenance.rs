@@ -67,12 +67,11 @@ const UFCS_1001: &str = "gh #1001: sqrt/mul_add by UFCS through Real (canonical 
 
 const LIFTS: &[Lift] = &[
     // --- from outram-foam-basic-lib -------------------------------------
-    Lift {
-        lifted: "linalg/square_matrix.rs",
-        source: "outram-foam-basic-lib/src/matrix/square_matrix.rs",
-        allowed_deviations: 0,
-        reason: "true verbatim lift",
-    },
+    // `linalg/square_matrix.rs` was lifted from
+    // `outram-foam-basic-lib/src/matrix/square_matrix.rs` and checked here
+    // until 2026-12-14 (gh:#2081). Since then PETIR's copy is the only one:
+    // outram-foam-basic-lib re-exports it, so there is no source left to
+    // diff against.
     Lift {
         lifted: "poly/roots.rs",
         source: "outram-foam-basic-lib/src/polynomial/roots.rs",
@@ -331,7 +330,10 @@ fn every_lifted_file_still_matches_its_source() {
 fn the_lift_inventory_is_complete() {
     assert_eq!(
         LIFTS.len(),
-        19,
+        // 19 until 2026-12-14; `linalg/square_matrix.rs` stopped being a lift
+        // when PETIR's copy became the only one (gh:#2081, maintainer
+        // direction to deduplicate).
+        18,
         "the number of verbatim lifts changed; if that is intended, update this count"
     );
 }
