@@ -47,6 +47,24 @@ knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --lib`):
 | `mindmap::tests::a_relation_from_a_paper_is_offered_on_the_menu_not_drawn_as_a_card` | a linked artifact on a concept's menu keeps its artifact id and opens the artifact |
 | `app::pdf_reader::tests::an_artifact_jump_before_the_canvas_is_ready_is_deferred` | the reader's own deferral of a jump until its canvas can satisfy it (2026-09-22) |
 
+### Mindmap: a link to a standard-corpus document opens its PDF
+
+A Mindmap link, relation or artifact link to a **standard-corpus** document
+(the NJOY2016 manual, `la-ur-17-20093`) opens that document's PDF from the
+corpus checkout as its notes paper, **whether or not the notes paper is
+filed yet** (`DigitiseApp::open_paper_or_corpus_document`).
+
+**Why it is pinned.** Maintainer, 2026-12-14: "the BNL formats manual works
+well, but not the NJOY manual". The map names a corpus document by its
+corpus id and asked for a library paper of that key; in a folder where the
+notes paper had not been filed, that failed with "no paper with citekey
+\"la-ur-17-20093\" in this library". Library papers (the BNL manual) never
+took that path, so only corpus documents broke.
+
+| Test | Pins |
+|---|---|
+| `app::tests::a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf` | first open (notes paper not filed) and second open land on the corpus PDF in the reader; an artifact link into a corpus document takes the same first step |
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**

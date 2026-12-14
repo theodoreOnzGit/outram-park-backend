@@ -1241,6 +1241,30 @@ impl DigitiseApp {
         }
     }
 
+    /// Open `citekey` from the Mindmap: the library paper of that key, or,
+    /// when the folder has no such paper and the key is a standard-corpus
+    /// id, that corpus document ([`Self::open_corpus_document`], which files
+    /// its notes paper on first open).
+    ///
+    /// Maintainer, 2026-12-14: "the BNL formats manual works well, but not
+    /// the NJOY manual". A link or relation to a standard-corpus document
+    /// names it by its corpus id, and the Mindmap asked for a library paper
+    /// of that key; until the notes paper had been filed (the first open
+    /// from the corpus), that failed with "no paper with citekey
+    /// \"la-ur-17-20093\" in this library". A library paper (the BNL
+    /// manual) never took this path. Pinned in kovan's `AGENTS.md`.
+    fn open_paper_or_corpus_document(&mut self, citekey: &str) {
+        let filed = self.home.root().is_some_and(|root| {
+            root.paper_dir(citekey)
+                .join(crate::entity::ENTITY_MARKER)
+                .is_file()
+        });
+        match (filed, crate::standard_corpus::entry(citekey)) {
+            (false, Some(_)) => self.open_corpus_document(citekey),
+            _ => self.activate_paper_and_navigate(citekey),
+        }
+    }
+
     /// Open an artifact chosen on the Mindmap, in TWO steps (maintainer,
     /// 2026-12-14: "open the paper first, and then load the artifact, make
     /// it a two step thing"):
@@ -1256,7 +1280,7 @@ impl DigitiseApp {
     /// `tests::a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact`.
     fn open_paper_then_artifact(&mut self, citekey: &str, artifact_id: &str) {
         self.pending_artifact = None;
-        self.activate_paper_and_navigate(citekey);
+        self.open_paper_or_corpus_document(citekey);
         let opened = self
             .active_paper
             .as_ref()
@@ -3923,8 +3947,10 @@ impl eframe::App for DigitiseApp {
                     // op-sr4n.3: route through the same
                     // activate_paper/view-switch helper Wiki uses,
                     // rather than each view picking its own paper-
-                    // opening behaviour.
-                    self.activate_paper_and_navigate(&citekey);
+                    // opening behaviour. A standard-corpus id opens that
+                    // corpus document when its notes paper is not filed
+                    // yet (2026-12-14, the NJOY manual).
+                    self.open_paper_or_corpus_document(&citekey);
                 }
                 if let Some((citekey, artifact)) = opened_artifact {
                     self.open_paper_then_artifact(&citekey, &artifact);
@@ -4497,6 +4523,62 @@ mod tests {
             app.pending_ingest_prompt.as_deref(),
             Some(stray.to_string_lossy().as_ref())
         );
+    }
+
+    /// Maintainer, 2026-12-14: "the BNL formats manual works well, but not
+    /// the NJOY manual". A Mindmap link to a standard-corpus document asks
+    /// for it by its corpus id; in a folder where its notes paper is not
+    /// filed yet, that must open the corpus PDF (filing the notes paper),
+    /// not fail with "no paper with citekey". Before the fix the paper route
+    /// reported that error and stayed on the Mindmap. Kovan `AGENTS.md`
+    /// lists this test as behaviour that must not regress.
+    #[test]
+    fn a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf() {
+        let (_dir, root) = make_root();
+        let id = "la-ur-17-20093";
+        let lit = match crate::standard_corpus::entry(id) {
+            Some(lit) => lit,
+            None => panic!("the NJOY2016 manual must be a standard-corpus entry"),
+        };
+        let file = match lit.corpus_file {
+            Some(file) => file,
+            None => panic!("the NJOY2016 manual must name its corpus file"),
+        };
+        let pdf = root.standard_corpus_dir().join(file);
+        match pdf.parent().map(std::fs::create_dir_all) {
+            Some(Ok(())) => {}
+            other => panic!("could not make the corpus folder: {other:?}"),
+        }
+        write_test_pdf(&pdf, "NJOY");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.view = View::Mindmap;
+
+        // The paper route alone is what failed: there is no notes paper yet.
+        assert!(!root.paper_dir(id).join(crate::entity::ENTITY_MARKER).is_file());
+        app.open_paper_or_corpus_document(id);
+        assert!(!app.message_is_error, "{}", app.message);
+        assert_eq!(app.view, View::PdfReader);
+        let opened = app.reader_path.as_ref().and_then(|p| dunce::canonicalize(p).ok());
+        assert_eq!(opened, dunce::canonicalize(&pdf).ok());
+        assert_eq!(
+            app.active_paper.as_ref().map(|p| p.session.citekey().to_string()).as_deref(),
+            Some(id),
+            "the corpus document opens as its notes paper, so notes save"
+        );
+
+        // A second open goes through the now-filed notes paper.
+        app.view = View::Mindmap;
+        app.open_paper_or_corpus_document(id);
+        assert!(!app.message_is_error, "{}", app.message);
+        assert_eq!(app.view, View::PdfReader);
+
+        // An artifact link into a corpus document takes the same first step.
+        app.view = View::Mindmap;
+        app.active_paper = None;
+        app.open_paper_then_artifact(id, "some-artifact");
+        assert_eq!(app.view, View::PdfReader);
+        assert!(app.pending_artifact.is_some());
     }
 
     /// GH issue #35 2026-09-02: writing the active paper's Markdown changes

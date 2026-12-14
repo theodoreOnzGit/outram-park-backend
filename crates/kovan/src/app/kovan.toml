@@ -3622,7 +3622,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:a900a170895eb54c78c1f41ae809ca626d81f50a4f08fa3076c630b3fdb1b717"
+hash = "sha256:f247efcd089f149ef6ea9d2c396e1a1b523da730d831b5fa035795724d0abd1b"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -3864,10 +3864,17 @@ hash = "sha256:1826adde24ed5e852839718e64978ed02d687c70b7f7a5c9c1eb70f440d94637"
 doc_hash = "sha256:bb8d5049762811afc6feeba59479cd19f637b1e9a44872aec3cdfcf93e0e50b1"
 
 [[module."mod.rs".function]]
+id = "fn:7a55d42805c31eaa"
+name = "open_paper_or_corpus_document"
+qual = "DigitiseApp::open_paper_or_corpus_document"
+hash = "sha256:8cdfeec55791d67db5af5296fd7150714ed1c883a80383173c31e2ef6c2d0e90"
+doc_hash = "sha256:8343c69b1d051900957a7fe0d869ff7491a651840c14b8b8a8ebf22b1c5b882e"
+
+[[module."mod.rs".function]]
 id = "fn:6cd211d9dc1ebe1d"
 name = "open_paper_then_artifact"
 qual = "DigitiseApp::open_paper_then_artifact"
-hash = "sha256:26b39b7f159c9ed568c414141aef5d68131b67299ebc554d42ffae8497a070a4"
+hash = "sha256:1964f0eeee7144f37536b74cb7845da3e97ce43ebed118f70cf4cc1eda48b995"
 doc_hash = "sha256:7610bedb10d046134594d47b28be611dd913cdc07906522665ad23a3c4ed7893"
 
 [[module."mod.rs".function]]
@@ -4105,7 +4112,7 @@ doc_hash = "sha256:485df056dc858bfafcccf96b587fab17402154215bf031c8592cbfb5db5a7
 id = "fn:88d9fd55e67bc6d0"
 name = "ui"
 qual = "DigitiseApp::ui"
-hash = "sha256:6bab5f40090311abadd9556b14e921eb1675e1c5f2fa89b5cfd8836e563de289"
+hash = "sha256:aa6109f60bc84035b49417179e983cb85f39eacc7464bbc8f469a78726f7cebc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -4227,6 +4234,14 @@ name = "a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact"
 qual = "a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact"
 hash = "sha256:008d6ef80643ae8091f21ee8518bf6e1ca580070be2cd3a2f712ac648fb3fa80"
 doc_hash = "sha256:4908e70aada100ea8ab3e834c1c18821c2a12c489fd205afc486c7adbc1f8886"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:191e6404c8b10dd6"
+name = "a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf"
+qual = "a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf"
+hash = "sha256:314e46b6bd19a7f5f6816144bbaf6c0d627d481945748a981c60c47302dfe416"
+doc_hash = "sha256:071e4817498ede9c108325762f8b899d59fd45e02c82b02714335cb7c3fd3d8f"
 test = true
 
 [[module."mod.rs".function]]
