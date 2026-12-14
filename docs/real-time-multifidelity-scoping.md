@@ -128,9 +128,10 @@ Full inventory of simulator-shaped targets found:
 | `ciet_educational_simulator` (v1) | `crates/tuas_boussinesq_solver/examples/` | example, GUI |
 | `ciet_v2_opcua_client` | `crates/outram-park-digital-twin-engine/src/bin/` | bin, client only |
 | `fhr_sim_v2` | `crates/outram-park-digital-twin-engine/examples/` | example, GUI |
-| `fhr_sim_v2` (duplicate) | `crates/tampines/examples/` | example |
-| `fhr_sim_v1` | `crates/tampines-steam-tables/examples/` | example |
-| `fhr_sim_v1` | `crates/teh-o-prke/examples/` | example |
+| ~~`fhr_sim_v2` (duplicate)~~ | ~~`crates/tampines/examples/`~~ deleted 2026-12-14 | example |
+| ~~`fhr_sim_v1`~~ | ~~`crates/tampines-steam-tables/examples/`~~ removed 2026-12-14 | example |
+| ~~`fhr_sim_v1`~~ | ~~`crates/teh-o-prke/examples/`~~ removed 2026-12-14 | example |
+| `hand-coded-fhr-sim-v2` | `crates/outram-park-digital-twin-engine/examples/` | example, GUI (pre-agentic ground truth, added 2026-12-14) |
 | `htgr_sim_v1` | `crates/outram-park-digital-twin-engine/examples/` | example, GUI |
 | `widget_studio` | `crates/outram-park-digital-twin-engine/examples/` | widget gallery, not a sim |
 | `triso_simulator`, `boon_lay_decay_simulator`, `first_passage_realtime` | `crates/boon-lay/examples/` | fuel/source-term, GUI |
@@ -139,6 +140,10 @@ Full inventory of simulator-shaped targets found:
 records three; the fourth (~~`crates/tampines/examples/fhr_sim_v2`~~ `crates/nee_soon/examples/fhr_sim_v2`, moved 2026-11-05) is a second
 copy of the canonical one. This is a maintenance liability and a real-time
 liability both — see §5.4.
+**CORRECTED 2026-12-14 (gh:#2087)**: resolved by the maintainer's decision — both `fhr_sim_v1` copies
+and the `nee_soon` duplicate were removed. Two remain, both in
+`outram-park-digital-twin-engine`: `hand-coded-fhr-sim-v2` (pre-agentic
+ground truth, kept deliberately) and `fhr_sim_v2` (agentic).
 
 ### 1.2 Status table
 

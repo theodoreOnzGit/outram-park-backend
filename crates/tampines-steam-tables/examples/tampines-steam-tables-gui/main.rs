@@ -62,7 +62,8 @@
 //!
 //! The `egui`/`eframe` stack is Android-hostile (it pulls `ring`, which needs an
 //! Android C toolchain), so this example follows the same pattern as
-//! `examples/fhr_sim_v1/main.rs`: on Android the whole thing is an empty
+//! `examples/fhr_sim_v1/main.rs` (removed 2026-12-14, gh:#2087; the DTE's
+//! `hand-coded-fhr-sim-v2/main.rs` uses the same pattern): on Android the whole thing is an empty
 //! `main`, and every other item is gated off Android. The crate's GUI
 //! dev-dependencies are already declared under
 //! `[target.'cfg(not(target_os = "android"))'.dev-dependencies]`.

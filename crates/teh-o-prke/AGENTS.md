@@ -157,7 +157,8 @@ delayed-neutron precursor groups, reactivity feedback, and decay heat, using
 
 ```bash
 cargo test -p teh-o-prke --release                        # unit tests
-cargo run -p teh-o-prke --example fhr_sim_v1 --release   # FHR educational GUI
+# ~~cargo run -p teh-o-prke --example fhr_sim_v1 --release~~  REMOVED 2026-12-14 (gh:#2087);
+# the hand-coded FHR GUI is -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2
 ```
 
 ~~Requires system OpenBLAS (see root CLAUDE.md).~~ **CORRECTED 2026-11-01:**

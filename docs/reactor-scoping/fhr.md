@@ -25,11 +25,18 @@ verbatim mirror:
 
 | Simulator | Kinetics | Secondary loop |
 |---|---|---|
-| `crates/teh-o-prke/examples/fhr_sim_v1/` | Six-group PRKE | **None** |
-| `crates/tampines-steam-tables/examples/fhr_sim_v1/` | Six-group PRKE | Lumped steam generator plus IF97 Rankine states |
+| ~~`crates/teh-o-prke/examples/fhr_sim_v1/`~~ (removed 2026-12-14) | Six-group PRKE | **None** |
+| ~~`crates/tampines-steam-tables/examples/fhr_sim_v1/`~~ (removed 2026-12-14) | Six-group PRKE | Lumped steam generator plus IF97 Rankine states |
+| `crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/` (added 2026-12-14) | Six-group PRKE, time-stepped; legacy decay heat | Fifteen-cell compressible steam-generator tube |
 | `crates/outram-park-digital-twin-engine/examples/fhr_sim_v2/` | Prompt excursion plus five-group delayed layer | Fifteen-cell compressible steam-generator tube |
 
 `fhr_sim_v2` is canonical.
+
+**CORRECTED 2026-12-14 (gh:#2087, maintainer decision):** both `fhr_sim_v1`
+copies and the `nee_soon` mirror were removed. The pre-agentic hand-coded
+`fhr_sim_v2` (from `d58e02867`) was restored as `hand-coded-fhr-sim-v2` in
+`outram-park-digital-twin-engine` and is kept as ground truth; `fhr_sim_v2`
+there is the agentic copy.
 
 ## 2. Correction to the bead record
 

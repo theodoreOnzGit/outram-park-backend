@@ -371,6 +371,18 @@ path = "examples/widget_studio/main.rs"
 name = "fhr_sim_v2"
 path = "examples/fhr_sim_v2/main.rs"
 
+# The HAND-CODED FHR simulator v2: ground truth with minimal agentic
+# interference (gh:#2087, maintainer 2026-12-14: "ONE latest legacy copy with
+# minimal agentic interferrence so that i have some ground truth", "shld also
+# live in digital twin crate as hand-coded-fhr-sim-v2"). Restored from
+# d58e02867 (tampines-steam-tables/examples/fhr_sim_v2): full six-group
+# precursor PRKE, time-stepped at 25 us. Only compile fixes since; they are
+# listed in its main.rs. `fhr_sim_v2` above is the agentic rewrite
+# (Nordheim-Fuchs kinetics).
+[[example]]
+name = "hand-coded-fhr-sim-v2"
+path = "examples/hand-coded-fhr-sim-v2/main.rs"
+
 [[example]]
 name = "htgr_sim_v1"
 path = "examples/htgr_sim_v1/main.rs"

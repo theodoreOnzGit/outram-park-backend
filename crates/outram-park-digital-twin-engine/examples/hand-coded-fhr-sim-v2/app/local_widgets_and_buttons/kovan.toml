@@ -1,0 +1,343 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/local_widgets_and_buttons"
+
+[module."fhr_reactor_widget.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::fhr_reactor_widget"
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:a3d6e8c0f152b020"
+name = "FHRReactorWidget"
+qual = "FHRReactorWidget"
+item = "type"
+shape = "struct"
+hash = "sha256:ed608ddf164fdd91a3ebdd5b15a7d4a5548a46598b1fd400573a04edff0bc55b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:36c50cb37ee99cdf"
+name = "hotness"
+qual = "FHRReactorWidget::hotness"
+hash = "sha256:0f36ed4c98c410365625156e24121ff4bf4ce01300150ed3c33a009915eeba8e"
+doc_hash = "sha256:845fa999066bc5a476f0b24b412d6e482f6a4b79dfa8da730bf41bde881db5eb"
+physical_interface = true
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:abe91ece8861f03f"
+name = "new"
+qual = "FHRReactorWidget::new"
+hash = "sha256:131820445c46b1b0ecd49b10589221b3624c73e40c7eb9b81bea90b6c2d9116b"
+doc_hash = "sha256:fc731a4844d273f8ac2b7f7cb8359ebfdc4150e4dfe56394d99706923f537c9f"
+physical_interface = true
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:f37750ba8143b4b2"
+name = "set_left_cr_frac"
+qual = "FHRReactorWidget::set_left_cr_frac"
+hash = "sha256:d0ff4246376a157ab98d34437a19ab689c7087ba10d64549c605c036e76b43d5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:96113d0159c968b8"
+name = "set_max_temp"
+qual = "FHRReactorWidget::set_max_temp"
+hash = "sha256:59a6eb8f16db028470d08cd629837f378d3077a94b7c98636e48da520c607657"
+doc_hash = "sha256:c0d09095dc980e0193cfdd285c76c0234e17ee5ac429f2c019ef294db9b56bdd"
+physical_interface = true
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:4cbd21ed6b2ab242"
+name = "set_min_temp"
+qual = "FHRReactorWidget::set_min_temp"
+hash = "sha256:2e30b6cf451f24178f9c720440bf937f5c452f933583c3e7ba16724a59914ab8"
+doc_hash = "sha256:794f8c8714821453f307fbbfc9fd77994cc622b6d6af2cfc598ace0947d185a5"
+physical_interface = true
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:44631c7bfa95e2cc"
+name = "set_right_cr_frac"
+qual = "FHRReactorWidget::set_right_cr_frac"
+hash = "sha256:437c1dd4751e37b973bdd5f98f6ef2bfb17f7957e9e09861e6dfc96b8009fcbb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:4147aed85ca9910d"
+name = "size"
+qual = "FHRReactorWidget::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."fhr_reactor_widget.rs".function]]
+id = "fn:36e99179c3254e17"
+name = "ui"
+qual = "FHRReactorWidget::ui"
+hash = "sha256:2ed7c2180c81435f0b2bee8af5b1c8404238e0721331c042c7dfed79e8614a69"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."hot_to_cold_colour_functions.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::hot_to_cold_colour_functions"
+
+[[module."hot_to_cold_colour_functions.rs".function]]
+id = "fn:fcbd41941d7a53f2"
+name = "hot_to_cold_colour_mark_1"
+qual = "hot_to_cold_colour_mark_1"
+hash = "sha256:2e427ac3e5a9b3437dba3319b27745b79bf965e20c40a18586100ca6a4a59820"
+doc_hash = "sha256:c99c76be19eb01b131e49bdbe9730f8efa244f9dc69d008b5e288cabed04eb40"
+
+[[module."hot_to_cold_colour_functions.rs".function]]
+id = "fn:7fed3f42a382b11c"
+name = "hot_to_cold_colour_mark_2"
+qual = "hot_to_cold_colour_mark_2"
+hash = "sha256:3c3bc7ea06236658722c6cc0de6bad074981168d3712e89eb4084597644c9327"
+doc_hash = "sha256:2f1d275ef3465ddfc8d0821f1eb03b998e40121b14d7e1b92a2e79da6aa1dc06"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons"
+
+[[module."mod.rs".function]]
+id = "fn:25edc45f7066f9a3"
+name = "place_horizontal_widget_with_length"
+qual = "FHRSimulatorApp::place_horizontal_widget_with_length"
+hash = "sha256:69fc5a37513622ab2b6a104895d4d8ae8bb097560e01b885f500c7dc88b3274c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:b0ee8ce0fed31b37"
+name = "place_vertical_widget_with_length"
+qual = "FHRSimulatorApp::place_vertical_widget_with_length"
+hash = "sha256:9ebb3f1ce9ca6e5da95b62276c0cb41e26af20f4ad6048582ed706c5c5428b95"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:d3bf97fb5f765542"
+name = "put_widget_with_size_and_centre"
+qual = "FHRSimulatorApp::put_widget_with_size_and_centre"
+hash = "sha256:02d5455923bf1c68808e49fdce76ee87ef30d5741e4609d31577e1159c2667e4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:0539a55f8263370c"
+name = "new_temp_sensitive_button_black_red"
+qual = "new_temp_sensitive_button_black_red"
+hash = "sha256:9e9c5c3fe9569d66987da596027f8b9be13ac3335875cdff3b0c297c4345e946"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:c1f05885494dcf61"
+name = "new_temp_sensitive_button_blue_red"
+qual = "new_temp_sensitive_button_blue_red"
+hash = "sha256:f755a774b1b17c1fac5b091859613f681a26a8827c3ce96161b23b3a8dd538a3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."pipes.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::pipes"
+
+[[module."pipes.rs".function]]
+id = "fn:da0ef7a551bbdb8d"
+name = "SinglePipeColourBlackRedTempSensitive"
+qual = "SinglePipeColourBlackRedTempSensitive"
+item = "type"
+shape = "struct"
+hash = "sha256:698da80dafbb86f7016196deeb180e5618f66b4228fe482dacdb7d7db546d812"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:2b15109948a88dd4"
+name = "hotness"
+qual = "SinglePipeColourBlackRedTempSensitive::hotness"
+hash = "sha256:0f36ed4c98c410365625156e24121ff4bf4ce01300150ed3c33a009915eeba8e"
+doc_hash = "sha256:845fa999066bc5a476f0b24b412d6e482f6a4b79dfa8da730bf41bde881db5eb"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:d7d9f1a856ae36cf"
+name = "new"
+qual = "SinglePipeColourBlackRedTempSensitive::new"
+hash = "sha256:d88e79a7c1e879a0a0bb3200367fff4947a7712cca25b1694a95bd1993e03f7e"
+doc_hash = "sha256:c002e2ad5af933c31b1a5bfccc619db09873f9279ce6212fb966e1c924421eb5"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:4601dafef79edd8c"
+name = "size"
+qual = "SinglePipeColourBlackRedTempSensitive::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."pipes.rs".function]]
+id = "fn:fd716a3c4c8b8518"
+name = "ui"
+qual = "SinglePipeColourBlackRedTempSensitive::ui"
+hash = "sha256:c7c53bb623e18413db9b251b8f39021441faf7a9a46cdd394755d297040529e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:7225d69526a49856"
+name = "SinglePipeColourBlueRedTempSensitive"
+qual = "SinglePipeColourBlueRedTempSensitive"
+item = "type"
+shape = "struct"
+hash = "sha256:3604ce96afc79e67caede90d3a63f32072f7c18352d9b0db7ab11ed2ff35cae3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:28ec3b809422a071"
+name = "hotness"
+qual = "SinglePipeColourBlueRedTempSensitive::hotness"
+hash = "sha256:0f36ed4c98c410365625156e24121ff4bf4ce01300150ed3c33a009915eeba8e"
+doc_hash = "sha256:845fa999066bc5a476f0b24b412d6e482f6a4b79dfa8da730bf41bde881db5eb"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:ce06cad6219dfb4e"
+name = "new"
+qual = "SinglePipeColourBlueRedTempSensitive::new"
+hash = "sha256:d88e79a7c1e879a0a0bb3200367fff4947a7712cca25b1694a95bd1993e03f7e"
+doc_hash = "sha256:c002e2ad5af933c31b1a5bfccc619db09873f9279ce6212fb966e1c924421eb5"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:6fbcfebc228d12a6"
+name = "size"
+qual = "SinglePipeColourBlueRedTempSensitive::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."pipes.rs".function]]
+id = "fn:97298767095ee0a9"
+name = "ui"
+qual = "SinglePipeColourBlueRedTempSensitive::ui"
+hash = "sha256:9f5508c74bb6bf97cd3052c78133177afe3c61df18b18f060712da36e7aedcbd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:613a21f6c2bd02a2"
+name = "SinglePipeColourBlueWhiteQualitySensitive"
+qual = "SinglePipeColourBlueWhiteQualitySensitive"
+item = "type"
+shape = "struct"
+hash = "sha256:915297c899440fa85dc92cdff521cd9639e4c4219109900da4c6c7630b6a7346"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:c58ebf46c93259e2"
+name = "new"
+qual = "SinglePipeColourBlueWhiteQualitySensitive::new"
+hash = "sha256:7b00e313bafa85e2f5a5a81d8a681a82cda8a50618a74424f19c4026989ffbbe"
+doc_hash = "sha256:c002e2ad5af933c31b1a5bfccc619db09873f9279ce6212fb966e1c924421eb5"
+
+[[module."pipes.rs".function]]
+id = "fn:aa78af17d9adf825"
+name = "size"
+qual = "SinglePipeColourBlueWhiteQualitySensitive::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."pipes.rs".function]]
+id = "fn:3bf36c25bcedf96d"
+name = "ui"
+qual = "SinglePipeColourBlueWhiteQualitySensitive::ui"
+hash = "sha256:5e636533fefe241e3752c8681c0cc21617af8c0bb7d893bb031bd27491537180"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."pumps.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::pumps"
+
+[[module."pumps.rs".function]]
+id = "fn:141a8b35e8957a45"
+name = "PumpWidget"
+qual = "PumpWidget"
+item = "type"
+shape = "struct"
+hash = "sha256:6aac17d26b5355dfed372b5d4fbfb84fac0a6adfd5e0a4051786c343b79ebd14"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."reactor_art.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::reactor_art"
+
+[[module."reactor_art.rs".function]]
+id = "fn:a99b8e2fc81dde35"
+name = "fhr_reactor_vessel_prototype"
+qual = "fhr_reactor_vessel_prototype"
+hash = "sha256:3f8e1575f00257d99b052ecdec85ad8e36dcc5babebb700ffcf62a2146319cfb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."simulator_trait.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::simulator_trait"
+
+[[module."simulator_trait.rs".function]]
+id = "fn:b4ad6459f054e09a"
+name = "VisualSimulationObject"
+qual = "VisualSimulationObject"
+item = "type"
+shape = "trait"
+hash = "sha256:eb1e507cc93b6557d3021ff00e84c565da6dff6f2b9ef3a7ba509c9b67d2efec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."simulator_trait.rs".function]]
+id = "fn:c99b6d2bb85fe8b5"
+name = "get_end_joint_coordinate"
+qual = "VisualSimulationObject::get_end_joint_coordinate"
+hash = "sha256:b1ed3b4b23a335af0b7c7858b10569c40a89a5740944c3862a8b43483824eae1"
+doc_hash = "sha256:0dd5432b10f4421aade953f91bda4bb7364040fb959e1084411da010f4fd6a81"
+
+[module."steam_quality_colour_functions.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::steam_quality_colour_functions"
+
+[[module."steam_quality_colour_functions.rs".function]]
+id = "fn:b719ab3fd0ccc68b"
+name = "steam_quality_colour_mark_1"
+qual = "steam_quality_colour_mark_1"
+hash = "sha256:6263715c7124a504606a3dcc33e084d472f3cd8caf8fa1d6fde663997a0afdb3"
+doc_hash = "sha256:5cf5311a1dd81c3b50bb50d249886be4531209b047a90bb6b8a92078353bd5a4"
+
+[module."turbine_widget.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::local_widgets_and_buttons::turbine_widget"
+
+[[module."turbine_widget.rs".function]]
+id = "fn:58b80785ff3a91fa"
+name = "TurbineWidget"
+qual = "TurbineWidget"
+item = "type"
+shape = "struct"
+hash = "sha256:e320f5f2a3db4136ab933ad140cafc1f3f7d4a7a1ef98232741020fe44f48af0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."turbine_widget.rs".function]]
+id = "fn:6c0d4f4fb709db46"
+name = "get_theta"
+qual = "TurbineWidget::get_theta"
+hash = "sha256:4331cb9e02dfcf54260f8911e4cdaf97e8e575b821017051a1e11db42e6657cd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."turbine_widget.rs".function]]
+id = "fn:87bf5b66d36deb58"
+name = "new"
+qual = "TurbineWidget::new"
+hash = "sha256:e480cd1dcbe5740b738539600cdb09bebfa1c3905ea72d2cc5c7a104aaa121b3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."turbine_widget.rs".function]]
+id = "fn:f7e55473fa17a5bf"
+name = "set_theta"
+qual = "TurbineWidget::set_theta"
+hash = "sha256:8f16db90f18287219095d041846fb2cd5f41ec7ff915da7b24c68bc862278ff5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."turbine_widget.rs".function]]
+id = "fn:595af5fa69934e75"
+name = "size"
+qual = "TurbineWidget::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."turbine_widget.rs".function]]
+id = "fn:c458585a65dfc957"
+name = "ui"
+qual = "TurbineWidget::ui"
+hash = "sha256:b88c89dff3c613d9af18c5998011a210b1fcecab35d99ad77c6e122e4ce85d41"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"

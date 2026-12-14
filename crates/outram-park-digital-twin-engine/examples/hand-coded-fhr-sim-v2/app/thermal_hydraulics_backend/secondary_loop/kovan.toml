@@ -1,0 +1,54 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/thermal_hydraulics_backend/secondary_loop"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend::secondary_loop"
+
+[[module."mod.rs".function]]
+id = "fn:da3c4a33288741f4"
+name = "secondary_loop_single_timestep"
+qual = "FHRSimulatorApp::secondary_loop_single_timestep"
+hash = "sha256:dabd4225b904bd03d21657748de9a0c2799d358116177f9835bf73903daf734b"
+doc_hash = "sha256:8c7610e3e7785ba54e74cffcec168cded66aff74038de2937b5cfa0f49ecbbf1"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:1ca1d53b9d638b3d"
+name = "SecondaryLoopState"
+qual = "SecondaryLoopState"
+item = "type"
+shape = "struct"
+hash = "sha256:22953d76e434cc1094c658058772da09c02d506a4c39f2ca60712bf636a6e25e"
+doc_hash = "sha256:0fc133357fe121d5863c1a55ccfb8d7275ceff60c5a84d2c2d4a62dc469a7ca3"
+
+[module."pool_boiling.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend::secondary_loop::pool_boiling"
+
+[[module."pool_boiling.rs".function]]
+id = "fn:952f36c851b5036e"
+name = "pool_boiling_improvised_correlation_as_fraction_of_maximum"
+qual = "pool_boiling_improvised_correlation_as_fraction_of_maximum"
+hash = "sha256:5886d867c674bce9914bd90e836f1c809aca857ecc8c0c755a39c30b2f4c21a7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[module."vibe_code_mass_balance.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend::secondary_loop::vibe_code_mass_balance"
+
+[[module."vibe_code_mass_balance.rs".function]]
+id = "fn:46816dcf68d3d010"
+name = "fmt_vec"
+qual = "fmt_vec"
+hash = "sha256:ef8cf8385b3233321694035879b3f073858aa0d58b970ac9061081923c7530e5"
+doc_hash = "sha256:2ff7f24d111e429b74e7b1f1048ba9fbbb4105842609cb2def05199005c42831"
+test = true
+
+[[module."vibe_code_mass_balance.rs".function]]
+id = "fn:fb6b6f810217b90a"
+name = "main_steam_turbtest"
+qual = "main_steam_turbtest"
+hash = "sha256:0f4dc8890fe1c96df89b650dd246636c4c672245fd640a03e6d58ff11334402f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

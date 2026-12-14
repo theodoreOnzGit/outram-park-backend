@@ -465,6 +465,14 @@ Nothing here is validated. Concretely:
   intended references are De Wet's and Poresky's frequency-response results, and
   Zweibaum's natural-circulation experimental data. That work has not been done
   for v2.
+- **Dependencies changed underneath both v1 and v2** after v2 was written
+  (2026-07-28). The v1 README
+  (`crates/tuas_boussinesq_solver/examples/ciet_educational_simulator/README.md`,
+  "Dependencies that changed") lists them: `roots`/`peroxide` -> `petir::roots`
+  (GSL Brent), `ndarray-linalg` -> the pure-Rust `SquareMatrix` LU, the
+  chem-eng controllers on O(1) recurrences now running on `petir::transfer_fn`,
+  and every transcendental through PETIR. v1 is the ground truth (maintainer,
+  2026-12-14, gh:#2087); v2 is the agentic copy.
 - **DRACS-loop flow is one-directional.** The model carries absolute DRACS
   flowrates, a simplification inherited from v1. Reverse DRACS flow cannot be
   simulated.

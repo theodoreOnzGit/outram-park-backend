@@ -1,0 +1,105 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/prke_backend"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::prke_backend"
+
+[[module."mod.rs".function]]
+id = "fn:10e7d2e3184aa508"
+name = "calculate_prke_for_one_timestep"
+qual = "FHRSimulatorApp::calculate_prke_for_one_timestep"
+hash = "sha256:6f95abf1ddb7d37716eef272ebefe384d7e95372755774a23a5ada2bd759e9ef"
+doc_hash = "sha256:bc961cdf1b6f4e2576107cc41a65429387cdacb20cf12a6c9ba365031f0ab8f3"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:0b4740a2903e65fb"
+name = "calculate_prke_loop"
+qual = "FHRSimulatorApp::calculate_prke_loop"
+hash = "sha256:08c7175772933d74432acd9682eb0b1a690dd2f5bff3ec2d8e48d5fe13e16d10"
+doc_hash = "sha256:878a57df57178be45f50baba724c370ec1d06cb1493ab70417539fbf97835771"
+
+[[module."mod.rs".function]]
+id = "fn:8e7952a549e602d4"
+name = "constant_ratio_no_change_function"
+qual = "FHRSimulatorApp::constant_ratio_no_change_function"
+hash = "sha256:d80f49669f281b6eeea9f7faf004d12fce53f5561201fa9d1ffa7ba296dc7265"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:8b9b5ce16bb6fd07"
+name = "fuel_temp_resonance_esc_feedback_linear"
+qual = "FHRSimulatorApp::fuel_temp_resonance_esc_feedback_linear"
+hash = "sha256:4ca26d462e88a61f381ff33af5962cb1544456058f631ba7b7a36ba0be1d92d5"
+doc_hash = "sha256:09de807cc1d2d7cdacc3cbdab5340293d674a4f63944ef239278d8c7717fbf9b"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:d8d3d17e0b1080ba"
+name = "fuel_utilisation_factor_chg_for_control_rod_polynomial"
+qual = "FHRSimulatorApp::fuel_utilisation_factor_chg_for_control_rod_polynomial"
+hash = "sha256:4fd1008dfbe9810c1eb13058b313308757c73cdeb7e054d7e383473fc013b524"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[module."pebble_bed_thermal_hydraulics.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::prke_backend::pebble_bed_thermal_hydraulics"
+
+[[module."pebble_bed_thermal_hydraulics.rs".function]]
+id = "fn:0d6e7dc7cace3b20"
+name = "PebbleBedThermalHydraulics"
+qual = "PebbleBedThermalHydraulics"
+item = "type"
+shape = "struct"
+hash = "sha256:92814849f43493315dc2243d03016c50d8f024d1ccbcd3f37b8cb93ab642341b"
+doc_hash = "sha256:e8e6b9a02f478a2ad31b442c43966bf4b538ffb405ab30c93800e583961e3a9d"
+
+[[module."pebble_bed_thermal_hydraulics.rs".function]]
+id = "fn:8c926133c45b82e5"
+name = "calc_th_and_return_heat_removal_from_pebble_bed"
+qual = "PebbleBedThermalHydraulics::calc_th_and_return_heat_removal_from_pebble_bed"
+hash = "sha256:9afc372020a3ae7e48957f7ecff9ca7fafde6dc2298ccab58de14f2c80b55613"
+doc_hash = "sha256:f020aae1675dad6802814018720c5c28354c9474df5231b951a1badf81c47a04"
+physical_interface = true
+
+[[module."pebble_bed_thermal_hydraulics.rs".function]]
+id = "fn:2c95d3bcefda4da8"
+name = "get_current_temeperature_uo2"
+qual = "PebbleBedThermalHydraulics::get_current_temeperature_uo2"
+hash = "sha256:bf62b12ba2663816a8932f5a29fa3e9709c7520535fc7faafcb10eb1390d0e92"
+doc_hash = "sha256:a1f68c53de058089e09a23b2001c7940c42abefe24d975a983fcaefc91f899bb"
+physical_interface = true
+
+[[module."pebble_bed_thermal_hydraulics.rs".function]]
+id = "fn:30eb12a5f6330a1d"
+name = "get_enthalpy_from_temperature_uo2"
+qual = "PebbleBedThermalHydraulics::get_enthalpy_from_temperature_uo2"
+hash = "sha256:3daa91cbf62d525680ab947972b4a62115157fb0c32590a717873026c686e2d4"
+doc_hash = "sha256:55b6a70661477d5673f5bf62c324632e53a836e9ea808e61f41c25c69938c4f7"
+physical_interface = true
+
+[[module."pebble_bed_thermal_hydraulics.rs".function]]
+id = "fn:11ad20a3c4e33e87"
+name = "get_enthalpy_from_temperature_uo2_heuristic"
+qual = "PebbleBedThermalHydraulics::get_enthalpy_from_temperature_uo2_heuristic"
+hash = "sha256:c0c91839370b97ae08328f98fdfe42465e4092a3a9753d6963eb525170fd5178"
+doc_hash = "sha256:05c3ca26bb911746ce36d954faef599c8df6501aab2ff386ae28b9786d2623ae"
+physical_interface = true
+
+[[module."pebble_bed_thermal_hydraulics.rs".function]]
+id = "fn:65979b412740a55d"
+name = "get_temperature_from_enthalpy_uo2_heuristic"
+qual = "PebbleBedThermalHydraulics::get_temperature_from_enthalpy_uo2_heuristic"
+hash = "sha256:3711519e6271dbe4d2fc6b57734aa28bbafb0b828fb036142091641f3222581d"
+doc_hash = "sha256:05c3ca26bb911746ce36d954faef599c8df6501aab2ff386ae28b9786d2623ae"
+physical_interface = true
+
+[[module."pebble_bed_thermal_hydraulics.rs".function]]
+id = "fn:3c079ee56efdaa1d"
+name = "new"
+qual = "PebbleBedThermalHydraulics::new"
+hash = "sha256:cb894b02b2c4f4b8ae5bf3bf1caa091fd2ca64734a496bcc532cefcf2ef9b713"
+doc_hash = "sha256:66b50aa8ccba956bb11da5f85bfa8e43c296038d56d36fd1870a6628f11b0ede"

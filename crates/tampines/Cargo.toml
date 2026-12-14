@@ -131,7 +131,8 @@ thiserror-nostd = { workspace = true }
 # nee_soon for the Nordheim-Fuchs kinetics reconstruction; ...~~
 # MOVED 2026-11-05 (maintainer: "nee_soon depends on tampines, never the
 # reverse"): the fhr_sim_v2 example now lives at
-# `crates/nee_soon/examples/fhr_sim_v2/`, with the gated GUI dev-dependency
+# ~~`crates/nee_soon/examples/fhr_sim_v2/`~~ (that copy was deleted 2026-12-14,
+# gh:#2087; the FHR simulators are in outram-park-digital-twin-engine), with the gated GUI dev-dependency
 # block it needed (teh-o-prke, nee_soon, ndarray, egui, bugis, eframe,
 # env_logger, local-ip-address, egui_plot, egui_extras, serde). Nothing else in
 # tampines used them, so tampines has no dev-dependency on nee_soon (a

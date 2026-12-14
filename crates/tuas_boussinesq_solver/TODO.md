@@ -3,7 +3,8 @@
 ## Android portability (assessed 2026-07-04)
 
 TUAS is the thermal-hydraulics backend behind the `fhr_sim_v2` simulator in
-`tampines-steam-tables`, whose Android port was found feasible. The key enabling
+~~`tampines-steam-tables`~~ `outram-park-digital-twin-engine` (CORRECTED 2026-12-14,
+gh:#2087: `fhr_sim_v2` and the hand-coded `hand-coded-fhr-sim-v2` live there), whose Android port was found feasible. The key enabling
 fact lives here:
 
 - **TUAS has no native BLAS dependency.** It uses `peroxide` (pure-Rust, default

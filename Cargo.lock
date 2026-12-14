@@ -6619,13 +6619,8 @@ name = "nee_soon"
 version = "0.0.7"
 dependencies = [
  "bugis",
- "eframe",
  "egui",
- "egui_extras",
- "egui_plot",
- "env_logger",
  "hashbrown 0.16.1",
- "ndarray",
  "njoy-outram-park-fork",
  "outram-blender",
  "outram-foam-appbuilder-lib",
@@ -6641,7 +6636,6 @@ dependencies = [
  "tampines-steam-tables",
  "teh-o-prke",
  "thiserror 2.0.21",
- "tuas_boussinesq_solver",
  "uom",
  "wasm-bindgen",
 ]
@@ -9796,20 +9790,11 @@ name = "teh-o-prke"
 version = "0.1.10"
 dependencies = [
  "approx",
- "bugis",
  "chem-eng-real-time-process-control-simulator",
- "eframe",
- "egui",
- "egui_extras",
- "egui_plot",
- "env_logger",
- "local-ip-address",
  "ndarray",
  "outram-foam-basic-lib",
  "petir",
- "serde",
  "thiserror 2.0.21",
- "tuas_boussinesq_solver",
  "uom",
 ]
 

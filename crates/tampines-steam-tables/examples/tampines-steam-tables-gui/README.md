@@ -290,7 +290,7 @@ is fixed in the library here.
 ## Android
 
 The `egui`/`eframe` stack is Android-hostile, so this example follows
-`examples/fhr_sim_v1/main.rs`: an empty `main` under
+~~`examples/fhr_sim_v1/main.rs`~~ (removed 2026-12-14, gh:#2087; `outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/main.rs` uses the same pattern): an empty `main` under
 `#[cfg(target_os = "android")]`, everything else gated off Android. Verified
 2026-08-20 with
 

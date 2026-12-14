@@ -204,16 +204,18 @@ egui-file-dialog.workspace = true
 
 
 [[example]]
-name = "fhr_sim_v1"
-path = "examples/fhr_sim_v1/main.rs"
-
-[[example]]
 name = "depressurisation"
 path = "examples/depressurisation/main.rs"
 
-# fhr_sim_v2 moved to ~~crates/tampines/examples/fhr_sim_v2/ (op-dt3.7)~~
-# crates/nee_soon/examples/fhr_sim_v2/ (CORRECTED 2026-11-05, moved again
-# (maintainer, 2026-11-05: "nee_soon depends on tampines, never the reverse")) -- its Nordheim-Fuchs kinetics reconstruction lives there.
+# ~~fhr_sim_v2 moved to crates/tampines/examples/fhr_sim_v2/ (op-dt3.7),
+# then crates/nee_soon/examples/fhr_sim_v2/ (2026-11-05)~~ CHANGED
+# 2026-12-14 (gh:#2087, maintainer: "ONE latest legacy copy with minimal
+# agentic interferrence so that i have some ground truth", "FHRv2 is ok",
+# "remove FHRv1"): the hand-coded v2 is restored as ground truth
+# from d58e02867 (full six-group precursor PRKE, time-stepped), as the
+# digital-twin engine's `hand-coded-fhr-sim-v2` example. The agentic rewrite
+# (Nordheim-Fuchs kinetics) is that crate's `fhr_sim_v2`. FHR v1 was removed
+# from here the same day ("remove FHRv1").
 
 [[example]]
 name = "rankine_cycle"

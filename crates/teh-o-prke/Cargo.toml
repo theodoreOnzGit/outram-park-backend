@@ -68,31 +68,8 @@ default = ["std"]
 [dev-dependencies]
 # Test-only (gh:#1600: was a normal dependency, used only by tests).
 approx.workspace = true
-env_logger.workspace = true
-local-ip-address.workspace = true
-serde.workspace = true
-tuas_boussinesq_solver = { workspace = true, features = ["std"] }
-
-# GUI-only dev-deps for the `fhr_sim_v1` example. These are Android-hostile:
-# egui/eframe pull in `ring` (via ureq/rustls), which needs a C compiler the
-# Android target has no toolchain for here. The example itself is gated off
-# Android (item-level `cfg(not(target_os = "android"))`), so these deps must be
-# absent from the Android dependency graph too.
-# Also off wasm: this block is the egui/eframe (or wgpu) example stack, and
-# wgpu-hal is not Sync on wasm. Dev-dependencies apply to TESTS as well as
-# examples, so without this gate `cargo test --target wasm32-wasip1` cannot
-# build even a test that touches none of it. The --lib compile gate in
-# scripts/check-wasm.sh is blind to this class of problem. Bead op-okqo.7.
-[target.'cfg(all(not(target_os = "android"), not(target_arch = "wasm32")))'.dev-dependencies]
-egui.workspace = true
-bugis.workspace = true
-eframe.workspace = true
-egui_plot.workspace = true
-egui_extras.workspace = true
-
-
-
-
-[[example]]
-name = "fhr_sim_v1"
-path = "examples/fhr_sim_v1/main.rs"
+# ~~env_logger, local-ip-address, serde, tuas_boussinesq_solver and the
+# egui/eframe GUI block were dev-dependencies of the `fhr_sim_v1` example.~~
+# REMOVED 2026-12-14 with the example (gh:#2087, maintainer: "remove FHRv1").
+# The FHR simulators are now the digital-twin engine's `fhr_sim_v2` (agentic)
+# and `hand-coded-fhr-sim-v2` (ground truth).

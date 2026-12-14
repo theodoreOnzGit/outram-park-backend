@@ -891,6 +891,145 @@ hash = "sha256:d6e8dd4902bf58798f3dcd7a6401b267c533e57b244a92dbcccb7d5c2448c298"
 doc_hash = "sha256:306238510dacd29e8f550a38cce3203a68a3c309c1ce838bea7bf2c159abe517"
 physical_interface = true
 
+[module."legacy_decay_heat.rs"]
+path = "crate::legacy_decay_heat"
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:cfef4fe9028eb402"
+name = "DecayHeat"
+qual = "DecayHeat"
+item = "type"
+shape = "struct"
+hash = "sha256:efe3744fde3936f4995fbdb9cad4e1ddd4ba1de4720a63504194a3ac3653a7d7"
+doc_hash = "sha256:749faba608c034e446228a67b3ffedcf8471131640373c1c2b96650f1ad32aa1"
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:98c401990d4ff834"
+name = "add_decay_heat_precursor1"
+qual = "DecayHeat::add_decay_heat_precursor1"
+hash = "sha256:edfe7a47f41675e542bf71e66d0c5d8ad599d199aebc6b2bf354b42129be8387"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:34e82e5db7bd6dea"
+name = "add_decay_heat_precursor2"
+qual = "DecayHeat::add_decay_heat_precursor2"
+hash = "sha256:2851b450165d70702cdee2720d425a290467ec7caf300edd6d51515070b1e766"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:81c6f9994ae4c5f1"
+name = "add_decay_heat_precursor3"
+qual = "DecayHeat::add_decay_heat_precursor3"
+hash = "sha256:78fed95dd5b884f8fbcab848a1b8bdfcec9546099e42dd25e53ce58d227a36b7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:d7218e732793f7a9"
+name = "add_decay_heat_precursor4"
+qual = "DecayHeat::add_decay_heat_precursor4"
+hash = "sha256:21e316eae9774d1ba3f509fea889b56cdd2d333d2c8cddfd821544826e1bfca5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:f4a67f08a4ea8e2e"
+name = "add_decay_heat_precursor5"
+qual = "DecayHeat::add_decay_heat_precursor5"
+hash = "sha256:6f5ca18d4d2069dd374b30d7a21f8877f90f67a41af08359c354e97850c284a4"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:5ddb40bdca495450"
+name = "add_decay_heat_precursor6"
+qual = "DecayHeat::add_decay_heat_precursor6"
+hash = "sha256:370e00bba8fd98f99a008561548ed7e45b2068faa5cce341706946f1167f2132"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:03f729306c0a529d"
+name = "add_decay_heat_precursor7"
+qual = "DecayHeat::add_decay_heat_precursor7"
+hash = "sha256:69cf270afb34eb5a4da2b41c853ed82c507a2cf38470a542dc14b6be117b1acf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:bd4360b177e9b60f"
+name = "calc_decay_heat_power_1"
+qual = "DecayHeat::calc_decay_heat_power_1"
+hash = "sha256:cb2126c95c473855bedd6df2c8e0c15151d51338721bd0388414d0b7b6594043"
+doc_hash = "sha256:134e5d8a1874aecdae5179bbb354a515a08bf8e3bd80a1446576cace50749a24"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:da74b0b7a2dd36c0"
+name = "calc_decay_heat_power_2"
+qual = "DecayHeat::calc_decay_heat_power_2"
+hash = "sha256:c6c4394206104974fbce5bc875ec65853037cea415f3002b16fc240f31ed3a2b"
+doc_hash = "sha256:134e5d8a1874aecdae5179bbb354a515a08bf8e3bd80a1446576cace50749a24"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:976b3d006fb0293c"
+name = "calc_decay_heat_power_3"
+qual = "DecayHeat::calc_decay_heat_power_3"
+hash = "sha256:10878a822ae355df6c6c13647b3a24aedc4eec1a46321053f87082f1c0f8d620"
+doc_hash = "sha256:134e5d8a1874aecdae5179bbb354a515a08bf8e3bd80a1446576cace50749a24"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:8a8e3fa994c188af"
+name = "calc_decay_heat_power_4"
+qual = "DecayHeat::calc_decay_heat_power_4"
+hash = "sha256:7e4c10c85e6c6a46d22fc61fff7f33b660ce62b8fe9cbf274033d355d0f1fd28"
+doc_hash = "sha256:134e5d8a1874aecdae5179bbb354a515a08bf8e3bd80a1446576cace50749a24"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:687f793a6cacefed"
+name = "calc_decay_heat_power_5"
+qual = "DecayHeat::calc_decay_heat_power_5"
+hash = "sha256:cdbcb466059bf32dd4acbaa29a72d3ecf5958b1ad105d017d7663befe1fb91e4"
+doc_hash = "sha256:134e5d8a1874aecdae5179bbb354a515a08bf8e3bd80a1446576cace50749a24"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:5121d04381cfc4ca"
+name = "calc_decay_heat_power_6"
+qual = "DecayHeat::calc_decay_heat_power_6"
+hash = "sha256:1a693a997e1dcc968b56c8e12eebea06f0015e6552b27cbb5a0693df467ead6b"
+doc_hash = "sha256:134e5d8a1874aecdae5179bbb354a515a08bf8e3bd80a1446576cace50749a24"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:3fcbc5c5e5dcc164"
+name = "calc_decay_heat_power_7"
+qual = "DecayHeat::calc_decay_heat_power_7"
+hash = "sha256:eb9117616a871b8e9df05989ab4151663d91f6f60feb689dc2c7d9acbdb2b0ae"
+doc_hash = "sha256:134e5d8a1874aecdae5179bbb354a515a08bf8e3bd80a1446576cace50749a24"
+physical_interface = true
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:3868a0a0c7f8265c"
+name = "default"
+qual = "DecayHeat::default"
+hash = "sha256:84e0dbbe5c3209491e5cf5727247349164fa5f6feb646442a1726f0b12ee603e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."legacy_decay_heat.rs".function]]
+id = "fn:31cde5209db15d05"
+name = "group_one_is_one_backward_euler_step"
+qual = "group_one_is_one_backward_euler_step"
+hash = "sha256:2bba897d2876982f0a71980e8174cc9de299e54ea105b2a197ceb537b2710fe8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."lib.rs"]
 path = "crate"
 
