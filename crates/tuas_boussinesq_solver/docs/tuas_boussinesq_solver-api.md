@@ -342,8 +342,11 @@ wrong heat transfer interaction type
 - **UnwindSafe**
 ## Module `matrix`
 
-Pure-Rust dense LU solver (`SquareMatrix`), inlined from `outram-foam-basic-lib`
-so this crate has no `outram-foam-basic-lib` dependency — see the module doc.
+Pure-Rust dense LU solver (`SquareMatrix`), ~~inlined from `outram-foam-basic-lib`
+so this crate has no `outram-foam-basic-lib` dependency~~ **CORRECTED
+2026-12-14:** re-exported from `outram-foam-basic-lib`, which this crate
+depends on directly (and already did indirectly through
+`outram-park-fork-coolprop` since gh:#1320) — see the module doc.
 Pure-Rust dense LU solver — an **inlined copy** of
 `outram-foam-basic-lib`'s `matrix::SquareMatrix`.
 

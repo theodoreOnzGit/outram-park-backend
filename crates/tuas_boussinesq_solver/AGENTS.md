@@ -289,6 +289,7 @@ use tuas_boussinesq_solver::prelude::beta_testing::*;
 - `uom` — all physical quantities are unit-safe (`Length`, `ThermodynamicTemperature`, `MassRate`, etc.); import units via `uom::si::<quantity>::<unit>`.
 - ~~`ndarray` + `ndarray-linalg` — matrix solvers for array CV energy equations (OpenBLAS on Linux/macOS, Intel MKL on Windows).~~ **CORRECTED 2026-11-10:** `ndarray` only; `ndarray-linalg` is not a dependency (checked in `Cargo.toml`), the solves use `crate::matrix::SquareMatrix`.
 - `outram-park-fork-coolprop` — CoolProp's `LiqNa` fit for liquid sodium (`liquid_database::liquid_sodium_coolprop`, gh:#1320, added 2026-11-10).
+- `outram-foam-basic-lib` — the dense LU solver, re-exported as `crate::matrix::SquareMatrix` (added as a direct dependency 2026-12-14, replacing an inlined copy; it was already reached through `outram-park-fork-coolprop`). Pure Rust; its BLAS benchmark stays behind the opt-in `blas-bench` feature.
 - ~~`peroxide` — numerical methods (used via `#[macro_use] extern crate peroxide` at crate root).~~
 - ~~`roots` — root-finding (Brent-Dekker / regula falsi for flowrate solver).~~
   **CORRECTED 2026-10-20 (gh:#989, #991):** both removed. Root finding, quadrature,

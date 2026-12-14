@@ -10216,6 +10216,7 @@ dependencies = [
  "image",
  "log",
  "ndarray",
+ "outram-foam-basic-lib",
  "outram-park-fork-coolprop",
  "petir",
  "serde",

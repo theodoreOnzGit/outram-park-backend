@@ -48,6 +48,7 @@ std = [
     "ndarray-nostd/std",
     "approx-nostd/std",
     "outram-park-fork-coolprop/std",
+    "outram-foam-basic-lib/std",
     "dep:csv",
     "dep:env_logger",
 ]
@@ -63,6 +64,12 @@ petir = { workspace = true }
 # second sodium correlation. No cycle: the coolprop port depends only on
 # petir, uom and outram-foam-basic-lib, none of which depends on TUAS.
 outram-park-fork-coolprop.workspace = true
+# The dense LU solver behind `crate::matrix` (2026-12-14): re-exported from
+# here instead of carrying an inlined copy. This edge was already present
+# indirectly through `outram-park-fork-coolprop` (above), so it adds no new
+# crate to the build. Pure Rust; `ndarray-linalg`/BLAS stay behind its opt-in
+# `blas-bench` feature, which nothing here turns on.
+outram-foam-basic-lib.workspace = true
 # std-only (gh:#1601): CSV output writes files.
 csv = { workspace = true, optional = true }
 # `ndarray` / `thiserror` without their std defaults (gh:#1601); `std`
