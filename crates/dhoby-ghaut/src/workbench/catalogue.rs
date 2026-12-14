@@ -207,7 +207,7 @@ impl ReactorType {
                 "outram-mc-libs has the ICSBEP LCT-008 lattice; no plant model in the wizard"
             }
             Self::MsrSolidFuel => {
-                "fhr_sim_v2 (digital-twin engine) is a low-fidelity FHR; no high-fidelity model"
+                "fhr_sim_v3 (digital-twin engine) is a low-fidelity FHR; no high-fidelity model"
             }
             Self::MsrLiquidFuel => {
                 "MSRE preset: nee_soon::msre_n1 full core + engine::msre plant; outram-park-fork-moltres has circulating-fuel \

@@ -214,7 +214,8 @@ path = "examples/depressurisation/main.rs"
 # "remove FHRv1"): the hand-coded v2 is restored as ground truth
 # from d58e02867 (full six-group precursor PRKE, time-stepped), as the
 # digital-twin engine's `hand-coded-fhr-sim-v2` example. The agentic rewrite
-# (Nordheim-Fuchs kinetics) is that crate's `fhr_sim_v2`. FHR v1 was removed
+# (Nordheim-Fuchs kinetics) is that crate's ~~`fhr_sim_v2`~~ `fhr_sim_v3`
+# (renamed 2026-12-14, with a headless mode). FHR v1 was removed
 # from here the same day ("remove FHRv1").
 
 [[example]]

@@ -2,7 +2,7 @@
 //!
 //! Ported from the shared-state/physics-thread pattern used by
 //! `tampines-steam-tables`'s `fhr_sim_v1`/`fhr_sim_v2` examples
-//! (`examples/fhr_sim_v2/main.rs`'s `FHRSimulatorApp`/`FHRState`: one
+//! (`examples/fhr_sim_v3/main.rs`'s `FHRSimulatorApp`/`FHRState`: one
 //! `Arc<Mutex<FHRState>>` cloned into three spawned threads -- PRKE
 //! kinetics, thermal-hydraulics, and plot-data updates -- each looping
 //! indefinitely, locking to read inputs and write results back, while the

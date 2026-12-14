@@ -1,0 +1,168 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/fhr_sim_v3/app/local_widgets_and_buttons"
+
+[module."mod.rs"]
+path = "example:fhr_sim_v3::app::local_widgets_and_buttons"
+
+[module."pipes.rs"]
+path = "example:fhr_sim_v3::app::local_widgets_and_buttons::pipes"
+
+[[module."pipes.rs".function]]
+id = "fn:e574a00c658091e2"
+name = "SinglePipeColourBlackRedTempSensitive"
+qual = "SinglePipeColourBlackRedTempSensitive"
+item = "type"
+shape = "struct"
+hash = "sha256:100c0fe6d2d9347008c2ab85c1937379259265372c42fa2c98a6ea46c1a87bc7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:bf7d5612bc75b1ce"
+name = "hotness"
+qual = "SinglePipeColourBlackRedTempSensitive::hotness"
+hash = "sha256:0f36ed4c98c410365625156e24121ff4bf4ce01300150ed3c33a009915eeba8e"
+doc_hash = "sha256:845fa999066bc5a476f0b24b412d6e482f6a4b79dfa8da730bf41bde881db5eb"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:4ba5ff2b40a55b2b"
+name = "new"
+qual = "SinglePipeColourBlackRedTempSensitive::new"
+hash = "sha256:d88e79a7c1e879a0a0bb3200367fff4947a7712cca25b1694a95bd1993e03f7e"
+doc_hash = "sha256:c002e2ad5af933c31b1a5bfccc619db09873f9279ce6212fb966e1c924421eb5"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:086328121087fa4c"
+name = "size"
+qual = "SinglePipeColourBlackRedTempSensitive::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."pipes.rs".function]]
+id = "fn:1019a6d9316423f7"
+name = "ui"
+qual = "SinglePipeColourBlackRedTempSensitive::ui"
+hash = "sha256:3b685b7c5c2c1bed6dbb264304d8672733ff599c32aeaa54565b98ccebd7da4f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:3117009077e9acbb"
+name = "SinglePipeColourBlueRedTempSensitive"
+qual = "SinglePipeColourBlueRedTempSensitive"
+item = "type"
+shape = "struct"
+hash = "sha256:4092966ac666b244ae4c667e3976ccb541b1b9338cc74a2dd5860242a8ccc9ca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:42975acaf20b09d2"
+name = "hotness"
+qual = "SinglePipeColourBlueRedTempSensitive::hotness"
+hash = "sha256:0f36ed4c98c410365625156e24121ff4bf4ce01300150ed3c33a009915eeba8e"
+doc_hash = "sha256:845fa999066bc5a476f0b24b412d6e482f6a4b79dfa8da730bf41bde881db5eb"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:c72e695e02ae829b"
+name = "new"
+qual = "SinglePipeColourBlueRedTempSensitive::new"
+hash = "sha256:d88e79a7c1e879a0a0bb3200367fff4947a7712cca25b1694a95bd1993e03f7e"
+doc_hash = "sha256:c002e2ad5af933c31b1a5bfccc619db09873f9279ce6212fb966e1c924421eb5"
+physical_interface = true
+
+[[module."pipes.rs".function]]
+id = "fn:61ee4572ad9d5b02"
+name = "size"
+qual = "SinglePipeColourBlueRedTempSensitive::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."pipes.rs".function]]
+id = "fn:9d235c066a51a438"
+name = "ui"
+qual = "SinglePipeColourBlueRedTempSensitive::ui"
+hash = "sha256:4f6bd1ec459b92702ee280e22bbf6275fde63a5222a00e7da5e3bf98ca1f8d47"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:4ae267a5257c6d65"
+name = "SinglePipeColourBlueWhiteQualitySensitive"
+qual = "SinglePipeColourBlueWhiteQualitySensitive"
+item = "type"
+shape = "struct"
+hash = "sha256:0c43ba507de1e874853bc15ce9eae6c9bec3a3a3867fd946945f0410f4cdf973"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."pipes.rs".function]]
+id = "fn:a880cb295d6002f3"
+name = "new"
+qual = "SinglePipeColourBlueWhiteQualitySensitive::new"
+hash = "sha256:71132a7942ef055f6096b4116fadda522bed6c468f5803bc03bcf2d465518c9b"
+doc_hash = "sha256:c002e2ad5af933c31b1a5bfccc619db09873f9279ce6212fb966e1c924421eb5"
+
+[[module."pipes.rs".function]]
+id = "fn:d082a46e20c1c6b6"
+name = "size"
+qual = "SinglePipeColourBlueWhiteQualitySensitive::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."pipes.rs".function]]
+id = "fn:c0649e8589e8bfa6"
+name = "ui"
+qual = "SinglePipeColourBlueWhiteQualitySensitive::ui"
+hash = "sha256:62707347539b8cb34d9757292df4f14886959297648b12fb2ab7c9b4a85cf410"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."turbine_widget.rs"]
+path = "example:fhr_sim_v3::app::local_widgets_and_buttons::turbine_widget"
+
+[[module."turbine_widget.rs".function]]
+id = "fn:b5f480be0983dadc"
+name = "TurbineWidget"
+qual = "TurbineWidget"
+item = "type"
+shape = "struct"
+hash = "sha256:288cec20cbac4738f5f5127a034e201d3faa36f7ffb4b19e60f37d7fab754004"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."turbine_widget.rs".function]]
+id = "fn:d2620e722873f88e"
+name = "get_theta"
+qual = "TurbineWidget::get_theta"
+hash = "sha256:4331cb9e02dfcf54260f8911e4cdaf97e8e575b821017051a1e11db42e6657cd"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."turbine_widget.rs".function]]
+id = "fn:e43ca5f7014a9c53"
+name = "new"
+qual = "TurbineWidget::new"
+hash = "sha256:e480cd1dcbe5740b738539600cdb09bebfa1c3905ea72d2cc5c7a104aaa121b3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."turbine_widget.rs".function]]
+id = "fn:673bb357bdefe9a1"
+name = "set_theta"
+qual = "TurbineWidget::set_theta"
+hash = "sha256:8f16db90f18287219095d041846fb2cd5f41ec7ff915da7b24c68bc862278ff5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."turbine_widget.rs".function]]
+id = "fn:4253a377d6f06b0a"
+name = "size"
+qual = "TurbineWidget::size"
+hash = "sha256:7df4771420aa5f672b742ad9bbc5a4f698c905cbd67b3b0063aa9f41ddf297ce"
+doc_hash = "sha256:a34b1883ab09aba1bd1e20602ae83c4de13f5e0693a722c619e82a83f25aed95"
+
+[[module."turbine_widget.rs".function]]
+id = "fn:80ce4b43cd0bc467"
+name = "ui"
+qual = "TurbineWidget::ui"
+hash = "sha256:773505b45f7b11748e94c1e62f993ff32513325874a2168b964b3236db19146b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"

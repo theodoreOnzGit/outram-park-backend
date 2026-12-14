@@ -127,7 +127,7 @@ Full inventory of simulator-shaped targets found:
 | `ciet_educational_simulator_v2` | `crates/outram-park-digital-twin-engine/src/bin/` | bin, GUI + headless + OPC-UA |
 | `ciet_educational_simulator` (v1) | `crates/tuas_boussinesq_solver/examples/` | example, GUI |
 | `ciet_v2_opcua_client` | `crates/outram-park-digital-twin-engine/src/bin/` | bin, client only |
-| `fhr_sim_v2` | `crates/outram-park-digital-twin-engine/examples/` | example, GUI |
+| ~~`fhr_sim_v2`~~ `fhr_sim_v3` (renamed 2026-12-14) | `crates/outram-park-digital-twin-engine/examples/` | example, GUI + headless (since 2026-12-14) |
 | ~~`fhr_sim_v2` (duplicate)~~ | ~~`crates/tampines/examples/`~~ deleted 2026-12-14 | example |
 | ~~`fhr_sim_v1`~~ | ~~`crates/tampines-steam-tables/examples/`~~ removed 2026-12-14 | example |
 | ~~`fhr_sim_v1`~~ | ~~`crates/teh-o-prke/examples/`~~ removed 2026-12-14 | example |
@@ -143,7 +143,9 @@ liability both — see §5.4.
 **CORRECTED 2026-12-14 (gh:#2087)**: resolved by the maintainer's decision — both `fhr_sim_v1` copies
 and the `nee_soon` duplicate were removed. Two remain, both in
 `outram-park-digital-twin-engine`: `hand-coded-fhr-sim-v2` (pre-agentic
-ground truth, kept deliberately) and `fhr_sim_v2` (agentic).
+ground truth, kept deliberately) and ~~`fhr_sim_v2`~~ `fhr_sim_v3` (agentic,
+renamed the same day; it now has a headless mode). The `fhr_sim_v2` paths
+below refer to that example before the rename.
 
 ### 1.2 Status table
 

@@ -602,7 +602,7 @@ papers over it with `.abs()`:
 ~~`crates/tampines/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722`~~ ~~`crates/nee_soon/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722` (moved 2026-11-05)~~,
 ~~`crates/outram-park-digital-twin-engine/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722`~~.
 **CORRECTED 2026-12-14 (gh:#2087)**: the two `fhr_sim_v1` copies and the `nee_soon` copy are deleted;
-the agentic DTE `fhr_sim_v2` now calls the rewritten 23-group
+the agentic DTE ~~`fhr_sim_v2`~~ `fhr_sim_v3` (renamed 2026-12-14) now calls the rewritten 23-group
 `total_decay_heat_power()` with no `.abs()` (`mod.rs:725-726`). The only
 remaining caller of the old routine is the pre-agentic ground-truth copy,
 `crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/prke_backend/mod.rs:334`,

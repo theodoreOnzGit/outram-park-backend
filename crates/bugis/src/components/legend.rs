@@ -8,7 +8,7 @@
 //! it is believed.
 //!
 //! Follows the "Colour to Temperature Legend" idea from the FHR educational
-//! simulator (`examples/fhr_sim_v2/app/side_panel.rs`), which stacks
+//! simulator (`examples/fhr_sim_v3/app/side_panel.rs`), which stacks
 //! temperature-labelled swatches beside the schematic.
 
 use crate::components::temperature_colour;

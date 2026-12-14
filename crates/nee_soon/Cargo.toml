@@ -122,7 +122,7 @@ tampines-steam-tables = { workspace = true, features = ["std"] }
 # GUI dev-dependency block (TUAS, ndarray, egui, bugis, eframe, env_logger,
 # egui_plot, egui_extras).~~ REMOVED 2026-12-14 (gh:#2087, maintainer: one
 # agentic copy). The agentic FHR simulator is the digital-twin engine's
-# `fhr_sim_v2`; the hand-coded ground truth is its `hand-coded-fhr-sim-v2`.
+# `fhr_sim_v3` (renamed from fhr_sim_v2 2026-12-14); the hand-coded ground truth is its `hand-coded-fhr-sim-v2`.
 
 # Needs nuclear data files or file output: `std` only (gh:#1640).
 [[example]]

@@ -202,8 +202,9 @@ removed from this crate and from `teh-o-prke`, and the `nee_soon` copy of
   truth: time-stepped six-group PRKE, legacy decay heat), restored from
   `d58e02867`. Its header lists the dependencies that changed since:
   `cargo run --release -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2`
-- `fhr_sim_v2`, the agentic copy (Nordheim-Fuchs kinetics, 23-group decay
-  heat): `cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v2`
+- ~~`fhr_sim_v2`~~ `fhr_sim_v3` (renamed 2026-12-14), the agentic copy
+  (Nordheim-Fuchs kinetics, 23-group decay heat; `-- --headless` runs it
+  without a window): `cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v3`
 
 ## Compiling `tampines-steam-tables-gui` for Windows (cross-compile from Linux)
 
@@ -260,7 +261,7 @@ calculations for simplicity.
 ```bash
 # ~~cargo run --release -p nee_soon --example fhr_sim_v2~~ (copy deleted 2026-12-14, gh:#2087)
 cargo run --release -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2  # ground truth
-cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v2             # agentic
+cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v3             # agentic
 ```
 
 ### Running the test suite
@@ -324,7 +325,7 @@ it's better to use windows subsystem for linux (WSL), then run:
 ```bash
 # ~~cargo run --release -p nee_soon --example fhr_sim_v2~~ (copy deleted 2026-12-14, gh:#2087)
 cargo run --release -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2  # ground truth
-cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v2             # agentic
+cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v3             # agentic
 ```
 
 **No system BLAS is required** (corrected 2026-08-11). This section used to tell

@@ -53,7 +53,9 @@ worked example. For meshes, plot the mesh itself (cells, patches, zones).
 ## What this is
 
 The reusable **visualization framework** for OUTRAM PARK digital twins, plus
-the offline example simulators built on it (`htgr_sim_v1`, `fhr_sim_v2`,
+the offline example simulators built on it (`htgr_sim_v1`, ~~`fhr_sim_v2`~~
+`fhr_sim_v3` (the agentic FHR, renamed 2026-12-14) and `hand-coded-fhr-sim-v2`
+(the pre-agentic FHR record, gh:#2087),
 `distillation_sim_v1`, plus the `widget_studio` example and the
 `ciet_educational_simulator_v2` / `ciet_v2_opcua_client` binaries, and since
 2026-10-17 the `ciet_web` example: CIET v2's own stepper as wasm for the
@@ -399,7 +401,11 @@ record keeping"). `examples/hand-coded-fhr-sim-v2/`, the hand-coded
 pre-agentic simulator and does **not** get a headless mode: adding one would
 put agentic code into the record. Only the changes its dependencies forced
 are made to it, and they are listed in its `main.rs` header. The exception
-covers that copy only, not the agentic `examples/fhr_sim_v2/`.
+covers that copy only, not the agentic ~~`examples/fhr_sim_v2/`~~
+`examples/fhr_sim_v3/` (renamed 2026-12-14, maintainer: "agentic fhr_sim_v2
+should be a v3 now, it shld have headless mode"), which has one:
+`--headless [steps] [sample_every]`, one step = 100 kinetics steps of 1 ms
+then one 0.1 s thermal-hydraulics step, tested in `examples/fhr_sim_v3/headless.rs`.
 
 This rule applies to **every** egui/eframe simulator in the workspace, not only
 this crate's. It moved here from the workspace `CLAUDE.md` on 2026-09-21; the

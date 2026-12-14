@@ -15,7 +15,7 @@
 //! property relation replaced by a graphite-matrix one, because an HTR-10
 //! pebble is 97% graphite by mass.
 //!
-//! [`PebbleBedThermalHydraulics`]: ../../../fhr_sim_v2/app/prke_backend/pebble_bed_thermal_hydraulics.rs
+//! [`PebbleBedThermalHydraulics`]: ../../../fhr_sim_v3/app/prke_backend/pebble_bed_thermal_hydraulics.rs
 //!
 //! **History: this module used to also hold `PebbleBedCore`, a simpler
 //! effectiveness-NTU closure that treated the helium as external (zero fluid

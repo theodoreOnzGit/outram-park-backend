@@ -56,7 +56,7 @@ See the workspace [vision](../../VISION.md).
 | Scientific literature | MSRE: ORNL-TM-0728, ORNL-TM-1070, ORNL-TM-1626, ORNL-TM-1647, ORNL-4233 (cited in `src/msre/` and [`docs/msre_library.md`](docs/msre_library.md)). EBR-II: ANL-ARC-226/228 and IAEA-TECDOC-1819, SHRT-17 / SHRT-45R (cited in `src/ebr2/` and [`docs/ebr2_library.md`](docs/ebr2_library.md); AI transcriptions, unreviewed). HTR-10: IAEA-TECDOC-1382 Chapter 4 (core-physics benchmark), Gao and Shi (2002), and the Virtual Test Bed's KTA worked example and ZBS tabulation (`src/htr10/` module doc; more in `crates/kovan-literature/CATALOGUE.md`); `htgr_sim_v1`'s beta_eff from Chen et al. (2009). HTR-10 passive decay heat against Hu et al.'s 206 kW. CIET (UC Berkeley) for the v2 simulator. Not a port of one upstream code. |
 | Mathematical equations | Circulating-fuel point kinetics (TM-1626 importance-weighted line model by default, TM-1070 well-stirred as the ablation) with fuel and graphite feedback (`src/msre/`); point kinetics with fast-reactor feedback and lumped fuel / core / IHX / pool (`src/ebr2/model.rs`); KTA packed-bed pressure drop and ZBS bed conductivity (`src/htr10/`); the HTGR plant's energy chain, steam generator and loops in `examples/htgr_sim_v1/physics/` module docs; tracer residence time $\tau = m / \dot{m}$ (below); the twin's reactivity coefficient definition (`src/twin`). |
 | Source code | Library: `msre/`, `ebr2/`, `htr10/`, `twin` (multifidelity twin template and its shell), `multifidelity/` (double-pipe HF to LF), `components/` (physics-backed widgets), `headless/`, `opcua_core/`, `ciet_opcua/`, `htgr_opcua/`; re-exports of `bugis`'s `animation`, `color_maps`, `app_scaffold`, `ascii`. Simulators: `examples/` and `src/bin/`. |
-| Interactive simulations | egui apps: `htgr_sim_v1`, `fhr_sim_v2`, `distillation_sim_v1`, `widget_studio`, `twin_app`, and the `ciet_educational_simulator_v2` / `ciet_v2_opcua_client` binaries. Browser demos (wasm, built from `web/`): `ciet_web`, `msre_web`, `ebr2_web`, `htgr_sim_v1` (`web/htgr/`), `fukushima_web` (password-gated), `double_pipe_twin_web`. Every egui simulator has a headless mode. CLI: `double_pipe_lf_grid`, `hf_lf_double_pipe_dataset`. |
+| Interactive simulations | egui apps: `htgr_sim_v1`, ~~`fhr_sim_v2`~~ `fhr_sim_v3` (agentic FHR, renamed 2026-12-14, with `--headless`), `hand-coded-fhr-sim-v2` (the pre-agentic FHR record, gh:#2087), `distillation_sim_v1`, `widget_studio`, `twin_app`, and the `ciet_educational_simulator_v2` / `ciet_v2_opcua_client` binaries. Browser demos (wasm, built from `web/`): `ciet_web`, `msre_web`, `ebr2_web`, `htgr_sim_v1` (`web/htgr/`), `fukushima_web` (password-gated), `double_pipe_twin_web`. Every egui simulator has a headless mode. CLI: `double_pipe_lf_grid`, `hf_lf_double_pipe_dataset`. |
 | Visualisations | The live simulators themselves, plus committed screenshots: `docs/htgr_sim_v1_schematic_tabs/`, `docs/htgr_screenshots/`, `docs/ebr2_web_screenshots/`, `docs/twin_app_screenshots/`, `web/msre/screenshots/`, and the ORNL-4233 pump-trip comparison plots in `docs/msre_pump_trip/`. |
 | Verification and validation evidence | MSRE ([`docs/msre_library.md`](docs/msre_library.md), 2026-11-11): with the default line model the circulation loss is +8.1 % against TM-1626's measurement and TM-1647's natural period is +5.0 % at 7.3 MW and +2.0 % at 1.0 MW. EBR-II ([`docs/ebr2_library.md`](docs/ebr2_library.md), 2026-11-10, uncalibrated): SHRT-45R base peak P/F 3.00 against the measured 2.8 (+7 %), spanning 2.14–3.35 across the ablations; steady-state flow, inlet temperature and pump head within a few percent and about ±7 K; fuel temperature rise under-predicted by 24 %. HTGR passive decay heat: 254.0 kW against Hu et al.'s 206 kW, +23.3 % (since 2026-09-28, `examples/htgr_sim_v1/physics/decay_heat_removal.rs`). Double-pipe HF to LF ([`verification_and_validation/hf_lf_double_pipe_gh1178.md`](verification_and_validation/hf_lf_double_pipe_gh1178.md), 2026-11-03/04): uncalibrated 1-D UA below the CFD's at 44 of 44 points, by 1.1 % to 21.4 %. CIET in the browser ([`verification_and_validation/ciet_web/README.md`](verification_and_validation/ciet_web/README.md), 2026-10-17): the browser plant equals the desktop stepper field for field. Further records in `verification_and_validation/` (KOH, MFK, filtering, OpenDA). None of this is a validation of a plant. |
 | Human reviews and corrections | 0 functions carry a kovan human-review stamp. One entry in `docs/human-corrections-to-ai-work.md` (2026-08-12: the excursion overlay drew an explosion an HTGR cannot have). `AGENTS.md` records three defects the maintainer caught on 2026-08-14 that the tests did not (a second-law violation, a feedforward controller, a `c_p` shortcut), and the rejected calibration of an axial length to Hu's 206 kW. Struck-through corrections below (pebble-bed core, MSRE default kinetics, module locations). |
@@ -133,8 +133,11 @@ owned by a widget would reset its phase to zero each frame.
 
 ## Examples
 
-~~Both examples are~~ **CORRECTED 2026-11-27** — there are twelve examples,
-not two: eleven declared in `Cargo.toml` (`htgr_sim_v1`, `fhr_sim_v2`,
+~~Both examples are~~ **CORRECTED 2026-11-27** — there are ~~twelve~~
+**thirteen** examples (**CORRECTED 2026-12-14**, gh:#2087: `hand-coded-fhr-sim-v2`
+added, `fhr_sim_v2` renamed `fhr_sim_v3`), not two: ~~eleven~~ **twelve**
+declared in `Cargo.toml` (`htgr_sim_v1`, ~~`fhr_sim_v2`~~ `fhr_sim_v3`,
+`hand-coded-fhr-sim-v2`,
 `distillation_sim_v1`, `widget_studio`, `twin_app`, `ciet_web`, `msre_web`,
 `ebr2_web`, `fukushima_web`, `double_pipe_twin_web`, `double_pipe_lf_grid`)
 and `examples/hf_lf_double_pipe_dataset.rs`. The two below are the original
@@ -143,7 +146,9 @@ model.
 
 ```bash
 cargo run --release --example htgr_sim_v1
-cargo run --release --example fhr_sim_v2
+cargo run --release --example fhr_sim_v3
+cargo run --release --example fhr_sim_v3 -- --headless [steps] [sample_every]
+cargo run --release --example hand-coded-fhr-sim-v2
 ```
 
 ### `htgr_sim_v1`
@@ -224,10 +229,39 @@ not a specific design's numbers. The live steam pressure is still held fixed —
 a sliding-pressure or drum model needs a steam-generator mass-and-energy
 inventory this single-node model does not carry.
 
-### `fhr_sim_v2`
+### ~~`fhr_sim_v2`~~ `fhr_sim_v3`
 
 The fluoride-salt-cooled high-temperature reactor simulator, migrated from
-`tampines-steam-tables`.
+`tampines-steam-tables`. **Renamed 2026-12-14** (gh:#2087, maintainer:
+"agentic fhr_sim_v2 should be a v3 now, it shld have headless mode"): it is
+the agentic rewrite (Nordheim-Fuchs prompt kinetics with a five-group
+delayed layer, 23-group decay heat, salt-freeze guard, pinch-limited steam
+generator, resolved steam-generator tube).
+
+`--headless [steps] [sample_every]` (default 600 steps, every 10) runs it
+with no window and prints a CSV trace. One step is 0.1 s of plant time: 100
+kinetics steps of 1 ms, then one thermal-hydraulics step, the order the GUI
+threads' clocks imply. Tests: `examples/fhr_sim_v3/headless.rs`
+(determinism, harness bounds over 60 s; not validation).
+
+**First headless run (2026-12-14), from the GUI's start-up state** (rods at
+0.40, everything at 500 °C, a 1 W power seed): the plant opens **prompt
+supercritical**. At t = 0.1 s power is 526 MW and the pebble fuel 1086 °C,
+because the fuel starts 567 K below the feedback reference temperature
+(1067.13 °C) and `alpha_f = -2.3077e-4 /K` gives about +0.13 Δk (+20 $) of
+fuel feedback at opening. The fuel feedback then shuts it down (keff 0.938,
+−10 $), and by 30 s the plant holds about 31 MW, fuel about 800 °C, keff
+1.0001, core inlet/outlet 515/540 °C, with no salt freeze; the turbine is
+still at 0.4 MW at 60 s. The GUI runs the same model, so it opens the same
+way. Not changed here; reported on gh:#2087.
+
+### `hand-coded-fhr-sim-v2`
+
+The pre-agentic hand-coded FHR simulator (six-group precursor PRKE,
+time-stepped; `teh_o_prke::legacy_decay_heat`), restored from `d58e02867`
+as ground truth (gh:#2087). Exempt from the headless rule by the
+maintainer's decision (`AGENTS.md`). Its `main.rs` header lists the
+dependency changes made under it.
 
 ## Binaries — CIET Educational Simulator v2
 

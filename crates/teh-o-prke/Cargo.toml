@@ -71,5 +71,5 @@ approx.workspace = true
 # ~~env_logger, local-ip-address, serde, tuas_boussinesq_solver and the
 # egui/eframe GUI block were dev-dependencies of the `fhr_sim_v1` example.~~
 # REMOVED 2026-12-14 with the example (gh:#2087, maintainer: "remove FHRv1").
-# The FHR simulators are now the digital-twin engine's `fhr_sim_v2` (agentic)
+# The FHR simulators are now the digital-twin engine's ~~`fhr_sim_v2`~~ `fhr_sim_v3` (agentic, renamed 2026-12-14)
 # and `hand-coded-fhr-sim-v2` (ground truth).

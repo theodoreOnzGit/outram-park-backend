@@ -226,7 +226,8 @@ eframe.workspace = true
 egui_plot.workspace = true
 egui_extras.workspace = true
 
-# Dev-dependencies for the migrated fhr_sim_v2 simulator example. These are the
+# Dev-dependencies for the migrated ~~fhr_sim_v2~~ fhr_sim_v3 simulator example
+# (renamed 2026-12-14, gh:#2087; hand-coded-fhr-sim-v2 uses them too). These are the
 # physics/support crates the example imports directly that are not already real
 # deps above (tampines, nee_soon, egui, egui_plot, uom, chem-eng are). All
 # inherit versions from the root [workspace.dependencies].
@@ -367,9 +368,13 @@ path = "examples/double_pipe_lf_grid.rs"
 name = "widget_studio"
 path = "examples/widget_studio/main.rs"
 
+# The AGENTIC FHR simulator. ~~fhr_sim_v2~~ RENAMED fhr_sim_v3 2026-12-14
+# (gh:#2087, maintainer: "agentic fhr_sim_v2 should be a v3 now, it shld have
+# headless mode"); `-- --headless [steps] [sample_every]` runs it without a
+# window. The pre-agentic hand-coded v2 is the next entry.
 [[example]]
-name = "fhr_sim_v2"
-path = "examples/fhr_sim_v2/main.rs"
+name = "fhr_sim_v3"
+path = "examples/fhr_sim_v3/main.rs"
 
 # The HAND-CODED FHR simulator v2: ground truth with minimal agentic
 # interference (gh:#2087, maintainer 2026-12-14: "ONE latest legacy copy with
@@ -377,7 +382,7 @@ path = "examples/fhr_sim_v2/main.rs"
 # live in digital twin crate as hand-coded-fhr-sim-v2"). Restored from
 # d58e02867 (tampines-steam-tables/examples/fhr_sim_v2): full six-group
 # precursor PRKE, time-stepped at 25 us. Only compile fixes since; they are
-# listed in its main.rs. `fhr_sim_v2` above is the agentic rewrite
+# listed in its main.rs. ~~`fhr_sim_v2`~~ `fhr_sim_v3` above is the agentic rewrite
 # (Nordheim-Fuchs kinetics).
 [[example]]
 name = "hand-coded-fhr-sim-v2"

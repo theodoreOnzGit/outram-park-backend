@@ -156,7 +156,7 @@ name = "ReactorType"
 qual = "ReactorType"
 item = "type"
 shape = "enum"
-hash = "sha256:894c5eb65151a3c8e7be8c753d227791e2a629bf18a1c7fd22d4c0175d32c967"
+hash = "sha256:6fc7a0d9ee77517f6b3370c95c5a8c80827c21a80472f92bf7f5bc25f49bb91b"
 doc_hash = "sha256:19f710a620a9499912b68766b8b895f1890953b3071fadd9694f278393118a0b"
 
 [[module."catalogue.rs".function]]
@@ -191,7 +191,7 @@ doc_hash = "sha256:6741cdf19aa3ed6f699a15b993c5ec61fcccf88cf0a1f242b27107671f281
 id = "fn:765fb9bab4f3b3f6"
 name = "note"
 qual = "ReactorType::note"
-hash = "sha256:aac97303bf5482b7dbe38dd0b056c1f5fe9788b2ce45a98f4ee730045ed894b7"
+hash = "sha256:cdb39b2073a8371093b961172fdd332c1e96fcda1f75c98ebd27feb9b132e060"
 doc_hash = "sha256:5e5fd93a05ea0660a0e6e76c44a845a6aa2fe35cb15cd3194141f285ae4099fd"
 
 [[module."catalogue.rs".function]]

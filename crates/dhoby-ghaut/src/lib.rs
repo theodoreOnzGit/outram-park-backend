@@ -48,7 +48,7 @@
 //! | Surface authoring, no solver dependency | `outram-blender` |
 //! | Headless bridges + ungated integration examples | `nee_soon` |
 //! | **The windowed studios that drive those bridges** | **`dhoby-ghaut`** |
-//! | Offline digital-twin simulators (`htgr_sim_v1`, `fhr_sim_v2`) | `outram-park-digital-twin-engine` |
+//! | Offline digital-twin simulators (`htgr_sim_v1`, ~~`fhr_sim_v2`~~ `fhr_sim_v3`, `hand-coded-fhr-sim-v2`) | `outram-park-digital-twin-engine` |
 //!
 //! # The defect this split is a response to
 //!
