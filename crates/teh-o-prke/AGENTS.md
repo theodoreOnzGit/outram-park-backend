@@ -162,7 +162,9 @@ cargo run -p teh-o-prke --example fhr_sim_v1 --release   # FHR educational GUI
 
 ~~Requires system OpenBLAS (see root CLAUDE.md).~~ **CORRECTED 2026-11-01:**
 no BLAS is needed; `Cargo.toml` has no `ndarray-linalg` and the solve is the
-pure-Rust `matrix::SquareMatrix`.
+pure-Rust `matrix::SquareMatrix`. Since 2026-12-14 that type, with
+`solve_gaussian_openfoam`, lives in `outram-foam-basic-lib` and
+`crate::matrix` re-exports it (a direct dependency, replacing an inlined copy).
 
 ## Conventions
 

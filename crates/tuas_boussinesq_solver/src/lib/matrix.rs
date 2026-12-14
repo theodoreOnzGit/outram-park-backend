@@ -43,7 +43,7 @@
 //! `outram-foam-basic-lib/src/matrix/square_matrix.rs` had the same function
 //! bodies (only `rustfmt` layout differed; upstream adds `inverse` and
 //! `multiply_vector`), so every solve gives bit-identical results.
-//! `teh-o-prke` still carries its own inlined copy.
+//! `teh-o-prke` made the same switch the same day.
 //!
 //! Pure Rust, no `ndarray`, no BLAS/LAPACK (`outram-foam-basic-lib` pulls in
 //! `ndarray-linalg` only behind its opt-in `blas-bench` feature), so it builds

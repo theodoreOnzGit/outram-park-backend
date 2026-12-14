@@ -1167,8 +1167,10 @@ pub struct CirculatingPointKinetics {
 - **UnwindSafe**
 ## Module `matrix`
 
-Pure-Rust dense LU solver (`SquareMatrix`), inlined from `outram-foam-basic-lib`
-so this crate has no `outram-foam-basic-lib` dependency — see the module doc.
+Pure-Rust dense LU solver (`SquareMatrix`), ~~inlined from `outram-foam-basic-lib`
+so this crate has no `outram-foam-basic-lib` dependency~~ **CORRECTED
+2026-12-14:** re-exported from `outram-foam-basic-lib`, which this crate
+now depends on directly — see the module doc.
 Pure-Rust dense LU solver — an **inlined copy** of
 `outram-foam-basic-lib`'s `matrix::SquareMatrix`.
 

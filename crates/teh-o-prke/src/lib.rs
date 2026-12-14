@@ -49,8 +49,10 @@ pub mod prelude;
 
 pub mod zero_power_prke;
 
-/// Pure-Rust dense LU solver (`SquareMatrix`), inlined from `outram-foam-basic-lib`
-/// so this crate has no `outram-foam-basic-lib` dependency — see the module doc.
+/// Pure-Rust dense LU solver (`SquareMatrix`), ~~inlined from `outram-foam-basic-lib`
+/// so this crate has no `outram-foam-basic-lib` dependency~~ **CORRECTED
+/// 2026-12-14:** re-exported from `outram-foam-basic-lib`, which this crate
+/// now depends on directly — see the module doc.
 pub mod matrix;
 
 /// contains functions and structs for fuel temperature feedback

@@ -45,6 +45,13 @@ uom.workspace = true
 # reuses this crate's TransferFnFirstOrder -- see src/nordheim_fuchs.rs
 # no_std-capable since gh:#1612; `std` below turns on its CSV helpers.
 chem-eng-real-time-process-control-simulator = { workspace = true }
+# The dense solvers behind `crate::matrix` (2026-12-14): the Crout LU and
+# OpenFOAM's Gaussian elimination (`solve_gaussian_openfoam`), re-exported
+# from here instead of an inlined copy. No cycle: outram-foam-basic-lib
+# depends on none of teh-o-prke, chem-eng, TUAS or nee_soon. With default
+# features off it adds only petir, thiserror and uom, which this crate
+# already uses; ndarray-linalg/BLAS stay behind its opt-in `blas-bench`.
+outram-foam-basic-lib.workspace = true
 
 [features]
 # `std` (default, gh:#1600): without it the crate is `no_std` + `alloc`,
@@ -54,6 +61,7 @@ std = [
     "ndarray-nostd/std",
     "thiserror-nostd/std",
     "chem-eng-real-time-process-control-simulator/std",
+    "outram-foam-basic-lib/std",
 ]
 default = ["std"]
 

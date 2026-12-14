@@ -101,12 +101,19 @@ these source files. To respect OpenFOAM copyright, the PRKE files here
 are also released under GPLv3 (~~GPLv3~~ the crate is **AGPL-3.0-only** as a combined work, ported files keep GPL-3.0; relicensed 2026-10-20, gh:#973).
 
 **The dense LU matrix solver (`src/matrix.rs`) is also from OpenFOAM** —
-specifically, it is an inlined copy of `outram-foam-basic-lib`'s
+specifically, ~~it is an inlined copy of `outram-foam-basic-lib`'s
 `matrix::SquareMatrix` (itself an OpenFOAM translation), copied in directly
 rather than kept as a path dependency so that the inter-crate dependency
 graph stays acyclic (a future `tampines`/`nee_soon` composition can pull in
 `teh-o-prke` and `tuas_boussinesq_solver` together without a dependency
-loop). See the header of `src/matrix.rs` for the full attribution.
+loop)~~ **CORRECTED 2026-12-14:** it is `outram-foam-basic-lib`'s
+`matrix::SquareMatrix` (itself an OpenFOAM translation), re-exported as
+`teh_o_prke::matrix` from a direct dependency. The inlined copy is gone, and
+its extra `solve_gaussian_openfoam` (OpenFOAM's `Foam::solve` elimination,
+gh:#1439) moved unchanged into `outram-foam-basic-lib`. No loop forms:
+`outram-foam-basic-lib` depends on none of `teh-o-prke`, `chem-eng`, TUAS or
+`nee_soon` (checked with `cargo tree`). See `src/matrix.rs` and
+`outram-foam-basic-lib/src/matrix/square_matrix.rs` for the attribution.
 
 
 ## Bookkeeping status

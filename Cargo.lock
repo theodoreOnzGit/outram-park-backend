@@ -9805,6 +9805,7 @@ dependencies = [
  "env_logger",
  "local-ip-address",
  "ndarray",
+ "outram-foam-basic-lib",
  "petir",
  "serde",
  "thiserror 2.0.21",
