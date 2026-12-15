@@ -3892,7 +3892,7 @@ name = "HtgrPlant"
 qual = "HtgrPlant"
 item = "type"
 shape = "struct"
-hash = "sha256:ef523d2bab4addca44996389fe5704319df28faa4dcfde9b1e0db3c51c7e2710"
+hash = "sha256:d6e14e83bd072866911a09baeed2dbed964fc76b6651294139c46baeab2035fe"
 doc_hash = "sha256:fa45ae7aa16c659059413763dbb38763eceb7c32c769e98cfff77f3d8cd5861c"
 
 [[module."mod.rs".function]]
@@ -4152,7 +4152,7 @@ doc_hash = "sha256:81ed25e8e46cab1287fd128f7579e5bde86ee86dde2e1c140f86932ae9119
 id = "fn:65f842b44096e6fb"
 name = "write_snapshot"
 qual = "HtgrPlant::write_snapshot"
-hash = "sha256:5f12fac83c02ac3cd5cd19be4650ee29235c03af6a8bc38101610c67c79da968"
+hash = "sha256:a6b701b5880217552d970f56b3f89e66ec5beddb376d9b2d4b8935e1de78de6e"
 doc_hash = "sha256:68fbd72ba4bd7f167f31760a0427f86b8297c41f8618c5b683f880fa89ab1659"
 
 [[module."mod.rs".function]]

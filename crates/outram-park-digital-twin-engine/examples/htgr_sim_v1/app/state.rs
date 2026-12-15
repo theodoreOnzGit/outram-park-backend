@@ -355,6 +355,14 @@ pub struct HtgrSnapshot {
     /// labels [`Self::peak_kernel_temperature_k`] as the hottest R-Z fuel
     /// zone instead of the kernel of a core-average pebble.
     pub core_is_rz_tier: bool,
+    /// `true` once the physics side has written this snapshot at least once
+    /// ([`crate::physics::HtgrPlant::write_snapshot`] sets it). Until then
+    /// the GUI holds only the opening default, where the fuel fields are
+    /// `NAN` because nothing has run yet, not because the tier cannot resolve
+    /// them; the panels say "simulator loading…" then (gh:#2101). On the web
+    /// the physics runs in a worker and is still being built while the page
+    /// draws its first frames.
+    pub physics_published: bool,
     /// Running MAXIMUM of [`Self::peak_kernel_temperature_k`] since the plant
     /// was built or **Reset max** (Diagnostics tab) was last pressed \[K\] (gh:#964); `NAN`
     /// until a kernel has been resolved. ~~Shown on the main page as "Peak fuel
@@ -1089,6 +1097,7 @@ impl Default for HtgrSnapshot {
             // opening frame must not show a fabricated fuel temperature.
             peak_kernel_temperature_k: f64::NAN,
             core_is_rz_tier: false,
+            physics_published: false,
             peak_kernel_max_k: f64::NAN,
             peak_kernel_max_time_s: f64::NAN,
             peak_fuel_reset_requested: false,

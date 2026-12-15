@@ -3013,6 +3013,15 @@ doc_hash = "sha256:05eed88e82b6fd3bf05d80ed039443ca3d8044db22f105cd14300196a9faf
 path = "example:htgr_sim_v1::app::panels"
 
 [[module."panels.rs".function]]
+id = "fn:2ecb35d6e9414f87"
+name = "FUEL_LOADING_TEXT"
+qual = "FUEL_LOADING_TEXT"
+item = "const"
+shape = "const"
+hash = "sha256:c6ec08e9c3a433a676fe6c86841ae997c55bf845f52348d1899d3a3adc39cb7c"
+doc_hash = "sha256:f99d3ff844c3725663ff88c2ae3107cdcdafac2666ef8bca6b65f8b5e55ad8ac"
+
+[[module."panels.rs".function]]
 id = "fn:669ff5f3a300fff1"
 name = "MAX_FUEL_HOVER"
 qual = "MAX_FUEL_HOVER"
@@ -3159,14 +3168,14 @@ doc_hash = "sha256:362ac83edf4bca73ad05f0901e57b706e0578f285d6f63a97b73eb8a1f617
 id = "fn:4968b351d4c2ecdc"
 name = "draw_max_fuel_indicator"
 qual = "draw_max_fuel_indicator"
-hash = "sha256:ea2dc3245f26b2944e512a5c97339fba37d60a82e0b2a4d842d6b1b5edfbba0b"
+hash = "sha256:a13fc391954b744622dc4033cbba480934eee55e0dcda7ff4fcd0cdaa0ea699a"
 doc_hash = "sha256:4a3284e417bc298fd132824456e5494dfc08294e6d5b368126bd997701192c76"
 
 [[module."panels.rs".function]]
 id = "fn:1cbaf8aac18bc240"
 name = "draw_peak_fuel_corner"
 qual = "draw_peak_fuel_corner"
-hash = "sha256:bcd83e0ef94d4fdbc610d36f661ba8dd4e337d9d6583a93ed4c247c83b580247"
+hash = "sha256:dbf2991f2caca069afc4fa4df5d1aaf2b9196b4dc280568d62d3ee979f94df22"
 doc_hash = "sha256:44ff87dac5ae8552566eeab908e0f57fffa562b98c2a41c1eaa8657f66d1a4ae"
 
 [[module."panels.rs".function]]
@@ -3236,8 +3245,8 @@ doc_hash = "sha256:3cfa00a4859e9968d57dc82dd9c0b1200e81f40dfed7a69676471c0207d54
 id = "fn:5f74d34f0115dc62"
 name = "max_fuel_text"
 qual = "max_fuel_text"
-hash = "sha256:52df4b53e618da15e472efbc86cae0eb14e047be075e0bbb02bb7bb5b5452453"
-doc_hash = "sha256:139ca2bceecb0f3036e2d2e0762fec5b9a8bab2d6142a71b3e6493f352f14412"
+hash = "sha256:0b7a14fde757f409d121f2a51b3273cd82c69f8c20984ed7ac89cd3f1bd18f33"
+doc_hash = "sha256:7817e6f0af68f14a006672618b84e58c4dc6cfc4709894e4d8366fe3518720f9"
 
 [[module."panels.rs".function]]
 id = "fn:2c9d0bc581573ad5"
@@ -3250,8 +3259,8 @@ doc_hash = "sha256:30885afbedd62218c89a5dea3feef729381d8469bdc411c4f82096b80c36d
 id = "fn:4fa39bd958c80f53"
 name = "peak_fuel_text"
 qual = "peak_fuel_text"
-hash = "sha256:f92c5d24a5324a408cc590f24a235469ebfedbe233dc22c5647fd0257ad6ca99"
-doc_hash = "sha256:1a19a5f8f441a3dbc5d49ce022f4a88066f0b810e1f04ee71eb6f76ef4107bd2"
+hash = "sha256:007a39c7f1458ba243bc9240d1a337b522a04e0a435b7c4573f44d6f97830434"
+doc_hash = "sha256:66a8075a417602e0fc95eead332e548cd9fc0434653d2f312eeca58afde128a2"
 
 [[module."panels.rs".function]]
 id = "fn:bab15787c40945a5"
@@ -3331,10 +3340,18 @@ doc_hash = "sha256:b349a7a3ded16a999826c87daac1841b7b199d8910b81ccce26ab6adc1913
 test = true
 
 [[module."panels.rs".function]]
+id = "fn:5667483e3a289891"
+name = "the_fuel_indicators_say_loading_until_the_physics_publishes"
+qual = "the_fuel_indicators_say_loading_until_the_physics_publishes"
+hash = "sha256:07fb9cf6390e63887014495c73caf7462fbec798cec8dd88c3688ca6ccccd120"
+doc_hash = "sha256:b3b20ade50d7fdcc288ff746efdccd504f316e8fed4693704b55963dc5775064"
+test = true
+
+[[module."panels.rs".function]]
 id = "fn:4391a47465276490"
 name = "the_peak_fuel_indicator_text_is_honest"
 qual = "the_peak_fuel_indicator_text_is_honest"
-hash = "sha256:aa00195c764fcafdac0cce9fe17312e1ea814296c22dcbf9856ddbd35af06d0f"
+hash = "sha256:48a0ce1118dd3b2699692b610b2e1542991d2122c3ea190d7b5a2d14feca21f9"
 doc_hash = "sha256:fe78d13f67fcb0d18955cd63ec8f201a670a56fe25cf05ad016d75d10145d511"
 test = true
 
@@ -4188,14 +4205,14 @@ name = "HtgrSnapshot"
 qual = "HtgrSnapshot"
 item = "type"
 shape = "struct"
-hash = "sha256:d4bb00c5bc85466fd31bd1c870c1e999db2427326428f624b19042f83ef6fd5f"
+hash = "sha256:337cd6d64147385a637cc2ddb3d9e68306fe3743f339845fb4857233ce19695d"
 doc_hash = "sha256:ea1e0fc32f6c4dfe1cf36023e2f55b792727abcb365a1ca324a8be386009f835"
 
 [[module."state.rs".function]]
 id = "fn:aeeecc0192c13f6c"
 name = "default"
 qual = "HtgrSnapshot::default"
-hash = "sha256:2bbdc3a105fae106426ce5a1e452c56812f6fad18368727c749ce3df6d61b361"
+hash = "sha256:e847a9901664296f24fe9738b8bfeece1ddcbb307ff58f7adab97863e01f3cdc"
 doc_hash = "sha256:a67d9ed279bce45006fe89893ef230631441433177101ef6a80b1532b42ce8ce"
 
 [[module."state.rs".function]]

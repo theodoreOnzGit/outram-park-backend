@@ -2766,6 +2766,8 @@ impl HtgrPlant {
     /// writing only the *output* fields and leaving the GUI-owned control
     /// inputs untouched.
     pub fn write_snapshot(&self, s: &mut HtgrSnapshot) {
+        // The GUI's "simulator loading…" ends here (gh:#2101).
+        s.physics_published = true;
         // The control-volume list, read from this assembled plant (gh:#1718).
         s.control_volumes =
             control_volumes::CvSnapshot::from_map(&control_volumes::control_volume_map(self));

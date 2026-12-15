@@ -179,12 +179,20 @@ pub(crate) const PEAK_FUEL_HOVER: &str = "The current temperature, updated live 
      168 K BELOW Gao & Shi (2002) Table 2's 918.7 degC maximum fuel temperature \
      (physics::PeakFuelRecord). A shape function is tracked in #965.";
 
+/// What a fuel indicator shows while the physics has not published its
+/// first snapshot (gh:#2101). Before, the opening frames read "not resolved
+/// by this tier", which looked like a bug (maintainer, 2026-12-15).
+pub(crate) const FUEL_LOADING_TEXT: &str = "simulator loading\u{2026}";
+
 /// The indicator's value text: the live kernel temperature in the display
-/// unit, or "not resolved by this tier" when it is `NAN` -- never a
-/// substitute temperature.
-pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
+/// unit; "simulator loading…" when it is `NAN` because the physics has not
+/// published yet (`published` false, gh:#2101); or "not resolved by this
+/// tier" when it is `NAN` after that -- never a substitute temperature.
+pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64, published: bool) -> String {
     if kernel_k.is_finite() {
         kelvin_scalar_display(unit, kernel_k, 1)
+    } else if !published {
+        FUEL_LOADING_TEXT.to_string()
     } else {
         "not resolved by this tier".to_string()
     }
@@ -223,7 +231,11 @@ pub(crate) fn draw_peak_fuel_corner(
     let content = peak_fuel_corner::PeakFuelCornerContent {
         label: label.to_string(),
         hover: hover.to_string(),
-        value_text: peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k),
+        value_text: peak_fuel_text(
+            display_unit,
+            snapshot.peak_kernel_temperature_k,
+            snapshot.physics_published,
+        ),
         series: in_display_unit(&plots.peak_kernel_temperature_k, display_unit),
         unit_symbol: temperature_unit_symbol(display_unit).to_string(),
     };
@@ -284,15 +296,19 @@ pub(crate) const MAX_FUEL_HOVER: &str = "The running maximum, since the plant wa
      2334 K); press Reset max to drop it.";
 
 /// The maximum indicator's value text: the running maximum in the display
-/// unit and the plant time it was reached, or "not resolved by this tier"
-/// when the record is empty (`NAN`) -- never a substitute temperature.
-pub(crate) fn max_fuel_text(unit: LegendUnit, max_k: f64, time_s: f64) -> String {
+/// unit and the plant time it was reached; "simulator loading…" when the
+/// record is empty (`NAN`) because the physics has not published yet
+/// (gh:#2101); or "not resolved by this tier" when it is empty after that
+/// -- never a substitute temperature.
+pub(crate) fn max_fuel_text(unit: LegendUnit, max_k: f64, time_s: f64, published: bool) -> String {
     if max_k.is_finite() {
         format!(
             "{} at t = {:.1} s",
             kelvin_scalar_display(unit, max_k, 1),
             time_s
         )
+    } else if !published {
+        FUEL_LOADING_TEXT.to_string()
     } else {
         "not resolved by this tier".to_string()
     }
@@ -316,6 +332,7 @@ fn draw_max_fuel_indicator(
             display_unit,
             snapshot.peak_kernel_max_k,
             snapshot.peak_kernel_max_time_s,
+            snapshot.physics_published,
         ))
         .size(20.0)
         .strong(),
@@ -1514,12 +1531,12 @@ mod tests {
     #[test]
     fn the_peak_fuel_indicator_text_is_honest() {
         use super::{peak_fuel_text, PEAK_FUEL_HOVER, PEAK_FUEL_LABEL};
-        let t = peak_fuel_text(LegendUnit::Kelvin, 1150.0);
+        let t = peak_fuel_text(LegendUnit::Kelvin, 1150.0, true);
         assert!(t.contains("1150"), "{t}");
-        let c = peak_fuel_text(LegendUnit::Celsius, 1150.0);
+        let c = peak_fuel_text(LegendUnit::Celsius, 1150.0, true);
         assert!(c.contains("876.9"), "{c}");
         assert_eq!(
-            peak_fuel_text(LegendUnit::Kelvin, f64::NAN),
+            peak_fuel_text(LegendUnit::Kelvin, f64::NAN, true),
             "not resolved by this tier"
         );
         assert!(PEAK_FUEL_LABEL.contains("core-average pebble"));
@@ -1527,10 +1544,10 @@ mod tests {
         assert!(PEAK_FUEL_HOVER.contains("#965"));
         assert!(PEAK_FUEL_LABEL.contains("live") && PEAK_FUEL_HOVER.contains("live"));
         // The running maximum, now on the Diagnostics tab.
-        let m = super::max_fuel_text(LegendUnit::Kelvin, 1150.0, 12.34);
+        let m = super::max_fuel_text(LegendUnit::Kelvin, 1150.0, 12.34, true);
         assert!(m.contains("1150") && m.contains("12.3 s"), "{m}");
         assert_eq!(
-            super::max_fuel_text(LegendUnit::Kelvin, f64::NAN, f64::NAN),
+            super::max_fuel_text(LegendUnit::Kelvin, f64::NAN, f64::NAN, true),
             "not resolved by this tier"
         );
         assert!(super::MAX_FUEL_LABEL.contains("core-average pebble"));
@@ -1560,5 +1577,31 @@ mod tests {
         let mut s = crate::app::state::HtgrSnapshot::default();
         one_node.write_snapshot(&mut s);
         assert!(!s.core_is_rz_tier);
+    }
+
+    /// Before the physics publishes its first snapshot, both fuel
+    /// indicators say "simulator loading…", not "not resolved by this tier"
+    /// (gh:#2101; maintainer, 2026-12-15: at start-up the tier message
+    /// "makes it look like a bug"). Reached through the real path: the
+    /// opening default snapshot is unpublished, and one `write_snapshot` from
+    /// a one-node plant publishes it and resolves a kernel temperature.
+    /// The tier message stays for a published snapshot with no kernel
+    /// (checked in `the_peak_fuel_indicator_text_is_honest`).
+    #[test]
+    fn the_fuel_indicators_say_loading_until_the_physics_publishes() {
+        use super::{max_fuel_text, peak_fuel_text, FUEL_LOADING_TEXT};
+        let mut s = crate::app::state::HtgrSnapshot::default();
+        assert!(!s.physics_published, "the opening snapshot has not been published");
+        let live = peak_fuel_text(LegendUnit::Kelvin, s.peak_kernel_temperature_k, s.physics_published);
+        let max = max_fuel_text(LegendUnit::Kelvin, s.peak_kernel_max_k, s.peak_kernel_max_time_s, s.physics_published);
+        assert_eq!(live, FUEL_LOADING_TEXT);
+        assert_eq!(max, FUEL_LOADING_TEXT);
+        assert!(!live.contains("not resolved"), "{live}");
+
+        crate::physics::HtgrPlant::new_one_node().write_snapshot(&mut s);
+        assert!(s.physics_published, "write_snapshot publishes");
+        let live = peak_fuel_text(LegendUnit::Kelvin, s.peak_kernel_temperature_k, s.physics_published);
+        assert!(s.peak_kernel_temperature_k.is_finite(), "the one-node tier resolves a kernel");
+        assert!(live.contains('K') && live != FUEL_LOADING_TEXT, "{live}");
     }
 }
