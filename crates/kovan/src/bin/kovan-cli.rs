@@ -510,6 +510,30 @@ enum Command {
     /// workspace member in exactly one partition whose dependency closure
     /// stays within `--max-closure` packages (memory grows with the
     /// closure). Writes the plan as JSON (stdout, or `--out`).
+    /// Exports a kovan library as a ZIP (Flow 5, GitHub #2102): its
+    /// tracked files plus `kovan-export.toml` (format, source commit, each
+    /// file's SHA-256, submodules by commit). Submodule contents and
+    /// `.kovan/` are not included.
+    ExportZip {
+        /// The library folder (its `kovan_root.toml`'s folder).
+        #[arg(long)]
+        library: PathBuf,
+        /// Where to write the ZIP.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Re-imports a ZIP made by `export-zip` (or the web side) into a
+    /// library, three-way per file: nothing authored is overwritten;
+    /// conflicts and binary files are set aside under `.kovan/import/`,
+    /// and deletions are only listed.
+    ImportZip {
+        /// The library folder.
+        #[arg(long)]
+        library: PathBuf,
+        /// The ZIP to import.
+        #[arg(long)]
+        zip: PathBuf,
+    },
     /// Zips the derived kovan.toml cache (`target/kovan/derived/`, GitHub
     /// #1779) with a manifest naming `--commit` (default `HEAD`): what the
     /// nightly publishes for machines without the cache.
@@ -1054,6 +1078,8 @@ fn run(command: Command) -> Result<(), String> {
                 .map_err(|error| error.to_string())?;
             commands::call_graph::run_keys(&root, crates.as_deref().map(commands::call_graph::parse_crates))
         }
+        Command::ExportZip { library, out } => export_zip(&library, &out),
+        Command::ImportZip { library, zip } => import_zip(&library, &zip),
         Command::DerivedCachePack { workspace, out, commit } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())
                 .map_err(|error| error.to_string())?;
@@ -1708,4 +1734,55 @@ fn derived_cache_fetch(root: &std::path::Path, url: Option<String>) -> Result<()
 #[cfg(not(all(feature = "lookup-net", not(target_os = "android"))))]
 fn derived_cache_fetch(_root: &std::path::Path, _url: Option<String>) -> Result<(), String> {
     Err("derived-cache-fetch needs kovan built with the `lookup-net` feature".into())
+}
+
+/// `export-zip`: CLI glue over `kovan::interop::export` (exempt from the
+/// test rule as CLI glue; `interop`'s tests reach the export).
+fn export_zip(library: &std::path::Path, out: &std::path::Path) -> Result<(), String> {
+    let now = kovan::digitiser::dataset::utc_now_iso8601();
+    let (bytes, manifest) = match kovan::interop::export(library, &now) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    match std::fs::write(out, &bytes) {
+        Ok(()) => {
+            println!(
+                "export-zip: {} file(s), {} submodule(s) referenced, at {} -> {}",
+                manifest.files.len(),
+                manifest.submodules.len(),
+                if manifest.source_commit.is_empty() { "no commit" } else { &manifest.source_commit },
+                out.display()
+            );
+            Ok(())
+        }
+        Err(e) => Err(format!("{}: {e}", out.display())),
+    }
+}
+
+/// `import-zip`: CLI glue over `kovan::interop::reimport` (exempt from the
+/// test rule as CLI glue; `interop`'s tests reach the import).
+fn import_zip(library: &std::path::Path, zip: &std::path::Path) -> Result<(), String> {
+    let bytes = match std::fs::read(zip) {
+        Ok(b) => b,
+        Err(e) => return Err(format!("{}: {e}", zip.display())),
+    };
+    let r = match kovan::interop::reimport(library, &bytes) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    println!("import-zip: {} file(s) considered, {} written", r.decisions.len(), r.written.len());
+    for (what, list) in [
+        ("written", &r.written),
+        ("conflict (nothing overwritten)", &r.conflicts),
+        ("binary, set aside", &r.binary_set_aside),
+        ("deleted in the ZIP, not deleted here", &r.pending_deletions),
+    ] {
+        for path in list {
+            println!("  {what}: {path}");
+        }
+    }
+    if !r.conflicts.is_empty() || !r.binary_set_aside.is_empty() {
+        println!("  set-aside copies: {}", r.set_aside_dir.display());
+    }
+    Ok(())
 }

@@ -419,6 +419,9 @@ regex = "1"                  # pure-Rust, Android-friendly regex — capture ext
 # (`normalizeForSearch`, GitHub #751). Already in Cargo.lock (0.1.25, via
 # idna); pure Rust, Android- and wasm-clean.
 unicode-normalization = "0.1"
+# The same crate without `std`, for kovan-core (gh:#2102); kovan-core forwards
+# `unicode-normalization-nostd/std` from its own `std`.
+unicode-normalization-nostd = { package = "unicode-normalization", version = "0.1", default-features = false }
 # The citeproc-js port's collation (`citeproc::js::locale_compare`, GitHub #795): ICU4X, the
 # same CLDR collation data node's ICU uses for `localeCompare`. Unicode-3.0 licence
 # (permissive, GPL- and AGPL-compatible). Already in Cargo.lock (2.3.x, via hayagriva (since removed, #797) and

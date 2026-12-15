@@ -339,7 +339,7 @@ byte-identical files and the same manifest hashes.
 **Large files.** ZIP entries are streamed. PDFs and datasets stay as bytes
 referenced by path, not parsed at import, and are loaded on demand.
 
-### 5.1 Detailed design (2026-12-15) [design, NOT implemented]
+### 5.1 Detailed design (2026-12-15) ~~[design, NOT implemented]~~ [implemented on the desktop, 2026-12-15; see §5.2]
 **What exists that this reuses [verified].**
 - `zip` 2.2 (`deflate`) is a workspace dependency.
 - `commands/derived_cache.rs` already writes a ZIP with a manifest and
@@ -402,6 +402,38 @@ citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
   a hash-mismatch test.
 - The three-way table, one test per row.
 - Reading `teddy-kovan-repo` exported and re-imported changes no file.
+
+### 5.2 As implemented (2026-12-15) [verified by tests]
+- **Core** (`kovan_core::interop`, `no_std`): `Manifest` and its TOML,
+  `safe_entry_name`, `check_entries` (caps as constants), `verify`, the
+  three-way `decide` and `plan_reimport`.
+- **Desktop adapter** (`kovan::interop`): `export` (tracked files from the
+  `gix` index; submodules by gitlink; `.kovan/` left out), `write_zip`
+  (deterministic), `read_zip` (every check before anything is written; no
+  entry yields more than it declares), and `reimport`. CLI: `kovan-cli
+  export-zip --library <dir> --out <zip>`, `kovan-cli import-zip --library
+  <dir> --zip <zip>`.
+- **Deviation from §5.1, the manifest.** §5.1 makes `sha256` both the
+  three-way base and the hash each entry must match, which cannot both hold
+  once the web side has edited a file. A `[[file]]` therefore carries
+  `sha256` (what the entry holds, checked) and, when edited since its
+  source export, `base_sha256` (the base), or `added = true` (no base);
+  `[[removed]]` lists the source export's files the ZIP no longer holds.
+- **Deviation, extraction.** A name not in NFC is refused, not normalised,
+  so the name written is the name hashed. `safe_entry` in
+  `commands/derived_cache.rs` is not yet replaced by `safe_entry_name`.
+- **Not done yet** (follow-up issue): binary files are set aside under
+  `.kovan/import/<id>/`, never written, because `FileChange` carries text
+  and a bytes variant changes the persist journal's format (a maintainer
+  decision); confirmed deletions need a delete in the change set;
+  `[[corpus_ref]]` is written empty; the web side has no literature front
+  end yet; the `teddy-kovan-repo` gate was not run here (that repository is
+  not in this session).
+- **Gates met:** round trip (export, re-import into a clone, export:
+  identical bytes; export twice: identical); zip-slip, absolute path,
+  symlink, unlisted entry, ratio bomb and hash mismatch refused with the
+  library unchanged; duplicate, case clash, oversize and too many entries
+  refused in the core; the three-way table one assertion per row.
 
 ## 6. PR sequence and gates [proposal]
 | PR | Change | Gate (all `--release`) |

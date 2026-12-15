@@ -97,6 +97,7 @@ pub mod navigation;
 pub use kovan_core::node_id;
 pub mod page_rotation;
 pub mod ingest;
+pub mod interop;
 /// The network behind identifier lookup (GitHub #756), opt-in.
 pub mod lookup_net;
 pub mod session;

@@ -5515,6 +5515,112 @@ hash = "sha256:204481695bb49a0df9026c0b6c91ee5f036b5abb988a873dafde5fbacedfc1c4"
 doc_hash = "sha256:a305b2efa4df165eb7a7f2e79127196b8bf2ab2b5852d2f0bb32507b914988e8"
 test = true
 
+[module."interop.rs"]
+path = "crate::interop"
+
+[[module."interop.rs".function]]
+id = "fn:f48afdacff6febe5"
+name = "AT"
+qual = "AT"
+item = "const"
+shape = "const"
+hash = "sha256:746121b3e9cb6a8a9329ab763881a0c16fc0aa55f5251ad1dae076faf64096e0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:e3e74fe03d0bd51e"
+name = "IMPORT_DIR"
+qual = "IMPORT_DIR"
+item = "const"
+shape = "const"
+hash = "sha256:82ddf498228b2befb65a3595789f9e67c1be44a4433e5601f26be5f13862e5cb"
+doc_hash = "sha256:301f04cb27ac99f377075332f8a325660c117eb908d71322493c671f00808a54"
+
+[[module."interop.rs".function]]
+id = "fn:38bd7b7fb735ab9a"
+name = "ImportReport"
+qual = "ImportReport"
+item = "type"
+shape = "struct"
+hash = "sha256:a266ad242fd9f91ed8602a22933a09b3ae27a6afc56479dcdf01e186ace26e48"
+doc_hash = "sha256:81f0a51440f6fac65db034660c305f1c11bc1f4a0e1030ff77c122eed27f3737"
+
+[[module."interop.rs".function]]
+id = "fn:b8174ab272e81fb6"
+name = "a_reimport_follows_the_three_way_table"
+qual = "a_reimport_follows_the_three_way_table"
+hash = "sha256:ca1b0b9789dfad48025a3d10ec7ea7d0a54a85347ef4605dd8ba2ba62a011bcd"
+doc_hash = "sha256:2c9283fa29708566f55b88cddbf186a311df0a1bbd3dec0be18d2570b966c978"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:be950b18ca379b22"
+name = "export"
+qual = "export"
+hash = "sha256:0f8691cca26369b0d84f14f035bea6a23075e75edeebeb150bd6ed14b12b00fc"
+doc_hash = "sha256:3c7b9af196a4f5e350be29a32492fc36ad140e73894d75b2ea2c352acae5f8b7"
+
+[[module."interop.rs".function]]
+id = "fn:76bd95a5ba6b14be"
+name = "export_import_export_is_identical"
+qual = "export_import_export_is_identical"
+hash = "sha256:5580b0d766202d6170fb410fa096abdbda2e583ac00f49f3773176589e840339"
+doc_hash = "sha256:aeae9158ef9d775afd5b3292e1453ce4313b4fcc94a4548d71cecc1d0df82aba"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:79021b812aecb4d4"
+name = "git"
+qual = "git"
+hash = "sha256:e1393243465da7e159437cd663cb8e5e9a37af1ce061febfbee1e24e3b3ce147"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:542e434b00368c9d"
+name = "hostile_zips_are_refused_and_nothing_is_written"
+qual = "hostile_zips_are_refused_and_nothing_is_written"
+hash = "sha256:74e960bc39f0212f3753eec7188125b2937c895d686f1ab8d72053279f236aae"
+doc_hash = "sha256:85fd4cec7c9bf30540a40eeac797e757a8f5537f8da28018d064f7d0e523cc40"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:61d348ab4bcacc04"
+name = "library"
+qual = "library"
+hash = "sha256:b1c998b745620ba741e60a45db3d2e139d634256b0c336110387e27c695ce214"
+doc_hash = "sha256:f122aac94fc73349fcf76622815fb563e5c371e9d426e03010663ef8dd769889"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:b7a939b624a094e6"
+name = "read_zip"
+qual = "read_zip"
+hash = "sha256:f7023f816ddece4528cb9b8e7477bb17589c80c5371504128987ba2b1d093681"
+doc_hash = "sha256:1b7d9ae67287bed70064f769ddb653e9c4fe840e2dd3bf9b724422e5f9edf866"
+
+[[module."interop.rs".function]]
+id = "fn:5a516a4c1d788c13"
+name = "reimport"
+qual = "reimport"
+hash = "sha256:2969e0fc3c619da5e47d21aea19e99a81053a75e608adc508266ba4c1d6fce15"
+doc_hash = "sha256:46198d8074c5daee9752549d274f8a01d4d78ca3e9d2d295f5e241fc483f4252"
+
+[[module."interop.rs".function]]
+id = "fn:4641b3ac31e7ab37"
+name = "tracked"
+qual = "tracked"
+hash = "sha256:ffab9f29e36cb9a7016b5a9aed31c1d071fe86a932d773a02ee146d9d54cf069"
+doc_hash = "sha256:287aed5919f3ecf68fef4d753123b0fce1ab37fca8cd1ba41387fd8ac14dccc6"
+
+[[module."interop.rs".function]]
+id = "fn:7c0f98ac407080ea"
+name = "write_zip"
+qual = "write_zip"
+hash = "sha256:5eab1a23864e1298c533152422d204e25e2f12884150a9ab05ca7ba1f2e5d09d"
+doc_hash = "sha256:1788606e2b64d9756be4cda460ad04693bd74a24181fb0938174af5a70c1f511"
+
 [module."lib.rs"]
 path = "crate"
 

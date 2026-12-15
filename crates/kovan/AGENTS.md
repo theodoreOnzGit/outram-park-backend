@@ -128,10 +128,16 @@ file held, recovered by hand from git.
   writing nothing, when the file no longer holds what the session last read
   or wrote (a git reset or pull, another writer). Reopen, or `reload`, to
   save again.
-- Anything that edits the open paper's file through its own session
+- ~~Anything that edits the open paper's file through its own session
   (adding, editing or deleting a connection, deleting an artifact) goes
   through `synced_write` in `app/pdf_reader.rs` or the same order: save the
-  open session first, write, reload it after.
+  open session first, write, reload it after.~~ **CORRECTED 2026-12-15
+  (#2095):** `synced_write` is gone. Anything that edits the open paper's
+  file (a connection, an artifact delete, a concept rename) goes through
+  the one writer with the open session passed in (`*_with_session`,
+  `research_store::run_with_session`): the session's document is the
+  paper's current text, and the writer updates it, so its unsaved edits are
+  kept and its next save sees the new file.
 - Opening a paper whose PDF is missing closes the reader
   (`PdfReaderState::close`) instead of leaving the previous paper's PDF and
   unsaved notes on screen, and never rewrites the paper's notes.
@@ -139,7 +145,7 @@ file held, recovered by hand from git.
 | Test | Pins |
 |---|---|
 | `session::tests::a_save_never_overwrites_a_change_made_on_disk` | a stale buffer is refused and the change on disk survives; after a reload it saves |
-| `app::pdf_reader::tests::a_connection_change_keeps_the_open_session_in_step` | the open session is saved before and reloaded after a connection write, so its next save keeps the back-link |
+| `app::pdf_reader::tests::a_connection_change_keeps_the_open_session_in_step` | ~~the open session is saved before and reloaded after a connection write~~ (CORRECTED 2026-12-15: a real connection add through the writer updates the open session), so its next save keeps the back-link |
 | `app::tests::a_paper_with_a_missing_pdf_closes_the_reader_and_keeps_its_notes` | the previous PDF does not stay open, and the notes with their annotation are untouched |
 
 ### Picker windows and the Page context panel keep their size

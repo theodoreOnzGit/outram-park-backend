@@ -38,12 +38,14 @@ extern crate alloc;
 extern crate serde_nostd as serde;
 // SHA-256 without `std` (root Cargo.toml `sha2-nostd`).
 extern crate sha2_nostd as sha2;
+extern crate unicode_normalization_nostd as unicode_normalization;
 
 pub mod artifact;
 pub mod classification;
 #[cfg(feature = "std")]
 pub mod command;
 pub mod document;
+pub mod interop;
 pub mod research;
 pub mod workspace;
 pub mod node_id;

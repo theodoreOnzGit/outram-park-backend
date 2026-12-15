@@ -30,6 +30,8 @@ toml-nostd.workspace = true
 # The Markdown block scanner (artifact::scan). No `no_std` build exists, so
 # it, and with it `parse_document`, need `std` (design question 7, #2119).
 pulldown-cmark = { workspace = true, optional = true }
+# NFC check of ZIP entry names (interop, Flow 5, gh:#2102).
+unicode-normalization-nostd.workspace = true
 
 [dev-dependencies]
 # The relation load-old-data test reads and writes TOML with the same toml
@@ -41,4 +43,4 @@ toml.workspace = true
 # Without `std` the crate is `no_std` + `alloc` (checked on a bare-metal
 # target by scripts/check-nostd.sh). `std` forwards to every dependency.
 default = ["std"]
-std = ["serde-nostd/std", "sha2-nostd/std", "toml-nostd/std", "dep:pulldown-cmark"]
+std = ["serde-nostd/std", "sha2-nostd/std", "toml-nostd/std", "unicode-normalization-nostd/std", "dep:pulldown-cmark"]
