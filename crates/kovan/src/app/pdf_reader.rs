@@ -169,6 +169,8 @@ use super::csv_preview::draw_csv_preview;
 use super::kvim_editor::{
     CompletionSource, {EditorSignal, KvimEditorState},
 };
+mod parts;
+
 use super::page_canvas::PageView;
 use super::pdf_search::{SearchHit, TextSearchWorker};
 
@@ -967,7 +969,7 @@ impl SearchState {
     }
 }
 
-/// A drag on the edited block's region box ([`PdfReaderState::region_drag`]).
+/// A drag on the edited block's region box ([`RegionEdit::region_drag`](parts::RegionEdit::region_drag)).
 /// The live box is recomputed every frame from `start` by
 /// [`super::box_handles::drag_region`], never accumulated.
 #[derive(Debug, Clone)]
@@ -991,9 +993,6 @@ struct RegionDrag {
 pub struct PdfReaderState {
     /// How many times a document has been opened ([`Self::times_opened`]).
     opened: u32,
-    /// An unreadable block awaiting "Confirm delete" in
-    /// [`Self::malformed_panel`]: its heading's line and text.
-    confirm_remove_block: Option<(usize, String)>,
     path: String,
     source: ReaderSource,
     /// The page currently in view on the continuous canvas — the top page
@@ -1013,41 +1012,10 @@ pub struct PdfReaderState {
     /// The page the thumbnail strip was last auto-scrolled to follow, so it
     /// keeps the current page in view without fighting a manual strip scroll.
     thumb_synced: Option<usize>,
-    /// A page the continuous canvas should scroll to on the next frame —
-    /// set by the Prev/Next buttons, `j`/`k`, and a search-hit jump.
-    /// Consumed by the canvas.
-    scroll_request: Option<usize>,
     /// In-document `/`-search over the same structured text the select-text
     /// tool uses ([`SearchState`]) — reimplemented here because the embedded
     /// reader that used to provide it is gone (GH issue #35 2026-09-02).
     search: SearchState,
-    /// The canvas zoom on the page rasters.
-    zoom: f32,
-    /// `zoom` as of the last canvas frame. `0.0` before the first frame.
-    last_zoom: f32,
-    /// Where the viewport was centred **last frame**, in zoom-independent
-    /// document units: `y` = fractional page position (page index + fraction
-    /// through it), `x` = fraction of the page width. Re-derived from the
-    /// `ScrollArea`'s real offset every frame, and used to restore the exact
-    /// same view point when `zoom` changes — the `ScrollArea` offset is
-    /// absolute points, so without this a zoom silently lands you on a
-    /// different page (maintainer's bug 2026-09-02).
-    scroll_anchor: egui::Vec2,
-    /// The visible viewport size last frame — needed to convert the centred
-    /// anchor back into a top-left scroll offset.
-    last_viewport: egui::Vec2,
-    /// The `ScrollArea`'s actual offset last frame, so a vertical-only page
-    /// jump can leave the horizontal scroll where the operator put it.
-    last_offset: egui::Vec2,
-    /// The egui pass this reader last drew on, so a **re-entry** can be told
-    /// from an ordinary frame.
-    ///
-    /// Switching to the Mindmap and back leaves a gap in this number. On the
-    /// frame after such a gap the scroll offset is restored from
-    /// [`Self::last_offset`] rather than trusted to egui's memory, so the
-    /// reading position lives in this struct and survives regardless of
-    /// whether egui still holds state for the scroll area.
-    last_drawn_pass: Option<u64>,
     /// Whether annotation cards show their body preview.
     ///
     /// Off collapses every card to a single heading line. With five to seven
@@ -1056,11 +1024,6 @@ pub struct PdfReaderState {
     /// what you navigate by (maintainer, 2026-09-24). Defaults to on, so the
     /// panel still explains itself on first use.
     show_summaries: bool,
-    /// A scroll offset to force on the **next** frame — set by a
-    /// pointer-anchored zoom (Ctrl+scroll, `+`/`-`) so the document point
-    /// under the mouse stays under the mouse. `ScrollArea` applies it before
-    /// layout and input, so it is exact and one-shot.
-    forced_offset: Option<egui::Vec2>,
     /// An artifact jump asked for before the canvas could satisfy it, to be
     /// retried once it can. See [`PdfReaderState::go_to_artifact`].
     pending_jump: Option<Artifact>,
@@ -1075,10 +1038,6 @@ pub struct PdfReaderState {
     /// right-clicks it (opens the context menu) or starts a new drag
     /// (replaces it).
     pending_box: Option<(Pos2, Pos2)>,
-    context_menu: Option<ContextMenu>,
-    /// The connection sub-popup opened from a saved artifact's right-click
-    /// menu (op-30um.3), if any — see [`ConnectionPopup`].
-    connection_popup: Option<ConnectionPopup>,
     /// "Add connection…" chosen on a NOT-yet-saved annotation, as
     /// `(page, index)` into [`Self::annotations`] (GitHub #2057): handled
     /// later the same frame by [`Self::save_then_connect`], where the paper
@@ -1094,36 +1053,13 @@ pub struct PdfReaderState {
     /// in [`Self::connection_popup_ui`] — e.g. an error from
     /// `add_connection`/`edit_connection`/`delete_connection` failing.
     connection_message: String,
-    annotate_editor: Option<AnnotateEditor>,
-    /// See [`PendingFigurePrompt`] (`op-8ci2`).
-    pending_figure_prompt: Option<PendingFigurePrompt>,
     /// Author name recorded on new annotations/crops (op-96am's provenance
     /// "author" field) — analogous to the digitiser's own "operator" field.
     author: String,
-    /// Cached structured-text page (op-z9u0), for [`Self::active_page`]
-    /// only — re-extracted on page change.
-    stext_cache: Option<(usize, StextPage)>,
-    /// Texture-pixel-space start corner of a text-selection drag in
-    /// progress (op-z9u0).
-    select_start: Option<Pos2>,
-    /// The last completed text selection: its bounding rect (union of every
-    /// selected line's bbox, texture-pixel space) and the concatenated text
-    /// of the lines it covers, one per line. `None` before any selection.
-    text_selection: Option<(Pos2, Pos2, String)>,
-    /// Line or character selection; see [`SelectGranularity`].
-    select_granularity: SelectGranularity,
     /// The whole PDF after one or more page turns that are showing but not
     /// yet written to disk ([`Self::save_rotation`]). `None` when the file on
     /// disk is what is shown.
     unsaved_rotation: Option<Vec<u8>>,
-    /// The highlight rectangles of the selection in progress or last made,
-    /// texture-pixel space: one per selected line, or per run of text within
-    /// a row for a character selection. Drawn only while
-    /// [`Self::select_start`] or [`Self::text_selection`] is set.
-    selection_runs: Vec<(Pos2, Pos2)>,
-    /// Put every completed text selection on the clipboard at once, so the
-    /// table digitiser's loop is drag, then Ctrl+V in the grid (#355).
-    copy_on_select: bool,
     /// The `created_at` of the annotation the pointer is currently hovering
     /// on the canvas, if any (op-4x5s) — a poor-man's stable id
     /// [`Self::context_panel`] uses to highlight the matching markdown
@@ -1151,24 +1087,20 @@ pub struct PdfReaderState {
     /// (by stable id) it currently holds, or `None` when no block is open.
     block_editor: KvimEditorState,
     editing_block_id: Option<String>,
-    /// A drag in progress on the edited block's region box — a corner, an
-    /// edge or the interior (maintainer, 2026-10-01: "when i edit
-    /// annotations, i should be able to drag the corners of the boxes to
-    /// correct them"). See [`super::box_handles`].
-    region_drag: Option<RegionDrag>,
-    /// Set by Esc during a region drag: the rest of that pointer gesture is
-    /// swallowed rather than turning into a pan or a new box.
-    region_drag_cancelled: bool,
-    /// The edited block's region as it was **before its first drag** in this
-    /// edit, by artifact id — what the block editor's Cancel writes back.
-    /// Cleared by Save, Cancel, or the editor moving to another block.
-    region_original: Option<(String, Region)>,
     /// The stable id of the anchored-artifact card the pointer is hovering
     /// in the page-context panel, if any — the canvas overlay reads it to
     /// highlight that artifact's `region` box (op-4x5s, panel → canvas
     /// direction). One frame behind, same as `hover_created_at` the other
     /// way.
     panel_hover_id: Option<String>,
+    /// The page view's camera: zoom, scroll and the last frame's geometry (#2097).
+    view: parts::ReaderViewport,
+    /// The text-selection tool's state (#2097).
+    selection: parts::TextSelection,
+    /// A saved box's region being dragged (#2097).
+    region: parts::RegionEdit,
+    /// The reader's popups and dialogs (#2097).
+    popups: parts::ReaderPopups,
 }
 
 /// Build an egui [`ColorImage`] from a [`PlotRaster`] by reading every pixel
@@ -1621,15 +1553,15 @@ impl PdfReaderState {
     /// table cell or row puts exactly that text on the clipboard.
     pub fn enter_table_mode(&mut self) {
         self.tool = AnnotationTool::SelectText;
-        self.select_granularity = SelectGranularity::Char;
-        self.copy_on_select = true;
+        self.selection.select_granularity = SelectGranularity::Char;
+        self.selection.copy_on_select = true;
     }
 
     /// Back to the Reader view's line selection with no automatic copy. The
     /// tool itself is left as it is.
     pub fn leave_table_mode(&mut self) {
-        self.select_granularity = SelectGranularity::Line;
-        self.copy_on_select = false;
+        self.selection.select_granularity = SelectGranularity::Line;
+        self.selection.copy_on_select = false;
     }
 
     /// Turn the page being read by `quarter_turns` x 90 degrees (positive =
@@ -1677,10 +1609,10 @@ impl PdfReaderState {
         // Every cached raster, text layer, search hit and selection is in the
         // old orientation.
         self.pages.clear();
-        self.stext_cache = None;
+        self.selection.stext_cache = None;
         self.search.invalidate_document();
-        self.text_selection = None;
-        self.select_start = None;
+        self.selection.text_selection = None;
+        self.selection.select_start = None;
     }
 
     /// Write the turned PDF over the file it came from. The turn is an
@@ -1749,31 +1681,31 @@ impl PdfReaderState {
         self.annotate_page = 0;
         self.pages.clear();
         self.search = SearchState::default();
-        self.zoom = if self.zoom > 0.0 { self.zoom } else { 1.0 };
-        self.last_zoom = 0.0;
-        self.scroll_anchor = egui::Vec2::ZERO;
-        self.last_viewport = egui::Vec2::ZERO;
-        self.forced_offset = None;
+        self.view.zoom = if self.view.zoom > 0.0 { self.view.zoom } else { 1.0 };
+        self.view.last_zoom = 0.0;
+        self.view.scroll_anchor = egui::Vec2::ZERO;
+        self.view.last_viewport = egui::Vec2::ZERO;
+        self.view.forced_offset = None;
         // Any jump still queued belongs to the document being replaced.
         self.pending_jump = None;
-        self.last_offset = egui::Vec2::ZERO;
-        self.last_drawn_pass = None;
+        self.view.last_offset = egui::Vec2::ZERO;
+        self.view.last_drawn_pass = None;
         self.thumb_synced = None;
         self.annotations.clear();
         self.draw_start = None;
         self.pending_box = None;
-        self.context_menu = None;
-        self.annotate_editor = None;
+        self.popups.context_menu = None;
+        self.popups.annotate_editor = None;
         self.bibtex = None;
-        self.stext_cache = None;
-        self.select_start = None;
-        self.text_selection = None;
+        self.selection.stext_cache = None;
+        self.selection.select_start = None;
+        self.selection.text_selection = None;
         self.hover_created_at = None;
         self.panel_hover_id = None;
         self.editing_block_id = None;
-        self.region_drag = None;
-        self.region_drag_cancelled = false;
-        self.region_original = None;
+        self.region.region_drag = None;
+        self.region.region_drag_cancelled = false;
+        self.region.region_original = None;
         self.context_page_synced = None;
         self.unsaved_rotation = None;
     }
@@ -1842,7 +1774,7 @@ impl PdfReaderState {
                     // The document changed under us — every cached page
                     // raster, structured-text page and search hit is stale.
                     self.pages.clear();
-                    self.stext_cache = None;
+                    self.selection.stext_cache = None;
                     self.search.invalidate_document();
                     self.message = format!("{} changed on disk — reloaded", self.path);
                 }
@@ -1899,7 +1831,7 @@ impl PdfReaderState {
     pub(super) fn go_to_page(&mut self, page: usize) {
         let last = self.source.page_count().saturating_sub(1);
         let page = if self.source.page_count() > 0 { page.min(last) } else { page };
-        self.scroll_request = Some(page);
+        self.view.scroll_request = Some(page);
         self.annotate_page = page;
         self.thumb_synced = None;
     }
@@ -2043,10 +1975,10 @@ impl PdfReaderState {
     /// is what makes the gesture usable for comparing two artifacts.
     fn toggle_context_menu(&mut self, screen_pos: Pos2, target: ContextMenuTarget) {
         let same = self
-            .context_menu
+            .popups.context_menu
             .as_ref()
             .is_some_and(|m| m.target == target);
-        self.context_menu = if same {
+        self.popups.context_menu = if same {
             None
         } else {
             Some(ContextMenu { screen_pos, target })
@@ -2063,19 +1995,19 @@ impl PdfReaderState {
     /// measured), as the first `ScrollArea` pass does on screen.
     #[cfg(test)]
     pub(super) fn simulate_drawn_canvas(&mut self) {
-        self.last_viewport = egui::vec2(800.0, 600.0);
+        self.view.last_viewport = egui::vec2(800.0, 600.0);
     }
 
     /// Test probe: the page the canvas was last asked to scroll to
     /// (0-based), and the page the reader considers current.
     #[cfg(test)]
     pub(super) fn requested_page(&self) -> (Option<usize>, usize) {
-        (self.scroll_request, self.annotate_page)
+        (self.view.scroll_request, self.annotate_page)
     }
 
     pub(super) fn canvas_ready(&self) -> bool {
         let px = self.pages.page_size_px();
-        px.x > 0.0 && px.y > 0.0 && self.last_viewport != egui::Vec2::ZERO
+        px.x > 0.0 && px.y > 0.0 && self.view.last_viewport != egui::Vec2::ZERO
     }
 
     /// Take the canvas to `artifact`'s page and zoom so its `[source]`
@@ -2101,7 +2033,7 @@ impl PdfReaderState {
         self.thumb_synced = None;
         let region = artifact.toml.source.as_ref().and_then(|s| s.region);
         let Some(region) = region else {
-            self.scroll_request = Some(page);
+            self.view.scroll_request = Some(page);
             return;
         };
         // Opening a paper clears `pages` and `last_viewport`
@@ -2112,26 +2044,26 @@ impl PdfReaderState {
         // (maintainer, 2026-09-22). Defer instead, and retry when the canvas
         // can answer.
         if !self.canvas_ready() {
-            self.scroll_request = Some(page);
+            self.view.scroll_request = Some(page);
             self.pending_jump = Some(artifact.clone());
             return;
         }
         let w = (region.x1 - region.x0).max(1e-3) as f32;
         let h = (region.y1 - region.y0).max(1e-3) as f32;
         // Fit the larger dimension, so neither axis overflows.
-        self.zoom = (REGION_VIEW_FRACTION / w.max(h)).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
+        self.view.zoom = (REGION_VIEW_FRACTION / w.max(h)).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
         match region_centre_offset(
             region,
             page,
             self.pages.page_size_px(),
-            self.zoom,
-            self.last_viewport,
+            self.view.zoom,
+            self.view.last_viewport,
         ) {
             Some(offset) => {
-                self.scroll_request = None;
-                self.forced_offset = Some(offset);
+                self.view.scroll_request = None;
+                self.view.forced_offset = Some(offset);
             }
-            None => self.scroll_request = Some(page),
+            None => self.view.scroll_request = Some(page),
         }
     }
 
@@ -2155,7 +2087,7 @@ impl PdfReaderState {
             .map(|s| crate::artifact::parse_document(s.markdown()).problems)
             .unwrap_or_default();
         if bad.is_empty() && unreadable.is_empty() {
-            self.confirm_remove_block = None;
+            self.popups.confirm_remove_block = None;
             return;
         }
         let citekey = session.as_ref().map(|s| s.citekey().to_string());
@@ -2180,7 +2112,7 @@ impl PdfReaderState {
                         }
                         if let Some(ck) = &citekey {
                             if ui.small_button("Delete…").clicked() {
-                                self.connection_popup = Some(ConnectionPopup::ConfirmDelete {
+                                self.popups.connection_popup = Some(ConnectionPopup::ConfirmDelete {
                                     citekey: ck.clone(),
                                     artifact_id: artifact.id().to_string(),
                                 });
@@ -2197,15 +2129,15 @@ impl PdfReaderState {
                             problem.line(),
                             problem.message()
                         ));
-                        if self.confirm_remove_block.as_ref() == Some(&key) {
+                        if self.popups.confirm_remove_block.as_ref() == Some(&key) {
                             if ui.small_button("Confirm delete").clicked() {
                                 remove = Some(key.clone());
                             }
                             if ui.small_button("Cancel").clicked() {
-                                self.confirm_remove_block = None;
+                                self.popups.confirm_remove_block = None;
                             }
                         } else if ui.small_button("Delete…").clicked() {
-                            self.confirm_remove_block = Some(key.clone());
+                            self.popups.confirm_remove_block = Some(key.clone());
                         }
                     });
                 }
@@ -2215,7 +2147,7 @@ impl PdfReaderState {
         let (Some((line, heading)), Some(session)) = (remove, session) else {
             return;
         };
-        self.confirm_remove_block = None;
+        self.popups.confirm_remove_block = None;
         // Fold in unsaved edits first, as saving annotations does.
         if context_editor.is_modified() {
             session.set_markdown(context_editor.text());
@@ -2310,7 +2242,7 @@ impl PdfReaderState {
         }
     }
 
-    /// Draw the "what figure is this?" prompt, if [`Self::pending_figure_prompt`]
+    /// Draw the "what figure is this?" prompt, if `self.popups.pending_figure_prompt`
     /// is `Some` — a panel under the toolbar, same placement/rendering
     /// pattern as [`Self::annotate_editor_panel`] and for the same reason
     /// (immune to scroll-coordinate edge cases a canvas-anchored popup
@@ -2319,7 +2251,7 @@ impl PdfReaderState {
     /// non-empty figure identifier; `Cancel` discards the pending crop
     /// entirely (`op-8ci2`).
     fn figure_prompt_panel(&mut self, ui: &mut egui::Ui) -> Option<CropResult> {
-        let prompt = self.pending_figure_prompt.as_mut()?;
+        let prompt = self.popups.pending_figure_prompt.as_mut()?;
         let mut confirm = false;
         let mut cancel = false;
         ui.group(|ui| {
@@ -2345,7 +2277,7 @@ impl PdfReaderState {
             });
         });
         if confirm {
-            let prompt = self.pending_figure_prompt.take().expect("checked above");
+            let prompt = self.popups.pending_figure_prompt.take().expect("checked above");
             return match self.crop_current_page(prompt.min, prompt.max) {
                 Ok(raster) => {
                     let provenance = self.make_provenance(prompt.min, prompt.max, prompt.figure);
@@ -2358,7 +2290,7 @@ impl PdfReaderState {
             };
         }
         if cancel {
-            self.pending_figure_prompt = None;
+            self.popups.pending_figure_prompt = None;
         }
         None
     }
@@ -2420,7 +2352,7 @@ impl PdfReaderState {
         let mut saved_ids: Vec<((usize, usize), String)> = Vec::new();
         // A still-open Annotate editor with text in it hasn't hit its own
         // "Save" yet — fold it in so the click doesn't silently drop it.
-        if let Some(ed) = self.annotate_editor.take() {
+        if let Some(ed) = self.popups.annotate_editor.take() {
             let pending = ed.text();
             if !pending.trim().is_empty() {
                 let page_px = self.current_page_px();
@@ -2514,7 +2446,7 @@ impl PdfReaderState {
                     // regions draw the boxes now.
                     self.annotations.clear();
                     self.pending_box = None;
-                    self.context_menu = None;
+                    self.popups.context_menu = None;
                     self.tool = AnnotationTool::None;
                     self.editing_block_id = None;
                     let md = session.markdown().to_string();
@@ -2564,7 +2496,7 @@ impl PdfReaderState {
             .map(|(_, id)| id);
         match (citekey, id) {
             (Some(citekey), Some(id)) => {
-                self.connection_popup = Some(ConnectionPopup::Add {
+                self.popups.connection_popup = Some(ConnectionPopup::Add {
                     source: artifact_node(&citekey, &id),
                     query: String::new(),
                     kind: RelationKind::RelatedTo,
@@ -2581,20 +2513,20 @@ impl PdfReaderState {
     fn annotate_next_page(&mut self) {
         let target = (self.annotate_page + 1).min(self.source.page_count().saturating_sub(1));
         if target != self.annotate_page {
-            self.scroll_request = Some(target);
+            self.view.scroll_request = Some(target);
             self.pending_box = None;
-            self.context_menu = None;
-            self.text_selection = None;
+            self.popups.context_menu = None;
+            self.selection.text_selection = None;
         }
     }
 
     fn annotate_prev_page(&mut self) {
         let target = self.annotate_page.saturating_sub(1);
         if target != self.annotate_page {
-            self.scroll_request = Some(target);
+            self.view.scroll_request = Some(target);
             self.pending_box = None;
-            self.context_menu = None;
-            self.text_selection = None;
+            self.popups.context_menu = None;
+            self.selection.text_selection = None;
         }
     }
 
@@ -2659,7 +2591,7 @@ impl PdfReaderState {
         self.search.hits.extend(progress.new_hits.iter().copied());
         if was_empty && !self.search.hits.is_empty() {
             self.search.current = Some(0);
-            self.scroll_request = Some(self.search.hits[0].page);
+            self.view.scroll_request = Some(self.search.hits[0].page);
         }
         self.search.progress = (progress.pages_done, progress.page_count);
         if progress.finished() {
@@ -2679,7 +2611,7 @@ impl PdfReaderState {
         let cur = self.search.current.unwrap_or(0) as isize;
         let next = ((cur + dir).rem_euclid(n as isize)) as usize;
         self.search.current = Some(next);
-        self.scroll_request = Some(self.search.hits[next].page);
+        self.view.scroll_request = Some(self.search.hits[next].page);
     }
 
     /// The left page-picker strip (op-0y4k's "Okular-style page thumbnails",
@@ -2784,7 +2716,7 @@ impl PdfReaderState {
             self.thumb_synced = Some(current);
         }
         if let Some(p) = jump {
-            self.scroll_request = Some(p);
+            self.view.scroll_request = Some(p);
             self.annotate_page = p;
             self.thumb_synced = Some(p);
         }
@@ -2795,12 +2727,12 @@ impl PdfReaderState {
     /// directly-loaded image (there is no PDF text layer to extract) or an
     /// extraction failure.
     fn stext_for_page(&mut self, page: usize) -> Option<&StextPage> {
-        if !matches!(self.stext_cache, Some((p, _)) if p == page) {
+        if !matches!(self.selection.stext_cache, Some((p, _)) if p == page) {
             let doc = self.current_pdf_document()?;
             let stext = page_to_stext(doc, page, StextOptions::default()).ok()?;
-            self.stext_cache = Some((page, stext));
+            self.selection.stext_cache = Some((page, stext));
         }
-        self.stext_cache.as_ref().map(|(_, s)| s)
+        self.selection.stext_cache.as_ref().map(|(_, s)| s)
     }
 
     /// The right "page context" panel (op-0y4k, op-j178, GH issue #35
@@ -3089,11 +3021,11 @@ impl PdfReaderState {
 
         if block_cancel {
             self.editing_block_id = None;
-            self.region_drag = None;
+            self.region.region_drag = None;
             // Cancel undoes the box drags of this edit too: each drag was
             // saved on release, so put the region from before the first one
             // back — only if it actually moved.
-            if let Some((id, original)) = self.region_original.take() {
+            if let Some((id, original)) = self.region.region_original.take() {
                 let saved = artifacts
                     .iter()
                     .find(|a| a.id() == id)
@@ -3116,7 +3048,7 @@ impl PdfReaderState {
         if let Some((id, new_body)) = block_save {
             self.editing_block_id = None;
             // The box drags were saved as they happened; Save keeps them.
-            self.region_original = None;
+            self.region.region_original = None;
             if let Some(session) = active_paper.as_deref_mut() {
                 match classify::replace_artifact_body(session, &id, &new_body) {
                     Ok(_) => match session.save_document() {
@@ -3331,7 +3263,7 @@ impl PdfReaderState {
             // case that anchors the zoom on the centre of what is on
             // screen — well-defined and stable. Ctrl+scroll / `+` / `-`
             // over the page anchor on the pointer instead.
-            ui.add(egui::Slider::new(&mut self.zoom, ZOOM_RANGE).text("zoom"))
+            ui.add(egui::Slider::new(&mut self.view.zoom, ZOOM_RANGE).text("zoom"))
                 .on_hover_text("Ctrl+scroll, or + / -, zooms about the pointer");
             // Beside the slider (maintainer, 2026-09-22). Like the slider,
             // and unlike Ctrl+scroll, these are pressed with the pointer
@@ -3339,28 +3271,28 @@ impl PdfReaderState {
             // on screen — the canvas's zoom-change handling keeps that point
             // fixed. Same step as the `+`/`-` keys.
             if ui
-                .add_enabled(self.zoom > *ZOOM_RANGE.start(), egui::Button::new("−"))
+                .add_enabled(self.view.zoom > *ZOOM_RANGE.start(), egui::Button::new("−"))
                 .on_hover_text("zoom out one step")
                 .clicked()
             {
-                self.zoom = (self.zoom / ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
+                self.view.zoom = (self.view.zoom / ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
             }
             if ui
-                .add_enabled(self.zoom < *ZOOM_RANGE.end(), egui::Button::new("+"))
+                .add_enabled(self.view.zoom < *ZOOM_RANGE.end(), egui::Button::new("+"))
                 .on_hover_text("zoom in one step")
                 .clicked()
             {
-                self.zoom = (self.zoom * ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
+                self.view.zoom = (self.view.zoom * ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
             }
             if ui
                 .add_enabled(
-                    (self.zoom - ZOOM_DEFAULT).abs() > f32::EPSILON,
+                    (self.view.zoom - ZOOM_DEFAULT).abs() > f32::EPSILON,
                     egui::Button::new("Reset"),
                 )
                 .on_hover_text("back to 100 %")
                 .clicked()
             {
-                self.zoom = ZOOM_DEFAULT;
+                self.view.zoom = ZOOM_DEFAULT;
             }
             ui.separator();
             ui.label("tool:");
@@ -3451,7 +3383,7 @@ impl PdfReaderState {
         }
 
         // Page-turn keys (only when nothing text-y has keyboard focus).
-        let text_editing = self.editing_block_id.is_some() || self.annotate_editor.is_some();
+        let text_editing = self.editing_block_id.is_some() || self.popups.annotate_editor.is_some();
         if is_pdf && !text_editing && ui.ctx().memory(|m| m.focused().is_none()) {
             let (page_down, page_up, next_hit, prev_hit) = ui.input(|i| {
                 (
@@ -3538,7 +3470,7 @@ impl PdfReaderState {
         // itself (via `PageView`) so it can draw saved region boxes over
         // them and double-click a box to edit it — which the embedded reader
         // cannot (kopitiam#107). ---
-        let zoom = self.zoom;
+        let zoom = self.view.zoom;
         let n = self.source.page_count().max(1);
         let mut open_target: Option<String> = None;
         // A finished drag on the edited block's region box, written back
@@ -3558,7 +3490,7 @@ impl PdfReaderState {
         // a zoom change from anywhere else.
         let stride = self.pages.page_stride(zoom, GAP);
         let content = self.pages.content_size(n, zoom, GAP);
-        let zoom_changed = self.last_zoom > 0.0 && (self.last_zoom - zoom).abs() > f32::EPSILON;
+        let zoom_changed = self.view.last_zoom > 0.0 && (self.view.last_zoom - zoom).abs() > f32::EPSILON;
         // STABLE ID, or the reader forgets the page on every view switch.
         //
         // Without an `id_salt` a `ScrollArea` derives its id from its place in
@@ -3578,11 +3510,11 @@ impl PdfReaderState {
         // A gap means this reader was not drawn last pass, i.e. another view
         // was showing. Zero offset needs no restoring, and a fresh document
         // has already been zeroed by `reset_interaction_state`.
-        let reentered = self.last_drawn_pass.is_some_and(|last| pass > last + 1)
-            && self.last_offset != egui::Vec2::ZERO;
-        self.last_drawn_pass = Some(pass);
+        let reentered = self.view.last_drawn_pass.is_some_and(|last| pass > last + 1)
+            && self.view.last_offset != egui::Vec2::ZERO;
+        self.view.last_drawn_pass = Some(pass);
         let mut area = egui::ScrollArea::both().id_salt("pdf_page_column");
-        if let Some(target) = self.scroll_request.take() {
+        if let Some(target) = self.view.scroll_request.take() {
             // An explicit page jump (Prev/Next, `j`/`k`, Ctrl+D/U, a search
             // hit, a thumbnail click, or opening a block from the panel).
             // Set outright rather than with an animated `scroll_to_rect`:
@@ -3590,22 +3522,22 @@ impl PdfReaderState {
             // view in the same frame, so an animation would never get a
             // second frame to land and the page would still be wrong on the
             // way back (maintainer, 2026-09-02).
-            self.forced_offset = None;
+            self.view.forced_offset = None;
             area = area.scroll_offset(egui::vec2(
-                self.last_offset.x,
+                self.view.last_offset.x,
                 self.pages.page_top(target, zoom, GAP),
             ));
-        } else if let Some(off) = self.forced_offset.take() {
+        } else if let Some(off) = self.view.forced_offset.take() {
             area = area.scroll_offset(off);
         } else if reentered {
             // Back from another view (Mindmap, Digitiser, Kvim...). Put the
             // reader where it was rather than wherever the scroll area
             // happens to start. Ordered AFTER the explicit-jump branches so
             // a jump requested from the view being left still wins.
-            area = area.scroll_offset(self.last_offset);
+            area = area.scroll_offset(self.view.last_offset);
         } else if zoom_changed {
-            let target_y = (self.scroll_anchor.y * stride - self.last_viewport.y * 0.5).max(0.0);
-            let target_x = (self.scroll_anchor.x * content.x - self.last_viewport.x * 0.5).max(0.0);
+            let target_y = (self.view.scroll_anchor.y * stride - self.view.last_viewport.y * 0.5).max(0.0);
+            let target_x = (self.view.scroll_anchor.x * content.x - self.view.last_viewport.x * 0.5).max(0.0);
             area = area.scroll_offset(egui::vec2(target_x, target_y));
         }
 
@@ -3659,10 +3591,10 @@ impl PdfReaderState {
                     };
                     if target != self.annotate_page {
                         self.annotate_page = target;
-                        self.scroll_request = Some(target);
+                        self.view.scroll_request = Some(target);
                         self.pending_box = None;
-                        self.context_menu = None;
-                        self.text_selection = None;
+                        self.popups.context_menu = None;
+                        self.selection.text_selection = None;
                     }
                 }
             }
@@ -3700,8 +3632,8 @@ impl PdfReaderState {
                     let new_stride = self.pages.page_size_px().y * new_zoom + GAP;
                     let new_y = (anchor_content.y / stride) * new_stride;
                     let new_x = (anchor_content.x / zoom) * new_zoom;
-                    self.zoom = new_zoom;
-                    self.forced_offset = Some(egui::vec2(
+                    self.view.zoom = new_zoom;
+                    self.view.forced_offset = Some(egui::vec2(
                         (new_x - within.x).max(0.0),
                         (new_y - within.y).max(0.0),
                     ));
@@ -3718,18 +3650,18 @@ impl PdfReaderState {
             // saved box is drawn with (`region_to_screen_rect`). ---
             let page_px_now = self.pages.page_size_px();
             if self
-                .region_original
+                .region.region_original
                 .as_ref()
                 .is_some_and(|(id, _)| self.editing_block_id.as_ref() != Some(id))
             {
-                self.region_original = None;
+                self.region.region_original = None;
             }
             if self
-                .region_drag
+                .region.region_drag
                 .as_ref()
                 .is_some_and(|d| self.editing_block_id.as_ref() != Some(&d.id))
             {
-                self.region_drag = None;
+                self.region.region_drag = None;
             }
             let edit_target: Option<(String, usize, Region)> =
                 self.editing_block_id.as_ref().and_then(|id| {
@@ -3743,11 +3675,11 @@ impl PdfReaderState {
                 });
             let mut region_cursor: Option<egui::CursorIcon> = None;
             if let Some((id, epage, saved)) = &edit_target {
-                let shown = self.region_drag.as_ref().map_or(*saved, |d| d.current);
+                let shown = self.region.region_drag.as_ref().map_or(*saved, |d| d.current);
                 if let Some(rect) =
                     region_to_screen_rect(shown, *epage, page_px_now, origin, zoom, GAP)
                 {
-                    if self.region_drag.is_none()
+                    if self.region.region_drag.is_none()
                         && response.drag_started_by(egui::PointerButton::Primary)
                     {
                         if let Some(pos) = response.interact_pointer_pos() {
@@ -3755,9 +3687,9 @@ impl PdfReaderState {
                             let from =
                                 screen_to_normalised(pos, *epage, page_px_now, origin, zoom, GAP);
                             if let (Some(grip), Some(from)) = (grip, from) {
-                                self.region_original
+                                self.region.region_original
                                     .get_or_insert_with(|| (id.clone(), *saved));
-                                self.region_drag = Some(RegionDrag {
+                                self.region.region_drag = Some(RegionDrag {
                                     id: id.clone(),
                                     page: *epage,
                                     grip,
@@ -3769,7 +3701,7 @@ impl PdfReaderState {
                         }
                     }
                     region_cursor = self
-                        .region_drag
+                        .region.region_drag
                         .as_ref()
                         .map(|d| d.grip)
                         .or_else(|| {
@@ -3780,13 +3712,13 @@ impl PdfReaderState {
                         .map(Grip::cursor);
                 }
             }
-            if self.region_drag.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if self.region.region_drag.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 // Esc abandons the drag: nothing was written yet, so dropping
                 // it is the whole undo.
-                self.region_drag = None;
-                self.region_drag_cancelled = true;
+                self.region.region_drag = None;
+                self.region.region_drag_cancelled = true;
             }
-            if let Some(drag) = &mut self.region_drag {
+            if let Some(drag) = &mut self.region.region_drag {
                 if response.dragged_by(egui::PointerButton::Primary) {
                     let to = response.interact_pointer_pos().and_then(|pos| {
                         screen_to_normalised(pos, drag.page, page_px_now, origin, zoom, GAP)
@@ -3799,23 +3731,23 @@ impl PdfReaderState {
                 }
             }
             if response.drag_stopped() || !response.is_pointer_button_down_on() {
-                if let Some(d) = self.region_drag.take() {
+                if let Some(d) = self.region.region_drag.take() {
                     if d.current != d.start {
                         region_commit = Some((d.id, d.current));
                     }
                 }
             }
             let region_gesture =
-                self.region_drag.is_some() || region_commit.is_some() || self.region_drag_cancelled;
-            if self.region_drag_cancelled
+                self.region.region_drag.is_some() || region_commit.is_some() || self.region.region_drag_cancelled;
+            if self.region.region_drag_cancelled
                 && (response.drag_stopped() || !response.is_pointer_button_down_on())
             {
-                self.region_drag_cancelled = false;
+                self.region.region_drag_cancelled = false;
             }
             // The live box, for the overlay pass below (the stop frame's
             // committed box too, so it does not flash back for a frame).
             let live_region: Option<(String, Region)> = self
-                .region_drag
+                .region.region_drag
                 .as_ref()
                 .map(|d| (d.id.clone(), d.current))
                 .or_else(|| region_commit.clone());
@@ -3900,12 +3832,12 @@ impl PdfReaderState {
             // point"). Held still during a gesture, while a proposed box is
             // waiting, and while a block is being edited in the panel.
             let busy = self.draw_start.is_some()
-                || self.select_start.is_some()
+                || self.selection.select_start.is_some()
                 // A finished selection waiting for "Save as annotation" is
                 // on the page it was made on (2026-09-22).
-                || self.text_selection.is_some()
+                || self.selection.text_selection.is_some()
                 || self.pending_box.is_some()
-                || self.annotate_editor.is_some()
+                || self.popups.annotate_editor.is_some()
                 || self.editing_block_id.is_some();
             if !busy {
                 let centre_page =
@@ -3943,7 +3875,7 @@ impl PdfReaderState {
             // Esc belongs to it (kvim's Insert -> Normal), and that editor
             // consumes the event itself. Checking here as well would cancel
             // the box the operator is in the middle of annotating.
-            if self.annotate_editor.is_none() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if self.popups.annotate_editor.is_none() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 self.cancel_box_drawing();
             }
 
@@ -3972,10 +3904,10 @@ impl PdfReaderState {
                 }
             } else if self.tool == AnnotationTool::SelectText {
                 if response.drag_started_by(egui::PointerButton::Primary) && !region_gesture {
-                    self.select_start = response.interact_pointer_pos().map(to_image);
+                    self.selection.select_start = response.interact_pointer_pos().map(to_image);
                 }
                 if let (Some(start), Some(pos)) =
-                    (self.select_start, response.interact_pointer_pos())
+                    (self.selection.select_start, response.interact_pointer_pos())
                 {
                     let current = to_image(pos);
                     let (min, max) = (
@@ -3985,8 +3917,8 @@ impl PdfReaderState {
                     // Live highlight of exactly the text the drag will
                     // copy, over a faint outline of the drag itself.
                     let scale = RENDER_DPI / 72.0;
-                    let granularity = self.select_granularity;
-                    self.selection_runs = self
+                    let granularity = self.selection.select_granularity;
+                    self.selection.selection_runs = self
                         .stext_for_page(page)
                         .map(|stext| match granularity {
                             SelectGranularity::Line => line_selection_runs(stext, scale, min, max),
@@ -4001,7 +3933,7 @@ impl PdfReaderState {
                         egui::StrokeKind::Middle,
                     );
                     let fill = selection_highlight(painter.ctx());
-                    for (a, b) in &self.selection_runs {
+                    for (a, b) in &self.selection.selection_runs {
                         painter.rect_filled(
                             Rect::from_min_max(to_screen(*a), to_screen(*b)).expand(1.5),
                             2.0,
@@ -4015,8 +3947,8 @@ impl PdfReaderState {
                         // `rasterize_page` itself applies for the DPI it
                         // was given.
                         let scale = RENDER_DPI / 72.0;
-                        let granularity = self.select_granularity;
-                        self.text_selection = self
+                        let granularity = self.selection.select_granularity;
+                        self.selection.text_selection = self
                             .stext_for_page(page)
                             .map(|stext| match granularity {
                                 SelectGranularity::Line => {
@@ -4027,14 +3959,14 @@ impl PdfReaderState {
                                 }
                             })
                             .map(|text| (min, max, text));
-                        if self.copy_on_select {
-                            if let Some((_, _, text)) = &self.text_selection {
+                        if self.selection.copy_on_select {
+                            if let Some((_, _, text)) = &self.selection.text_selection {
                                 if !text.is_empty() {
                                     response.ctx.copy_text(text.clone());
                                 }
                             }
                         }
-                        self.select_start = None;
+                        self.selection.select_start = None;
                     }
                 }
             }
@@ -4212,7 +4144,7 @@ impl PdfReaderState {
                     .map_or(*saved, |(_, r)| *r);
                 if let Some(rect) = region_to_screen_rect(shown, *epage, page_px, origin, zoom, GAP)
                 {
-                    let grabbed = self.region_drag.as_ref().map(|d| d.grip);
+                    let grabbed = self.region.region_drag.as_ref().map(|d| d.grip);
                     for corner in Corner::ALL {
                         let active = grabbed == Some(Grip::Corner(corner));
                         paint_handle(&painter, corner.of_rect(rect), active);
@@ -4256,17 +4188,17 @@ impl PdfReaderState {
                     egui::StrokeKind::Middle,
                 );
             }
-            if let Some((min, max, _)) = &self.text_selection {
-                if self.select_start.is_none() {
+            if let Some((min, max, _)) = &self.selection.text_selection {
+                if self.selection.select_start.is_none() {
                     let fill = selection_highlight(painter.ctx());
-                    if self.selection_runs.is_empty() {
+                    if self.selection.selection_runs.is_empty() {
                         painter.rect_filled(
                             Rect::from_min_max(to_screen(*min), to_screen(*max)),
                             2.0,
                             fill,
                         );
                     }
-                    for (a, b) in &self.selection_runs {
+                    for (a, b) in &self.selection.selection_runs {
                         painter.rect_filled(
                             Rect::from_min_max(to_screen(*a), to_screen(*b)).expand(1.5),
                             2.0,
@@ -4283,7 +4215,7 @@ impl PdfReaderState {
         // ourselves) means ordinary wheel/drag scrolling stays authoritative.
         let viewport_size = scroll_out.inner_rect.size();
         if viewport_size.x > 0.0 && viewport_size.y > 0.0 {
-            self.last_viewport = viewport_size;
+            self.view.last_viewport = viewport_size;
             // A jump deferred because the canvas was not ready yet: now it
             // is. Taken before retrying so a jump that still cannot be
             // satisfied re-arms itself rather than looping within one frame.
@@ -4295,12 +4227,12 @@ impl PdfReaderState {
                 }
             }
         }
-        self.last_offset = scroll_out.state.offset;
-        self.scroll_anchor = egui::vec2(
-            (scroll_out.state.offset.x + self.last_viewport.x * 0.5) / content.x.max(1.0),
-            (scroll_out.state.offset.y + self.last_viewport.y * 0.5) / stride.max(1.0),
+        self.view.last_offset = scroll_out.state.offset;
+        self.view.scroll_anchor = egui::vec2(
+            (scroll_out.state.offset.x + self.view.last_viewport.x * 0.5) / content.x.max(1.0),
+            (scroll_out.state.offset.y + self.view.last_viewport.y * 0.5) / stride.max(1.0),
         );
-        self.last_zoom = zoom;
+        self.view.last_zoom = zoom;
 
         // A box drag just released: write it back now that `active_paper`
         // is free (the canvas closure above held `self`).
@@ -4364,7 +4296,7 @@ impl PdfReaderState {
         active_artifacts: Option<&[Artifact]>,
         root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
     ) -> Option<CropResult> {
-        let menu = self.context_menu.clone()?;
+        let menu = self.popups.context_menu.clone()?;
         let mut close = false;
         let mut result = None;
         let area = egui::Area::new(egui::Id::new("pdf_reader_context_menu"))
@@ -4377,7 +4309,7 @@ impl PdfReaderState {
                         ContextMenuTarget::NewBox => {
                             if ui.button("Annotate").clicked() {
                                 if let Some((min, max)) = self.pending_box {
-                                    self.annotate_editor = Some(AnnotateEditor::open(
+                                    self.popups.annotate_editor = Some(AnnotateEditor::open(
                                         self.active_page(),
                                         min,
                                         max,
@@ -4394,7 +4326,7 @@ impl PdfReaderState {
                                 // leaving the digitiser's required `figure*`
                                 // field blank for the user to notice later.
                                 if let Some((min, max)) = self.pending_box.take() {
-                                    self.pending_figure_prompt = Some(PendingFigurePrompt {
+                                    self.popups.pending_figure_prompt = Some(PendingFigurePrompt {
                                         min,
                                         max,
                                         figure: String::new(),
@@ -4425,7 +4357,7 @@ impl PdfReaderState {
                                     .get(&self.active_page())
                                     .and_then(|a| a.get(i))
                                 {
-                                    self.annotate_editor = Some(AnnotateEditor::open(
+                                    self.popups.annotate_editor = Some(AnnotateEditor::open(
                                         self.active_page(),
                                         a.min,
                                         a.max,
@@ -4510,7 +4442,7 @@ impl PdfReaderState {
                                                 }
                                                 MenuAction::AddConnection => {
                                                     if let Some(source) = node.clone() {
-                                                        self.connection_popup =
+                                                        self.popups.connection_popup =
                                                             Some(ConnectionPopup::Add {
                                                                 source,
                                                                 query: String::new(),
@@ -4522,13 +4454,13 @@ impl PdfReaderState {
                                                 MenuAction::EditConnections
                                                 | MenuAction::DeleteConnection => {
                                                     if let Some(node) = node.clone() {
-                                                        self.connection_popup =
+                                                        self.popups.connection_popup =
                                                             Some(ConnectionPopup::Manage { node });
                                                     }
                                                 }
                                                 MenuAction::DeleteArtifact => {
                                                     if let Some(ck) = citekey {
-                                                        self.connection_popup =
+                                                        self.popups.connection_popup =
                                                             Some(ConnectionPopup::ConfirmDelete {
                                                                 citekey: ck.to_string(),
                                                                 artifact_id: id.clone(),
@@ -4582,7 +4514,7 @@ impl PdfReaderState {
                     .is_some_and(|p| area.response.rect.contains(p))
             });
         if close || clicked_outside {
-            self.context_menu = None;
+            self.popups.context_menu = None;
         }
         result
     }
@@ -4612,7 +4544,7 @@ impl PdfReaderState {
         root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
         mut active_paper: Option<&mut PaperSession>,
     ) {
-        let Some(popup) = self.connection_popup.clone() else {
+        let Some(popup) = self.popups.connection_popup.clone() else {
             return;
         };
         let mut close = false;
@@ -4708,7 +4640,7 @@ impl PdfReaderState {
                         }
                     });
                 if !close {
-                    self.connection_popup = Some(ConnectionPopup::Add {
+                    self.popups.connection_popup = Some(ConnectionPopup::Add {
                         source,
                         query,
                         kind,
@@ -4792,7 +4724,7 @@ impl PdfReaderState {
                         }
                     });
                 if !close {
-                    self.connection_popup = Some(ConnectionPopup::Manage { node });
+                    self.popups.connection_popup = Some(ConnectionPopup::Manage { node });
                 }
             }
             ConnectionPopup::ConfirmDelete {
@@ -4840,7 +4772,7 @@ impl PdfReaderState {
                         });
                     });
                 if !close {
-                    self.connection_popup = Some(ConnectionPopup::ConfirmDelete {
+                    self.popups.connection_popup = Some(ConnectionPopup::ConfirmDelete {
                         citekey,
                         artifact_id,
                     });
@@ -4849,7 +4781,7 @@ impl PdfReaderState {
         }
 
         if close {
-            self.connection_popup = None;
+            self.popups.connection_popup = None;
         }
     }
 
@@ -4868,13 +4800,13 @@ impl PdfReaderState {
     /// scrolls inside at most [`SELECTION_PANEL_MAX_HEIGHT`], and Esc
     /// dismisses the selection when no text box has the keyboard.
     fn text_selection_panel(&mut self, ui: &mut egui::Ui) {
-        let Some((min, max, text)) = self.text_selection.clone() else {
+        let Some((min, max, text)) = self.selection.text_selection.clone() else {
             return;
         };
         let escape = ui.input(|i| i.key_pressed(egui::Key::Escape))
             && ui.ctx().memory(|m| m.focused().is_none());
         if escape {
-            self.text_selection = None;
+            self.selection.text_selection = None;
             return;
         }
         ui.group(|ui| {
@@ -4904,14 +4836,14 @@ impl PdfReaderState {
                             created_at: utc_now_iso8601(),
                             page_px,
                         });
-                    self.text_selection = None;
+                    self.selection.text_selection = None;
                 }
                 if ui
                     .button("\u{2716} Dismiss")
                     .on_hover_text("clear the selection (Esc)")
                     .clicked()
                 {
-                    self.text_selection = None;
+                    self.selection.text_selection = None;
                 }
             });
             egui::ScrollArea::vertical()
@@ -4953,7 +4885,7 @@ impl PdfReaderState {
     /// all three, because from the operator's side they are one thing.
     fn cancel_box_drawing(&mut self) {
         self.draw_start = None;
-        self.select_start = None;
+        self.selection.select_start = None;
         self.pending_box = None;
     }
 
@@ -4970,7 +4902,7 @@ impl PdfReaderState {
         mut active_paper: Option<&mut PaperSession>,
         context_editor: &mut KvimEditorState,
     ) -> Option<CropResult> {
-        let Some(editor) = &mut self.annotate_editor else {
+        let Some(editor) = &mut self.popups.annotate_editor else {
             return None;
         };
         let page = editor.page;
@@ -5019,7 +4951,7 @@ impl PdfReaderState {
             });
         });
         if save {
-            let editor = self.annotate_editor.take().expect("checked above");
+            let editor = self.popups.annotate_editor.take().expect("checked above");
             let page_px = self.current_page_px();
             let anns = self.annotations.entry(editor.page).or_default();
             match editor.editing_existing {
@@ -5054,7 +4986,7 @@ impl PdfReaderState {
             // `:q` and Cancel discard the buffer without touching
             // `self.annotations`, so an edit in progress is reverted rather
             // than half-applied.
-            self.annotate_editor = None;
+            self.popups.annotate_editor = None;
         }
         None
     }
@@ -5403,7 +5335,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut r = PdfReaderState::new();
         let huge: String = (0..500).map(|i| format!("line {i}\n")).collect();
-        r.text_selection = Some((Pos2::ZERO, Pos2::new(10.0, 10.0), huge));
+        r.selection.text_selection = Some((Pos2::ZERO, Pos2::new(10.0, 10.0), huge));
         let mut height = 0.0;
         let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
             height = ui
@@ -5412,7 +5344,7 @@ mod tests {
                 .rect
                 .height();
         });
-        assert!(r.text_selection.is_some());
+        assert!(r.selection.text_selection.is_some());
         assert!(
             height < SELECTION_PANEL_MAX_HEIGHT + 80.0,
             "the panel grew to {height} pt for 500 lines"
@@ -5427,21 +5359,21 @@ mod tests {
             modifiers: egui::Modifiers::NONE,
         });
         let _ = ctx.run_ui(input, |ui| r.text_selection_panel(ui));
-        assert!(r.text_selection.is_none(), "Esc dismisses the selection");
+        assert!(r.selection.text_selection.is_none(), "Esc dismisses the selection");
     }
 
     #[test]
     fn table_mode_switches_to_char_selection_with_copy_and_back() {
         let mut r = PdfReaderState::new();
-        assert_eq!(r.select_granularity, SelectGranularity::Line);
-        assert!(!r.copy_on_select);
+        assert_eq!(r.selection.select_granularity, SelectGranularity::Line);
+        assert!(!r.selection.copy_on_select);
         r.enter_table_mode();
         assert_eq!(r.tool, AnnotationTool::SelectText);
-        assert_eq!(r.select_granularity, SelectGranularity::Char);
-        assert!(r.copy_on_select);
+        assert_eq!(r.selection.select_granularity, SelectGranularity::Char);
+        assert!(r.selection.copy_on_select);
         r.leave_table_mode();
-        assert_eq!(r.select_granularity, SelectGranularity::Line);
-        assert!(!r.copy_on_select);
+        assert_eq!(r.selection.select_granularity, SelectGranularity::Line);
+        assert!(!r.selection.copy_on_select);
     }
 
     fn stub_page(lines: Vec<StextLine>) -> StextPage {
@@ -5493,7 +5425,7 @@ mod tests {
         );
         // The page is still requested straight away, so the wait is spent on
         // the right page rather than the first one.
-        assert_eq!(state.scroll_request, Some(5), "0-based page 6");
+        assert_eq!(state.view.scroll_request, Some(5), "0-based page 6");
 
         // Opening another document drops a jump into the old one.
         state.reset_interaction_state();
@@ -5542,14 +5474,14 @@ mod tests {
     #[test]
     fn opening_a_document_clears_the_remembered_position() {
         let mut state = PdfReaderState::default();
-        state.last_offset = egui::vec2(0.0, 1234.0);
-        state.last_drawn_pass = Some(99);
+        state.view.last_offset = egui::vec2(0.0, 1234.0);
+        state.view.last_drawn_pass = Some(99);
 
         state.reset_interaction_state();
 
-        assert_eq!(state.last_offset, egui::Vec2::ZERO);
+        assert_eq!(state.view.last_offset, egui::Vec2::ZERO);
         assert_eq!(
-            state.last_drawn_pass, None,
+            state.view.last_drawn_pass, None,
             "a new document must not be restored to the old one's offset"
         );
     }
@@ -5789,13 +5721,13 @@ mod tests {
         assert_eq!(r.search.hits, old_synchronous_scan(&doc, "flux", scale));
         assert_eq!(r.search.hits.len(), 1);
         assert_eq!(r.search.current, Some(0));
-        assert_eq!(r.scroll_request, Some(2));
+        assert_eq!(r.view.scroll_request, Some(2));
         assert_eq!(r.search.progress, (FIXTURE.len(), FIXTURE.len()));
 
         r.search.query = "neutron".into();
         run_search_to_completion(&mut r);
         assert_eq!(r.search.hits, old_synchronous_scan(&doc, "neutron", scale));
-        assert_eq!(r.scroll_request, Some(0));
+        assert_eq!(r.view.scroll_request, Some(0));
 
         // Clearing the query clears the hits.
         r.search.query.clear();
@@ -5908,7 +5840,7 @@ mod tests {
         // The second note on page 1 is the one right-clicked.
         state.save_then_connect((0, 1), Some(&mut session), &mut editor);
 
-        let source = match &state.connection_popup {
+        let source = match &state.popups.connection_popup {
             Some(ConnectionPopup::Add { source, .. }) => source.clone(),
             other => panic!("the picker must open on the saved note: {other:?}"),
         };
@@ -5931,7 +5863,7 @@ mod tests {
         let mut loose = PdfReaderState::default();
         loose.annotations.insert(0, vec![note("loose", 20.0)]);
         loose.save_then_connect((0, 0), None, &mut editor);
-        assert!(loose.connection_popup.is_none());
+        assert!(loose.popups.connection_popup.is_none());
         assert!(loose.message.contains("no paper open"), "{}", loose.message);
     }
 
@@ -6618,14 +6550,14 @@ t_s,power_mw
         let a = ContextMenuTarget::SavedArtifact("fig-1".to_string());
 
         state.toggle_context_menu(at, a.clone());
-        assert!(state.context_menu.is_some(), "first right-click opens it");
+        assert!(state.popups.context_menu.is_some(), "first right-click opens it");
 
         state.toggle_context_menu(at, a.clone());
-        assert!(state.context_menu.is_none(), "second right-click closes it");
+        assert!(state.popups.context_menu.is_none(), "second right-click closes it");
 
         // ...and a third opens it again, so the gesture is a true toggle.
         state.toggle_context_menu(at, a.clone());
-        assert!(state.context_menu.is_some());
+        assert!(state.popups.context_menu.is_some());
     }
 
     #[test]
@@ -6639,7 +6571,7 @@ t_s,power_mw
             Pos2::new(9.0, 9.0),
             ContextMenuTarget::SavedArtifact("table-2".to_string()),
         );
-        let menu = state.context_menu.as_ref().expect("menu moved, not closed");
+        let menu = state.popups.context_menu.as_ref().expect("menu moved, not closed");
         assert_eq!(
             menu.target,
             ContextMenuTarget::SavedArtifact("table-2".to_string())
@@ -6828,9 +6760,9 @@ t_s,power_mw
         assert!(r.draw_start.is_none(), "a drag in progress must be dropped");
 
         // Mid-drag, text-selection tool.
-        r.select_start = Some(Pos2::new(5.0, 5.0));
+        r.selection.select_start = Some(Pos2::new(5.0, 5.0));
         r.cancel_box_drawing();
-        assert!(r.select_start.is_none(), "a text drag must be dropped too");
+        assert!(r.selection.select_start.is_none(), "a text drag must be dropped too");
 
         // Released but unconfirmed.
         r.pending_box = Some((Pos2::new(1.0, 2.0), Pos2::new(3.0, 4.0)));
@@ -6842,11 +6774,11 @@ t_s,power_mw
 
         // All three at once, and idempotent.
         r.draw_start = Some(Pos2::ZERO);
-        r.select_start = Some(Pos2::ZERO);
+        r.selection.select_start = Some(Pos2::ZERO);
         r.pending_box = Some((Pos2::ZERO, Pos2::ZERO));
         r.cancel_box_drawing();
         r.cancel_box_drawing();
-        assert!(r.draw_start.is_none() && r.select_start.is_none() && r.pending_box.is_none());
+        assert!(r.draw_start.is_none() && r.selection.select_start.is_none() && r.pending_box.is_none());
     }
 
     // ------------------------------------------------------------------
@@ -7151,7 +7083,7 @@ t_s,power_mw
         .unwrap();
         let index = KnowledgeIndex::rebuild(&root);
         let mut r = PdfReaderState::new();
-        r.connection_popup = Some(popup);
+        r.popups.connection_popup = Some(popup);
         let ctx = egui::Context::default();
         for _ in 0..4 {
             let input = egui::RawInput {
@@ -7218,7 +7150,7 @@ t_s,power_mw
         let index = KnowledgeIndex::rebuild(&root);
         for (label, edge) in [("bottom edge", 1), ("top edge", 2)] {
             let mut r = PdfReaderState::new();
-            r.connection_popup = Some(ConnectionPopup::Add { source: "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".into(), query: String::new(), kind: RelationKind::RelatedTo, kind_query: String::new() });
+            r.popups.connection_popup = Some(ConnectionPopup::Add { source: "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".into(), query: String::new(), kind: RelationKind::RelatedTo, kind_query: String::new() });
             let ctx = egui::Context::default();
             let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, 900.0));
             let rect_now = |ctx: &egui::Context| ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Middle).find_map(|l| m.area_rect(l.id))).unwrap();

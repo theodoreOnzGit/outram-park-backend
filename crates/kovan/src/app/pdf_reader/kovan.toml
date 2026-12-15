@@ -1,0 +1,43 @@
+schema_version = 1
+kind = "code_folder"
+crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
+dir = "crates/kovan/src/app/pdf_reader"
+
+[module."parts.rs"]
+path = "crate::app::pdf_reader::parts"
+
+[[module."parts.rs".function]]
+id = "fn:818ad921e01f632c"
+name = "ReaderPopups"
+qual = "ReaderPopups"
+item = "type"
+shape = "struct"
+hash = "sha256:07163b92a201a90425156039e2f4a10f207535a4657c85c13c5045944b2e4c12"
+doc_hash = "sha256:589baacdc0e9e394b5ebf20ff56b701b132c38b7dc07de31e14ac7dcd5737d46"
+
+[[module."parts.rs".function]]
+id = "fn:2245e366a19f97e2"
+name = "ReaderViewport"
+qual = "ReaderViewport"
+item = "type"
+shape = "struct"
+hash = "sha256:d9e574e9633aee3bc5ea1a7610b60e5e09d081c29d110754fa9ade994e6982eb"
+doc_hash = "sha256:62154ab4056b398e12f6f802eecdd01f7accb5843475a8f1aecf508b9360adb6"
+
+[[module."parts.rs".function]]
+id = "fn:63d3f63c403e16c4"
+name = "RegionEdit"
+qual = "RegionEdit"
+item = "type"
+shape = "struct"
+hash = "sha256:14da70a743a546cb5a053a018563fd0f6882af6c4d2114dab7d47c9e74a515e0"
+doc_hash = "sha256:c61facbf900b18f130800d2a8cf669d24c7b10f65381b64a53c29f11845fb09c"
+
+[[module."parts.rs".function]]
+id = "fn:237c0cb7e5b0ef20"
+name = "TextSelection"
+qual = "TextSelection"
+item = "type"
+shape = "struct"
+hash = "sha256:eeae75c950e21f3d1b97e32980cfeaeccef69caecba637add9e536417daa80e3"
+doc_hash = "sha256:b90679e13c4ff72226cdf4a08a5a2a45a9ae219efd71339e872bcccc7140f871"
