@@ -154,9 +154,12 @@ fn batched_answers_equal_the_commands_they_replace() {
 fn answers_are_kept_per_head_only() {
     let (d, commits) = repo();
     let p = d.path();
+    // Its own context (#2096): the tests beside it cannot evict its root
+    // from the kept answers, the flake of #1880.
+    let ctx = crate::stamping::KovanContext::new();
     let key = ("review.md".to_string(), "X".to_string(), commits[0].clone());
     {
-        let mut b = GitBatch::new(p);
+        let mut b = GitBatch::new_in(p, ctx.clone());
         assert!(b.in_clone(&commits[7]));
         assert!(b.committer_time(&commits[7]).is_some());
         let found = stamp_commit(&mut b, "review.md", "X", &commits[0]);
@@ -164,7 +167,7 @@ fn answers_are_kept_per_head_only() {
         b.blame("lib.rs", &BTreeSet::from([[1, 2]]));
     }
     {
-        let mut b = GitBatch::new(p);
+        let mut b = GitBatch::new_in(p, ctx.clone());
         assert!(b.kept_added(&key).is_some(), "kept for this HEAD");
         assert!(b.kept.history.is_some());
         assert_eq!(b.kept.blame.len(), 1);
@@ -174,13 +177,13 @@ fn answers_are_kept_per_head_only() {
     git::git(p, &["reflog", "expire", "--expire=now", "--all"]).unwrap();
     git::git(p, &["gc", "-q", "--prune=now"]).unwrap();
     {
-        let mut b = GitBatch::new(p);
+        let mut b = GitBatch::new_in(p, ctx.clone());
         assert!(!b.in_clone(&commits[7]));
         assert_eq!(b.committer_time(&commits[7]), None);
     }
     std::fs::write(p.join("review.md"), "B\n").unwrap();
     git::git(p, &["commit", "-q", "-am", "new head"]).unwrap();
-    let mut b = GitBatch::new(p);
+    let mut b = GitBatch::new_in(p, ctx.clone());
     assert_eq!(b.kept_added(&key), None, "review.md was touched: its stamp commits are asked again");
     // ~~`assert!(b.kept.blame.is_empty())`: a new HEAD started afresh~~
     // CHANGED 2026-12-06 (#2061): the new commit touched only review.md,
@@ -292,7 +295,7 @@ fn a_new_head_carries_only_what_its_commits_did_not_touch() {
     let new = carry(p, old, &ids[7]);
     assert_eq!(new.head, ids[7]);
     assert!(new.logs.is_empty() && new.last_change.is_empty() && new.times.is_empty());
-    forget(p);
+    forget(&crate::stamping::KovanContext::shared(), p);
     // 4. The rule alone.
     let stamp = |in_history: bool| StampCommit {
         commit: "c".into(),

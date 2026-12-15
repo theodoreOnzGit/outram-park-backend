@@ -727,20 +727,49 @@ fn a_refresh_after_commits_says_what_a_fresh_run_says() {
     check("after an edit under a stamp");
 }
 
+/// Methodology (#2096): the same library loaded into two owned contexts.
+/// An evaluation kept in the first is reused from the first and never seen
+/// from the second, which evaluates afresh and keeps its own; both give
+/// the same answer.
+///
+/// Result (2026-12-15): passes.
+#[test]
+fn an_evaluation_kept_in_one_context_is_not_seen_from_another() {
+    let r = Repo::new();
+    let store = tempfile::tempdir().unwrap();
+    let key = founder_key(&r, store.path());
+    r.stamp(&key, "leaf", "");
+    let (a, b) = (KovanContext::new(), KovanContext::new());
+    let load = |ctx: &KovanContext| -> Workspace {
+        match load_workspace_in(ctx, r.path()) {
+            Ok(ws) => ws,
+            Err(e) => panic!("the test workspace must load: {e}"),
+        }
+    };
+    let in_a = evaluate_loaded_shared(r.path(), &load(&a));
+    let in_a_again = evaluate_loaded_shared(r.path(), &load(&a));
+    assert!(std::sync::Arc::ptr_eq(&in_a, &in_a_again), "reused within its context");
+    let in_b = evaluate_loaded_shared(r.path(), &load(&b));
+    assert!(!std::sync::Arc::ptr_eq(&in_a, &in_b), "another context evaluates afresh");
+    assert_eq!(format!("{:?}", in_a.evaluation), format!("{:?}", in_b.evaluation));
+}
+
 #[test]
 fn the_stamp_check_reuses_the_evaluation_the_refresh_kept() {
     let r = Repo::new();
     let store = tempfile::tempdir().unwrap();
     let key = founder_key(&r, store.path());
     r.stamp(&key, "leaf", "");
-    ws_cache::forget(r.path());
+    // Its own context (#2096): the tests beside it cannot evict its root
+    // from the kept evaluations.
+    let ctx = KovanContext::new();
     let load = |what: &str| -> Workspace {
-        match load_workspace(r.path()) {
+        match load_workspace_in(&ctx, r.path()) {
             Ok(ws) => ws,
             Err(e) => panic!("{what}: the test workspace must load: {e}"),
         }
     };
-    match stamp_states(r.path()) {
+    match stamp_states_in(&ctx, r.path()) {
         Ok(states) => assert!(!states.is_empty(), "the stamp is listed"),
         Err(e) => panic!("the refresh must run: {e}"),
     }
@@ -760,7 +789,7 @@ fn the_stamp_check_reuses_the_evaluation_the_refresh_kept() {
     assert_eq!(mine(&kept), 1);
     // The dialog's check reuses it: a miss would evaluate afresh and keep
     // a new one in its place.
-    match prepare_stamp(r.path(), &format!("{LIB}::twice"), BY) {
+    match prepare_stamp_in(&ctx, r.path(), &format!("{LIB}::twice"), BY) {
         Ok(_) => {}
         Err(e) => panic!("the check must pass: {e}"),
     }
@@ -925,6 +954,6 @@ fn bench_refresh_on_a_real_workspace() {
     assert!(carried.1 == fresh.1, "the evaluation differs from the brute force");
     eprintln!("carried == brute force: {} states, {} bytes of evaluation", carried.0.len(), carried.1.len());
     touch(2);
-    git_batch::forget_head_answers(&root);
+    git_batch::forget_head_answers(&KovanContext::shared(), &root);
     refresh("after a review.md commit, not carried (as before #2061)");
 }

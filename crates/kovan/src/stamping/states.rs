@@ -50,7 +50,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, RwLock};
+
+use super::context::KovanContext;
 
 use kovan_common::call_graph::split::{StampState as WebStamp, StampVerdict};
 use kovan_common::review::carry_forward::CarryForward;
@@ -144,14 +146,14 @@ fn is_full_sha(rev: &str) -> bool {
 /// the life of the process~~ on disk across runs (2026-11-03,
 /// [`super::message_store`]). Measured 2026-10-13 on this workspace: the
 /// reaching tests of one reviewed function took 1.08 s one after another.
-fn fetch_messages(cache: &mut MessageCache, root: &Path, rev: &str, files: &BTreeSet<String>) {
+fn fetch_messages(cache: &mut MessageCache, ctx: &KovanContext, root: &Path, rev: &str, files: &BTreeSet<String>) {
     let keep = is_full_sha(rev);
     let mut missing: Vec<&String> = Vec::new();
     for f in files {
         if cache.contains_key(&(rev.to_string(), f.clone())) {
             continue;
         }
-        let kept = keep.then(|| super::message_store::kept(root, rev, f)).flatten();
+        let kept = keep.then(|| super::message_store::kept(ctx, root, rev, f)).flatten();
         match kept {
             Some(m) => {
                 cache.insert((rev.to_string(), f.clone()), m);
@@ -175,15 +177,15 @@ fn fetch_messages(cache: &mut MessageCache, root: &Path, rev: &str, files: &BTre
     });
     for (f, m) in got {
         if keep {
-            super::message_store::keep(root, rev, &f, m.clone());
+            super::message_store::keep(ctx, root, rev, &f, m.clone());
         }
         cache.insert((rev.to_string(), f), m);
     }
 }
 
 /// Messages of the commits up to `rev` that touched `file`.
-fn messages(cache: &mut MessageCache, root: &Path, rev: &str, file: &str) -> Vec<String> {
-    fetch_messages(cache, root, rev, &BTreeSet::from([file.to_string()]));
+fn messages(cache: &mut MessageCache, ctx: &KovanContext, root: &Path, rev: &str, file: &str) -> Vec<String> {
+    fetch_messages(cache, ctx, root, rev, &BTreeSet::from([file.to_string()]));
     cache.get(&(rev.to_string(), file.to_string())).cloned().unwrap_or_default()
 }
 
@@ -199,15 +201,16 @@ pub(crate) fn tests_at(
 ) -> Option<TestsAtReview> {
     let reached_by = reached_by_at(git, commit, dir)?.get(id)?.clone();
     let root = git.root();
+    let ctx = git.ctx();
     let test_files: BTreeSet<String> =
         reached_by.iter().filter_map(|t| t.split_once(".rs::").map(|(file, _)| format!("{file}.rs"))).collect();
-    fetch_messages(cache, root, commit, &test_files);
+    fetch_messages(cache, ctx, root, commit, &test_files);
     let mut commit_messages = BTreeMap::new();
     for t in &reached_by {
         if let Some((file, _)) = t.split_once(".rs::") {
             commit_messages.insert(
                 t.clone(),
-                messages(cache, root, commit, &format!("{file}.rs")),
+                messages(cache, ctx, root, commit, &format!("{file}.rs")),
             );
         }
     }
@@ -224,11 +227,11 @@ pub(crate) fn tests_at(
 /// every stamp was 1.55 s of each refresh, 2026-11-04), since what a fixed
 /// commit holds never changes; asked afresh for any other revision.
 /// [`prefetch_reached_by`] parses a refresh's files side by side first.
-type ReachedBy = Arc<HashMap<String, Vec<String>>>;
-type ReachedByKey = (PathBuf, String, String);
-fn kept_reached_by() -> &'static Mutex<HashMap<ReachedByKey, Option<ReachedBy>>> {
-    static KEPT: OnceLock<Mutex<HashMap<ReachedByKey, Option<ReachedBy>>>> = OnceLock::new();
-    KEPT.get_or_init(Default::default)
+pub(super) type ReachedBy = Arc<HashMap<String, Vec<String>>>;
+pub(super) type ReachedByKey = (PathBuf, String, String);
+/// The parsed `reached_by` `ctx` keeps (#2096; a process-wide static before).
+fn kept_reached_by(ctx: &KovanContext) -> &RwLock<HashMap<ReachedByKey, Option<ReachedBy>>> {
+    &ctx.reached_by
 }
 
 fn parse_reached_by(text: &str) -> Option<ReachedBy> {
@@ -245,13 +248,13 @@ fn reached_by_at(git: &mut GitBatch, commit: &str, dir: &str) -> Option<ReachedB
     let key = (git.root().to_path_buf(), commit.to_string(), dir.to_string());
     let keep = is_full_sha(commit);
     if keep {
-        if let Some(v) = kept_reached_by().lock().ok().and_then(|k| k.get(&key).cloned()) {
+        if let Some(v) = kept_reached_by(git.ctx()).read().ok().and_then(|k| k.get(&key).cloned()) {
             return v;
         }
     }
     let parsed = git.show(commit, &join(dir, KOVAN_TOML)).and_then(|t| parse_reached_by(&t));
     if keep {
-        if let Ok(mut k) = kept_reached_by().lock() {
+        if let Ok(mut k) = kept_reached_by(git.ctx()).write() {
             k.insert(key, parsed.clone());
         }
     }
@@ -266,13 +269,13 @@ fn prefetch_reached_by(git: &mut GitBatch, pairs: &BTreeSet<(String, String)>) {
     let mut todo = Vec::new();
     for (commit, dir) in pairs.iter().filter(|(c, _)| is_full_sha(c)) {
         let key = (root.clone(), commit.clone(), dir.clone());
-        if kept_reached_by().lock().is_ok_and(|k| k.contains_key(&key)) {
+        if kept_reached_by(git.ctx()).read().is_ok_and(|k| k.contains_key(&key)) {
             continue;
         }
         todo.push((key, git.show(commit, &join(dir, KOVAN_TOML))));
     }
     let parsed = super::git_batch::side_by_side(todo, |(_, text)| text.as_deref().and_then(parse_reached_by));
-    if let Ok(mut k) = kept_reached_by().lock() {
+    if let Ok(mut k) = kept_reached_by(git.ctx()).write() {
         for ((key, _), v) in parsed {
             k.insert(key, v);
         }
@@ -432,7 +435,7 @@ fn lock_fingerprints(
     // fingerprints follow from its text, which its hash names.
     let root = git.root().to_path_buf();
     let now_key = (root.clone(), current.to_string(), String::new());
-    match (!current.is_empty()).then(|| kept_lock_fingerprints(&now_key)).flatten() {
+    match (!current.is_empty()).then(|| kept_lock_fingerprints(git.ctx(), &now_key)).flatten() {
         Some(fp) => {
             if let Some(fp) = fp {
                 out.insert(current.to_string(), (*fp).clone());
@@ -442,7 +445,7 @@ fn lock_fingerprints(
             let now = std::fs::read(root.join("Cargo.lock")).ok();
             let fp = now.and_then(|b| crate_fingerprints(&String::from_utf8_lossy(&b))).map(Arc::new);
             if !current.is_empty() {
-                keep_lock_fingerprints(now_key, fp.clone());
+                keep_lock_fingerprints(git.ctx(), now_key, fp.clone());
             }
             if let Some(fp) = fp {
                 out.insert(current.to_string(), (*fp).clone());
@@ -471,7 +474,7 @@ fn lock_fingerprints(
         let key = (root.clone(), lock.clone(), commit.clone());
         let fixed = super::git_batch::is_full_id(&commit);
         if fixed {
-            if let Some(fp) = kept_lock_fingerprints(&key) {
+            if let Some(fp) = kept_lock_fingerprints(git.ctx(), &key) {
                 if let Some(fp) = fp {
                     out.insert(lock, (*fp).clone());
                 }
@@ -485,7 +488,7 @@ fn lock_fingerprints(
             crate_fingerprints(&text).map(Arc::new)
         };
         if fixed {
-            keep_lock_fingerprints(key, fp.clone());
+            keep_lock_fingerprints(git.ctx(), key, fp.clone());
         }
         if let Some(fp) = fp {
             out.insert(lock, (*fp).clone());
@@ -496,30 +499,29 @@ fn lock_fingerprints(
 
 /// (root, lock hash, full commit id or empty for the working tree's lock)
 /// -> that lock's crate fingerprints (`None`: none to be had).
-type LockKey = (PathBuf, String, String);
-type Fingerprints = Option<Arc<BTreeMap<String, String>>>;
+pub(super) type LockKey = (PathBuf, String, String);
+pub(super) type Fingerprints = Option<Arc<BTreeMap<String, String>>>;
 
 /// [`lock_fingerprints`]' answers that never change (GitHub #2061: the
 /// locks were re-read and re-parsed every refresh, 0.4-0.6 s of a warm one
 /// on this workspace, 2026-12-06).
-fn kept_locks() -> &'static Mutex<HashMap<LockKey, Fingerprints>> {
-    static KEPT: OnceLock<Mutex<HashMap<LockKey, Fingerprints>>> = OnceLock::new();
-    KEPT.get_or_init(Default::default)
+fn kept_locks(ctx: &KovanContext) -> &RwLock<HashMap<LockKey, Fingerprints>> {
+    &ctx.locks
 }
 
 /// Locks kept before the store starts again (a bound on memory).
 const KEPT_LOCKS: usize = 256;
 
-fn kept_lock_fingerprints(key: &LockKey) -> Option<Fingerprints> {
-    let kept = match kept_locks().lock() {
+fn kept_lock_fingerprints(ctx: &KovanContext, key: &LockKey) -> Option<Fingerprints> {
+    let kept = match kept_locks(ctx).read() {
         Ok(k) => k,
         Err(p) => p.into_inner(),
     };
     kept.get(key).cloned()
 }
 
-fn keep_lock_fingerprints(key: LockKey, fp: Fingerprints) {
-    let mut kept = match kept_locks().lock() {
+fn keep_lock_fingerprints(ctx: &KovanContext, key: LockKey, fp: Fingerprints) {
+    let mut kept = match kept_locks(ctx).write() {
         Ok(k) => k,
         Err(p) => p.into_inner(),
     };
@@ -536,7 +538,7 @@ fn keep_lock_fingerprints(key: LockKey, fp: Fingerprints) {
 /// call it off the UI thread.
 pub fn crates_needing_test(root: &Path) -> Result<Vec<String>, String> {
     let ws = load_workspace(root)?;
-    let mut git = GitBatch::new(root);
+    let mut git = GitBatch::new_in(root, ws.ctx.clone());
     let current = cargo_lock_hash(root).unwrap_or_default();
     let facts = GitFacts {
         lock_fingerprints: lock_fingerprints(&mut git, &ws, &current),
@@ -565,7 +567,7 @@ pub(crate) fn needing_test<I: std::borrow::Borrow<FolderIndex>>(indexes: &[I], g
 
 /// The workspace's [`GitFacts`] (module doc).
 pub fn git_facts(root: &Path, ws: &Workspace) -> GitFacts {
-    git_facts_in(&mut GitBatch::new(root), ws)
+    git_facts_in(&mut GitBatch::new_in(root, ws.ctx.clone()), ws)
 }
 
 /// [`git_facts`] over a [`GitBatch`] (GitHub #1023), which the permalinks
@@ -711,8 +713,8 @@ pub(crate) fn git_facts_in(git: &mut GitBatch, ws: &Workspace) -> GitFacts {
     // Keep the new test commit messages for the next run. A failed write
     // costs the next run time, never a different answer (module doc of
     // `message_store`), so it is not an error of the refresh.
-    let _ = super::message_store::save(root);
-    let _ = super::hash_store::save(root);
+    let _ = super::message_store::save(git.ctx(), root);
+    let _ = super::hash_store::save(git.ctx(), root);
     g
 }
 
@@ -768,7 +770,7 @@ pub fn evaluate_loaded(root: &Path, ws: &Workspace) -> WorkspaceEvaluation {
 /// identity: since #2060 an unchanged folder comes back from the workspace
 /// cache as the same `Arc`, and holding those `Arc`s here keeps their
 /// addresses from being reused while the entry lives.
-struct KeptEvaluation {
+pub(super) struct KeptEvaluation {
     root: PathBuf,
     head: String,
     indexes: Vec<Arc<FolderIndex>>,
@@ -798,16 +800,15 @@ impl KeptEvaluation {
 /// is open at a time in the app, so this is never reached there).
 const KEPT_EVALUATION_ROOTS: usize = 4;
 
-fn kept_evaluation() -> &'static Mutex<HashMap<PathBuf, KeptEvaluation>> {
-    static KEPT: OnceLock<Mutex<HashMap<PathBuf, KeptEvaluation>>> = OnceLock::new();
-    KEPT.get_or_init(Default::default)
+fn kept_evaluation(ctx: &KovanContext) -> &RwLock<HashMap<PathBuf, KeptEvaluation>> {
+    &ctx.evaluations
 }
 
 /// Drop everything this module keeps for `root`: the kept evaluation, the
 /// lock fingerprints and the parsed `reached_by` (tests: a new kovan run).
 #[cfg(test)]
-pub(crate) fn forget_kept(root: &Path) {
-    match kept_evaluation().lock() {
+pub(crate) fn forget_kept(ctx: &KovanContext, root: &Path) {
+    match kept_evaluation(ctx).write() {
         Ok(mut k) => {
             k.remove(root);
         }
@@ -815,11 +816,11 @@ pub(crate) fn forget_kept(root: &Path) {
             p.into_inner().remove(root);
         }
     }
-    match kept_locks().lock() {
+    match kept_locks(ctx).write() {
         Ok(mut k) => k.retain(|key, _| key.0 != root),
         Err(p) => p.into_inner().retain(|key, _| key.0 != root),
     }
-    match kept_reached_by().lock() {
+    match kept_reached_by(ctx).write() {
         Ok(mut k) => k.retain(|key, _| key.0 != root),
         Err(p) => p.into_inner().retain(|key, _| key.0 != root),
     }
@@ -827,7 +828,7 @@ pub(crate) fn forget_kept(root: &Path) {
 
 /// The kept evaluation of `ws`, if the last one was made from it.
 fn kept_evaluation_of(root: &Path, ws: &Workspace) -> Option<Arc<WorkspaceEvaluation>> {
-    let kept = match kept_evaluation().lock() {
+    let kept = match kept_evaluation(&ws.ctx).read() {
         Ok(k) => k,
         // A panic elsewhere while holding it leaves a whole entry or none.
         Err(p) => p.into_inner(),
@@ -840,7 +841,7 @@ fn kept_evaluation_of(root: &Path, ws: &Workspace) -> Option<Arc<WorkspaceEvalua
 /// Keep `evaluation` as the evaluation of `ws` (one entry per root: the
 /// last; the one it replaces is dropped with the inputs it held).
 fn keep_evaluation(root: &Path, ws: &Workspace, evaluation: Arc<WorkspaceEvaluation>) {
-    let mut kept = match kept_evaluation().lock() {
+    let mut kept = match kept_evaluation(&ws.ctx).write() {
         Ok(k) => k,
         Err(p) => p.into_inner(),
     };
@@ -944,7 +945,7 @@ impl RefreshTimings {
 pub fn evaluate_loaded_timed(root: &Path, ws: &Workspace, concepts: &ConceptAreas) -> (WorkspaceEvaluation, RefreshTimings) {
     let mut t = RefreshTimings::default();
     let clock = std::time::Instant::now();
-    let mut batch = GitBatch::new(root);
+    let mut batch = GitBatch::new_in(root, ws.ctx.clone());
     let git = git_facts_in(&mut batch, ws);
     t.git = clock.elapsed();
     let krate_of = |dir: &str| {
@@ -1072,9 +1073,22 @@ pub fn stamp_states(root: &Path) -> Result<Vec<WebStamp>, String> {
 
 /// [`stamp_states`], with every phase timed ([`RefreshTimings`]).
 pub fn stamp_states_timed(root: &Path) -> Result<(Vec<WebStamp>, RefreshTimings), String> {
+    stamp_states_timed_in(&KovanContext::shared(), root)
+}
+
+/// [`stamp_states`] with the caches of `ctx` (#2096).
+pub fn stamp_states_in(ctx: &KovanContext, root: &Path) -> Result<Vec<WebStamp>, String> {
+    match stamp_states_timed_in(ctx, root) {
+        Ok((s, _)) => Ok(s),
+        Err(e) => Err(e),
+    }
+}
+
+/// [`stamp_states_timed`] with the caches of `ctx` (#2096).
+pub fn stamp_states_timed_in(ctx: &KovanContext, root: &Path) -> Result<(Vec<WebStamp>, RefreshTimings), String> {
     let start = std::time::Instant::now();
     let spawned = super::git::spawns();
-    let (ws, load) = super::load_workspace_timed(root)?;
+    let (ws, load) = super::load_workspace_timed_in(ctx, root)?;
     let clock = std::time::Instant::now();
     let concepts = super::concepts::concept_areas(&ws);
     let concepts_took = clock.elapsed();
@@ -1160,15 +1174,16 @@ mod message_store_tests {
             run(&["commit", "-q", "-m", msg]);
         }
         let head = run(&["rev-parse", "HEAD"]).trim().to_string();
-        let first = messages(&mut MessageCache::new(), p, &head, "t.rs");
+        let ctx = KovanContext::new();
+        let first = messages(&mut MessageCache::new(), &ctx, p, &head, "t.rs");
         assert_eq!(first, log_messages(p, &head, "t.rs"));
         assert_eq!(first.len(), 2);
         assert!(first.iter().any(|m| agent_trailer(m).0), "{first:?}");
-        super::super::message_store::save(p).unwrap();
-        super::super::message_store::forget(p);
+        super::super::message_store::save(&ctx, p).unwrap();
+        super::super::message_store::forget(&ctx, p);
         // Counted on this thread: other tests' git calls run beside it.
         let spawned = git::spawns_on_this_thread();
-        let again = messages(&mut MessageCache::new(), p, &head, "t.rs");
+        let again = messages(&mut MessageCache::new(), &ctx, p, &head, "t.rs");
         assert_eq!(git::spawns_on_this_thread(), spawned, "read from the kept file, not git");
         assert_eq!(again, first);
     }

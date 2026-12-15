@@ -39,7 +39,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, RwLock};
+
+use super::context::KovanContext;
 
 use kovan_common::review::hash::hash_all;
 use serde::{Deserialize, Serialize};
@@ -55,7 +57,7 @@ const FORMAT: u32 = 1;
 pub(crate) type Items = Option<Arc<Vec<(String, String)>>>;
 
 #[derive(Default)]
-struct Store {
+pub(super) struct Store {
     blobs: HashMap<String, Items>,
     /// Blob ids asked about since the file was read (what is written).
     used: BTreeSet<String>,
@@ -88,9 +90,9 @@ fn hasher() -> Option<String> {
     Some(format!("{} {} {}", env!("CARGO_PKG_VERSION"), m.len(), t.as_nanos()))
 }
 
-fn stores() -> &'static Mutex<HashMap<PathBuf, Store>> {
-    static S: OnceLock<Mutex<HashMap<PathBuf, Store>>> = OnceLock::new();
-    S.get_or_init(Default::default)
+/// The stores `ctx` keeps (#2096; a process-wide static before).
+fn stores(ctx: &KovanContext) -> &RwLock<HashMap<PathBuf, Store>> {
+    &ctx.hashes
 }
 
 /// `root`'s kept hashes; empty when there is no file, or it is corrupt or
@@ -105,8 +107,8 @@ fn read(root: &Path) -> HashMap<String, Items> {
     d.blobs.into_iter().map(|(id, v)| (id, v.map(Arc::new))).collect()
 }
 
-fn with<T>(root: &Path, f: impl FnOnce(&mut Store) -> T) -> Option<T> {
-    let mut s = stores().lock().ok()?;
+fn with<T>(ctx: &KovanContext, root: &Path, f: impl FnOnce(&mut Store) -> T) -> Option<T> {
+    let mut s = stores(ctx).write().ok()?;
     let store = s.entry(root.to_path_buf()).or_insert_with(|| Store {
         blobs: read(root),
         ..Store::default()
@@ -119,6 +121,7 @@ fn with<T>(root: &Path, f: impl FnOnce(&mut Store) -> T) -> Option<T> {
 /// the answer is a file absent at `rev`.
 pub(crate) fn items_at(git: &mut GitBatch, wanted: &BTreeSet<(String, String)>) -> HashMap<(String, String), Items> {
     let root = git.root().to_path_buf();
+    let ctx = git.ctx().clone();
     let mut out = HashMap::new();
     // (pair, blob id) to parse; the texts are read here, one `cat-file`.
     let mut todo: Vec<((String, String), Option<String>, String)> = Vec::new();
@@ -126,7 +129,7 @@ pub(crate) fn items_at(git: &mut GitBatch, wanted: &BTreeSet<(String, String)>) 
         // The blob id of a file at a full commit never changes: when it is
         // known and its items are kept, the text is not read (#2061).
         if let Some(id) = git.kept_blob_id(rev, file) {
-            let kept = with(&root, |s| {
+            let kept = with(&ctx, &root, |s| {
                 s.used.insert(id.clone());
                 s.blobs.get(&id).cloned()
             })
@@ -141,7 +144,7 @@ pub(crate) fn items_at(git: &mut GitBatch, wanted: &BTreeSet<(String, String)>) 
             git.keep_blob_id(rev, file, id);
         }
         let kept = id.as_ref().and_then(|id| {
-            with(&root, |s| {
+            with(&ctx, &root, |s| {
                 s.used.insert(id.clone());
                 s.blobs.get(id).cloned()
             })
@@ -182,7 +185,7 @@ pub(crate) fn items_at(git: &mut GitBatch, wanted: &BTreeSet<(String, String)>) 
     for (i, items) in parsed {
         let (pair, id, _) = &todo[i];
         if let Some(id) = id {
-            with(&root, |s| {
+            with(&ctx, &root, |s| {
                 s.blobs.insert(id.clone(), items.clone());
                 s.dirty = true;
             });
@@ -200,9 +203,9 @@ pub(crate) fn hash_of(items: &Items, qual: &str) -> Option<String> {
 
 /// Write `root`'s hashes when any were computed, only the blobs asked
 /// about, through a temporary file renamed into place.
-pub(crate) fn save(root: &Path) -> Result<(), String> {
+pub(crate) fn save(ctx: &KovanContext, root: &Path) -> Result<(), String> {
     let Some(me) = hasher() else { return Ok(()) };
-    let Some(text) = with(root, |s| {
+    let Some(text) = with(ctx, root, |s| {
         if !s.dirty {
             return None;
         }
@@ -228,8 +231,8 @@ pub(crate) fn save(root: &Path) -> Result<(), String> {
 
 /// Drop what this process holds for `root`, as a new kovan run starts.
 #[cfg(test)]
-pub(crate) fn forget(root: &Path) {
-    if let Ok(mut s) = stores().lock() {
+pub(crate) fn forget(ctx: &KovanContext, root: &Path) {
+    if let Ok(mut s) = stores(ctx).write() {
         s.remove(root);
     }
 }
@@ -251,6 +254,7 @@ mod tests {
     /// another program is ignored.
     #[test]
     fn kept_test_run_hashes_match_a_fresh_parse() {
+        let ctx = super::super::context::KovanContext::new();
         let d = tempfile::tempdir().unwrap();
         let p = d.path();
         let run = |a: &[&str]| git::git(p, a).unwrap();
@@ -272,7 +276,7 @@ mod tests {
             let lib_items = &items[&(head.clone(), "lib.rs".to_string())];
             let mut found = 0;
             for q in quals {
-                let fresh = fn_at(&mut GitBatch::new(p), &head, "lib.rs", q).map(|h| h.hashes.hash);
+                let fresh = fn_at(&mut GitBatch::new_in(p, ctx.clone()), &head, "lib.rs", q).map(|h| h.hashes.hash);
                 assert_eq!(hash_of(lib_items, q), fresh, "{q}");
                 found += usize::from(fresh.is_some());
             }
@@ -280,14 +284,14 @@ mod tests {
             assert!(items[&(head.clone(), "bad.rs".to_string())].is_none());
             assert!(!items.contains_key(&(head.clone(), "gone.rs".to_string())));
         };
-        forget(p);
-        let first = items_at(&mut GitBatch::new(p), &wanted);
+        forget(&ctx, p);
+        let first = items_at(&mut GitBatch::new_in(p, ctx.clone()), &wanted);
         check(&first);
-        save(p).unwrap();
-        forget(p);
-        let again = items_at(&mut GitBatch::new(p), &wanted);
+        save(&ctx, p).unwrap();
+        forget(&ctx, p);
+        let again = items_at(&mut GitBatch::new_in(p, ctx.clone()), &wanted);
         check(&again);
-        assert_eq!(with(p, |s| s.dirty), Some(false), "read from the kept file, nothing parsed");
+        assert_eq!(with(&ctx, p, |s| s.dirty), Some(false), "read from the kept file, nothing parsed");
         // Corrupt (it still parses but a hash was changed, or it does not
         // parse, or it is cut short) or written by another build of kovan:
         // ignored, every hash computed again, and the file rewritten whole.
@@ -301,12 +305,12 @@ mod tests {
         ];
         for (i, text) in bad.iter().enumerate() {
             std::fs::write(p.join(STORE), text).unwrap();
-            forget(p);
-            check(&items_at(&mut GitBatch::new(p), &wanted));
-            assert_eq!(with(p, |s| s.dirty), Some(true), "case {i}: parsed again");
-            save(p).unwrap();
+            forget(&ctx, p);
+            check(&items_at(&mut GitBatch::new_in(p, ctx.clone()), &wanted));
+            assert_eq!(with(&ctx, p, |s| s.dirty), Some(true), "case {i}: parsed again");
+            save(&ctx, p).unwrap();
             assert_eq!(std::fs::read_to_string(p.join(STORE)).unwrap(), good, "case {i}: rewritten as it was");
         }
-        forget(p);
+        forget(&ctx, p);
     }
 }

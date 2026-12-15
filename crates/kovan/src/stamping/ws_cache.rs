@@ -37,7 +37,9 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::RwLock;
+
+use super::context::KovanContext;
 use std::time::{Duration, SystemTime};
 
 use kovan_common::code_index::ids::Claim;
@@ -226,9 +228,9 @@ fn evict_to(m: &mut HashMap<PathBuf, RootCache>, max: usize) {
     }
 }
 
-fn store() -> &'static Mutex<HashMap<PathBuf, RootCache>> {
-    static STORE: OnceLock<Mutex<HashMap<PathBuf, RootCache>>> = OnceLock::new();
-    STORE.get_or_init(|| Mutex::new(HashMap::new()))
+/// `ctx`'s workspace caches (a process-wide static before #2096).
+fn store(ctx: &KovanContext) -> &RwLock<HashMap<PathBuf, RootCache>> {
+    &ctx.workspaces
 }
 
 /// A copy of `root`'s cache (empty when there is none). The lock is held
@@ -240,15 +242,15 @@ fn store() -> &'static Mutex<HashMap<PathBuf, RootCache>> {
 /// prepared while a background refresh held the cache found it empty and
 /// refreshed every folder itself. Two loads of one workspace at once now
 /// both reuse it.
-pub(super) fn take(root: &Path) -> RootCache {
-    store().lock().ok().and_then(|m| m.get(root).cloned()).unwrap_or_default()
+pub(super) fn take(ctx: &KovanContext, root: &Path) -> RootCache {
+    store(ctx).write().ok().and_then(|m| m.get(root).cloned()).unwrap_or_default()
 }
 
 /// Remember `cache` for `root`.
-pub(super) fn put(root: &Path, mut cache: RootCache) {
+pub(super) fn put(ctx: &KovanContext, root: &Path, mut cache: RootCache) {
     static TICK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     cache.used = TICK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    if let Ok(mut m) = store().lock() {
+    if let Ok(mut m) = store(ctx).write() {
         if !m.contains_key(root) {
             evict_to(&mut m, MAX_ROOTS);
         }
@@ -256,17 +258,29 @@ pub(super) fn put(root: &Path, mut cache: RootCache) {
     }
 }
 
-/// Forget everything about `root`: the next load computes all of it.
+/// Forget everything the shared context ([`KovanContext::shared`]) holds
+/// about `root`: the next load computes all of it.
 pub fn forget(root: &Path) {
-    if let Ok(mut m) = store().lock() {
+    forget_in(&KovanContext::shared(), root)
+}
+
+/// [`forget`] in `ctx`.
+pub fn forget_in(ctx: &KovanContext, root: &Path) {
+    if let Ok(mut m) = store(ctx).write() {
         m.remove(root);
     }
 }
 
-/// How many folders the last load of `root` refreshed; `None` when the
-/// root is not cached. For the view's status line and the tests.
+/// How many folders the last load of `root` refreshed in the shared
+/// context; `None` when the root is not cached. For the view's status line
+/// and the tests.
 pub fn refreshed_last(root: &Path) -> Option<usize> {
-    store().lock().ok().and_then(|m| m.get(root).map(|c| c.refreshed_last))
+    refreshed_last_in(&KovanContext::shared(), root)
+}
+
+/// [`refreshed_last`] in `ctx`.
+pub fn refreshed_last_in(ctx: &KovanContext, root: &Path) -> Option<usize> {
+    store(ctx).write().ok().and_then(|m| m.get(root).map(|c| c.refreshed_last))
 }
 
 /// The content hash [`CachedFolder::review`] holds.

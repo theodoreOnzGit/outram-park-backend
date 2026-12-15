@@ -1730,13 +1730,6 @@ doc_hash = "sha256:426a1e1139e2ae2f809a29d36a097e378f4b826ebdea7f539676b94824715
 test = true
 
 [[module."classify.rs".function]]
-id = "fn:952d914742bbccb0"
-name = "remove_lines"
-qual = "remove_lines"
-hash = "sha256:bad2aed14f17f571b50b06cd550223be345fc08d9ee079982250c9af97735c51"
-doc_hash = "sha256:ba1872de528e0cadf8696587929a917d65954f27ba3cd0c49892ff33be4b2c65"
-
-[[module."classify.rs".function]]
 id = "fn:185beb3e6c96100a"
 name = "replace_artifact_body"
 qual = "replace_artifact_body"

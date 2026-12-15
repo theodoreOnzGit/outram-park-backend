@@ -171,7 +171,7 @@ pub fn carry_forward(root: &Path, from: Option<&str>, to: Option<&str>) -> Resul
     let from = from.map(|f| resolve_or_fetch(root, f)).transpose()?;
     let (loaded, unreadable) = load_records(root);
     let records: Vec<CarryForward> = loaded.into_iter().map(|(_, r)| r).collect();
-    let mut batch = GitBatch::new(root);
+    let mut batch = GitBatch::new_in(root, ws.ctx.clone());
     let mut report = CarryForwardReport {
         to: to.clone(),
         unreadable,
@@ -277,7 +277,7 @@ pub fn check_records(root: &Path) -> Result<(Vec<RecordCheck>, Vec<(String, Stri
         .filter(|r| r.review.signature.is_some())
         .map(|r| (r.kovan.id.as_str(), r))
         .collect();
-    let mut batch = GitBatch::new(root);
+    let mut batch = GitBatch::new_in(root, ws.ctx.clone());
     let mut g = GitChain::new(&mut batch, "HEAD");
     let mut out = Vec::new();
     for (file, record) in records {

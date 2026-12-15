@@ -35,7 +35,9 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, RwLock};
+
+use super::context::KovanContext;
 use std::time::Instant;
 
 use kovan_common::review::engine::StampCommit;
@@ -194,7 +196,7 @@ type BlameKey = (String, u64, u64, Vec<[u32; 2]>);
 
 /// What is kept per `HEAD` (module doc).
 #[derive(Debug, Clone, Default)]
-struct Kept {
+pub(super) struct Kept {
     head: String,
     history: Option<Option<Arc<History>>>,
     logs: BTreeMap<String, Option<Arc<Vec<LogCommit>>>>,
@@ -252,17 +254,17 @@ fn carry_untouched(old: Kept, new: &str, touched: &BTreeSet<String>) -> Kept {
 /// Drop the per-`HEAD` answers kept for `root` (tests: a new `HEAD` as it
 /// was handled before [`carry`]).
 #[cfg(test)]
-pub(crate) fn forget_head_answers(root: &Path) {
-    if let Ok(mut s) = store().lock() {
+pub(crate) fn forget_head_answers(ctx: &KovanContext, root: &Path) {
+    if let Ok(mut s) = store(ctx).write() {
         s.remove(root);
     }
 }
 
 /// Drop everything this module keeps for `root` (tests: a new kovan run).
 #[cfg(test)]
-pub(crate) fn forget(root: &Path) {
-    forget_head_answers(root);
-    let mut f = match fixed().lock() {
+pub(crate) fn forget(ctx: &KovanContext, root: &Path) {
+    forget_head_answers(ctx, root);
+    let mut f = match fixed(ctx).write() {
         Ok(f) => f,
         Err(p) => p.into_inner(),
     };
@@ -272,9 +274,9 @@ pub(crate) fn forget(root: &Path) {
 /// More roots than this and the store starts again (tests use many).
 const KEPT_ROOTS: usize = 8;
 
-fn store() -> &'static Mutex<HashMap<PathBuf, Kept>> {
-    static KEPT: OnceLock<Mutex<HashMap<PathBuf, Kept>>> = OnceLock::new();
-    KEPT.get_or_init(Default::default)
+/// The per-`HEAD` answers `ctx` keeps (#2096; a process-wide static before).
+fn store(ctx: &KovanContext) -> &RwLock<HashMap<PathBuf, Kept>> {
+    &ctx.head_answers
 }
 
 /// (revision, file) -> the file's hashed functions there (`None`: absent or
@@ -290,7 +292,7 @@ pub(crate) type FileCache = BTreeMap<(String, String), Option<Arc<Vec<HashedFn>>
 /// answers git gave are kept: a file git could not show (absent, or a
 /// commit this clone does not hold yet) is asked again next time.
 #[derive(Debug, Default)]
-struct Fixed {
+pub(super) struct Fixed {
     /// (full commit id, file) -> its hashed functions (`None`: not Rust
     /// that parses).
     parsed: HashMap<(String, String), Option<Arc<Vec<HashedFn>>>>,
@@ -302,14 +304,14 @@ struct Fixed {
 /// over a long session; one refresh of this workspace needs about 3,000).
 const FIXED_ENTRIES: usize = 100_000;
 
-fn fixed() -> &'static Mutex<HashMap<PathBuf, Fixed>> {
-    static FIXED: OnceLock<Mutex<HashMap<PathBuf, Fixed>>> = OnceLock::new();
-    FIXED.get_or_init(Default::default)
+/// The fixed-commit answers `ctx` keeps (#2096; a process-wide static before).
+fn fixed(ctx: &KovanContext) -> &RwLock<HashMap<PathBuf, Fixed>> {
+    &ctx.fixed_answers
 }
 
-/// Run `f` on `root`'s [`Fixed`] answers.
-fn with_fixed<T>(root: &Path, f: impl FnOnce(&mut Fixed) -> T) -> T {
-    let mut all = match fixed().lock() {
+/// Run `f` on `root`'s [`Fixed`] answers in `ctx`.
+fn with_fixed<T>(ctx: &KovanContext, root: &Path, f: impl FnOnce(&mut Fixed) -> T) -> T {
+    let mut all = match fixed(ctx).write() {
         Ok(a) => a,
         // A panic while holding it leaves whole entries: go on.
         Err(p) => p.into_inner(),
@@ -336,6 +338,8 @@ pub(crate) fn is_full_id(rev: &str) -> bool {
 /// answers for the next one.
 pub(crate) struct GitBatch {
     root: PathBuf,
+    /// Where the answers kept between batches live (#2096).
+    ctx: KovanContext,
     cat: Cat,
     head: Option<Option<String>>,
     kept: Kept,
@@ -347,9 +351,18 @@ pub(crate) struct GitBatch {
 }
 
 impl GitBatch {
+    /// A batch keeping its answers in the process-wide context (tests;
+    /// the code passes the context it was handed, #2096).
+    #[cfg(test)]
     pub(crate) fn new(root: &Path) -> Self {
+        Self::new_in(root, KovanContext::shared())
+    }
+
+    /// A batch keeping its answers in `ctx` (#2096).
+    pub(crate) fn new_in(root: &Path, ctx: KovanContext) -> Self {
         Self {
             root: root.to_path_buf(),
+            ctx,
             cat: Cat::NotStarted,
             head: None,
             kept: Kept::default(),
@@ -368,6 +381,11 @@ impl GitBatch {
 
     pub(crate) fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// The context this batch keeps its answers in (#2096).
+    pub(crate) fn ctx(&self) -> &KovanContext {
+        &self.ctx
     }
 
     /// The object `name` names: `Some(None)` when git says missing, `None`
@@ -416,7 +434,7 @@ impl GitBatch {
         }
         let fixed = is_full_id(rev);
         if fixed {
-            if let Some(v) = with_fixed(&self.root, |f| f.parsed.get(&key).cloned()) {
+            if let Some(v) = with_fixed(&self.ctx, &self.root, |f| f.parsed.get(&key).cloned()) {
                 self.files.insert(key, v.clone());
                 return v;
             }
@@ -428,7 +446,7 @@ impl GitBatch {
                     Err(_) => None,
                 };
                 if fixed {
-                    with_fixed(&self.root, |f| f.parsed.insert(key.clone(), v.clone()));
+                    with_fixed(&self.ctx, &self.root, |f| f.parsed.insert(key.clone(), v.clone()));
                 }
                 v
             }
@@ -444,13 +462,13 @@ impl GitBatch {
         if !is_full_id(rev) {
             return None;
         }
-        with_fixed(&self.root, |f| f.blob_ids.get(&(rev.to_string(), file.to_string())).cloned())
+        with_fixed(&self.ctx, &self.root, |f| f.blob_ids.get(&(rev.to_string(), file.to_string())).cloned())
     }
 
     /// Keep `id` as the blob id of `file` at the full commit `rev`.
     pub(crate) fn keep_blob_id(&self, rev: &str, file: &str, id: &str) {
         if is_full_id(rev) {
-            with_fixed(&self.root, |f| f.blob_ids.insert((rev.to_string(), file.to_string()), id.to_string()));
+            with_fixed(&self.ctx, &self.root, |f| f.blob_ids.insert((rev.to_string(), file.to_string()), id.to_string()));
         }
     }
 
@@ -495,7 +513,7 @@ impl GitBatch {
         }
         let h = self.resolve("HEAD");
         if let Some(id) = &h {
-            let kept = store().lock().ok().and_then(|s| s.get(&self.root).cloned());
+            let kept = store(&self.ctx).read().ok().and_then(|s| s.get(&self.root).cloned());
             self.kept = match kept {
                 Some(k) if k.head == *id => k,
                 // A new HEAD (#2061): what still holds is carried over.
@@ -714,7 +732,7 @@ impl Drop for GitBatch {
         if self.kept.head.is_empty() {
             return;
         }
-        if let Ok(mut s) = store().lock() {
+        if let Ok(mut s) = store(&self.ctx).write() {
             if s.len() >= KEPT_ROOTS && !s.contains_key(&self.root) {
                 s.clear();
             }

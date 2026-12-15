@@ -34,7 +34,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::RwLock;
+
+use super::context::KovanContext;
 
 use serde::{Deserialize, Serialize};
 
@@ -43,7 +45,7 @@ pub(crate) const STORE: &str = "target/kovan/test_commit_messages.json";
 const FORMAT: u32 = 1;
 
 #[derive(Default)]
-struct Store {
+pub(super) struct Store {
     logs: HashMap<(String, String), Vec<String>>,
     /// Answers added since the file was read or written.
     dirty: bool,
@@ -72,9 +74,9 @@ struct Log {
     m: Vec<u32>,
 }
 
-fn stores() -> &'static Mutex<HashMap<PathBuf, Store>> {
-    static S: OnceLock<Mutex<HashMap<PathBuf, Store>>> = OnceLock::new();
-    S.get_or_init(Default::default)
+/// The stores `ctx` keeps (#2096; a process-wide static before).
+fn stores(ctx: &KovanContext) -> &RwLock<HashMap<PathBuf, Store>> {
+    &ctx.messages
 }
 
 /// The kept answers of `root`'s file, and whether it must be rewritten (it
@@ -101,8 +103,8 @@ fn read(root: &Path) -> (HashMap<(String, String), Vec<String>>, bool) {
     (logs, unchecked)
 }
 
-fn with<T>(root: &Path, f: impl FnOnce(&mut Store) -> T) -> Option<T> {
-    let mut s = stores().lock().ok()?;
+fn with<T>(ctx: &KovanContext, root: &Path, f: impl FnOnce(&mut Store) -> T) -> Option<T> {
+    let mut s = stores(ctx).write().ok()?;
     let store = s.entry(root.to_path_buf()).or_insert_with(|| {
         let (logs, dirty) = read(root);
         Store { logs, dirty }
@@ -111,13 +113,13 @@ fn with<T>(root: &Path, f: impl FnOnce(&mut Store) -> T) -> Option<T> {
 }
 
 /// The kept messages of the commits up to `rev` that touched `file`.
-pub(crate) fn kept(root: &Path, rev: &str, file: &str) -> Option<Vec<String>> {
-    with(root, |s| s.logs.get(&(rev.to_string(), file.to_string())).cloned()).flatten()
+pub(crate) fn kept(ctx: &KovanContext, root: &Path, rev: &str, file: &str) -> Option<Vec<String>> {
+    with(ctx, root, |s| s.logs.get(&(rev.to_string(), file.to_string())).cloned()).flatten()
 }
 
 /// Keep an answer (`rev` must be a full commit id; module doc).
-pub(crate) fn keep(root: &Path, rev: &str, file: &str, messages: Vec<String>) {
-    with(root, |s| {
+pub(crate) fn keep(ctx: &KovanContext, root: &Path, rev: &str, file: &str, messages: Vec<String>) {
+    with(ctx, root, |s| {
         s.logs.insert((rev.to_string(), file.to_string()), messages);
         s.dirty = true;
     });
@@ -125,8 +127,8 @@ pub(crate) fn keep(root: &Path, rev: &str, file: &str, messages: Vec<String>) {
 
 /// Write `root`'s answers when any were added, through a temporary file
 /// renamed into place, so a reader never sees half a file.
-pub(crate) fn save(root: &Path) -> Result<(), String> {
-    let Some(text) = with(root, |s| {
+pub(crate) fn save(ctx: &KovanContext, root: &Path) -> Result<(), String> {
+    let Some(text) = with(ctx, root, |s| {
         if !s.dirty {
             return None;
         }
@@ -169,8 +171,8 @@ pub(crate) fn save(root: &Path) -> Result<(), String> {
 
 /// Drop what this process holds for `root`, as a new kovan run starts.
 #[cfg(test)]
-pub(crate) fn forget(root: &Path) {
-    if let Ok(mut s) = stores().lock() {
+pub(crate) fn forget(ctx: &KovanContext, root: &Path) {
+    if let Ok(mut s) = stores(ctx).write() {
         s.remove(root);
     }
 }
@@ -185,16 +187,17 @@ mod tests {
     /// version reads as empty, never a panic.
     #[test]
     fn answers_round_trip_and_a_bad_file_reads_as_empty() {
+        let ctx = super::super::context::KovanContext::new();
         let d = tempfile::tempdir().unwrap();
         let root = d.path();
         let (a, b) = ("a".repeat(40), "b".repeat(40));
-        keep(root, &a, "t.rs", vec!["one".into(), "shared".into()]);
-        keep(root, &b, "t.rs", vec!["shared".into()]);
-        save(root).unwrap();
-        forget(root);
-        assert_eq!(kept(root, &a, "t.rs").unwrap(), ["one", "shared"]);
-        assert_eq!(kept(root, &b, "t.rs").unwrap(), ["shared"]);
-        assert_eq!(kept(root, &a, "u.rs"), None);
+        keep(&ctx, root, &a, "t.rs", vec!["one".into(), "shared".into()]);
+        keep(&ctx, root, &b, "t.rs", vec!["shared".into()]);
+        save(&ctx, root).unwrap();
+        forget(&ctx, root);
+        assert_eq!(kept(&ctx, root, &a, "t.rs").unwrap(), ["one", "shared"]);
+        assert_eq!(kept(&ctx, root, &b, "t.rs").unwrap(), ["shared"]);
+        assert_eq!(kept(&ctx, root, &a, "u.rs"), None);
         let text = std::fs::read_to_string(root.join(STORE)).unwrap();
         assert_eq!(text.matches("shared").count(), 1);
         // Corrupt: a message changed under its checksum, cut short, not
@@ -202,24 +205,24 @@ mod tests {
         let altered = text.replacen("one", "two", 1);
         for bad in [altered.as_str(), &text[..text.len() / 2], "not json", r#"{"format":99,"messages":[],"logs":[]}"#] {
             std::fs::write(root.join(STORE), bad).unwrap();
-            forget(root);
-            assert_eq!(kept(root, &a, "t.rs"), None, "{bad}");
+            forget(&ctx, root);
+            assert_eq!(kept(&ctx, root, &a, "t.rs"), None, "{bad}");
         }
-        assert_eq!(save(root), Ok(()), "nothing new: nothing written");
+        assert_eq!(save(&ctx, root), Ok(()), "nothing new: nothing written");
         // Asked of git again and kept: the file is rewritten whole.
-        keep(root, &a, "t.rs", vec!["one".into(), "shared".into()]);
-        keep(root, &b, "t.rs", vec!["shared".into()]);
-        save(root).unwrap();
+        keep(&ctx, root, &a, "t.rs", vec!["one".into(), "shared".into()]);
+        keep(&ctx, root, &b, "t.rs", vec!["shared".into()]);
+        save(&ctx, root).unwrap();
         assert_eq!(std::fs::read_to_string(root.join(STORE)).unwrap(), text);
         // A file from before the checksum: read as it is, rewritten with one.
         let old = r#"{"format":1,"messages":["m"],"logs":[{"rev":"c","file":"t.rs","m":[0]}]}"#;
         std::fs::write(root.join(STORE), old).unwrap();
-        forget(root);
-        assert_eq!(kept(root, "c", "t.rs").unwrap(), ["m"]);
-        save(root).unwrap();
+        forget(&ctx, root);
+        assert_eq!(kept(&ctx, root, "c", "t.rs").unwrap(), ["m"]);
+        save(&ctx, root).unwrap();
         let rewritten = std::fs::read_to_string(root.join(STORE)).unwrap();
         assert!(rewritten.contains("\"check\":\"sha256:"), "{rewritten}");
-        forget(root);
-        assert_eq!(kept(root, "c", "t.rs").unwrap(), ["m"], "and it passes its own check");
+        forget(&ctx, root);
+        assert_eq!(kept(&ctx, root, "c", "t.rs").unwrap(), ["m"], "and it passes its own check");
     }
 }

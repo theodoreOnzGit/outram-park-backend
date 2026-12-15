@@ -91,6 +91,7 @@ mod hash_store;
 pub mod authorship;
 pub mod carry_forward;
 pub mod commit_push;
+pub mod context;
 /// Concept links, the finder, formulas and concept areas (#770, #810).
 pub mod concepts;
 pub mod flow;
@@ -115,9 +116,10 @@ pub mod review_mode;
 mod states;
 pub mod ws_cache;
 
+pub use context::KovanContext;
 pub use states::{
     crates_needing_test, evaluate_loaded, evaluate_loaded_shared, evaluate_loaded_with, evaluate_workspace, evaluate_workspace_with, git_facts, stamp_states,
-    stamp_states_timed, RefreshTimings, WorkspaceEvaluation,
+    stamp_states_in, stamp_states_timed, stamp_states_timed_in, RefreshTimings, WorkspaceEvaluation,
 };
 
 /// `review.md`.
@@ -147,6 +149,9 @@ pub struct Workspace {
     pub reviews: BTreeMap<String, std::sync::Arc<ReviewMdFile>>,
     /// `kovan_root.toml`'s review sections (empty when there is none).
     pub review_root: ReviewRoot,
+    /// The caches this workspace was loaded with, and that everything
+    /// computed from it keeps its answers in (#2096).
+    pub(crate) ctx: KovanContext,
 }
 
 /// Workspace-relative, `/`-separated.
@@ -202,7 +207,13 @@ fn rust_files(root: &Path, dir: &str) -> BTreeMap<String, String> {
 /// `kovan_root.toml`. `Err` only when `kovan_root.toml` exists and does not
 /// parse (the registry cannot be built then).
 pub fn load_workspace(root: &Path) -> Result<Workspace, String> {
-    load_workspace_timed(root).map(|(ws, _)| ws)
+    load_workspace_in(&KovanContext::shared(), root)
+}
+
+/// [`load_workspace`] with the caches of `ctx` (#2096): a caller that owns
+/// its context, and every test, loads through this.
+pub fn load_workspace_in(ctx: &KovanContext, root: &Path) -> Result<Workspace, String> {
+    load_workspace_timed_in(ctx, root).map(|(ws, _)| ws)
 }
 
 /// Drop every answer this process keeps for `root`, as a new kovan run
@@ -210,11 +221,17 @@ pub fn load_workspace(root: &Path) -> Result<Workspace, String> {
 /// stores are read again; they are keyed by content and commit.
 #[cfg(test)]
 pub(crate) fn forget_everything(root: &Path) {
-    ws_cache::forget(root);
-    git_batch::forget(root);
-    states::forget_kept(root);
-    hash_store::forget(root);
-    message_store::forget(root);
+    forget_everything_in(&KovanContext::shared(), root);
+}
+
+/// [`forget_everything`] in `ctx`.
+#[cfg(test)]
+pub(crate) fn forget_everything_in(ctx: &KovanContext, root: &Path) {
+    ws_cache::forget_in(ctx, root);
+    git_batch::forget(ctx, root);
+    states::forget_kept(ctx, root);
+    hash_store::forget(ctx, root);
+    message_store::forget(ctx, root);
 }
 
 /// How long a [`load_workspace`] took, by phase (GitHub #1018).
@@ -241,10 +258,15 @@ const MAX_REFRESH_THREADS: usize = 2;
 
 /// [`load_workspace`], with its phases timed.
 pub fn load_workspace_timed(root: &Path) -> Result<(Workspace, LoadPhases), String> {
+    load_workspace_timed_in(&KovanContext::shared(), root)
+}
+
+/// [`load_workspace_timed`] with the caches of `ctx`.
+pub fn load_workspace_timed_in(ctx: &KovanContext, root: &Path) -> Result<(Workspace, LoadPhases), String> {
     let clock = std::time::Instant::now();
-    let mut cache = ws_cache::take(root);
+    let mut cache = ws_cache::take(ctx, root);
     let copied = clock.elapsed();
-    let ws = load_workspace_with(root, &mut cache);
+    let ws = load_workspace_with(ctx, root, &mut cache);
     let mut phases = LoadPhases {
         cache_check: cache.phases.0,
         folder_refresh: cache.phases.1,
@@ -252,21 +274,24 @@ pub fn load_workspace_timed(root: &Path) -> Result<(Workspace, LoadPhases), Stri
         cache_copy: copied,
     };
     let clock = std::time::Instant::now();
-    ws_cache::put(root, cache);
+    ws_cache::put(ctx, root, cache);
     phases.cache_copy += clock.elapsed();
     ws.map(|w| (w, phases))
 }
 
 /// [`load_workspace`] computing everything, the cache neither read nor
 /// written: what the cache is checked against.
+///
+/// The workspace carries the shared context, as before #2096: only the
+/// load itself is uncached.
 pub fn load_workspace_uncached(root: &Path) -> Result<Workspace, String> {
-    load_workspace_with(root, &mut ws_cache::RootCache::default())
+    load_workspace_with(&KovanContext::shared(), root, &mut ws_cache::RootCache::default())
 }
 
 /// [`load_workspace`] over `cache`: a `review.md` or a folder whose inputs
 /// are unchanged is taken from it ([`ws_cache`]); everything else is read
 /// and refreshed, and stored back.
-fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<Workspace, String> {
+fn load_workspace_with(ctx: &KovanContext, root: &Path, cache: &mut ws_cache::RootCache) -> Result<Workspace, String> {
     let started = std::time::Instant::now();
     let head = git::rev_parse(root, "HEAD").unwrap_or_default();
     let now = std::time::SystemTime::now();
@@ -409,6 +434,7 @@ fn load_workspace_with(root: &Path, cache: &mut ws_cache::RootCache) -> Result<W
         indexes,
         reviews,
         review_root,
+        ctx: ctx.clone(),
     })
 }
 
@@ -514,7 +540,7 @@ fn locate<'w>(
             "{path} has changes not committed: a stamp certifies HEAD, commit first"
         ));
     }
-    let at_head = states::fn_at(&mut git_batch::GitBatch::new(root), &ws.head, &path, &f.qual).map(|h| h.hashes.hash);
+    let at_head = states::fn_at(&mut git_batch::GitBatch::new_in(root, ws.ctx.clone()), &ws.head, &path, &f.qual).map(|h| h.hashes.hash);
     if at_head.as_deref() != Some(f.hash.as_str()) {
         return Err(format!(
             "{path}::{}: the index hash is not the function's hash at HEAD",
@@ -600,7 +626,7 @@ fn applicability_for(
 ) -> (Applicability, Vec<String>) {
     let folder = ws.reviews.get(&idx.dir);
     let mut msgs = states::MessageCache::new();
-    let tests = states::tests_at(&mut git_batch::GitBatch::new(root), &ws.head, &idx.dir, &f.id, &mut msgs);
+    let tests = states::tests_at(&mut git_batch::GitBatch::new_in(root, ws.ctx.clone()), &ws.head, &idx.dir, &f.id, &mut msgs);
     let applicability = Applicability {
         is_port: folder
             .and_then(|m| m.doc.upstream())
@@ -635,7 +661,12 @@ fn applicability_for(
 /// ([`evaluate_loaded_shared`]), running the engine only when the
 /// workspace changed since; call it off the UI thread.
 pub fn prepare_stamp(root: &Path, function: &str, by: &str) -> Result<StampContext, String> {
-    let ws = load_workspace(root)?;
+    prepare_stamp_in(&KovanContext::shared(), root, function, by)
+}
+
+/// [`prepare_stamp`] with the caches of `ctx` (#2096).
+pub fn prepare_stamp_in(ctx: &KovanContext, root: &Path, function: &str, by: &str) -> Result<StampContext, String> {
+    let ws = load_workspace_in(ctx, root)?;
     let (idx, file, f) = locate(root, &ws, function)?;
     let path = format!("{}::{}", idx.file_path(file), f.qual);
     if f.index_out_of_date {
@@ -767,7 +798,7 @@ pub(crate) fn draft_stamp_loaded(
     });
     let now = now_local();
     let mut msgs = states::MessageCache::new();
-    let tests = states::tests_at(&mut git_batch::GitBatch::new(root), &ws.head, &idx.dir, &f.id, &mut msgs)
+    let tests = states::tests_at(&mut git_batch::GitBatch::new_in(root, ws.ctx.clone()), &ws.head, &idx.dir, &f.id, &mut msgs)
         .map(|t| t.authorship())
         .unwrap_or_default();
     // The reviewed change's authorship, from the commit trailers (#771,

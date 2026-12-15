@@ -783,16 +783,6 @@ pub(crate) fn splice_lines(md: &str, range: std::ops::Range<usize>, replacement:
     kovan_core::artifact::splice_lines(md, range, replacement)
 }
 
-/// Remove lines `range` (0-based, end-exclusive) from `md` outright — no
-/// replacement text, and no stray blank line left in the gap (unlike
-/// [`splice_lines`] with an empty `replacement`, which would still emit one
-/// blank line). Used by [`delete_artifact_cascade`] to remove a whole
-/// artifact block.
-fn remove_lines(md: &str, range: std::ops::Range<usize>) -> String {
-    // Moved to kovan-core on 2026-12-15 (#2095), unchanged.
-    kovan_core::artifact::remove_lines(md, range)
-}
-
 /// Delete artifact `artifact_id` from paper `citekey`, **and** every
 /// [`crate::relation::UserRelation`] incident to it (as either its source or
 /// its target), as one operation this function owns end to end (op-30um.2).

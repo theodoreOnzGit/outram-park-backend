@@ -217,7 +217,7 @@ doc_hash = "sha256:2b2ce31d38a812217ef0f4b1cc0780d223e9e21c20c4021389e0e2e5339ea
 id = "fn:0461ffd354a2ba79"
 name = "carry_forward"
 qual = "carry_forward"
-hash = "sha256:7efe2de5df12048740b990e72b90bb0f5f3f35e510d7a41cd4ace52cf904a667"
+hash = "sha256:2820cfdf14d23356ce8cfbba900eeff0247d07f8c580d0871254469c014b0f6a"
 doc_hash = "sha256:7cb694f77f228e8dfdda06129991b82f1e8d964382485bab8c971028b16e0cc9"
 
 [[module."carry_forward.rs".function]]
@@ -231,7 +231,7 @@ doc_hash = "sha256:8ffd05fdb197dae6616981d5fd7e9caecae8f216b7514a52668f6c3269e12
 id = "fn:e43c0f4f53e38292"
 name = "check_records"
 qual = "check_records"
-hash = "sha256:920d86dbdf4db35ed7ec9ea578b38e19c56dbafa5369f585358a9354b9f940ee"
+hash = "sha256:0a429f56b5e385faaa327b252967eb4fbb8f6506f14592c8682b0c593187ff2a"
 doc_hash = "sha256:b583c5fd98ba9ddb30a3500371c738200ede9d5a89a48139bfe602fbf8c79d8a"
 
 [[module."carry_forward.rs".function]]
@@ -705,6 +705,54 @@ name = "workspace_concepts"
 qual = "workspace_concepts"
 hash = "sha256:765a114d4b53ea89dc7aaf504ffc390b34c1fe6b52b54260d0bcaaf8f26d6372"
 doc_hash = "sha256:3ebdb88792bc94ad47be9942413e018f8115a73d8d1b096387abbabc6ca1af5f"
+
+[module."context.rs"]
+path = "crate::stamping::context"
+
+[[module."context.rs".function]]
+id = "fn:16ee4a24f04456c0"
+name = "KovanContext"
+qual = "KovanContext"
+item = "type"
+shape = "struct"
+hash = "sha256:491d969c91ab253a09ada6c9fb99b115a3b753877e652ee404cf4309002e5fd5"
+doc_hash = "sha256:9bad02e690a2c887b99704ab52db1b4d4cd8c179ec68119d7f2be269a27a4d3c"
+
+[[module."context.rs".function]]
+id = "fn:964db6007c8e94b5"
+name = "fmt"
+qual = "KovanContext::fmt"
+hash = "sha256:0db1bd80cc8c2dcae54a0ee76eb350aac5348e8a7d77cc9591f46615e33f8a9b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."context.rs".function]]
+id = "fn:0a66398052da8b20"
+name = "new"
+qual = "KovanContext::new"
+hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
+doc_hash = "sha256:1fd4a0e50dd70838b3ce98e0c3dad6010fb5a7613db23fffa8146c8540aa9dae"
+
+[[module."context.rs".function]]
+id = "fn:566d9d5ebdd01066"
+name = "same_as"
+qual = "KovanContext::same_as"
+hash = "sha256:260f1944755f8cee0b78f015ddbbe48cafed69ec9df0ba7d73dc0bc265c65dbf"
+doc_hash = "sha256:e0f934c937b0bc289898f7c44d0c8fb2afbbab80b2676d0fe2f47504cfe809eb"
+
+[[module."context.rs".function]]
+id = "fn:d340e37d4d432a00"
+name = "shared"
+qual = "KovanContext::shared"
+hash = "sha256:76b96b85c42db94c0e2cfdd98e134e977d034f73624a52f78e811acbcb1805d4"
+doc_hash = "sha256:1a158498347dc9a0cb975e539c6f562c510beafb4de95af68c648aa254e57947"
+
+[[module."context.rs".function]]
+id = "fn:522f1edd2e583a47"
+name = "new_contexts_share_nothing_and_shared_is_one"
+qual = "new_contexts_share_nothing_and_shared_is_one"
+hash = "sha256:3cbe245ef6571035ea37d1f5ec6ad9e0d0c256a8ce49370b37e5f49f71c0931b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
 
 [module."flow.rs"]
 path = "crate::stamping::flow"
@@ -1229,7 +1277,7 @@ path = "crate::stamping::flow_tests"
 id = "fn:d5d8df845db26360"
 name = "context"
 qual = "context"
-hash = "sha256:2d4866ca317b1ad4b47420ef1a0706c81f617c7815d050c256010d622e4fa82d"
+hash = "sha256:765eda7192e63f564c6765f8ef55076dcbcb6a33e661e74ba652aa7ffaba6996"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1566,7 +1614,7 @@ name = "Fixed"
 qual = "Fixed"
 item = "type"
 shape = "struct"
-hash = "sha256:eeb1a1bce26c27beeecf82860c16a9b1e01be4ac5f2e8c8fd0c80b50606f4d3a"
+hash = "sha256:2763471d3cbe20351f6d97cd3ab38d4b06855c2c4eeea65ba86c8977ef166db9"
 doc_hash = "sha256:90c9acdde7207866e97cbb504e6f94113a2078bb4786228804a6d9deda947fea"
 
 [[module."git_batch.rs".function]]
@@ -1575,7 +1623,7 @@ name = "GitBatch"
 qual = "GitBatch"
 item = "type"
 shape = "struct"
-hash = "sha256:81158152fc690edfcbfb41d59d8180739e402724899b0d59bd8a95f9f016d92c"
+hash = "sha256:d857ad4387dc26205ecc7a0da469b69bda35d1b781165c3cf7fe4b94cc584869"
 doc_hash = "sha256:a914e7ea0e3426e694f0182bb720050bd614fb28588771654016647019ba6792"
 
 [[module."git_batch.rs".function]]
@@ -1607,10 +1655,17 @@ hash = "sha256:7e5bbf98431393e63037bed14517977d3bac0d04ffcfb91a63bea5eb2a386a64"
 doc_hash = "sha256:92c4c863e551aee3d2bf9aa73b89904df6d7e6c2afcb354f3d54739b84f3afaf"
 
 [[module."git_batch.rs".function]]
+id = "fn:8f2abf1b9218b395"
+name = "ctx"
+qual = "GitBatch::ctx"
+hash = "sha256:ff0639a01f34e63320c8d3d16aea8394ebb0289aca71ed3b85e0b239c6915adb"
+doc_hash = "sha256:7ec7513110b7a467d6946c1b2ba12770dfe2b77f0bd07661a175f0aaa375a370"
+
+[[module."git_batch.rs".function]]
 id = "fn:59a13b66636d0f91"
 name = "drop"
 qual = "GitBatch::drop"
-hash = "sha256:5754bcb656a2e3e4b7a84adf7c686060420666814660752a5785ccae2f5f7019"
+hash = "sha256:76e6e96d835e3721abde8eb46123d6df92baa512d24d39f09f6accd9a81d3958"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."git_batch.rs".function]]
@@ -1624,7 +1679,7 @@ doc_hash = "sha256:58598b47c3291de3e0cff72c82287a637532866c5ba254c4a56212f845fb2
 id = "fn:dc95b9f590654947"
 name = "head"
 qual = "GitBatch::head"
-hash = "sha256:1fa2f5fdf879200d216a16827f2d7792d62fa66a390a51e6755e71c02b9c8ddc"
+hash = "sha256:027d6f8160d9484f660e62eaf8892df2f119f8984944815a4eb94dab9e1528c6"
 doc_hash = "sha256:031402e684862591b10dd49f04e4d2f6dcfd046fa697bc8e8946d2558746a77b"
 
 [[module."git_batch.rs".function]]
@@ -1666,7 +1721,7 @@ doc_hash = "sha256:caca5b4b639385c70f94c906158957e0dba7b83ac597e74f8bf2be479beda
 id = "fn:b9f670a34481eda4"
 name = "keep_blob_id"
 qual = "GitBatch::keep_blob_id"
-hash = "sha256:fc9aa9af8e7f8b352123d82b9a7a5dd4d8f9535d7643003cea702ec3d8a8b464"
+hash = "sha256:e1f1e315da10280b1d07b2cc79ecd68e7ecdf8e893e0dba10adec38da80e4510"
 doc_hash = "sha256:bcaf9bb8b92a63852ade6edbdebaf5f1e6ea4dc841968212bf5d635491b207ba"
 
 [[module."git_batch.rs".function]]
@@ -1680,7 +1735,7 @@ doc_hash = "sha256:5c04880e8d329b35601dff6be4242092ae76994ae63eddc148583edde216c
 id = "fn:19fa5609c21fab9d"
 name = "kept_blob_id"
 qual = "GitBatch::kept_blob_id"
-hash = "sha256:a192223c35ec58e02bdd7720531518ecf6c6832fdc340ce7f6ad729e4ceccf54"
+hash = "sha256:454db235fccdf857be8b864fd2e89b26ee631a388d9fa8b571c252c358762c4d"
 doc_hash = "sha256:4b56a6d330d3bf6fdbe7b8d5331f5c8cc0d0a55e85011c4250cb1551d985fc94"
 
 [[module."git_batch.rs".function]]
@@ -1694,8 +1749,15 @@ doc_hash = "sha256:8b58e60b19eadfa7b632b9e4f9d38c2013b98a6ba17123aa7012fd7c75c1e
 id = "fn:270015c82a073fbd"
 name = "new"
 qual = "GitBatch::new"
-hash = "sha256:f2e3a2733d8f4d9700a5f2aa7605c0f8fcd4b4137c821db75f1b3beb189b65d9"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:4163934fa34f55c8108f8526e461e8eed330e9bebca0ceea1a1b2d6d3c27cad4"
+doc_hash = "sha256:4396edf7b3e70856a29ff7b50341af29213cba28b267f19742e27b8882a31e36"
+
+[[module."git_batch.rs".function]]
+id = "fn:96ab27d2af7ca1a9"
+name = "new_in"
+qual = "GitBatch::new_in"
+hash = "sha256:2b14149de79038c27a376bc2f91e291ecbc762d491f238972fa305b530864bbd"
+doc_hash = "sha256:be6947977d987425e6b18a7f4d6d7b84db6e7330982a167a9b59423232857310"
 
 [[module."git_batch.rs".function]]
 id = "fn:6f0e5fcba3fe5883"
@@ -1708,7 +1770,7 @@ doc_hash = "sha256:40f120e5ef364f22221494d669a8c62270b23ce6ec6d04eb7035236bb1882
 id = "fn:4a2f5cc66e3249b1"
 name = "parsed_at"
 qual = "GitBatch::parsed_at"
-hash = "sha256:dfffdbf4f5fb3c49d0f814b666afc2d87df86cc08e51c185b3074502ab8b2483"
+hash = "sha256:26a7d3f50bfec8735ebb7ec44d313bdb03e733dc0774fd7d2aaf3f83f90a2b28"
 doc_hash = "sha256:2a1e004ae0ff030f5c068730b602b74d31d076ef465b35cce856711b85471809"
 
 [[module."git_batch.rs".function]]
@@ -1791,7 +1853,7 @@ name = "Kept"
 qual = "Kept"
 item = "type"
 shape = "struct"
-hash = "sha256:b767c8c82435ec35470faacdbabc90a8c0d3381effa50b8e5ce422add59490b8"
+hash = "sha256:9974d7343b13ce4ee06b5f968d75a880a9a26f4bd4d21d6fb7d3a445ac30398f"
 doc_hash = "sha256:201cea6c1f636344a7b5334bfec0ac306ef25108b127a7f09ee0261971b5376e"
 
 [[module."git_batch.rs".function]]
@@ -1858,21 +1920,21 @@ doc_hash = "sha256:f6e58c1bf3d1c8953e564a81f38b425c5c2f9ca087322c5dd0b00e291f8de
 id = "fn:ab95e92a7c66d2ff"
 name = "fixed"
 qual = "fixed"
-hash = "sha256:76b97cef7fa02752874fcbe41c5fde83a6ff75baea3e6b6e8916571f8899c5bc"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:6b60e376fda595c357e3938c77d93626bdae27ad15f61f51d8dfea917ada8e08"
+doc_hash = "sha256:95cbcde6a2a33178ef3f066644acf41bfff43f72ec61741f62487ab40c12bc1c"
 
 [[module."git_batch.rs".function]]
 id = "fn:fa3704b89d858323"
 name = "forget"
 qual = "forget"
-hash = "sha256:9d0f3a419dcc9cf401ebaf894c48a9ef8ce7347678231792d8a99f419e1d3c37"
+hash = "sha256:4183863ea5f321bba852feaefe8b23040df7f22a37463b71fd7cb81d8eef714b"
 doc_hash = "sha256:0c00ac2d287c9ef38cd38b440b5ef0cc60f450bcc233882172b6235f25693170"
 
 [[module."git_batch.rs".function]]
 id = "fn:7e6ebb26391cfc69"
 name = "forget_head_answers"
 qual = "forget_head_answers"
-hash = "sha256:95080327e5ddd3dab20c1afe0648ae4d0ffed27450b60cb3dae81128582f7257"
+hash = "sha256:2bc5f02c3330e0848e08003d28491357461bd5b7cebdbd4a89e11dc1b3ff7729"
 doc_hash = "sha256:1cdff06205af832dd4ddd91df7dbc55dd8e626b389c1d98359a374f17b34bfa7"
 
 [[module."git_batch.rs".function]]
@@ -1914,8 +1976,8 @@ doc_hash = "sha256:dcab3df0f94bf3234527e0ee6cf46108663dac70464f454cf557761541e64
 id = "fn:9af057be3da030bf"
 name = "store"
 qual = "store"
-hash = "sha256:9cea06465f2f2d35f0397b2fe1f1e248ac283ccaedc349c2bb0d0a04ed9657da"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:40a85c6dca41974a16371a0ab8f713a1c2360959eab0ab1c0d2a63ada5734f2f"
+doc_hash = "sha256:612d27cbd536d4869fb4cc255bacfe834758cdd19a0a912121583100c7e0ccdf"
 
 [[module."git_batch.rs".function]]
 id = "fn:8278b25848ecb84e"
@@ -1928,8 +1990,8 @@ doc_hash = "sha256:e8222ae1305156797743f37aab86ce525df2aa24777963e7eac149919b24c
 id = "fn:9ffe5f9d7087ad28"
 name = "with_fixed"
 qual = "with_fixed"
-hash = "sha256:71a2b1f52317a6f6322ee531de6cace7fd5e1cd9a86f2cc870dbc35d632936e6"
-doc_hash = "sha256:c12329b1760a6d1526c82ac83c080e7f71d7ff6883f10f196a27f8f370a2ee82"
+hash = "sha256:38c3f0238c9d59166777ec4733bbeec6ee6415328cffe78bd5a5d540f8e3562a"
+doc_hash = "sha256:8198ac42d4dd322541b6ab9e3d4ce2ea263402c85063817218c44a52d1296690"
 
 [module."git_batch_tests.rs"]
 path = "crate::stamping::git_batch::tests"
@@ -1938,7 +2000,7 @@ path = "crate::stamping::git_batch::tests"
 id = "fn:ff950da66d6fbb8d"
 name = "a_new_head_carries_only_what_its_commits_did_not_touch"
 qual = "a_new_head_carries_only_what_its_commits_did_not_touch"
-hash = "sha256:81c7cdf10995142785135995ea5f56fb2824c515239dfb68a9f682b046ea5199"
+hash = "sha256:416bcdf7c5886ba02465c7b3ad5a99b7e960b470443c0e5dba1b2024dac33d25"
 doc_hash = "sha256:a1da58dbfbcd15e311028315fc2a81e4aef964da8a8418b7c7c4a337a44db649"
 test = true
 
@@ -1946,7 +2008,7 @@ test = true
 id = "fn:7a296490d256a0e1"
 name = "answers_are_kept_per_head_only"
 qual = "answers_are_kept_per_head_only"
-hash = "sha256:88e6c133b34fece52acbbe25ee60a0be57d313aedc4743bd85930c5c316c2bfb"
+hash = "sha256:71f98ce0afd45940ba0775e273f991845d3dea640db8c461c821756980e0a538"
 doc_hash = "sha256:bf707f74414784e5929de9a2e8a4ceb8aac9341691870267e5f34034ae13e5f4"
 test = true
 
@@ -2036,7 +2098,7 @@ name = "Store"
 qual = "Store"
 item = "type"
 shape = "struct"
-hash = "sha256:930ca20edbc9ba9955cca57479132e8bf04528458dbfee03ca1c5f669eaf3cfd"
+hash = "sha256:89afd92f14f2386b33b844377fb546ca97abe0aabef46037db889c4e40af1720"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."hash_store.rs".function]]
@@ -2050,7 +2112,7 @@ doc_hash = "sha256:4ea0ab4a0277c0df7119c217d921e5d6e794277172a1267db11a8685bebf0
 id = "fn:bf5cba88262ddf4c"
 name = "forget"
 qual = "forget"
-hash = "sha256:e429f1ee9c1a6f2ae166c658aed1173257be163300910668aa43e474febe8654"
+hash = "sha256:6a30a6460f576cc2e9f640078812377c4d826bb463712e6ca4ca762dfa60af58"
 doc_hash = "sha256:ff25132ded592dfcc259d5bdf8c807797679e280cb9be2be5c073c18ba5d8125"
 
 [[module."hash_store.rs".function]]
@@ -2071,14 +2133,14 @@ doc_hash = "sha256:759ceebf11975a462d0e96d3caf892c86e964546ea7bbbd97678ea3b4eaba
 id = "fn:e500aaeb215f73f4"
 name = "items_at"
 qual = "items_at"
-hash = "sha256:1019b04aa70abba8a60a9091d51270f22548f4bd7c90bfb38ccffb2c19401f10"
+hash = "sha256:4f12048b799cbc9bd5cf30c339eb8f6afc135f75fc3cc5ff23898b859dd4a4ac"
 doc_hash = "sha256:f48ef28b3b26fbee8eaa2d54dea54646478e7e65b7122257a80abcd89f5b4741"
 
 [[module."hash_store.rs".function]]
 id = "fn:f1f7a7efd7dd12e3"
 name = "kept_test_run_hashes_match_a_fresh_parse"
 qual = "kept_test_run_hashes_match_a_fresh_parse"
-hash = "sha256:4aa3b7af9a5cd085ef3aff16cf4d4be6b509f23cecb9edd08a500965d9ff2d38"
+hash = "sha256:875d45884028011751503c2a12c57cc0d1783656371c40b604bbea015ff33fd5"
 doc_hash = "sha256:13e2c507285c7618118087bccd3b81c3b11d0936f1a1d2097e96df18c5383a1a"
 test = true
 
@@ -2093,21 +2155,21 @@ doc_hash = "sha256:dace9c232c4f5fe7990743b067cde52c4f1a176594515748c043068e5cd20
 id = "fn:0111b18adfd3e2a5"
 name = "save"
 qual = "save"
-hash = "sha256:dbb25ee819c6b4311e24dc467949fb14a6bda769d15e5b0dfedf921667df94da"
+hash = "sha256:5c57f4d6c890dc0a49067de097316cb96ad20e1b19bee4e70d82ca55a21a6984"
 doc_hash = "sha256:dad003c80f54a1b2e684cbc91f760b290528cc89c855b825fab8cf5f61741694"
 
 [[module."hash_store.rs".function]]
 id = "fn:8e168b104e6853b6"
 name = "stores"
 qual = "stores"
-hash = "sha256:9b5e31d2935dc62d98037e1a066460fc933a42cbdfdb9dd642d88c29b5b0385a"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:ad64e4e8a9201f3f7b05b49d0bd949b647fc93178c26a058410d74ce88418abb"
+doc_hash = "sha256:b113ab142c5012a21e94ce7c1879c23b2ced15fac6456b0938fe8fb8a35f7d01"
 
 [[module."hash_store.rs".function]]
 id = "fn:9da2a8860c421b27"
 name = "with"
 qual = "with"
-hash = "sha256:862357036100fb87678f41d4fbeed7016396a84362020349ebe28e39290f123e"
+hash = "sha256:18ef4418deb4f709b2e9382b455b4e6ae3a545a0c3988e1bb36531d0a5af73a6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."justify.rs"]
@@ -2429,14 +2491,14 @@ name = "Store"
 qual = "Store"
 item = "type"
 shape = "struct"
-hash = "sha256:32bfb55b09de96df9b884145b2338d4d8a6f814698a9ce3028a2ec7e1f7b3bad"
+hash = "sha256:cbaa376554eaade22775b42fa260501cd9d11b247b943df204d6786b342ef602"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."message_store.rs".function]]
 id = "fn:f5fd9f78485468cb"
 name = "answers_round_trip_and_a_bad_file_reads_as_empty"
 qual = "answers_round_trip_and_a_bad_file_reads_as_empty"
-hash = "sha256:ea7cd2299bcada9ed1b58a0215dac1d9a38f0125b4a0a8b594eb0419217338bd"
+hash = "sha256:1c9d5ed54b22e4fe7134fe024c2143a6f3ff9dc026227329036c9d7338e3beba"
 doc_hash = "sha256:0fea9a3bdbf7e5de0a4347dc494d48568178cdaa966e51032e8352c83ea088bd"
 test = true
 
@@ -2451,21 +2513,21 @@ doc_hash = "sha256:146d1cf31fe5a562f2cc04b763f5a5691d79d183ff5244efc028a28f4470c
 id = "fn:171f0f61671d4cfd"
 name = "forget"
 qual = "forget"
-hash = "sha256:e429f1ee9c1a6f2ae166c658aed1173257be163300910668aa43e474febe8654"
+hash = "sha256:6a30a6460f576cc2e9f640078812377c4d826bb463712e6ca4ca762dfa60af58"
 doc_hash = "sha256:ff25132ded592dfcc259d5bdf8c807797679e280cb9be2be5c073c18ba5d8125"
 
 [[module."message_store.rs".function]]
 id = "fn:f2d016c41b26f9e5"
 name = "keep"
 qual = "keep"
-hash = "sha256:d52ab39d29352e04ae87e667a6f2bde7f1d5f4309f4bea8198675f5b0441ca2f"
+hash = "sha256:35a894f4481bcab5145460fa27d5bfc1e9b679ff57693abe2046e9e7a9ac3854"
 doc_hash = "sha256:e255d59429d0bd2c7ff5bfc17128d505c018b2626ac8ac1d4206630c77d70f39"
 
 [[module."message_store.rs".function]]
 id = "fn:57054e63debc4ef1"
 name = "kept"
 qual = "kept"
-hash = "sha256:eaca1542925493aaff4bd9fe41969f5dd45987cf2eb726a719a85dcdcb08c99c"
+hash = "sha256:d86d3d647b25ad9cd0ca25fca4f1c3072ef53425355158e6933af68bed454aa4"
 doc_hash = "sha256:e2b044bbd3bb92e71feb4117fd200471d433d1fe242ab7b052e2fdc1cd34b745"
 
 [[module."message_store.rs".function]]
@@ -2479,21 +2541,21 @@ doc_hash = "sha256:e37a7c81f3cdb3a3aedf4726056cda7bef3563904946f963cdced2e11391b
 id = "fn:11b3a48c696ef659"
 name = "save"
 qual = "save"
-hash = "sha256:91d59d9eddafbf5aeb72995935839f79e0d81ee3f541062bc104beaf0288ad4f"
+hash = "sha256:31862b64afa32313f678fc115faf0e2ec0d016917b696c5244c20e0d7f35f851"
 doc_hash = "sha256:b81f809975d45f2368ec0a8dd5a3cb620f61c38c8cda84b23de2fbb36e11a118"
 
 [[module."message_store.rs".function]]
 id = "fn:36180574424a01e3"
 name = "stores"
 qual = "stores"
-hash = "sha256:9b5e31d2935dc62d98037e1a066460fc933a42cbdfdb9dd642d88c29b5b0385a"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:eac8c69531a362fad13c41d77c059a282ffe5516f8ce0bdc5460e2f3ee3ccbcf"
+doc_hash = "sha256:b113ab142c5012a21e94ce7c1879c23b2ced15fac6456b0938fe8fb8a35f7d01"
 
 [[module."message_store.rs".function]]
 id = "fn:7cff10606cec79fc"
 name = "with"
 qual = "with"
-hash = "sha256:1a472ac58cfd4443daf6a241c05ca557de657bfdcb6c1da1e05d332963a9c9b7"
+hash = "sha256:07867d6c9e1449d7add174249d80781cbdf876038d815b875ed1afc0402ace3f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."mod.rs"]
@@ -2577,7 +2639,7 @@ name = "StampContext"
 qual = "StampContext"
 item = "type"
 shape = "struct"
-hash = "sha256:75dce09897563148eee822e250e3d8ff260da3b481745b4ba4d623fa1512c2c2"
+hash = "sha256:be21beb838da116147b955c63e9661999eb8c72b5e6f268c1031c08e661be341"
 doc_hash = "sha256:ea340671dd6541c1d9f6d24979d31ffde7b920d80d792c6f318e6109b360ff51"
 
 [[module."mod.rs".function]]
@@ -2595,7 +2657,7 @@ name = "Workspace"
 qual = "Workspace"
 item = "type"
 shape = "struct"
-hash = "sha256:138b0299e3fdd9c6b17ccb944da395117fb43f53dcaae0d77aca3b9daa066834"
+hash = "sha256:d5ad68eda6f098fff449fc75fd5a89ff144ba6a75885794cbebd48c80c5d4544"
 doc_hash = "sha256:2fe75cec8fe4a206704112be6e64984422c325d60a65da9afb6ec82f2d1d93cb"
 
 [[module."mod.rs".function]]
@@ -2625,7 +2687,7 @@ doc_hash = "sha256:eee7645498f3bf604503885e15a015bd5efe28ab0194f30331ec9eaff72be
 id = "fn:ccc43909010094a3"
 name = "applicability_for"
 qual = "applicability_for"
-hash = "sha256:ac87b362f55d3e94f5d125a27352b47f1d459b9292c5aec337c539a1a74ad330"
+hash = "sha256:afaa32f243fe13ac42db6a0e86ee6c72e427945f268111a631aec268328460bc"
 doc_hash = "sha256:8d7c381613058a5728aed5a7f601270a5b6f845a4c5fd2a688320d3e8867d05e"
 
 [[module."mod.rs".function]]
@@ -2660,15 +2722,22 @@ doc_hash = "sha256:03439320c590d844449b7816f96b46e44c7adfd959c2bf3a03283445e4f4f
 id = "fn:8676a006eea809b2"
 name = "draft_stamp_loaded"
 qual = "draft_stamp_loaded"
-hash = "sha256:9217cbef013b420c3a3bd17cbd3e4806a6f40e2ebc0d9a715c4b7c8e10c6e762"
+hash = "sha256:dc58325f758e0a60f567628a32ac06afff9c81bb71b1bece3941d7edd0aaa45e"
 doc_hash = "sha256:eb57dc1ce4a6c375314c886b05b5cbb5641936150d7c7c82661d3d16cc6cd6c0"
 
 [[module."mod.rs".function]]
 id = "fn:3c5ece1c9bf2479d"
 name = "forget_everything"
 qual = "forget_everything"
-hash = "sha256:e1dfff4d51368fce95ba10fb00a956e517599a884a9bb6990994b49842566c6e"
+hash = "sha256:843a01c57c2930fd575bb092232057efcd350fb1dcbd1821f6cbc4940fa75d15"
 doc_hash = "sha256:8834e06214f8d7caf4410c17dc097b7fa203a04f2c9a1322d028d7a786035b15"
+
+[[module."mod.rs".function]]
+id = "fn:38d3960046273224"
+name = "forget_everything_in"
+qual = "forget_everything_in"
+hash = "sha256:c16d32f271402f059585ccee1b7247271de0b4aaf9c8f00cf018385817414a6b"
+doc_hash = "sha256:1a26f6de9d642898bf1c2e3f417f9ee6a9380366458a8d1b26d1f0925dbc87d8"
 
 [[module."mod.rs".function]]
 id = "fn:c61266c5355e8c0b"
@@ -2681,35 +2750,49 @@ doc_hash = "sha256:8e608a9978c924ff1fd4137ceb117607e9e005c8cb40e61ae4c389b37d884
 id = "fn:b1641f9b3a6cfaad"
 name = "load_workspace"
 qual = "load_workspace"
-hash = "sha256:da829ee781207a154c9c0be66b46c06778dc6b2fa7dc5170eadf7d988bba4f78"
+hash = "sha256:d93dc47fa9c89f797caac83338bc29aeb0d159e69b3b49949b1d0987b66b760c"
 doc_hash = "sha256:ffec8deb5bca6fe4aeb0572859424fac120f6517eaf9c31bfec6156b3ed470fe"
+
+[[module."mod.rs".function]]
+id = "fn:d7f9f7c1774a14fa"
+name = "load_workspace_in"
+qual = "load_workspace_in"
+hash = "sha256:394b9d8e7e3a491f4f26bfa683493e59b46d83c7fdc165d5973c19528f331f6f"
+doc_hash = "sha256:86e83e2ce65c35d9d3516d0cbe27ff1c97e88c9ee242051dcd80d29311687375"
 
 [[module."mod.rs".function]]
 id = "fn:b6c9b9bf1b550a8f"
 name = "load_workspace_timed"
 qual = "load_workspace_timed"
-hash = "sha256:d10dcf9979a5907eb33762758ddb52915692f345c529523d90760338f3dbde98"
+hash = "sha256:2815314a924b76083324a5cdb52c3aed245243a21f807533d55cd6a5aca8eb31"
 doc_hash = "sha256:5998bde5ca243082b4cb24c44ab547dd38bf9805206b62be58655f6e4c5f3c01"
+
+[[module."mod.rs".function]]
+id = "fn:56942b7a7d253afc"
+name = "load_workspace_timed_in"
+qual = "load_workspace_timed_in"
+hash = "sha256:5935335f1fa4ccfa680a9e702dab28a6a63693a0e8d430f7e75f61e29f67dad1"
+doc_hash = "sha256:b6b9c02e23cc41507fd4a85db931006cf7770ca1c0a0da548080f5ece3d4ede0"
 
 [[module."mod.rs".function]]
 id = "fn:354d0730a043923a"
 name = "load_workspace_uncached"
 qual = "load_workspace_uncached"
-hash = "sha256:4ff5186bcf581778c82179aec7196548893298a2ae1c9c1f6070fb848f8e363f"
-doc_hash = "sha256:9f445ded6ff56b697f742ab5baabefdb28550c609e78aa99c99b5000a046271c"
+hash = "sha256:17bc4c560ae08236712c38f3df20f5e58402b1721f0ddb7802f5694ea76ab413"
+doc_hash = "sha256:45689bc3bf72e2bd0bb822b081c1a7f6fb39cf687c9896043b2f709a85623e8c"
 
 [[module."mod.rs".function]]
 id = "fn:11222344b213c253"
 name = "load_workspace_with"
 qual = "load_workspace_with"
-hash = "sha256:89624c432d76034c653fb292775c7f32c096257f06a878dbfa450cb30431993f"
+hash = "sha256:25009e675bdf9a0d4d439d5df9da27614737726a17c7de019196ec120c6960aa"
 doc_hash = "sha256:7ce51c0a873cf40bfc3d946966bff5e0b70261eaf0915ce2a06171ebd18bf6cc"
 
 [[module."mod.rs".function]]
 id = "fn:bd5461357ca6dbf7"
 name = "locate"
 qual = "locate"
-hash = "sha256:dffa112c7994d9501a7dbfcd5e2e039bfa046535cf3a24220fff2540c73d09ec"
+hash = "sha256:7e97ce6f9b083883e462219a7a82a2d629802d7a2e8c98b3312f326dcf373287"
 doc_hash = "sha256:4e4ba4be827e691dac0d0cb5695481e828f832bbbd30e41f44cbf085a8d02426"
 
 [[module."mod.rs".function]]
@@ -2723,8 +2806,15 @@ doc_hash = "sha256:45317bcbe05bfc948487745d5574ba6c726f05bc50b527eb18fd4c935bf66
 id = "fn:ad001f748a22c9db"
 name = "prepare_stamp"
 qual = "prepare_stamp"
-hash = "sha256:7ceab90a54ed3dc452910002463a1c92193815c966237e3e512b6a94fc3accc7"
+hash = "sha256:56e010026cb4a97987090668e1d8a46dd7c03b348251d6cdc516b43995bfbfec"
 doc_hash = "sha256:e4a854b9761f00c582388a1e1da837ee00d1817dd30640444aadb56c29069a78"
+
+[[module."mod.rs".function]]
+id = "fn:2535884ac72ba270"
+name = "prepare_stamp_in"
+qual = "prepare_stamp_in"
+hash = "sha256:92b094eed1a5692261e1a7867e1ff19aca816cb871b1222cf6585dc0ab7a516c"
+doc_hash = "sha256:5dd8bb7e236a45a15673a57245b9170bbcdebc15830c578a319e16c1705b79f7"
 
 [[module."mod.rs".function]]
 id = "fn:ccfa136d6e2b4afe"
@@ -4139,7 +4229,7 @@ name = "Fingerprints"
 qual = "Fingerprints"
 item = "type"
 shape = "alias"
-hash = "sha256:106d8e7b06b61a03529f592d58342557d54a066f6f91649c791525873ac7a4e0"
+hash = "sha256:7440ef0fab009ab4d74fcbc5458d5d149fa1edfe03c80057b3dcd07ca93e7434"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."states.rs".function]]
@@ -4166,7 +4256,7 @@ name = "KeptEvaluation"
 qual = "KeptEvaluation"
 item = "type"
 shape = "struct"
-hash = "sha256:290333127ded29d4c00f71f629a5bf3c83661fad8a4ec9c6466714c261e765c3"
+hash = "sha256:d1e1ddb453925a0dd43497636ce4671a8decfe59d4c89b556dd50489dbf83fe5"
 doc_hash = "sha256:0bc83558166ce59c87f655cb5cc85d8779b7c964a1d4191cbabee5e088dd9824"
 
 [[module."states.rs".function]]
@@ -4182,7 +4272,7 @@ name = "LockKey"
 qual = "LockKey"
 item = "type"
 shape = "alias"
-hash = "sha256:3f88f2bd24d026a3aad893ba457b62b58885f6dbdbd35415d2802e50a662f201"
+hash = "sha256:5ba64a77c1d863cf3752ab0e12397550ca97ec36a7744033ee2ade466a3ddf8c"
 doc_hash = "sha256:13fff18b5cc333f2af94e9509c1465551ed151f11a3b510c4aac6619e012a9f4"
 
 [[module."states.rs".function]]
@@ -4200,7 +4290,7 @@ name = "ReachedBy"
 qual = "ReachedBy"
 item = "type"
 shape = "alias"
-hash = "sha256:7fa61529aede64e133b6dc9d4ec93a015b0ee6f85fa3b844d453bd112d52197d"
+hash = "sha256:808cee3f52c74415f8f6bee21f95b82dbf88b34add938bda7909c100c8ab03aa"
 doc_hash = "sha256:2269a5b39d3aae16f7769dbd47fc27959316c14f24a9ba43eb6fec6edc5604e0"
 
 [[module."states.rs".function]]
@@ -4209,7 +4299,7 @@ name = "ReachedByKey"
 qual = "ReachedByKey"
 item = "type"
 shape = "alias"
-hash = "sha256:3f88f2bd24d026a3aad893ba457b62b58885f6dbdbd35415d2802e50a662f201"
+hash = "sha256:5ba64a77c1d863cf3752ab0e12397550ca97ec36a7744033ee2ade466a3ddf8c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."states.rs".function]]
@@ -4284,7 +4374,7 @@ test = true
 id = "fn:e17fba232f666bc0"
 name = "crates_needing_test"
 qual = "crates_needing_test"
-hash = "sha256:69f240369138bf8ebe377fe6ba304b89fc788e302991761efd63e918517bb325"
+hash = "sha256:12dad32fb30e050f9a520da1756d13d4f88938223e70e39c2b546dc5ef79820e"
 doc_hash = "sha256:1a37b3ca8f5e60bd8270012e394da4003d11e683cf1beb04f4f6a02c69c7e0ff"
 
 [[module."states.rs".function]]
@@ -4319,7 +4409,7 @@ doc_hash = "sha256:ecc64337f717b6e3fb7d42557040d808d5935eb468ed4198b62ce438adfb1
 id = "fn:8d7db17aff154072"
 name = "evaluate_loaded_timed"
 qual = "evaluate_loaded_timed"
-hash = "sha256:b79b893472d2476c522e12e04277930e98883942605a2bcaf15221119e101cc2"
+hash = "sha256:b7beb8503f488a16a72f85a48bde445e7396ecbf889f1b5d1594e86767134028"
 doc_hash = "sha256:2ef3a1ab67a4e01f0a0128c31fd38e561139c1b05ede533376ac25372568a6c5"
 
 [[module."states.rs".function]]
@@ -4347,7 +4437,7 @@ doc_hash = "sha256:9057be1ee2311af97b7b2c5a3d2d1550a94764c7c48b6a8d55ecf99f330d8
 id = "fn:48a471e6ca88a53d"
 name = "fetch_messages"
 qual = "fetch_messages"
-hash = "sha256:27cbe54e5306a52f35e846359c7626efd824fa7f97347c388d21168aaab6d69b"
+hash = "sha256:5e0ea7282c2caa5b1bfdf4421b02b6b0c32b7a23b7736f9cbc0d7c739d9d91c1"
 doc_hash = "sha256:c5e14352a393aefacacd04ef9a96ea730a2db60998ab5ba361b30bd493bead54"
 
 [[module."states.rs".function]]
@@ -4361,21 +4451,21 @@ doc_hash = "sha256:13855a770c83bed1d3321f3dbb108b4de4535b943b7aab0dcb3a129a8be00
 id = "fn:e50b5e63c51898d2"
 name = "forget_kept"
 qual = "forget_kept"
-hash = "sha256:6d10f8b9539c2ed5b232afd6dffc87552da777a874368adcd4d27599fcca26e8"
+hash = "sha256:1dc18cefc8908b0fe99d70375ad1bf165d49947cb360f49eaad21211b8511b53"
 doc_hash = "sha256:ba9a95b6bd2b168d07d6ea56825da41e413aa075fd36efb859277eb31d2a5265"
 
 [[module."states.rs".function]]
 id = "fn:b6434a2710464e8a"
 name = "git_facts"
 qual = "git_facts"
-hash = "sha256:bd370bd5bd59dbb448e6431892225c5256a070769e6d25783b934509fd3a57ac"
+hash = "sha256:0764e15161b492c4f4fda131a6b7acc8d1f4182c9f4c1477e7941d45dec6d4bc"
 doc_hash = "sha256:51cffc58fb3ef8ae8cc06df766e932cf2fedd395a703dc10976c29cb63a19f95"
 
 [[module."states.rs".function]]
 id = "fn:a6a946e8c1dd5461"
 name = "git_facts_in"
 qual = "git_facts_in"
-hash = "sha256:82a133772ac71c3bdf68dfdc965142272c6783b198ea2077341a9159f860268b"
+hash = "sha256:c88064c11c6581dc9a96574855bbbd246ffbd81fe7436db27564a3d62f383723"
 doc_hash = "sha256:d53781c1e00b49e6a2b6f6743814c96619429409e1e71791a3f4984abb1bfc0a"
 
 [[module."states.rs".function]]
@@ -4389,49 +4479,49 @@ doc_hash = "sha256:b2efbeed87b3e9c2cdfee3fff657b1fc6903d6fbbc244c015087ba653360c
 id = "fn:14b54fa9869e99ee"
 name = "keep_evaluation"
 qual = "keep_evaluation"
-hash = "sha256:634f60e65d0ea236eb217eacb6f8ab6c2caca10d79bda023348898235aee763a"
+hash = "sha256:4349b842f6e42cde0e9569f1e1d8e82c2d54d0755d4b7295134edba3297bb276"
 doc_hash = "sha256:aa953ce73bb2131220806fc1bce72efceb2fec83b66d7106cecc1b3c6772483f"
 
 [[module."states.rs".function]]
 id = "fn:5be8673b15cad16a"
 name = "keep_lock_fingerprints"
 qual = "keep_lock_fingerprints"
-hash = "sha256:e6adc70130335c450a0f93fad5726ad26d60c08a6968ebe4fbe66c8c03fac44e"
+hash = "sha256:2152d04cad150e73bf80451a1093db02955ab2be0efeb9cf11b8809390a5d8fe"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."states.rs".function]]
 id = "fn:a7c9e533ac37970e"
 name = "kept_evaluation"
 qual = "kept_evaluation"
-hash = "sha256:a31f8e3bbdbb3785f6bd851c114d56aa8e97c20b2c2b3230d99d6bbbde807948"
+hash = "sha256:e7f96e6563ad4051f7a91d398149b2e2d91275b93cf10d9911825a59cf0bcb87"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."states.rs".function]]
 id = "fn:b059ababec3b2ccb"
 name = "kept_evaluation_of"
 qual = "kept_evaluation_of"
-hash = "sha256:ca34c2d55c4513d35fbedbb2588b04aa63daeaa616bfbbeae420cd8a53652bda"
+hash = "sha256:2da568f3d93ff899f909e009faf3740a70400b10cd1e81611b93cb8e615446b7"
 doc_hash = "sha256:a3ad5b821fdefaa6419c833db5f7aede2620aaec365150fbd197f84d10e2d189"
 
 [[module."states.rs".function]]
 id = "fn:3c4cea0ab5b5b836"
 name = "kept_lock_fingerprints"
 qual = "kept_lock_fingerprints"
-hash = "sha256:869eab15bb2b0cd324f8bb216f1f6acedb8a876f119f88831409f6229ca22250"
+hash = "sha256:a706f1aa51618a86d734819737e0a347bf22840bf959acbb5d22f698909efae5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."states.rs".function]]
 id = "fn:48f8491b15ca2c86"
 name = "kept_locks"
 qual = "kept_locks"
-hash = "sha256:4057966d3d0b3d064d7341be4fe0b770deb01ec4323cd972c19edbcf6f382381"
+hash = "sha256:99cecde2d6378c81643497d0a3eb3d584d58c5161b10b357d9b304340858b71f"
 doc_hash = "sha256:a1558e807ab872054ff3570b3c0d2301f9a9fe4c1791bccca832f6359be4c00d"
 
 [[module."states.rs".function]]
 id = "fn:d702ebf6a2e9193e"
 name = "kept_messages_survive_a_restart_and_match_git"
 qual = "kept_messages_survive_a_restart_and_match_git"
-hash = "sha256:e33aade336ae4e2ca245707dd38e832d36c0841be25ec3431094debe6b348e56"
+hash = "sha256:a8baef62f74ac32167f6c97edeceebad6f3f825051c8480725100c0ada912881"
 doc_hash = "sha256:03f9ddb9fb1fb9c411d542931586bfd16dab67c2ae30a3a8b1c429d8df27f87e"
 test = true
 
@@ -4439,14 +4529,14 @@ test = true
 id = "fn:8a51c9e579f03a74"
 name = "kept_reached_by"
 qual = "kept_reached_by"
-hash = "sha256:dc3e12c70af23975191a725d66771907bd9272d91781efa51028bdd3e702e56a"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:00b0780e069dcdcac64f745300ed433fab82e48d5e807f9149ce5ee90400a1d1"
+doc_hash = "sha256:1f06cc5830184d8010b57827a17b381644e91688161714a97c0629bfa645a958"
 
 [[module."states.rs".function]]
 id = "fn:62e6800901d3d889"
 name = "lock_fingerprints"
 qual = "lock_fingerprints"
-hash = "sha256:fcc73a5a0d4531825044a361f4dd1b3f0fbc954ee013b32da41cd39a874d385e"
+hash = "sha256:e03203c3c3eab8ce6e31ae5aef1a2e345bd3dad8a54cefba59fa3208d09242bf"
 doc_hash = "sha256:52024b71a2aeffea9a72a5a3876fbc0343e898824370e49f7aa5a1f10aca6509"
 
 [[module."states.rs".function]]
@@ -4460,7 +4550,7 @@ doc_hash = "sha256:8a665a91c511cb7ba26536ed20119d9db13c1e872a13c3f0b4b7fb48c0282
 id = "fn:d9ef7dd01b1f237b"
 name = "messages"
 qual = "messages"
-hash = "sha256:21740ba833d5db3e9ddcd9fdb17e9e84e72a643532dd9b9025dd8c15e7490769"
+hash = "sha256:51f1fcd6810824d42d4bbeba2e5e85da2fc5477d870b882f3242fede03790ba3"
 doc_hash = "sha256:d6ead9bb1e3aa9c3e12e70dbc9b523f44decaecaeb2a62dc95633beca6d0021b"
 
 [[module."states.rs".function]]
@@ -4495,7 +4585,7 @@ doc_hash = "sha256:786d1d2d731456f231aec98c5605c794345477361d79a3fe7e33eb810df45
 id = "fn:aa666302b4deb53b"
 name = "prefetch_reached_by"
 qual = "prefetch_reached_by"
-hash = "sha256:dd1d99618a42e8b0b253869454e0a4a31ac063f4afbdf1494c13609d1f4ef802"
+hash = "sha256:c2f5332c4d984e8d0fae8c60b4a0f12abea3ed252c1f9fe4be84650e4418d0c1"
 doc_hash = "sha256:1b97418f211c56d20df330ab4203d80e11a92f45ae2ffc1deb54082d8602b20d"
 
 [[module."states.rs".function]]
@@ -4509,7 +4599,7 @@ doc_hash = "sha256:7df7b1bd50cdfad8e0f36d1c14fb3d281d64db34096659c4b22248d41aaff
 id = "fn:8347e352fb3fe1ae"
 name = "reached_by_at"
 qual = "reached_by_at"
-hash = "sha256:707ef9af76b42c83690e09a2e4009f6adda8ffb4b633e85a9ae933302a13655a"
+hash = "sha256:76f5c4690f352a1aa09901f52b6bc5b8d4791cc2f139993003d94d3c461186b0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."states.rs".function]]
@@ -4534,17 +4624,31 @@ hash = "sha256:657e3abfdf75fbddb941fb6b6e3a0c4043de51e80bda8fbd51897f9c57461b29"
 doc_hash = "sha256:766d20c89067dcb2c5b1d34a2baaa4db44016a899f483334c4a023e679eec031"
 
 [[module."states.rs".function]]
+id = "fn:3e19c4197e72de24"
+name = "stamp_states_in"
+qual = "stamp_states_in"
+hash = "sha256:e5a183fc0d59cc91e2881fc9f74ba5e2554c3d1cf4f51a66785b2df7d29c4a75"
+doc_hash = "sha256:0b8e6a587f40131a41fad769a8f48626dc0dfbaf48a8bd282b57b3a4b75ecf05"
+
+[[module."states.rs".function]]
 id = "fn:4950baa8af864aa9"
 name = "stamp_states_timed"
 qual = "stamp_states_timed"
-hash = "sha256:abd7d54c37802d45188a83580425c10ba91bd5e98258678a4ed298e7eec5d5b3"
+hash = "sha256:a4092478b286ac7f5102049a7eb1812087e9eaf0f267e65d6b6d9aae6e241060"
 doc_hash = "sha256:dc76dfca84f17449f89b1e8a98bbad6e89fb35f3e9c71a113cae4ac721638f9b"
+
+[[module."states.rs".function]]
+id = "fn:b66ceff00241ac19"
+name = "stamp_states_timed_in"
+qual = "stamp_states_timed_in"
+hash = "sha256:fd190a60a3f1c0d83433a11e9b4573e42e5f41964395ec32b698a2d8131f3b81"
+doc_hash = "sha256:4c73cd129d61b1923bfea89ba14b7c7bdf800714a30a983d709a06bb91312849"
 
 [[module."states.rs".function]]
 id = "fn:bbc78b3e1754db53"
 name = "tests_at"
 qual = "tests_at"
-hash = "sha256:cd1dcba78115bce115408386092e98cc050662b6601013d71b48d69ddf4d9a66"
+hash = "sha256:3e03cd6f3287031e5f7c4d3487d35c87e7064e0814a662af52da0710ce11ed05"
 doc_hash = "sha256:05d9a14e6717091ded3cb70fe125c02984ce765c2421facfb606016bf26546cd"
 
 [module."tests.rs"]
@@ -4727,10 +4831,18 @@ doc_hash = "sha256:bcaa421f9183442afd5fd87681c0882d8b3dd54525d58dcd0b17ae2ad52aa
 test = true
 
 [[module."tests.rs".function]]
+id = "fn:51bc5e04bd178899"
+name = "an_evaluation_kept_in_one_context_is_not_seen_from_another"
+qual = "an_evaluation_kept_in_one_context_is_not_seen_from_another"
+hash = "sha256:90a163058f72d7288626a7f15c986db6fa66e3cc63bd102a949b79588f73a87a"
+doc_hash = "sha256:e36842e7ebbd7e3d3764270397e75b29fc0905b3848d440eecf786e0c6dcf55b"
+test = true
+
+[[module."tests.rs".function]]
 id = "fn:72b812b52b15d4e3"
 name = "bench_refresh_on_a_real_workspace"
 qual = "bench_refresh_on_a_real_workspace"
-hash = "sha256:bd6b2ca9b4cdefc7670ad18d69e4c676744f79451762e23dd5a801fe57f7b0bb"
+hash = "sha256:7061015c2716f0d5b6ee0d88318b31d0b49e352d0ff9fe8d843bb6e260739fa3"
 doc_hash = "sha256:63c8d4d50a142790ac738dc93a1f7935b447985aaa4bd00646a47b88934028c4"
 test = true
 
@@ -4810,7 +4922,7 @@ test = true
 id = "fn:85cfaed7c69b50c5"
 name = "the_stamp_check_reuses_the_evaluation_the_refresh_kept"
 qual = "the_stamp_check_reuses_the_evaluation_the_refresh_kept"
-hash = "sha256:11f5d2712cb32ad2df3d87081b69897019d0de24e4e2a16d1def7fe62ab4b024"
+hash = "sha256:d906971cacd5b44995bce5b40ac0fc43a7f684fce73210f27cb73641c6c54db2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -5776,8 +5888,15 @@ doc_hash = "sha256:baf66aee0528f711a28f70c3c14a70e72f1087d94dafbeb19d9d02d0056b2
 id = "fn:e60a62b11d55c45e"
 name = "forget"
 qual = "forget"
-hash = "sha256:c53c33836a1d99bdc5e838647e10f652b5d6514547e07f9c1aa448aa42e2e4f6"
-doc_hash = "sha256:63fd7d4fc7de45ac579d2512abcb83959b29755a25ac544c93dd985f917286c9"
+hash = "sha256:9f40a2e25860b0cb430e2befeec54882a7a76acd2c7ec2dcff940b71aabb2e5d"
+doc_hash = "sha256:4e1a144f3e6dd761f411242302e7fa29d9874408af3cf1fd8098c6a1fb3ba0f7"
+
+[[module."ws_cache.rs".function]]
+id = "fn:c42dea97f028e66d"
+name = "forget_in"
+qual = "forget_in"
+hash = "sha256:da01b2795fd5226d7890b8cc14d3794e34dd06cff91fb6bf34eae978d3507086"
+doc_hash = "sha256:254c744b01d3fe11019d5f79e930445b2be5779739cff92aec6341a3cfcf41a9"
 
 [[module."ws_cache.rs".function]]
 id = "fn:be6ad996ace468bf"
@@ -5790,28 +5909,35 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:285b3b67f8527ac5"
 name = "put"
 qual = "put"
-hash = "sha256:fe5c99265fb7a6dd0f2848190ad9b108fcbba3b8a9dff095f32056c5bcb08651"
+hash = "sha256:1c60f38b81a0f73d05430cbc2fe4bb8cbbc40cea11cd5ed2aeb3eb66bffed808"
 doc_hash = "sha256:fc1bec561d5fe04982924ef18a68fdc03c8cab86e45d06110f415d4b35632a03"
 
 [[module."ws_cache.rs".function]]
 id = "fn:119b140076a74ef2"
 name = "refreshed_last"
 qual = "refreshed_last"
-hash = "sha256:9f1a25a7cbf5ebd2addb22460bddef2087d93f8c6d5b8833ed5abf8f526f971f"
-doc_hash = "sha256:4d91fa69c9fa53eaea5ebe69d4e7c665e5c309b4938427b71b3e9dc06a0b05fc"
+hash = "sha256:fb8e50f596120927a1d97abb45ea99fd6453b4d8947d5628af12c9864b32239b"
+doc_hash = "sha256:c5820742cac142625c19e1754366e9c4170d5a3aaf570a550eb3ef449edb5b84"
+
+[[module."ws_cache.rs".function]]
+id = "fn:83e48f8adebd075e"
+name = "refreshed_last_in"
+qual = "refreshed_last_in"
+hash = "sha256:da3fede81168a86f9df4c441cf62dc8c39614564e88679d15390c01ca00351a2"
+doc_hash = "sha256:049d8917710b56be70fe6959cb292d781e2d76cdad73e116de3a00423b91fc20"
 
 [[module."ws_cache.rs".function]]
 id = "fn:0db4a9f7995c32a9"
 name = "store"
 qual = "store"
-hash = "sha256:fa0d1e45839383b4c3895f2f5f10842a340c950c288b4acb130b02824e72c8c2"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:4f9e23f913866e990d46df8965fa191c7c2add822e01a35eb5d2c18ef207089b"
+doc_hash = "sha256:50d838032fa7cb43750e8923e9c8a1dce61e603690ade7bac05b145c68a0a13c"
 
 [[module."ws_cache.rs".function]]
 id = "fn:9a09d77205710fb2"
 name = "take"
 qual = "take"
-hash = "sha256:177168b29f3159a8dbc4c8781eb22369cba1c74b0b8e51ddbcd1072064e87ab9"
+hash = "sha256:8400fcc1ec034b31876fb492b2729a83ee19c6ba4a421fc5a7118facc609f727"
 doc_hash = "sha256:fab2cfa4dafef5bbb84e7f136f39f8d37dad90f1a8927d24eed5f7cd0535fbe7"
 
 [[module."ws_cache.rs".function]]
