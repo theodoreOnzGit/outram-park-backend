@@ -190,6 +190,86 @@ the durable act on the web.
 (already true for one file, #777). Authored relations live only in the
 authored files, so deleting derived caches loses nothing (#1776).
 
+### 4.1 Detailed design (2026-12-15) [design, NOT implemented]
+Reviewed against `develop` at `054d94967`. Implementation waits for the
+maintainer (Milestone A does not implement Flows 4–5).
+
+**What exists that this reuses [verified].**
+- Commit is already `gix` with no `git` binary: `repository.rs`
+  (`save_repository_with_message`, `commit_corpus_repos`, its tree builder
+  around l.278). Flow 4's *commit* is that function, unchanged.
+- Push is already the `git` command line: `save_push.rs` (`push_after_save`,
+  `Command::new("git")` at l.1058), with its pinned safety rules.
+- Temporary-file-and-rename is already the write pattern in 8 places
+  (`root.rs:781`, `index.rs:241`, `project.rs:372`, `recent.rs:111`,
+  `bookmarks.rs:326`, `zotero/import.rs:493`, `stamping/hash_store.rs:226`,
+  `concept_ops.rs:377`). The persist adapter uses the same pattern, once, in
+  one helper.
+- `.kovan/` is already the gitignored state directory (`root.rs` `STATE_DIR`,
+  pinned by `root.rs` tests at l.1373/1456).
+- Per-file staleness is `kovan_core::document::{Revision, Stale}` (PR 5).
+
+**Types.** The core holds only data. The desktop and web adapters each match
+on these enums.
+```rust
+// kovan-core
+pub enum DocKey { Mindmap, Paper(String) /* more variants as writers move */ }
+pub struct FileChange { pub key: DocKey, pub base: Option<Revision>, pub new_text: String }
+pub struct ChangeSet { pub changes: Vec<FileChange> }   // ordered, one entry per key
+// desktop adapter (kovan)
+pub enum PersistError {
+    Conflict(Vec<(PathBuf, Stale)>),       // nothing written
+    Io { path: PathBuf, kind: io::ErrorKind, written: Vec<PathBuf> },
+    Recovered(RecoveryReport),
+}
+```
+`DocKey` → path is the adapter's job (`KovanRoot::mindmap_markdown`,
+`KovanRoot::paper_markdown`), because a paper's path depends on its
+`kovan.toml` year, which the core does not read.
+
+**Persist algorithm (desktop).**
+1. *Check.* For every change, read the target's current bytes (absent means
+   `None`). `base == None` and the file exists is a conflict (someone created
+   it). `Some(b)` and the file is absent is allowed, as in #777 (nothing is
+   left to lose). Otherwise compare `Revision::of(current)` with `base`.
+   **Any conflict refuses the whole set before a byte is written.**
+2. *Stage.* Write each `new_text` to `<path>.kovan-tmp` and `fsync` it.
+3. *Journal.* Write `.kovan/pending/<id>.toml`, where `id` is the SHA-256 of
+   the change set. It holds the format version, then for every entry the
+   path, `base`, the new revision and the temp path. `fsync` it.
+4. *Commit the files.* Rename each temp over its target, in `ChangeSet`
+   order. Rename is atomic per file on the same filesystem; the temp is
+   created beside the target for that reason.
+5. *Clear.* Delete the journal, then mark each `Document` saved.
+
+**Recovery (at library open and before every persist).** For each journal:
+- every target already has its new revision: delete the journal (done);
+- every temp file is present and holds its new revision: finish the
+  renames (*roll forward*);
+- otherwise: delete the temps; targets still at `base` are untouched (*roll
+  back*).
+
+Either way the GUI status line and the CLI print which files were finished
+or restored. A journal whose targets match neither revision is left in place
+and reported, never guessed at.
+
+**What is not changed by Flow 4.**
+- Commit stays an explicit Save (no auto-commit), and push stays after Save
+  with `save_push`'s rules.
+- `kovan.toml`/`review.md` code-review writers are not research documents
+  and keep their own writers.
+- `.kovan/` stays derived and gitignored, so deleting it loses no authored
+  data (#1776).
+
+**Gates for its implementation.**
+- A conflict test: the second file of a set is changed on disk, and nothing
+  is written.
+- Crash tests that stop after each of steps 2–4 and reopen: roll forward or
+  back, and the right bytes on disk.
+- The #777 must-not-regress tests.
+- The #2095 golden test (`relation_writes_are_byte_identical_to_the_pre_2095_writers`).
+- `git status` shows no `.kovan-tmp` or journal after a successful persist.
+
 ## 5. Flow 5: desktop ↔ web interoperability [proposal]
 **Export** (both sides): a ZIP of the library's own tracked files plus
 `kovan-export.toml`, which records:
@@ -226,6 +306,70 @@ byte-identical files and the same manifest hashes.
 **Large files.** ZIP entries are streamed. PDFs and datasets stay as bytes
 referenced by path, not parsed at import, and are loaded on demand.
 
+### 5.1 Detailed design (2026-12-15) [design, NOT implemented]
+**What exists that this reuses [verified].**
+- `zip` 2.2 (`deflate`) is a workspace dependency.
+- `commands/derived_cache.rs` already writes a ZIP with a manifest and
+  unpacks one with `safe_entry` (only normal path components; a zip-slip test
+  at l.237).
+- Flow 5's extractor generalises `safe_entry` rather than writing a second
+  one, and moves it into the adapter shared by desktop and web.
+
+**Manifest `kovan-export.toml`.**
+```toml
+format = 1
+exported_at = "2026-12-15T00:00:00Z"
+source_commit = "<40 hex or empty>"       # desktop: HEAD of the kovan repo
+[[file]]
+path = "papers/2020/smith2020/smith2020.md" # '/'-separated, NFC, repo-relative
+sha256 = "<64 hex>"
+[[submodule]]
+path = "corpus/open"; commit = "<40 hex>"
+[[corpus_ref]]
+citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
+```
+- *Which files:* the kovan repository's tracked files (from the `gix` index,
+  the same list Save commits), minus `.kovan/`. Submodule contents and the
+  standard corpus are not included.
+- *Determinism:* entries are sorted by path, with fixed timestamps and
+  permissions. So exporting the same tree twice gives identical bytes, and
+  that is a test.
+
+**Extraction limits (web import and desktop re-import).**
+- Refuse: absolute paths, `..`, drive or UNC prefixes, symlink entries,
+  duplicate names after normalisation, and names that differ only by case
+  (Windows/macOS).
+- Caps: 100 000 entries, 2 GiB uncompressed total, and a compression ratio
+  of 100:1 per entry. The caps are constants in the core, so desktop and web
+  agree.
+- Every entry's SHA-256 must match the manifest, or the import is refused
+  before anything is written.
+
+**Desktop re-import: three-way per file.**
+- The base is the manifest's `sha256` (the export the ZIP came from), the
+  desktop side is the file now, and the ZIP side is the entry.
+- The result is an ordinary `ChangeSet` (adds and edits), plus a list of
+  conflicts and a list of deletions waiting for the user's confirmation.
+- The `ChangeSet` goes through §4.1's persist, so an import is staleness-checked
+  and recoverable like any edit.
+- Conflicting ZIP versions are written to `.kovan/import/<id>/` (derived
+  space) and listed. Authored files are never overwritten.
+
+**Web side.**
+- The browser holds a `ResearchWorkspace` built from the ZIP's entries (§3
+  step 7, `load(entries)`).
+- Persist writes into an in-memory map; export writes a new ZIP whose
+  manifest's `source_commit` is the imported one, so a desktop re-import
+  three-ways against the right base.
+
+**Gates for its implementation.**
+- Round trip: export → import → export gives identical ZIP bytes and
+  manifest hashes.
+- The zip-slip, symlink, duplicate-name, ratio-bomb and oversize tests, plus
+  a hash-mismatch test.
+- The three-way table, one test per row.
+- Reading `teddy-kovan-repo` exported and re-imported changes no file.
+
 ## 6. PR sequence and gates [proposal]
 | PR | Change | Gate (all `--release`) |
 |---|---|---|
@@ -233,7 +377,7 @@ referenced by path, not parsed at import, and are loaded on demand.
 | 2 | TOML parity gate (0.8 vs core toml) on a `teddy-kovan-repo` copy | byte-identical, or a reported diff for §8 Q1. **Measured 2026-12-15:** parse then re-serialise with 0.8.23 and with 0.9 (`default-features = false`): `teddy-kovan-repo` 508/508 blocks identical; this workspace's `crates/` 2176/2176 identical, plus 1 doc example that neither version parses (`kovan-common-api.md:14`, not data; that generated file was removed 2026-12-15, gh:#2120). The committed gate test lands with PR 4, the first change that puts a TOML writer in the core (PR 3 needs none: the core only derives serde). |
 | 3–4 | Artifact schema and parse/splice into the core | kovan, kovan-common and kovan-web suites unchanged; must-not-regress tests; parity test |
 | 5 | `Document { text, revision }`; `PaperSession` wraps it | #777 tests unchanged |
-| 6 | `ResearchWorkspace`, `apply`, `ResearchCommand::Relation`; desktop persist adapter with multi-file stale check and journal | relation tests; a new test where a concurrent edit to the second file blocks the whole set; crash-recovery test (journal left behind) |
+| 6 | `ResearchWorkspace`, `apply`, `ResearchCommand::Relation`; desktop persist adapter with multi-file stale check ~~and journal~~ (**changed 2026-12-15**, maintainer: Flows 4–5 are not implemented in Milestone A; the journal and staged renames of §4.1 come with Flow 4, and PR 6 writes the files in place, as today, after checking every base first) | relation tests; a new test where a concurrent edit to the second file blocks the whole set; crash-recovery test (journal left behind) |
 | 7–10 | Concepts, connections, artifacts and entities through `apply` | per-module tests; zero direct `fs::write` to authored files outside the persist adapter (a grep test) |
 | 11 | Flow 1 loading from entries | desktop load equals today's `KnowledgeIndex`, compared on the fixture library |
 | 12–13 | ZIP export/import (core manifest; desktop and web adapters); three-way import | safe-extraction tests (zip-slip, bomb); round-trip byte identity; conflict test |
