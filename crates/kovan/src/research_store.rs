@@ -553,15 +553,48 @@ fn recover_one(root: &KovanRoot, journal_path: &std::path::Path) -> Result<Recov
 /// Apply `command` to a fresh workspace read from `root` and persist it:
 /// what each `crate::relation` writer does.
 pub fn run(root: &KovanRoot, command: &ResearchCommand) -> Result<Applied, StoreError> {
+    run_with_session(root, None, command)
+}
+
+/// [`run`], with the paper open in the GUI taking part (#2095, retiring
+/// the PDF reader's `synced_write`).
+///
+/// The session's buffer, unsaved edits included, goes into the workspace
+/// as that paper's document, so the command edits **it** rather than the
+/// file beneath it. If the command changes that paper, the buffer is
+/// written with the change (its base checked like any other file, #777)
+/// and the session adopts the saved text: no save-first, no reload. If the
+/// command does not change it, the session is left exactly as it was,
+/// unsaved edits and all. On an error the session is unchanged.
+pub fn run_with_session(
+    root: &KovanRoot,
+    session: Option<&mut crate::session::PaperSession>,
+    command: &ResearchCommand,
+) -> Result<Applied, StoreError> {
     let mut ws = ResearchWorkspace::new();
+    let key = session
+        .as_ref()
+        .map(|s| DocKey::Paper(s.citekey().to_string()));
+    if let (Some(s), Some(k)) = (session.as_ref(), key.as_ref()) {
+        ws.insert(k.clone(), Slot::Loaded(s.document().clone()));
+    }
     let applied = match apply_loading(root, &mut ws, command) {
         Ok(a) => a,
         Err(e) => return Err(e),
     };
     match persist(root, &mut ws, &applied.changes) {
-        Ok(()) => Ok(applied),
-        Err(e) => Err(e),
+        Ok(()) => {}
+        Err(e) => return Err(e),
     }
+    if let (Some(s), Some(k)) = (session, key) {
+        let touched = applied.changes.changes.iter().any(|c| c.key == k);
+        if touched {
+            if let Some(doc) = ws.document(&k) {
+                s.adopt_saved(doc.clone());
+            }
+        }
+    }
+    Ok(applied)
 }
 
 #[cfg(test)]

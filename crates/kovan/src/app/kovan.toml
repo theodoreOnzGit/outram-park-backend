@@ -5451,7 +5451,7 @@ name = "PdfReaderState"
 qual = "PdfReaderState"
 item = "type"
 shape = "struct"
-hash = "sha256:0d707316064f21c3803dff62d1c5dc9decab4f72d70b52575627c30789cf9618"
+hash = "sha256:a8c94e5c42bf4a1c0cc8bc780e4aea23a6eb56261f98c4241cad1c7693b8fe22"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."pdf_reader.rs".function]]
@@ -5535,7 +5535,7 @@ doc_hash = "sha256:a0d7e9069919b15705bbb990b36fd5383f8c01d454a5cbccced5feeed9720
 id = "fn:6c1edb0aef54009e"
 name = "connection_popup_ui"
 qual = "PdfReaderState::connection_popup_ui"
-hash = "sha256:505aaf7a5519f3dd0a72f4507a6fb223af3cfbef32c034477f6b41bacd6387e7"
+hash = "sha256:2a5488252250115bc73f9dac5ef9a804206abace222981f4abe395121854c624"
 doc_hash = "sha256:0f5ff77bb404e1d108a4d2029e04b32579fbb2a9d7a5f0c093d06b04c61a97b3"
 
 [[module."pdf_reader.rs".function]]
@@ -5978,8 +5978,16 @@ doc_hash = "sha256:425cfc34bae5ce2a4934f3de6255a5cee5141c6cadce99c326868da0e4e12
 id = "fn:8b6a40c66415565b"
 name = "a_connection_change_keeps_the_open_session_in_step"
 qual = "a_connection_change_keeps_the_open_session_in_step"
-hash = "sha256:db1bfefc06b980ce50aefaedccddc32883b3ac0e1acb8e3dac1e38d7fdf8445c"
-doc_hash = "sha256:cd976de1310ecc2c3087c3291dfc763628dfe12c26b225033ffdae0d7debc7ca"
+hash = "sha256:d333f97bc52c4b9b68d05d3b5e8c8e9198ad67e968281433f3dc00ad4b4fb7b9"
+doc_hash = "sha256:86195d64c94f6db8707669e585115142783dee977baac41d6354c5f2036152a4"
+test = true
+
+[[module."pdf_reader.rs".function]]
+id = "fn:9b1a46659482ce3c"
+name = "a_connection_elsewhere_leaves_the_open_session_alone"
+qual = "a_connection_elsewhere_leaves_the_open_session_alone"
+hash = "sha256:2e96816796f8b0e60a42426d4f1d243718f424b49c57723e4af786970680f9c2"
+doc_hash = "sha256:e68eda831b251b728b821b6a7fa2e0b78ea93a018ea3a7cd005fb30228e08f10"
 test = true
 
 [[module."pdf_reader.rs".function]]
@@ -6677,13 +6685,6 @@ name = "superscript_flags"
 qual = "superscript_flags"
 hash = "sha256:6676cc721a504694decbbf97b7da83ab0e2c3fe24f9feaafced9d7c8347c87f9"
 doc_hash = "sha256:a50231a979bfa21500f940ce2cf72b561e6a7ef67a493180bcfd4eaceb0f61df"
-
-[[module."pdf_reader.rs".function]]
-id = "fn:65d3edf9f2939790"
-name = "synced_write"
-qual = "synced_write"
-hash = "sha256:1d9690b246fa337b3ab63eda3dfb4a8f0e20678460460db0267cdd7f6a8dcbfa"
-doc_hash = "sha256:2bc0f3eee7f68ad8b2e08c0a0535597003ab05980d60e54f89af1d389ddb1095"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:00dd2bc434131747"

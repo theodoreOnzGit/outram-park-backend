@@ -127,7 +127,7 @@ use crate::graph::artifact_node;
 use crate::index::KnowledgeIndex;
 use crate::research_store::{self, StoreError};
 use crate::root::KovanRoot;
-use crate::session::SessionError;
+use crate::session::{PaperSession, SessionError};
 
 /// The relation schema types, moved to `kovan_common::artifact::relation`
 /// on 2026-10-07 (GitHub #764) and re-exported here unchanged.
@@ -221,8 +221,12 @@ fn all_relations(root: &KovanRoot, _index: &KnowledgeIndex) -> Vec<UserRelation>
 /// Run one relation command through the one writer
 /// ([`crate::research_store::run`]) and map its errors onto
 /// [`RelationError`] as the writers here reported them before.
-fn run(root: &KovanRoot, command: RelationCommand) -> Result<Reply, RelationError> {
-    match research_store::run(root, &ResearchCommand::Relation(command)) {
+fn run(
+    root: &KovanRoot,
+    session: Option<&mut PaperSession>,
+    command: RelationCommand,
+) -> Result<Reply, RelationError> {
+    match research_store::run_with_session(root, session, &ResearchCommand::Relation(command)) {
         Ok(applied) => Ok(applied.reply),
         Err(StoreError::Apply(e)) => Err(match e {
             ApplyError::SelfRelation(n) => RelationError::SelfRelation(n),
@@ -291,6 +295,21 @@ pub fn add_connection(
     target: &str,
     kind: RelationKind,
 ) -> Result<UserRelation, RelationError> {
+    add_connection_with_session(root, None, source, target, kind)
+}
+
+/// [`add_connection`], with the paper open in the GUI taking part: if the
+/// relation writes into that paper, it is written into the session's
+/// buffer (unsaved edits included) and saved with it, and the session
+/// stays in step with the file (#2095, #777). See
+/// [`crate::research_store::run_with_session`].
+pub fn add_connection_with_session(
+    root: &KovanRoot,
+    session: Option<&mut PaperSession>,
+    source: &str,
+    target: &str,
+    kind: RelationKind,
+) -> Result<UserRelation, RelationError> {
     let command = RelationCommand::Add {
         id: generate_relation_id(),
         source: source.to_string(),
@@ -298,7 +317,7 @@ pub fn add_connection(
         kind,
         now: utc_now_iso8601(),
     };
-    match run(root, command) {
+    match run(root, session, command) {
         Ok(Reply::Relation(rel)) => Ok(rel),
         Ok(other) => Err(RelationError::Render(format!("unexpected reply {other:?}"))),
         Err(e) => Err(e),
@@ -318,13 +337,25 @@ pub fn edit_connection(
     target: Option<&str>,
     kind: Option<RelationKind>,
 ) -> Result<UserRelation, RelationError> {
+    edit_connection_with_session(root, None, id, target, kind)
+}
+
+/// [`edit_connection`], with the paper open in the GUI taking part, as
+/// [`add_connection_with_session`].
+pub fn edit_connection_with_session(
+    root: &KovanRoot,
+    session: Option<&mut PaperSession>,
+    id: &str,
+    target: Option<&str>,
+    kind: Option<RelationKind>,
+) -> Result<UserRelation, RelationError> {
     let command = RelationCommand::Edit {
         id: id.to_string(),
         target: target.map(str::to_string),
         kind,
         now: utc_now_iso8601(),
     };
-    match run(root, command) {
+    match run(root, session, command) {
         Ok(Reply::Relation(rel)) => Ok(rel),
         Ok(other) => Err(RelationError::Render(format!("unexpected reply {other:?}"))),
         Err(e) => Err(e),
@@ -341,11 +372,21 @@ pub fn delete_connection(
     _index: &KnowledgeIndex,
     id: &str,
 ) -> Result<(), RelationError> {
+    delete_connection_with_session(root, None, id)
+}
+
+/// [`delete_connection`], with the paper open in the GUI taking part, as
+/// [`add_connection_with_session`].
+pub fn delete_connection_with_session(
+    root: &KovanRoot,
+    session: Option<&mut PaperSession>,
+    id: &str,
+) -> Result<(), RelationError> {
     let command = RelationCommand::Delete {
         id: id.to_string(),
         now: utc_now_iso8601(),
     };
-    match run(root, command) {
+    match run(root, session, command) {
         Ok(_) => Ok(()),
         Err(e) => Err(e),
     }
@@ -365,7 +406,7 @@ pub fn delete_incident(
         node: node.to_string(),
         now: utc_now_iso8601(),
     };
-    match run(root, command) {
+    match run(root, None, command) {
         Ok(Reply::Removed(n)) => Ok(n),
         Ok(other) => Err(RelationError::Render(format!("unexpected reply {other:?}"))),
         Err(e) => Err(e),
@@ -377,7 +418,6 @@ mod tests {
     use super::*;
     use crate::artifact::{parse_document, ArtifactKind};
     use crate::classify::insert_artifact;
-    use crate::session::PaperSession;
     use crate::entity::{Access, CiteKey, Classification, EntityConfig};
     use crate::root::RootConfig;
 

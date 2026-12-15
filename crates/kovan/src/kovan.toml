@@ -7566,7 +7566,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:2cb5774e49917742"
 name = "add_connection"
 qual = "add_connection"
-hash = "sha256:7c396249b345fcb80cc2efa1826d8b8324b9ef69519ef8d571a3cd114b7d00e9"
+hash = "sha256:3988900544419acbc5b14512ef1db27c8af7029b556d12d10f932404dca360b1"
 doc_hash = "sha256:9b3e9eb23bcafce25b526d8de1527764cd9a94de9d01129b4bf0c11026799bc9"
 
 [[module."relation.rs".function]]
@@ -7584,6 +7584,13 @@ qual = "add_connection_rejects_a_source_with_no_file_of_its_own"
 hash = "sha256:7e4756a8640558c47bfb1c009e9d27de583f9dae4b5dc5f991081f3113626da3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[[module."relation.rs".function]]
+id = "fn:b507a992f10051d9"
+name = "add_connection_with_session"
+qual = "add_connection_with_session"
+hash = "sha256:03e54017eec80a9d8b620bf2fb203ba9abe1c1aa27b389e7b0c88fbafd8c1c0d"
+doc_hash = "sha256:b24e4bbc8ce1067a4253eff89afa87b8e9cb64e84ca2de7b0b4aaf72090f2300"
 
 [[module."relation.rs".function]]
 id = "fn:bd280cb5b32318e7"
@@ -7626,7 +7633,7 @@ test = true
 id = "fn:56865b6869ae31fe"
 name = "delete_connection"
 qual = "delete_connection"
-hash = "sha256:85d60906c155e728fa373736956eb70eda198fc4527caa4eb9c52199a25e83e6"
+hash = "sha256:73f7c668ead728ee725790d994392a2d2bb0e3bece8803c03f5fa5115fc50edf"
 doc_hash = "sha256:e82170e2f3ab52a51a896a8298a7ea4e1e9b2c6598fdd1a75648a78057228614"
 
 [[module."relation.rs".function]]
@@ -7638,10 +7645,17 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."relation.rs".function]]
+id = "fn:94bb691945bf3972"
+name = "delete_connection_with_session"
+qual = "delete_connection_with_session"
+hash = "sha256:a9f13f518ba14167dbeaef872fae96931a4f5d9efb5e4754cb860be5dd45d7ca"
+doc_hash = "sha256:bd72fc1823a7652b4774ada2dcfbc69a98532e5863cb52c97ed0cbe3cf7de22f"
+
+[[module."relation.rs".function]]
 id = "fn:93719cb31f746a8f"
 name = "delete_incident"
 qual = "delete_incident"
-hash = "sha256:281809eca968e7ad892671e63773ffcde40405fd607525ae0b82663d484c6a01"
+hash = "sha256:48a2419d10923b55cee83ec2d8fd649d4357d940a9269aa376f8367b90fec6b5"
 doc_hash = "sha256:d8d8b023578ec49488fbb7077a2b25d3e23ee438b6e528eee7b30a98dda572be"
 
 [[module."relation.rs".function]]
@@ -7680,7 +7694,7 @@ test = true
 id = "fn:3decaa6f52a45dd6"
 name = "edit_connection"
 qual = "edit_connection"
-hash = "sha256:83adaf1de6144a217cc066ad725aea65659fc0844c6b238a0449f5bcda1dc73f"
+hash = "sha256:b2accc6df7d3cc3125cc83826cf2f220c2d8c34951a258e26afb25c2fe694265"
 doc_hash = "sha256:c15f74bb3622648f838fbaf8662c6597f2807ca4b0f6c38f561058972dd23914"
 
 [[module."relation.rs".function]]
@@ -7706,6 +7720,13 @@ qual = "edit_connection_updates_target_and_kind_in_place"
 hash = "sha256:17ddb46b89df133b3f0c22a9dcd766dc60f6892e669d0be000c8ce75b3634cf5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[[module."relation.rs".function]]
+id = "fn:a5c9b2efe8446c9b"
+name = "edit_connection_with_session"
+qual = "edit_connection_with_session"
+hash = "sha256:50ad6a1465a67bcc8103be5ec2a35219ebe4fcdcbf9716a4a7eb9bda42f903a4"
+doc_hash = "sha256:d66afcc7c5cb9fe85a3729770811b0c4d3d18c593500f7a85a78b01b2e2ccdd2"
 
 [[module."relation.rs".function]]
 id = "fn:624b41dc07b1c155"
@@ -7766,7 +7787,7 @@ test = true
 id = "fn:934ee58de74f8ad7"
 name = "run"
 qual = "run"
-hash = "sha256:eec0c05f65a1a6503dd1cbab770cedd43eb6fa023f1e3f65023558cf3a2f13c3"
+hash = "sha256:b65917e742c456a81c18d2feee73225a2127b72070fb7d8d6381d5205e9c1056"
 doc_hash = "sha256:984469295779abf4fdeb934be748d6c7156bbad7ec6b11c1ab03560629b78665"
 
 [module."repo_management.rs"]
@@ -8881,8 +8902,15 @@ doc_hash = "sha256:22fce008e153c830b3bd3f4c7052260fe0bbb8e3fdfda71a0c3a82fe74b3c
 id = "fn:31d74077f1f85f14"
 name = "run"
 qual = "run"
-hash = "sha256:8cd9dc4f060266d7176a8369b4a9a537c1bc91baf6ad4a8af4f1d013ff6289ab"
+hash = "sha256:c46d2243a010017b0ad9a4dc5988db06404204f383dc62f359ee5a006f315841"
 doc_hash = "sha256:ed119ea7e6f6d217f0216f6449290bdf9d1265d7d94c278e123707f0b5863759"
+
+[[module."research_store.rs".function]]
+id = "fn:36f4f8b716632270"
+name = "run_with_session"
+qual = "run_with_session"
+hash = "sha256:682cdf83085d754e11c50c96e920e210e94844d2605ee927252712b35e57007a"
+doc_hash = "sha256:738b8ba6e7e572c278ecaca1c8a4152127cb3a8647544edeb6725b47051828d2"
 
 [[module."research_store.rs".function]]
 id = "fn:4dc3a8268d7024f9"
@@ -10743,8 +10771,15 @@ name = "PaperSession"
 qual = "PaperSession"
 item = "type"
 shape = "struct"
-hash = "sha256:63c7a565c3a05d6912bdedcc1fd0d1a839125fe87d715bfc1fe8ea84d0fb3406"
+hash = "sha256:20c938cde4ffb36924ddbe0c4b0c7518872415c873a71977f8ca2b076721e65d"
 doc_hash = "sha256:b93111d14b7d894f771cc4f1f223ffa22234e34ff87bd5036f2fc40a823c852f"
+
+[[module."session.rs".function]]
+id = "fn:9ee21e5039e2a17c"
+name = "adopt_saved"
+qual = "PaperSession::adopt_saved"
+hash = "sha256:40dd01e99fe9654d805c38afc721dcc793a5848b24099777b2449b084211b040"
+doc_hash = "sha256:be9a851100e90819e39da28ea00faf0a67eac6f05fe71ec02d3e99dc4bb003f2"
 
 [[module."session.rs".function]]
 id = "fn:13c481901d453a80"
@@ -10759,6 +10794,13 @@ name = "citekey"
 qual = "PaperSession::citekey"
 hash = "sha256:038282158038f10720e1157ac7d12b8ef08ab09bb1022fd9f27cc5ac2fb0a418"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."session.rs".function]]
+id = "fn:696da223cf3c7bc5"
+name = "document"
+qual = "PaperSession::document"
+hash = "sha256:356ca72c1c4af1d9ce7e8997d4c929d73d1a474f29e1d2f06b84d9acb047249d"
+doc_hash = "sha256:e832e81debcdc0b59716c079c6f8e000d96e6560277c10d9739872823061be0b"
 
 [[module."session.rs".function]]
 id = "fn:519d50504119c1d2"

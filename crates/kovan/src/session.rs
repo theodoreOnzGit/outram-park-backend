@@ -170,6 +170,21 @@ impl PaperSession {
         }
     }
 
+    /// The buffer and the revision it is based on, for
+    /// [`crate::research_store::run_with_session`], which puts it in a
+    /// `ResearchWorkspace` so a command edits the open buffer rather than
+    /// the file underneath it (#2095).
+    pub fn document(&self) -> &Document {
+        &self.document
+    }
+
+    /// Take `document` as this session's buffer once the one writer
+    /// ([`crate::research_store`]) has saved it: what was on disk is now
+    /// this text, so the session is clean and its base is current.
+    pub(crate) fn adopt_saved(&mut self, document: Document) {
+        self.document = document;
+    }
+
     /// §37's "Save Document": write the buffer to disk. Does not stage or
     /// commit anything — that is `op-9vo6.19`'s separate "Save Repository".
     ///
