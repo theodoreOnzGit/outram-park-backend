@@ -1,7 +1,9 @@
 //! # kovan-common
 //!
-//! Shared canonical types for the KOVAN knowledge layer. Every other KOVAN
-//! crate depends on this one and speaks in these types; cross-crate links
+//! Shared canonical types for the KOVAN knowledge layer. ~~Every other KOVAN
+//! crate depends on this one~~ **CORRECTED 2026-12-15:** every other KOVAN
+//! crate except `kovan-core` (the `no_std` research engine, GitHub #2119,
+//! which sits below this crate) depends on this one, and speaks in these types; cross-crate links
 //! (a symbol referencing a document, a benchmark referencing a validation
 //! case) are expressed as the string IDs defined here rather than as direct
 //! crate-to-crate dependencies.

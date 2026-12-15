@@ -1,0 +1,46 @@
+# kovan-core
+
+**KOVAN-CORE**: **K**nowledge **O**riented **V**&V **A**nalysis for
+**N**uclear sciences, **CORE**. The kovan family's portable research
+engine.
+
+> ⚠️ **Research, education and V&V only.** Not for nuclear facility operation,
+> reactor control, licensing decisions, safety-critical decision-making,
+> emergency response, safeguards- or security-sensitive analysis, real-time
+> plant monitoring or operational digital-twin deployment. See the workspace's
+> `RESPONSIBLE_USE.md`.
+
+## Scope
+**The one question it answers:** *what is the research data, and what does
+a research operation do to it, independently of where the data is stored or
+which screen changed it?*
+
+kovan is moving to a hexagonal architecture (GitHub #2102; handover #2119):
+one research engine, several interfaces.
+- **This crate is the engine.** It holds the canonical research model, and
+  every authored-data change goes through one `ResearchCommand` interface.
+  It is `no_std` + `alloc` and never touches a filesystem, Git, a browser or
+  a GUI.
+- **Desktop kovan** (filesystem, Git) and **kovan-web** (wasm, ZIP) are
+  adapters around it.
+
+The design, its PR sequence and the open decisions are in
+[`docs/hexagonal-architecture.md`](docs/hexagonal-architecture.md).
+
+## Status (2026-12-15)
+- **Implemented:** `node_id`, typed and namespaced research identities, moved
+  from `kovan`, which re-exports it as `kovan::node_id`.
+- **Not implemented yet:** the artifact schema, document sessions,
+  `ResearchWorkspace` and `ResearchCommand`. They move in over the PRs listed
+  in the design document.
+
+## Bookkeeping status
+
+> Maintainer sign-off tracker (see the workspace `CLAUDE.md` "Bookkeeping
+> pass" command). A crate is **complete** only once the maintainer has
+> personally signed off on BOTH axes below.
+
+| Axis | Status |
+|---|---|
+| Verification & Validation (V&V) — human-reviewed | ❌ Not yet manually checked |
+| Human / user interface — human-reviewed | ❌ Not yet manually checked |

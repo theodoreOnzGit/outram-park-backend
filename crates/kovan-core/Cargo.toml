@@ -1,0 +1,30 @@
+[package]
+name = "kovan-core"
+description = "KOVAN-CORE: the portable research engine of the kovan family (no_std + alloc): research identities, and (planned, GitHub #2119) the artifact model, document sessions and the one ResearchCommand interface that desktop and web kovan share."
+version = "0.0.1"
+edition.workspace = true
+license = "AGPL-3.0-only"  # as every kovan crate since 2026-10-07 (kovan-common's NOTICE)
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+categories.workspace = true
+# `docs/` is repo-only (the architecture design, #2119).
+exclude = ["docs"]
+
+# Where this crate sits in kovan's code map (key: kovan-common's Cargo.toml).
+[package.metadata.kovan]
+row = 0
+topic = "knowledge-management"
+maturity = 1
+
+[dependencies]
+# Nothing yet. Every dependency added here must build without `std` and
+# forward its `std` feature from this crate's (root CLAUDE.md, new-crate rule).
+
+[features]
+# Without `std` the crate is `no_std` + `alloc` (checked on a bare-metal
+# target by scripts/check-nostd.sh). `std` adds nothing today; it exists so
+# dependants can forward it as dependencies arrive.
+default = ["std"]
+std = []

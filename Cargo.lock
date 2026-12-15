@@ -5705,6 +5705,7 @@ dependencies = [
  "kopitiam-tokenizer",
  "kovan-codegen",
  "kovan-common",
+ "kovan-core",
  "kovan-discovery",
  "kovan-literature",
  "kovan-metrics",
@@ -5894,6 +5895,10 @@ dependencies = [
  "toml",
  "zeroize",
 ]
+
+[[package]]
+name = "kovan-core"
+version = "0.0.1"
 
 [[package]]
 name = "kovan-discovery"

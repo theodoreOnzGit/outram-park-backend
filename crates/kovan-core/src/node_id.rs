@@ -1,5 +1,8 @@
 //! Typed, namespaced node identities (GitHub issue #248, epic #247).
 //!
+//! **Moved 2026-12-15** from `kovan::node_id` (GitHub #2119, PR 1 of the
+//! hexagonal refactor); `kovan` re-exports this module under its old path.
+//!
 //! What belongs here: [`NodeId`], the identity of anything the mind map,
 //! search or a connection can point at, and its one string form. The runtime
 //! graph merges several sources (the built-in corpus, the user's library, and
@@ -18,18 +21,19 @@
 //! library:literature/wang2018multiphysics#fig-2
 //! ```
 //!
-//! What does not belong here: the older untyped ids in [`crate::graph`]
+//! What does not belong here: the older untyped ids in `kovan::graph`
 //! (`paper:…`, `collection:…`, `artifact:…#…`), which stay as they are for the
 //! code that already uses them. [`NodeId::from_graph_id`] reads them into the
 //! library namespace, so the two never have to be compared as strings.
 
-use std::fmt;
+use alloc::string::{String, ToString};
+use core::fmt;
 
 /// Which source a node comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Namespace {
     /// The built-in standard map and the standard corpus's metadata, both
-    /// compiled into Kovan ([`crate::corpus`]; the corpus PDFs are not:
+    /// compiled into Kovan (`kovan::corpus`; the corpus PDFs are not:
     /// they are opened from the corpus repository's checkout). Read-only.
     Corpus,
     /// The Kovan folder the user has open.
@@ -124,7 +128,7 @@ impl fmt::Display for NodeIdError {
     }
 }
 
-impl std::error::Error for NodeIdError {}
+impl core::error::Error for NodeIdError {}
 
 /// Whether `path` is non-empty, has no empty segment and holds no `:`, `#`
 /// or whitespace (which would make the string form ambiguous).
@@ -200,7 +204,7 @@ impl NodeId {
         })
     }
 
-    /// Read one of [`crate::graph`]'s older untyped ids (`paper:…`,
+    /// Read one of `kovan::graph`'s older untyped ids (`paper:…`,
     /// `collection:…`, `artifact:<citekey>#<id>`) into the library
     /// namespace. `None` for anything else.
     pub fn from_graph_id(id: &str) -> Option<Self> {

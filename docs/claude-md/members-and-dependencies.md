@@ -3,7 +3,7 @@
 
 ## Members
 
-~~**46 member crates.**~~ ~~**47 member crates** (`pasir-ris` added 2026-10-06).~~ ~~**48 member crates** (`kovan-web` added 2026-10-06).~~ ~~**49 member crates** (bugis added 2026-11-02).~~ ~~**50 member crates** (`punggol` added 2026-11-20).~~ **51 member crates** (`kembangan` added 2026-11-22). The table below is a one-line index: what each crate is
+~~**46 member crates.**~~ ~~**47 member crates** (`pasir-ris` added 2026-10-06).~~ ~~**48 member crates** (`kovan-web` added 2026-10-06).~~ ~~**49 member crates** (bugis added 2026-11-02).~~ ~~**50 member crates** (`punggol` added 2026-11-20).~~ ~~**51 member crates** (`kembangan` added 2026-11-22).~~ **52 member crates** (`kovan-core` added 2026-12-15). The table below is a one-line index: what each crate is
 for, and whether it is declared mature. **Each crate's own
 `crates/<crate>/CLAUDE.md` and `README.md` are the authority** for its status,
 its bar, its known gaps and its correction history — this table is a pointer,
@@ -98,6 +98,7 @@ applies: only to crates declared mature".
 | `dhoby-ghaut` | **DHOBY GHAUT** — intended GUI home for the meshing and MC studios. ~~**Placeholder**~~ **UPDATED 2026-10-04**: the library is `web_demo`, the shared framework of the tutorial tracks' browser demos (**since 2026-11-02 it lives in `bugis::web_demo`, re-exported as `dhoby_ghaut::web_demo`**, gh:#1112); holds the `mc_studio` / `mesh_studio` examples ~~only~~ **UPDATED 2026-10-03**: and `monte_carlo_web` (~~`triso_pebble_web`~~, renamed 2026-10-04), the multi-rung Monte Carlo tutorial demo (Godiva with a live k_eff run, the TRISO pebble) on real ENDF/B-VIII.0 data that also builds for the browser. **Since 2026-11-14 (gh:#1572)** the feature `mc_web` is the browser Monte Carlo pipeline as a library; **since 2026-11-15 (gh:#1578)** the workbench (`workbench`, kovan and its GUI stack) is a default feature, so `outram-park-digital-twin-engine` depends on `mc_web` alone | |
 | `outram-park-digital-twin-engine` | Offline digital-twin engine + egui GUI example simulators (offline demonstrations only) | |
 | `kovan-common` | KOVAN shared canonical types (`KovanDocument`, `KovanSymbol`, …). Since 2026-10-06 (#736) also the wasm-clean code map, call graph, star layout and fuzzy scorer, moved out of `kovan` (which re-exports them). Since 2026-10-07 (#748) also the Zotero data model (`zotero`: items, schema, CSL-JSON, `KovanDocument` mapping) | |
+| `kovan-core` | **KOVAN-CORE** — the kovan family's portable research engine (hexagonal architecture, gh:#2102/#2119). **Created 2026-12-15** with `node_id` moved from `kovan` (re-exported as `kovan::node_id`); the artifact schema, document sessions and the one `ResearchCommand` interface move in next (`crates/kovan-core/docs/hexagonal-architecture.md`). `no_std` + `alloc`, no filesystem/Git/GUI, AGPL-3.0-only | |
 | `kovan-discovery` | KOVAN file discovery + text search (`ignore` walker, `grep-*` engine) | |
 | `kovan-literature` | KOVAN literature archive — PDF → Markdown → `KovanDocument` → BibTeX. `open/` committable, `proprietary/` gitignored | |
 | `kovan-semantics` | KOVAN repo understanding — ripgrep-first, escalating to language servers | |

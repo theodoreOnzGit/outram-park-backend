@@ -93,7 +93,8 @@ pub mod mindmap_model;
 /// web-kovan (#736); re-exported here under its old path.
 pub use kovan_common::mindmap_view;
 pub mod navigation;
-pub mod node_id;
+// Moved to kovan-core on 2026-12-15 (GitHub #2119, PR 1); the old path stays.
+pub use kovan_core::node_id;
 pub mod page_rotation;
 pub mod ingest;
 /// The network behind identifier lookup (GitHub #756), opt-in.
