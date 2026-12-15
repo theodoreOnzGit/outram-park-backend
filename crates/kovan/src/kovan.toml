@@ -7040,6 +7040,14 @@ doc_hash = "sha256:e19dde7d2f345c59b41dec28530f2cd38d1b5dd80c6b8f3ee3ed2b4bdf9d6
 test = true
 
 [[module."mindmap.rs".function]]
+id = "fn:5bbf9fd5c11687ec"
+name = "the_mindmap_picker_windows_keep_their_size_with_long_names"
+qual = "the_mindmap_picker_windows_keep_their_size_with_long_names"
+hash = "sha256:7d35a5fe3e70c67eecd1cf2124f3f83ae0f3126636a72efbd658e06c1b23682e"
+doc_hash = "sha256:6953c5e149a80a1c3b5d856df56626b6c607ed23c30cfbbcfd06c4253c93ec4b"
+test = true
+
+[[module."mindmap.rs".function]]
 id = "fn:c4a80068ee3f112c"
 name = "unsorted_papers_appear_under_a_synthetic_card"
 qual = "unsorted_papers_appear_under_a_synthetic_card"

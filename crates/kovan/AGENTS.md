@@ -142,6 +142,30 @@ file held, recovered by hand from git.
 | `app::pdf_reader::tests::a_connection_change_keeps_the_open_session_in_step` | the open session is saved before and reloaded after a connection write, so its next save keeps the back-link |
 | `app::tests::a_paper_with_a_missing_pdf_closes_the_reader_and_keeps_its_notes` | the previous PDF does not stay open, and the notes with their annotation are untouched |
 
+### Picker windows and the Page context panel keep their size
+
+The search-and-pick windows (`mindmap::picker_window`: "Add connection…"
+and "Connections" in the PDF reader, "Add hyperlink" and "Add literature"
+in the mindmap) open at their 520 pt default whatever the names in their
+lists. Their rows wrap, so a long id, path or title never sets the window's
+width. They can be dragged down to their 200 pt minimum by either edge: the
+list's floor is one row (`picker_list_height`) and the PDF reader's lists
+set `min_scrolled_height(0)`. The rows above the PDF page wrap
+(`ui.horizontal_wrapped`), so in a half-screen window the "Page context"
+panel stays on screen while a block is edited.
+
+**Why it is pinned.** Maintainer reports, 2026-12-06 to 12-11: the "Add
+connection…" popup "expands to fill the whole screen" (GitHub #2059); it
+"won't shrink by drag" (#2076); the Page context panel "keeps growing" in a
+half-screen window, and typed text slid out of view (#2058).
+
+| Test | Pins |
+|---|---|
+| `app::pdf_reader::tests::the_connection_windows_fit_a_narrow_screen_with_long_text` | "Add connection…" and "Connections" fit a 400 pt screen with a long source and node (#2059) |
+| `mindmap::tests::the_mindmap_picker_windows_keep_their_size_with_long_names` | "Add hyperlink" and "Add literature" stay 520 pt wide in a 1600 pt screen with a long topic and citekey listed; 1159 pt when the rows do not wrap (#2059) |
+| `app::pdf_reader::tests::the_add_connection_window_shrinks_by_either_edge` | dragging the bottom or top edge 240 pt reaches the 200 pt minimum; 243 pt before (#2076) |
+| `app::pdf_reader::tests::the_page_context_panel_stays_inside_a_half_screen_window_while_editing` | the panel's right edge stays inside an 800, 960 or 1920 pt window while a block is edited; 910 pt in an 800 pt window before (#2058) |
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**

@@ -3460,6 +3460,90 @@ mod tests {
         assert_eq!(unsorted.citations[0].citekey, "orphan2020paper");
     }
 
+    /// The mindmap's "Add hyperlink" and "Add literature" windows keep their
+    /// default size however long the names in their lists (#2059;
+    /// maintainer, 2026-12-06: the "Add connection…" popup "expands to fill
+    /// the whole screen"). Each list row is a button whose text is a name
+    /// and its path; egui wraps a button's text in a vertical layout, so a
+    /// long name must not widen the window.
+    ///
+    /// Methodology: a library with a topic and a paper whose names are one
+    /// long unbroken token each; check both appear in the window's list,
+    /// draw each window four frames in a 1600 pt screen, and read the
+    /// window's rect from egui's memory. Pass: it is the 520 pt default
+    /// width (`picker_window`), give or take 10 pt.
+    ///
+    /// Result (2026-12-15): both windows are 520 pt wide (x 540 to 1060)
+    /// with the long rows in their lists. This passed before the test was
+    /// written: the mindmap windows were already sound, and the PDF
+    /// reader's two windows wrap their rows since 2026-12-11
+    /// (`the_connection_windows_fit_a_narrow_screen_with_long_text`). The
+    /// test pins it.
+    #[test]
+    #[cfg(all(feature = "gui", not(target_os = "android")))]
+    fn the_mindmap_picker_windows_keep_their_size_with_long_names() {
+        let (_dir, root) = make_root();
+        let long = "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed";
+        EntityConfig::topic(long, long).save(&root.topics_dir().join(long)).unwrap();
+        let citekey = "averylongfamilynamewithnobreaksatall2026anequallylongfirsttitleword";
+        EntityConfig::paper(CiteKey::parse(citekey).unwrap(), Access::Restricted)
+            .save_paper(&root.paper_dir(citekey))
+            .unwrap();
+        std::fs::write(
+            root.bibliography_path(),
+            format!("@article{{{citekey},\n  author = {{Averylongfamilynamewithnobreaksatall, A.}},\n  title = {{Anequallylongfirsttitlewordthatgoesonandonwithoutanyspaceatall}},\n  year = {{2026}}\n}}\n"),
+        )
+        .unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        use crate::autocomplete::{library_candidates, CandidateKind};
+        let shown = |kinds: &[CandidateKind], name: &str| {
+            library_candidates(&root, &index, "", kinds)
+                .iter()
+                .any(|c| c.candidate.label.contains(name) || c.candidate.detail.contains(name))
+        };
+        assert!(shown(&[CandidateKind::Topic, CandidateKind::Project], long), "the long topic is in the hyperlink list");
+        assert!(shown(&[CandidateKind::Paper], citekey), "the long citekey is in the literature list");
+        const SCREEN_W: f32 = 1600.0;
+        for which in ["Add hyperlink", "Add literature"] {
+            let mut state = MindmapState::default();
+            if which == "Add hyperlink" {
+                state.hyperlink_draft = Some((
+                    crate::node_id::NodeId::concept(crate::node_id::Namespace::Corpus, crate::corpus::ROOT_TOPIC),
+                    String::new(),
+                ));
+            } else {
+                state.literature_draft = Some((long.to_string(), String::new()));
+            }
+            let ctx = egui::Context::default();
+            for _ in 0..4 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(SCREEN_W, 700.0))),
+                    ..egui::RawInput::default()
+                };
+                let _ = ctx.run_ui(input, |ui| {
+                    if which == "Add hyperlink" {
+                        let _ = state.hyperlink_dialog_ui(ui, Some(&root), Some(&index));
+                    } else {
+                        let _ = state.literature_dialog_ui(ui, Some(&root), Some(&index));
+                    }
+                });
+            }
+            let rect = ctx
+                .memory(|m| {
+                    m.areas()
+                        .visible_layer_ids()
+                        .into_iter()
+                        .filter(|l| l.order == egui::Order::Middle)
+                        .find_map(|l| m.area_rect(l.id))
+                })
+                .expect("the window was drawn");
+            assert!(
+                (rect.width() - 520.0).abs() <= 10.0,
+                "{which}: the window is {rect:?}, not its 520 pt default width"
+            );
+        }
+    }
+
     /// A fresh map with no folder open is centred on the corpus root and
     /// shows the 19 IAEA Milestones issues (the brief's acceptance test,
     /// headless; nine Nuclear Engineering branches until 2026-10-06).
