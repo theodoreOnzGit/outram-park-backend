@@ -215,9 +215,9 @@ directories.workspace = true
 kopitiam-pdf = { version = "0.4.3", default-features = false, features = ["egui"] }
 # `kovan-cli cost`: a real dependency-free BPE token-COST estimate (GitHub
 # issue #32, "wiring the api in directly") -- kopitiam_tokenizer::estimate's
-# per-Unicode-script character-weighted model, materially better than
-# kovan-semantics::agent_docs::estimated_tokens' bytes/4 heuristic (which
-# stays as-is; it only feeds 'agent-docs-gen --budget''s own accounting).
+# per-Unicode-script character-weighted model, materially better than a
+# bytes/4 heuristic (kovan-semantics::agent_docs::estimated_tokens', removed
+# with agent-docs-gen on 2026-12-15, gh:#2120).
 # AGPL-3.0-only, same crate-local/boundary-exception shape as kopitiam-pdf
 # above -- lightweight deps (kopitiam-core, regex, serde_json), no C/BLAS/GPU,
 # so it stays Android/Termux-clean. Named "cost", not "tokens": that name is

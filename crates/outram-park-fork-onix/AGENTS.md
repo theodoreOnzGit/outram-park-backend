@@ -97,8 +97,9 @@ holds OpenMC's depletion integrators, and `outram-mc-libs` depends on it.
 - **Data stays in `njoy-outram-park-fork`.** Do not bundle decay, cross-section
   or yield libraries here.
 - Release builds only: `cargo test -p outram-park-fork-onix --release`.
-- Regenerate `docs/outram-park-fork-onix-api.md` with
-  `kovan-cli api-docs outram-park-fork-onix` when a public doc comment changes.
+- ~~Regenerate `docs/outram-park-fork-onix-api.md` with
+  `kovan-cli api-docs outram-park-fork-onix` when a public doc comment changes.~~
+  **RETIRED 2026-12-15** (gh:#2120): the mirror and the command were removed.
 
 ## Avoid writing macros (workspace rule, 2026-11-05)
 

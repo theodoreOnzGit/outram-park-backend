@@ -25,7 +25,8 @@
 //! - `teddy-kovan-repo`: 508 texts, all identical in both writers;
 //! - `crates/`: 2177 identical, and 1 refused by both versions (a doc
 //!   example in `kovan-common/docs/kovan-common-api.md` with prose after a
-//!   value; not data).
+//!   value; not data; that generated file was removed on 2026-12-15,
+//!   gh:#2120).
 //!
 //! This test, 2026-12-15 (its fence finder also takes fences the probe
 //! skipped, so the counts differ):

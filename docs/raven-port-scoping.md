@@ -544,7 +544,7 @@ crates/outram-park-fork-raven/
       simulated_annealing.rs
       genetic.rs
   examples/                 //  one runnable example per tranche
-  docs/outram-park-fork-raven-api.md  //  rustdoc mirror, per the bookkeeping rule
+  (no docs/<crate>-api.md: generated mirrors retired 2026-12-15, gh:#2120)
   README.md                 //  with the Bookkeeping status block, both axes ❌
 ```
 

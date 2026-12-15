@@ -7,9 +7,9 @@
 //! per-Unicode-script character-weighted estimate (see that crate's own
 //! module doc for the accuracy model: roughly ±25-30% against a real
 //! GPT-2/Qwen-family BPE tokenizer on ordinary text). This is materially
-//! better than [`kovan_semantics::agent_docs::estimated_tokens`]'s `bytes/4`
-//! heuristic, which is left as-is — it only feeds `agent-docs-gen --budget`'s
-//! own accounting and is not this command's concern.
+//! better than a `bytes/4` heuristic (`kovan_semantics::agent_docs::
+//! estimated_tokens`, which fed `agent-docs-gen --budget`; both were removed
+//! on 2026-12-15 with the generated API mirrors, GitHub #2120).
 //!
 //! Deliberately named `cost`, not `tokens` — that name is already
 //! [`super::tokens`]'s per-commit API-usage accounting (`kovan-metrics`), an

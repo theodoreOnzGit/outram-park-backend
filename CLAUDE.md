@@ -15,7 +15,7 @@ exactly as if it were here.
 | committing (token trailers) or merging `develop` → `main` (historian report) | [`docs/claude-md/accounting-and-historian.md`](docs/claude-md/accounting-and-historian.md) |
 | writing or editing any `README.md` or markdown with math | [`docs/claude-md/markdown-format.md`](docs/claude-md/markdown-format.md) |
 | adding or changing a public API; judging a crate's maturity; the Haiku API test | [`docs/claude-md/api-design-and-maturity.md`](docs/claude-md/api-design-and-maturity.md) |
-| asked for a "bookkeeping pass"; regenerating `docs/<crate>-api.md`; tempted to write Python for docs/accounting | [`docs/claude-md/bookkeeping-and-api-docs.md`](docs/claude-md/bookkeeping-and-api-docs.md) |
+| asked for a "bookkeeping pass"; ~~regenerating `docs/<crate>-api.md`~~ (mirrors retired 2026-12-15, gh:#2120); tempted to write Python for docs/accounting | [`docs/claude-md/bookkeeping-and-api-docs.md`](docs/claude-md/bookkeeping-and-api-docs.md) |
 | writing Rust (enums not `dyn`, no `Box`, no lifetimes, `Arc<RwLock>`, explicit `match` on `Result`) | [`docs/claude-md/rust-design-rules.md`](docs/claude-md/rust-design-rules.md) |
 | looking up a crate, or changing a dependency (`burn`, BLAS, versions) | [`docs/claude-md/members-and-dependencies.md`](docs/claude-md/members-and-dependencies.md) |
 | adding a dependency, test or example (Android/Termux, wasm), or a deep file path (170-char cap) | [`docs/claude-md/portability-android-wasm-paths.md`](docs/claude-md/portability-android-wasm-paths.md) |
@@ -466,9 +466,12 @@ claim holds now — **re-check the claim, never trust the stamp.**
 
 **How to comply:**
 
-- **Correct it where it lives**, including the generated
+- **Correct it where it lives**~~, including the generated
   `docs/<crate>-api.md` mirror if the source doc comment changed
-  (`kovan-cli api-docs <crate>`).
+  (`kovan-cli api-docs <crate>`)~~. **RETIRED 2026-12-15** (maintainer, gh:#2120): the generated
+  Markdown API mirrors and `kovan-cli api-docs` are gone; rustdoc
+  (`cargo doc --release -p <crate> --no-deps`) and kovan's code map read
+  the doc comments directly, so the comment is the only copy to fix.
 - **Strike through rather than delete** when the claim shaped a decision —
   `~~old claim~~ **CORRECTED <date>** — new position`. The history is why a
   reader can trust the correction; a silent edit looks like the doc was always
@@ -730,8 +733,9 @@ wraps on purpose (LCG/PCG state, hashes) must use `wrapping_*` or
 Table and protocol: the `[profile.release]` comment in the root `Cargo.toml`.
 
 **Historical records stay as they were run**
-(`verification_and_validation/generated/`, `debug_markdowns/`, the
-`docs/<crate>-api.md` mirrors, the V&V logs). Fix the instruction, never the
+(`verification_and_validation/generated/`, `debug_markdowns/`, ~~the
+`docs/<crate>-api.md` mirrors~~ (retired and removed 2026-12-15, gh:#2120;
+git history keeps them), the V&V logs). Fix the instruction, never the
 receipt.
 
 ### Every function an agent writes or changes is reached by a test (HARD RULE)

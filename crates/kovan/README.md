@@ -1461,7 +1461,7 @@ is the 2026-08-21 layout and is out of date (checked with `ls src`): the GUI
 is `src/app/` (45 entries), not `src/digitiser/gui/desktop/`, which no longer
 exists (`digitiser/gui/` holds only `mod.rs`); `src/commands/` holds about
 forty commands (`call_graph`, `code_map`, `index`, `review_ivv`, `kloc`,
-`tokens`, `api_docs`, …), not ten; and the crate also has `src/stamping/`,
+`tokens`, ~~`api_docs`~~ (removed 2026-12-15, gh:#2120), …), not ten; and the crate also has `src/stamping/`,
 `src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `src/zotero/` and others.
 The tree is kept as the historical layout.
 

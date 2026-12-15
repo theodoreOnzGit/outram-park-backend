@@ -8,8 +8,8 @@
 //! # Why cloning is here and not in `kovan-metrics`
 //!
 //! `kovan-metrics` is offline by charter. Fetching from the network belongs in
-//! the CLI layer, opt-in behind a flag, exactly as [`super::setup`] and
-//! [`super::api_docs`] handle their own non-offline paths.
+//! the CLI layer, opt-in behind a flag, exactly as [`super::setup`] handles
+//! its own non-offline path (as `api_docs` did until its removal, #2120).
 
 use std::io;
 use std::path::{Path, PathBuf};

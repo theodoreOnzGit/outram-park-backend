@@ -60,6 +60,3 @@ default = []
 language-servers = []
 
 [dev-dependencies]
-# `agent_docs` tests build a synthetic crate tree rather than depending on the
-# real `crates/` contents, which change and whose api.md files are megabytes.
-tempfile.workspace = true

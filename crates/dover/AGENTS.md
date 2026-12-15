@@ -175,8 +175,9 @@ maintainer's call alone.
 
 ## API mirror
 
-`docs/dover-api.md` has not been generated yet. Run `kovan-cli api-docs dover`
-(not `kovan`, which is the GUI) now that public items exist.
+~~`docs/dover-api.md` has not been generated yet. Run `kovan-cli api-docs dover`
+(not `kovan`, which is the GUI) now that public items exist.~~
+**RETIRED 2026-12-15** (maintainer, gh:#2120): the generated API mirrors and `kovan-cli api-docs` were removed; rustdoc (`cargo doc --release -p dover --no-deps`) and kovan's code map read the doc comments directly.
 
 ## Files and folders are chosen with a file picker (HARD RULE)
 

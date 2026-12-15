@@ -560,67 +560,20 @@ own `kovan` binary. There is no Python in either toolchain.
 cargo build --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --bin kovan     # builds target/release/kovan
 ```
 
-**Prerequisites, both mandatory** — a nightly toolchain and `rustdoc-md`.
-`rustdoc-md` itself is an ordinary stable binary; the nightly requirement
-belongs to rustdoc's `--output-format json`, which is still unstable. It is
-build tooling only: nothing shipped needs nightly, and the workspace builds,
-tests and publishes on stable.
+### API documentation
+
+~~Each crate carries `crates/<crate>/docs/<crate>-api.md`, a Markdown mirror
+of its public API, regenerated with `kovan api-docs` (nightly + `rustdoc-md`),
+and `kovan agent-docs-gen` bundles the mirrors for an external chat agent.~~
+**RETIRED 2026-12-15** (maintainer, gh:#2120): the mirrors, both commands and
+the nightly/`rustdoc-md` prerequisites were removed. Kovan's code map, call
+graph, source viewer and review stamps cover what they were for. The API
+documentation is the doc comments themselves; to read them rendered (stable
+toolchain, nothing extra to install):
 
 ```bash
-rustup toolchain install nightly
-cargo install rustdoc-md --locked
+cargo doc --release -p <crate> --no-deps --open
 ```
-
-### Regenerating the API mirrors
-
-Each crate carries `crates/<crate>/docs/<crate>-api.md`, a single-file Markdown
-mirror of its public API generated from the doc comments. To regenerate:
-
-```bash
-kovan api-docs --all                     # refresh every crate that has a mirror
-kovan api-docs --all --include-missing   # also create mirrors for crates with none
-kovan api-docs outram-foam-basic-lib     # just one crate
-kovan api-docs outram-mc-libs --private  # include private items
-```
-
-`--all` reports progress per crate and **does not stop at the first failure** —
-one crate that fails to document says nothing about the other thirty-six. It
-lists what failed at the end and exits non-zero.
-
-Notes, if kovan is not yet on cargo and you are running in this github 
-repo:
-
-```bash
-cargo run --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --bin kovan -- api-docs --all --include-missing
-```
-
-### Bundling docs for an external agent
-
-`kovan agent-docs-gen` packs the API docs into a flat, upload-ready set of files
-for a chat agent with a fixed context window (the upload dialogs take files but
-not folders, so nothing is nested).
-
-```bash
-kovan agent-docs-gen --list                       # what exists, and what each costs
-kovan agent-docs-gen --crates tampines-steam-tables,outram-park-fork-coolprop
-```
-
-It writes three tiers, so you upload only what you need: `_INDEX.md` (a ~3 KB
-roster of every crate), `<crate>.index.md` (condensed signatures), and
-`<crate>.api.md` (the full rustdoc). `AGENTS.md` carries the workspace's coding
-rules. The command reports a per-file token estimate against a budget and says
-how many optional files fit in the headroom.
-
-Again, if kovan is not on cargo and you are running on github:
-
-```bash
-cargo run --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --bin kovan -- api-docs --all --include-missing
-cargo run --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --bin kovan -- agent-docs-gen --out ~/Desktop/agent-docs.
-```
-
-As seen here, u are able to put this on the desktop.
-
-
 
 ### Running from anywhere
 

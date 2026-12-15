@@ -5967,7 +5967,6 @@ dependencies = [
  "kovan-discovery",
  "regex",
  "serde_json",
- "tempfile",
 ]
 
 [[package]]

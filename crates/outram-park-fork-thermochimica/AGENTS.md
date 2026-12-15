@@ -69,9 +69,10 @@ in `docs/reactor-scoping/msre.md`).
   `thermo::gibbs_multiphase`. Check it before writing another minimiser, and
   say which one a caller should use.
 - Release builds only: `cargo test -p outram-park-fork-thermochimica --release`.
-- Regenerate `docs/outram-park-fork-thermochimica-api.md` with
+- ~~Regenerate `docs/outram-park-fork-thermochimica-api.md` with
   `kovan-cli api-docs outram-park-fork-thermochimica` when a public doc comment
-  changes.
+  changes.~~ **RETIRED 2026-12-15** (gh:#2120): the mirror and the command
+  were removed.
 
 ## Avoid writing macros (workspace rule, 2026-11-05)
 

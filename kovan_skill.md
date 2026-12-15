@@ -162,7 +162,7 @@ The emitted dataset is always `UNREVIEWED` — a human marks it reviewed in
 | `gen` / `methods` | yes | Numerical-method code generation |
 | `digitise` | yes | Fully automatic graph digitiser |
 | `tokens` / `historian` | yes | Per-commit API-token accounting |
-| `agent-docs-gen` / `api-docs` / `kloc` | yes | Documentation/accounting generators |
+| `kloc` | yes | Accounting generator |
 | `setup` | yes, but online | Installs external tools via `cargo install` |
 | `kovan` (GUI) | **NO — hangs** | Interactive `eframe` window |
 | `kovan-tui` | **NO — hangs** | Interactive full-screen terminal UI |

@@ -18,22 +18,13 @@ and in sync with the code. It is a recurring command, not a one-off.
    Obey the "Human interface layer" rule above (what physical quantity, valid
    ranges/assumptions, units even when `uom`-typed). Never strip `uom`.
 
-   **Then regenerate the rustdoc → markdown API mirror** for each crate whose
-   doc comments changed, so `docs/<crate>-api.md` stays in sync with the code:
-
-   ```bash
-   kovan-cli api-docs <crate-dir-name>               # e.g. outram-foam-basic-lib
-   ```
-
-   Use **`kovan-cli`**, not `kovan` — `kovan` is the egui GUI binary and will
-   hang a non-interactive session trying to open a display.
-
-   This runs `cargo +nightly doc --no-deps` → rustdoc JSON → the `rustdoc-md`
-   binary → `crates/<crate>/docs/<crate>-api.md`. Both prerequisites are **mandatory —
-   install them, do not skip the mirror** (see "API-doc toolchain" below).
-   `docs/` is `exclude`d from the packaged crate, so this mirror is repo-only
-   and never
-   ships to crates.io.
+   ~~**Then regenerate the rustdoc → markdown API mirror** for each crate
+   whose doc comments changed (`kovan-cli api-docs <crate-dir-name>`).~~
+   **RETIRED 2026-12-15** (maintainer, gh:#2120): the generated `docs/<crate>-api.md` mirrors,
+   `kovan-cli api-docs` and `agent-docs-gen` were removed, because kovan's
+   code maps, call graphs, source viewer and review stamps superseded them.
+   The doc comments are the documentation; read them rendered with
+   `cargo doc --release -p <crate> --no-deps` (stable).
 
 2. **Completeness flags in the README.** Every crate's `README.md` carries a
    **`## Bookkeeping status`** block with two axes the *human maintainer* must
@@ -83,48 +74,20 @@ races). Commit any pending verified work first so the tree is clean, and
 **exclude from the pass any crate with a publish in flight** (an uncommitted
 doc edit trips `cargo publish`'s dirty-tree guard).
 
-## API-doc toolchain: install it, never route around it (HARD RULE)
+## ~~API-doc toolchain: install it, never route around it (HARD RULE)~~
 
-**`rustdoc-md` and a nightly Rust toolchain are required tooling in this
-workspace, not optional extras. If either is missing, INSTALL IT.**
+**RETIRED 2026-12-15** (maintainer, gh:#2120). This section required nightly Rust and `rustdoc-md`
+for `kovan-cli api-docs` and `kovan-cli agent-docs-gen --regenerate-missing`.
+Both commands, their four nightly-only tests and the 42 generated mirrors
+were removed; nothing in the workspace needs nightly or `rustdoc-md` any
+more, and CI no longer installs them. The text is in git history before this
+change.
 
-```bash
-rustup toolchain install nightly          # rustdoc's JSON output is nightly-only
-cargo install rustdoc-md --locked         # rustdoc JSON -> markdown
-```
-
-Two things depend on them, and both are load-bearing:
-
-- **`kovan-cli api-docs <crate>`** — regenerates `crates/<crate>/docs/<crate>-api.md`, the
-  committed markdown mirror of a crate's public API and the third leg of the
-  per-crate `docs/` convention. Step 1 of the bookkeeping pass runs it. (It
-  replaced `scripts/gen_api_docs.py`, retired 2026-08-14, so the doc toolchain
-  needs no Python interpreter — same reasoning as epic `op-yz7b`.) Use
-  `kovan-cli`, **not** `kovan` (the GUI binary — it hangs a headless session).
-- **`kovan-cli agent-docs-gen --regenerate-missing`** — generates a mirror for a
-  crate that has none, so it can be bundled for an external agent.
-
-**Never report a mirror as un-regenerable because a tool is missing.** Installing
-`rustdoc-md` takes one command; skipping the mirror leaves `docs/<crate>-api.md`
-silently contradicting the code, which is exactly the drift the bookkeeping pass
-exists to prevent. "The toolchain isn't installed" is a task, not a finding.
-
-### Check before you claim a tool is absent
-
-**Run the check. Do not infer it from a failure, and do not assume.**
-
-```bash
-which rustdoc-md && cargo install --list | grep rustdoc-md
-rustup toolchain list
-```
-
-This is a rule because an agent once shipped an issue/commit/hand-off claiming
-`rustdoc-md`/nightly were missing on a host where both were installed —
-running the check instead immediately exposed a real bug in
-`--regenerate-missing` that the false "tool missing" assumption had been
-hiding. The general form: an untested code path plus an assumed-missing
-prerequisite produces a confident, false statement about both. Check the
-prerequisite, then run the path.
+The lesson it carried still holds for any tool: **run the check before you
+claim a prerequisite is absent** (`which <tool>`, `rustup toolchain list`).
+An agent once reported `rustdoc-md`/nightly missing on a host where both
+were installed; running the check exposed a real bug the false claim had
+hidden.
 
 ## No Python for documentation or accounting — build it into `kovan` (HARD RULE)
 
@@ -135,7 +98,8 @@ it yet, extend `kovan`.**
 This is settled direction, not a preference. Five Python scripts have been
 retired under it — `historian.py`, `token_usage.py`, `gen_api_docs.py`,
 `gen_aster_behaviour_registry.py` and `kloc_accounting.py` — replaced by
-`kovan-cli historian` / `tokens` / `api-docs` and `kovan kloc`.
+`kovan-cli historian` / `tokens` / `api-docs` and `kovan kloc` (`api-docs`
+itself retired 2026-12-15, gh:#2120).
 **`scripts/` now holds no tracked Python.**
 
 **Why, concretely.** A script merely has to exist; an interpreter has to be

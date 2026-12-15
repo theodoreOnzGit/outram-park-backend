@@ -94,7 +94,8 @@ to 5.2 GB, and the container from 13 GB free to 23 GB.
 
 **What this does NOT change.** Historical records stay as they were run:
 `verification_and_validation/generated/`, `debug_markdowns/`, the
-`docs/<crate>-api.md` mirrors and the V&V logs record commands that were
+`docs/<crate>-api.md` mirrors (removed 2026-12-15, gh:#2120; git history
+keeps them) and the V&V logs record commands that were
 actually executed, and rewriting them would falsify the record. Fix the
 instruction, never the receipt.
 

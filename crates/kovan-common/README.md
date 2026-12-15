@@ -171,7 +171,7 @@ stamps, `[[relation]]` anchors or PDF highlights is a maintainer decision.
 cargo run -p kovan-common --release --example build_document
 ```
 
-The public API mirror is [`docs/kovan-common-api.md`](docs/kovan-common-api.md).
+~~The public API mirror is `docs/kovan-common-api.md`.~~ (**retired 2026-12-15**, gh:#2120: generated API mirrors removed; `cargo doc --release -p kovan-common --no-deps` renders the doc comments).
 
 ## Bookkeeping status
 
