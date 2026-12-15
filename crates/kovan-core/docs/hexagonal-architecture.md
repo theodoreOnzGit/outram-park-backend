@@ -112,6 +112,14 @@ on-disk byte.
 3. **Artifact schema:** `kovan_common::artifact` (anchors, `RelationKind`) →
    `kovan_core::artifact` (PR 3), then `kovan::artifact` (parse and splice)
    (PR 4).
+   **Done 2026-12-15 for PR 3, with a split found while doing it
+   [verified]:** `kovan_common::artifact` is not only anchors. It also holds
+   the Markdown block scanner, built on `pulldown-cmark`, which has no
+   `no_std` build (0.12.2 pinned and 0.13.6 latest both need `std`). So the
+   relation records, the block types and the pure text helpers moved; the
+   scanner stayed in `kovan-common`. PR 4 therefore needs either a `no_std`
+   Markdown parser shown to find the same blocks on real libraries, or the
+   scanner kept behind the core's `std` feature (§8 Q7).
 4. **Document session:** the buffer and revision half of `PaperSession` →
    `kovan_core::document::Document { text, revision }`, where `revision` is
    the SHA-256 of the bytes last read or written (`sha2` is `no_std`).
@@ -210,7 +218,7 @@ referenced by path, not parsed at import, and are loaded on demand.
 | PR | Change | Gate (all `--release`) |
 |---|---|---|
 | 1 | `kovan-core` crate (`no_std` + `alloc`), `node_id` moved, `kovan::node_id` re-exported | node_id tests pass in the core; kovan lib suite unchanged; `check-nostd.sh`, wasm and Android checks; no on-disk change |
-| 2 | TOML parity gate (0.8 vs core toml) on a `teddy-kovan-repo` copy | byte-identical, or a reported diff for §8 Q1 |
+| 2 | TOML parity gate (0.8 vs core toml) on a `teddy-kovan-repo` copy | byte-identical, or a reported diff for §8 Q1. **Measured 2026-12-15:** parse then re-serialise with 0.8.23 and with 0.9 (`default-features = false`): `teddy-kovan-repo` 508/508 blocks identical; this workspace's `crates/` 2176/2176 identical, plus 1 doc example that neither version parses (`kovan-common-api.md:14`, not data). The committed gate test lands with PR 4, the first change that puts a TOML writer in the core (PR 3 needs none: the core only derives serde). |
 | 3–4 | Artifact schema and parse/splice into the core | kovan, kovan-common and kovan-web suites unchanged; must-not-regress tests; parity test |
 | 5 | `Document { text, revision }`; `PaperSession` wraps it | #777 tests unchanged |
 | 6 | `ResearchWorkspace`, `apply`, `ResearchCommand::Relation`; desktop persist adapter with multi-file stale check and journal | relation tests; a new test where a concurrent edit to the second file blocks the whole set; crash-recovery test (journal left behind) |
@@ -246,3 +254,8 @@ egui, the TUI and the CLI argument parsing.
    schemas and re-exporting the moved paths.
 6. **Browser persistence:** is export the only durable act on the web at
    first, or is IndexedDB autosave needed in the first web release?
+7. **The Markdown scanner in a `no_std` core** (found in PR 3): use a
+   `no_std` Markdown parser (to be chosen and shown to find the same blocks
+   as `pulldown-cmark` on real libraries), or keep the scanner behind the
+   core's `std` feature, which leaves the web build on `std` (wasm32 has
+   `std`, so the web is not blocked either way)?

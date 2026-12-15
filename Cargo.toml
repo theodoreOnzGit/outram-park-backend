@@ -329,6 +329,11 @@ faer = { version = "0.24", default-features = false }
 # cubecl-backed and its `no_std` story is not the same.
 burn = { version = "0.21.0", default-features = false }
 serde = { version = "1.0.228", features = ["derive"] }
+# `serde` without `std`, for no_std crates (kovan-core, gh:#2119): a member
+# takes it as `serde-nostd` and writes `extern crate serde_nostd as serde;`.
+# Same package and version as above; the member's `std` feature turns
+# `serde-nostd/std` back on.
+serde-nostd = { package = "serde", version = "1.0.228", default-features = false, features = ["alloc", "derive"] }
 serde-xml-rs = "0.8.2"
 # Low-level pull XML parser. `serde-xml-rs` is the right tool for a FIXED
 # schema; the SCRAM Model Exchange Format is not one — its formulas nest

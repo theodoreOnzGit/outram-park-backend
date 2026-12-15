@@ -6,9 +6,22 @@
 //! decided on #743) so that code-review `review.md` artifacts, read in the
 //! wasm web view too, use the same anchor type as literature notes.
 //! `kovan::relation` re-exports every item, so existing callers and the
-//! on-disk form are unchanged. Node ids are plain strings here (`kovan`'s
+//! on-disk form are unchanged.
+//!
+//! **Moved again 2026-12-15** from `kovan_common::artifact::relation` into
+//! `kovan-core` (GitHub #2119, PR 3 of the hexagonal refactor), unchanged
+//! apart from `std::` paths becoming `core::`/`alloc::`. `kovan-common`
+//! re-exports this module, so `kovan_common::artifact::relation::*` and
+//! `kovan::relation::*` still name the same types. This module only derives
+//! serde; the TOML writer stays with the callers (toml 0.8), so no on-disk
+//! byte can change here. Node ids are plain strings here (`kovan`'s
 //! `NodeId` is an alias of `String`).
 
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+// `#[serde(crate = "serde")]` on each derive: the dependency is
+// `serde-nostd`, renamed to `serde` by `extern crate` in lib.rs, and the
+// derives' default `extern crate serde` would not find it.
 use serde::{Deserialize, Serialize};
 
 /// What kind of relationship a `kovan::relation::UserRelation` records between two nodes
@@ -19,6 +32,7 @@ use serde::{Deserialize, Serialize};
 /// agreed on; widening it is a future decision, not something this module
 /// pre-empts by adding a catch-all variant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "serde")]
 #[serde(rename_all = "snake_case")]
 pub enum RelationKind {
     /// A generic, otherwise-unclassified relationship.
@@ -125,6 +139,7 @@ impl RelationKind {
 /// Every one of those is optional and skipped when absent, so a relation
 /// written before #743 re-serialises byte for byte.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "serde")]
 pub struct RelationRecord {
     /// The node this relation starts at. Empty in an anchor, where it is
     /// implicitly the artifact the `[[relation]]` table belongs to.
@@ -174,6 +189,7 @@ impl RelationRecord {
 /// Untagged, so each shape reads from and writes back to its own TOML form:
 /// a single `[relation]` table, or an array of `[[relation]]` tables.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "serde")]
 #[serde(untagged)]
 pub enum Relations {
     /// `[relation]`: the body of a `kind = "relation"` artifact.
@@ -186,7 +202,7 @@ impl Relations {
     /// The records, in file order.
     pub fn records(&self) -> &[RelationRecord] {
         match self {
-            Self::One(r) => std::slice::from_ref(r),
+            Self::One(r) => core::slice::from_ref(r),
             Self::Many(v) => v,
         }
     }
@@ -194,7 +210,7 @@ impl Relations {
     /// The records, mutably.
     pub fn records_mut(&mut self) -> &mut [RelationRecord] {
         match self {
-            Self::One(r) => std::slice::from_mut(r),
+            Self::One(r) => core::slice::from_mut(r),
             Self::Many(v) => v,
         }
     }
@@ -262,8 +278,8 @@ impl CodeTarget {
     }
 }
 
-impl std::fmt::Display for CodeTarget {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for CodeTarget {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "{CODE_PREFIX}{}::{}", self.file, self.item)?;
         if let Some(l) = self.line {
             write!(f, "@L{l}")?;
@@ -287,6 +303,7 @@ mod tests {
     #[test]
     fn part_of_is_additive_and_old_relations_load_unchanged() {
         #[derive(Debug, Serialize, Deserialize, PartialEq)]
+        #[serde(crate = "serde")]
         struct Holder {
             relation: Relations,
         }

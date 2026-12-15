@@ -1,6 +1,6 @@
 [package]
 name = "kovan-core"
-description = "KOVAN-CORE: the portable research engine of the kovan family (no_std + alloc): research identities, and (planned, GitHub #2119) the artifact model, document sessions and the one ResearchCommand interface that desktop and web kovan share."
+description = "KOVAN-CORE: the portable research engine of the kovan family (no_std + alloc): research identities, the artifact relation records and block types, and (planned, GitHub #2119) the rest of the artifact model, document sessions and the one ResearchCommand interface that desktop and web kovan share."
 version = "0.0.1"
 edition.workspace = true
 license = "AGPL-3.0-only"  # as every kovan crate since 2026-10-07 (kovan-common's NOTICE)
@@ -19,12 +19,18 @@ topic = "knowledge-management"
 maturity = 1
 
 [dependencies]
-# Nothing yet. Every dependency added here must build without `std` and
-# forward its `std` feature from this crate's (root CLAUDE.md, new-crate rule).
+# Every dependency added here must build without `std` and forward its `std`
+# feature from this crate's (root CLAUDE.md, new-crate rule).
+# serde derives for the relation records (artifact::relation, gh:#2119 PR 3).
+serde-nostd.workspace = true
+
+[dev-dependencies]
+# The relation load-old-data test reads and writes TOML with the same toml
+# (0.8) the kovan writers use, so it pins the bytes users' files have.
+toml.workspace = true
 
 [features]
 # Without `std` the crate is `no_std` + `alloc` (checked on a bare-metal
-# target by scripts/check-nostd.sh). `std` adds nothing today; it exists so
-# dependants can forward it as dependencies arrive.
+# target by scripts/check-nostd.sh). `std` forwards to every dependency.
 default = ["std"]
-std = []
+std = ["serde-nostd/std"]

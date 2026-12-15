@@ -30,7 +30,12 @@ The design, its PR sequence and the open decisions are in
 ## Status (2026-12-15)
 - **Implemented:** `node_id`, typed and namespaced research identities, moved
   from `kovan`, which re-exports it as `kovan::node_id`.
-- **Not implemented yet:** the artifact schema, document sessions,
+- **Implemented (PR 3):** `artifact`, the parser-free half of the artifact
+  model: the relation (anchor) records, the scanned-block types and the pure
+  `render_block` / `heading_span` / `line_of` helpers, moved from
+  `kovan_common::artifact`, which re-exports them. The Markdown scanner stays
+  in `kovan-common`: `pulldown-cmark` has no `no_std` build.
+- **Not implemented yet:** the literature artifact schema (`kovan::artifact`), document sessions,
   `ResearchWorkspace` and `ResearchCommand`. They move in over the PRs listed
   in the design document.
 

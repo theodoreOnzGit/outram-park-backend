@@ -5882,6 +5882,7 @@ dependencies = [
  "directories 5.0.1",
  "ed25519-dalek",
  "getrandom 0.3.4",
+ "kovan-core",
  "petir",
  "proc-macro2",
  "pulldown-cmark",
@@ -5899,6 +5900,10 @@ dependencies = [
 [[package]]
 name = "kovan-core"
 version = "0.0.1"
+dependencies = [
+ "serde",
+ "toml",
+]
 
 [[package]]
 name = "kovan-discovery"

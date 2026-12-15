@@ -38,44 +38,22 @@
 //!
 //! A block the reader rejects is returned in [`Scan::problems`]; every other
 //! block is still returned. One broken entry never hides the rest.
+//!
+//! # Split with `kovan-core` (2026-12-15)
+//!
+//! The relation records, [`ScannedBlock`], [`Scan`], [`UnparseableFence`],
+//! [`ARTIFACT_LEVEL`], [`line_of`], [`render_block`] and [`heading_span`]
+//! now live in `kovan_core::artifact` and are re-exported here unchanged
+//! (GitHub #2119). The scanner below stays, because `pulldown-cmark` has no
+//! `no_std` build.
 
-pub mod relation;
-
-/// The Markdown heading depth that delimits one artifact from the next: a
-/// single `#` (maintainer direction, GitHub #35, 2026-09-08).
-pub const ARTIFACT_LEVEL: u8 = 1;
-
-/// One block the reader accepted.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScannedBlock<T> {
-    /// The heading text, trimmed, exactly as written otherwise.
-    pub heading: String,
-    /// Heading depth (always [`ARTIFACT_LEVEL`] today).
-    pub level: u8,
-    /// 1-based line of the heading.
-    pub line: usize,
-    /// What the reader made of the TOML block.
-    pub payload: T,
-    /// Everything after the fence up to the next `#` heading, trimmed.
-    pub body: String,
-}
-
-/// The result of [`scan_blocks`]: accepted blocks in document order, and the
-/// reader's errors for the rest.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Scan<T, E> {
-    pub blocks: Vec<ScannedBlock<T>>,
-    pub problems: Vec<E>,
-}
-
-/// 1-based line number of `byte_offset` within `text`.
-pub fn line_of(text: &str, byte_offset: usize) -> usize {
-    text[..byte_offset.min(text.len())]
-        .bytes()
-        .filter(|b| *b == b'\n')
-        .count()
-        + 1
-}
+// The relation records, the block types and the pure text helpers moved to
+// kovan-core on 2026-12-15 (GitHub #2119, PR 3); re-exported so every path
+// below `kovan_common::artifact` is unchanged.
+pub use kovan_core::artifact::relation;
+pub use kovan_core::artifact::{
+    heading_span, line_of, render_block, Scan, ScannedBlock, UnparseableFence, ARTIFACT_LEVEL,
+};
 
 /// Whether `toml_text` parses as TOML and holds a top-level `kovan` key
 /// (checked structurally, so a string value that mentions `[kovan]` is not
@@ -98,18 +76,6 @@ pub fn scan_blocks<T, E>(
     read: impl FnMut(&str, usize, &str) -> Result<T, E>,
 ) -> Scan<T, E> {
     scan_blocks_with(markdown, UnparseableFence::Ignore, read)
-}
-
-/// What to do with a `toml` fence right after a `#` heading whose text is
-/// not TOML at all (so it cannot be known whether it holds `[kovan]`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UnparseableFence {
-    /// Treat it as an ordinary code example (the literature rule, §13).
-    Ignore,
-    /// Hand it to the reader, which reports it. `review.md` uses this: a
-    /// broken review entry must show as unreadable, never vanish
-    /// (maintainer, #739, 2026-10-07).
-    Report,
 }
 
 /// [`scan_blocks`] with the choice of what to do with an unparseable fence.
@@ -223,55 +189,6 @@ pub fn scan_blocks_with<T, E>(
         }
     }
     out
-}
-
-/// One artifact block as Markdown: `{#…} {heading}`, a blank line, the
-/// ```` ```toml ```` fence holding `toml_text`, and the body when non-empty.
-/// `level` is clamped to 1..=6. The inverse of [`scan_blocks`].
-pub fn render_block(level: u8, heading: &str, toml_text: &str, body: &str) -> String {
-    let level = level.clamp(1, 6);
-    let hashes = "#".repeat(level as usize);
-    let mut toml_text = toml_text.to_string();
-    if !toml_text.ends_with('\n') {
-        toml_text.push('\n');
-    }
-    let mut out = format!("{hashes} {heading}\n\n```toml\n{toml_text}```\n");
-    let body = body.trim();
-    if !body.is_empty() {
-        out.push('\n');
-        out.push_str(body);
-        out.push('\n');
-    }
-    out
-}
-
-/// The 0-based, end-exclusive line range from the heading on 1-based `line`
-/// up to the next heading of depth `<= level` outside a fence, or the end of
-/// the document. Every `#` heading delimits a block, readable or not.
-///
-/// Fence tracking matters: a `#` at the start of a line inside a ```` ```csv
-/// ```` or ```` ```toml ```` block is data or a TOML comment, not a heading
-/// (GitHub #35, 2026-09-08).
-pub fn heading_span(md: &str, line: usize, level: u8) -> std::ops::Range<usize> {
-    let start = line.saturating_sub(1);
-    let lines: Vec<&str> = md.lines().collect();
-    let mut end = lines.len();
-    let mut in_fence = false;
-    for (i, line) in lines.iter().enumerate().skip(start + 1) {
-        if line.trim_start().starts_with("```") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if in_fence {
-            continue;
-        }
-        let hashes = line.chars().take_while(|c| *c == '#').count();
-        if hashes >= 1 && hashes <= level as usize && line.chars().nth(hashes) == Some(' ') {
-            end = i;
-            break;
-        }
-    }
-    start..end
 }
 
 #[cfg(test)]
