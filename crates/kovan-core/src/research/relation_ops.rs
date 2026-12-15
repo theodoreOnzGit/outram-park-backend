@@ -21,7 +21,7 @@ use crate::artifact::literature::{
     ARTIFACT_LEVEL,
 };
 use crate::artifact::relation::{RelationRecord, Relations};
-use crate::artifact::splice_lines;
+use crate::artifact::{remove_lines, splice_lines};
 use crate::classification::Classification;
 use crate::command::{Applied, ApplyError, RelationCommand, Reply};
 use crate::research::UserRelation;
@@ -341,30 +341,75 @@ pub fn apply(ws: &ResearchWorkspace, command: &RelationCommand) -> Result<Applie
             }
             result_of(edit, Reply::Deleted)
         }
-        RelationCommand::DeleteIncident { node, now } => {
-            let doomed: Vec<UserRelation> = match current_relations(&edit) {
-                Ok(all) => all.into_iter().filter(|r| r.source == *node || r.target == *node).collect(),
-                Err(e) => return Err(e),
-            };
-            let mut removed = 0;
-            for rel in doomed {
-                match remove_relation_artifact(&mut edit, &rel.id, now) {
-                    Ok(true) => {
-                        for n in [&rel.source, &rel.target] {
-                            match link_back(&mut edit, n, &rel.id, false, now) {
-                                Ok(()) => {}
-                                Err(e) => return Err(e),
-                            }
-                        }
-                        removed += 1;
+        RelationCommand::DeleteIncident { node, now } => match delete_incident_in(&mut edit, node, now) {
+            Ok(removed) => result_of(edit, Reply::Removed(removed)),
+            Err(e) => Err(e),
+        },
+    }
+}
+
+/// Remove every relation with `node` at either end, and its back-pointers;
+/// how many went.
+fn delete_incident_in(edit: &mut Edit, node: &str, now: &str) -> Result<usize, ApplyError> {
+    let doomed: Vec<UserRelation> = match current_relations(edit) {
+        Ok(all) => all.into_iter().filter(|r| r.source == *node || r.target == *node).collect(),
+        Err(e) => return Err(e),
+    };
+    let mut removed = 0;
+    for rel in doomed {
+        match remove_relation_artifact(edit, &rel.id, now) {
+            Ok(true) => {
+                for n in [&rel.source, &rel.target] {
+                    match link_back(edit, n, &rel.id, false, now) {
+                        Ok(()) => {}
+                        Err(e) => return Err(e),
                     }
-                    Ok(false) => {}
-                    Err(e) => return Err(e),
                 }
+                removed += 1;
             }
-            result_of(edit, Reply::Removed(removed))
+            Ok(false) => {}
+            Err(e) => return Err(e),
         }
     }
+    Ok(removed)
+}
+
+/// [`crate::command::ArtifactCommand::Delete`]: check the artifact exists
+/// and is not the paper's header, remove every relation incident to it,
+/// then remove its block from the paper as that edit left it. The order of
+/// `kovan::classify::delete_artifact_cascade` before #2095, as one change
+/// set; [`Reply::Removed`] counts the relations.
+pub fn delete_artifact(ws: &ResearchWorkspace, citekey: &str, artifact_id: &str, now: &str) -> Result<Applied, ApplyError> {
+    let mut edit = Edit::new(ws);
+    let key = DocKey::Paper(citekey.to_string());
+    let not_found = || ApplyError::ArtifactNotFound { citekey: citekey.to_string(), artifact_id: artifact_id.to_string() };
+    let md = match edit.text(&key) {
+        Ok(Some(t)) => t,
+        Ok(None) => return Err(ApplyError::NotFound(key)),
+        Err(e) => return Err(e),
+    };
+    match parse_document(&md).get(artifact_id) {
+        None => return Err(not_found()),
+        Some(a) if a.kind() == ArtifactKind::Paper => return Err(ApplyError::CannotDeletePaper(citekey.to_string())),
+        Some(_) => {}
+    }
+    let node = format!("artifact:{citekey}#{artifact_id}");
+    let removed = match delete_incident_in(&mut edit, &node, now) {
+        Ok(n) => n,
+        Err(e) => return Err(e),
+    };
+    let md = match edit.text(&key) {
+        Ok(Some(t)) => t,
+        Ok(None) => return Err(ApplyError::NotFound(key)),
+        Err(e) => return Err(e),
+    };
+    let doc = parse_document(&md);
+    let Some(artifact) = doc.artifacts.iter().find(|a| a.id() == artifact_id) else {
+        return Err(not_found());
+    };
+    let span = block_span(&md, artifact);
+    edit.set(key, remove_lines(&md, span));
+    result_of(edit, Reply::Removed(removed))
 }
 
 #[cfg(test)]
@@ -405,6 +450,7 @@ mod tests {
                     let slot = match &key {
                         DocKey::Mindmap => Slot::Absent,
                         DocKey::Paper(c) => Slot::Loaded(Document::loaded(paper(c, &format!("n{c}")))),
+                        DocKey::Connections | DocKey::File(_) => panic!("a relation never asks for {key:?}"),
                     };
                     asked.push(key.clone());
                     ws.insert(key, slot);

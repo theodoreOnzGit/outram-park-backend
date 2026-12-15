@@ -46,6 +46,10 @@ use crate::classify::{retarget_document, PathChange};
 use crate::entity::{EntityConfig, EntityKind};
 use crate::index::KnowledgeIndex;
 use crate::root::KovanRoot;
+use crate::session::PaperSession;
+use kovan_core::command::ResearchCommand;
+use kovan_core::document::Revision;
+use kovan_core::workspace::{ChangeSet, DocKey, FileChange};
 
 /// What to do to a concept.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,6 +109,14 @@ pub struct Plan {
     pub dir: (PathBuf, Option<PathBuf>),
     /// Whole file contents to write, computed from what is on disk now.
     pub edits: Vec<(PathBuf, String)>,
+    /// The same edits as the one writer's change set (#2095), in the same
+    /// order: each file by its role (a paper's notes, the mindmap, or a
+    /// `kovan.toml` by its path under the library root) with the revision
+    /// the plan read, so a file changed between [`plan`] and [`apply`]
+    /// refuses the whole set instead of being overwritten.
+    pub changes: ChangeSet,
+    /// The library root the plan was made in: where the writer journals.
+    pub root_dir: PathBuf,
     /// How many papers' own classifications change.
     pub papers_touched: usize,
 }
@@ -155,6 +167,38 @@ pub fn plan(
     path: &str,
     kind: EntityKind,
     op: &ConceptOp,
+) -> Result<Plan, ConceptOpError> {
+    plan_with_session(root, index, path, kind, op, None)
+}
+
+/// The revision of `path`'s bytes now, `None` if it cannot be read.
+fn revision_on_disk(path: &std::path::Path) -> Option<Revision> {
+    match std::fs::read(path) {
+        Ok(bytes) => Some(Revision::of(&bytes)),
+        Err(_) => None,
+    }
+}
+
+/// `path` under `root`, `/`-separated, for a [`DocKey::File`].
+fn rel_key(root: &KovanRoot, path: &std::path::Path) -> DocKey {
+    let rel = match path.strip_prefix(root.path()) {
+        Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+        Err(_) => path.to_string_lossy().into_owned(),
+    };
+    DocKey::File(rel)
+}
+
+/// [`plan`], reading the paper open in the GUI from its session buffer
+/// (unsaved edits included) rather than from disk, so the rename edits
+/// what the user sees and [`apply_with_session`] writes both (#2095: the
+/// "concept_ops does not reload an open session" gap).
+pub fn plan_with_session(
+    root: &KovanRoot,
+    index: &KnowledgeIndex,
+    path: &str,
+    kind: EntityKind,
+    op: &ConceptOp,
+    session: Option<&PaperSession>,
 ) -> Result<Plan, ConceptOpError> {
     let entry = index
         .collections
@@ -226,11 +270,14 @@ pub fn plan(
     };
 
     let mut edits: Vec<(PathBuf, String)> = Vec::new();
+    let mut changes: Vec<FileChange> = Vec::new();
     let mut papers_touched = 0;
 
     // 2. Each paper's own classification.
     for paper in &index.papers {
         let dir = root.paper_dir(&paper.citekey);
+        // Read before loading, so the base is never newer than the config.
+        let config_base = revision_on_disk(&dir.join(crate::entity::ENTITY_MARKER));
         let Ok(mut config) = EntityConfig::load(&dir) else {
             continue;
         };
@@ -275,15 +322,38 @@ pub fn plan(
                 path: dir.join(crate::entity::ENTITY_MARKER),
                 message,
             })?;
-            edits.push((dir.join(crate::entity::ENTITY_MARKER), toml));
+            let marker = dir.join(crate::entity::ENTITY_MARKER);
+            changes.push(FileChange { key: rel_key(root, &marker), base: config_base, new_text: toml.clone() });
+            edits.push((marker, toml));
             papers_touched += 1;
         }
 
         // 3. The paper's artifact blocks.
         let md_path = root.paper_markdown(&paper.citekey);
-        if let Ok(md) = std::fs::read_to_string(&md_path) {
+        let open = session.filter(|s| s.citekey() == paper.citekey);
+        let read = match open {
+            Some(s) => Some((s.markdown().to_string(), Some(s.document().base()))),
+            None => match std::fs::read(&md_path) {
+                Ok(bytes) => match String::from_utf8(bytes) {
+                    Ok(text) => {
+                        let base = Revision::of(text.as_bytes());
+                        Some((text, Some(base)))
+                    }
+                    Err(_) => None,
+                },
+                Err(_) => None,
+            },
+        };
+        if let Some((md, md_base)) = read {
             match retarget_document(&md, &change) {
-                Ok(Some(new_md)) => edits.push((md_path, new_md)),
+                Ok(Some(new_md)) => {
+                    changes.push(FileChange {
+                        key: DocKey::Paper(paper.citekey.clone()),
+                        base: md_base,
+                        new_text: new_md.clone(),
+                    });
+                    edits.push((md_path, new_md));
+                }
                 Ok(None) => {}
                 Err(e) => {
                     return Err(ConceptOpError::Document {
@@ -299,7 +369,14 @@ pub fn plan(
     let map_path = root.mindmap_markdown();
     if let Ok(md) = std::fs::read_to_string(&map_path) {
         match retarget_document(&md, &change) {
-            Ok(Some(new_md)) => edits.push((map_path, new_md)),
+            Ok(Some(new_md)) => {
+                changes.push(FileChange {
+                    key: DocKey::Mindmap,
+                    base: Some(Revision::of(md.as_bytes())),
+                    new_text: new_md.clone(),
+                });
+                edits.push((map_path, new_md));
+            }
             Ok(None) => {}
             Err(e) => {
                 return Err(ConceptOpError::Document {
@@ -319,6 +396,7 @@ pub fn plan(
     // the folder, so the move carries the edited file along.
     if let ConceptOp::Rename { new_name } = op {
         let concept_dir = tree.join(path);
+        let concept_base = revision_on_disk(&concept_dir.join(crate::entity::ENTITY_MARKER));
         let mut config = match EntityConfig::load(&concept_dir) {
             Ok(config) => config,
             Err(e) => {
@@ -330,7 +408,11 @@ pub fn plan(
         };
         config.name = Some(new_name.trim().to_string());
         match config.to_toml() {
-            Ok(toml) => edits.push((concept_dir.join(crate::entity::ENTITY_MARKER), toml)),
+            Ok(toml) => {
+                let marker = concept_dir.join(crate::entity::ENTITY_MARKER);
+                changes.push(FileChange { key: rel_key(root, &marker), base: concept_base, new_text: toml.clone() });
+                edits.push((marker, toml));
+            }
             Err(message) => {
                 return Err(ConceptOpError::Document {
                     path: concept_dir.join(crate::entity::ENTITY_MARKER),
@@ -351,6 +433,8 @@ pub fn plan(
         moves,
         dir,
         edits,
+        changes: ChangeSet { changes },
+        root_dir: root.path().to_path_buf(),
         papers_touched,
     })
 }
@@ -358,12 +442,43 @@ pub fn plan(
 /// Apply a [`Plan`]: every file edit first, the directory move last.
 ///
 /// See the module docs for why that order is the recoverable one.
+///
+/// Since 2026-12-15 the file edits go through the one writer (#2095): every
+/// file is checked against the revision the plan read before any is
+/// written, and the set is journalled. A file changed since [`plan`] means
+/// nothing is written or moved; plan again.
 pub fn apply(plan: &Plan) -> Result<(), ConceptOpError> {
-    for (path, contents) in &plan.edits {
-        std::fs::write(path, contents).map_err(|e| ConceptOpError::Io {
-            path: path.clone(),
-            message: e.to_string(),
-        })?;
+    apply_with_session(plan, None)
+}
+
+/// [`apply`], with the paper open in the GUI taking part: if the plan
+/// rewrites that paper (made by [`plan_with_session`] from its buffer), the
+/// session adopts the saved text and stays in step with the file.
+pub fn apply_with_session(plan: &Plan, session: Option<&mut PaperSession>) -> Result<(), ConceptOpError> {
+    // Each change's file is the path the plan computed for it.
+    let resolve = |k: &DocKey| {
+        plan.changes
+            .changes
+            .iter()
+            .position(|c| c.key == *k)
+            .and_then(|i| plan.edits.get(i).map(|(p, _)| p.clone()))
+    };
+    let command = ResearchCommand::Rewrite(plan.changes.clone());
+    match crate::research_store::run_resolved(&plan.root_dir, &resolve, session, &command) {
+        Ok(_) => {}
+        Err(crate::research_store::StoreError::Io { path, source, .. }) => {
+            return Err(ConceptOpError::Io { path, message: source.to_string() });
+        }
+        Err(e) => {
+            let path = match &e {
+                crate::research_store::StoreError::Conflict(c) => match c.first() {
+                    Some((p, _)) => p.clone(),
+                    None => plan.root_dir.clone(),
+                },
+                _ => plan.root_dir.clone(),
+            };
+            return Err(ConceptOpError::Io { path, message: format!("{e}; nothing was changed, try again") });
+        }
     }
     let (from, to) = &plan.dir;
     match to {
@@ -586,5 +701,53 @@ mod tests {
                 .unwrap_or_else(|| panic!("{new_path}/fuel moved with it"));
             assert_eq!(child.name, "Fuel", "a sub-concept keeps its own name");
         }
+    }
+
+    /// #2095: a file changed between [`plan`] and [`apply`] is not
+    /// overwritten. Before the one writer, `apply` wrote the plan's text
+    /// over it; now nothing is written and the folder does not move.
+    #[test]
+    fn a_file_changed_after_planning_stops_the_whole_operation() {
+        let (_dir, root) = library();
+        let index = KnowledgeIndex::rebuild(&root);
+        let plan = plan(&root, &index, "htgrs", EntityKind::Topic, &ConceptOp::Rename { new_name: "HTGR".into() }).unwrap();
+        let md = root.paper_markdown("ong2026fuel");
+        let edited = format!("{}\nedited elsewhere\n", std::fs::read_to_string(&md).unwrap());
+        std::fs::write(&md, &edited).unwrap();
+        let config_before = std::fs::read_to_string(root.paper_dir("ong2026fuel").join(crate::entity::ENTITY_MARKER)).unwrap();
+
+        match apply(&plan) {
+            Err(ConceptOpError::Io { path, .. }) => assert_eq!(path, md),
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+        assert_eq!(std::fs::read_to_string(&md).unwrap(), edited);
+        assert_eq!(
+            std::fs::read_to_string(root.paper_dir("ong2026fuel").join(crate::entity::ENTITY_MARKER)).unwrap(),
+            config_before,
+            "no file of the set was written"
+        );
+        assert!(root.topics_dir().join("htgrs").is_dir(), "the folder did not move");
+    }
+
+    /// #2095: with the paper open, a rename edits its buffer: the unsaved
+    /// edit is written with the rename, and the session is clean and holds
+    /// exactly what was written.
+    #[test]
+    fn a_rename_edits_the_open_paper_and_keeps_its_unsaved_edit() {
+        let (_dir, root) = library();
+        let index = KnowledgeIndex::rebuild(&root);
+        let mut session = PaperSession::open(&root, "ong2026fuel").unwrap();
+        session.set_markdown(format!("{}\nunsaved edit\n", session.markdown()));
+        let op = ConceptOp::Rename { new_name: "HTGR".into() };
+        let plan = plan_with_session(&root, &index, "htgrs", EntityKind::Topic, &op, Some(&session)).unwrap();
+        apply_with_session(&plan, Some(&mut session)).unwrap();
+
+        let written = std::fs::read_to_string(root.paper_markdown("ong2026fuel")).unwrap();
+        assert!(written.contains("unsaved edit"));
+        assert!(written.contains("htgr/fuel/triso") && !written.contains("htgrs/"));
+        assert_eq!(session.markdown(), written);
+        assert!(!session.is_dirty());
+        assert!(root.topics_dir().join("htgr").is_dir());
+        assert!(!root.state_dir().join("pending").exists() || std::fs::read_dir(root.state_dir().join("pending")).unwrap().count() == 0);
     }
 }

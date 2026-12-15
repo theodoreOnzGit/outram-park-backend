@@ -233,9 +233,11 @@ fn run(
             ApplyError::SourceNotArtifact(n) => RelationError::SourceNotArtifact(n),
             ApplyError::RelationNotFound(id) => RelationError::RelationNotFound(id),
             ApplyError::Render(m) => RelationError::Render(m),
-            // research_store::run loads every Missing document itself.
-            ApplyError::Missing(key) => RelationError::Render(format!("document not loaded: {key:?}")),
+            // research_store::run loads every Missing document itself, and
+            // a relation command raises none of the others.
+            other => RelationError::Render(other.to_string()),
         }),
+        Err(e @ StoreError::Unplaced(_)) => Err(RelationError::Render(e.to_string())),
         Err(StoreError::Conflict(mut conflicts)) => {
             let path = conflicts.swap_remove(0).0;
             Err(RelationError::Session(SessionError::ChangedOnDisk { path }))

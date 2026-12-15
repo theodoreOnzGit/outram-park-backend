@@ -41,11 +41,16 @@
 //! with no reference to the `.bib` file at all — see git history / op-b1y5
 //! if that v1 shape is needed for comparison.)
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+use kovan_core::command::{ApplyError, ResearchCommand, SectionCommand};
+use kovan_core::research::sections::{self, SectionError};
+use kovan_core::workspace::DocKey;
+
+use crate::research_store::{self, StoreError};
 
 /// Current `kovan.toml` schema version (design doc §3). Bumped 1 -> 2 on
 /// 2026-08-24 when `annotations` was added to [`SECTION_ORDER`] — a
@@ -57,14 +62,10 @@ pub const PROJECT_SCHEMA_VERSION: u32 = 2;
 /// §4.1) — every generated markdown file contains every marker in this
 /// order, even when a section's body is empty. `annotations` (schema v2)
 /// holds PDF-reader annotations — see [`append_to_section`].
-pub const SECTION_ORDER: [&str; 6] = [
-    "ai_summary",
-    "author_summary",
-    "full_text",
-    "table_csvs",
-    "graph_csvs",
-    "annotations",
-];
+///
+/// Defined in `kovan_core::research::sections` since 2026-12-15 (#2095),
+/// with the scanner and the section edits; re-exported here unchanged.
+pub use kovan_core::research::sections::SECTION_ORDER;
 
 /// Errors from scanning a project folder or reading/writing `kovan.toml`.
 #[derive(Debug)]
@@ -262,49 +263,55 @@ pub fn scan_markdown_sections(
     markdown_path: &Path,
     markdown_text: &str,
 ) -> Result<SectionRanges, ProjectError> {
-    let mut markers: Vec<(String, usize)> = Vec::new(); // (name, 1-indexed line)
-    let mut seen: BTreeMap<&str, ()> = BTreeMap::new();
-    let total_lines = markdown_text.lines().count();
-
-    for (i, line) in markdown_text.lines().enumerate() {
-        let line_no = i + 1;
-        let Some(name) = parse_marker(line) else {
-            continue;
-        };
-        let Some(&canonical) = SECTION_ORDER.iter().find(|s| **s == name) else {
-            return Err(ProjectError::UnknownSection {
-                markdown: markdown_path.to_path_buf(),
-                name: name.to_string(),
-                line: line_no,
-            });
-        };
-        if seen.insert(canonical, ()).is_some() {
-            return Err(ProjectError::DuplicateSection {
-                markdown: markdown_path.to_path_buf(),
-                name: canonical.to_string(),
-            });
+    // The scanner is `kovan_core::research::sections::scan` since
+    // 2026-12-15 (#2095), so the one writer's section edits and this
+    // index agree on every range.
+    match sections::scan(markdown_text) {
+        Ok(found) => {
+            let mut ranges = SectionRanges::default();
+            for (name, range) in found {
+                ranges.set(name, range);
+            }
+            Ok(ranges)
         }
-        markers.push((canonical.to_string(), line_no));
+        Err(e) => Err(section_error(markdown_path, e)),
     }
-
-    let mut ranges = SectionRanges::default();
-    for (idx, (name, start)) in markers.iter().enumerate() {
-        let end = markers
-            .get(idx + 1)
-            .map(|(_, l)| l - 1)
-            .unwrap_or(total_lines);
-        ranges.set(name, [*start, end]);
-    }
-    Ok(ranges)
 }
 
-/// Parse a `<!-- kovan:section NAME -->` marker out of one line, returning
-/// `NAME` if the line (trimmed) matches the exact marker shape.
-fn parse_marker(line: &str) -> Option<&str> {
-    let line = line.trim();
-    let rest = line.strip_prefix("<!-- kovan:section ")?;
-    let name = rest.strip_suffix(" -->")?;
-    (!name.is_empty()).then_some(name)
+/// [`ProjectError`] for a core section error in `markdown`.
+fn section_error(markdown: &Path, e: SectionError) -> ProjectError {
+    match e {
+        SectionError::Unknown { name, line } => ProjectError::UnknownSection {
+            markdown: markdown.to_path_buf(),
+            name,
+            line,
+        },
+        SectionError::Duplicate { name } => ProjectError::DuplicateSection {
+            markdown: markdown.to_path_buf(),
+            name,
+        },
+        SectionError::Stale { name } => ProjectError::StaleSectionRange {
+            markdown: markdown.to_path_buf(),
+            name,
+        },
+    }
+}
+
+/// Run a section command on `markdown_rel` through the one writer
+/// ([`crate::research_store::run_in_folder`], #2095), then regenerate the
+/// folder's derived `kovan.toml`.
+fn run_section(root: &Path, markdown_rel: &str, command: SectionCommand) -> Result<ProjectIndex, ProjectError> {
+    let markdown_path = root.join(markdown_rel);
+    match research_store::run_in_folder(root, &ResearchCommand::Section(command)) {
+        Ok(_) => regenerate_and_write(root),
+        Err(StoreError::Apply(ApplyError::Section(e))) => Err(section_error(&markdown_path, e)),
+        Err(StoreError::Apply(ApplyError::NotFound(_))) => Err(io_err(
+            &markdown_path,
+            std::io::Error::new(std::io::ErrorKind::NotFound, "no such file"),
+        )),
+        Err(StoreError::Io { path, source, .. }) => Err(io_err(&path, source)),
+        Err(other) => Err(io_err(&markdown_path, std::io::Error::other(other.to_string()))),
+    }
 }
 
 /// Rescan `root` (a "kovan folder" — design doc §1: `kovan.toml`, one
@@ -449,44 +456,16 @@ pub fn write_section(
     expected_range: [usize; 2],
     new_body: &str,
 ) -> Result<ProjectIndex, ProjectError> {
-    let markdown_path = root.join(markdown_rel);
-    let text = read_to_string(&markdown_path)?;
-    let current = scan_markdown_sections(&markdown_path, &text)?;
-    if current.get(section_name) != Some(expected_range) {
-        return Err(ProjectError::StaleSectionRange {
-            markdown: markdown_path,
+    run_section(
+        root,
+        markdown_rel,
+        SectionCommand::Write {
+            doc: DocKey::File(markdown_rel.replace('\\', "/")),
             name: section_name.to_string(),
-        });
-    }
-
-    let lines: Vec<&str> = text.lines().collect();
-    let [start, end] = expected_range;
-    let heading_idx = start; // 0-indexed index of the heading line
-    let mut spliced: Vec<&str> = Vec::with_capacity(lines.len());
-    spliced.extend_from_slice(&lines[..=heading_idx]);
-    let body_lines: Vec<&str> = new_body.lines().collect();
-    spliced.extend_from_slice(&body_lines);
-    spliced.extend_from_slice(&lines[end..]);
-    let new_text = spliced.join("\n") + "\n";
-    fs::write(&markdown_path, new_text).map_err(|e| io_err(&markdown_path, e))?;
-
-    regenerate_and_write(root)
-}
-
-/// The `##` heading text a freshly-created section marker gets, if
-/// [`append_to_section`] has to create the marker itself (see there) —
-/// matches the design doc's §4.1 markdown skeleton. Not exhaustive over
-/// arbitrary strings; callers only ever pass one of [`SECTION_ORDER`].
-fn default_heading_for(section_name: &str) -> &'static str {
-    match section_name {
-        "ai_summary" => "## AI Summary",
-        "author_summary" => "## Author's Summary",
-        "full_text" => "## Full Text",
-        "table_csvs" => "## Digitised Tables",
-        "graph_csvs" => "## Digitised Graphs",
-        "annotations" => "## Annotations",
-        _ => "## Untitled Section",
-    }
+            expected: expected_range,
+            body: new_body.to_string(),
+        },
+    )
 }
 
 /// Append `block` (already-formatted markdown, e.g. one `### …` subsection
@@ -500,7 +479,7 @@ fn default_heading_for(section_name: &str) -> &'static str {
 /// If `section_name`'s marker doesn't exist in this document yet (an older
 /// document from before schema v2 added `annotations`, or simply the first
 /// annotation/digitisation ever saved into it), the marker + a default
-/// heading (`default_heading_for`, private below) are created at the **end of the file**
+/// heading (`kovan_core::research::sections::default_heading_for`) are created at the **end of the file**
 /// — `scan_markdown_sections` does not require markers to appear in
 /// [`SECTION_ORDER`]'s canonical order within the file, only that each name
 /// is valid and appears at most once, so this is a safe, non-reordering
@@ -511,37 +490,15 @@ pub fn append_to_section(
     section_name: &str,
     block: &str,
 ) -> Result<ProjectIndex, ProjectError> {
-    let markdown_path = root.join(markdown_rel);
-    let text = read_to_string(&markdown_path)?;
-    let current = scan_markdown_sections(&markdown_path, &text)?;
-
-    match current.get(section_name) {
-        Some(range) => {
-            let content = read_section(&markdown_path, range)?;
-            let mut body = content.body;
-            if !body.trim().is_empty() {
-                body.push_str("\n\n");
-            }
-            body.push_str(block.trim_end());
-            write_section(root, markdown_rel, section_name, range, &body)
-        }
-        None => {
-            let mut new_text = text;
-            if !new_text.is_empty() && !new_text.ends_with('\n') {
-                new_text.push('\n');
-            }
-            if !new_text.is_empty() {
-                new_text.push('\n');
-            }
-            new_text.push_str(&format!(
-                "<!-- kovan:section {section_name} -->\n{}\n\n{}\n",
-                default_heading_for(section_name),
-                block.trim_end()
-            ));
-            fs::write(&markdown_path, new_text).map_err(|e| io_err(&markdown_path, e))?;
-            regenerate_and_write(root)
-        }
-    }
+    run_section(
+        root,
+        markdown_rel,
+        SectionCommand::Append {
+            doc: DocKey::File(markdown_rel.replace('\\', "/")),
+            name: section_name.to_string(),
+            block: block.to_string(),
+        },
+    )
 }
 
 fn find_bib_file(root: &Path) -> Result<String, ProjectError> {
@@ -925,6 +882,10 @@ last line";
             "<!-- kovan:section annotations -->\n## Annotations\nfirst note\n\nsecond note\n"
         );
         assert!(index.documents[0].sections.annotations.is_some());
+        // #2095: the write went through the one writer, which journals in
+        // `.kovan/pending/` and leaves no state behind in a project folder.
+        assert!(!root.join(".kovan").exists(), "journal state left in the project folder");
+        assert!(!root.join("markdown/doc.md.kovan-tmp").exists());
     }
 
     /// op-96am: appending to a section whose marker doesn't exist yet

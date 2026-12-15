@@ -320,7 +320,7 @@ mod tests {
 
         let ctx = egui::Context::default();
         let _ = ctx.run_ui(Default::default(), |ui| {
-            let _ = map.ui(ui, Some(&root), None, None, None);
+            let _ = map.ui(ui, Some(&root), None, None, None, None);
         });
         assert_eq!(map.code_reviews().len(), 1);
         assert!(!map.poll_code_reviews(None));

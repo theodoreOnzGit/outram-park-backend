@@ -35,9 +35,10 @@ use crate::artifact::{
 };
 use crate::digitiser::dataset::utc_now_iso8601;
 use crate::entity::Classification;
+#[cfg(test)]
 use crate::graph::artifact_node;
 use crate::index::KnowledgeIndex;
-use crate::relation::{delete_incident, RelationError};
+use crate::relation::RelationError;
 use crate::research_record::ResearchRecordIndex;
 use crate::root::KovanRoot;
 use crate::session::{PaperSession, SessionError};
@@ -788,16 +789,8 @@ pub(crate) fn splice_lines(md: &str, range: std::ops::Range<usize>, replacement:
 /// blank line). Used by [`delete_artifact_cascade`] to remove a whole
 /// artifact block.
 fn remove_lines(md: &str, range: std::ops::Range<usize>) -> String {
-    let lines: Vec<&str> = md.lines().collect();
-    let mut out = String::new();
-    for (i, line) in lines.iter().enumerate() {
-        if i >= range.start && i < range.end {
-            continue;
-        }
-        out.push_str(line);
-        out.push('\n');
-    }
-    out
+    // Moved to kovan-core on 2026-12-15 (#2095), unchanged.
+    kovan_core::artifact::remove_lines(md, range)
 }
 
 /// Delete artifact `artifact_id` from paper `citekey`, **and** every
@@ -828,17 +821,15 @@ fn remove_lines(md: &str, range: std::ops::Range<usize>) -> String {
 /// (re-run the operation) while a dangling relation is a silent broken
 /// reference nothing else in this crate currently detects.
 ///
-/// **This is NOT a cross-file ACID transaction.** A relation incident to
-/// this artifact may be recorded inside a *different* paper's Markdown file
-/// than the artifact itself (see `crate::relation`'s module docs), and plain
-/// file writes with no journal cannot be rolled back automatically if the
-/// process dies mid-sequence. The operation is idempotent, though: a
-/// repeated call after a partial failure finds fewer (or zero) incident
-/// relations left to remove and, once the artifact itself is gone, returns
-/// [`CascadeError::ArtifactNotFound`] cleanly rather than corrupting
-/// anything further. This limit is inherent to storing authored data in
-/// plain tracked files rather than a database — it is documented here
-/// rather than papered over with an unearned "atomic" claim.
+/// ~~**This is NOT a cross-file ACID transaction.** … plain file writes
+/// with no journal cannot be rolled back automatically if the process dies
+/// mid-sequence.~~ **CORRECTED 2026-12-15** (#2095): the relations and the
+/// block removal are now one change set
+/// (`kovan_core::command::ArtifactCommand::Delete`) persisted by
+/// [`crate::research_store`]: every file is checked before any is written,
+/// and a crash mid-write is finished or undone by its journal. The order
+/// above is kept inside that set. Still idempotent: a repeated call after
+/// the artifact is gone returns [`CascadeError::ArtifactNotFound`].
 ///
 /// # Errors
 ///
@@ -855,46 +846,48 @@ pub fn delete_artifact_cascade(
     citekey: &str,
     artifact_id: &str,
 ) -> Result<usize, CascadeError> {
-    // Preconditions, checked before any write: the artifact must exist, and
-    // it must not be the paper's own header.
-    let probe = PaperSession::open(root, citekey).map_err(CascadeError::Session)?;
-    let doc = parse_document(probe.markdown());
-    let artifact = doc
-        .get(artifact_id)
-        .ok_or_else(|| CascadeError::ArtifactNotFound {
-            citekey: citekey.to_string(),
-            artifact_id: artifact_id.to_string(),
-        })?;
-    // "however it will never delete the main title" — the paper header
-    // carries the document's identity and its BibTeX record, and every
-    // other artifact in the file sits under it.
-    if artifact.kind() == ArtifactKind::Paper {
-        return Err(CascadeError::CannotDeletePaper {
-            citekey: citekey.to_string(),
-        });
+    let _ = index;
+    delete_artifact_cascade_with_session(root, None, citekey, artifact_id)
+}
+
+/// [`delete_artifact_cascade`], with the paper open in the GUI taking
+/// part: the artifact is deleted from its buffer (unsaved edits included)
+/// and the session stays in step with the file, replacing the reader's
+/// save-first-then-reload (#2095).
+pub fn delete_artifact_cascade_with_session(
+    root: &KovanRoot,
+    session: Option<&mut PaperSession>,
+    citekey: &str,
+    artifact_id: &str,
+) -> Result<usize, CascadeError> {
+    use crate::research_store::StoreError;
+    use kovan_core::command::{ApplyError, ArtifactCommand, Reply, ResearchCommand};
+    let command = ResearchCommand::Artifact(ArtifactCommand::Delete {
+        citekey: citekey.to_string(),
+        artifact_id: artifact_id.to_string(),
+        now: utc_now_iso8601(),
+    });
+    // Only the open session of this very paper takes part.
+    let session = session.filter(|s| s.citekey() == citekey);
+    match crate::research_store::run_with_session(root, session, &command) {
+        Ok(applied) => match applied.reply {
+            Reply::Removed(n) => Ok(n),
+            other => Err(CascadeError::Relation(RelationError::Render(format!("unexpected reply {other:?}")))),
+        },
+        Err(StoreError::Apply(ApplyError::ArtifactNotFound { citekey, artifact_id })) => {
+            Err(CascadeError::ArtifactNotFound { citekey, artifact_id })
+        }
+        Err(StoreError::Apply(ApplyError::CannotDeletePaper(citekey))) => Err(CascadeError::CannotDeletePaper { citekey }),
+        Err(StoreError::Apply(ApplyError::NotFound(_))) => Err(CascadeError::Session(SessionError::Io {
+            path: root.paper_markdown(citekey),
+            source: std::io::Error::new(std::io::ErrorKind::NotFound, "no such file"),
+        })),
+        Err(StoreError::Conflict(mut c)) => Err(CascadeError::Session(SessionError::ChangedOnDisk {
+            path: c.swap_remove(0).0,
+        })),
+        Err(StoreError::Io { path, source, .. }) => Err(CascadeError::Session(SessionError::Io { path, source })),
+        Err(other) => Err(CascadeError::Relation(RelationError::Render(other.to_string()))),
     }
-    drop(probe);
-
-    let node = artifact_node(citekey, artifact_id);
-    let removed_relations = delete_incident(root, index, &node).map_err(CascadeError::Relation)?;
-
-    // Re-open: `delete_incident` may just have rewritten this very paper's
-    // file, if this artifact had any outgoing relation of its own.
-    let mut session = PaperSession::open(root, citekey).map_err(CascadeError::Session)?;
-    let md = session.markdown().to_string();
-    let artifact = parse_document(&md)
-        .artifacts
-        .into_iter()
-        .find(|a| a.id() == artifact_id)
-        .ok_or_else(|| CascadeError::ArtifactNotFound {
-            citekey: citekey.to_string(),
-            artifact_id: artifact_id.to_string(),
-        })?;
-    let span = block_span(&md, &artifact);
-    session.set_markdown(remove_lines(&md, span));
-    session.save_document().map_err(CascadeError::Session)?;
-
-    Ok(removed_relations)
 }
 
 #[cfg(test)]
@@ -1810,6 +1803,24 @@ x,y
         assert_eq!(removed, 0);
         let text = std::fs::read_to_string(root.paper_markdown("src")).unwrap();
         assert!(parse_document(&text).get("note-a").is_none());
+    }
+
+    /// #2095: deleting from the paper open in the reader removes the block
+    /// from its buffer, keeps its unsaved edit, and leaves it clean and in
+    /// step with the file (the reader used to save first and reload after).
+    #[test]
+    fn a_cascade_on_the_open_paper_keeps_its_unsaved_edit() {
+        let (_dir, root, _index) = make_cascade_fixture();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        // Before the first heading: text appended at the end would be the
+        // last artifact's body, and go with it.
+        session.set_markdown(format!("unsaved edit\n\n{}", session.markdown()));
+        delete_artifact_cascade_with_session(&root, Some(&mut session), "src", "note-a").unwrap();
+        let text = std::fs::read_to_string(root.paper_markdown("src")).unwrap();
+        assert!(parse_document(&text).get("note-a").is_none());
+        assert!(text.contains("unsaved edit"));
+        assert_eq!(session.markdown(), text);
+        assert!(!session.is_dirty());
     }
 
     #[test]

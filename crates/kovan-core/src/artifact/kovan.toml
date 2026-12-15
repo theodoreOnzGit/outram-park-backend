@@ -769,6 +769,13 @@ hash = "sha256:7ad33e7ff544249e6086945c24d7c8d992f2cb35f44ca6b95daae7c115cc5029"
 doc_hash = "sha256:3a6b2420e168d92161c8250120ba7a88fa496f2acb4a849028f640bf6c539734"
 
 [[module."mod.rs".function]]
+id = "fn:2d3624247ecbe07b"
+name = "remove_lines"
+qual = "remove_lines"
+hash = "sha256:7d25eb5cb8236b8c27f0dc26c01f37df4f13f60c9a9772454db434a40891a4d5"
+doc_hash = "sha256:ece495e00131d52aa5926846aba459bf0c6b78adf8fd3a5a52e72b061c21c5c1"
+
+[[module."mod.rs".function]]
 id = "fn:7968d3c515f6479f"
 name = "render_block"
 qual = "render_block"

@@ -72,8 +72,33 @@ name = "ApplyError"
 qual = "ApplyError"
 item = "type"
 shape = "enum"
-hash = "sha256:7cf77984d2e719138d3661454186b37242aff725cf74c47c79e07473e9cdd177"
+hash = "sha256:86fc315085495791173cc837fc084395f7dae7a8dffbde08298bc7c216badba5"
 doc_hash = "sha256:54427bc4b8f046ed3505001cc75af5fe8eaecdc59e96014203c8408b4f7ff4a6"
+
+[[module."command.rs".function]]
+id = "fn:571b42f84ccc16d9"
+name = "fmt"
+qual = "ApplyError::fmt"
+hash = "sha256:2f2c0a35c7678f687b72faec4eb901cb4a4a6f019e321c4b6b4bf99a3af55b19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."command.rs".function]]
+id = "fn:bf3be92573a7b703"
+name = "ArtifactCommand"
+qual = "ArtifactCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:22810e86d0c2de0afd22d49ebc9289b52365e3dc099b57718ba741bf1f6dea59"
+doc_hash = "sha256:212403d24de2f9ce15d74e95481f4e3a67ecc9a33b5f1a5375f66137562cfe9c"
+
+[[module."command.rs".function]]
+id = "fn:8b2b72544d83e479"
+name = "LinkCommand"
+qual = "LinkCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:57324dc4bc6af0a8c81eb43811248ed8abeab111dedfe8ee81d3c0a2b4189dcb"
+doc_hash = "sha256:2d90531bf102a4914e7b257e119d18c1cf343c39018123be4984f1f4d43beace"
 
 [[module."command.rs".function]]
 id = "fn:e20403de8095cf78"
@@ -90,7 +115,7 @@ name = "Reply"
 qual = "Reply"
 item = "type"
 shape = "enum"
-hash = "sha256:772a2eb76490057c521087b4057fa1ff4319af8cc26da728b831b8a157c95030"
+hash = "sha256:e00efb89976eb4696616a8a0f250435354d89fedf6d871348cd168723428b6c1"
 doc_hash = "sha256:8c351a9e2513df6ea7a5937e0342ca5fb84d06d4375322ab2ed9bd68266b5b1f"
 
 [[module."command.rs".function]]
@@ -99,15 +124,52 @@ name = "ResearchCommand"
 qual = "ResearchCommand"
 item = "type"
 shape = "enum"
-hash = "sha256:0e3f12e28e688340ac9bef0bf98a4ffd50197e03f97e8c7970ccc4d1f52fcd69"
+hash = "sha256:5f54838c293711f4481c84051d0b1bad01ccfc7c2a82cc19be0e82e5f76f7acb"
 doc_hash = "sha256:c9176f0a79bf0cfecc26263f089504856830866be59b4811df682bc9cd8a3576"
+
+[[module."command.rs".function]]
+id = "fn:6a8e41bc46497bc2"
+name = "SectionCommand"
+qual = "SectionCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:00817ffb5790f928db6a4eff1d44e3cc72532a4522e2d1d8cf28aadaad2cfba1"
+doc_hash = "sha256:ccb1b609155ed32735bbcdbfe9c2bad1625252d168763a8b00f66c7a5d86d3dc"
 
 [[module."command.rs".function]]
 id = "fn:c32c2f2a6629136e"
 name = "apply"
 qual = "apply"
-hash = "sha256:494b95b5553f4daa811d0827ea47d992b363010ca58adda1bbd24817b55a1dae"
+hash = "sha256:ecaf24851247da238a184df697c842138bd560950e3cba4688b392539f82eb56"
 doc_hash = "sha256:cc7a14f39ee2ea446bab2907e115ff1921b93db494812e7db7ce7579d797301c"
+
+[[module."command.rs".function]]
+id = "fn:1b5eb92290e120e6"
+name = "apply_link"
+qual = "apply_link"
+hash = "sha256:3830f0f088a40dcc12af8412a762b0d9fecc3d21808f5e932236d6ae2ec557f8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."command.rs".function]]
+id = "fn:5e930e61900e430f"
+name = "apply_section"
+qual = "apply_section"
+hash = "sha256:0d3949879770d592dd40bc1ea8a67a1e351f04de5f9367d539b96d01a7726e16"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."command.rs".function]]
+id = "fn:1df2cc73cf6f9963"
+name = "one_change"
+qual = "one_change"
+hash = "sha256:cce20ef47f05764466cca3f9bef77dd80dcf1900f75042dfdbe4a0a209917e40"
+doc_hash = "sha256:17fd37bcb5053bdd7feb027440b02101721341ab6b603ecb50c2930d0336d673"
+
+[[module."command.rs".function]]
+id = "fn:e38c023f6ad67b96"
+name = "text_of"
+qual = "text_of"
+hash = "sha256:65dc03d9a77101d9dfb26727e7eeafc260cb58f64929b3a934c831da9056922f"
+doc_hash = "sha256:69630158033c5e009f5937233eaf20269e4cd024c8892ba05422d81a70a06712"
 
 [module."document.rs"]
 path = "crate::document"
@@ -448,7 +510,7 @@ name = "DocKey"
 qual = "DocKey"
 item = "type"
 shape = "enum"
-hash = "sha256:48948be02637ba54187b786e874a86b77e7b16169738d5143895a208bf7ba287"
+hash = "sha256:635d034d0361661e0716fd5e1c20d153761750a83a4a0dac447f65b745c55c23"
 doc_hash = "sha256:be308311da61f3562bbcaa5335233b1fd99b228a2e86325547d63a053ff97999"
 
 [[module."workspace.rs".function]]

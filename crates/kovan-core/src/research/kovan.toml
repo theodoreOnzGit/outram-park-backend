@@ -3,6 +3,74 @@ kind = "code_folder"
 crate = "kovan-core"
 dir = "crates/kovan-core/src/research"
 
+[module."links.rs"]
+path = "crate::research::links"
+
+[[module."links.rs".function]]
+id = "fn:83afd831e161c02c"
+name = "Connection"
+qual = "Connection"
+item = "type"
+shape = "struct"
+hash = "sha256:95fe199e05f034ef5f2e690bc0eec86c413b4ca5a760a80dd678f51fdd5236bb"
+doc_hash = "sha256:2973885a516df17ac7d7a949a452c65d4f4fe066fbba5d21dcdcfc05b66e7cb9"
+
+[[module."links.rs".function]]
+id = "fn:7a537b5740f90b49"
+name = "ConnectionsFile"
+qual = "ConnectionsFile"
+item = "type"
+shape = "struct"
+hash = "sha256:0fdbb1185f035b3785eb164dd9c446c499b8f2edaa8221c7517a8a0294469e6d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."links.rs".function]]
+id = "fn:a8d31343d12f9cdc"
+name = "Entry"
+qual = "Entry"
+item = "type"
+shape = "struct"
+hash = "sha256:7d73d08950b51427caf26a2c2e4915d67db7a1500ec02a7fc563388160f28969"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."links.rs".function]]
+id = "fn:ddb89f67d36e3620"
+name = "HEADER"
+qual = "HEADER"
+item = "const"
+shape = "const"
+hash = "sha256:4469f5075931423501e5b21f44414213ae558d6a046c97720942bd4e3b2040d8"
+doc_hash = "sha256:bdeae6e990f4e8c2ee3c3f6270076b9c5bf0c7db3a7533e62bd40c6f8fffd61f"
+
+[[module."links.rs".function]]
+id = "fn:dcb79edde259df90"
+name = "joins"
+qual = "joins"
+hash = "sha256:0c7db5cfc02aaec97ad4ba53b9ca590567ff29aed76a83acd3d80b8da3f24caf"
+doc_hash = "sha256:b0017c6a6f88d6e9602c6f3725343d8096dda0bd76760eb8c88e726d3cf6d5ea"
+
+[[module."links.rs".function]]
+id = "fn:e35d7d89f0cf8095"
+name = "links_round_trip_and_bad_entries_are_skipped"
+qual = "links_round_trip_and_bad_entries_are_skipped"
+hash = "sha256:77cb89f5c619c29b4b59124b44c6704d56900698318ffb1ad6417f693feb7e2d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."links.rs".function]]
+id = "fn:e555dbffd7aa8471"
+name = "parse"
+qual = "parse"
+hash = "sha256:ab9da22462d130f9acda71ff412594b1dc2c63ed117adbb80dcd056e9650aab0"
+doc_hash = "sha256:c0a269df9c150eff78fd58327553fe573b8d66ba9a558954578c636afa8de9ed"
+
+[[module."links.rs".function]]
+id = "fn:66f4f48d5423b9bb"
+name = "render"
+qual = "render"
+hash = "sha256:41628396f4809fb8208d4037da2c54a38d732bcae3361f0b736bc5a543972012"
+doc_hash = "sha256:a06e858cbfcb8ab91526a41df43b561012574e015e2b41e8ab027c978d6d7438"
+
 [module."mod.rs"]
 path = "crate::research"
 
@@ -68,7 +136,7 @@ doc_hash = "sha256:8c7e22b2fbde2158ce860dbe073f25f8fc30b0d404c270e4a7d54d81cc97f
 id = "fn:a7006f9860651558"
 name = "an_add_asks_for_its_documents_then_changes_three"
 qual = "an_add_asks_for_its_documents_then_changes_three"
-hash = "sha256:f92b4b816875922550ae39fa9cbad3b25ec2ddc58e8407734a5ad4462946032c"
+hash = "sha256:12533ce6c060f242d1d5efb0ba818e2374d5ef3a8d02bf2005e1f6820db6939b"
 doc_hash = "sha256:3cfec9ed22f35f925e9d5db883a728ceacdc98dac24ed7877fe2e12d80c0d2e2"
 test = true
 
@@ -76,7 +144,7 @@ test = true
 id = "fn:87f0d9f00da35671"
 name = "apply"
 qual = "apply"
-hash = "sha256:41dc58ed5d25da02132042d90b205e0a425b2edb6bb4d430627ee407d588c023"
+hash = "sha256:be2e2c785a0b01b8c6ce83b915be58aad2aaf9f00a7160f539dfe0d904ea5813"
 doc_hash = "sha256:ce8d24030ba966ff3663bbcb7691c3f19d874d9a2495712624b281a4aab356c7"
 
 [[module."relation_ops.rs".function]]
@@ -85,6 +153,20 @@ name = "current_relations"
 qual = "current_relations"
 hash = "sha256:c9d82dcb814550b529bf7e05cc9b555746a1607ae6cc0cfdbadb04f7ad99fc66"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation_ops.rs".function]]
+id = "fn:4c7dc1435245c371"
+name = "delete_artifact"
+qual = "delete_artifact"
+hash = "sha256:af537beb70f155afa77ff4f21e7f71c7f33c87a7f5d7910097b8305e79863ae9"
+doc_hash = "sha256:ff60e9178d30baa79c11cdd113b59b797d99269b06b1394dc207cf2e273fbec4"
+
+[[module."relation_ops.rs".function]]
+id = "fn:c9c14bde30e5c9df"
+name = "delete_incident_in"
+qual = "delete_incident_in"
+hash = "sha256:6e62bced47e19c893ccb53bd84736565957c863d8d0176fc4c208140e928c9bd"
+doc_hash = "sha256:74324fb696c579419c368ebdc3cd542fb1fb9c1130da7361906ca41f43b1731b"
 
 [[module."relation_ops.rs".function]]
 id = "fn:23de7b9a37869485"
@@ -163,3 +245,74 @@ name = "result_of"
 qual = "result_of"
 hash = "sha256:094204389b4c2380834e7808a7c6453b78a2ea7d42131e761e6927b47f9a2af7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."sections.rs"]
+path = "crate::research::sections"
+
+[[module."sections.rs".function]]
+id = "fn:e2aea0fda1c029d3"
+name = "SECTION_ORDER"
+qual = "SECTION_ORDER"
+item = "const"
+shape = "const"
+hash = "sha256:400b71a40b1e63e5f4ba7928d84f733e7cbf6ee1b25d0eaac92d6e6b2137ceda"
+doc_hash = "sha256:53bd5d708767ccb1418cddab18df3c49a1f87284d3acfc902b73edd6aed48e09"
+
+[[module."sections.rs".function]]
+id = "fn:ccfa584bc4b280ce"
+name = "SectionError"
+qual = "SectionError"
+item = "type"
+shape = "enum"
+hash = "sha256:01c8e04becfcb340d141e059209984ca2cdf403dce4dc95d138bdd9d0653c974"
+doc_hash = "sha256:89cecf1a56c9610c77ccf84a58bc882f280c7fd1821d71d520858e368a6f1dbd"
+
+[[module."sections.rs".function]]
+id = "fn:03851806b09b0541"
+name = "append"
+qual = "append"
+hash = "sha256:6e77bb00a1c07e073f84c64e9084f99c0dff49cd585f855d31be7d29cd50d3a4"
+doc_hash = "sha256:45fdc8bcb74420daa0b1c9c44f7efc6b2e62cc83f6002a878881406f0b1d778d"
+
+[[module."sections.rs".function]]
+id = "fn:f1302ee9a1ef470f"
+name = "default_heading_for"
+qual = "default_heading_for"
+hash = "sha256:f7a1cf205317c356f4f20c43311fe285044f27cc2d4421dbf5bed12b35dbcdcf"
+doc_hash = "sha256:ed93c73db2648971cf6995d089ffc150f39cb204e6646a9580d1398bef5e7a3c"
+
+[[module."sections.rs".function]]
+id = "fn:e3d09abab5fc6f04"
+name = "parse_marker"
+qual = "parse_marker"
+hash = "sha256:2bebb19e15b46c13ba7533d23c6c59273c6db6389c07c3384f4cdacafadb2948"
+doc_hash = "sha256:2b3dd3fb4582971bba9e61ce3bda98752189dca7597de384b0bd632bcd839cfd"
+
+[[module."sections.rs".function]]
+id = "fn:f916500e204aa527"
+name = "range_of"
+qual = "range_of"
+hash = "sha256:bec2ada89177028f17d50d4817370c65b7ad2c03db63c38b4ed78926062e1f8a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."sections.rs".function]]
+id = "fn:e306a328ae820f05"
+name = "scan"
+qual = "scan"
+hash = "sha256:488f261f9acf4b09acc970e7a4cffbb2834aeb4cc1130bf74efe8d652908865d"
+doc_hash = "sha256:ddb7fc27d8fb13f915158cb550eb559b177f33586a3fa7798e196a9a8e5d87b6"
+
+[[module."sections.rs".function]]
+id = "fn:69d8c9f7e6dc5504"
+name = "sections_scan_write_and_append"
+qual = "sections_scan_write_and_append"
+hash = "sha256:a43d97c2bcc16c7bba2588223df1fecab8bd6636c6dd96e24526a68057d5b81a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."sections.rs".function]]
+id = "fn:6b02678df886a9b6"
+name = "write"
+qual = "write"
+hash = "sha256:fee65a4b17b38ce434d3427c60131ea3f24563cf76e6231e914691fa9efd51b8"
+doc_hash = "sha256:99aa24f464276af3d4c90752e13d091ca1e1c7f6c76d2fe0ae51584e19a9139f"

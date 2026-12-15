@@ -21,6 +21,14 @@ pub enum DocKey {
     Mindmap,
     /// A paper's research Markdown, by citekey.
     Paper(String),
+    /// The library's unowned mind-map links, `mindmap/connections.toml`
+    /// (`kovan::connections`, #285).
+    Connections,
+    /// Any other authored file, by its path relative to the place the
+    /// adapter persists into (a library root or a project folder),
+    /// `/`-separated: a `kovan.toml` a concept operation rewrites, or a
+    /// project folder's `markdown/<key>.md`.
+    File(String),
 }
 
 /// What the adapter found for a document.

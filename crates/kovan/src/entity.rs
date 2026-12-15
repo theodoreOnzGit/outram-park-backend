@@ -679,10 +679,20 @@ impl EntityConfig {
                 id = self.id,
                 now = crate::digitiser::dataset::utc_now_iso8601(),
             );
-            std::fs::write(&markdown, stub).map_err(|source| EntityError::Io {
-                path: markdown,
-                source,
-            })?;
+            // Created, never overwritten (#2095): `create_new` makes the
+            // "only if absent" check and the write one step, so a notes
+            // file another writer made in between is not replaced. That is
+            // why this one write does not need the research writer.
+            let created = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&markdown)
+                .and_then(|mut f| std::io::Write::write_all(&mut f, stub.as_bytes()));
+            match created {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(source) => return Err(EntityError::Io { path: markdown, source }),
+            }
         }
         Ok(())
     }

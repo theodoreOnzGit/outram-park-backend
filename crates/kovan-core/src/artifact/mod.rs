@@ -127,6 +127,23 @@ pub fn heading_span(md: &str, line: usize, level: u8) -> core::ops::Range<usize>
     start..end
 }
 
+/// `md` with lines `range` (0-indexed, end exclusive) removed; every kept
+/// line ends in `\n`.
+pub fn remove_lines(md: &str, range: core::ops::Range<usize>) -> String {
+    // Moved verbatim from `kovan::classify` on 2026-12-15 (#2095), with the
+    // artifact-delete cascade.
+    let lines: alloc::vec::Vec<&str> = md.lines().collect();
+    let mut out = String::new();
+    for (i, line) in lines.iter().enumerate() {
+        if i >= range.start && i < range.end {
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
 /// Replace lines `range` (0-based, end-exclusive) of `md` with
 /// `replacement`, keeping every other line verbatim and the document
 /// newline-terminated.

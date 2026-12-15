@@ -4,8 +4,10 @@
 
 use alloc::string::String;
 
+pub mod links;
 #[cfg(feature = "std")]
 pub mod relation_ops;
+pub mod sections;
 
 /// One user-authored relation between two graph nodes, in memory.
 ///

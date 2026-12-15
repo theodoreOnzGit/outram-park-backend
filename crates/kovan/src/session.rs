@@ -79,6 +79,9 @@ impl std::error::Error for SessionError {}
 pub struct PaperSession {
     citekey: String,
     markdown_path: PathBuf,
+    /// The library root, where [`Self::save_document`]'s write is journalled
+    /// by the one writer (#2095).
+    root_dir: PathBuf,
     /// §32: while a paper is open, this buffer is authoritative. Artifact
     /// insertions (`op-9vo6.14`) go through [`Self::append_block`], never
     /// straight to disk behind it. Its base revision is the file as this
@@ -103,6 +106,7 @@ impl PaperSession {
             Ok(markdown) => Ok(Self {
                 citekey: citekey.to_string(),
                 markdown_path,
+                root_dir: root.path().to_path_buf(),
                 document: Document::loaded(markdown),
             }),
             Err(source) => Err(SessionError::Io {
@@ -195,37 +199,40 @@ impl PaperSession {
     /// annotation the file held, and it was recovered by hand from git. A
     /// file that is gone is written afresh: there is nothing left to lose.
     pub fn save_document(&mut self) -> Result<(), SessionError> {
-        // Bytes, not text: a file that is no longer valid UTF-8 has changed
-        // too, and must refuse rather than fail as an I/O error.
-        let current = match std::fs::read(&self.markdown_path) {
-            Ok(bytes) => Some(bytes),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(source) => {
-                return Err(SessionError::Io {
-                    path: self.markdown_path.clone(),
-                    source,
-                });
-            }
+        // Since 2026-12-15 through the one writer (#2095): the same base
+        // check, now journalled like every other write to a notes file. A
+        // file that no longer decodes as UTF-8 has a different revision,
+        // so it refuses as changed too.
+        use crate::research_store::{run_resolved, StoreError};
+        use kovan_core::command::ResearchCommand;
+        use kovan_core::workspace::{ChangeSet, DocKey, FileChange};
+        let key = DocKey::Paper(self.citekey.clone());
+        let set = ChangeSet {
+            changes: vec![FileChange {
+                key: key.clone(),
+                base: Some(self.document.base()),
+                new_text: self.document.text().to_string(),
+            }],
         };
-        match self.document.check_base(current.as_deref()) {
-            Ok(()) => {}
-            Err(_stale) => {
-                return Err(SessionError::ChangedOnDisk {
-                    path: self.markdown_path.clone(),
-                });
+        let path = self.markdown_path.clone();
+        let resolve = |k: &DocKey| if *k == key { Some(path.clone()) } else { None };
+        match run_resolved(&self.root_dir, &resolve, None, &ResearchCommand::Rewrite(set)) {
+            Ok(_) => {
+                self.document.mark_saved();
+                Ok(())
             }
+            Err(StoreError::Conflict(_)) => Err(SessionError::ChangedOnDisk {
+                path: self.markdown_path.clone(),
+            }),
+            Err(StoreError::Io { source, .. }) => Err(SessionError::Io {
+                path: self.markdown_path.clone(),
+                source,
+            }),
+            Err(other) => Err(SessionError::Io {
+                path: self.markdown_path.clone(),
+                source: std::io::Error::other(other.to_string()),
+            }),
         }
-        match std::fs::write(&self.markdown_path, self.document.text()) {
-            Ok(()) => {}
-            Err(source) => {
-                return Err(SessionError::Io {
-                    path: self.markdown_path.clone(),
-                    source,
-                });
-            }
-        }
-        self.document.mark_saved();
-        Ok(())
     }
 }
 

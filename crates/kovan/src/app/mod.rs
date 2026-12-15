@@ -3913,7 +3913,14 @@ impl eframe::App for DigitiseApp {
                 egui::CentralPanel::default().show(ui, |ui| {
                     match self
                         .mindmap
-                        .ui(ui, root.as_ref(), index, graph, self.recent.as_ref())
+                        .ui(
+                            ui,
+                            root.as_ref(),
+                            index,
+                            graph,
+                            self.recent.as_ref(),
+                            self.active_paper.as_mut().map(|p| &mut p.session),
+                        )
                     {
                         Some(MindmapAction::OpenPaper(citekey)) => opened_paper = Some(citekey),
                         Some(MindmapAction::OpenArtifact { citekey, artifact }) => {

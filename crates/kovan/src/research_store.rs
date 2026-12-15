@@ -11,7 +11,7 @@
 //! Today's writers that go through it: `crate::relation`'s add, edit,
 //! delete and delete-incident. Others move one at a time (#2095).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use kovan_core::command::{apply, Applied, ApplyError, ResearchCommand};
 use kovan_core::document::{Document, Revision, Stale};
@@ -32,6 +32,9 @@ pub enum StoreError {
     /// finished or undone it; nothing of this set was written. Re-read and
     /// try again.
     Recovered(Vec<RecoveryReport>),
+    /// The place being written to has no file for this document (a
+    /// project folder has no mindmap or papers).
+    Unplaced(DocKey),
     /// Reading or writing failed.
     Io {
         path: PathBuf,
@@ -40,11 +43,51 @@ pub enum StoreError {
     },
 }
 
+impl std::fmt::Display for StoreError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Apply(e) => write!(f, "{e}"),
+            Self::Conflict(c) => {
+                let paths: Vec<String> = c.iter().map(|(p, _)| p.display().to_string()).collect();
+                write!(f, "changed on disk since it was read: {}", paths.join(", "))
+            }
+            Self::Recovered(r) => write!(
+                f,
+                "an interrupted save was finished or undone first ({} journal(s)); nothing was written, try again",
+                r.len()
+            ),
+            Self::Unplaced(k) => write!(f, "no file for {k:?} here"),
+            Self::Io { path, write, source } => {
+                let verb = if *write { "write" } else { "read" };
+                write!(f, "cannot {verb} {}: {source}", path.display())
+            }
+        }
+    }
+}
+
 /// The file a document lives in.
 pub fn path_of(root: &KovanRoot, key: &DocKey) -> PathBuf {
     match key {
         DocKey::Mindmap => root.mindmap_markdown(),
         DocKey::Paper(citekey) => root.paper_markdown(citekey),
+        DocKey::Connections => root.mindmap_connections(),
+        DocKey::File(rel) => root.path().join(rel),
+    }
+}
+
+/// The file `key` names inside a project folder `dir`: only
+/// [`DocKey::File`]; the library's documents have no place there.
+pub fn path_in_folder(dir: &Path, key: &DocKey) -> Option<PathBuf> {
+    match key {
+        DocKey::File(rel) => Some(dir.join(rel)),
+        DocKey::Mindmap | DocKey::Paper(_) | DocKey::Connections => None,
+    }
+}
+
+fn resolved<F: Fn(&DocKey) -> Option<PathBuf>>(resolve: &F, key: &DocKey) -> Result<PathBuf, StoreError> {
+    match resolve(key) {
+        Some(p) => Ok(p),
+        None => Err(StoreError::Unplaced(key.clone())),
     }
 }
 
@@ -55,14 +98,31 @@ pub fn path_of(root: &KovanRoot, key: &DocKey) -> PathBuf {
 /// `relation::link_back` treated it before (it skipped any paper
 /// `PaperSession::open` refused).
 pub fn load(root: &KovanRoot, ws: &mut ResearchWorkspace, key: DocKey) -> Result<(), StoreError> {
-    let path = path_of(root, &key);
+    load_in(&|k: &DocKey| Some(path_of(root, k)), ws, key)
+}
+
+/// [`load`], resolving files with `resolve`. A missing file is absent; a
+/// paper or the connections file that cannot be read is absent too (as
+/// `kovan::connections::load` read it: total); for the others a read
+/// failure is an error.
+fn load_in<F: Fn(&DocKey) -> Option<PathBuf>>(
+    resolve: &F,
+    ws: &mut ResearchWorkspace,
+    key: DocKey,
+) -> Result<(), StoreError> {
+    let path = match resolved(resolve, &key) {
+        Ok(p) => p,
+        Err(e) => return Err(e),
+    };
     let slot = match (&key, std::fs::read_to_string(&path)) {
         (_, Ok(text)) => Slot::Loaded(Document::loaded(text)),
-        (DocKey::Mindmap, Err(e)) if e.kind() == std::io::ErrorKind::NotFound => Slot::Absent,
-        (DocKey::Mindmap, Err(source)) => {
+        (DocKey::Paper(_) | DocKey::Connections, Err(_)) => Slot::Absent,
+        (DocKey::Mindmap | DocKey::File(_), Err(e)) if e.kind() == std::io::ErrorKind::NotFound => {
+            Slot::Absent
+        }
+        (DocKey::Mindmap | DocKey::File(_), Err(source)) => {
             return Err(StoreError::Io { path, write: false, source });
         }
-        (DocKey::Paper(_), Err(_)) => Slot::Absent,
     };
     ws.insert(key, slot);
     Ok(())
@@ -75,10 +135,18 @@ pub fn apply_loading(
     ws: &mut ResearchWorkspace,
     command: &ResearchCommand,
 ) -> Result<Applied, StoreError> {
+    apply_loading_in(&|k: &DocKey| Some(path_of(root, k)), ws, command)
+}
+
+fn apply_loading_in<F: Fn(&DocKey) -> Option<PathBuf>>(
+    resolve: &F,
+    ws: &mut ResearchWorkspace,
+    command: &ResearchCommand,
+) -> Result<Applied, StoreError> {
     loop {
         match apply(ws, command) {
             Ok(applied) => return Ok(applied),
-            Err(ApplyError::Missing(key)) => match load(root, ws, key) {
+            Err(ApplyError::Missing(key)) => match load_in(resolve, ws, key) {
                 Ok(()) => {}
                 Err(e) => return Err(e),
             },
@@ -159,7 +227,30 @@ pub struct RecoveryReport {
 /// The directory pending journals are written to, under the gitignored
 /// state directory (`.kovan/`, derived data only, #1776).
 pub fn pending_dir(root: &KovanRoot) -> PathBuf {
-    root.state_dir().join("pending")
+    pending_in(root.path())
+}
+
+/// The pending-journal directory of the place rooted at `base`:
+/// `<base>/.kovan/pending`, which for a library is [`pending_dir`].
+fn pending_in(base: &Path) -> PathBuf {
+    base.join(crate::root::STATE_DIR).join("pending")
+}
+
+/// Remove `<base>/.kovan/pending`, and `<base>/.kovan`, if empty: a
+/// project folder keeps no state, so a finished persist leaves nothing.
+fn tidy_state_dir(base: &Path) {
+    let pending = pending_in(base);
+    match std::fs::remove_dir(&pending) {
+        Ok(()) => match pending.parent() {
+            Some(state) => match std::fs::remove_dir(state) {
+                // Not empty (a library's caches live there): keep it.
+                Ok(()) | Err(_) => {}
+            },
+            None => {}
+        },
+        // Not empty, or not there: either way nothing to tidy.
+        Err(_) => {}
+    }
 }
 
 fn io_err(path: &std::path::Path, write: bool, source: std::io::Error) -> StoreError {
@@ -221,8 +312,8 @@ fn sync_dir(dir: &std::path::Path) {
 }
 
 /// `path` relative to the library root, `/`-separated.
-fn relative(root: &KovanRoot, path: &std::path::Path) -> String {
-    match path.strip_prefix(root.path()) {
+fn relative(base: &Path, path: &Path) -> String {
+    match path.strip_prefix(base) {
         Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
         Err(_) => path.to_string_lossy().into_owned(),
     }
@@ -254,7 +345,17 @@ fn persist_until(
     changes: &ChangeSet,
     stop: StopAfter,
 ) -> Result<(), StoreError> {
-    match recover(root) {
+    persist_until_in(root.path(), &|k: &DocKey| Some(path_of(root, k)), ws, changes, stop)
+}
+
+fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
+    base: &Path,
+    resolve: &F,
+    ws: &mut ResearchWorkspace,
+    changes: &ChangeSet,
+    stop: StopAfter,
+) -> Result<(), StoreError> {
+    match recover_in(base) {
         Ok(reports) => {
             let acted = reports
                 .iter()
@@ -273,7 +374,10 @@ fn persist_until(
     let mut befores = Vec::with_capacity(changes.changes.len());
     let mut conflicts = Vec::new();
     for change in &changes.changes {
-        let path = path_of(root, &change.key);
+        let path = match resolved(resolve, &change.key) {
+            Ok(p) => p,
+            Err(e) => return Err(e),
+        };
         let current = match current_revision(&path) {
             Ok(c) => c,
             Err(e) => return Err(e),
@@ -299,17 +403,17 @@ fn persist_until(
     let mut id = <sha2::Sha256 as sha2::Digest>::new();
     for (change, (path, before)) in changes.changes.iter().zip(&befores) {
         let new = Revision::of(change.new_text.as_bytes());
-        sha2::Digest::update(&mut id, relative(root, path).as_bytes());
+        sha2::Digest::update(&mut id, relative(base, path).as_bytes());
         sha2::Digest::update(&mut id, new.0);
         entries.push(JournalEntry {
-            path: relative(root, path),
-            temp: relative(root, &temp_of(path)),
+            path: relative(base, path),
+            temp: relative(base, &temp_of(path)),
             before: before.map(|b| b.to_string()),
             new: new.to_string(),
         });
     }
     let journal = Journal { format: JOURNAL_FORMAT, entry: entries };
-    let dir = pending_dir(root);
+    let dir = pending_in(base);
     match std::fs::create_dir_all(&dir) {
         Ok(()) => {}
         Err(source) => return Err(io_err(&dir, true, source)),
@@ -338,7 +442,7 @@ fn persist_until(
         match write_synced(&temp_of(path), change.new_text.as_bytes()) {
             Ok(()) => {}
             Err(e) => {
-                match recover(root) {
+                match recover_in(base) {
                     Ok(_) | Err(_) => {}
                 }
                 return Err(e);
@@ -369,6 +473,7 @@ fn persist_until(
         Ok(()) => {}
         Err(source) => return Err(io_err(&journal_path, true, source)),
     }
+    tidy_state_dir(base);
     ws.record_persisted(changes);
     Ok(())
 }
@@ -400,7 +505,13 @@ fn parse_revision(hex: &str) -> Option<Revision> {
 /// Runs before every [`persist`]; the GUI and CLI also call it when a
 /// library is opened.
 pub fn recover(root: &KovanRoot) -> Result<Vec<RecoveryReport>, StoreError> {
-    let dir = pending_dir(root);
+    recover_in(root.path())
+}
+
+/// [`recover`] for the place rooted at `base` (a library or a project
+/// folder).
+pub fn recover_in(base: &Path) -> Result<Vec<RecoveryReport>, StoreError> {
+    let dir = pending_in(base);
     let listing = match std::fs::read_dir(&dir) {
         Ok(l) => l,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -421,7 +532,7 @@ pub fn recover(root: &KovanRoot) -> Result<Vec<RecoveryReport>, StoreError> {
     journals.sort();
     let mut reports = Vec::with_capacity(journals.len());
     for journal in journals {
-        let outcome = match recover_one(root, &journal) {
+        let outcome = match recover_one(base, &journal) {
             Ok(o) => o,
             Err(e) => return Err(e),
         };
@@ -434,6 +545,7 @@ pub fn recover(root: &KovanRoot) -> Result<Vec<RecoveryReport>, StoreError> {
         }
         reports.push(RecoveryReport { journal, outcome });
     }
+    tidy_state_dir(base);
     Ok(reports)
 }
 
@@ -460,7 +572,7 @@ pub fn describe_recovery(reports: &[RecoveryReport]) -> Option<String> {
     if parts.is_empty() { None } else { Some(parts.join("; ")) }
 }
 
-fn recover_one(root: &KovanRoot, journal_path: &std::path::Path) -> Result<RecoveryOutcome, StoreError> {
+fn recover_one(base: &Path, journal_path: &Path) -> Result<RecoveryOutcome, StoreError> {
     let text = match std::fs::read_to_string(journal_path) {
         Ok(t) => t,
         Err(source) => return Err(io_err(journal_path, false, source)),
@@ -498,8 +610,8 @@ fn recover_one(root: &KovanRoot, journal_path: &std::path::Path) -> Result<Recov
                 }
             },
         };
-        let path = root.path().join(&e.path);
-        let temp = root.path().join(&e.temp);
+        let path = base.join(&e.path);
+        let temp = base.join(&e.temp);
         let target = match current_revision(&path) {
             Ok(r) => r,
             Err(err) => return Err(err),
@@ -571,6 +683,18 @@ pub fn run_with_session(
     session: Option<&mut crate::session::PaperSession>,
     command: &ResearchCommand,
 ) -> Result<Applied, StoreError> {
+    run_resolved(root.path(), &|k: &DocKey| Some(path_of(root, k)), session, command)
+}
+
+/// [`run_with_session`] for any place: `base` is the place's directory
+/// (journal and relative paths), `resolve` names each document's file.
+/// `kovan::concept_ops` uses it with the paths its plan already holds.
+pub(crate) fn run_resolved<F: Fn(&DocKey) -> Option<PathBuf>>(
+    base: &Path,
+    resolve: &F,
+    session: Option<&mut crate::session::PaperSession>,
+    command: &ResearchCommand,
+) -> Result<Applied, StoreError> {
     let mut ws = ResearchWorkspace::new();
     let key = session
         .as_ref()
@@ -578,11 +702,11 @@ pub fn run_with_session(
     if let (Some(s), Some(k)) = (session.as_ref(), key.as_ref()) {
         ws.insert(k.clone(), Slot::Loaded(s.document().clone()));
     }
-    let applied = match apply_loading(root, &mut ws, command) {
+    let applied = match apply_loading_in(resolve, &mut ws, command) {
         Ok(a) => a,
         Err(e) => return Err(e),
     };
-    match persist(root, &mut ws, &applied.changes) {
+    match persist_until_in(base, resolve, &mut ws, &applied.changes, StopAfter::Nothing) {
         Ok(()) => {}
         Err(e) => return Err(e),
     }
@@ -597,6 +721,22 @@ pub fn run_with_session(
     Ok(applied)
 }
 
+
+/// [`run`] for a standalone project folder `dir` (`kovan::project`): its
+/// documents are [`DocKey::File`]s relative to `dir`, journalled in
+/// `<dir>/.kovan/pending/`, which is removed again once empty.
+pub fn run_in_folder(dir: &Path, command: &ResearchCommand) -> Result<Applied, StoreError> {
+    let resolve = |k: &DocKey| path_in_folder(dir, k);
+    let mut ws = ResearchWorkspace::new();
+    let applied = match apply_loading_in(&resolve, &mut ws, command) {
+        Ok(a) => a,
+        Err(e) => return Err(e),
+    };
+    match persist_until_in(dir, &resolve, &mut ws, &applied.changes, StopAfter::Nothing) {
+        Ok(()) => Ok(applied),
+        Err(e) => Err(e),
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -420,6 +420,37 @@ Then the UI issues (#2103 navigation, #2104 annotation and dropdown, #2090
 reopen library, #2092 drag and drop, the Craft Report stages) build on
 `apply`.
 
+### #2095 status (2026-12-15) [implemented]
+Every write to a notes file now goes through `kovan::research_store`
+(check every base, journal, stage, rename; design §4.1):
+- relations (`kovan::relation`, `ResearchCommand::Relation`);
+- the artifact-delete cascade (`ResearchCommand::Artifact`, now one change
+  set; its doc's "NOT a cross-file transaction" is struck through);
+- mind-map links (`kovan::connections`, `ResearchCommand::Link`);
+- project-folder sections (`kovan::project`, `ResearchCommand::Section`,
+  journalled in the folder and tidied away);
+- concept rename/move/delete (`kovan::concept_ops`,
+  `ResearchCommand::Rewrite` of the plan's change set; the folder move
+  follows the files, as before);
+- `PaperSession::save_document` itself.
+
+The GUI's open paper takes part through `*_with_session` (relations, the
+cascade, concept operations): its buffer is edited and saved with the
+change; `synced_write` and the reader's save-then-reload are gone.
+
+**Outside the writer, deliberately, recorded here:**
+- `EntityConfig::save` (a `kovan.toml` config written whole, not a notes
+  file; concept operations' `kovan.toml` edits do go through the writer);
+- `EntityConfig::save_paper`'s notes stub, now `create_new`, so it can
+  never overwrite;
+- `project::write_index` (a generated, derived `kovan.toml`);
+- `zotero::import`'s bibliography append (authored, but not a notes file;
+  a candidate for the next writer to move).
+
+**Planning not yet in the core (#2102):** concept operations still plan in
+kovan, because they read `KnowledgeIndex` and `EntityConfig`;
+`ResearchCommand::Rewrite` carries their change set.
+
 ## 7. What stays outside the core [maintainer]
 `gix`, the `git` command line, ZIP, Cloudflare, browser caches, `std::fs`,
 egui, the TUI and the CLI argument parsing.

@@ -4812,39 +4812,19 @@ impl PdfReaderState {
                             }
                             if ui.button("Yes").clicked() {
                                 self.connection_message = match root_index {
-                                    // The cascade reads each paper from
-                                    // disk, so an unsaved buffer would be
-                                    // invisible to it — flush first, then
-                                    // delete, then reload so this session
-                                    // does not write the artifact back.
-                                    Some((root, index)) => {
-                                        let flushed = match active_paper.as_deref_mut() {
-                                            Some(s) if s.is_dirty() => s.save_document().err(),
-                                            _ => None,
-                                        };
-                                        match flushed {
-                                            Some(e) => format!("could not save before deleting: {e}"),
-                                            None => match classify::delete_artifact_cascade(
-                                                root,
-                                                index,
-                                                &citekey,
-                                                &artifact_id,
-                                            ) {
-                                                Ok(n) => {
-                                                    let reload_err = active_paper
-                                                        .as_deref_mut()
-                                                        .and_then(|s| s.reload().err());
-                                                    match reload_err {
-                                                        Some(e) => format!(
-                                                            "deleted, but reopening the paper failed: {e}"
-                                                        ),
-                                                        None => format!(
-                                                            "deleted the artifact and {n} connection(s)"
-                                                        ),
-                                                    }
-                                                }
-                                                Err(e) => format!("could not delete: {e}"),
-                                            },
+                                    // The open paper's buffer takes part
+                                    // in the delete (#2095): unsaved edits
+                                    // are kept and the session stays in
+                                    // step, with no flush or reload.
+                                    Some((root, _index)) => {
+                                        match classify::delete_artifact_cascade_with_session(
+                                            root,
+                                            active_paper.as_deref_mut(),
+                                            &citekey,
+                                            &artifact_id,
+                                        ) {
+                                            Ok(n) => format!("deleted the artifact and {n} connection(s)"),
+                                            Err(e) => format!("could not delete: {e}"),
                                         }
                                     }
                                     // Previously a silent no-op: the button

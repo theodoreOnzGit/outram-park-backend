@@ -1384,6 +1384,9 @@ impl MindmapState {
         // Local recents, for the "Recently opened" inbox. `None` before a
         // folder is open, which simply means the node draws nothing.
         recent: Option<&crate::recent::RecentPapers>,
+        // The paper open in the reader, so a concept rename, move or delete
+        // edits its buffer rather than the file beneath it (#2095).
+        open_paper: Option<&mut crate::session::PaperSession>,
     ) -> Option<MindmapAction> {
         use crate::mindmap_layout::Point;
         use crate::mindmap_view::{
@@ -2239,7 +2242,7 @@ impl MindmapState {
             action = Some(MindmapAction::KnowledgeChanged);
         }
         if let (Some(root), Some(index)) = (root, index) {
-            if self.concept_ops_ui(ui, root, index) {
+            if self.concept_ops_ui(ui, root, index, open_paper) {
                 action = Some(MindmapAction::KnowledgeChanged);
             }
         }
@@ -2508,11 +2511,14 @@ impl MindmapState {
         ui: &mut egui::Ui,
         root: &KovanRoot,
         index: &KnowledgeIndex,
+        open_paper: Option<&mut crate::session::PaperSession>,
     ) -> bool {
-        use crate::concept_ops::{apply, plan, ConceptOp};
+        use crate::concept_ops::{apply_with_session, plan_with_session, ConceptOp};
         let mut done = false;
+        let mut open_paper = open_paper;
         let mut run = |me: &mut Self, path: &str, kind: EntityKind, op: ConceptOp| {
-            match plan(root, index, path, kind, &op).and_then(|p| apply(&p).map(|()| p)) {
+            let planned = plan_with_session(root, index, path, kind, &op, open_paper.as_deref());
+            match planned.and_then(|p| apply_with_session(&p, open_paper.as_deref_mut()).map(|()| p)) {
                 Ok(p) => {
                     me.message = p.summary();
                     // Standing on a concept that has moved or gone would
@@ -2628,7 +2634,7 @@ impl MindmapState {
 
         // ── Delete, with the plan's own counts in the confirmation ──────
         if let Some((path, kind)) = self.delete_draft.clone() {
-            let preview = plan(root, index, &path, kind, &ConceptOp::Delete);
+            let preview = crate::concept_ops::plan(root, index, &path, kind, &ConceptOp::Delete);
             let mut confirm = false;
             let mut close = false;
             egui::Window::new("Delete concept")

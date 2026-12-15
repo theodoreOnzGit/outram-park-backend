@@ -9,26 +9,71 @@
 //! workspace does not hold, `apply` changes nothing and answers
 //! [`ApplyError::Missing`]; the adapter loads it and calls again.
 //!
-//! Variants are added as kovan's writers move here, one at a time; today
-//! only relations (`kovan::relation`'s add, edit, delete and
-//! delete-incident).
+//! Variants are added as kovan's writers move here, one at a time:
+//! relations (`kovan::relation`), unowned mind-map links
+//! (`kovan::connections`), project-folder sections (`kovan::project`), and
+//! [`ResearchCommand::Rewrite`] for change sets planned outside the core
+//! (`kovan::concept_ops`, whose planning reads the knowledge index and the
+//! entity configs, which have not moved; #2102).
 //!
 //! Needs the `std` feature: the relation operations read artifacts with
 //! [`crate::artifact::literature::parse_document`], which needs
 //! `pulldown-cmark` (design question 7, #2119).
 
-use alloc::string::String;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 
 use crate::artifact::relation::RelationKind;
+use crate::node_id::NodeId;
+use crate::research::links::{self, Connection};
 use crate::research::relation_ops;
+use crate::research::sections::{self, SectionError};
 use crate::research::UserRelation;
-use crate::workspace::{ChangeSet, DocKey, ResearchWorkspace};
+use crate::workspace::{ChangeSet, DocKey, FileChange, ResearchWorkspace, Slot};
 
 /// A change to authored research data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ResearchCommand {
     /// Add, edit or delete user relations.
     Relation(RelationCommand),
+    /// Delete an artifact.
+    Artifact(ArtifactCommand),
+    /// Add or remove an unowned mind-map link.
+    Link(LinkCommand),
+    /// Edit a project folder document's section.
+    Section(SectionCommand),
+    /// Write a change set an adapter planned itself, each file checked
+    /// against its `base` when persisted like any other. For operations
+    /// whose planning has not moved into the core yet (concept rename,
+    /// move and delete).
+    Rewrite(ChangeSet),
+}
+
+/// Operations on a paper's artifacts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ArtifactCommand {
+    /// Delete artifact `artifact_id` of paper `citekey` and every relation
+    /// with it at either end (`kovan::classify::delete_artifact_cascade`),
+    /// as one change set. Never the paper's own header.
+    Delete { citekey: String, artifact_id: String, now: String },
+}
+
+/// The operations of `kovan::connections`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinkCommand {
+    /// Link `source` to `target`.
+    Add { source: NodeId, target: NodeId },
+    /// Remove the link between `a` and `b`, in either direction.
+    Remove { a: NodeId, b: NodeId },
+}
+
+/// The section edits of `kovan::project`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SectionCommand {
+    /// Replace section `name`'s body, if its range is still `expected`.
+    Write { doc: DocKey, name: String, expected: [usize; 2], body: String },
+    /// Append `block` to section `name`, creating the section if absent.
+    Append { doc: DocKey, name: String, block: String },
 }
 
 /// The relation operations of `kovan::relation`.
@@ -66,6 +111,14 @@ pub enum Reply {
     Deleted,
     /// How many relations a delete-incident removed.
     Removed(usize),
+    /// A link was added.
+    Linked,
+    /// Whether a link was there to remove.
+    Unlinked(bool),
+    /// A section was written.
+    SectionWritten,
+    /// A planned change set was staged.
+    Rewritten,
 }
 
 /// The changes a command made, and its reply.
@@ -89,6 +142,18 @@ pub enum ApplyError {
     RelationNotFound(String),
     /// Writing an artifact's TOML failed.
     Render(String),
+    /// A link from a node to itself.
+    SelfLink(String),
+    /// The two nodes are already linked, in one direction or the other.
+    DuplicateLink(String, String),
+    /// A section edit was refused.
+    Section(SectionError),
+    /// The document an edit needs is not in storage.
+    NotFound(DocKey),
+    /// The paper has no artifact with this id.
+    ArtifactNotFound { citekey: String, artifact_id: String },
+    /// The paper's own header artifact is never deleted.
+    CannotDeletePaper(String),
 }
 
 /// Apply `command` to `workspace`: on success its documents hold the
@@ -97,6 +162,12 @@ pub enum ApplyError {
 pub fn apply(workspace: &mut ResearchWorkspace, command: &ResearchCommand) -> Result<Applied, ApplyError> {
     let result = match command {
         ResearchCommand::Relation(c) => relation_ops::apply(workspace, c),
+        ResearchCommand::Artifact(ArtifactCommand::Delete { citekey, artifact_id, now }) => {
+            relation_ops::delete_artifact(workspace, citekey, artifact_id, now)
+        }
+        ResearchCommand::Link(c) => apply_link(workspace, c),
+        ResearchCommand::Section(c) => apply_section(workspace, c),
+        ResearchCommand::Rewrite(set) => Ok(Applied { changes: set.clone(), reply: Reply::Rewritten }),
     };
     match result {
         Ok(applied) => {
@@ -104,5 +175,91 @@ pub fn apply(workspace: &mut ResearchWorkspace, command: &ResearchCommand) -> Re
             Ok(applied)
         }
         Err(e) => Err(e),
+    }
+}
+
+/// `key`'s text, `None` if storage has none; [`ApplyError::Missing`] if the
+/// adapter has not loaded it.
+fn text_of(ws: &ResearchWorkspace, key: &DocKey) -> Result<Option<String>, ApplyError> {
+    match ws.slot(key) {
+        None => Err(ApplyError::Missing(key.clone())),
+        Some(Slot::Absent) => Ok(None),
+        Some(Slot::Loaded(doc)) => Ok(Some(doc.text().to_string())),
+    }
+}
+
+/// A one-file change set replacing `key` with `new_text`, based on what
+/// the workspace holds for it.
+fn one_change(ws: &ResearchWorkspace, key: DocKey, new_text: String) -> ChangeSet {
+    let base = ws.document(&key).map(|d| d.base());
+    ChangeSet { changes: alloc::vec![FileChange { key, base, new_text }] }
+}
+
+fn apply_link(ws: &ResearchWorkspace, command: &LinkCommand) -> Result<Applied, ApplyError> {
+    let text = match text_of(ws, &DocKey::Connections) {
+        Ok(t) => t.unwrap_or_default(),
+        Err(e) => return Err(e),
+    };
+    let all = links::parse(&text);
+    let (kept, reply): (Vec<Connection>, Reply) = match command {
+        LinkCommand::Add { source, target } => {
+            if source == target {
+                return Err(ApplyError::SelfLink(source.to_string()));
+            }
+            if all.iter().any(|c| links::joins(c, source, target)) {
+                return Err(ApplyError::DuplicateLink(source.to_string(), target.to_string()));
+            }
+            let mut all = all;
+            all.push(Connection { source: source.clone(), target: target.clone() });
+            (all, Reply::Linked)
+        }
+        LinkCommand::Remove { a, b } => {
+            let kept: Vec<Connection> = all.iter().filter(|c| !links::joins(c, a, b)).cloned().collect();
+            if kept.len() == all.len() {
+                return Ok(Applied { changes: ChangeSet::default(), reply: Reply::Unlinked(false) });
+            }
+            (kept, Reply::Unlinked(true))
+        }
+    };
+    match links::render(&kept) {
+        Ok(new_text) => Ok(Applied { changes: one_change(ws, DocKey::Connections, new_text), reply }),
+        Err(e) => Err(ApplyError::Render(e)),
+    }
+}
+
+fn apply_section(ws: &ResearchWorkspace, command: &SectionCommand) -> Result<Applied, ApplyError> {
+    let doc = match command {
+        SectionCommand::Write { doc, .. } | SectionCommand::Append { doc, .. } => doc,
+    };
+    let text = match text_of(ws, doc) {
+        Ok(Some(t)) => t,
+        Ok(None) => return Err(ApplyError::NotFound(doc.clone())),
+        Err(e) => return Err(e),
+    };
+    let edited = match command {
+        SectionCommand::Write { name, expected, body, .. } => sections::write(&text, name, *expected, body),
+        SectionCommand::Append { name, block, .. } => sections::append(&text, name, block),
+    };
+    match edited {
+        Ok(new_text) => Ok(Applied { changes: one_change(ws, doc.clone(), new_text), reply: Reply::SectionWritten }),
+        Err(e) => Err(ApplyError::Section(e)),
+    }
+}
+
+impl core::fmt::Display for ApplyError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Missing(k) => write!(f, "document not loaded: {k:?}"),
+            Self::SelfRelation(n) => write!(f, "{n} cannot relate to itself"),
+            Self::SourceNotArtifact(n) => write!(f, "{n} does not belong to a paper"),
+            Self::RelationNotFound(id) => write!(f, "no relation {id}"),
+            Self::Render(m) => write!(f, "{m}"),
+            Self::SelfLink(n) => write!(f, "{n} cannot link to itself"),
+            Self::DuplicateLink(a, b) => write!(f, "{a} and {b} are already linked"),
+            Self::Section(e) => write!(f, "{e:?}"),
+            Self::NotFound(k) => write!(f, "not found: {k:?}"),
+            Self::ArtifactNotFound { citekey, artifact_id } => write!(f, "no artifact {artifact_id} in {citekey}"),
+            Self::CannotDeletePaper(c) => write!(f, "{c}'s own header is never deleted"),
+        }
     }
 }

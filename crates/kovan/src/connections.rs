@@ -35,20 +35,20 @@
 //! [`crate::index`] applies to a malformed entity: one bad row must not make
 //! the rest unreadable.
 
-use serde::{Deserialize, Serialize};
+use kovan_core::command::{ApplyError, LinkCommand, Reply, ResearchCommand};
+use kovan_core::document::Revision;
+use kovan_core::research::links;
+use kovan_core::workspace::{ChangeSet, DocKey, FileChange};
 
 use crate::node_id::NodeId;
+use crate::research_store::{self, StoreError};
 use crate::root::KovanRoot;
 
-/// One user-made link between two nodes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Connection {
-    /// The node the link was made *from* — the concept whose star shows it
-    /// as an outgoing hyperlink.
-    pub source: NodeId,
-    /// The node it points at.
-    pub target: NodeId,
-}
+/// One user-made link between two nodes: `source` is the node the link
+/// was made from, `target` the node it points at. Moved to
+/// `kovan_core::research::links` on 2026-12-15 (#2095) and re-exported
+/// here unchanged.
+pub use kovan_core::research::links::Connection;
 
 /// What went wrong writing the file. Reading never fails (see the module
 /// doc's "Totality").
@@ -77,71 +77,77 @@ impl std::fmt::Display for ConnectionsError {
 
 impl std::error::Error for ConnectionsError {}
 
-/// The on-disk shape. A table array, so the file reads as a list of links
-/// and a hand edit is obvious:
+/// The on-disk shape, a table array under a comment header, now written by
+/// `kovan_core::research::links` (#2095):
 ///
 /// ```toml
 /// [[connection]]
 /// source = "library:concept/njoy"
 /// target = "corpus:concept/nuclear-data/njoy"
 /// ```
-#[derive(Debug, Default, Serialize, Deserialize)]
-struct ConnectionsFile {
-    #[serde(default, rename = "connection")]
-    connections: Vec<Entry>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct Entry {
-    source: String,
-    target: String,
-}
-
-/// Every connection in `root`, in the order they were made.
 ///
-/// A missing or unreadable file gives an empty list, and an entry with an
-/// unparseable node id is skipped — see the module doc.
+/// Every connection in `root`, in the order they were made.
 pub fn load(root: &KovanRoot) -> Vec<Connection> {
-    let Ok(text) = std::fs::read_to_string(root.mindmap_connections()) else {
-        return Vec::new();
-    };
-    let parsed: ConnectionsFile = toml::from_str(&text).unwrap_or_default();
-    parsed
-        .connections
-        .into_iter()
-        .filter_map(|e| {
-            Some(Connection {
-                source: NodeId::parse(&e.source).ok()?,
-                target: NodeId::parse(&e.target).ok()?,
-            })
-        })
-        .collect()
+    match std::fs::read_to_string(root.mindmap_connections()) {
+        Ok(text) => links::parse(&text),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// Run one link command through the one writer ([`crate::research_store`])
+/// and map its errors onto [`ConnectionsError`].
+fn run(root: &KovanRoot, command: ResearchCommand) -> Result<Reply, ConnectionsError> {
+    match research_store::run(root, &command) {
+        Ok(applied) => Ok(applied.reply),
+        Err(StoreError::Apply(ApplyError::SelfLink(n))) => Err(ConnectionsError::SelfLink(n)),
+        Err(StoreError::Apply(ApplyError::DuplicateLink(a, b))) => Err(ConnectionsError::Duplicate(a, b)),
+        Err(StoreError::Apply(ApplyError::Render(m))) => Err(ConnectionsError::Render(m)),
+        Err(StoreError::Io { source, .. }) => Err(ConnectionsError::Io(source)),
+        Err(other) => Err(ConnectionsError::Io(std::io::Error::other(other.to_string()))),
+    }
 }
 
 /// Write `connections` to `root`, replacing whatever was there, creating
 /// `mindmap/` if this is the first one.
+///
+/// Since 2026-12-15 through the one writer (#2095), as a rewrite based on
+/// what the file holds now: "replacing whatever was there" is this
+/// function's contract, so it checks nothing against an earlier read, but
+/// it is journalled like every other write.
 pub fn save(root: &KovanRoot, connections: &[Connection]) -> Result<(), ConnectionsError> {
-    let file = ConnectionsFile {
-        connections: connections
-            .iter()
-            .map(|c| Entry {
-                source: c.source.to_string(),
-                target: c.target.to_string(),
-            })
-            .collect(),
+    let new_text = match links::render(connections) {
+        Ok(t) => t,
+        Err(m) => return Err(ConnectionsError::Render(m)),
     };
-    let body =
-        toml::to_string_pretty(&file).map_err(|e| ConnectionsError::Render(e.to_string()))?;
     let path = root.mindmap_connections();
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(ConnectionsError::Io)?;
+        match std::fs::create_dir_all(dir) {
+            Ok(()) => {}
+            Err(e) => return Err(ConnectionsError::Io(e)),
+        }
     }
-    let header = "# Kovan mind-map connections.\n\
-                  #\n\
-                  # One entry per link the user made between two nodes, written in the\n\
-                  # direction it was made. The reverse is derived when the map is drawn,\n\
-                  # so a link is never recorded twice.\n\n";
-    std::fs::write(&path, format!("{header}{body}")).map_err(ConnectionsError::Io)
+    let base = match std::fs::read(&path) {
+        Ok(bytes) => Some(Revision::of(&bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(ConnectionsError::Io(e)),
+    };
+    let set = ChangeSet { changes: vec![FileChange { key: DocKey::Connections, base, new_text }] };
+    match run(root, ResearchCommand::Rewrite(set)) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+/// Create `mindmap/`, which the writer does not create, before a link
+/// write.
+fn ensure_dir(root: &KovanRoot) -> Result<(), ConnectionsError> {
+    match root.mindmap_connections().parent() {
+        Some(dir) => match std::fs::create_dir_all(dir) {
+            Ok(()) => Ok(()),
+            Err(e) => Err(ConnectionsError::Io(e)),
+        },
+        None => Ok(()),
+    }
 }
 
 /// Record a link from `source` to `target`.
@@ -153,33 +159,26 @@ pub fn save(root: &KovanRoot, connections: &[Connection]) -> Result<(), Connecti
 /// direction** — the reverse is derived, so recording it again would only
 /// draw the same link twice.
 pub fn add(root: &KovanRoot, source: &NodeId, target: &NodeId) -> Result<(), ConnectionsError> {
-    if source == target {
-        return Err(ConnectionsError::SelfLink(source.to_string()));
+    match ensure_dir(root) {
+        Ok(()) => {}
+        Err(e) => return Err(e),
     }
-    let mut all = load(root);
-    if all.iter().any(|c| joins(c, source, target)) {
-        return Err(ConnectionsError::Duplicate(
-            source.to_string(),
-            target.to_string(),
-        ));
+    let command = ResearchCommand::Link(LinkCommand::Add { source: source.clone(), target: target.clone() });
+    match run(root, command) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(e),
     }
-    all.push(Connection {
-        source: source.clone(),
-        target: target.clone(),
-    });
-    save(root, &all)
 }
 
 /// Remove the link between `a` and `b`, whichever direction it was made in.
 /// `false` means there was none.
 pub fn remove(root: &KovanRoot, a: &NodeId, b: &NodeId) -> Result<bool, ConnectionsError> {
-    let all = load(root);
-    let kept: Vec<Connection> = all.iter().filter(|c| !joins(c, a, b)).cloned().collect();
-    if kept.len() == all.len() {
-        return Ok(false);
+    let command = ResearchCommand::Link(LinkCommand::Remove { a: a.clone(), b: b.clone() });
+    match run(root, command) {
+        Ok(Reply::Unlinked(removed)) => Ok(removed),
+        Ok(other) => Err(ConnectionsError::Render(format!("unexpected reply {other:?}"))),
+        Err(e) => Err(e),
     }
-    save(root, &kept)?;
-    Ok(true)
 }
 
 /// Every connection with `node` at either end, and the node at the *other*
@@ -201,11 +200,6 @@ pub fn for_node<'a>(connections: &'a [Connection], node: &NodeId) -> Vec<&'a Nod
             }
         })
         .collect()
-}
-
-/// Whether `c` joins `a` and `b`, in either direction.
-fn joins(c: &Connection, a: &NodeId, b: &NodeId) -> bool {
-    (&c.source == a && &c.target == b) || (&c.source == b && &c.target == a)
 }
 
 #[cfg(test)]
@@ -332,5 +326,48 @@ mod tests {
         std::fs::create_dir_all(root.mindmap_dir()).unwrap();
         std::fs::write(root.mindmap_connections(), "this is not toml {{{").unwrap();
         assert!(load(&root).is_empty());
+    }
+
+    /// #2095 gate, written before `add`/`remove`/`save` moved to the one
+    /// writer: the file they write is byte-identical to what the pre-2095
+    /// writer wrote (toml 0.8's `to_string_pretty` under the same header,
+    /// kept here as the reference) for the same links, including none.
+    #[test]
+    fn connections_writes_are_byte_identical_to_the_pre_2095_writer() {
+        fn reference(links: &[(String, String)]) -> String {
+            #[derive(serde::Serialize)]
+            struct File {
+                #[serde(rename = "connection")]
+                connections: Vec<E>,
+            }
+            #[derive(serde::Serialize)]
+            struct E {
+                source: String,
+                target: String,
+            }
+            let body = toml::to_string_pretty(&File {
+                connections: links.iter().map(|(s, t)| E { source: s.clone(), target: t.clone() }).collect(),
+            })
+            .unwrap();
+            format!(
+                "# Kovan mind-map connections.\n#\n# One entry per link the user made between two nodes, written in the\n\
+                 # direction it was made. The reverse is derived when the map is drawn,\n# so a link is never recorded twice.\n\n{body}"
+            )
+        }
+        let (_dir, root) = make_root();
+        add(&root, &mine("njoy"), &corpus("nuclear-data/njoy")).unwrap();
+        add(&root, &mine("a"), &mine("b/c")).unwrap();
+        let two = std::fs::read_to_string(root.mindmap_connections()).unwrap();
+        assert_eq!(
+            two,
+            reference(&[
+                (mine("njoy").to_string(), corpus("nuclear-data/njoy").to_string()),
+                (mine("a").to_string(), mine("b/c").to_string()),
+            ])
+        );
+        assert!(remove(&root, &mine("b/c"), &mine("a")).unwrap());
+        assert!(remove(&root, &mine("njoy"), &corpus("nuclear-data/njoy")).unwrap());
+        let none = std::fs::read_to_string(root.mindmap_connections()).unwrap();
+        assert_eq!(none, reference(&[]));
     }
 }
