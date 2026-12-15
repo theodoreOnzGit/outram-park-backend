@@ -52,13 +52,10 @@ use crate::root::KovanRoot;
 /// Filename marking a directory as a Kovan entity (§6, §7).
 pub const ENTITY_MARKER: &str = "kovan.toml";
 
-/// The classification every paper lands in when the user has not chosen one.
-///
-/// §7 requires a paper to belong to at least one topic or project, and also
-/// requires "an `Unsorted` inbox/classification for rapid ingestion" — this is
-/// that inbox. Ingestion should file into it rather than leaving a paper
-/// unclassified, so nothing is ever lost by being unfiled.
-pub const UNSORTED: &str = "unsorted";
+// `UNSORTED` and `Classification` moved to `kovan_core::classification`
+// on 2026-12-15 (GitHub #2119, PR 4), with the artifact schema that embeds
+// them; re-exported so `kovan::entity::{Classification, UNSORTED}` still work.
+pub use kovan_core::classification::{Classification, UNSORTED};
 
 /// The `schema_version` this build reads and writes for entities.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -271,45 +268,6 @@ pub struct SourceRef {
     /// before that, or whose PDF is in no corpus repository.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
-}
-
-/// Which topics and projects an entity belongs to (§7, §16).
-///
-/// Values are slash-separated paths within the respective tree, e.g.
-/// `"htgrs/materials/graphite-properties"` — matching §16's fine-grained
-/// classification syntax exactly, so paper-level and artifact-level
-/// classification are written the same way.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct Classification {
-    /// Topic paths, e.g. `"htgrs/thermal-hydraulics"`.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub topics: Vec<String>,
-    /// Project paths, e.g. `"outram-park"`.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub projects: Vec<String>,
-}
-
-impl Classification {
-    /// The inbox classification for a paper that has not been sorted yet — a
-    /// single topic, [`UNSORTED`].
-    pub fn unsorted() -> Self {
-        Self {
-            topics: vec![UNSORTED.to_string()],
-            projects: Vec::new(),
-        }
-    }
-
-    /// Whether this entity belongs to nothing at all.
-    ///
-    /// §7 forbids this for papers; [`EntityConfig::validate`] enforces it.
-    pub fn is_empty(&self) -> bool {
-        self.topics.is_empty() && self.projects.is_empty()
-    }
-
-    /// Total number of classifications, across both trees.
-    pub fn len(&self) -> usize {
-        self.topics.len() + self.projects.len()
-    }
 }
 
 /// A BibTeX cite key that is safe to use as a directory and file name.

@@ -1,16 +1,19 @@
 //! The **kovan Markdown artifact** model's parser-free half: the block and
 //! scan result types, the relation (anchor) records, and the pure text
-//! functions that write a block and find its extent (GitHub #2119, PR 3).
+//! functions that write a block and find its extent (GitHub #2119, PR 3);
+//! since PR 4 also the scanner ([`scan`]) and the literature schema,
+//! reader and writer ([`literature`], formerly `kovan::artifact`).
 //!
 //! Moved here on 2026-12-15 from `kovan_common::artifact`, which re-exports
 //! every item, so `kovan_common::artifact::{ScannedBlock, render_block, ..}`
 //! and `kovan_common::artifact::relation::*` keep working and no on-disk
-//! byte changes. **The scanner (`scan_blocks`, `has_kovan_table`) stays in
-//! `kovan-common`**: it is built on `pulldown-cmark` and `toml` 0.8, and
-//! pulldown-cmark has no `no_std` build (checked 2026-12-15: 0.12.2, the
-//! pinned version, and 0.13.6, the latest, both require `std`). Moving it
-//! needs a `no_std` Markdown parser shown to find the same blocks, a
-//! maintainer decision recorded on #2119.
+//! byte changes. ~~**The scanner (`scan_blocks`, `has_kovan_table`) stays in
+//! `kovan-common`**~~ **CORRECTED 2026-12-15 (PR 4):** the scanner moved
+//! here too, behind the `std` feature: it is built on `pulldown-cmark`,
+//! which has no `no_std` build (checked 2026-12-15: 0.12.2, the pinned
+//! version, and 0.13.6, the latest, both require `std`). A `no_std` build
+//! of it needs a `no_std` Markdown parser shown to find the same blocks
+//! (design question 7 on #2119).
 //!
 //! What an artifact is, and the scanner's rules, are documented on
 //! `kovan_common::artifact`.
@@ -19,7 +22,13 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+pub mod literature;
 pub mod relation;
+pub mod scan;
+
+pub use scan::has_kovan_table;
+#[cfg(feature = "std")]
+pub use scan::{scan_blocks, scan_blocks_with};
 
 /// The Markdown heading depth that delimits one artifact from the next: a
 /// single `#` (maintainer direction, GitHub #35, 2026-09-08).

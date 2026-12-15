@@ -403,6 +403,12 @@ postcard = { version = "1.1", default-features = false, features = ["alloc"] }
 # bundled style archive) off; the items come from our own Zotero import as
 # CSL-JSON, and the style and locale files are pinned in kovan-literature/data/csl.
 toml = "0.8"                 # metadata / config
+# toml 0.9 without `std`, for kovan-core's artifact reader and writer
+# (gh:#2119 PR 4). Measured 2026-12-15 to write the same bytes as 0.8
+# (plain and pretty) on every TOML block of a real library and of this
+# workspace; pinned by crates/kovan-core/tests/toml_parity.rs. A member takes
+# it as `toml-nostd` and forwards `toml-nostd/std` from its own `std`.
+toml-nostd = { package = "toml", version = "0.9", default-features = false, features = ["serde", "parse", "display"] }
 pulldown-cmark = { version = "0.12", default-features = false }  # the only Markdown parser KOVAN starts with
 ignore = "0.4"               # fd/ripgrep's walker: .gitignore-aware file discovery
 grep-searcher = "0.1"        # ripgrep engine — deterministic text search ...

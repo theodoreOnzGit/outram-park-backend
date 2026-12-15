@@ -44,152 +44,20 @@
 //! The relation records, [`ScannedBlock`], [`Scan`], [`UnparseableFence`],
 //! [`ARTIFACT_LEVEL`], [`line_of`], [`render_block`] and [`heading_span`]
 //! now live in `kovan_core::artifact` and are re-exported here unchanged
-//! (GitHub #2119). The scanner below stays, because `pulldown-cmark` has no
-//! `no_std` build.
+//! (GitHub #2119). ~~The scanner below stays, because `pulldown-cmark` has
+//! no `no_std` build.~~ **CORRECTED 2026-12-15 (PR 4):** the scanner
+//! ([`scan_blocks`], [`scan_blocks_with`], [`has_kovan_table`]) moved too,
+//! behind kovan-core's `std` feature; it is re-exported here and its tests
+//! below still run through it. `has_kovan_table` now parses with `toml` 0.9.
 
 // The relation records, the block types and the pure text helpers moved to
 // kovan-core on 2026-12-15 (GitHub #2119, PR 3); re-exported so every path
 // below `kovan_common::artifact` is unchanged.
 pub use kovan_core::artifact::relation;
 pub use kovan_core::artifact::{
-    heading_span, line_of, render_block, Scan, ScannedBlock, UnparseableFence, ARTIFACT_LEVEL,
+    has_kovan_table, heading_span, line_of, render_block, scan_blocks, scan_blocks_with, Scan,
+    ScannedBlock, UnparseableFence, ARTIFACT_LEVEL,
 };
-
-/// Whether `toml_text` parses as TOML and holds a top-level `kovan` key
-/// (checked structurally, so a string value that mentions `[kovan]` is not
-/// mistaken for one).
-pub fn has_kovan_table(toml_text: &str) -> bool {
-    toml::from_str::<toml::Value>(toml_text)
-        .ok()
-        .and_then(|v| v.get("kovan").cloned())
-        .is_some()
-}
-
-/// Scan `markdown` for artifact blocks (module doc). For each `#` heading
-/// immediately followed by a `toml` fence holding `[kovan]`, `read` is called
-/// with the heading, its 1-based line and the fence's TOML text; `Ok` keeps
-/// the block, `Err` records a problem and skips it.
-///
-/// Never fails as a whole and never panics.
-pub fn scan_blocks<T, E>(
-    markdown: &str,
-    read: impl FnMut(&str, usize, &str) -> Result<T, E>,
-) -> Scan<T, E> {
-    scan_blocks_with(markdown, UnparseableFence::Ignore, read)
-}
-
-/// [`scan_blocks`] with the choice of what to do with an unparseable fence.
-pub fn scan_blocks_with<T, E>(
-    markdown: &str,
-    unparseable: UnparseableFence,
-    mut read: impl FnMut(&str, usize, &str) -> Result<T, E>,
-) -> Scan<T, E> {
-    use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
-
-    let mut out = Scan {
-        blocks: Vec::new(),
-        problems: Vec::new(),
-    };
-
-    // (heading text, level, byte offset of the heading)
-    let mut pending: Option<(String, u8, usize)> = None;
-    let mut heading_text = String::new();
-    let mut in_heading = false;
-    let mut heading_start = 0usize;
-    let mut heading_level = 1u8;
-
-    // Set while inside a fenced `toml` block that directly follows a heading.
-    let mut toml_buf: Option<String> = None;
-    let mut fence_end = 0usize;
-
-    let parser = Parser::new_ext(
-        markdown,
-        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH,
-    );
-    for (event, range) in parser.into_offset_iter() {
-        match event {
-            Event::Start(Tag::Heading { level, .. }) => {
-                // Only a level-1 heading closes the previous artifact.
-                if level as u8 == ARTIFACT_LEVEL {
-                    if let Some(a) = out.blocks.last_mut() {
-                        if a.body.is_empty() && fence_end > 0 && fence_end <= range.start {
-                            a.body = markdown[fence_end..range.start].trim().to_string();
-                        }
-                    }
-                }
-                in_heading = true;
-                heading_text.clear();
-                heading_start = range.start;
-                heading_level = level as u8;
-            }
-            Event::Text(t) | Event::Code(t) if in_heading => heading_text.push_str(&t),
-            Event::End(TagEnd::Heading(_)) => {
-                in_heading = false;
-                pending = (heading_level == ARTIFACT_LEVEL).then(|| {
-                    (
-                        heading_text.trim().to_string(),
-                        heading_level,
-                        heading_start,
-                    )
-                });
-            }
-            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(lang)))
-                if pending.is_some() && lang.split(',').next().unwrap_or("").trim() == "toml" =>
-            {
-                toml_buf = Some(String::new());
-            }
-            Event::Text(t) if toml_buf.is_some() => {
-                if let Some(buf) = toml_buf.as_mut() {
-                    buf.push_str(&t);
-                }
-            }
-            Event::End(TagEnd::CodeBlock) => {
-                if let (Some(buf), Some((heading, level, offset))) =
-                    (toml_buf.take(), pending.take())
-                {
-                    let candidate = has_kovan_table(&buf)
-                        || (unparseable == UnparseableFence::Report
-                            && toml::from_str::<toml::Value>(&buf).is_err());
-                    if candidate {
-                        let line = line_of(markdown, offset);
-                        match read(&heading, line, &buf) {
-                            Ok(payload) => {
-                                fence_end = range.end;
-                                out.blocks.push(ScannedBlock {
-                                    heading,
-                                    level,
-                                    line,
-                                    payload,
-                                    body: String::new(),
-                                });
-                            }
-                            Err(e) => out.problems.push(e),
-                        }
-                    }
-                }
-            }
-            // Any other block between a heading and a fence breaks the
-            // "immediately followed by" rule.
-            Event::Start(Tag::Paragraph)
-            | Event::Start(Tag::BlockQuote(_))
-            | Event::Start(Tag::List(_))
-            | Event::Start(Tag::Table(_))
-                if toml_buf.is_none() =>
-            {
-                pending = None;
-            }
-            _ => {}
-        }
-    }
-
-    // The final artifact's body runs to the end of the document.
-    if let Some(a) = out.blocks.last_mut() {
-        if a.body.is_empty() && fence_end > 0 && fence_end <= markdown.len() {
-            a.body = markdown[fence_end..].trim().to_string();
-        }
-    }
-    out
-}
 
 #[cfg(test)]
 mod tests {

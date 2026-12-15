@@ -12,13 +12,6 @@ test_ids = [
 path = "crate::artifact"
 
 [[module."mod.rs".function]]
-id = "fn:765a85d85516626b"
-name = "has_kovan_table"
-qual = "has_kovan_table"
-hash = "sha256:b38896b04873bd7d7ae73e2e02d62230288f0bbec48e45e9bf3d01f0e9315d6f"
-doc_hash = "sha256:bea1d39f739d42a5d5cce96e5eebe28b6d92ebfd4898ded67f95d1420aab7307"
-
-[[module."mod.rs".function]]
 id = "fn:7d35c94a3ccb0107"
 name = "read_id"
 qual = "read_id"
@@ -33,20 +26,6 @@ qual = "render_block_round_trips"
 hash = "sha256:824408a5fa2b4e86e6a4da53fcfa784a9e41a6492dc51fdd7e750f36e2c47945"
 doc_hash = "sha256:98f28bca062ddea13d019d3c587c14492bf9a19cde109421d24220af4d7214ae"
 test = true
-
-[[module."mod.rs".function]]
-id = "fn:e5f0e4efff757273"
-name = "scan_blocks"
-qual = "scan_blocks"
-hash = "sha256:e5220d589b2ded1bce1ec070a22454758b029483f5c682560024561dd41c7125"
-doc_hash = "sha256:b102bbca13dfe6a7bd924ab4085e275b100a5fe9cb1861e468db21fe93b811e4"
-
-[[module."mod.rs".function]]
-id = "fn:d662b741d399f3cd"
-name = "scan_blocks_with"
-qual = "scan_blocks_with"
-hash = "sha256:e177b189f2409ad44114f76e413ebee198493d9f88a81eff8f19929e39bf804e"
-doc_hash = "sha256:030e67599eb8c8bfbc4357af656dcb6151d1737effcea95ae1d23143d0f14f67"
 
 [[module."mod.rs".function]]
 id = "fn:d6a82aba3eca83f7"

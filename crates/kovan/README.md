@@ -103,7 +103,9 @@ and `[[relation]]` tables anchor an artifact to literature or to code
 (`code:<file>::<Type::name>[@L<line>]`, optional `page`, `quote`, `commit`).
 Existing notes parse and re-serialise unchanged. The reference with worked
 examples is `docs/site/kovan-schema/index.html`, published on the workspace's
-GitHub Pages site; the parser's own docs are in `src/artifact.rs`.
+GitHub Pages site; the parser's own docs are in ~~`src/artifact.rs`~~
+`crates/kovan-core/src/artifact/literature.rs` (**CORRECTED 2026-12-15**:
+moved to kovan-core by #2119; `kovan::artifact` re-exports it).
 
 ## License — AGPL-3.0-only (~~differs from the workspace default~~ **the workspace default since 2026-10-20, gh:#973**)
 

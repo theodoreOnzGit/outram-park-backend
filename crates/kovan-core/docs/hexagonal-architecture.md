@@ -120,6 +120,12 @@ on-disk byte.
    scanner stayed in `kovan-common`. PR 4 therefore needs either a `no_std`
    Markdown parser shown to find the same blocks on real libraries, or the
    scanner kept behind the core's `std` feature (§8 Q7).
+   **PR 4 done 2026-12-15:** the scanner (behind `std`), `kovan::artifact`
+   (as `kovan_core::artifact::literature`) and `Classification` moved; the
+   artifact reader and writer use `toml` 0.9 without `std`, pinned to write
+   0.8's bytes by `tests/toml_parity.rs` (2232 workspace texts, plus 507 from
+   `teddy-kovan-repo` when `KOVAN_PARITY_LIBRARY` points at it). A
+   malformed block's message now has 0.9's wording.
 4. **Document session:** the buffer and revision half of `PaperSession` →
    `kovan_core::document::Document { text, revision }`, where `revision` is
    the SHA-256 of the bytes last read or written (`sha2` is `no_std`).

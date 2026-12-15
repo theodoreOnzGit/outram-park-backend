@@ -35,7 +35,15 @@ The design, its PR sequence and the open decisions are in
   `render_block` / `heading_span` / `line_of` helpers, moved from
   `kovan_common::artifact`, which re-exports them. The Markdown scanner stays
   in `kovan-common`: `pulldown-cmark` has no `no_std` build.
-- **Not implemented yet:** the literature artifact schema (`kovan::artifact`), document sessions,
+- **Implemented (PR 4):** `artifact::literature`, the literature artifact
+  schema, reader (`parse_document`) and writer (`render_artifact_block`),
+  moved from `kovan::artifact`, which re-exports it; `artifact::scan`, the
+  Markdown block scanner, moved from `kovan-common`; and `classification`,
+  moved from `kovan::entity`. TOML is read and written with `toml` 0.9
+  without `std`; `tests/toml_parity.rs` pins that it writes the same bytes as
+  0.8. The scanner and `parse_document` need the `std` feature
+  (`pulldown-cmark` has no `no_std` build).
+- **Not implemented yet:** document sessions,
   `ResearchWorkspace` and `ResearchCommand`. They move in over the PRs listed
   in the design document.
 

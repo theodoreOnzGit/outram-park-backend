@@ -23,14 +23,20 @@ maturity = 1
 # feature from this crate's (root CLAUDE.md, new-crate rule).
 # serde derives for the relation records (artifact::relation, gh:#2119 PR 3).
 serde-nostd.workspace = true
+# The artifact reader and writer (artifact::literature, gh:#2119 PR 4).
+toml-nostd.workspace = true
+# The Markdown block scanner (artifact::scan). No `no_std` build exists, so
+# it, and with it `parse_document`, need `std` (design question 7, #2119).
+pulldown-cmark = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The relation load-old-data test reads and writes TOML with the same toml
-# (0.8) the kovan writers use, so it pins the bytes users' files have.
+# (0.8) the other kovan writers use, so it pins the bytes users' files have;
+# tests/toml_parity.rs compares it with the core's 0.9.
 toml.workspace = true
 
 [features]
 # Without `std` the crate is `no_std` + `alloc` (checked on a bare-metal
 # target by scripts/check-nostd.sh). `std` forwards to every dependency.
 default = ["std"]
-std = ["serde-nostd/std"]
+std = ["serde-nostd/std", "toml-nostd/std", "dep:pulldown-cmark"]

@@ -4,6 +4,56 @@ crate = "kovan-core"
 dir = "crates/kovan-core/src"
 crate_root = true
 
+[module."classification.rs"]
+path = "crate::classification"
+
+[[module."classification.rs".function]]
+id = "fn:635947d0f4192b34"
+name = "Classification"
+qual = "Classification"
+item = "type"
+shape = "struct"
+hash = "sha256:c22e57e3f008502c13a3e9df842a98d0683b53d68fdab4f88d1af83729e2e017"
+doc_hash = "sha256:0a33053afb5d2b497cfc95d7e75d51df46611c92f1da3f694a6ea51357cefb3a"
+
+[[module."classification.rs".function]]
+id = "fn:d1f55d80d8d07bd9"
+name = "is_empty"
+qual = "Classification::is_empty"
+hash = "sha256:6a949c89ecb0a0870881d031d55d73122160d8b8df934dce1481d24ad6ef91ef"
+doc_hash = "sha256:b94e116d3a55f5a5d2ce702c2a30060ca7388da25b3acd4d7aa0e7f1343f3c2f"
+
+[[module."classification.rs".function]]
+id = "fn:1fb1cb784fe3df17"
+name = "len"
+qual = "Classification::len"
+hash = "sha256:b65dc1bbfb6509402c3f15f0bb7a73decee06f9d2514bb267d09d34d6083e4c0"
+doc_hash = "sha256:f8d5e0b6d514573b10d1b38b79ea68aea1ed8024374f0dde79a74b3bf4e6cd17"
+
+[[module."classification.rs".function]]
+id = "fn:ca02474d7cb0fe2a"
+name = "unsorted"
+qual = "Classification::unsorted"
+hash = "sha256:755a9d3f61f589a20c7f0cd85f040de16a8d8068912e4c4eb8b9de5f310b3859"
+doc_hash = "sha256:46da9a7905056e2cc69bd3a618e78a8e59410321ad476aff26c1e04a3c6df245"
+
+[[module."classification.rs".function]]
+id = "fn:1b72babd7d4ba848"
+name = "UNSORTED"
+qual = "UNSORTED"
+item = "const"
+shape = "const"
+hash = "sha256:4b3bddd0a0831ec26dd972cb9a42f8940cf4557df68edc34f4f6767e81cb35da"
+doc_hash = "sha256:3df59a0f5e6a7cd40c78ee37bdb73e12707aedb6d7ee31acd53786412d527fe2"
+
+[[module."classification.rs".function]]
+id = "fn:c5ee137c408dc10e"
+name = "the_inbox_is_one_topic_and_empty_means_nothing"
+qual = "the_inbox_is_one_topic_and_empty_means_nothing"
+hash = "sha256:f118b627563cf95ecb3f9f6ef7c07521e1fba3471967ee05937a74930dba80c2"
+doc_hash = "sha256:f91b537c325f474c2d6729b478599a7bf2fc9634f49b39f54c1595abe570848f"
+test = true
+
 [module."lib.rs"]
 path = "crate"
 

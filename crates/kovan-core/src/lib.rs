@@ -15,7 +15,11 @@
 //! `kovan::node_id`, so every existing path keeps working); and
 //! [`artifact`], the relation (anchor) records and the parser-free block
 //! types and helpers, moved from `kovan_common::artifact` (re-exported
-//! there). The Markdown scanner itself stays in `kovan-common`, because
+//! there). ~~The Markdown scanner itself stays in `kovan-common`, because
+//! `pulldown-cmark` has no `no_std` build.~~ **CORRECTED 2026-12-15
+//! (PR 4):** the scanner, the literature artifact schema, reader and writer
+//! (formerly `kovan::artifact`) and [`classification`] moved here too. The
+//! scanner and `parse_document` need the `std` feature, because
 //! `pulldown-cmark` has no `no_std` build.
 //!
 //! **Planned, not implemented** (see `docs/hexagonal-architecture.md`):
@@ -32,6 +36,7 @@ extern crate alloc;
 extern crate serde_nostd as serde;
 
 pub mod artifact;
+pub mod classification;
 pub mod node_id;
 
 /// What this crate is for, in one line (the workspace's placeholder pattern).
