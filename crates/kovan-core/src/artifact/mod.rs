@@ -127,6 +127,29 @@ pub fn heading_span(md: &str, line: usize, level: u8) -> core::ops::Range<usize>
     start..end
 }
 
+/// Replace lines `range` (0-based, end-exclusive) of `md` with
+/// `replacement`, keeping every other line verbatim and the document
+/// newline-terminated.
+///
+/// Moved from `kovan::classify::splice_lines` on 2026-12-15 (GitHub #2119,
+/// PR 6), unchanged, so the relation operations in the core and kovan's
+/// artifact edits splice the same way; `kovan::classify` calls this one.
+pub fn splice_lines(md: &str, range: core::ops::Range<usize>, replacement: &str) -> String {
+    let lines: Vec<&str> = md.lines().collect();
+    let mut out = String::new();
+    for line in &lines[..range.start.min(lines.len())] {
+        out.push_str(line);
+        out.push('\n');
+    }
+    out.push_str(replacement.trim_end());
+    out.push('\n');
+    for line in lines.iter().skip(range.end.min(lines.len())) {
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,5 +173,16 @@ mod tests {
         assert_eq!(heading_span(&md, 1, ARTIFACT_LEVEL), 0..9);
         assert_eq!(heading_span(&md, b_line, ARTIFACT_LEVEL), 9..md.lines().count());
         assert_eq!(render_block(9, "C", "x = 1", "").lines().next(), Some("###### C"));
+    }
+
+    /// Methodology: splice a middle range, an empty replacement and a range
+    /// past the end, as `kovan::classify` used it.
+    ///
+    /// Result (2026-12-15): passes.
+    #[test]
+    fn splice_lines_replaces_only_the_range() {
+        assert_eq!(splice_lines("a\nb\nc\n", 1..2, "X\n\n"), "a\nX\nc\n");
+        assert_eq!(splice_lines("a\nb\nc", 1..2, ""), "a\n\nc\n");
+        assert_eq!(splice_lines("a\n", 5..9, "z"), "a\nz\n");
     }
 }

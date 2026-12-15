@@ -54,6 +54,61 @@ hash = "sha256:f118b627563cf95ecb3f9f6ef7c07521e1fba3471967ee05937a74930dba80c2"
 doc_hash = "sha256:f91b537c325f474c2d6729b478599a7bf2fc9634f49b39f54c1595abe570848f"
 test = true
 
+[module."command.rs"]
+path = "crate::command"
+
+[[module."command.rs".function]]
+id = "fn:71ca75fe83715083"
+name = "Applied"
+qual = "Applied"
+item = "type"
+shape = "struct"
+hash = "sha256:53cf3c4021908fa4848e88fec6338905e461e807c37f5e3ce6e51d30ccb00cd5"
+doc_hash = "sha256:cf81f975aa59312435b5f9219bd30a68607d539e5ea7ee27cf93fe142d6a52ec"
+
+[[module."command.rs".function]]
+id = "fn:364c5b1939d8c4ff"
+name = "ApplyError"
+qual = "ApplyError"
+item = "type"
+shape = "enum"
+hash = "sha256:7cf77984d2e719138d3661454186b37242aff725cf74c47c79e07473e9cdd177"
+doc_hash = "sha256:54427bc4b8f046ed3505001cc75af5fe8eaecdc59e96014203c8408b4f7ff4a6"
+
+[[module."command.rs".function]]
+id = "fn:e20403de8095cf78"
+name = "RelationCommand"
+qual = "RelationCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:3175610b97cff73b7020530735c3194d21489f67ed85619be6f00e7f49903ac1"
+doc_hash = "sha256:ca3b487994d305f9479c4a237e569087598f87bd5a27efb6fb9cc31d941922ef"
+
+[[module."command.rs".function]]
+id = "fn:8ddbe4ac8032985f"
+name = "Reply"
+qual = "Reply"
+item = "type"
+shape = "enum"
+hash = "sha256:772a2eb76490057c521087b4057fa1ff4319af8cc26da728b831b8a157c95030"
+doc_hash = "sha256:8c351a9e2513df6ea7a5937e0342ca5fb84d06d4375322ab2ed9bd68266b5b1f"
+
+[[module."command.rs".function]]
+id = "fn:6dea4e4307b824aa"
+name = "ResearchCommand"
+qual = "ResearchCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:0e3f12e28e688340ac9bef0bf98a4ffd50197e03f97e8c7970ccc4d1f52fcd69"
+doc_hash = "sha256:c9176f0a79bf0cfecc26263f089504856830866be59b4811df682bc9cd8a3576"
+
+[[module."command.rs".function]]
+id = "fn:c32c2f2a6629136e"
+name = "apply"
+qual = "apply"
+hash = "sha256:494b95b5553f4daa811d0827ea47d992b363010ca58adda1bbd24817b55a1dae"
+doc_hash = "sha256:cc7a14f39ee2ea446bab2907e115ff1921b93db494812e7db7ce7579d797301c"
+
 [module."document.rs"]
 path = "crate::document"
 
@@ -367,3 +422,115 @@ name = "valid_path"
 qual = "valid_path"
 hash = "sha256:8448833ec2ca2858529042f6b7037d655840048bfa72668e69ff455d4393a671"
 doc_hash = "sha256:00266ddb502d6ae95407905ae573d59a4c677a6b52b9eebe6b8ebd2e64885f03"
+
+[module."workspace.rs"]
+path = "crate::workspace"
+
+[[module."workspace.rs".function]]
+id = "fn:6f2f4a8da5443579"
+name = "ChangeSet"
+qual = "ChangeSet"
+item = "type"
+shape = "struct"
+hash = "sha256:aeca7d9dbd91e5d82303da78f2b2368c4128eb6559e256114452ec588cb8966b"
+doc_hash = "sha256:c463ca546d236918679f7bb753fb4ce02002dc4611a47ad6c57e7138cb0ae6a2"
+
+[[module."workspace.rs".function]]
+id = "fn:5d8d3f9f6da58be5"
+name = "is_empty"
+qual = "ChangeSet::is_empty"
+hash = "sha256:3a457c4259312dccfc98fe98e98d26f96c0f2c40eb2b73149a68252a3751b544"
+doc_hash = "sha256:23fc4ec4cb1f787edcf02a9ec1ad2b871c442d3b3e61becba828b96df81a55e3"
+
+[[module."workspace.rs".function]]
+id = "fn:194b648f10d88aa9"
+name = "DocKey"
+qual = "DocKey"
+item = "type"
+shape = "enum"
+hash = "sha256:48948be02637ba54187b786e874a86b77e7b16169738d5143895a208bf7ba287"
+doc_hash = "sha256:be308311da61f3562bbcaa5335233b1fd99b228a2e86325547d63a053ff97999"
+
+[[module."workspace.rs".function]]
+id = "fn:ffb27c0edd1f0c05"
+name = "FileChange"
+qual = "FileChange"
+item = "type"
+shape = "struct"
+hash = "sha256:ea8ffb8fca3b5c0dc9de8cbc21ea831415797cb9a2b292133b939ce147cc30a8"
+doc_hash = "sha256:97a8f881ebbd2248eaac4c60f084bd23ad6780d9ee7ba107f6482dbef7ba0507"
+
+[[module."workspace.rs".function]]
+id = "fn:b81a54d5520030d5"
+name = "ResearchWorkspace"
+qual = "ResearchWorkspace"
+item = "type"
+shape = "struct"
+hash = "sha256:63148bf77ced3f6dc5ad2fd2b0bf4dc2c1194f8e29859cc5969bd05c20277379"
+doc_hash = "sha256:6ff0747e7c8c9624ad5d472efdc87a4b2803c085cb27435c93fda4305dbd193c"
+
+[[module."workspace.rs".function]]
+id = "fn:eeae3898ce76b3b0"
+name = "document"
+qual = "ResearchWorkspace::document"
+hash = "sha256:2bf693ad00da505116d16ab080c0ac2e016e0e79be97d204ead78fe62c92bb10"
+doc_hash = "sha256:d63732b48f621a11043442d44c54cbb6c662ecdafacca45ea321f02acc35478c"
+
+[[module."workspace.rs".function]]
+id = "fn:69ac129a2e4e6552"
+name = "insert"
+qual = "ResearchWorkspace::insert"
+hash = "sha256:ddf4bb7151533f509c6c48ea982145e7fc5f164731a2622eed9ff18183454d3a"
+doc_hash = "sha256:8f4686ab73435d073adb16d3883b0a500323b0338c99e4c337c82ca72f64deb9"
+
+[[module."workspace.rs".function]]
+id = "fn:44a3c8fda1cfdc42"
+name = "keys"
+qual = "ResearchWorkspace::keys"
+hash = "sha256:2c1d0a115d19361da020030169058321dbb11d175e0e013f78303c1b4edad6e7"
+doc_hash = "sha256:6dc0eeb395d00d0566d44f49401c0bee10efb4c32f36d001c08d3f74d6cf8686"
+
+[[module."workspace.rs".function]]
+id = "fn:d773ffdec36bbf9e"
+name = "new"
+qual = "ResearchWorkspace::new"
+hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
+doc_hash = "sha256:7423cabf893e2aad1bbc262bf0e3e20a8e5d56ff7b3a9b54491cedea9bc9c909"
+
+[[module."workspace.rs".function]]
+id = "fn:2f7cfe32818b656f"
+name = "record_persisted"
+qual = "ResearchWorkspace::record_persisted"
+hash = "sha256:5e050a47c52a1f81fc666ca4c5e48c9fc603931e7b70b668fb4c07ed13e6ad4c"
+doc_hash = "sha256:61c916fc8236c203c147fb712e52bfcddaeb1c0eb4fbec5e360687ac34ca8bf4"
+
+[[module."workspace.rs".function]]
+id = "fn:e95b80c6a1559dd9"
+name = "slot"
+qual = "ResearchWorkspace::slot"
+hash = "sha256:03bcc01a2f4e3e8df3d037c48e58563d6e6aaebf1f21af4664a897f60745432f"
+doc_hash = "sha256:8f3a95d316adc8da7af22662b892ec09f683a17f5b85b6dbbc5fc4217e5a986b"
+
+[[module."workspace.rs".function]]
+id = "fn:92b5e1f2e71b033f"
+name = "stage"
+qual = "ResearchWorkspace::stage"
+hash = "sha256:a331ce0d5c6534b2294010a4346dfc757321759ec681d0ad31090b707ef234da"
+doc_hash = "sha256:432873f1c0be49795e0358c37926daef8be59846b44adc7031776982e5e24d77"
+
+[[module."workspace.rs".function]]
+id = "fn:b608064f8f46498e"
+name = "Slot"
+qual = "Slot"
+item = "type"
+shape = "enum"
+hash = "sha256:340a52593f5d456a31de13d5167f28929730a62e7b969f6d4430ae6bb27b86ef"
+doc_hash = "sha256:19a3979840dfc8c6610773ce747564afca69736cbf5e229eb0c5962f63203ee0"
+
+[[module."workspace.rs".function]]
+id = "fn:c994c41d36ba4512"
+name = "a_workspace_stages_and_records_changes"
+qual = "a_workspace_stages_and_records_changes"
+hash = "sha256:674248c54c2047f6379facc1d441e0793e89fe9d42d9013bb83173ba3aed0d6d"
+doc_hash = "sha256:b9fb7d62511f8ac8bee20edc373b4841c631b0a42d90963d9a1eaa434a0e62e4"
+test = true

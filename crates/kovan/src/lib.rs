@@ -105,6 +105,9 @@ pub mod site_search;
 pub mod standard_corpus;
 pub mod project;
 pub mod relation;
+/// The desktop adapter for kovan-core's research commands: load, apply,
+/// persist (#2119 PR 6, #2095).
+pub mod research_store;
 pub mod repo_management;
 pub mod repository;
 pub mod research_record;

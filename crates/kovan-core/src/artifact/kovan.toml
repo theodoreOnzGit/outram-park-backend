@@ -783,6 +783,21 @@ hash = "sha256:9c015acdd5501c1c2c9e93e13561f439e686caf5b445e8fffb80eb3fec0d408d"
 doc_hash = "sha256:7cb17ae66590da52d6fde4a9cec828cc3300eddd6c4a98dc7fe10bcf2cbc307d"
 test = true
 
+[[module."mod.rs".function]]
+id = "fn:9890d9c94528e189"
+name = "splice_lines"
+qual = "splice_lines"
+hash = "sha256:a4c14df9b65261d228bae30497286cb1eec2cae4733e762ac307c892bb4a07d3"
+doc_hash = "sha256:8bf43f9cf7fda54c9e04e4619d99b598f3b2184847bd9a80c0fbf5ad0e164c4a"
+
+[[module."mod.rs".function]]
+id = "fn:ea9211f02a26f71f"
+name = "splice_lines_replaces_only_the_range"
+qual = "splice_lines_replaces_only_the_range"
+hash = "sha256:37cfe352534bfa2a04f97151a93c30d4aaa9613a2755caa6e427e6d5da450791"
+doc_hash = "sha256:452471e67ba41237ee87a656b53990d433036c151216a06d9464122028fa4520"
+test = true
+
 [module."relation.rs"]
 path = "crate::artifact::relation"
 

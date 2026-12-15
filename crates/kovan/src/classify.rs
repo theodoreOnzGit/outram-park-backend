@@ -777,19 +777,9 @@ pub fn save_digitised_csv(
 /// [`replace_artifact_body`] does, and reuses this rather than a second
 /// hand-rolled line-splice (the workspace's "search before building" rule).
 pub(crate) fn splice_lines(md: &str, range: std::ops::Range<usize>, replacement: &str) -> String {
-    let lines: Vec<&str> = md.lines().collect();
-    let mut out = String::new();
-    for line in &lines[..range.start.min(lines.len())] {
-        out.push_str(line);
-        out.push('\n');
-    }
-    out.push_str(replacement.trim_end());
-    out.push('\n');
-    for line in lines.iter().skip(range.end.min(lines.len())) {
-        out.push_str(line);
-        out.push('\n');
-    }
-    out
+    // Moved to kovan-core on 2026-12-15 (#2119 PR 6), unchanged, so the
+    // core's relation operations splice the same way.
+    kovan_core::artifact::splice_lines(md, range, replacement)
 }
 
 /// Remove lines `range` (0-based, end-exclusive) from `md` outright — no

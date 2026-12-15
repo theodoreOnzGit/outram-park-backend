@@ -90,19 +90,18 @@
 //!   above under "Rejected alternatives".
 //! - **No live [`crate::session::PaperSession`] integration.** Every function
 //!   here reads a paper's Markdown fresh from disk and writes straight back
-//!   with [`crate::session::PaperSession::open`]/`save_document`, exactly
-//!   like [`crate::graph::KnowledgeGraph::rebuild`] and
-//!   [`crate::autocomplete::library_candidates`] already do for their own
-//!   cross-paper reads. A caller that *also* has a live, possibly-unsaved
-//!   session open for the very paper being mutated here (the PDF canvas
-//!   editing the same annotation, say) can have that session's buffer
-//!   silently clobbered by [`add_connection`]/[`edit_connection`]/
-//!   [`delete_connection`] writing straight to disk underneath it — §32's
-//!   "the buffer is authoritative while a paper is open" rule is a UI-layer
-//!   concern to route around (route the mutation through the open session
-//!   instead of this module when one exists), not something this module can
-//!   enforce from here. Left as a documented caveat for whoever wires up
-//!   op-30um.3, rather than guessed at without a concrete caller in hand.
+//!   ~~with [`crate::session::PaperSession::open`]/`save_document`~~
+//!   **CORRECTED 2026-12-15** (#2119 PR 6, #2095): through
+//!   [`crate::research_store`], which applies a `kovan_core`
+//!   `ResearchCommand::Relation` and writes the files it changed only after
+//!   checking that **every** one of them, the mindmap included, still holds
+//!   what was read. ~~A caller that *also* has a live, possibly-unsaved
+//!   session open for the very paper being mutated here … can have that
+//!   session's buffer silently clobbered~~ Since #777 a live session whose
+//!   file was changed by these functions refuses its next save with
+//!   `ChangedOnDisk` rather than clobbering; the GUI routes around this with
+//!   `synced_write` (save the session, write, reload), which #2095 retires
+//!   once the open session's document lives in the same workspace.
 //!
 //! ## `connections(node)` scans the whole library
 //!
@@ -118,20 +117,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
-use crate::artifact::{
-    block_span, parse_document, render_artifact_block, ArtifactKind, ArtifactMeta, ArtifactToml,
-    ARTIFACT_LEVEL,
-};
-use crate::entity::Classification;
-use crate::classify::splice_lines;
+use kovan_core::command::{ApplyError, RelationCommand, Reply, ResearchCommand};
+use kovan_core::research::relation_ops::relations_in;
+
 use crate::digitiser::dataset::utc_now_iso8601;
 use crate::digitiser::raster::hex_lower;
 #[cfg(test)]
 use crate::graph::artifact_node;
-use crate::graph::NodeId;
 use crate::index::KnowledgeIndex;
+use crate::research_store::{self, StoreError};
 use crate::root::KovanRoot;
-use crate::session::{PaperSession, SessionError};
+use crate::session::SessionError;
 
 /// The relation schema types, moved to `kovan_common::artifact::relation`
 /// on 2026-10-07 (GitHub #764) and re-exported here unchanged.
@@ -139,27 +135,10 @@ pub use kovan_common::artifact::relation::{
     CodeTarget, RelationKind, RelationRecord, Relations, CODE_PREFIX,
 };
 
-/// One user-authored relation between two graph nodes, in memory.
-///
-/// This is the full triple a caller reasons about; only [`RelationRecord`]
-/// (the `target`/`kind` half, with `source` implicit) is ever written to
-/// disk — see the module docs for why.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UserRelation {
-    /// Stable id, unique within the library. Generated once by
-    /// [`add_connection`] and never recomputed.
-    pub id: String,
-    /// The node this relation originates from: a node that belongs to a
-    /// paper, `artifact:<citekey>#<id>` or `paper:<citekey>` (~~always an
-    /// artifact node~~ CORRECTED 2026-10-07, `owning_paper` accepts both) —
-    /// see the module docs' "Restriction accepted for v1".
-    pub source: NodeId,
-    /// The node this relation points at. Any node identity string —
-    /// `paper:`, `artifact:` or `collection:`.
-    pub target: NodeId,
-    /// What kind of relationship this is.
-    pub kind: RelationKind,
-}
+/// One user-authored relation between two graph nodes, in memory. Moved
+/// to `kovan_core::research::UserRelation` on 2026-12-15 (#2119 PR 6) and
+/// re-exported here unchanged.
+pub use kovan_core::research::UserRelation;
 
 /// Errors from the connection CRUD operations.
 #[derive(Debug)]
@@ -205,12 +184,6 @@ impl std::fmt::Display for RelationError {
 
 impl std::error::Error for RelationError {}
 
-/// Parse `artifact:<citekey>#<id>` into `(citekey, id)`, or `None` if `node`
-/// is not that shape. The exact inverse of [`crate::graph::artifact_node`].
-fn parse_artifact_node(node: &str) -> Option<(&str, &str)> {
-    node.strip_prefix("artifact:")?.split_once('#')
-}
-
 /// A short, unique-enough id for a new relation: a `sha2` digest of a
 /// nanosecond timestamp plus a process-local atomic counter, truncated to 12
 /// hex characters — the same length as the prototype's
@@ -232,196 +205,45 @@ fn generate_relation_id() -> String {
     hex_lower(&hasher.finalize())[..12].to_string()
 }
 
-/// Apply `f` to the relation list of artifact `artifact_id` in `session`'s
-/// buffer, re-rendering its block exactly like
-/// [`crate::classify::replace_artifact_body`] does for a body edit — same
-/// [`splice_lines`] mechanism, same "every other line untouched" guarantee —
-/// and bumping `modified`. `f` returning `Err` leaves the buffer exactly as
-/// it was (the re-render/splice only happens after `f` succeeds).
-/// The paper a node belongs to, for the endpoints that live in one.
-///
-/// `artifact:<citekey>#<id>` and `paper:<citekey>` both resolve; a
-/// `collection:` node has no Markdown file and yields `None`.
-fn owning_paper(node: &str) -> Option<String> {
-    if let Some((citekey, _)) = parse_artifact_node(node) {
-        return Some(citekey.to_string());
-    }
-    node.strip_prefix("paper:").map(str::to_string)
-}
-
-/// Open the mindmap document's buffer, creating the file with its own
-/// `[kovan] kind = "mindmap"` header artifact if it does not exist yet.
-///
-/// The mindmap is a document in the same schema as a paper, so it opens
-/// with a header artifact naming itself — which is also what makes every
-/// relation under it addressable as `artifact:mindmap#<id>`.
-fn open_mindmap(root: &KovanRoot) -> Result<(std::path::PathBuf, String), RelationError> {
-    let path = root.mindmap_markdown();
-    if !path.is_file() {
-        let header = ArtifactToml {
-            extra: Default::default(),
-            kovan: ArtifactMeta {
-                extra: Default::default(),
-                id: MINDMAP_DOC.to_string(),
-                kind: ArtifactKind::Mindmap,
-                created: utc_now_iso8601(),
-                modified: utc_now_iso8601(),
-                reviewed: None,
-                origin: None,
-            },
-            source: None,
-            classification: Classification::default(),
-            extraction: None,
-            connections: Vec::new(),
-            relation: None,
-        };
-        let rendered = render_artifact_block(ARTIFACT_LEVEL, MINDMAP_DOC, &header, "")
-            .map_err(RelationError::Render)?;
-        std::fs::write(&path, &rendered).map_err(|e| {
-            RelationError::Render(format!("cannot create {}: {e}", path.display()))
-        })?;
-        return Ok((path, rendered));
-    }
-    let text = std::fs::read_to_string(&path)
-        .map_err(|e| RelationError::Render(format!("cannot read {}: {e}", path.display())))?;
-    Ok((path, text))
-}
-
 /// The mindmap document's own id, used as the citekey half of a relation
-/// artifact's node identity (`artifact:mindmap#<relation id>`).
-pub const MINDMAP_DOC: &str = "mindmap";
-
-/// Add `relation_id` to `node`'s artifact `connections` list, in that
-/// artifact's own paper — the back-pointer half of the two-way reference.
-///
-/// A node with no Markdown artifact of its own (a collection, or a paper
-/// with no header block yet) is skipped rather than treated as an error:
-/// the relation itself is already recorded in the mindmap, and a missing
-/// back-pointer degrades discovery, not correctness.
-fn link_back(root: &KovanRoot, node: &str, relation_id: &str, add: bool) -> Result<(), RelationError> {
-    let Some(citekey) = owning_paper(node) else {
-        return Ok(());
-    };
-    let artifact_id = match parse_artifact_node(node) {
-        Some((_, id)) => id.to_string(),
-        None => citekey.clone(),
-    };
-    let Ok(mut session) = PaperSession::open(root, &citekey) else {
-        return Ok(());
-    };
-    let md = session.markdown().to_string();
-    let parsed = parse_document(&md);
-    let Some(artifact) = parsed.get(&artifact_id) else {
-        return Ok(());
-    };
-    let mut toml = artifact.toml.clone();
-    let had = toml.connections.iter().any(|c| c == relation_id);
-    if add && !had {
-        toml.connections.push(relation_id.to_string());
-    } else if !add && had {
-        toml.connections.retain(|c| c != relation_id);
-    } else {
-        return Ok(());
-    }
-    toml.kovan.modified = utc_now_iso8601();
-    let rendered = render_artifact_block(artifact.level, &artifact.heading, &toml, &artifact.body)
-        .map_err(RelationError::Render)?;
-    let span = block_span(&md, artifact);
-    session.set_markdown(splice_lines(&md, span, &rendered));
-    session.save_document().map_err(RelationError::Session)?;
-    Ok(())
-}
-
-/// Render one relation as its own artifact block.
-///
-/// Every relation is a first-class artifact in the document schema — `#`
-/// heading, ```toml metadata, nothing else — exactly like an annotation or
-/// a digitised graph (maintainer direction, GH issue #35, 2026-09-08: "I
-/// want all connectors, relationships to use the same artifact schema").
-/// It carries no body: a connector is metadata, and any prose about it
-/// belongs in the artifacts it joins.
-fn render_relation_artifact(rel: &UserRelation, created: &str) -> Result<String, RelationError> {
-    let toml = ArtifactToml {
-        extra: Default::default(),
-        kovan: ArtifactMeta {
-            extra: Default::default(),
-            id: rel.id.clone(),
-            kind: ArtifactKind::Relation,
-            created: created.to_string(),
-            modified: utc_now_iso8601(),
-            reviewed: None,
-            origin: None,
-        },
-        source: None,
-        classification: Classification::default(),
-        extraction: None,
-        connections: Vec::new(),
-        relation: Some(Relations::One(RelationRecord::new(
-            rel.source.clone(),
-            rel.target.clone(),
-            rel.kind,
-        ))),
-    };
-    render_artifact_block(ARTIFACT_LEVEL, &relation_heading(rel), &toml, "")
-        .map_err(RelationError::Render)
-}
-
-/// A relation artifact's heading: readable in a plain editor, and carrying
-/// no `#` of its own (the schema reserves a line-leading `#` for artifact
-/// boundaries).
-fn relation_heading(rel: &UserRelation) -> String {
-    format!(
-        "relation: {} {} {}",
-        rel.source,
-        rel.kind.as_str(),
-        rel.target
-    )
-}
+/// artifact's node identity (`artifact:mindmap#<relation id>`). Defined in
+/// `kovan_core` since 2026-12-15 (#2119 PR 6).
+pub use kovan_core::research::relation_ops::MINDMAP_DOC;
 
 /// Every relation in the library, read from the mindmap document.
 fn all_relations(root: &KovanRoot, _index: &KnowledgeIndex) -> Vec<UserRelation> {
     let Ok(text) = std::fs::read_to_string(root.mindmap_markdown()) else {
         return Vec::new();
     };
-    parse_document(&text)
-        .artifacts
-        .iter()
-        .filter(|a| a.kind() == ArtifactKind::Relation)
-        .filter_map(|a| {
-            a.toml.relation.as_ref().and_then(Relations::one).map(|r| UserRelation {
-                id: a.id().to_string(),
-                source: r.source.clone(),
-                target: r.target.clone(),
-                kind: r.kind,
-            })
-        })
-        .collect()
+    relations_in(&text)
 }
 
-/// Relation `id`, read from the mindmap document.
-fn locate_relation(
-    root: &KovanRoot,
-    index: &KnowledgeIndex,
-    id: &str,
-) -> Option<UserRelation> {
-    all_relations(root, index).into_iter().find(|r| r.id == id)
-}
-
-/// Remove relation artifact `id` from the mindmap document, saving it.
-fn remove_relation_artifact(root: &KovanRoot, id: &str) -> Result<bool, RelationError> {
-    let (path, md) = open_mindmap(root)?;
-    let parsed = parse_document(&md);
-    let Some(artifact) = parsed
-        .artifacts
-        .iter()
-        .find(|a| a.id() == id && a.kind() == ArtifactKind::Relation)
-    else {
-        return Ok(false);
-    };
-    let span = block_span(&md, artifact);
-    std::fs::write(&path, splice_lines(&md, span, ""))
-        .map_err(|e| RelationError::Render(format!("cannot write {}: {e}", path.display())))?;
-    Ok(true)
+/// Run one relation command through the one writer
+/// ([`crate::research_store::run`]) and map its errors onto
+/// [`RelationError`] as the writers here reported them before.
+fn run(root: &KovanRoot, command: RelationCommand) -> Result<Reply, RelationError> {
+    match research_store::run(root, &ResearchCommand::Relation(command)) {
+        Ok(applied) => Ok(applied.reply),
+        Err(StoreError::Apply(e)) => Err(match e {
+            ApplyError::SelfRelation(n) => RelationError::SelfRelation(n),
+            ApplyError::SourceNotArtifact(n) => RelationError::SourceNotArtifact(n),
+            ApplyError::RelationNotFound(id) => RelationError::RelationNotFound(id),
+            ApplyError::Render(m) => RelationError::Render(m),
+            // research_store::run loads every Missing document itself.
+            ApplyError::Missing(key) => RelationError::Render(format!("document not loaded: {key:?}")),
+        }),
+        Err(StoreError::Changed { path, .. }) => {
+            Err(RelationError::Session(SessionError::ChangedOnDisk { path }))
+        }
+        Err(StoreError::Io { path, write, source }) => {
+            if path == root.mindmap_markdown() {
+                let verb = if write { "write" } else { "read" };
+                Err(RelationError::Render(format!("cannot {verb} {}: {source}", path.display())))
+            } else {
+                Err(RelationError::Session(SessionError::Io { path, source }))
+            }
+        }
+    }
 }
 
 /// Every relation in the library, read from the mindmap document.
@@ -444,7 +266,12 @@ pub fn connections(root: &KovanRoot, index: &KnowledgeIndex, node: &str) -> Vec<
 }
 
 /// Record a new typed relation from `source` to `target`, as a relation
-/// artifact appended to `source`'s own paper.
+/// artifact in the mindmap document, with back-pointers in both
+/// endpoints' artifacts.
+///
+/// Since 2026-12-15 an edit of `kovan_core`'s [`ResearchCommand`],
+/// persisted by [`crate::research_store`], which checks every file before
+/// writing any (#2119 PR 6, #2095).
 ///
 /// # Errors
 ///
@@ -458,34 +285,18 @@ pub fn add_connection(
     target: &str,
     kind: RelationKind,
 ) -> Result<UserRelation, RelationError> {
-    if source == target {
-        return Err(RelationError::SelfRelation(source.to_string()));
-    }
-    // A source must belong to a paper, so the back-pointer has somewhere to
-    // live; the relation itself always goes in the mindmap document.
-    owning_paper(source).ok_or_else(|| RelationError::SourceNotArtifact(source.to_string()))?;
-
-    let rel = UserRelation {
+    let command = RelationCommand::Add {
         id: generate_relation_id(),
         source: source.to_string(),
         target: target.to_string(),
         kind,
+        now: utc_now_iso8601(),
     };
-    let (path, md) = open_mindmap(root)?;
-    let rendered = render_relation_artifact(&rel, &utc_now_iso8601())?;
-    let mut next = md.trim_end().to_string();
-    next.push_str("\n\n");
-    next.push_str(rendered.trim_end());
-    next.push('\n');
-    std::fs::write(&path, next)
-        .map_err(|e| RelationError::Render(format!("cannot write {}: {e}", path.display())))?;
-
-    // Two-way reference: each endpoint's own artifact records the relation
-    // id, so a reader holding the paper can find the connector without
-    // scanning, and the connector names the paper and artifact it came from.
-    link_back(root, source, &rel.id, true)?;
-    link_back(root, target, &rel.id, true)?;
-    Ok(rel)
+    match run(root, command) {
+        Ok(Reply::Relation(rel)) => Ok(rel),
+        Ok(other) => Err(RelationError::Render(format!("unexpected reply {other:?}"))),
+        Err(e) => Err(e),
+    }
 }
 
 /// Change relation `id`'s target, its kind, or both. `None` leaves that
@@ -496,41 +307,22 @@ pub fn add_connection(
 /// [`RelationError::NotFound`] when no relation artifact has that id.
 pub fn edit_connection(
     root: &KovanRoot,
-    index: &KnowledgeIndex,
+    _index: &KnowledgeIndex,
     id: &str,
     target: Option<&str>,
     kind: Option<RelationKind>,
 ) -> Result<UserRelation, RelationError> {
-    let mut rel = locate_relation(root, index, id)
-        .ok_or_else(|| RelationError::RelationNotFound(id.to_string()))?;
-    let old_target = rel.target.clone();
-    if let Some(t) = target {
-        rel.target = t.to_string();
+    let command = RelationCommand::Edit {
+        id: id.to_string(),
+        target: target.map(str::to_string),
+        kind,
+        now: utc_now_iso8601(),
+    };
+    match run(root, command) {
+        Ok(Reply::Relation(rel)) => Ok(rel),
+        Ok(other) => Err(RelationError::Render(format!("unexpected reply {other:?}"))),
+        Err(e) => Err(e),
     }
-    if let Some(k) = kind {
-        rel.kind = k;
-    }
-
-    let (path, md) = open_mindmap(root)?;
-    let parsed = parse_document(&md);
-    let artifact = parsed
-        .artifacts
-        .iter()
-        .find(|a| a.id() == id && a.kind() == ArtifactKind::Relation)
-        .ok_or_else(|| RelationError::RelationNotFound(id.to_string()))?;
-    let created = artifact.toml.kovan.created.clone();
-    let rendered = render_relation_artifact(&rel, &created)?;
-    let span = block_span(&md, artifact);
-    std::fs::write(&path, splice_lines(&md, span, &rendered))
-        .map_err(|e| RelationError::Render(format!("cannot write {}: {e}", path.display())))?;
-
-    // Retarget: the old endpoint stops pointing at this relation, the new
-    // one starts.
-    if old_target != rel.target {
-        link_back(root, &old_target, id, false)?;
-        link_back(root, &rel.target, id, true)?;
-    }
-    Ok(rel)
 }
 
 /// Delete relation `id`.
@@ -540,16 +332,17 @@ pub fn edit_connection(
 /// [`RelationError::NotFound`] when no relation artifact has that id.
 pub fn delete_connection(
     root: &KovanRoot,
-    index: &KnowledgeIndex,
+    _index: &KnowledgeIndex,
     id: &str,
 ) -> Result<(), RelationError> {
-    let rel = locate_relation(root, index, id)
-        .ok_or_else(|| RelationError::RelationNotFound(id.to_string()))?;
-    remove_relation_artifact(root, id)?;
-    // Leave no dangling back-pointers behind.
-    link_back(root, &rel.source, id, false)?;
-    link_back(root, &rel.target, id, false)?;
-    Ok(())
+    let command = RelationCommand::Delete {
+        id: id.to_string(),
+        now: utc_now_iso8601(),
+    };
+    match run(root, command) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(e),
+    }
 }
 
 /// Delete every relation with `node` at either end, returning how many went.
@@ -559,25 +352,26 @@ pub fn delete_connection(
 /// removing an artifact has to reach beyond its own document.
 pub fn delete_incident(
     root: &KovanRoot,
-    index: &KnowledgeIndex,
+    _index: &KnowledgeIndex,
     node: &str,
 ) -> Result<usize, RelationError> {
-    let doomed: Vec<UserRelation> = connections(root, index, node);
-    let mut removed = 0;
-    for rel in doomed {
-        if remove_relation_artifact(root, &rel.id)? {
-            link_back(root, &rel.source, &rel.id, false)?;
-            link_back(root, &rel.target, &rel.id, false)?;
-            removed += 1;
-        }
+    let command = RelationCommand::DeleteIncident {
+        node: node.to_string(),
+        now: utc_now_iso8601(),
+    };
+    match run(root, command) {
+        Ok(Reply::Removed(n)) => Ok(n),
+        Ok(other) => Err(RelationError::Render(format!("unexpected reply {other:?}"))),
+        Err(e) => Err(e),
     }
-    Ok(removed)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::artifact::{parse_document, ArtifactKind};
     use crate::classify::insert_artifact;
+    use crate::session::PaperSession;
     use crate::entity::{Access, CiteKey, Classification, EntityConfig};
     use crate::root::RootConfig;
 

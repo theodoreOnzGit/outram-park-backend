@@ -41,7 +41,11 @@ extern crate sha2_nostd as sha2;
 
 pub mod artifact;
 pub mod classification;
+#[cfg(feature = "std")]
+pub mod command;
 pub mod document;
+pub mod research;
+pub mod workspace;
 pub mod node_id;
 
 /// What this crate is for, in one line (the workspace's placeholder pattern).

@@ -1,0 +1,165 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kovan-core"
+dir = "crates/kovan-core/src/research"
+
+[module."mod.rs"]
+path = "crate::research"
+
+[[module."mod.rs".function]]
+id = "fn:c496d57cf022351b"
+name = "UserRelation"
+qual = "UserRelation"
+item = "type"
+shape = "struct"
+hash = "sha256:aea44ae8c94d8bdfd6672626fb0adfe0459eb9f4f6fb8acca64c0c0801f429ce"
+doc_hash = "sha256:448ca6113c0ba624e2fe3619767fc3440ae69cd64dc98abed75e0ec8ab824f0b"
+
+[module."relation_ops.rs"]
+path = "crate::research::relation_ops"
+
+[[module."relation_ops.rs".function]]
+id = "fn:4a3a534db8b0ebed"
+name = "Edit"
+qual = "Edit"
+item = "type"
+shape = "struct"
+hash = "sha256:b74192d75dba0a641bd70e1e179e12d851fc6c52a8cf34c4e91c8f547ad9c01d"
+doc_hash = "sha256:6118c1a4c2d3281ee981eaf2cbb3d0ca8cb775f520f8dc48f18f0743e8790e36"
+
+[[module."relation_ops.rs".function]]
+id = "fn:8a1f43b2f3b062a2"
+name = "finish"
+qual = "Edit::finish"
+hash = "sha256:56ea907af1bee844c4914bae324ef21ec0871a13d165ebf939228f33bcec7433"
+doc_hash = "sha256:577ccbc7d1c0855b445d0c15361b6d99ac02c00507a9e3196dc13405bf3fe438"
+
+[[module."relation_ops.rs".function]]
+id = "fn:769877b41e382e7d"
+name = "new"
+qual = "Edit::new"
+hash = "sha256:8e76c5d7a9a921ba934683be9e75c6dcc39baa053c302e3459076513535974a9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation_ops.rs".function]]
+id = "fn:bbffa4682355c994"
+name = "set"
+qual = "Edit::set"
+hash = "sha256:031386dedc82fc725e32bf0f52e0d90ced5486c9c5cd5f3283d55a44dcdb9554"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation_ops.rs".function]]
+id = "fn:4cb7fde9b10489eb"
+name = "text"
+qual = "Edit::text"
+hash = "sha256:640525b09b1256bef38e5465143c9bdc4584c6a2f6e0c38b107e31b3150a2ac6"
+doc_hash = "sha256:a6fa0754dde2db6ce3508fe5404b74230793b2ce63b46b04fc8112d40f3441f1"
+
+[[module."relation_ops.rs".function]]
+id = "fn:a86b68093c15be61"
+name = "MINDMAP_DOC"
+qual = "MINDMAP_DOC"
+item = "const"
+shape = "const"
+hash = "sha256:a49d6b9b04eaac7a0ae5cb2c72edd731fdca4f751ffd20e5e5383bf07a743b4f"
+doc_hash = "sha256:8c7e22b2fbde2158ce860dbe073f25f8fc30b0d404c270e4a7d54d81cc97f724"
+
+[[module."relation_ops.rs".function]]
+id = "fn:a7006f9860651558"
+name = "an_add_asks_for_its_documents_then_changes_three"
+qual = "an_add_asks_for_its_documents_then_changes_three"
+hash = "sha256:f92b4b816875922550ae39fa9cbad3b25ec2ddc58e8407734a5ad4462946032c"
+doc_hash = "sha256:3cfec9ed22f35f925e9d5db883a728ceacdc98dac24ed7877fe2e12d80c0d2e2"
+test = true
+
+[[module."relation_ops.rs".function]]
+id = "fn:87f0d9f00da35671"
+name = "apply"
+qual = "apply"
+hash = "sha256:41dc58ed5d25da02132042d90b205e0a425b2edb6bb4d430627ee407d588c023"
+doc_hash = "sha256:ce8d24030ba966ff3663bbcb7691c3f19d874d9a2495712624b281a4aab356c7"
+
+[[module."relation_ops.rs".function]]
+id = "fn:a62b00f73df82f97"
+name = "current_relations"
+qual = "current_relations"
+hash = "sha256:c9d82dcb814550b529bf7e05cc9b555746a1607ae6cc0cfdbadb04f7ad99fc66"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation_ops.rs".function]]
+id = "fn:23de7b9a37869485"
+name = "header"
+qual = "header"
+hash = "sha256:13a5ebfb695bbc8f5648db09d14a6d532f06832906aa3d03a15ee60db57f80a0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation_ops.rs".function]]
+id = "fn:a7ba0e712d01beb7"
+name = "link_back"
+qual = "link_back"
+hash = "sha256:9f6df02781f6193b412cb5e56e39bd8944968377fcceb9d85b7d06587a1f738b"
+doc_hash = "sha256:8f2b3ca4e3e8f8f3f017e4ab429ccfd7d4b92dda24edb3f76b86b32b388c70ac"
+
+[[module."relation_ops.rs".function]]
+id = "fn:69aca630756ac1f3"
+name = "mindmap_text"
+qual = "mindmap_text"
+hash = "sha256:4d904651686aabc656e281c2b8351f22ef862f82dae91a4d9b41146c4ae22a81"
+doc_hash = "sha256:3c6527766f3f7ebea61c88b43b67eb0bed7abb48fe8b845abe180e05e100e33f"
+
+[[module."relation_ops.rs".function]]
+id = "fn:c5708a7d2caa00c1"
+name = "owning_paper"
+qual = "owning_paper"
+hash = "sha256:5b11c85d4d613827752b89545fc556405a4308f62d4f93aa510fcb7beeaf09f1"
+doc_hash = "sha256:a7a1ef54c9e7beb21bf20b6b5b4356d7a61811683d7d32d67f90b87f517280b9"
+
+[[module."relation_ops.rs".function]]
+id = "fn:cb893e89a5ba9216"
+name = "paper"
+qual = "paper"
+hash = "sha256:7c28567f33353cb3bed9028fd93bfe132e747979c39f44e6d35639d34f536a9d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."relation_ops.rs".function]]
+id = "fn:c8a8ff350926b382"
+name = "parse_artifact_node"
+qual = "parse_artifact_node"
+hash = "sha256:9a001edb567262accdbe68f94d7277bd04b0e6518bb359b61a4fee2b3757c3e9"
+doc_hash = "sha256:cd160a7de182dd9019bf9055632c1b4105a3f2dffac273ffdef26a0f2867ea1c"
+
+[[module."relation_ops.rs".function]]
+id = "fn:62ff715dfd2df639"
+name = "relation_heading"
+qual = "relation_heading"
+hash = "sha256:8a284dfe17e237ab30d4f8c7651c7c4bd09ed55927f5ccd9853ef155c2422d1d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation_ops.rs".function]]
+id = "fn:ef0c908309acb037"
+name = "relations_in"
+qual = "relations_in"
+hash = "sha256:1a90adbb6faad6880eb62744c68a0cef10162808cf78155bb2519ff0d3100882"
+doc_hash = "sha256:087df7935f802831b1f3f3ac6f3f0f64fa77c9b461c8efef95492033db01cf9d"
+
+[[module."relation_ops.rs".function]]
+id = "fn:0f4486e2760bd1bc"
+name = "remove_relation_artifact"
+qual = "remove_relation_artifact"
+hash = "sha256:e41e427abd7cf1473af3a4d8ec734adf80159d8c9632699c9767f5779561d49e"
+doc_hash = "sha256:b48deb1e65f2f456e8fc0d57a6198d87662fe47c4d43f6ac58a31948c7176fb3"
+
+[[module."relation_ops.rs".function]]
+id = "fn:d2d0e296ab206194"
+name = "render_relation_artifact"
+qual = "render_relation_artifact"
+hash = "sha256:963596eeb2a7dc2256da9ca3d907e57cbfc34a13c128dc087fb713ed68e0378d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation_ops.rs".function]]
+id = "fn:3d653f7071c46837"
+name = "result_of"
+qual = "result_of"
+hash = "sha256:094204389b4c2380834e7808a7c6453b78a2ea7d42131e761e6927b47f9a2af7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
