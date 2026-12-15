@@ -11351,7 +11351,7 @@ name = "PaperSession"
 qual = "PaperSession"
 item = "type"
 shape = "struct"
-hash = "sha256:665c44479b26142c86ea1e67b830264879ba55c04c65872fbd7b854ab489f9df"
+hash = "sha256:12ce2e5c2928d9ab72e20616452a9e22252b089dc12da188ab3e7b595c723ab2"
 doc_hash = "sha256:6ea6b2f865ef383276fdad09f3676e52cc3328181d2ea4f108d3195ae8499a9c"
 
 [[module."session.rs".function]]
@@ -11393,22 +11393,22 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:7a0674b9491a0ac4"
 name = "open"
 qual = "PaperSession::open"
-hash = "sha256:c2de0a1dfffcd3e18b0f6e3e620b8bf2fc7c7a9422ff47eea4f5592056c75ba9"
+hash = "sha256:6e10ccc97e0a67afdae863d913cc01331e12f0b4d6e33e2d11ff0c12a2893596"
 doc_hash = "sha256:cbc28b9d4d192debf22c5ee99ff9746a683c84da3fcd5f919022973e1bfd1f77"
 
 [[module."session.rs".function]]
 id = "fn:89827435e578097c"
 name = "reload"
 qual = "PaperSession::reload"
-hash = "sha256:3fec77583fa435426feefd6409906b053df8958fb467f9e98b0be18728a0a71b"
+hash = "sha256:e7fda031e8fa66b9b600af52250ff9d0cdab4afb187373716c4ab2e8062f3b02"
 doc_hash = "sha256:50a67a8e2393b3c26e293f9a60c9cc9b6fc23fa19b71362625fffbbc9f05fbfd"
 
 [[module."session.rs".function]]
 id = "fn:f6ce9a2ba0f8d15c"
 name = "save_document"
 qual = "PaperSession::save_document"
-hash = "sha256:db73908e168d61f445b50d3e3e0b7495a2f5952b26a5c5f55cab2668fb577087"
-doc_hash = "sha256:9cfae24a3ae24895e12aa1c94426bd02b41430061e9346b98d42ba5a9bad0420"
+hash = "sha256:d2a1ca30ccfd1b80bce5834bc2407eed7369be9e61e56c7e547744a7996efb5a"
+doc_hash = "sha256:2ac511472bb16833220f92e604346220a4c9f2090d7a98e55deea50c5c4ae03b"
 
 [[module."session.rs".function]]
 id = "fn:74761c3d72dd846d"
@@ -11423,15 +11423,23 @@ name = "SessionError"
 qual = "SessionError"
 item = "type"
 shape = "enum"
-hash = "sha256:feb369257d68843f54715bb708722163aeef08ba8720dce01806e84e3a42f7be"
+hash = "sha256:31636483f5109e43a59527643b1a5d7beddcf39796fcbf5df0984c4343bfcaf5"
 doc_hash = "sha256:398184ea4e485d416ef785ff5c388ebee568bb7658cda99d8890e4100c88ae3a"
 
 [[module."session.rs".function]]
 id = "fn:5b0a4c2b7d901b3b"
 name = "fmt"
 qual = "SessionError::fmt"
-hash = "sha256:5566a4108f43569147df09bb3bea41d3708daf5b69d3eeb52682c32a1bcddc71"
+hash = "sha256:a35c3c1fb9d6020b85a1d6f8f757571063f4a2901b1784c2fbc50c8560a5adce"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."session.rs".function]]
+id = "fn:89565ae4f45778c4"
+name = "a_save_never_overwrites_a_change_made_on_disk"
+qual = "a_save_never_overwrites_a_change_made_on_disk"
+hash = "sha256:1c3bae288adfb2f946650b50cd2e85a29a201926256c0a41c5e734b434ab4f4b"
+doc_hash = "sha256:fa6165d26b3f6e8b3dc1202cc3cac27bd93491b8d2739d26f12e7a6658d01ad6"
+test = true
 
 [[module."session.rs".function]]
 id = "fn:3b660892820e7c92"

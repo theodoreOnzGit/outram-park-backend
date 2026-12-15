@@ -511,6 +511,39 @@ pub(super) struct MenuEntry {
     pub separator_after: bool,
 }
 
+/// Run `write`, an operation that edits papers' Markdown on disk through its
+/// own sessions (adding, editing or deleting a connection writes the
+/// back-link into each end's paper), keeping the open paper's `session` in
+/// step (GitHub #777): its unsaved edits are saved first, so `write` sees
+/// them, and it is reloaded after, so its next save does not write the old
+/// text back over the change. The same order the artifact delete already
+/// used. Returns the message to show.
+///
+/// Before 2026-12-15 the connection actions skipped both steps, so the
+/// next annotation save overwrote the back-link they had just written. The
+/// session guard ([`crate::session::SessionError::ChangedOnDisk`]) now
+/// refuses such a save; this keeps it from being needed.
+fn synced_write(
+    session: Option<&mut PaperSession>,
+    write: impl FnOnce() -> Result<String, String>,
+) -> String {
+    let mut session = session;
+    let flushed = match session.as_deref_mut() {
+        Some(s) if s.is_dirty() => s.save_document().err(),
+        _ => None,
+    };
+    if let Some(e) = flushed {
+        return format!("not changed: could not save the open paper first: {e}");
+    }
+    let result = write();
+    let reload = session.as_deref_mut().and_then(|s| s.reload().err());
+    match (result, reload) {
+        (Ok(message), None) => message,
+        (Ok(message), Some(e)) => format!("{message}; reopening the paper failed: {e}"),
+        (Err(message), _) => message,
+    }
+}
+
 /// Builds the op-30um.3/.6 right-click menu for a saved artifact of `kind`,
 /// given whether a library (`KovanRoot` + `KnowledgeIndex`) is available to
 /// back the connection actions.
@@ -1084,6 +1117,10 @@ pub struct PdfReaderState {
     /// later the same frame by [`Self::save_then_connect`], where the paper
     /// session is free, so the note is saved and then connected.
     connect_unsaved: Option<(usize, usize)>,
+    /// A connection change rewrote the open paper on disk and its session
+    /// was reloaded ([`synced_write`]): the page-context editor reloads too,
+    /// unless it holds the user's own unsaved edit (GitHub #777).
+    session_reloaded: bool,
     /// Status text for the last connection CRUD action (op-30um.3), shown
     /// in [`Self::connection_popup_ui`] — e.g. an error from
     /// `add_connection`/`edit_connection`/`delete_connection` failing.
@@ -1716,6 +1753,27 @@ impl PdfReaderState {
         } else {
             self.open_image(path);
         }
+    }
+
+    /// Close whatever is open, leaving the reader empty (GitHub #777).
+    ///
+    /// For a paper whose PDF is missing: the reader must not go on showing
+    /// the previous document while the new paper is the one notes are
+    /// saved into, where its boxes, drags and unsaved notes would be
+    /// written into the wrong paper.
+    pub fn close(&mut self, reason: &str) {
+        self.source = ReaderSource::None;
+        self.path = String::new();
+        // Enabled, as a fresh reader starts (`Self::new`); nothing to watch.
+        self.hot_reload = HotReload::new(true);
+        self.reset_interaction_state();
+        self.message = reason.to_string();
+    }
+
+    /// Whether a document is open (for tests).
+    #[cfg(test)]
+    pub(super) fn has_document(&self) -> bool {
+        !matches!(self.source, ReaderSource::None)
     }
 
     fn reset_interaction_state(&mut self) {
@@ -4307,6 +4365,14 @@ impl PdfReaderState {
             self.save_then_connect(target, active_paper.as_deref_mut(), context_editor);
         }
         self.connection_popup_ui(ui.ctx(), root_index, active_paper.as_deref_mut());
+        if std::mem::take(&mut self.session_reloaded) {
+            if let Some(session) = active_paper.as_deref() {
+                if !context_editor.is_modified() {
+                    context_editor.load_text(session.markdown());
+                    self.context_page_synced = None;
+                }
+            }
+        }
 
         crop_result
     }
@@ -4639,13 +4705,18 @@ impl PdfReaderState {
                                         .wrap(),
                                     );
                                     if add.clicked() {
-                                        self.connection_message =
-                                            match relation::add_connection(root, &source, &c.node, kind) {
-                                                Ok(_) => {
-                                                    format!("connected: {source} {} {}", kind.label(), c.node)
-                                                }
-                                                Err(e) => format!("could not add connection: {e}"),
-                                            };
+                                        self.connection_message = synced_write(
+                                            active_paper.as_deref_mut(),
+                                            || match relation::add_connection(root, &source, &c.node, kind) {
+                                                Ok(_) => Ok(format!(
+                                                    "connected: {source} {} {}",
+                                                    kind.label(),
+                                                    c.node
+                                                )),
+                                                Err(e) => Err(format!("could not add connection: {e}")),
+                                            },
+                                        );
+                                        self.session_reloaded = true;
                                         close = true;
                                     }
                                 });
@@ -4700,24 +4771,34 @@ impl PdfReaderState {
                                         .on_hover_text("click to cycle the relation kind")
                                         .clicked()
                                     {
-                                        if let Err(e) = relation::edit_connection(
-                                            root,
-                                            index,
-                                            &rel.id,
-                                            None,
-                                            Some(rel.kind.next()),
-                                        ) {
-                                            self.connection_message =
-                                                format!("could not edit connection: {e}");
+                                        let message = synced_write(active_paper.as_deref_mut(), || {
+                                            match relation::edit_connection(
+                                                root,
+                                                index,
+                                                &rel.id,
+                                                None,
+                                                Some(rel.kind.next()),
+                                            ) {
+                                                Ok(_) => Ok(String::new()),
+                                                Err(e) => Err(format!("could not edit connection: {e}")),
+                                            }
+                                        });
+                                        if !message.is_empty() {
+                                            self.connection_message = message;
                                         }
+                                        self.session_reloaded = true;
                                     }
                                     if ui.button("Delete").clicked() {
-                                        if let Err(e) =
-                                            relation::delete_connection(root, index, &rel.id)
-                                        {
-                                            self.connection_message =
-                                                format!("could not delete connection: {e}");
+                                        let message = synced_write(active_paper.as_deref_mut(), || {
+                                            match relation::delete_connection(root, index, &rel.id) {
+                                                Ok(_) => Ok(String::new()),
+                                                Err(e) => Err(format!("could not delete connection: {e}")),
+                                            }
+                                        });
+                                        if !message.is_empty() {
+                                            self.connection_message = message;
                                         }
+                                        self.session_reloaded = true;
                                     }
                                     // After the buttons, so it wraps in the
                                     // width left and never widens the window.
@@ -5896,6 +5977,60 @@ mod tests {
         loose.save_then_connect((0, 0), None, &mut editor);
         assert!(loose.connection_popup.is_none());
         assert!(loose.message.contains("no paper open"), "{}", loose.message);
+    }
+
+    /// GitHub #777: a connection change rewrites the open paper's Markdown
+    /// on disk (the back-link). The open session is saved first and
+    /// reloaded after, so its unsaved edit reaches the file and its next
+    /// save keeps the back-link instead of writing the old text over it.
+    #[test]
+    fn a_connection_change_keeps_the_open_session_in_step() {
+        let dir = match tempfile::tempdir() {
+            Ok(dir) => dir,
+            Err(e) => panic!("tempdir: {e}"),
+        };
+        let root = match KovanRoot::create(
+            dir.path(),
+            crate::root::RootConfig::new("lib", "Lib"),
+            false,
+        ) {
+            Ok(root) => root,
+            Err(e) => panic!("root: {e}"),
+        };
+        let key = match crate::entity::CiteKey::parse("src") {
+            Ok(key) => key,
+            Err(e) => panic!("citekey: {e}"),
+        };
+        match crate::entity::EntityConfig::paper(key, crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+        {
+            Ok(()) => {}
+            Err(e) => panic!("paper: {e}"),
+        }
+        let mut session = match PaperSession::open(&root, "src") {
+            Ok(session) => session,
+            Err(e) => panic!("open: {e}"),
+        };
+        session.set_markdown(format!("{}\nunsaved edit\n", session.markdown()));
+        let path = root.paper_markdown("src");
+        let message = synced_write(Some(&mut session), || {
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            assert!(text.contains("unsaved edit"), "the edit is saved before the write");
+            match std::fs::write(&path, format!("{text}\nback-link written elsewhere\n")) {
+                Ok(()) => Ok("connected".to_string()),
+                Err(e) => Err(e.to_string()),
+            }
+        });
+        assert_eq!(message, "connected");
+        assert!(session.markdown().contains("back-link written elsewhere"));
+        assert!(!session.is_dirty());
+        session.set_markdown(format!("{}\nlater edit\n", session.markdown()));
+        match session.save_document() {
+            Ok(()) => {}
+            Err(e) => panic!("the reloaded session saves: {e}"),
+        }
+        let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(on_disk.contains("back-link written elsewhere") && on_disk.contains("later edit"));
     }
 
     #[test]

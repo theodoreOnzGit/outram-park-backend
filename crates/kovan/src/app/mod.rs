@@ -828,9 +828,18 @@ impl DigitiseApp {
             configured_pdf.is_some() || source.as_ref().is_some_and(|s| s.corpus.is_some());
         let pdf_unavailable = expects_pdf && pdf_path.is_none();
 
-        if let Some(pdf) = &pdf_path {
-            self.pdf_reader.open(&pdf.to_string_lossy());
-            self.reader_path = Some(pdf.clone());
+        match &pdf_path {
+            Some(pdf) => {
+                self.pdf_reader.open(&pdf.to_string_lossy());
+                self.reader_path = Some(pdf.clone());
+            }
+            // GitHub #777: no PDF, so the reader closes rather than keep
+            // the previous paper's document under this paper's notes.
+            None => {
+                self.pdf_reader
+                    .close(&format!("{citekey}: no PDF to show; its notes are in the editor"));
+                self.reader_path = None;
+            }
         }
         self.kvim_editor.load_text(session.markdown());
         self.kvim_tab.document_opened();
@@ -4903,6 +4912,53 @@ mod tests {
     /// `op-t1ex`: "KOVAN should simply report that the source PDF is
     /// unavailable locally" -- the status message, not just a silent
     /// fallback view, must actually say so.
+    /// GitHub #777: opening a paper whose PDF is missing closes the reader.
+    /// It used to keep showing the previous paper's PDF, with that paper's
+    /// unsaved notes, while this paper's notes were the ones saved into.
+    /// Its notes file is never rewritten by opening it. Kovan `AGENTS.md`
+    /// lists this test as behaviour that must not regress.
+    #[test]
+    fn a_paper_with_a_missing_pdf_closes_the_reader_and_keeps_its_notes() {
+        let (dir, root) = make_root();
+        let first = ingest_one(&root, dir.path(), "First Paper With A PDF", Access::Open);
+        let second = ingest_one(&root, dir.path(), "Second Paper Losing Its PDF", Access::Open);
+        let notes = root.paper_markdown(&second);
+        let annotated = format!(
+            "{}\n## Annotation (p1) — kept\n\nmust survive\n",
+            std::fs::read_to_string(&notes).unwrap_or_default()
+        );
+        match std::fs::write(&notes, &annotated) {
+            Ok(()) => {}
+            Err(e) => panic!("write notes: {e}"),
+        }
+        let pdf = match crate::standard_corpus::paper_pdf(
+            &root,
+            &crate::standard_corpus::StandardCorpus::for_root(Some(&root)),
+            &second,
+        ) {
+            Some(pdf) => pdf,
+            None => panic!("the second paper starts with its PDF"),
+        };
+        match std::fs::remove_file(&pdf) {
+            Ok(()) => {}
+            Err(e) => panic!("remove pdf: {e}"),
+        }
+
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.activate_paper_and_navigate(&first);
+        assert!(app.pdf_reader.has_document());
+        app.activate_paper_and_navigate(&second);
+        assert!(!app.pdf_reader.has_document(), "the first paper's PDF must not stay open");
+        assert_eq!(app.reader_path, None);
+        assert_eq!(app.view, View::KvimEditor);
+        assert_eq!(
+            std::fs::read_to_string(&notes).unwrap_or_default(),
+            annotated,
+            "opening a paper with no PDF never rewrites its notes"
+        );
+    }
+
     #[test]
     fn activate_paper_and_navigate_reports_a_missing_pdf_in_the_status_message() {
         let (dir, root) = make_root();

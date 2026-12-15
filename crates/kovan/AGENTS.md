@@ -118,6 +118,30 @@ artifact's menu, and nothing said the note had to be saved first.
 |---|---|
 | `app::pdf_reader::tests::an_unsaved_annotation_is_saved_then_connected` | the chosen note (not another on the page) is saved and the picker opens on it; with no paper nothing is connected |
 
+### Notes are never overwritten by a stale copy (GitHub #777)
+
+A paper's notes Markdown is never written over a change the writer did not
+see. On 2026-10-02 a save wrote a paper's notes without the annotation the
+file held, recovered by hand from git.
+
+- `PaperSession::save_document` refuses with `SessionError::ChangedOnDisk`,
+  writing nothing, when the file no longer holds what the session last read
+  or wrote (a git reset or pull, another writer). Reopen, or `reload`, to
+  save again.
+- Anything that edits the open paper's file through its own session
+  (adding, editing or deleting a connection, deleting an artifact) goes
+  through `synced_write` in `app/pdf_reader.rs` or the same order: save the
+  open session first, write, reload it after.
+- Opening a paper whose PDF is missing closes the reader
+  (`PdfReaderState::close`) instead of leaving the previous paper's PDF and
+  unsaved notes on screen, and never rewrites the paper's notes.
+
+| Test | Pins |
+|---|---|
+| `session::tests::a_save_never_overwrites_a_change_made_on_disk` | a stale buffer is refused and the change on disk survives; after a reload it saves |
+| `app::pdf_reader::tests::a_connection_change_keeps_the_open_session_in_step` | the open session is saved before and reloaded after a connection write, so its next save keeps the back-link |
+| `app::tests::a_paper_with_a_missing_pdf_closes_the_reader_and_keeps_its_notes` | the previous PDF does not stay open, and the notes with their annotation are untouched |
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**

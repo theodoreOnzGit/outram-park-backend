@@ -40,6 +40,11 @@ pub enum SessionError {
         path: PathBuf,
         source: std::io::Error,
     },
+    /// The paper's Markdown changed on disk since this session read or last
+    /// wrote it, so writing the buffer would overwrite what changed there
+    /// (GitHub #777: a git reset, a pull, or another writer). Nothing was
+    /// written.
+    ChangedOnDisk { path: PathBuf },
 }
 
 impl std::fmt::Display for SessionError {
@@ -49,6 +54,12 @@ impl std::fmt::Display for SessionError {
                 write!(f, "no paper with citekey {citekey:?} in this library")
             }
             Self::Io { path, source } => write!(f, "{}: {source}", path.display()),
+            Self::ChangedOnDisk { path } => write!(
+                f,
+                "{} changed on disk since it was opened; not saved, so nothing there is \
+                 overwritten. Copy any unsaved edits, then reopen the paper",
+                path.display()
+            ),
         }
     }
 }
@@ -68,6 +79,10 @@ pub struct PaperSession {
     /// `true` once `markdown` has diverged from what [`Self::save_document`]
     /// last wrote — the "Document" half of §37's split (`op-9vo6.19`).
     dirty: bool,
+    /// The file's text as this session last read or wrote it. A save whose
+    /// file no longer holds this refuses ([`SessionError::ChangedOnDisk`])
+    /// rather than overwrite a change it never saw (GitHub #777).
+    on_disk: String,
 }
 
 impl PaperSession {
@@ -89,6 +104,7 @@ impl PaperSession {
         Ok(Self {
             citekey: citekey.to_string(),
             markdown_path,
+            on_disk: markdown.clone(),
             markdown,
             dirty: false,
         })
@@ -156,6 +172,7 @@ impl PaperSession {
                 path: self.markdown_path.clone(),
                 source,
             })?;
+        self.on_disk = markdown.clone();
         self.markdown = markdown;
         self.dirty = false;
         Ok(())
@@ -163,11 +180,39 @@ impl PaperSession {
 
     /// §37's "Save Document": write the buffer to disk. Does not stage or
     /// commit anything — that is `op-9vo6.19`'s separate "Save Repository".
+    ///
+    /// **Never overwrites a change it did not see** (GitHub #777; since
+    /// 2026-12-15): if the file no longer holds what this session last read
+    /// or wrote, nothing is written and [`SessionError::ChangedOnDisk`] is
+    /// returned. On 2026-10-02 a save wrote a paper's notes without the
+    /// annotation the file held, and it was recovered by hand from git. A
+    /// file that is gone is written afresh: there is nothing left to lose.
     pub fn save_document(&mut self) -> Result<(), SessionError> {
-        std::fs::write(&self.markdown_path, &self.markdown).map_err(|source| SessionError::Io {
-            path: self.markdown_path.clone(),
-            source,
-        })?;
+        match std::fs::read_to_string(&self.markdown_path) {
+            Ok(current) if current != self.on_disk => {
+                return Err(SessionError::ChangedOnDisk {
+                    path: self.markdown_path.clone(),
+                });
+            }
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(source) => {
+                return Err(SessionError::Io {
+                    path: self.markdown_path.clone(),
+                    source,
+                });
+            }
+        }
+        match std::fs::write(&self.markdown_path, &self.markdown) {
+            Ok(()) => {}
+            Err(source) => {
+                return Err(SessionError::Io {
+                    path: self.markdown_path.clone(),
+                    source,
+                });
+            }
+        }
+        self.on_disk = self.markdown.clone();
         self.dirty = false;
         Ok(())
     }
@@ -188,6 +233,50 @@ mod tests {
             .save_paper(&root.paper_dir(citekey))
             .unwrap();
         (dir, root, citekey.to_string())
+    }
+
+    /// GitHub #777 (2026-10-02, recovered by hand from git): a save wrote a
+    /// paper's notes without the annotation the file held. A session whose
+    /// file changed on disk since it read it must refuse to write, leave the
+    /// change there, and save again once reloaded. Kovan `AGENTS.md` lists
+    /// this test as behaviour that must not regress.
+    #[test]
+    fn a_save_never_overwrites_a_change_made_on_disk() {
+        let (_dir, root, citekey) = make_paper();
+        let path = root.paper_markdown(&citekey);
+        let mut session = match PaperSession::open(&root, &citekey) {
+            Ok(session) => session,
+            Err(e) => panic!("open: {e}"),
+        };
+        // Another writer adds an annotation behind the open session.
+        let annotated = format!(
+            "{}\n## Annotation (p3) — kept\n\nwritten elsewhere\n",
+            session.markdown()
+        );
+        match std::fs::write(&path, &annotated) {
+            Ok(()) => {}
+            Err(e) => panic!("write: {e}"),
+        }
+        session.set_markdown(format!("{}\nan edit\n", session.markdown()));
+        match session.save_document() {
+            Err(SessionError::ChangedOnDisk { .. }) => {}
+            other => panic!("a stale buffer must not be written: {other:?}"),
+        }
+        let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
+        assert_eq!(on_disk, annotated, "the annotation on disk is untouched");
+
+        // Reloaded, the session sees the annotation and saves normally.
+        match session.reload() {
+            Ok(()) => {}
+            Err(e) => panic!("reload: {e}"),
+        }
+        session.set_markdown(format!("{}\nan edit\n", session.markdown()));
+        match session.save_document() {
+            Ok(()) => {}
+            Err(e) => panic!("save after reload: {e}"),
+        }
+        let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(on_disk.contains("written elsewhere") && on_disk.contains("an edit"));
     }
 
     #[test]
