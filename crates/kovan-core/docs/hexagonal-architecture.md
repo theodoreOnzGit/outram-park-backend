@@ -448,3 +448,9 @@ egui, the TUI and the CLI argument parsing.
    as `pulldown-cmark` on real libraries), or keep the scanner behind the
    core's `std` feature, which leaves the web build on `std` (wasm32 has
    `std`, so the web is not blocked either way)?
+   **RESOLVED 2026-12-15** (maintainer: "Q7 is fine, as long as I can view
+   markdown in browser and cross platform"): the scanner stays behind
+   `std`, with `pulldown-cmark`. The condition holds: kovan-core with its
+   default `std` feature builds for `wasm32-unknown-unknown` (checked
+   2026-12-15 with PR 6), and the `no_std` build without the scanner
+   builds for `x86_64-unknown-none`.
