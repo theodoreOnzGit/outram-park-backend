@@ -628,6 +628,85 @@ mod tests {
         (dir, root, index)
     }
 
+    /// The library's three files after each step, with relation ids
+    /// replaced by `R1`, `R2`, … (in creation order) and every `created` /
+    /// `modified` value by `T`, so the snapshot depends on nothing but the
+    /// writers' output.
+    fn golden_snapshot(root: &KovanRoot, step: &str, ids: &[String]) -> String {
+        let mut out = format!("==== {step}\n");
+        for (name, path) in [
+            ("mindmap.md", root.mindmap_markdown()),
+            ("src.md", root.paper_markdown("src")),
+            ("dst.md", root.paper_markdown("dst")),
+        ] {
+            out.push_str(&format!("---- {name}\n"));
+            let text = std::fs::read_to_string(&path).unwrap_or_else(|_| "(absent)\n".to_string());
+            for line in text.split_inclusive('\n') {
+                let mut line = line.to_string();
+                for (i, id) in ids.iter().enumerate() {
+                    line = line.replace(id.as_str(), &format!("R{}", i + 1));
+                }
+                for key in ["created = \"", "modified = \""] {
+                    if line.starts_with(key) {
+                        line = format!("{key}T\"\n");
+                    }
+                }
+                out.push_str(&line);
+            }
+        }
+        out
+    }
+
+    /// **Byte-identity gate for #2095** (one writer for the notes files),
+    /// declared before the relation writers move onto `kovan_core`'s
+    /// `apply` (#2119 PR 6).
+    ///
+    /// Methodology: a fixed script through the public API: add, add from a
+    /// paper node, edit (retarget and re-kind), delete, add back the other
+    /// way, then `delete_incident`. After every step the mindmap and both
+    /// papers are snapshotted with ids and timestamps normalised
+    /// ([`golden_snapshot`]) and the whole run is compared with
+    /// `tests/fixtures/relation_golden_2095.txt`, which was written by the
+    /// writers as they were on 2026-12-15 before the change
+    /// (`KOVAN_BLESS_RELATION_GOLDEN=1` rewrites it; never do that to make a
+    /// change pass).
+    ///
+    /// Result (2026-12-15): passes on the pre-change writers (fixture
+    /// written by them) and must keep passing after.
+    #[test]
+    fn relation_writes_are_byte_identical_to_the_pre_2095_writers() {
+        let (_dir, root, index) = make_library();
+        let a = artifact_node("src", "note-a");
+        let b = artifact_node("dst", "note-b");
+        let mut ids = Vec::new();
+        let mut run = String::new();
+        run.push_str(&golden_snapshot(&root, "start", &ids));
+        let r1 = add_connection(&root, &a, &b, RelationKind::Supports).unwrap();
+        ids.push(r1.id.clone());
+        run.push_str(&golden_snapshot(&root, "add a->b supports", &ids));
+        let r2 = add_connection(&root, "paper:src", &b, RelationKind::Contradicts).unwrap();
+        ids.push(r2.id.clone());
+        run.push_str(&golden_snapshot(&root, "add paper:src->b contradicts", &ids));
+        edit_connection(&root, &index, &r1.id, Some("paper:dst"), Some(RelationKind::Validates)).unwrap();
+        run.push_str(&golden_snapshot(&root, "edit r1 -> paper:dst validates", &ids));
+        delete_connection(&root, &index, &r2.id).unwrap();
+        run.push_str(&golden_snapshot(&root, "delete r2", &ids));
+        let r3 = add_connection(&root, &b, &a, RelationKind::DerivedFrom).unwrap();
+        ids.push(r3.id.clone());
+        run.push_str(&golden_snapshot(&root, "add b->a derived_from", &ids));
+        let n = delete_incident(&root, &index, &b).unwrap();
+        run.push_str(&format!("delete_incident(b) removed {n}\n"));
+        run.push_str(&golden_snapshot(&root, "delete_incident b", &ids));
+
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/relation_golden_2095.txt");
+        if std::env::var_os("KOVAN_BLESS_RELATION_GOLDEN").is_some() {
+            std::fs::write(&fixture, &run).unwrap();
+        }
+        let expected = std::fs::read_to_string(&fixture).unwrap();
+        assert_eq!(run, expected, "relation writers changed bytes on disk");
+    }
+
     #[test]
     fn add_connection_writes_the_mindmap_artifact_and_both_back_pointers() {
         let (_dir, root, _index) = make_library();
