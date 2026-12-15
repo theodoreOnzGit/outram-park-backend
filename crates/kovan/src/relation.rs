@@ -232,9 +232,15 @@ fn run(root: &KovanRoot, command: RelationCommand) -> Result<Reply, RelationErro
             // research_store::run loads every Missing document itself.
             ApplyError::Missing(key) => RelationError::Render(format!("document not loaded: {key:?}")),
         }),
-        Err(StoreError::Changed { path, .. }) => {
+        Err(StoreError::Conflict(mut conflicts)) => {
+            let path = conflicts.swap_remove(0).0;
             Err(RelationError::Session(SessionError::ChangedOnDisk { path }))
         }
+        Err(StoreError::Recovered(reports)) => Err(RelationError::Render(format!(
+            "an interrupted save was finished or undone first ({} journal(s)); \
+             nothing was written, try again",
+            reports.len()
+        ))),
         Err(StoreError::Io { path, write, source }) => {
             if path == root.mindmap_markdown() {
                 let verb = if write { "write" } else { "read" };

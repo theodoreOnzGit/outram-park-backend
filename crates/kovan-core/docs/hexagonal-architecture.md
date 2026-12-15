@@ -190,9 +190,13 @@ the durable act on the web.
 (already true for one file, #777). Authored relations live only in the
 authored files, so deleting derived caches loses nothing (#1776).
 
-### 4.1 Detailed design (2026-12-15) [design, NOT implemented]
-Reviewed against `develop` at `054d94967`. Implementation waits for the
-maintainer (Milestone A does not implement Flows 4–5).
+### 4.1 Detailed design (2026-12-15) [~~design, NOT implemented~~ **implemented 2026-12-15**]
+Reviewed against `develop` at `054d94967`. ~~Implementation waits for the
+maintainer (Milestone A does not implement Flows 4–5).~~ **CORRECTED
+2026-12-15:** the maintainer allowed Flows 4–5 ("u can do 4-5"). The
+persist algorithm and recovery are in `kovan/src/research_store.rs`
+(`persist`, `recover`), with the differences listed under "As
+implemented" at the end of this section.
 
 **What exists that this reuses [verified].**
 - Commit is already `gix` with no `git` binary: `repository.rs`
@@ -269,6 +273,35 @@ and reported, never guessed at.
 - The #777 must-not-regress tests.
 - The #2095 golden test (`relation_writes_are_byte_identical_to_the_pre_2095_writers`).
 - `git status` shows no `.kovan-tmp` or journal after a successful persist.
+
+**As implemented (2026-12-15), where it differs from the above.**
+- **Steps 2 and 3 are swapped: the journal is written before any temp.**
+  In the order above, a crash after staging but before the journal leaves
+  `.kovan-tmp` files that no journal names, so recovery never removes them
+  and `git status` shows them. Journal-first means every temp a crash can
+  leave is named; a missing or half-written temp cannot match its new
+  revision, so the set rolls back and the temp is deleted. Tests:
+  `a_crash_after_the_journal_rolls_back`, `a_crash_while_staging_rolls_back`.
+- **Roll forward** accepts each entry whose target already holds the new
+  revision *or* whose temp does, so a crash between renames (some temps
+  already renamed away) finishes rather than being left in place
+  (`a_crash_between_renames_rolls_forward`).
+- **The journal records `before`, the revision on disk at the check,**
+  rather than the document's `base`: they differ when a file was deleted
+  since it was read (#777 writes it afresh), and roll back must compare
+  against what it would actually restore.
+- **The error is `research_store::StoreError`**: `Conflict(Vec<(PathBuf,
+  Option<Stale>)>)` (`None`: the file was created by someone else since it
+  was read as absent; every conflict is listed), `Recovered(Vec<RecoveryReport>)`,
+  `Io { path, write, source }` and `Apply(ApplyError)`. `Io` does not list
+  the files already written: after a rename failure the journal is kept,
+  and `recover` reports them.
+- **Recovery runs at library open in the GUI** (`HomeState::open_dir`, on
+  the status line) and before every persist. No CLI command writes
+  through `research_store` yet, so the CLI has no separate call.
+- **Not verified:** a real power cut. The crash tests stop the algorithm
+  after each step and run `recover`; they show the logic, not that the
+  `fsync`s reach the device. Directory `fsync` is Unix-only.
 
 ## 5. Flow 5: desktop ↔ web interoperability [proposal]
 **Export** (both sides): a ZIP of the library's own tracked files plus
@@ -377,7 +410,7 @@ citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
 | 2 | TOML parity gate (0.8 vs core toml) on a `teddy-kovan-repo` copy | byte-identical, or a reported diff for §8 Q1. **Measured 2026-12-15:** parse then re-serialise with 0.8.23 and with 0.9 (`default-features = false`): `teddy-kovan-repo` 508/508 blocks identical; this workspace's `crates/` 2176/2176 identical, plus 1 doc example that neither version parses (`kovan-common-api.md:14`, not data; that generated file was removed 2026-12-15, gh:#2120). The committed gate test lands with PR 4, the first change that puts a TOML writer in the core (PR 3 needs none: the core only derives serde). |
 | 3–4 | Artifact schema and parse/splice into the core | kovan, kovan-common and kovan-web suites unchanged; must-not-regress tests; parity test |
 | 5 | `Document { text, revision }`; `PaperSession` wraps it | #777 tests unchanged |
-| 6 | `ResearchWorkspace`, `apply`, `ResearchCommand::Relation`; desktop persist adapter with multi-file stale check ~~and journal~~ (**changed 2026-12-15**, maintainer: Flows 4–5 are not implemented in Milestone A; the journal and staged renames of §4.1 come with Flow 4, and PR 6 writes the files in place, as today, after checking every base first) | relation tests; a new test where a concurrent edit to the second file blocks the whole set; crash-recovery test (journal left behind) |
+| 6 | `ResearchWorkspace`, `apply`, `ResearchCommand::Relation`; desktop persist adapter with multi-file stale check ~~and journal~~ (**changed 2026-12-15**, maintainer: Flows 4–5 are not implemented in Milestone A; the journal and staged renames of §4.1 come with Flow 4, and PR 6 writes the files in place, as today, after checking every base first) (**changed again 2026-12-15**, maintainer: "u can do 4-5"; PR 6 landed as `809c52fd5` without the journal, and Flow 4's journal followed in the next commit) | relation tests; a new test where a concurrent edit to the second file blocks the whole set; crash-recovery test (journal left behind) |
 | 7–10 | Concepts, connections, artifacts and entities through `apply` | per-module tests; zero direct `fs::write` to authored files outside the persist adapter (a grep test) |
 | 11 | Flow 1 loading from entries | desktop load equals today's `KnowledgeIndex`, compared on the fixture library |
 | 12–13 | ZIP export/import (core manifest; desktop and web adapters); three-way import | safe-extraction tests (zip-slip, bomb); round-trip byte identity; conflict test |

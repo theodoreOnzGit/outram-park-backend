@@ -24,8 +24,14 @@ use crate::root::KovanRoot;
 pub enum StoreError {
     /// The core refused the command; nothing was written.
     Apply(ApplyError),
-    /// A file changed on disk since it was read; nothing was written.
-    Changed { path: PathBuf, stale: Option<Stale> },
+    /// Files changed on disk since they were read; nothing was written.
+    /// `None` means the file was created by someone else since it was read
+    /// as absent.
+    Conflict(Vec<(PathBuf, Option<Stale>)>),
+    /// A crash had left a change set half-written, and [`recover`] has just
+    /// finished or undone it; nothing of this set was written. Re-read and
+    /// try again.
+    Recovered(Vec<RecoveryReport>),
     /// Reading or writing failed.
     Io {
         path: PathBuf,
@@ -81,43 +87,467 @@ pub fn apply_loading(
     }
 }
 
-/// Write `changes` to disk: first check every file, then write them all.
+/// Where a [`persist`] stops. Only [`StopAfter::Nothing`] is used outside
+/// the crash tests, which stop after each step and then run [`recover`],
+/// as a crash at that point and a reopen would.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StopAfter {
+    /// Run every step.
+    Nothing,
+    /// Stop with the journal written and no temp.
+    Journal,
+    /// Stop with the journal and every temp written, nothing renamed.
+    Staging,
+    /// Stop after this many renames.
+    Renames(usize),
+}
+
+/// The journal's format version.
+const JOURNAL_FORMAT: u32 = 1;
+
+/// The suffix of a staged file, beside its target so the rename is atomic.
+const TEMP_SUFFIX: &str = ".kovan-tmp";
+
+/// A pending change set on disk, `.kovan/pending/<id>.toml` (design §4.1
+/// step 2). Paths are relative to the library root, so a moved library
+/// still recovers; revisions are lower-case SHA-256 hex.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+struct Journal {
+    format: u32,
+    entry: Vec<JournalEntry>,
+}
+
+/// One file of a [`Journal`].
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+struct JournalEntry {
+    /// The target, relative to the library root.
+    path: String,
+    /// The staged file, relative to the library root.
+    temp: String,
+    /// What the target held when it was checked; absent if it did not
+    /// exist. A roll-back is only safe while the target still holds this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    before: Option<String>,
+    /// The revision being written.
+    new: String,
+}
+
+/// What [`recover`] did with one journal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RecoveryOutcome {
+    /// Every target already held its new revision; the journal was removed.
+    Done,
+    /// The remaining renames were finished; these files were written.
+    RolledForward(Vec<PathBuf>),
+    /// The staged files were removed; every target still held what it held
+    /// before.
+    RolledBack(Vec<PathBuf>),
+    /// The targets match neither state; the journal is left in place for a
+    /// person to look at, never guessed at.
+    LeftInPlace(String),
+}
+
+/// One journal [`recover`] found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecoveryReport {
+    /// The journal file.
+    pub journal: PathBuf,
+    /// What was done.
+    pub outcome: RecoveryOutcome,
+}
+
+/// The directory pending journals are written to, under the gitignored
+/// state directory (`.kovan/`, derived data only, #1776).
+pub fn pending_dir(root: &KovanRoot) -> PathBuf {
+    root.state_dir().join("pending")
+}
+
+fn io_err(path: &std::path::Path, write: bool, source: std::io::Error) -> StoreError {
+    StoreError::Io { path: path.to_path_buf(), write, source }
+}
+
+/// `path`'s staged copy, `<path>.kovan-tmp`.
+fn temp_of(path: &std::path::Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(TEMP_SUFFIX);
+    PathBuf::from(name)
+}
+
+/// The revision `path` holds, `None` if it does not exist.
+fn current_revision(path: &std::path::Path) -> Result<Option<Revision>, StoreError> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(Revision::of(&bytes))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(source) => Err(io_err(path, false, source)),
+    }
+}
+
+/// Write `bytes` to `path` and flush them to the device.
+fn write_synced(path: &std::path::Path, bytes: &[u8]) -> Result<(), StoreError> {
+    use std::io::Write;
+    let mut file = match std::fs::File::create(path) {
+        Ok(f) => f,
+        Err(source) => return Err(io_err(path, true, source)),
+    };
+    match file.write_all(bytes) {
+        Ok(()) => {}
+        Err(source) => return Err(io_err(path, true, source)),
+    }
+    match file.sync_all() {
+        Ok(()) => Ok(()),
+        Err(source) => Err(io_err(path, true, source)),
+    }
+}
+
+/// Flush `dir`'s entries, so a rename into it survives a power cut. Unix
+/// only; elsewhere a directory cannot be opened for this and the rename's
+/// own durability is the file system's.
+fn sync_dir(dir: &std::path::Path) {
+    #[cfg(unix)]
+    {
+        match std::fs::File::open(dir) {
+            // A failed directory flush loses durability, not correctness:
+            // the journal still describes the set, so it is not an error.
+            Ok(d) => match d.sync_all() {
+                Ok(()) | Err(_) => {}
+            },
+            Err(_) => {}
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+    }
+}
+
+/// `path` relative to the library root, `/`-separated.
+fn relative(root: &KovanRoot, path: &std::path::Path) -> String {
+    match path.strip_prefix(root.path()) {
+        Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+        Err(_) => path.to_string_lossy().into_owned(),
+    }
+}
+
+/// Write `changes` to disk as one change set (design §4.1).
 ///
-/// A file is stale when it exists but no longer holds `base`, or exists
-/// although `base` says it did not. A file that has gone since it was read
-/// is written afresh, as `PaperSession::save_document` does (#777). On
-/// success `ws` records each document as saved.
+/// 1. **Check** every file: it is stale when it exists but no longer holds
+///    `base`, or exists although `base` says it did not. Any stale file
+///    refuses the whole set before a byte is written. A file deleted since
+///    it was read is written afresh, as `PaperSession::save_document` does
+///    (#777).
+/// 2. **Journal** the set in `.kovan/pending/<id>.toml`, flushed.
+/// 3. **Stage** each new text in `<path>.kovan-tmp`, flushed.
+/// 4. **Rename** each staged file over its target, in the set's order.
+/// 5. **Clear** the journal; `ws` records each document as saved.
+///
+/// A crash between 2 and 5 is finished or undone by [`recover`], which runs
+/// first here, before every persist. If it found anything to do, this
+/// returns [`StoreError::Recovered`] and writes nothing, so the caller
+/// re-reads what is now on disk.
 pub fn persist(root: &KovanRoot, ws: &mut ResearchWorkspace, changes: &ChangeSet) -> Result<(), StoreError> {
+    persist_until(root, ws, changes, StopAfter::Nothing)
+}
+
+fn persist_until(
+    root: &KovanRoot,
+    ws: &mut ResearchWorkspace,
+    changes: &ChangeSet,
+    stop: StopAfter,
+) -> Result<(), StoreError> {
+    match recover(root) {
+        Ok(reports) => {
+            let acted = reports
+                .iter()
+                .any(|r| !matches!(r.outcome, RecoveryOutcome::LeftInPlace(_)));
+            if acted {
+                return Err(StoreError::Recovered(reports));
+            }
+        }
+        Err(e) => return Err(e),
+    }
+    if changes.is_empty() {
+        return Ok(());
+    }
+
+    // 1. Check.
+    let mut befores = Vec::with_capacity(changes.changes.len());
+    let mut conflicts = Vec::new();
     for change in &changes.changes {
         let path = path_of(root, &change.key);
-        let current = match std::fs::read(&path) {
-            Ok(bytes) => Some(bytes),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(source) => return Err(StoreError::Io { path, write: false, source }),
+        let current = match current_revision(&path) {
+            Ok(c) => c,
+            Err(e) => return Err(e),
         };
         match (change.base, current) {
             (_, None) => {}
-            (None, Some(_)) => return Err(StoreError::Changed { path, stale: None }),
-            (Some(base), Some(bytes)) => {
-                let now = Revision::of(&bytes);
-                if now != base {
-                    return Err(StoreError::Changed {
-                        path,
-                        stale: Some(Stale { base, current: now }),
-                    });
+            (None, Some(_)) => conflicts.push((path.clone(), None)),
+            (Some(base), Some(now)) if now != base => {
+                conflicts.push((path.clone(), Some(Stale { base, current: now })))
+            }
+            (Some(_), Some(_)) => {}
+        }
+        befores.push((path, current));
+    }
+    if !conflicts.is_empty() {
+        return Err(StoreError::Conflict(conflicts));
+    }
+
+    // 2. Journal, before any temp exists, so a crash at any later point
+    // leaves a journal naming every temp it may have left (design §4.1,
+    // steps 2 and 3 swapped on 2026-12-15).
+    let mut entries = Vec::with_capacity(changes.changes.len());
+    let mut id = <sha2::Sha256 as sha2::Digest>::new();
+    for (change, (path, before)) in changes.changes.iter().zip(&befores) {
+        let new = Revision::of(change.new_text.as_bytes());
+        sha2::Digest::update(&mut id, relative(root, path).as_bytes());
+        sha2::Digest::update(&mut id, new.0);
+        entries.push(JournalEntry {
+            path: relative(root, path),
+            temp: relative(root, &temp_of(path)),
+            before: before.map(|b| b.to_string()),
+            new: new.to_string(),
+        });
+    }
+    let journal = Journal { format: JOURNAL_FORMAT, entry: entries };
+    let dir = pending_dir(root);
+    match std::fs::create_dir_all(&dir) {
+        Ok(()) => {}
+        Err(source) => return Err(io_err(&dir, true, source)),
+    }
+    let journal_path = dir.join(format!("{}.toml", Revision(sha2::Digest::finalize(id).into())));
+    let text = match toml::to_string(&journal) {
+        Ok(t) => t,
+        Err(e) => return Err(io_err(&journal_path, true, std::io::Error::other(e))),
+    };
+    match write_synced(&journal_path, text.as_bytes()) {
+        Ok(()) => sync_dir(&dir),
+        Err(e) => {
+            match std::fs::remove_file(&journal_path) {
+                Ok(()) | Err(_) => {}
+            }
+            return Err(e);
+        }
+    }
+    if stop == StopAfter::Journal {
+        return Ok(());
+    }
+
+    // 3. Stage. On failure the journal rolls the set back: nothing has
+    // been renamed, so every target still holds its `before`.
+    for (change, (path, _)) in changes.changes.iter().zip(&befores) {
+        match write_synced(&temp_of(path), change.new_text.as_bytes()) {
+            Ok(()) => {}
+            Err(e) => {
+                match recover(root) {
+                    Ok(_) | Err(_) => {}
                 }
+                return Err(e);
             }
         }
     }
-    for change in &changes.changes {
-        let path = path_of(root, &change.key);
-        match std::fs::write(&path, &change.new_text) {
+    if stop == StopAfter::Staging {
+        return Ok(());
+    }
+
+    // 4. Rename. A failure here leaves the journal for `recover`, which
+    // rolls the rest forward next time.
+    for (n, (path, _)) in befores.iter().enumerate() {
+        match std::fs::rename(temp_of(path), path) {
             Ok(()) => {}
-            Err(source) => return Err(StoreError::Io { path, write: true, source }),
+            Err(source) => return Err(io_err(path, true, source)),
         }
+        if let Some(parent) = path.parent() {
+            sync_dir(parent);
+        }
+        if stop == StopAfter::Renames(n + 1) {
+            return Ok(());
+        }
+    }
+
+    // 5. Clear.
+    match std::fs::remove_file(&journal_path) {
+        Ok(()) => {}
+        Err(source) => return Err(io_err(&journal_path, true, source)),
     }
     ws.record_persisted(changes);
     Ok(())
+}
+
+fn parse_revision(hex: &str) -> Option<Revision> {
+    if hex.len() != 64 {
+        return None;
+    }
+    let mut out = [0u8; 32];
+    for (i, byte) in out.iter_mut().enumerate() {
+        match u8::from_str_radix(hex.get(2 * i..2 * i + 2)?, 16) {
+            Ok(b) => *byte = b,
+            Err(_) => return None,
+        }
+    }
+    Some(Revision(out))
+}
+
+/// Finish or undo every change set a crash left half-written (design §4.1
+/// "Recovery"). For each journal in [`pending_dir`]:
+///
+/// - every target holds its new revision: the journal is removed (**done**);
+/// - every target holds its new revision **or** has its staged copy holding
+///   it: the remaining renames are made (**roll forward**);
+/// - every target still holds what it held before: the staged copies are
+///   removed (**roll back**);
+/// - otherwise the journal is left in place and reported.
+///
+/// Runs before every [`persist`]; the GUI and CLI also call it when a
+/// library is opened.
+pub fn recover(root: &KovanRoot) -> Result<Vec<RecoveryReport>, StoreError> {
+    let dir = pending_dir(root);
+    let listing = match std::fs::read_dir(&dir) {
+        Ok(l) => l,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(source) => return Err(io_err(&dir, false, source)),
+    };
+    let mut journals: Vec<PathBuf> = Vec::new();
+    for item in listing {
+        match item {
+            Ok(entry) => {
+                let path = entry.path();
+                if path.extension().is_some_and(|e| e == "toml") {
+                    journals.push(path);
+                }
+            }
+            Err(source) => return Err(io_err(&dir, false, source)),
+        }
+    }
+    journals.sort();
+    let mut reports = Vec::with_capacity(journals.len());
+    for journal in journals {
+        let outcome = match recover_one(root, &journal) {
+            Ok(o) => o,
+            Err(e) => return Err(e),
+        };
+        let finished = !matches!(outcome, RecoveryOutcome::LeftInPlace(_));
+        if finished {
+            match std::fs::remove_file(&journal) {
+                Ok(()) => {}
+                Err(source) => return Err(io_err(&journal, true, source)),
+            }
+        }
+        reports.push(RecoveryReport { journal, outcome });
+    }
+    Ok(reports)
+}
+
+/// One line for a status bar or terminal saying what [`recover`] did, or
+/// `None` when there was nothing to do.
+pub fn describe_recovery(reports: &[RecoveryReport]) -> Option<String> {
+    let mut parts = Vec::new();
+    for r in reports {
+        let part = match &r.outcome {
+            RecoveryOutcome::Done => "an interrupted save had finished".to_string(),
+            RecoveryOutcome::RolledForward(files) => {
+                format!("finished an interrupted save ({} file(s))", files.len())
+            }
+            RecoveryOutcome::RolledBack(files) => {
+                format!("undid an interrupted save ({} file(s) unchanged)", files.len())
+            }
+            RecoveryOutcome::LeftInPlace(why) => format!(
+                "an interrupted save needs a look: {} ({why})",
+                r.journal.display()
+            ),
+        };
+        parts.push(part);
+    }
+    if parts.is_empty() { None } else { Some(parts.join("; ")) }
+}
+
+fn recover_one(root: &KovanRoot, journal_path: &std::path::Path) -> Result<RecoveryOutcome, StoreError> {
+    let text = match std::fs::read_to_string(journal_path) {
+        Ok(t) => t,
+        Err(source) => return Err(io_err(journal_path, false, source)),
+    };
+    let journal: Journal = match toml::from_str(&text) {
+        Ok(j) => j,
+        Err(e) => return Ok(RecoveryOutcome::LeftInPlace(format!("unreadable journal: {e}"))),
+    };
+    if journal.format != JOURNAL_FORMAT {
+        return Ok(RecoveryOutcome::LeftInPlace(format!(
+            "journal format {} is not {JOURNAL_FORMAT}",
+            journal.format
+        )));
+    }
+    struct State {
+        path: PathBuf,
+        temp: PathBuf,
+        before: Option<Revision>,
+        new: Revision,
+        target: Option<Revision>,
+        staged: Option<Revision>,
+    }
+    let mut states = Vec::with_capacity(journal.entry.len());
+    for e in &journal.entry {
+        let new = match parse_revision(&e.new) {
+            Some(r) => r,
+            None => return Ok(RecoveryOutcome::LeftInPlace(format!("bad revision for {}", e.path))),
+        };
+        let before = match &e.before {
+            None => None,
+            Some(hex) => match parse_revision(hex) {
+                Some(r) => Some(r),
+                None => {
+                    return Ok(RecoveryOutcome::LeftInPlace(format!("bad revision for {}", e.path)))
+                }
+            },
+        };
+        let path = root.path().join(&e.path);
+        let temp = root.path().join(&e.temp);
+        let target = match current_revision(&path) {
+            Ok(r) => r,
+            Err(err) => return Err(err),
+        };
+        let staged = match current_revision(&temp) {
+            Ok(r) => r,
+            Err(err) => return Err(err),
+        };
+        states.push(State { path, temp, before, new, target, staged });
+    }
+
+    if states.iter().all(|s| s.target == Some(s.new)) {
+        for s in &states {
+            match std::fs::remove_file(&s.temp) {
+                Ok(()) | Err(_) => {}
+            }
+        }
+        return Ok(RecoveryOutcome::Done);
+    }
+    if states.iter().all(|s| s.target == Some(s.new) || s.staged == Some(s.new)) {
+        let mut written = Vec::new();
+        for s in &states {
+            if s.target == Some(s.new) {
+                match std::fs::remove_file(&s.temp) {
+                    Ok(()) | Err(_) => {}
+                }
+                continue;
+            }
+            match std::fs::rename(&s.temp, &s.path) {
+                Ok(()) => written.push(s.path.clone()),
+                Err(source) => return Err(io_err(&s.path, true, source)),
+            }
+        }
+        return Ok(RecoveryOutcome::RolledForward(written));
+    }
+    if states.iter().all(|s| s.target == s.before) {
+        let mut restored = Vec::new();
+        for s in &states {
+            match std::fs::remove_file(&s.temp) {
+                Ok(()) | Err(_) => {}
+            }
+            restored.push(s.path.clone());
+        }
+        return Ok(RecoveryOutcome::RolledBack(restored));
+    }
+    Ok(RecoveryOutcome::LeftInPlace(
+        "targets hold neither the old nor the new revision".to_string(),
+    ))
 }
 
 /// Apply `command` to a fresh workspace read from `root` and persist it:
@@ -169,8 +599,10 @@ mod tests {
         };
         let mut ws = ResearchWorkspace::new();
         match persist(&root, &mut ws, &set) {
-            Err(StoreError::Changed { path, stale: Some(_) }) => {
-                assert_eq!(path, root.mindmap_markdown())
+            Err(StoreError::Conflict(c)) => {
+                assert_eq!(c.len(), 1);
+                assert_eq!(c[0].0, root.mindmap_markdown());
+                assert!(c[0].1.is_some());
             }
             other => panic!("expected Changed, got {other:?}"),
         }
@@ -186,7 +618,7 @@ mod tests {
         std::fs::write(root.mindmap_markdown(), "new").unwrap();
         let set = ChangeSet { changes: vec![change(DocKey::Mindmap, None, "mine")] };
         match persist(&root, &mut ResearchWorkspace::new(), &set) {
-            Err(StoreError::Changed { stale: None, .. }) => {}
+            Err(StoreError::Conflict(c)) => assert!(c[0].1.is_none()),
             other => panic!("expected Changed, got {other:?}"),
         }
     }
@@ -218,5 +650,164 @@ mod tests {
         load(&root, &mut ws, DocKey::Paper("nobody".into())).unwrap();
         assert!(matches!(ws.slot(&DocKey::Mindmap), Some(Slot::Absent)));
         assert!(matches!(ws.slot(&DocKey::Paper("nobody".into())), Some(Slot::Absent)));
+    }
+
+    /// The crash-test set: a paper that holds "old", and a mindmap that
+    /// does not exist yet.
+    fn crash_set(root: &KovanRoot) -> ChangeSet {
+        std::fs::write(root.paper_markdown("p"), "old").unwrap();
+        ChangeSet {
+            changes: vec![
+                change(DocKey::Paper("p".into()), Some("old"), "paper text"),
+                change(DocKey::Mindmap, None, "mindmap text"),
+            ],
+        }
+    }
+
+    /// Nothing but the targets is left: no temp, no journal (what `git
+    /// status` would show; `.kovan/` is gitignored, but the journal must go
+    /// all the same).
+    fn assert_clean(root: &KovanRoot) {
+        assert!(!temp_of(&root.paper_markdown("p")).exists(), "paper temp left");
+        assert!(!temp_of(&root.mindmap_markdown()).exists(), "mindmap temp left");
+        let left = std::fs::read_dir(pending_dir(root)).map(|d| d.count()).unwrap_or(0);
+        assert_eq!(left, 0, "journal left");
+    }
+
+    fn assert_old(root: &KovanRoot) {
+        assert_eq!(std::fs::read_to_string(root.paper_markdown("p")).unwrap(), "old");
+        assert!(!root.mindmap_markdown().exists());
+    }
+
+    fn assert_new(root: &KovanRoot) {
+        assert_eq!(std::fs::read_to_string(root.paper_markdown("p")).unwrap(), "paper text");
+        assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap(), "mindmap text");
+    }
+
+    /// Gate (design §4.1): a successful persist leaves no temp or journal.
+    #[test]
+    fn a_successful_persist_leaves_nothing_behind() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist(&root, &mut ResearchWorkspace::new(), &set).unwrap();
+        assert_new(&root);
+        assert_clean(&root);
+    }
+
+    /// Crash after the journal, before any temp: roll back.
+    #[test]
+    fn a_crash_after_the_journal_rolls_back() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Journal).unwrap();
+        let reports = recover(&root).unwrap();
+        assert!(matches!(reports[0].outcome, RecoveryOutcome::RolledBack(_)), "{reports:?}");
+        assert_old(&root);
+        assert_clean(&root);
+    }
+
+    /// Crash with one temp half-written: it can never be renamed in, so the
+    /// set rolls back and the partial temp goes.
+    #[test]
+    fn a_crash_while_staging_rolls_back() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Journal).unwrap();
+        std::fs::write(temp_of(&root.paper_markdown("p")), "paper text").unwrap();
+        std::fs::write(temp_of(&root.mindmap_markdown()), "mindm").unwrap();
+        let reports = recover(&root).unwrap();
+        assert!(matches!(reports[0].outcome, RecoveryOutcome::RolledBack(_)), "{reports:?}");
+        assert_old(&root);
+        assert_clean(&root);
+    }
+
+    /// Crash with every temp staged, nothing renamed: roll forward.
+    #[test]
+    fn a_crash_after_staging_rolls_forward() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Staging).unwrap();
+        let reports = recover(&root).unwrap();
+        match &reports[0].outcome {
+            RecoveryOutcome::RolledForward(written) => assert_eq!(written.len(), 2),
+            other => panic!("{other:?}"),
+        }
+        assert_new(&root);
+        assert_clean(&root);
+    }
+
+    /// Crash after the first rename: the second is finished.
+    #[test]
+    fn a_crash_between_renames_rolls_forward() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Renames(1)).unwrap();
+        assert_eq!(std::fs::read_to_string(root.paper_markdown("p")).unwrap(), "paper text");
+        assert!(!root.mindmap_markdown().exists());
+        let reports = recover(&root).unwrap();
+        match &reports[0].outcome {
+            RecoveryOutcome::RolledForward(written) => {
+                assert_eq!(written, &vec![root.mindmap_markdown()])
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_new(&root);
+        assert_clean(&root);
+    }
+
+    /// Crash after every rename, before the journal went: done.
+    #[test]
+    fn a_crash_before_clearing_is_done() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Renames(2)).unwrap();
+        let reports = recover(&root).unwrap();
+        assert_eq!(reports[0].outcome, RecoveryOutcome::Done);
+        assert_new(&root);
+        assert_clean(&root);
+    }
+
+    /// Someone edited a target after the crash: neither state holds, so the
+    /// journal stays and is reported, and nothing is touched.
+    #[test]
+    fn a_journal_matching_neither_state_is_left_in_place() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Journal).unwrap();
+        std::fs::write(root.paper_markdown("p"), "edited by hand").unwrap();
+        let reports = recover(&root).unwrap();
+        assert!(matches!(reports[0].outcome, RecoveryOutcome::LeftInPlace(_)));
+        assert_eq!(std::fs::read_to_string(root.paper_markdown("p")).unwrap(), "edited by hand");
+        assert!(reports[0].journal.exists());
+    }
+
+    /// The next persist after a crash recovers first and writes nothing,
+    /// so its caller re-reads; the one after that goes through.
+    #[test]
+    fn a_persist_after_a_crash_recovers_first() {
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Staging).unwrap();
+        let next = ChangeSet {
+            changes: vec![change(DocKey::Paper("p".into()), Some("paper text"), "again")],
+        };
+        match persist(&root, &mut ResearchWorkspace::new(), &next) {
+            Err(StoreError::Recovered(r)) => assert_eq!(r.len(), 1),
+            other => panic!("expected Recovered, got {other:?}"),
+        }
+        assert_new(&root);
+        persist(&root, &mut ResearchWorkspace::new(), &next).unwrap();
+        assert_eq!(std::fs::read_to_string(root.paper_markdown("p")).unwrap(), "again");
+        assert_clean(&root);
+    }
+
+    #[test]
+    fn recovery_is_described_in_one_line() {
+        assert_eq!(describe_recovery(&[]), None);
+        let (_d, root) = library();
+        let set = crash_set(&root);
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Staging).unwrap();
+        let line = describe_recovery(&recover(&root).unwrap()).unwrap();
+        assert_eq!(line, "finished an interrupted save (2 file(s))");
     }
 }

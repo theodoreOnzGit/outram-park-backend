@@ -148,7 +148,21 @@ impl HomeState {
         match KovanRoot::discover(dir) {
             Ok(root) => {
                 push_recent(&mut self.recent_roots, root.path().to_path_buf());
-                self.set_status(format!("opened {}", root.path().display()));
+                // Finish or undo a save a crash interrupted (Flow 4,
+                // `research_store::recover`) before anything reads the
+                // library.
+                match crate::research_store::recover(&root) {
+                    Ok(reports) => match crate::research_store::describe_recovery(&reports) {
+                        Some(line) => {
+                            self.set_status(format!("opened {}: {line}", root.path().display()))
+                        }
+                        None => self.set_status(format!("opened {}", root.path().display())),
+                    },
+                    Err(e) => self.set_error(format!(
+                        "opened {}, but could not check for an interrupted save: {e:?}",
+                        root.path().display()
+                    )),
+                }
                 self.root = Some(root);
             }
             Err(e) => self.set_error(format!("not a Kovan folder: {e}")),
@@ -300,6 +314,36 @@ mod tests {
 
         assert!(!home.message_is_error, "{}", home.message);
         assert_eq!(home.root().unwrap().path(), dir.path());
+    }
+
+    /// Opening a library finishes or undoes a save a crash interrupted
+    /// (Flow 4) and says so on the status line.
+    #[test]
+    fn open_dir_recovers_an_interrupted_save() {
+        use kovan_core::document::Revision;
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        std::fs::write(root.mindmap_markdown(), "old").unwrap();
+        let pending = crate::research_store::pending_dir(&root);
+        std::fs::create_dir_all(&pending).unwrap();
+        std::fs::write(
+            pending.join("j.toml"),
+            format!(
+                "format = 1\n[[entry]]\npath = \"mindmap.md\"\ntemp = \"mindmap.md.kovan-tmp\"\n\
+                 before = \"{}\"\nnew = \"{}\"\n",
+                Revision::of(b"old"),
+                Revision::of(b"new")
+            ),
+        )
+        .unwrap();
+
+        let mut home = HomeState::default();
+        home.open_dir(dir.path());
+
+        assert!(!home.message_is_error, "{}", home.message);
+        assert!(home.message.contains("undid an interrupted save"), "{}", home.message);
+        assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap(), "old");
+        assert!(!pending.join("j.toml").exists());
     }
 
     #[test]

@@ -2074,7 +2074,7 @@ name = "HomeState"
 qual = "HomeState"
 item = "type"
 shape = "struct"
-hash = "sha256:c89689a2452a6dd886add8efe8aa478ce5965088a118a3db14c606f6ee58ca23"
+hash = "sha256:0717f7dbe7eacdfeae4c6d89a77f9c656d4084563972e217327298dc7bb573d0"
 doc_hash = "sha256:866b203518a6f5736a8c6d3e1ef4ee7eeafb3593950efcba44bed3d38634461e"
 
 [[module."home.rs".function]]
@@ -2102,7 +2102,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:6178a738465f342d"
 name = "open_dir"
 qual = "HomeState::open_dir"
-hash = "sha256:190fef682ebd46008bb8be30c29ab9bd7d975e012ffdec2a04bd236b0abc6a79"
+hash = "sha256:0759ed0caffa91c7957273c911503c71a1a8d004ca22b0ef08a48e72f3a7ca4b"
 doc_hash = "sha256:2f51ee584f07204d445bc10ef5f4dd0cdeb567b4a23756a8b8a881f3fd8db32f"
 
 [[module."home.rs".function]]
@@ -2187,6 +2187,14 @@ name = "open_dir_on_a_non_root_sets_an_error_and_no_root"
 qual = "open_dir_on_a_non_root_sets_an_error_and_no_root"
 hash = "sha256:011064438a08e255ead13001afe6c3a7e99709c1ade782c1b02750bad0a5cf0c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."home.rs".function]]
+id = "fn:19893dd895db8c81"
+name = "open_dir_recovers_an_interrupted_save"
+qual = "open_dir_recovers_an_interrupted_save"
+hash = "sha256:b285118467480d9784bdb400d7b2f83a3de8c1ab54747fd69d94dc0b48ec55ca"
+doc_hash = "sha256:75175a1a05e334bd8c85bc51f75e372a2060adcaddbdf32c3670f28784207e22"
 test = true
 
 [[module."home.rs".function]]
