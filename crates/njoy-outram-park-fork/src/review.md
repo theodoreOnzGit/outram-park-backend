@@ -21,19 +21,19 @@ id = "review-njoyerror-theodoreonzgit-fedfdbf7"
 kind = "review"
 origin = "human"
 created = "2026-12-06T21:50:55+08:00"
-modified = "2026-12-06T21:50:55+08:00"
+modified = "2026-12-15T10:43:48+08:00"
 target = "fn:fedfdbf7bfe57f84"
 
 [review]
 path = "crates/njoy-outram-park-fork/src/error.rs::NjoyError"
 by = "github:theodoreOnzGit"
 rung = 3
-date = "2026-12-06"
-signed_at = "2026-12-06T21:50:55+08:00"
-commit = "70bcb4cae3e73315b3888a89d7c63859647a6f27"
+date = "2026-12-15"
+signed_at = "2026-12-15T10:43:48+08:00"
+commit = "5dd28c272da82ef5c1a0ddb421fedf6b13a2b27b"
 hash = "sha256:085270c5e6ff8dd3656d0994629d583ace12e56d400f9c8595fdf9e153550ace"
 doc_hash = "sha256:9f642a5dc21fbf60a963abdf760765cb906d4be6141f37c5ad01d1c49fdf5ccb"
-cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+cargo_lock = "sha256:9f525dd220c3adeba14e25e3bcef0f78053113f917cd57bbcf973188ad00e511"
 no_concept = "generic_numerics"
 
 [review.checklist]
@@ -48,19 +48,10 @@ maintainability = "yes"
 vv_case_author = "agent_wrote_or_cowrote"
 vv_evidence = "unit_tests_only"
 
-[review.authorship]
-kind = "mixed"
-sessions = [
-    "https://claude.ai/code/session_012Jf5jeczK6fvKddBWDrLwE",
-    "https://claude.ai/code/session_01FwJfxkCwJ6bukAQ2gWpSmw",
-    "https://claude.ai/code/session_01NDXAowF1MThMfLpQdgWxvh",
-    "https://claude.ai/code/session_01VAHwhC54ZrQ6NHBcjo5q9B",
-]
-
 [review.signature]
 key = "k1"
 alg = "ed25519"
-value = "mpad6rjz88ql+d6fsn6b9+GfwpjubszON6QV+ix9yoaSE2rqqMmAkI7OVA5UmVGBwpxryiPfzSiMt8UqqiQtDg=="
+value = "PR+qk/HVT1AVBbZ5RmoZM63u7Y8iQuWO5JzmQ8SFJqAXyxu5Xon2+mBuHJ1FSbTJcnbROTvn6mF/2DHL3fpxAA=="
 ```
 
 error or enum variant, nothing too much to review/do, except when error handling is critical. 
@@ -71,4 +62,4 @@ When that occurs, can dial back here and review.
 
 ## Sign-off
 
-Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-06, commit 70bcb4cae3.
+Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-15, commit 5dd28c272d.
