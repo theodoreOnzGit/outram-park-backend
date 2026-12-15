@@ -674,7 +674,7 @@ path = "crate::app::axes_lock_tests"
 id = "fn:1c980420eafa9eb0"
 name = "a_new_figure_starts_unlocked_and_incomplete_axes_cannot_be_locked"
 qual = "a_new_figure_starts_unlocked_and_incomplete_axes_cannot_be_locked"
-hash = "sha256:72cdf49eaa2b36f71543b85db585415b39a081130a6128bb1befcee82c79b49d"
+hash = "sha256:699d1292df9a8d3d24369036869bbc31c8eebb2fc936479ad552c2c10f3eb601"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -682,7 +682,7 @@ test = true
 id = "fn:68afa96136da2b89"
 name = "a_new_image_unlocks_and_a_restored_digitisation_comes_back_locked"
 qual = "a_new_image_unlocks_and_a_restored_digitisation_comes_back_locked"
-hash = "sha256:80b74a26db2bf3031037956abc814716477af1bbcdcae95216fea1fd8ee17157"
+hash = "sha256:1b5634afe4bf58f6ca792f571bb88aa6ad83c0f77f762e40b32d74f46f2017d4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -690,7 +690,7 @@ test = true
 id = "fn:917c55195555d9aa"
 name = "calibrated_app"
 qual = "calibrated_app"
-hash = "sha256:61bd7843c3b17083795f294f9c4d8d2be743fb20fb7f1f82b18197e19e098c5a"
+hash = "sha256:03ea44eade36244af60eae82559fe12bbf0202a01540697d55430bef027f42bd"
 doc_hash = "sha256:68a5b68e7106d19e433969dd0d95b3effbaa43dcbd44ebbe8aac0f4d9f9c7bf5"
 test = true
 
@@ -698,7 +698,7 @@ test = true
 id = "fn:e2a874f9c3748a1b"
 name = "relocking_moved_axes_rereads_every_point_through_them"
 qual = "relocking_moved_axes_rereads_every_point_through_them"
-hash = "sha256:21ee279bba5b0d0e2e0e63ae00dce2a41f4819348216be129f679bd25da1de74"
+hash = "sha256:26f1ce03bfa0729ccdb1699fcd1702358a1a05d4f0ee0bbb779b8b9a85511078"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -1926,6 +1926,25 @@ qual = "draw_csv_preview"
 hash = "sha256:e8e5b8d621a41155d0b69dc42f7c5454f0913f70ba8fd146497fe4f52f3ed068"
 doc_hash = "sha256:159544ad2596a30ca71fefc30aa303a9e659927b85c4875c2ded5396e50db246"
 
+[module."digitiser_state.rs"]
+path = "crate::app::digitiser_state"
+
+[[module."digitiser_state.rs".function]]
+id = "fn:02527b838dd706ea"
+name = "DigitiserState"
+qual = "DigitiserState"
+item = "type"
+shape = "struct"
+hash = "sha256:3b9287d8024642c91b4fe5a96cd843f98c2ea2a48b996397fee13d6954721b2a"
+doc_hash = "sha256:77c316a67765f26cfbf62c6c7e8b0539608ef051c1b037adc6a972b0b615e6b0"
+
+[[module."digitiser_state.rs".function]]
+id = "fn:7bc5cf35c2993a7b"
+name = "default"
+qual = "DigitiserState::default"
+hash = "sha256:8344edd9404231270ca2d7aa4c93cbbf714bdae9e8a7a50d7fc060445fcc4b17"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
 [module."download_progress_view.rs"]
 path = "crate::app::download_progress_view"
 
@@ -1943,7 +1962,7 @@ path = "crate::app::edit_digitisation_tests"
 id = "fn:ddd0e886537076ce"
 name = "a_changed_range_recomputes_only_after_explicit_confirmation"
 qual = "a_changed_range_recomputes_only_after_explicit_confirmation"
-hash = "sha256:9b63b340b4a2799f739ac7ed44688924728da5f28f2ba08ae930989196a2b555"
+hash = "sha256:5205dfc19ecb5e669561c0dfe2e2951f73a324f8286aa48504324e67250cb958"
 doc_hash = "sha256:3292b09580e0a45c13ff5b44b5afaa799dcc84b3fd9cbc658434879738e3b47e"
 test = true
 
@@ -1951,7 +1970,7 @@ test = true
 id = "fn:5e76d01ed025b02b"
 name = "a_failed_restore_keeps_the_saved_points_pending"
 qual = "a_failed_restore_keeps_the_saved_points_pending"
-hash = "sha256:2495222a6a6f2b9c5824d10b74dd65807d203a7ab9e98a5e34d775f6244a4ece"
+hash = "sha256:902cf749f76354c63f6f46a08c6c51b61e2c42633f6783fc4ee6ac22d86e0c4e"
 doc_hash = "sha256:210d3db152c4366203cd393303e5685cff950eccb1deb060729c3a647d60e275"
 test = true
 
@@ -1959,7 +1978,7 @@ test = true
 id = "fn:0afbf89a8d5bd890"
 name = "an_untouched_edit_after_a_hand_edited_header_keeps_every_value"
 qual = "an_untouched_edit_after_a_hand_edited_header_keeps_every_value"
-hash = "sha256:8792232eb583c7ccad35f1f032d35497b4cb5cc12317fb8a2c8a2c0b5e045b97"
+hash = "sha256:dbfb363cc2840de2a8588a1f741aaf210ef572c99f0cfcf4c1514d6e185a68fe"
 doc_hash = "sha256:25358fdec7bcb85180527a0972e35aa2c7e099855db4ea63be18bfba29eb97dd"
 test = true
 
@@ -1967,7 +1986,7 @@ test = true
 id = "fn:4b350e978fb8db22"
 name = "four_series_and_a_lone_early_point_survive_an_untouched_round_trip"
 qual = "four_series_and_a_lone_early_point_survive_an_untouched_round_trip"
-hash = "sha256:08b80399e6f066566bf6fccc5ce5a6f1524472f66321138d602cd9e1d2a7da1f"
+hash = "sha256:58d64382456ac6004f9baef8e85e6157d404da91a6affc50ff7449e07de9187a"
 doc_hash = "sha256:333912d09156f03e34c876ea614f87648f78362d20e525b6d17c6ca10bd4de81"
 test = true
 
@@ -1999,7 +2018,7 @@ test = true
 id = "fn:c35ae67f58098848"
 name = "respelling_a_prefilled_range_is_not_a_change"
 qual = "respelling_a_prefilled_range_is_not_a_change"
-hash = "sha256:22235dd9f8c9f4f1cf168fb286be189312a98834f5b37482f74b2ddbc9b9b8e0"
+hash = "sha256:604a278b03cccb679b3890ba22ab6597bb4b77dba125c41c6a225c074255dcee"
 doc_hash = "sha256:28614267ea2464894d0bfa1478b7ed7c7b44a5cf6016a7f09f3b59fdd458d015"
 test = true
 
@@ -3622,7 +3641,7 @@ qual = "ClickMode"
 item = "type"
 shape = "enum"
 hash = "sha256:408189dd595cde4a6cbe0ba780678957f84faf58de74774f5083e21799c7bff8"
-doc_hash = "sha256:1cd4b54f12d383b7dfe6a8c3e504401f81996061f84ef376c415c83f5caa7ccb"
+doc_hash = "sha256:a3f76943a81c865fb1a7f67cad0fc5f665057ca47da7afedd7fbae1f7a31e9f2"
 
 [[module."mod.rs".function]]
 id = "fn:2c79c60c655ef0af"
@@ -3630,7 +3649,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:225787e41c47f5aa981dd220b98b47b7e92efa37babed3292053692e11fc3804"
+hash = "sha256:65b205ca53b92ef60d28bcb5034cc3e10649b63cc21f805993f7b39d83c84ef4"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -3651,22 +3670,22 @@ doc_hash = "sha256:4dd7e9d24ade8b0190072e8dcea91b161e3bd34ea5e1bc57c6b08db661339
 id = "fn:0a26838f0e6d2f6d"
 name = "add_point"
 qual = "DigitiseApp::add_point"
-hash = "sha256:947696db2447cfeb30b9d011db94f6e895b1f2dc9c291f31c4851eacceb2930c"
+hash = "sha256:3cb09db323100096bbd961cb686f261035a2aaeb79009d4c60ff9c3306cf5713"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:a2ee77b450362c6c"
 name = "all_series"
 qual = "DigitiseApp::all_series"
-hash = "sha256:e1e4dbbcbd969e4dc756b71a9875e259fc4783b53554bfc261a07130792babbd"
+hash = "sha256:1cfdaeccbfb7412663984e3c7bd443de7f3b213ca8e06ce5cc12d9a294701cb3"
 doc_hash = "sha256:017e9a14eb4a5876f0845d8c2c906d98949cdeeda6ea423f5524f3bf1e05cfda"
 
 [[module."mod.rs".function]]
 id = "fn:cc5c61516cd52afe"
 name = "apply_plot_setup"
 qual = "DigitiseApp::apply_plot_setup"
-hash = "sha256:a2104b70d3ec41c422d30a78ef97eb3edb7d0f7d5600cad0d357e2cd232dcd80"
-doc_hash = "sha256:30b48f7403a6aa85f245087170254aaf665203112bf14916606dcfead6742b66"
+hash = "sha256:d622880363604261af9f2e8c4929350a89944b990998471d55583201215502b5"
+doc_hash = "sha256:c681c02370ff3003d077d46cbc12a0bd8b7e585e654847b232b9bd349e722d56"
 
 [[module."mod.rs".function]]
 id = "fn:3e9cf44aa272ae2f"
@@ -3679,28 +3698,28 @@ doc_hash = "sha256:ebfcba9feade56ec80729bef37a1bc2542b3b27fba3a0f3ae99e659ed8915
 id = "fn:05313d0899975cda"
 name = "calibration"
 qual = "DigitiseApp::calibration"
-hash = "sha256:e08409e5f8882ede33982fecd1d67cf309ffbd40145a033d3f379711d55eaf08"
+hash = "sha256:c4e0d4fa181e38abddb035e33a178ffb8e13fef2418297c194ef9fa38cb37512"
 doc_hash = "sha256:fb60ab414a0b8825cdae924f20188a2d7a1723fc8c6e56158cdf4d8dccbbd20e"
 
 [[module."mod.rs".function]]
 id = "fn:04d5ae7859aefb86"
 name = "clear_all_points"
 qual = "DigitiseApp::clear_all_points"
-hash = "sha256:222e6818ca70aa4be8b42f07b31736af9beba11c1725dcb845c12086bbd1681e"
+hash = "sha256:4b06b74ee2b55020fe67d699b29cf3a210504c16660c1438cfb24abb165e92af"
 doc_hash = "sha256:43b4d3d9916d2a5f12816f65067f052e7eb5f50b29fd8c366797679c1006608e"
 
 [[module."mod.rs".function]]
 id = "fn:60285a59cff6f782"
 name = "default"
 qual = "DigitiseApp::default"
-hash = "sha256:311cfee63259f2a5648d6a55d02e550145d6132cb56977550108564211357cc8"
+hash = "sha256:516d14715370085a0ce9f300a2a675a3946a87f2bd239080273af8ca0c0639ef"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:acb8eca744666bc4"
 name = "delete_selected"
 qual = "DigitiseApp::delete_selected"
-hash = "sha256:88c8f44aa5ce58f0bb4fb8b1ea386b28f1f512f8053c8a334269e5f1204a2107"
+hash = "sha256:334a365b83c139a390c1561c1c635b9c992bcaabbf4412d3e4d15b251e2c984f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -3714,21 +3733,21 @@ doc_hash = "sha256:a27bcdab1783ef32a32783be4b96efc24a34b15acc9acce2521d8a0c93065
 id = "fn:3b3794b3d7cb4d04"
 name = "erase_near"
 qual = "DigitiseApp::erase_near"
-hash = "sha256:261e685240bd8a01542572373c1a7115b3e0ff4516dd0db63ef385f22b7cfe26"
+hash = "sha256:53862e58cc803eca485d565902d7bb2b70051a6bcb4e581919118113ff675d88"
 doc_hash = "sha256:472fa3475e1c920d42aa80d3880e9587e352e14473d63062faf1a26b9d2f73b2"
 
 [[module."mod.rs".function]]
 id = "fn:49cbe698b9ea6973"
 name = "finish_plot_setup"
 qual = "DigitiseApp::finish_plot_setup"
-hash = "sha256:9fe02bb31bce004fe09141bf4ee6a1afe39eb0586546b8593bf9927541051704"
+hash = "sha256:f742dc4691edd42d5e345541866976328afd88d02e2bdfe3905cae4feb6701a5"
 doc_hash = "sha256:8ad0e423f352c316e71a67e8122aa3ab4eafd811487e357e5fbfc9e3565b7d14"
 
 [[module."mod.rs".function]]
 id = "fn:5b1934a7bceec107"
 name = "finish_series"
 qual = "DigitiseApp::finish_series"
-hash = "sha256:bf4f6029a050eac031041ff51af17998a214142029b31f4b7b199a27d4f38728"
+hash = "sha256:3e2d6f9f59cb5527122e8b49b4f8cce7fcd6be10187890d25ad56d4912fa296f"
 doc_hash = "sha256:6d25bef13f9ce293f2aee416bad9bed8ee03ec3068ad777b3fc645255af3b723"
 
 [[module."mod.rs".function]]
@@ -3742,7 +3761,7 @@ doc_hash = "sha256:bf591e2248ffcde70c23074eea310e475c5e3064fb8f3ba8c770f022c8d57
 id = "fn:8603c1a0f5edb253"
 name = "handle_picked_file"
 qual = "DigitiseApp::handle_picked_file"
-hash = "sha256:b511555a4d43903f36b5861d152557d833f5fbb5465ff61d43b61123451db650"
+hash = "sha256:6c47cd32f936b9c0ca3e491b94580c54cfe94bc1e0b2d61312fa1f4a5d0ace01"
 doc_hash = "sha256:281dc063f5dd01a226be738b02bbd71c18363b0c75850d38e840be9c3af0aca3"
 
 [[module."mod.rs".function]]
@@ -3756,7 +3775,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:8484f42c2eab832c"
 name = "image_panel"
 qual = "DigitiseApp::image_panel"
-hash = "sha256:bd5cb81a5a6964e1b017d01a20901f70c22acb21c93262d09fc563c50921d003"
+hash = "sha256:032d06b05e304c566dbbdadfbab70ab65442b0b748ee8d156d5853e8f80bd669"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -3791,14 +3810,14 @@ doc_hash = "sha256:86e6ff9ad00e3ff12d36d0b361229a671bb3c808c7fc53f9a79199631c948
 id = "fn:1ea04b602eb1ec74"
 name = "load_image"
 qual = "DigitiseApp::load_image"
-hash = "sha256:815c88042e6ce7c81e57c9d7940acabd95c10db3e9b7efa5e46e2686c857eba9"
+hash = "sha256:fe494a80464751378238143a2b07fa932fd2b3da15e2347e49a6554e55f8ce5a"
 doc_hash = "sha256:14a256669719f9c194fb5923c2f42ec71a95973070c8b27fa59edb59de6f64f6"
 
 [[module."mod.rs".function]]
 id = "fn:c0b69db43ef8513d"
 name = "load_image_from_raster"
 qual = "DigitiseApp::load_image_from_raster"
-hash = "sha256:0f016347ce4594811e01144dbbce705a81de5f8f14eae8ee0912efdf94589333"
+hash = "sha256:36f318a1dca0f946d969ece3d3eaf1dfb8cd8b821253b9a578025f7edf2f00b1"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -3812,7 +3831,7 @@ doc_hash = "sha256:b03ec1b261c78e3d02e342dc66ac917e07b61ecf99572d39b99e55e1392aa
 id = "fn:59033908cd2a3f16"
 name = "lock_axes"
 qual = "DigitiseApp::lock_axes"
-hash = "sha256:357fcd2fd8e96c6115dd9dee4cffa9ebafaad8f8e929e5f27877b355aa45f012"
+hash = "sha256:8393cf10f2cc261d4f45ab7f29f6c291819cb6e8a567abde44ca0dcb8b9ee7b6"
 doc_hash = "sha256:43dcc8f9b8a62575df87f9ae3b96b05b5c12ee23e52cb7d19c8f79d83a101ee1"
 
 [[module."mod.rs".function]]
@@ -3826,14 +3845,14 @@ doc_hash = "sha256:cf1040baab9523929d2a08ddc9089df344127ad9331874138c217d2287a54
 id = "fn:d7565516a116c1ab"
 name = "mark_edited"
 qual = "DigitiseApp::mark_edited"
-hash = "sha256:8299c5042e2d4ae3a68dbdb6173236991feb15b17216293572633116e98c065f"
+hash = "sha256:9ff29e7ece21edba14c6dccd839f534e60c9dffbce67c8b0679568ff21042b5e"
 doc_hash = "sha256:2defda5e7edc3f813b294a66f69b8ba9be49f9d862e6ef3da4a9ffa290a3ba31"
 
 [[module."mod.rs".function]]
 id = "fn:57d373260d44d3c7"
 name = "nearest_point"
 qual = "DigitiseApp::nearest_point"
-hash = "sha256:f7c0feca4b7b7b83fc5dd35c563a1aafd59930d3b73efca3506de2fefb5c0957"
+hash = "sha256:81d6b293732d7b8f651e69cbca9276017d423b8e18c438be2590069a741b6411"
 doc_hash = "sha256:03c40342f0fef58b093b9fe3ea89167079c1762a745e1a2938ef64bfac94d7fe"
 
 [[module."mod.rs".function]]
@@ -3910,7 +3929,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:7d8515ae14a3fec9"
 name = "operator_name"
 qual = "DigitiseApp::operator_name"
-hash = "sha256:9dca9f686d5d880d40e5477675cedd98ab5828d54b8bca89889576ed42aad82e"
+hash = "sha256:900d058878785a9c4f5e7a55be6e9cee84c579a70d2f37318423db91059ba965"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -3980,28 +3999,28 @@ doc_hash = "sha256:ff8f012dab958e04ca8eb157db08df0f2509d3b8893f026debdf2e75fe9eb
 id = "fn:683d574b47b6e20a"
 name = "restore_saved_series"
 qual = "DigitiseApp::restore_saved_series"
-hash = "sha256:b13d08c2d284ae8cfdf01e326bc7fe25ad3fbc7b72eaa869869bd6f020370d7f"
+hash = "sha256:0aaa78e608be4480a46f06ebbec19cc596bd81e97573832f2875c79cb49f4949"
 doc_hash = "sha256:e4d80e6c1cd2e8f63f523aedf9c163feccea4e6983018e3c7bf67bde8a4c1360"
 
 [[module."mod.rs".function]]
 id = "fn:8970ebbd84441bd1"
 name = "route_crop"
 qual = "DigitiseApp::route_crop"
-hash = "sha256:f34916ce478bc5cf856c9e5b8915c9135fe43777bd50afb45435078b719a5eef"
+hash = "sha256:b2d523d1a18f8db11049b4b8f7d8357bae0e569bdc937ae3a1945e09ec28db0e"
 doc_hash = "sha256:d7a1a85625e4a00d229f6f0512335851807d6d42badea1c42976e8b684bb543d"
 
 [[module."mod.rs".function]]
 id = "fn:f977b0b11b40d55b"
 name = "save"
 qual = "DigitiseApp::save"
-hash = "sha256:b1fa4e0eb9e4ddb9f914f183780f89019fd66dda9f1907367e5fe2e023b7eb83"
+hash = "sha256:5b80d89a8c64ff788fae4e2e5f267886546b16c096d9bb2f6072418675d01327"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:1c3e6932eb4a8a91"
 name = "save_into_project"
 qual = "DigitiseApp::save_into_project"
-hash = "sha256:c8ea7485e050b89ecb5417d9df3afe16df51cb232060185c6e0516934cd11ad5"
+hash = "sha256:5c44feea47770ba19516206a883051a983f4f770a364b48eded9f47a851581c4"
 doc_hash = "sha256:be3f2b7533e9dfb478c5872f7259583b8c61d8315d8b5ce6b786b4f7c6bf751d"
 
 [[module."mod.rs".function]]
@@ -4015,7 +4034,7 @@ doc_hash = "sha256:08818ce8f3aca35702a37bef3b0bb2f9ce1e13541cdbbf3b455f1e189eb72
 id = "fn:f2071294e7a965b2"
 name = "saved_digitisation_for_crop"
 qual = "DigitiseApp::saved_digitisation_for_crop"
-hash = "sha256:1b27c18d398296fc487f4377128445f822dd286df58b4effabdef268ef48d650"
+hash = "sha256:89d2d076779113cbdb10b5e5d596317032cb392d83d506485545817325733486"
 doc_hash = "sha256:09b4ed74dd734cc314e7c541df9939a1071a054c7ddd594bb0cce32ac43b45a5"
 
 [[module."mod.rs".function]]
@@ -4029,14 +4048,14 @@ doc_hash = "sha256:91eb4aeebdcdeaf5a8f454213f052b8e88e792146710493be476479220316
 id = "fn:c550a66ff848038c"
 name = "set_point_pixels"
 qual = "DigitiseApp::set_point_pixels"
-hash = "sha256:4b3c40b92b9ca3fc289fba61160e7271b876221ae7c91b339e4313606333f790"
+hash = "sha256:cee69cd84ca5c44f7676ebf4c30fe2ac5441af5bd5359259398bc43007a01444"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:fd85e3ad8e707811"
 name = "set_raster"
 qual = "DigitiseApp::set_raster"
-hash = "sha256:083aa1b036d5211a4272ab09d9bf7096317469a086188c518876009237b81a01"
+hash = "sha256:bb6f36bfd03564aabc7d3273e7eaf4e947f17385db17c3ad860075eddaab15b1"
 doc_hash = "sha256:74c7c802a3a477966c514173b63558de5eb3cd39bdca204b0c9b6b2f81757216"
 
 [[module."mod.rs".function]]
@@ -4057,14 +4076,14 @@ doc_hash = "sha256:1c06445ca0c4511d465d9ce2f78359a60729d5e933402205cefa58119e4cc
 id = "fn:e4c9fe2269344312"
 name = "side_panel"
 qual = "DigitiseApp::side_panel"
-hash = "sha256:b175ef2d76173ca684c45ed43eb31cd6d156f56f9d1317e657c8427a6fe14bc1"
+hash = "sha256:29920a72b6780221647e5bb98a8d9b81794529e6811fa746b5d84f8e8aab3bd0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:660caf3dbc468d61"
 name = "snap_drawn_stroke"
 qual = "DigitiseApp::snap_drawn_stroke"
-hash = "sha256:44b6af669640c33d0f35120dba097fbba4a7621fdcdd4831424a1421b513b802"
+hash = "sha256:4f7725e127c1061e41e936e0c3fc5202f0f8280d187c671fa241aa0ef66e8677"
 doc_hash = "sha256:78cc385529915bc24947819e9697357bac3ca7f9f55046ca29f6ca6678f9400d"
 
 [[module."mod.rs".function]]
@@ -4078,7 +4097,7 @@ doc_hash = "sha256:6b7d14c422c3f0fda4d6a7f8b768992556a6a6d659334e167027389b38257
 id = "fn:b5416d30a577e5cc"
 name = "source"
 qual = "DigitiseApp::source"
-hash = "sha256:7620139c1d5499119cb58d347430d3ee71da05a084ef85388e4c887b00a4bcc9"
+hash = "sha256:581fd8e4e53befec77bf28ce943ca2537ee86f4524a5df224a5ef778f9d2465f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -4099,7 +4118,7 @@ doc_hash = "sha256:0f1b36a7f10c81aeea749ed0c381fdb30c9226b1e9cd7d6452db9b0d0e629
 id = "fn:9d28d5eeb626e20b"
 name = "start_empty"
 qual = "DigitiseApp::start_empty"
-hash = "sha256:7e909c3cf526493a2d530bf82e5c290e1818b7c4cda2c71bc1c7c1a2239dcfc6"
+hash = "sha256:44969bfd71128611d523eceab7444d971b6e7209adce25aa418d4b8cd4efe943"
 doc_hash = "sha256:c120a01e982bb04636128044828e106eb7850cddbdf6dd3dd8b508b6d300e14d"
 
 [[module."mod.rs".function]]
@@ -4120,14 +4139,14 @@ doc_hash = "sha256:485df056dc858bfafcccf96b587fab17402154215bf031c8592cbfb5db5a7
 id = "fn:88d9fd55e67bc6d0"
 name = "ui"
 qual = "DigitiseApp::ui"
-hash = "sha256:1c344928eadc46735b2d8ec64008f25acfc9d3a0f6571732283e5671c516454a"
+hash = "sha256:df466f74acf212d281393965e641ccf8e80918b62fca25a4907971d15cd17aa5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:71903a271eb17ffe"
 name = "unlock_axes"
 qual = "DigitiseApp::unlock_axes"
-hash = "sha256:77e315fb6818b87817715fab380cc6ec45e7f165c3bfbbb08bbb15549ce81b4a"
+hash = "sha256:ad9c02f06f0326be0d0f9ecc9810daf75df63c0becdb876e20b46091424c6a2a"
 doc_hash = "sha256:749c7e472274149bf5523348103963a19b026b506b63ea9f7ca88ab2b668e2c1"
 
 [[module."mod.rs".function]]
@@ -4216,7 +4235,7 @@ doc_hash = "sha256:fa0d949c168f34ca36f52e37662e9514d04703116fddda7212a2f45be61bf
 id = "fn:16f4083150df6fd1"
 name = "a_banked_series_is_what_gets_written_not_the_emptied_live_one"
 qual = "a_banked_series_is_what_gets_written_not_the_emptied_live_one"
-hash = "sha256:512fbf4155a4eb8134aeeb84057275cf61636aa36a4cd68e53917c7ea721125c"
+hash = "sha256:af5a5f1e8de24e5ee088a33bc764a9c6c903adcbdd690eff6a8a2150374b5a97"
 doc_hash = "sha256:2ab59dfb851d07d4484fdb3c353b0967a6d1981342ad262d25ef052888bb91b9"
 test = true
 
@@ -4224,7 +4243,7 @@ test = true
 id = "fn:df930e381a28cb30"
 name = "a_corrected_range_rereads_restored_values_from_their_pixels"
 qual = "a_corrected_range_rereads_restored_values_from_their_pixels"
-hash = "sha256:65ffebec92f87f38c6b0690c8595521854edc9ea2bb637a02a6cc1ef780d98f4"
+hash = "sha256:35973c56d228b5811bfe4fc6821c38243588a35d74dc257b920595c043e0fd4a"
 doc_hash = "sha256:0439a362ccb045827cb884e160cc17f19b52b67f10f30a5e58ddc3b29a691413"
 test = true
 
@@ -4232,7 +4251,7 @@ test = true
 id = "fn:d107ddd6507d0ccb"
 name = "a_deskew_is_recorded_as_a_resample"
 qual = "a_deskew_is_recorded_as_a_resample"
-hash = "sha256:af3482b2bdc3f5ba02081f972321981aacd8efbac182a229098da615762017c9"
+hash = "sha256:b1f3f171d0eff308ef772ac7536a94d35d334f64caf682108e1d48c4f1d287c6"
 doc_hash = "sha256:72109c3107aef99d640fc7ac03534c3ea2348c4dd1498cd0ad5c862687b5d9c8"
 test = true
 
@@ -4256,7 +4275,7 @@ test = true
 id = "fn:2b86b8706bd565bb"
 name = "a_new_image_clears_the_banked_series"
 qual = "a_new_image_clears_the_banked_series"
-hash = "sha256:8cd0823a3bb2906e6b968cb0216c44b60f68930be9430f27a35f87ab13bb6797"
+hash = "sha256:0399376b754965f66791db25c2c1aea63171c92339b4a8276d2c9399e0653643"
 doc_hash = "sha256:4073af761adccfa1b3da588f9e9ad72fb8a37f65bb2cb73e27f13b2720061b2f"
 test = true
 
@@ -4296,7 +4315,7 @@ test = true
 id = "fn:4a4b860f440709b0"
 name = "a_rotation_is_recorded_in_the_provenance_notes"
 qual = "a_rotation_is_recorded_in_the_provenance_notes"
-hash = "sha256:829d0e8c21dd71c8bf7e817c0066b4bc7da6fc4969b889c30e063ac306370291"
+hash = "sha256:d93bc67958870fa8b466c9341c14687ae2675eb0902c74fd6a934b988c6fd55a"
 doc_hash = "sha256:ee3f160fda0503d099a5972692517e9d6bd89fcaf01630435d7af27b0cdb8b90"
 test = true
 
@@ -4304,7 +4323,7 @@ test = true
 id = "fn:8396d07f2a7e8aeb"
 name = "a_series_must_be_named_and_unique"
 qual = "a_series_must_be_named_and_unique"
-hash = "sha256:9745cd72947edc9b63e301bd92d7aa871d97f89309d19df22f10739fee0da149"
+hash = "sha256:47e18972fc6ec5a54545df3c4ce52f401228662dae2728a1529ef2f64ffa5c5d"
 doc_hash = "sha256:b7d2cb600ff897bd4dc0d7442e307c591a3f56a7ce3c18aa89649033cef3d5c9"
 test = true
 
@@ -4312,7 +4331,7 @@ test = true
 id = "fn:4d1d26d5cb5f9d83"
 name = "a_successful_save_returns_to_the_reader_and_a_failed_one_stays"
 qual = "a_successful_save_returns_to_the_reader_and_a_failed_one_stays"
-hash = "sha256:8092fa20205035d402d06fa725b9ab67dabe4ae702626dc747861e909152b405"
+hash = "sha256:333ba83dde7a5ede28f6ad92756b35311d843011dcb812b86bf769490c048be6"
 doc_hash = "sha256:1ecfae1b9233c7908fe7721176ecddf5cd026ec986a77550fbacab629162f509"
 test = true
 
@@ -4376,7 +4395,7 @@ test = true
 id = "fn:56b04bf03fe030be"
 name = "all_series_counts_the_live_curve_only_once_it_has_points"
 qual = "all_series_counts_the_live_curve_only_once_it_has_points"
-hash = "sha256:936d8d03e6b46badbb14542174f91d2d77f2f15557b7d4466a61b9a11ae6bba7"
+hash = "sha256:341ec9349eda0ae161ce2fa91d706841bfb882fdaf43b5816f82665525b46b68"
 doc_hash = "sha256:184cfd33a370917ca6d17771a3c1abc2dd66f4f196de2d708b92337ec3496815"
 test = true
 
@@ -4384,7 +4403,7 @@ test = true
 id = "fn:134c44fb87bb8b8b"
 name = "an_empty_optional_field_does_not_erase_what_the_crop_knew"
 qual = "an_empty_optional_field_does_not_erase_what_the_crop_knew"
-hash = "sha256:9f06ecf572f730b189ecc5c68b813291af1a97bff0c2b2876ce6e2c6ec7c8e13"
+hash = "sha256:a92b762a6b228a48ba7599cb387be004b0155bd99359b25192b67223da33c5b6"
 doc_hash = "sha256:b80c626d92c2c02ce29c264e2842d4dd3303b6cfa43a389934f0277e614aeeaf"
 test = true
 
@@ -4392,7 +4411,7 @@ test = true
 id = "fn:23818c49bc096ffc"
 name = "an_empty_series_cannot_be_banked"
 qual = "an_empty_series_cannot_be_banked"
-hash = "sha256:0909089da883f76a68a64c468f811deda51b6ebc572371a5ca26c57447d7949d"
+hash = "sha256:381288c4ac4ab41c70a38726271f8b277f45a1069d20caa983a69cf7cd288e17"
 doc_hash = "sha256:b6013402a17b43de6c4396bb64bbbf0c878eedd3b0b63aff4300bb4953fe00b2"
 test = true
 
@@ -4400,7 +4419,7 @@ test = true
 id = "fn:9ba4a671e87446b7"
 name = "app_with_a_saved_two_series_graph"
 qual = "app_with_a_saved_two_series_graph"
-hash = "sha256:2c3ce42a0a571a46c0a0dccfb461b466cac7671a77a95e7313e5621ceeda9b1e"
+hash = "sha256:cb3bb72e7d5a9e4ab969cd8c9b9cc63b31665361b612aed40786bba543eae577"
 doc_hash = "sha256:db8a9be532961d7415532d92b71c85c5bc99bfd98d2566b7ae887665fe55fcc3"
 test = true
 
@@ -4408,7 +4427,7 @@ test = true
 id = "fn:54ee376c4ec95bdc"
 name = "banking_a_series_keeps_the_figure_and_clears_the_points"
 qual = "banking_a_series_keeps_the_figure_and_clears_the_points"
-hash = "sha256:4ffb1f1c13f805a44e6117f7bef4bb5d6044b07ebdff130182215eeda450575c"
+hash = "sha256:50acf72135b84eebdf6fe635ba7db54c1b63538ae52fb79e192b366b37e33106"
 doc_hash = "sha256:6ae7839b3c404d5929b34460cfcf6b9c8f91a4a44046dcb04a92d35fabb0362f"
 test = true
 
@@ -4439,7 +4458,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:b98c4765f7236ece"
 name = "editing_a_saved_graph_prefills_the_wizard_and_restores_its_series"
 qual = "editing_a_saved_graph_prefills_the_wizard_and_restores_its_series"
-hash = "sha256:4bfe2e0a4faddcaaabb06d21e6cd5f03053337da128f6e3671b0b0972d9b79cd"
+hash = "sha256:9a6353e046b87e6f189979abba9bcf9a3e71c01afdb4e9ad8116dad082a35720"
 doc_hash = "sha256:4c59000f2ca3acfc705c3894ac2bbb4fdaac426e95306fb4dd0d534195199bc0"
 test = true
 
@@ -4447,7 +4466,7 @@ test = true
 id = "fn:9d67b42e6ed0bc4a"
 name = "erase_near_removes_only_the_point_under_the_pointer"
 qual = "erase_near_removes_only_the_point_under_the_pointer"
-hash = "sha256:ac4af297cb74794a05dc91cc9ead0f8d4970216cce1a3d96c1858a6c6f85c01d"
+hash = "sha256:56eabd47aba3852eae5b8a585168a3e4bf09831eb439e5381196081f312b45b6"
 doc_hash = "sha256:21c8eff990200c369f28f9de082a49e149d627aaa47ddddb108114f2dab46a5a"
 test = true
 
@@ -4479,7 +4498,7 @@ test = true
 id = "fn:a5f5ccc2838ffb30"
 name = "load_image_from_raster_auto_fills_page_and_document_identity_from_the_active_paper"
 qual = "load_image_from_raster_auto_fills_page_and_document_identity_from_the_active_paper"
-hash = "sha256:ddab7c90062b46e6ef69ad2324cfd937ec9cf998b44b9b6e0d843266f8b51a3d"
+hash = "sha256:7ab90b1796d8139115a889cfc566df7cc6f37f214a1653500200826f5a6d3634"
 doc_hash = "sha256:81809d23affdfa58c6ed075cf654b2a32f31732eb428d2a6608062169409ac3f"
 test = true
 
@@ -4487,7 +4506,7 @@ test = true
 id = "fn:93705fdce92a53b3"
 name = "load_image_from_raster_still_fills_page_with_no_active_paper"
 qual = "load_image_from_raster_still_fills_page_with_no_active_paper"
-hash = "sha256:fd49ce876a4525c6d37358e7885953be422a959fb45660c38d1473e756aa324d"
+hash = "sha256:0990c8987a64586d0318db4f0cd9f7a9eb8f327fa7df57b56b567d36f922025e"
 doc_hash = "sha256:c46dd1785d51ee76fb6b8e8cd6619f0200149449ac64d9afbbc82f2b74deebde"
 test = true
 
@@ -4559,7 +4578,7 @@ test = true
 id = "fn:73ad37dfacb70ef3"
 name = "save_into_project_without_a_paper_says_to_ingest"
 qual = "save_into_project_without_a_paper_says_to_ingest"
-hash = "sha256:084dcc5292e6868d75709a90c4fc6181b1a1dfdb54a679aa885d0c42083b7247"
+hash = "sha256:d92257c1f8f6d8462ad2d1d002cfff49bcd0aba1f64fb18fbc558128ae49e442"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -4567,7 +4586,7 @@ test = true
 id = "fn:1f3ed77110ce6cbf"
 name = "save_into_project_writes_into_the_active_papers_session_when_given_one"
 qual = "save_into_project_writes_into_the_active_papers_session_when_given_one"
-hash = "sha256:a7fd222096dd0b99b1425b4e1ea82cb9994f39cdf0262f9e0ebb8a88426bc364"
+hash = "sha256:ced9b65b81ea32675384df8cee87d5da0856a514e2dcf181315aaba390f57c4d"
 doc_hash = "sha256:d57dad310ed2657642f2387b2ee5099d0aba18d47072d54b0b208a76a8250cc5"
 test = true
 
@@ -4575,7 +4594,7 @@ test = true
 id = "fn:f4ca584c3f0d721e"
 name = "saving_with_no_points_is_an_error_not_an_empty_artifact"
 qual = "saving_with_no_points_is_an_error_not_an_empty_artifact"
-hash = "sha256:5e3b7a98c833bdf77e0cd04e80793f7cd20bfe131062692e4de7001440018606"
+hash = "sha256:39b1a13252d0606a6f4fc74edb26189ec178e3acf39d8c43a91b2dc6850df324"
 doc_hash = "sha256:b388da11b96c601f476c1643481930db84c7e5d0d93bb48f5be9aa82e845c00b"
 test = true
 
@@ -4622,7 +4641,7 @@ test = true
 id = "fn:925f77ab57b845a9"
 name = "the_setup_form_autofills_the_digitiser_panel"
 qual = "the_setup_form_autofills_the_digitiser_panel"
-hash = "sha256:b0309d150fac25a3881fc75107942efde89ba6422e035a83a488b43149680739"
+hash = "sha256:ff50fd8f8c84d4e504b02cb2dff257f2955a96ba9a07490e04a79e75319334fb"
 doc_hash = "sha256:65c2994df6b7055ed0249fb874142952bcb8535efbaee47705de748d6a019de0"
 test = true
 
@@ -4646,7 +4665,7 @@ test = true
 id = "fn:3ed02361dc8dacdd"
 name = "the_wizard_rotation_turns_the_raster_the_digitiser_will_use"
 qual = "the_wizard_rotation_turns_the_raster_the_digitiser_will_use"
-hash = "sha256:8026baea25f2f418855bb69721b6166aac24ada6c9f50798cf3a174c9a4b1147"
+hash = "sha256:1aa51fbf8ea33111b5c171dbd36c0aba64add36b3788ef370ebc7adb2d3c8872"
 doc_hash = "sha256:63c431cf24d10512e930588b39207db3090e64055276702c58e8b1ab343e5f9c"
 test = true
 
@@ -7895,49 +7914,49 @@ path = "crate::app::series_select"
 id = "fn:a04daae23ca47a41"
 name = "live_index"
 qual = "DigitiseApp::live_index"
-hash = "sha256:557ecf5f0135898d6f1c4ea1805399752ae10404a2c135cc5ea8faa986678899"
+hash = "sha256:7261861b039610fa592d2304a0df590f73be4062b6df30f77a06b917aab9ffa4"
 doc_hash = "sha256:bfb805e420260da90363569f71eaa06dbb6cd4f6b18da7e689f2ea9558ec894b"
 
 [[module."series_select.rs".function]]
 id = "fn:112b3056428f835e"
 name = "live_series_name"
 qual = "DigitiseApp::live_series_name"
-hash = "sha256:712d490e7f4badc5e42a93185b79f59f331ee172807ccc389e57637d9123d61d"
+hash = "sha256:d57072d10aa1261fffac17cadcf2f6db265a0a2ac09e4c2cffc97032f9db64e0"
 doc_hash = "sha256:5f84ed02226aafde97d9da756230d1c4fa699a3b3178637dbf0a9bc3c858ae83"
 
 [[module."series_select.rs".function]]
 id = "fn:25e42b69698aa2f6"
 name = "named_series_csv"
 qual = "DigitiseApp::named_series_csv"
-hash = "sha256:4579482394598ad62e1f976728b25233398187f3be8732d10f9e94aecb3c224a"
+hash = "sha256:4c4197b1aa2e02a99c03c895a08c9d85b96895dfd4fde056db4c68ce4cc9bae0"
 doc_hash = "sha256:5f04ad4e6e4abcbedd848a8e1f9811ce2524d93ea30fff2735617078a99901e3"
 
 [[module."series_select.rs".function]]
 id = "fn:13587f480365852f"
 name = "paint_banked_series"
 qual = "DigitiseApp::paint_banked_series"
-hash = "sha256:efb8aa9a911aa82591b1de1a4a003eb6ec641cfdc9bfaad6065ada4bb0c2f52f"
+hash = "sha256:f83699ab8ca096229f8a0f618da7d78fec0d91d6a7fe28361a8ae1371293303c"
 doc_hash = "sha256:058de179662916e13786c50c97e3bb2c76f478a07ab5deae359883157eb4efd2"
 
 [[module."series_select.rs".function]]
 id = "fn:8e5876ecbc1e1832"
 name = "select_banked_series"
 qual = "DigitiseApp::select_banked_series"
-hash = "sha256:5a746582dff1ee02a7d373d98c7eab43d0183d4786ba80f38694f660e3509b5a"
+hash = "sha256:5929247175e574f3f9161b9fbeddade5960d826b332c40cbc7cadd72faf5287b"
 doc_hash = "sha256:323ad9622127057561379ae4f59fb5a7a086e44b05552d4b252f69d0c36c6059"
 
 [[module."series_select.rs".function]]
 id = "fn:5c2238978b44e4e9"
 name = "series_entries"
 qual = "DigitiseApp::series_entries"
-hash = "sha256:5e7c7f0b4ea9a97712c43a868ea20b7387856bda55b0f86cbd94ff244c900779"
+hash = "sha256:69d7918b5147b4e91eae47bf484997acdc8e850ab0a90956055fb0036f4ee6ed"
 doc_hash = "sha256:a62d5d58d635ca5e66f04124a31feee47b1bc868373108b678304b46ee3e3b82"
 
 [[module."series_select.rs".function]]
 id = "fn:891e1e0ed6431a22"
 name = "series_picker_ui"
 qual = "DigitiseApp::series_picker_ui"
-hash = "sha256:e11e806cab3e044ab48f552ec0ff0d2ce75cca3a8a3235149d15004918218f47"
+hash = "sha256:f6ce2326e76065104eb0bab90bf006b4c4c59c2f85f8284a56d5dc2a71edb862"
 doc_hash = "sha256:489eb923135808b55e40f13c6860827eca69e7099b2cb69a35adbdba6d85206a"
 
 [[module."series_select.rs".function]]
@@ -7962,7 +7981,7 @@ doc_hash = "sha256:0d08421f9bda1fd2ef50641a553633604cb1c52140f48bc19c0b3ce2ee686
 id = "fn:73cc222054a6a532"
 name = "a_rename_in_the_name_box_applies_to_the_live_series"
 qual = "a_rename_in_the_name_box_applies_to_the_live_series"
-hash = "sha256:531510321aec397b21411e4c6e0dea273da47db55796596d5f3e0ca941a91510"
+hash = "sha256:8df7d0748b87c38eb343e033c755f5fe914881df8928436ffad7991211922d9e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7970,7 +7989,7 @@ test = true
 id = "fn:4935c3962d8fde0d"
 name = "an_empty_live_curve_is_not_banked"
 qual = "an_empty_live_curve_is_not_banked"
-hash = "sha256:f66d84499d25970e6627ce88180d420719459af3b30c383f3dabcfcea2715548"
+hash = "sha256:8002ad603133dcfd6a113d595e310401e215efca0a2ecab4f057339473133b2c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7978,7 +7997,7 @@ test = true
 id = "fn:b8d7f3ff9aafe48d"
 name = "an_unnamed_or_duplicate_live_curve_blocks_the_switch"
 qual = "an_unnamed_or_duplicate_live_curve_blocks_the_switch"
-hash = "sha256:9d9d9e2dd4a5564a67bd5aafad64bfef5f78ab66dd645d10ddde4d4858830e2a"
+hash = "sha256:3334377610d2e430dbb102cd8a190109af555a37b0dedf12cc398d7276dce060"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7986,7 +8005,7 @@ test = true
 id = "fn:a084e1c1a4107f92"
 name = "banking_a_mid_order_live_series_keeps_its_place"
 qual = "banking_a_mid_order_live_series_keeps_its_place"
-hash = "sha256:66a03a84a22211a89856bf987cb7815b94a465cddd3a1e7e337f2967b44fec35"
+hash = "sha256:435d1fbe4ad63c92d4d374c7d3260272d861b975cd7b5408e7dd2d553edd45a0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7994,7 +8013,7 @@ test = true
 id = "fn:2b1325cb86cb7229"
 name = "hopping_repeatedly_never_scrambles_the_order_or_loses_points"
 qual = "hopping_repeatedly_never_scrambles_the_order_or_loses_points"
-hash = "sha256:ccebb229520203084435767593e5be68d42e8a8ae3b903c3947d43284f5dedc6"
+hash = "sha256:42ad39adeb08c9161cc4924e7d85b5d12445cb6821bb4e4b2b51382a032d0a41"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -8018,7 +8037,7 @@ test = true
 id = "fn:3e6063f27c0def2a"
 name = "saving_after_hopping_writes_every_series_in_original_order"
 qual = "saving_after_hopping_writes_every_series_in_original_order"
-hash = "sha256:0c5622db55d0046ed96094b727a7693eebf8c390e7ca2e8b9b44339cf7cc639f"
+hash = "sha256:b4336d05f4f185e697ce30cd3ea237220a9bf31e3f641cd1b9857204c57ad9ad"
 doc_hash = "sha256:89dfdc67916d94ac1ae5cb8427176e98ee1a5528c184e0a107224c1bbcc07444"
 test = true
 
@@ -8026,7 +8045,7 @@ test = true
 id = "fn:df472386e2b70691"
 name = "selecting_a_banked_series_makes_it_live_and_banks_the_old_live_one"
 qual = "selecting_a_banked_series_makes_it_live_and_banks_the_old_live_one"
-hash = "sha256:a73cf495b5093862ab0992cd5c3b08ec0fa29bfb870721df0e762cf68e17bda3"
+hash = "sha256:b4d999e56e020e3168e3c6458daefd34328f366f7d653c3d9d3834562dc0b7bc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -8042,7 +8061,7 @@ test = true
 id = "fn:b8c6f530b49f30c6"
 name = "the_picker_renders_headlessly"
 qual = "the_picker_renders_headlessly"
-hash = "sha256:8ea62bd95d1dc67ef2ab14dd7b8574f0df1e90569f11a3ce6482eb53b671eea3"
+hash = "sha256:631f123d38cfd92569d582a12277858d0e279d608b99d4732901ca573e862649"
 doc_hash = "sha256:8f536ebc2fc877b119358e5a105dd858fcf70e9bac6f08a9b499e12a1305a0f8"
 test = true
 
@@ -8050,7 +8069,7 @@ test = true
 id = "fn:83379c0f729c33cb"
 name = "three_series_app"
 qual = "three_series_app"
-hash = "sha256:bc17543d706e735d6f8767aba0b483c325044fe4bfbd2c50557ec75f70de0da5"
+hash = "sha256:a78135c912fe2058d22b0f26ee185e293e5d0507d2d4e9e4ade3f050ed3f9da3"
 doc_hash = "sha256:6ee0ab8a9a3c8915206aa1e82a2db4120aa86090704d8df5ca4c2963dc02cf5b"
 test = true
 

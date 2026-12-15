@@ -37,22 +37,22 @@ impl DigitiseApp {
     /// `completed_series[k]`, or after all of them. Clamped, so a banked
     /// series removed from under it cannot push it out of range.
     pub(super) fn live_index(&self) -> usize {
-        self.live_position
-            .unwrap_or(self.completed_series.len())
-            .min(self.completed_series.len())
+        self.digitiser.live_position
+            .unwrap_or(self.digitiser.completed_series.len())
+            .min(self.digitiser.completed_series.len())
     }
 
     /// The name the live curve is saved under: the name box, which is where
     /// a rename happens.
     fn live_series_name(&self) -> String {
-        self.series_name.trim().to_string()
+        self.digitiser.series_name.trim().to_string()
     }
 
     /// Every series on the figure in saved order, the live one included
     /// (even while empty, so the picker can show it).
     pub(super) fn series_entries(&self) -> Vec<SeriesEntry> {
         let mut out: Vec<SeriesEntry> = self
-            .completed_series
+            .digitiser.completed_series
             .iter()
             .enumerate()
             .map(|(i, d)| SeriesEntry {
@@ -61,7 +61,7 @@ impl DigitiseApp {
                 points: d.points.len(),
             })
             .collect();
-        if let Some(d) = &self.dataset {
+        if let Some(d) = &self.digitiser.dataset {
             let name = self.live_series_name();
             out.insert(
                 self.live_index(),
@@ -88,11 +88,11 @@ impl DigitiseApp {
     /// no name, or a name another series already has -- the same rules as
     /// "Bank & start next". Returns whether the swap happened.
     pub(super) fn select_banked_series(&mut self, i: usize) -> bool {
-        if i >= self.completed_series.len() {
+        if i >= self.digitiser.completed_series.len() {
             self.set_error(format!("no banked series #{}", i + 1));
             return false;
         }
-        let live_has_points = self.dataset.as_ref().is_some_and(|d| !d.points.is_empty());
+        let live_has_points = self.digitiser.dataset.as_ref().is_some_and(|d| !d.points.is_empty());
         let live_name = self.live_series_name();
         if live_has_points {
             if live_name.is_empty() {
@@ -100,7 +100,7 @@ impl DigitiseApp {
                 return false;
             }
             if self
-                .completed_series
+                .digitiser.completed_series
                 .iter()
                 .any(|d| d.series.as_deref() == Some(live_name.as_str()))
             {
@@ -116,9 +116,9 @@ impl DigitiseApp {
         // selected one out: the ones left are the new bank, and the selected
         // curve's place is where the live one now sits.
         let live_at = self.live_index();
-        let mut full: Vec<DigitisedDataset> = std::mem::take(&mut self.completed_series);
+        let mut full: Vec<DigitisedDataset> = std::mem::take(&mut self.digitiser.completed_series);
         let mut global = i;
-        if let (true, Some(mut live)) = (live_has_points, self.dataset.take()) {
+        if let (true, Some(mut live)) = (live_has_points, self.digitiser.dataset.take()) {
             live.series = Some(live_name.clone());
             full.insert(live_at, live);
             if live_at <= i {
@@ -126,16 +126,16 @@ impl DigitiseApp {
             }
         }
         let selected = full.remove(global);
-        self.completed_series = full;
-        self.live_position = Some(global);
+        self.digitiser.completed_series = full;
+        self.digitiser.live_position = Some(global);
 
         let name = selected.series.clone().unwrap_or_default();
         let n = selected.points.len();
-        self.series_name = name.clone();
-        self.dataset = Some(selected);
-        self.selected = None;
-        self.dragging = None;
-        self.hovered_series = None;
+        self.digitiser.series_name = name.clone();
+        self.digitiser.dataset = Some(selected);
+        self.digitiser.selected = None;
+        self.digitiser.dragging = None;
+        self.digitiser.hovered_series = None;
         let mut msg = format!("editing series {name:?} ({n} point(s))");
         if live_has_points {
             msg.push_str(&format!("; {live_name:?} banked"));
@@ -149,7 +149,7 @@ impl DigitiseApp {
     /// in the name box (a rename there applies to it), else its own
     /// `series`, else `series-N`.
     pub(super) fn named_series_csv(&self) -> Vec<(String, String)> {
-        let live = self.dataset.as_ref();
+        let live = self.digitiser.dataset.as_ref();
         let live_name = self.live_series_name();
         self.all_series()
             .iter()
@@ -169,7 +169,7 @@ impl DigitiseApp {
     /// or a dropdown once there are more than [`MAX_SERIES_BUTTONS`].
     /// Hovering a button highlights that series on the figure.
     pub(super) fn series_picker_ui(&mut self, ui: &mut egui::Ui) {
-        self.hovered_series = None;
+        self.digitiser.hovered_series = None;
         let entries = self.series_entries();
         if entries.len() < 2 {
             return;
@@ -195,7 +195,7 @@ impl DigitiseApp {
                         )
                     };
                     if r.hovered() {
-                        self.hovered_series = e.banked_index;
+                        self.digitiser.hovered_series = e.banked_index;
                     }
                     if r.clicked() {
                         pick = e.banked_index;
@@ -216,7 +216,7 @@ impl DigitiseApp {
                         for e in &entries {
                             let r = ui.selectable_label(e.banked_index.is_none(), label(e));
                             if r.hovered() {
-                                self.hovered_series = e.banked_index;
+                                self.digitiser.hovered_series = e.banked_index;
                             }
                             if r.clicked() {
                                 pick = e.banked_index;
@@ -238,8 +238,8 @@ impl DigitiseApp {
         to_screen: impl Fn(f64, f64) -> egui::Pos2,
     ) {
         use egui::{Color32, Stroke};
-        for (i, d) in self.completed_series.iter().enumerate() {
-            let hovered = self.hovered_series == Some(i);
+        for (i, d) in self.digitiser.completed_series.iter().enumerate() {
+            let hovered = self.digitiser.hovered_series == Some(i);
             for p in &d.points {
                 let (Some(x), Some(y)) = (p.x_px, p.y_px) else {
                     continue;
@@ -286,15 +286,15 @@ mod tests {
         let mut app = DigitiseApp::default();
         let mut d = super::super::tests::sample_dataset_for_series();
         d.points.clear();
-        app.dataset = Some(d);
+        app.digitiser.dataset = Some(d);
         for (name, n) in [("A", 1), ("B", 2)] {
-            let live = app.dataset.as_mut().unwrap();
+            let live = app.digitiser.dataset.as_mut().unwrap();
             live.points = (0..n).map(|k| point(k as f64)).collect();
-            app.series_name = name.into();
+            app.digitiser.series_name = name.into();
             app.finish_series();
         }
-        app.dataset.as_mut().unwrap().points = (0..3).map(|k| point(k as f64)).collect();
-        app.series_name = "C".into();
+        app.digitiser.dataset.as_mut().unwrap().points = (0..3).map(|k| point(k as f64)).collect();
+        app.digitiser.series_name = "C".into();
         app
     }
 
@@ -317,10 +317,10 @@ mod tests {
         let total = total_points(&app);
 
         assert!(app.select_banked_series(0));
-        assert_eq!(app.series_name, "A");
-        assert_eq!(app.dataset.as_ref().unwrap().points.len(), 1);
+        assert_eq!(app.digitiser.series_name, "A");
+        assert_eq!(app.digitiser.dataset.as_ref().unwrap().points.len(), 1);
         let banked: Vec<_> = app
-            .completed_series
+            .digitiser.completed_series
             .iter()
             .map(|d| d.series.clone().unwrap())
             .collect();
@@ -337,12 +337,12 @@ mod tests {
         // live C -> B -> A -> C -> B(index of B among banked each time).
         for want in ["B", "A", "C", "B", "A"] {
             let i = app
-                .completed_series
+                .digitiser.completed_series
                 .iter()
                 .position(|d| d.series.as_deref() == Some(want))
                 .unwrap();
             assert!(app.select_banked_series(i), "{}", app.message);
-            assert_eq!(app.series_name, want);
+            assert_eq!(app.digitiser.series_name, want);
             assert_eq!(order(&app), before, "after selecting {want}");
             assert_eq!(total_points(&app), total);
         }
@@ -368,11 +368,11 @@ mod tests {
     fn an_empty_live_curve_is_not_banked() {
         let mut app = three_series_app();
         app.finish_series(); // bank C, live now empty
-        assert_eq!(app.completed_series.len(), 3);
+        assert_eq!(app.digitiser.completed_series.len(), 3);
         assert!(app.select_banked_series(1));
-        assert_eq!(app.series_name, "B");
+        assert_eq!(app.digitiser.series_name, "B");
         let banked: Vec<_> = app
-            .completed_series
+            .digitiser.completed_series
             .iter()
             .map(|d| d.series.clone().unwrap())
             .collect();
@@ -387,13 +387,13 @@ mod tests {
     fn an_unnamed_or_duplicate_live_curve_blocks_the_switch() {
         let mut app = three_series_app();
         let before = order(&app);
-        app.series_name = "  ".into();
+        app.digitiser.series_name = "  ".into();
         assert!(!app.select_banked_series(0));
         assert!(app.message_is_error);
-        app.series_name = "B".into();
+        app.digitiser.series_name = "B".into();
         assert!(!app.select_banked_series(0));
         assert!(app.message_is_error);
-        app.series_name = "C".into();
+        app.digitiser.series_name = "C".into();
         assert_eq!(order(&app), before, "nothing changed");
     }
 
@@ -401,13 +401,13 @@ mod tests {
     fn a_rename_in_the_name_box_applies_to_the_live_series() {
         let mut app = three_series_app();
         assert!(app.select_banked_series(0)); // A live, carrying series=Some("A")
-        app.series_name = "A (renamed)".into();
+        app.digitiser.series_name = "A (renamed)".into();
         let names: Vec<_> = app.named_series_csv().into_iter().map(|(n, _)| n).collect();
         assert_eq!(names, vec!["A (renamed)", "B", "C"]);
         // And hopping away banks it under the new name.
         assert!(app.select_banked_series(1)); // C
         assert_eq!(
-            app.completed_series[0].series.as_deref(),
+            app.digitiser.completed_series[0].series.as_deref(),
             Some("A (renamed)")
         );
     }
@@ -416,15 +416,15 @@ mod tests {
     fn banking_a_mid_order_live_series_keeps_its_place() {
         let mut app = three_series_app();
         assert!(app.select_banked_series(1)); // B live, in the middle
-        app.dataset.as_mut().unwrap().points.push(point(7.0));
+        app.digitiser.dataset.as_mut().unwrap().points.push(point(7.0));
         app.finish_series();
         let names: Vec<_> = app
-            .completed_series
+            .digitiser.completed_series
             .iter()
             .map(|d| d.series.clone().unwrap())
             .collect();
         assert_eq!(names, vec!["A", "B", "C"], "B banked back in its place");
-        assert_eq!(app.completed_series[1].points.len(), 3);
+        assert_eq!(app.digitiser.completed_series[1].points.len(), 3);
         assert_eq!(app.live_index(), 3, "the next curve goes at the end");
     }
 
@@ -435,7 +435,7 @@ mod tests {
         let (_dir, _root, mut app, _id) = super::super::tests::app_with_a_saved_two_series_graph();
         // "1600 degC" banked, "1700 degC" live (1 point). Hop back to 1600.
         assert!(app.select_banked_series(0), "{}", app.message);
-        assert_eq!(app.series_name, "1600 degC");
+        assert_eq!(app.digitiser.series_name, "1600 degC");
         app.add_point(300.0, 200.0); // a third point on 1600
         app.save_into_project_then_read();
         assert!(!app.message_is_error, "{}", app.message);
@@ -462,6 +462,6 @@ mod tests {
             let _ = ctx.run_ui(Default::default(), |ui| app.series_picker_ui(ui));
         }
         assert_eq!(order(&app), before);
-        assert_eq!(app.hovered_series, None);
+        assert_eq!(app.digitiser.hovered_series, None);
     }
 }

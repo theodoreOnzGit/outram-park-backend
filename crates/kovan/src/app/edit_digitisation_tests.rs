@@ -96,16 +96,16 @@ fn an_untouched_edit_after_a_hand_edited_header_keeps_every_value() {
 
     reopen(&mut app, &id);
     assert_eq!(
-        app.plot_setup.y_max, "100",
+        app.digitiser.plot_setup.y_max, "100",
         "prefilled from the edited header"
     );
-    assert!(app.plot_setup.recalibration_warning().is_none());
+    assert!(app.digitiser.plot_setup.recalibration_warning().is_none());
     app.finish_plot_setup();
     assert_eq!(app.view, View::Digitiser);
     assert_eq!(values(&app), before, "no value re-read");
     // The marker is where the EDITED header puts the value -- not on the
     // pixel it was read from (y = 300). This is how a wrong header shows.
-    let p0 = &app.completed_series[0].points[0];
+    let p0 = &app.digitiser.completed_series[0].points[0];
     assert!((p0.x_px.unwrap() - 100.0).abs() < 1e-9);
     assert!((p0.y_px.unwrap() - 300.0).abs() > 1.0, "{:?}", p0.y_px);
 
@@ -125,9 +125,9 @@ fn respelling_a_prefilled_range_is_not_a_change() {
     let (_dir, _root, mut app, id) = app_with_a_saved_two_series_graph();
     let before = values(&app);
     reopen(&mut app, &id);
-    app.plot_setup.y_min = "1e-3".into();
-    app.plot_setup.y_max = " 1000.0 ".into();
-    assert!(app.plot_setup.recalibration_warning().is_none());
+    app.digitiser.plot_setup.y_min = "1e-3".into();
+    app.digitiser.plot_setup.y_max = " 1000.0 ".into();
+    assert!(app.digitiser.plot_setup.recalibration_warning().is_none());
     app.finish_plot_setup();
     assert_eq!(values(&app), before);
 }
@@ -140,11 +140,11 @@ fn a_changed_range_recomputes_only_after_explicit_confirmation() {
     let (_dir, _root, mut app, id) = app_with_a_saved_two_series_graph();
     let before = values(&app);
     reopen(&mut app, &id);
-    app.plot_setup.y_max = "100".into();
-    let warn = app.plot_setup.recalibration_warning().expect("warned");
+    app.digitiser.plot_setup.y_max = "100".into();
+    let warn = app.digitiser.plot_setup.recalibration_warning().expect("warned");
     assert!(warn.contains("3 saved point"), "{warn}");
-    app.plot_setup.stage = plot_setup::Stage::Ranges;
-    assert!(app.plot_setup.blocking_error().is_some(), "Next is blocked");
+    app.digitiser.plot_setup.stage = plot_setup::Stage::Ranges;
+    assert!(app.digitiser.plot_setup.blocking_error().is_some(), "Next is blocked");
 
     // Pressed anyway (e.g. a stale button): refused, nothing restored.
     app.finish_plot_setup();
@@ -153,14 +153,14 @@ fn a_changed_range_recomputes_only_after_explicit_confirmation() {
     assert!(app.all_series().is_empty());
 
     // Revert: the saved ranges come back and nothing is re-read.
-    app.plot_setup.revert_to_saved_ranges();
-    assert_eq!(app.plot_setup.y_max, "1000");
-    assert!(app.plot_setup.recalibration_warning().is_none());
+    app.digitiser.plot_setup.revert_to_saved_ranges();
+    assert_eq!(app.digitiser.plot_setup.y_max, "1000");
+    assert!(app.digitiser.plot_setup.recalibration_warning().is_none());
 
     // Change again and confirm: now the values are re-read from pixels.
-    app.plot_setup.y_max = "100".into();
-    app.plot_setup.recalibration_confirmed = true;
-    assert!(app.plot_setup.blocking_error().is_none());
+    app.digitiser.plot_setup.y_max = "100".into();
+    app.digitiser.plot_setup.recalibration_confirmed = true;
+    assert!(app.digitiser.plot_setup.blocking_error().is_none());
     app.finish_plot_setup();
     assert_eq!(app.view, View::Digitiser);
     let after = values(&app);
@@ -180,12 +180,12 @@ fn a_changed_range_recomputes_only_after_explicit_confirmation() {
 fn a_failed_restore_keeps_the_saved_points_pending() {
     let (_dir, _root, mut app, id) = app_with_a_saved_two_series_graph();
     reopen(&mut app, &id);
-    app.plot_setup.figure = String::new(); // FigureSource::new refuses it
+    app.digitiser.plot_setup.figure = String::new(); // FigureSource::new refuses it
     app.finish_plot_setup();
     assert!(app.message_is_error, "{}", app.message);
     assert!(app.all_series().is_empty());
     assert!(
-        app.pending_restore.is_some(),
+        app.digitiser.pending_restore.is_some(),
         "the saved points are still there to restore"
     );
 }
@@ -205,12 +205,12 @@ fn four_series_and_a_lone_early_point_survive_an_untouched_round_trip() {
     app.finish_plot_setup();
     app.finish_series(); // bank "1700 degC"
     app.add_point(45.0, 390.0); // one lone point near the axes' corner
-    app.series_name = "FRJ2-K11/03 9.0% FIMA".into();
+    app.digitiser.series_name = "FRJ2-K11/03 9.0% FIMA".into();
     app.finish_series();
     for (px, py) in [(60.0, 200.0), (300.0, 200.0), (450.0, 205.0)] {
         app.add_point(px, py);
     }
-    app.series_name = "Level of Heavy Metal Contamination".into();
+    app.digitiser.series_name = "Level of Heavy Metal Contamination".into();
     app.save_into_project_then_read();
     assert!(!app.message_is_error, "{}", app.message);
     let before = values(&app);

@@ -24,6 +24,7 @@ mod need_you_view;
 mod box_handles;
 mod corpus_folder;
 mod download_progress_view;
+mod digitiser_state;
 mod csv_preview;
 mod gfm_preview;
 mod home;
@@ -241,7 +242,7 @@ impl FileDialogTarget {
 /// four lines now appear together as soon as an image loads (seeded at
 /// 10%/90% of the image extent — see [`DigitiseApp::load_image`]) and are
 /// draggable at any time, independent of `mode` — see
-/// [`DigitiseApp::ref_dragging`] and `image_panel`'s reference-line hit test.
+/// [`DigitiserState::ref_dragging`](digitiser_state::DigitiserState::ref_dragging) and `image_panel`'s reference-line hit test.
 /// This keeps the existing axis-aligned [`crate::digitiser::calibration::PlotCalibration`]
 /// model (columns for x, rows for y) as the default. A parallelogram/skewed
 /// variant for off-centre plots (op-vyb9) now also exists, selectable via
@@ -477,136 +478,18 @@ pub struct DigitiseApp {
     /// annotation / CSV / `.bib` save (GH issue #35 2026-09-02). `None`
     /// until the first frame with a root open.
     repo_save_fingerprint: Option<RepoSaveFingerprint>,
-    // image
-    image_path: String,
-    raster: Option<PlotRaster>,
-    texture: Option<TextureHandle>,
-    zoom: f32,
-    // calibration input
-    mode: ClickMode,
-    ref_px: [Option<f64>; 4], // x1, x2 (columns); y1, y2 (rows)
-    ref_val: [String; 4],
-    /// Which of the four reference lines (indices into `ref_px`/`ref_val`,
-    /// same order) is currently being dragged, if any — op-zfnh's persistent
-    /// draggable box. `None` when the pointer isn't holding a reference line.
-    ref_dragging: Option<usize>,
-    /// Which corner of the reference box (as `(x_index, y_index)` into
-    /// `ref_px`/`ref_val`) is currently being dragged, if any — corner-drag
-    /// support for GitHub issue #30's "I also want to be able to drag
-    /// corners of the box for the digitiser ui to adjust the min and max x
-    /// and y" (op-zfnh's original persistent box only let each of the four
-    /// *lines* be dragged independently; this drags an x-line and a y-line
-    /// together in one gesture). `None` when the pointer isn't holding a
-    /// corner. Takes priority over `ref_dragging` when a drag starts on a
-    /// corner (see `image_panel`'s hit test).
-    ref_dragging_corner: Option<(usize, usize)>,
-    /// Whether the axes are locked (GH issue #421). Unlocked, only the
-    /// calibration can be changed: the reference lines/corners drag, and
-    /// tracing, adding, editing and erasing points are all disabled. Locked,
-    /// it is the other way round — the lines cannot be grabbed, so editing a
-    /// point near an axis can no longer drag the axis with it (maintainer,
-    /// 2026-09-29: "otherwise i accidentally drag them around when
-    /// digitising plots ... don't allow me to start drawing traces until i
-    /// fix the axes"). See [`Self::lock_axes`] / [`Self::unlock_axes`].
-    axes_locked: bool,
-    /// Which calibration shape is active (op-vyb9) — see [`CalibrationShape`].
-    calibration_shape: CalibrationShape,
-    /// Parallelogram corner pixel positions, order `[top_left, top_right,
-    /// bottom_right, bottom_left]` — matches
-    /// `ParallelogramCalibration::pixel_corners`'s convention. Independent
-    /// of `ref_px`; seeded alongside it in `set_raster` so switching
-    /// `calibration_shape` mid-session always has something sensible to
-    /// show.
-    para_corners: [Option<(f64, f64)>; 4],
-    /// Which parallelogram corner (index into `para_corners`) is currently
-    /// being dragged, if any.
-    para_dragging: Option<usize>,
-    x_log: bool,
-    y_log: bool,
-    // trace tuning
-    threshold: u8,
-    /// Spacing between points laid along a drawn stroke, in image pixels.
-    ///
-    /// ~~2 px, per #290's "the points will be placed 2 pixels apart".~~
-    /// **CORRECTED 2026-09-24** — the default is **10 px** (maintainer).
-    /// 2 px laid down hundreds of points per curve, which is far denser than
-    /// a digitisation needs and made the point list unwieldy to correct by
-    /// hand. The slider still spans 1..=20 for a figure that wants finer or
-    /// coarser.
-    snap_spacing: f64,
-    // provenance input
-    figure: String,
-    document_title: String,
-    document_id: String,
-    page: String,
-    notes: String,
-    x_label: String,
-    y_label: String,
-    operator: String,
-    /// The crop exactly as it arrived, before any turn or deskew.
-    ///
-    /// Kept so the setup form's transforms can be re-derived from scratch
-    /// rather than stacked: the deskew resamples, and applying it on top of
-    /// its own output softens the image once per nudge of the slider.
-    raster_original: Option<PlotRaster>,
-    /// The `(turn, skew)` currently baked into `raster`, so a frame where
-    /// neither changed does no work.
-    applied_transform: (crate::digitiser::raster::Quarter, f64),
-    /// Series already finished on **this** figure, in the order they were
-    /// completed. The one being traced now is `dataset`; these are its
-    /// predecessors, and they share its calibration, source and axis labels
-    /// because they are curves on the same pair of axes.
-    ///
-    /// A `Vec` beside the live `Option` rather than replacing it: every
-    /// existing edit path (add/move/delete a point, review, undo) acts on
-    /// "the dataset being worked on", and that stays exactly one.
-    completed_series: Vec<DigitisedDataset>,
-    /// Where the live `dataset` sits in the saved order of this figure's
-    /// series: before `completed_series[k]`, or `None` for after all of them.
-    /// Set when a banked series is selected for editing, so hopping between
-    /// curves never reorders what is saved -- see [`series_select`].
-    live_position: Option<usize>,
-    /// The banked series whose picker button is hovered, drawn prominently
-    /// on the figure. Reset every frame by the picker.
-    hovered_series: Option<usize>,
-    /// Name for the series currently being traced, e.g. `"235U thermal"`.
-    series_name: String,
-    /// The three-stage setup form, live only while `view == View::PlotSetup`.
-    /// Held across frames because it is a form; taken when it finishes.
-    plot_setup: plot_setup::PlotSetup,
-    /// A saved digitisation being re-opened ("Edit digitisation"): read when
-    /// the crop arrives, applied when the wizard finishes (its curves need
-    /// the calibration the wizard ends with). For a parallelogram record it
-    /// stays here after the wizard, until the operator has dragged the
-    /// corners and pressed "Restore saved points" -- see
-    /// [`saved_digitisation`] on why pixels are never guessed.
-    pending_restore: Option<saved_digitisation::SavedDigitisation>,
-    // result
-    dataset: Option<DigitisedDataset>,
-    selected: Option<usize>,
-    dragging: Option<usize>,
-    /// The stroke being drawn in [`ClickMode::DrawTrace`], in **image**
-    /// pixels, in the order it was drawn (#290). Empty unless a drag is in
-    /// progress; consumed and cleared when the button comes up.
-    stroke: Vec<(f64, f64)>,
-    json_out: String,
-    csv_out: String,
-    /// An export waiting on a destination: set when an export button is
-    /// pressed with no `json_out`, carrying the `reviewed` flag so the
-    /// export finishes as asked once the file picker returns a path
-    /// (maintainer, 2026-09-02).
-    pending_export: Option<bool>,
-    /// Provenance carried from the PDF reader's "Digitise graph" crop
-    /// (op-p17q), if that's how the current image was loaded — used by
-    /// [`Self::save_into_project`] (op-96am) to record page/pixel/date/
-    /// author on the CSV block it appends into a project's `graph_csvs`
-    /// section. `None` when the image was loaded directly (no PDF-reader
-    /// crop in this session).
-    crop_provenance: Option<CropProvenance>,
-    /// Root of the "kovan folder" project (op-63u0) to save into, and the
+    /// The figure digitiser's own state (#2097): the image, its
+    /// calibration, the provenance form and the traced series.
+    digitiser: digitiser_state::DigitiserState,
+    /// ~~Root of the "kovan folder" project (op-63u0) to save into, and the
     /// markdown file (relative to that root) the CSV belongs to — both
     /// operator-supplied, same as `json_out`/`csv_out`, since a crop has no
-    /// way to know which project/document it came from on its own.
+    /// way to know which project/document it came from on its own.~~
+    /// **CORRECTED 2026-12-15:** no such fields exist (the text described
+    /// fields since removed). This is the app's status message, set through
+    /// `set_status`/`set_error` by app-wide actions (clones, background
+    /// jobs, saves) as well as the digitiser's, and shown in the
+    /// digitiser's side panel (`side_panel`).
     message: String,
     /// `true` when `message` reports a failure — op-fueb: a calibration
     /// failure used to be indistinguishable from an ordinary status update
@@ -639,15 +522,15 @@ impl DigitiseApp {
                 // paper, and the form starts from whatever it managed to work
                 // out rather than asking again for what is already known.
                 self.load_image_from_raster(raster, Some(provenance));
-                let page = self.page.trim().parse::<u32>().ok();
-                let figure = (!self.figure.trim().is_empty()).then(|| self.figure.clone());
+                let page = self.digitiser.page.trim().parse::<u32>().ok();
+                let figure = (!self.digitiser.figure.trim().is_empty()).then(|| self.digitiser.figure.clone());
                 let title =
-                    (!self.document_title.trim().is_empty()).then(|| self.document_title.clone());
+                    (!self.digitiser.document_title.trim().is_empty()).then(|| self.digitiser.document_title.clone());
                 // "Edit digitisation" (maintainer, 2026-09-28): a re-crop of
                 // a saved artifact starts the wizard from what was saved, and
                 // brings the saved curves along for when it finishes.
-                self.pending_restore = self.saved_digitisation_for_crop(page, title.clone());
-                self.plot_setup = match &self.pending_restore {
+                self.digitiser.pending_restore = self.saved_digitisation_for_crop(page, title.clone());
+                self.digitiser.plot_setup = match &self.digitiser.pending_restore {
                     Some(saved) => saved.setup.clone(),
                     None => plot_setup::PlotSetup::begin(figure, page, title),
                 };
@@ -711,47 +594,7 @@ impl Default for DigitiseApp {
             table_digitiser: TableDigitiserState::default(),
             reader_in_table_mode: false,
             repo_save_fingerprint: None,
-            image_path: String::new(),
-            raster: None,
-            texture: None,
-            zoom: 1.0,
-            mode: ClickMode::EditPoints,
-            ref_px: [None; 4],
-            ref_val: Default::default(),
-            ref_dragging: None,
-            ref_dragging_corner: None,
-            axes_locked: false,
-            calibration_shape: CalibrationShape::default(),
-            para_corners: [None; 4],
-            para_dragging: None,
-            x_log: false,
-            y_log: false,
-            threshold: 128,
-            snap_spacing: 10.0,
-            figure: String::new(),
-            document_title: String::new(),
-            document_id: String::new(),
-            page: String::new(),
-            notes: String::new(),
-            x_label: "x".to_string(),
-            y_label: "y".to_string(),
-            operator: default_operator_name(),
-            raster_original: None,
-            applied_transform: (crate::digitiser::raster::Quarter::None, 0.0),
-            completed_series: Vec::new(),
-            live_position: None,
-            hovered_series: None,
-            series_name: String::new(),
-            plot_setup: plot_setup::PlotSetup::default(),
-            pending_restore: None,
-            dataset: None,
-            selected: None,
-            dragging: None,
-            stroke: Vec::new(),
-            json_out: String::new(),
-            csv_out: String::new(),
-            pending_export: None,
-            crop_provenance: None,
+            digitiser: digitiser_state::DigitiserState::default(),
             message: "load an image, then click the four axis reference points".to_string(),
             message_is_error: false,
         }
@@ -1393,9 +1236,9 @@ impl DigitiseApp {
     pub fn load_image(&mut self, path: &str) {
         match PlotRaster::from_path(std::path::Path::new(path)) {
             Ok(r) => {
-                self.image_path = path.to_string();
-                if self.json_out.is_empty() {
-                    self.json_out = format!("{path}.digitised.json");
+                self.digitiser.image_path = path.to_string();
+                if self.digitiser.json_out.is_empty() {
+                    self.digitiser.json_out = format!("{path}.digitised.json");
                 }
                 self.set_raster(
                     r,
@@ -1415,7 +1258,7 @@ impl DigitiseApp {
     /// whatever they were, since there's no source path to derive them from
     /// here; the operator fills in `json_out` before exporting, same as any
     /// other required-before-export field. `provenance`, when given, is
-    /// carried into [`Self::crop_provenance`] for [`Self::save_into_project`]
+    /// carried into `self.digitiser.crop_provenance` for [`Self::save_into_project`]
     /// (op-96am) to record on the CSV block it later appends into the
     /// project's markdown.
     ///
@@ -1443,7 +1286,7 @@ impl DigitiseApp {
     /// [`Self::load_image_from_raster`] already worked out from the crop and
     /// the active paper.
     fn apply_plot_setup(&mut self) {
-        let setup = self.plot_setup.clone();
+        let setup = self.digitiser.plot_setup.clone();
         // A rotation is a processing step and DATA_POLICY.md says to record
         // one. The raster's `source_sha256` still identifies the file it was
         // decoded from, so the hash alone would not say the image had been
@@ -1462,27 +1305,27 @@ impl DigitiseApp {
         }
         if !steps.is_empty() {
             let note = format!("{} before digitising", steps.join(", "));
-            if self.notes.trim().is_empty() {
-                self.notes = note;
-            } else if !self.notes.contains("before digitising") {
-                self.notes = format!("{}; {note}", self.notes.trim());
+            if self.digitiser.notes.trim().is_empty() {
+                self.digitiser.notes = note;
+            } else if !self.digitiser.notes.contains("before digitising") {
+                self.digitiser.notes = format!("{}; {note}", self.digitiser.notes.trim());
             }
         }
-        self.figure = setup.figure.trim().to_string();
+        self.digitiser.figure = setup.figure.trim().to_string();
         if !setup.document_title.trim().is_empty() {
-            self.document_title = setup.document_title.trim().to_string();
+            self.digitiser.document_title = setup.document_title.trim().to_string();
         }
         if !setup.page.trim().is_empty() {
-            self.page = setup.page.trim().to_string();
+            self.digitiser.page = setup.page.trim().to_string();
         }
         if !setup.notes.trim().is_empty() {
-            self.notes = setup.notes.trim().to_string();
+            self.digitiser.notes = setup.notes.trim().to_string();
         }
-        self.ref_val = setup.reference_values();
-        self.x_log = setup.x_log;
-        self.y_log = setup.y_log;
-        self.x_label = setup.x_label.trim().to_string();
-        self.y_label = setup.y_label.trim().to_string();
+        self.digitiser.ref_val = setup.reference_values();
+        self.digitiser.x_log = setup.x_log;
+        self.digitiser.y_log = setup.y_log;
+        self.digitiser.x_label = setup.x_label.trim().to_string();
+        self.digitiser.y_label = setup.y_label.trim().to_string();
     }
 
     /// When the crop being routed re-opens a saved artifact
@@ -1496,7 +1339,7 @@ impl DigitiseApp {
         document_title: Option<String>,
     ) -> Option<saved_digitisation::SavedDigitisation> {
         let id = self
-            .crop_provenance
+            .digitiser.crop_provenance
             .as_ref()
             .and_then(|p| p.source_artifact_id.clone())?;
         let found = self.active_paper.as_ref().and_then(|active| {
@@ -1522,18 +1365,18 @@ impl DigitiseApp {
         // A changed range would rewrite every restored value from its pixel:
         // only on the operator's explicit confirmation (maintainer,
         // 2026-09-28; the wizard's own button is disabled until then).
-        if self.pending_restore.is_some() && !self.plot_setup.recalibration_confirmed {
-            if let Some(warning) = self.plot_setup.recalibration_warning() {
+        if self.digitiser.pending_restore.is_some() && !self.digitiser.plot_setup.recalibration_confirmed {
+            if let Some(warning) = self.digitiser.plot_setup.recalibration_warning() {
                 self.set_error(warning);
                 return;
             }
         }
         self.apply_plot_setup();
-        if let Some(saved) = self.pending_restore.take() {
+        if let Some(saved) = self.digitiser.pending_restore.take() {
             if saved.is_parallelogram() || saved.saved_calibration().is_none() {
                 // No saved pixels to place the points by: keep them until the
                 // operator has put the calibration back (side-panel button).
-                self.calibration_shape = if saved.is_parallelogram() {
+                self.digitiser.calibration_shape = if saved.is_parallelogram() {
                     CalibrationShape::Parallelogram
                 } else {
                     CalibrationShape::AxisAligned
@@ -1544,11 +1387,11 @@ impl DigitiseApp {
                      to place them by. Put the calibration on the axes, then press \
                      \"Restore saved points\"."
                 ));
-                self.pending_restore = Some(saved);
+                self.digitiser.pending_restore = Some(saved);
             } else if !self.restore_saved_series(&saved) {
                 // Its error is already shown; keep the points for the
                 // "Restore saved points" button rather than losing them.
-                self.pending_restore = Some(saved);
+                self.digitiser.pending_restore = Some(saved);
             }
         }
         self.view = View::Digitiser;
@@ -1572,9 +1415,9 @@ impl DigitiseApp {
     fn restore_saved_series(&mut self, saved: &saved_digitisation::SavedDigitisation) -> bool {
         let saved_cal = saved.saved_calibration();
         if let (Some(px), CalibrationShape::AxisAligned) =
-            (saved.reference_pixels(), self.calibration_shape)
+            (saved.reference_pixels(), self.digitiser.calibration_shape)
         {
-            self.ref_px = px.map(Some);
+            self.digitiser.ref_px = px.map(Some);
         }
         let cal = match self.calibration() {
             Ok(c) => c,
@@ -1583,7 +1426,7 @@ impl DigitiseApp {
                 return false;
             }
         };
-        let Some(raster) = self.raster.as_ref() else {
+        let Some(raster) = self.digitiser.raster.as_ref() else {
             self.set_error("cannot restore the saved points: no image loaded");
             return false;
         };
@@ -1645,8 +1488,8 @@ impl DigitiseApp {
                 schema_version: DATASET_SCHEMA_VERSION,
                 source: source.clone(),
                 calibration: cal,
-                x_label: self.x_label.clone(),
-                y_label: self.y_label.clone(),
+                x_label: self.digitiser.x_label.clone(),
+                y_label: self.digitiser.y_label.clone(),
                 digitised_by: by.clone(),
                 digitised_at: utc_now_iso8601(),
                 trace: None,
@@ -1658,14 +1501,14 @@ impl DigitiseApp {
         let n_series = restored.len();
         let n_points: usize = restored.iter().map(|d| d.points.len()).sum();
         let live = restored.pop();
-        self.series_name = live
+        self.digitiser.series_name = live
             .as_ref()
             .and_then(|d| d.series.clone())
             .unwrap_or_default();
-        self.completed_series = restored;
-        self.live_position = None;
-        self.dataset = live;
-        self.selected = None;
+        self.digitiser.completed_series = restored;
+        self.digitiser.live_position = None;
+        self.digitiser.dataset = live;
+        self.digitiser.selected = None;
         let mut msg = format!(
             "restored {n_points} point(s) in {n_series} series from saved digitisation {}",
             saved.artifact_id
@@ -1692,7 +1535,7 @@ impl DigitiseApp {
         }
         // The points were placed through this calibration: it is the
         // figure's, so the axes come back locked (#421).
-        self.axes_locked = true;
+        self.digitiser.axes_locked = true;
         true
     }
 
@@ -1715,7 +1558,7 @@ impl DigitiseApp {
             }
         };
         let mut reread = 0usize;
-        for d in self.dataset.iter_mut().chain(self.completed_series.iter_mut()) {
+        for d in self.digitiser.dataset.iter_mut().chain(self.digitiser.completed_series.iter_mut()) {
             if d.calibration == cal {
                 continue;
             }
@@ -1732,10 +1575,10 @@ impl DigitiseApp {
                 reread += 1;
             }
         }
-        self.axes_locked = true;
-        self.ref_dragging = None;
-        self.ref_dragging_corner = None;
-        self.para_dragging = None;
+        self.digitiser.axes_locked = true;
+        self.digitiser.ref_dragging = None;
+        self.digitiser.ref_dragging_corner = None;
+        self.digitiser.para_dragging = None;
         self.set_status(if reread > 0 {
             format!(
                 "axes locked — the calibration changed, so {reread} existing point(s) were \
@@ -1750,11 +1593,11 @@ impl DigitiseApp {
     /// editing pause until they are locked again; if points exist, the
     /// message says that locking again re-reads them through the new axes.
     fn unlock_axes(&mut self) {
-        self.axes_locked = false;
-        self.stroke.clear();
-        self.dragging = None;
-        let has_points = self.dataset.as_ref().is_some_and(|d| !d.points.is_empty())
-            || !self.completed_series.is_empty();
+        self.digitiser.axes_locked = false;
+        self.digitiser.stroke.clear();
+        self.digitiser.dragging = None;
+        let has_points = self.digitiser.dataset.as_ref().is_some_and(|d| !d.points.is_empty())
+            || !self.digitiser.completed_series.is_empty();
         self.set_status(if has_points {
             "axes unlocked — tracing and editing are paused. Moving the axes changes the \
              value of every existing point: they are re-read when you lock again"
@@ -1776,14 +1619,14 @@ impl DigitiseApp {
         );
 
         if let Some(prov) = &provenance {
-            self.page = (prov.page_index + 1).to_string();
+            self.digitiser.page = (prov.page_index + 1).to_string();
             if !prov.figure.is_empty() {
-                self.figure = prov.figure.clone();
+                self.digitiser.figure = prov.figure.clone();
             }
         }
         if let Some(active) = &self.active_paper {
             let citekey = active.session.citekey().to_string();
-            self.document_id = citekey.clone();
+            self.digitiser.document_id = citekey.clone();
             if let Some(root) = self.home.root() {
                 let (title, _author_year) = crate::mindmap::bib_display(root, &citekey);
                 // `bib_display` falls back to the bare citekey when there is
@@ -1791,12 +1634,12 @@ impl DigitiseApp {
                 // `document_title` too; leave it blank rather than showing
                 // the same string twice.
                 if title != citekey {
-                    self.document_title = title;
+                    self.digitiser.document_title = title;
                 }
             }
         }
 
-        self.crop_provenance = provenance;
+        self.digitiser.crop_provenance = provenance;
     }
 
     /// Shared reset-to-a-new-image logic between [`Self::load_image`] and
@@ -1809,35 +1652,35 @@ impl DigitiseApp {
     fn set_raster(&mut self, raster: PlotRaster, status: String) {
         // Remember the untouched crop; the setup form's turn/deskew are
         // re-derived from this, never stacked on their own output.
-        self.raster_original = Some(raster.clone());
-        self.applied_transform = (crate::digitiser::raster::Quarter::None, 0.0);
+        self.digitiser.raster_original = Some(raster.clone());
+        self.digitiser.applied_transform = (crate::digitiser::raster::Quarter::None, 0.0);
         let (w, h) = (raster.width() as f64, raster.height() as f64);
-        self.ref_px = [w * 0.1, w * 0.9, h * 0.9, h * 0.1].map(Some);
+        self.digitiser.ref_px = [w * 0.1, w * 0.9, h * 0.9, h * 0.1].map(Some);
         // Parallelogram corners seeded the same 10%/90% inset as the
         // axis-aligned lines (op-vyb9) — starts as a plain rectangle, drag
         // any corner to skew it.
-        self.para_corners = [
+        self.digitiser.para_corners = [
             Some((w * 0.1, h * 0.1)), // top_left
             Some((w * 0.9, h * 0.1)), // top_right
             Some((w * 0.9, h * 0.9)), // bottom_right
             Some((w * 0.1, h * 0.9)), // bottom_left
         ];
-        self.para_dragging = None;
-        self.raster = Some(raster);
-        self.texture = None; // re-uploaded next frame
-        self.dataset = None;
+        self.digitiser.para_dragging = None;
+        self.digitiser.raster = Some(raster);
+        self.digitiser.texture = None; // re-uploaded next frame
+        self.digitiser.dataset = None;
         // A new image is a new figure; its predecessors' series belong to the
         // old one and must not follow it across.
-        self.completed_series.clear();
-        self.live_position = None;
-        self.hovered_series = None;
-        self.series_name.clear();
-        self.selected = None;
-        self.ref_dragging = None;
-        self.ref_dragging_corner = None;
+        self.digitiser.completed_series.clear();
+        self.digitiser.live_position = None;
+        self.digitiser.hovered_series = None;
+        self.digitiser.series_name.clear();
+        self.digitiser.selected = None;
+        self.digitiser.ref_dragging = None;
+        self.digitiser.ref_dragging_corner = None;
         // A new figure has its own axes, not yet placed (#421).
-        self.axes_locked = false;
-        self.crop_provenance = None;
+        self.digitiser.axes_locked = false;
+        self.digitiser.crop_provenance = None;
         self.set_status(status);
     }
 
@@ -1850,10 +1693,10 @@ impl DigitiseApp {
     /// vs. 4 free corners).
     fn calibration(&self) -> Result<PlotCalibration, String> {
         let val = |i: usize, what: &str| {
-            self.ref_val[i]
+            self.digitiser.ref_val[i]
                 .trim()
                 .parse::<f64>()
-                .map_err(|_| format!("{what} value {:?} is not a number", self.ref_val[i]))
+                .map_err(|_| format!("{what} value {:?} is not a number", self.digitiser.ref_val[i]))
         };
         let scale = |log: bool| {
             if log {
@@ -1862,14 +1705,14 @@ impl DigitiseApp {
                 AxisScale::Linear
             }
         };
-        match self.calibration_shape {
+        match self.digitiser.calibration_shape {
             CalibrationShape::AxisAligned => {
                 let px = |i: usize, what: &str| {
-                    self.ref_px[i]
+                    self.digitiser.ref_px[i]
                         .ok_or_else(|| format!("{what} pixel not set — drag its line into place"))
                 };
                 let x = AxisCalibration::new(
-                    scale(self.x_log),
+                    scale(self.digitiser.x_log),
                     AxisRef {
                         pixel: px(0, "X1")?,
                         value: val(0, "X1")?,
@@ -1881,7 +1724,7 @@ impl DigitiseApp {
                 )
                 .map_err(|e| e.to_string())?;
                 let y = AxisCalibration::new(
-                    scale(self.y_log),
+                    scale(self.digitiser.y_log),
                     AxisRef {
                         pixel: px(2, "Y1")?,
                         value: val(2, "Y1")?,
@@ -1897,7 +1740,7 @@ impl DigitiseApp {
             CalibrationShape::Parallelogram => {
                 let corner_labels = ["top-left", "top-right", "bottom-right", "bottom-left"];
                 let corner = |i: usize| {
-                    self.para_corners[i].ok_or_else(|| {
+                    self.digitiser.para_corners[i].ok_or_else(|| {
                         format!("{} corner not set — drag it into place", corner_labels[i])
                     })
                 };
@@ -1910,10 +1753,10 @@ impl DigitiseApp {
                 // Y2 with the smaller-row/top line).
                 let p = ParallelogramCalibration::new(
                     pixel_corners,
-                    scale(self.x_log),
+                    scale(self.digitiser.x_log),
                     val(0, "X1 (left)")?,
                     val(1, "X2 (right)")?,
-                    scale(self.y_log),
+                    scale(self.digitiser.y_log),
                     val(3, "Y2 (top)")?,
                     val(2, "Y1 (bottom)")?,
                 )
@@ -1924,19 +1767,19 @@ impl DigitiseApp {
     }
 
     fn source(&self, raster: &PlotRaster) -> Result<FigureSource, String> {
-        let mut s = FigureSource::new(self.figure.clone()).map_err(|e| e.to_string())?;
+        let mut s = FigureSource::new(self.digitiser.figure.clone()).map_err(|e| e.to_string())?;
         s.document_title =
-            (!self.document_title.trim().is_empty()).then(|| self.document_title.clone());
-        s.document_id = (!self.document_id.trim().is_empty()).then(|| self.document_id.clone());
-        s.page = self.page.trim().parse::<u32>().ok();
-        s.notes = (!self.notes.trim().is_empty()).then(|| self.notes.clone());
-        s.image_path = Some(self.image_path.clone());
+            (!self.digitiser.document_title.trim().is_empty()).then(|| self.digitiser.document_title.clone());
+        s.document_id = (!self.digitiser.document_id.trim().is_empty()).then(|| self.digitiser.document_id.clone());
+        s.page = self.digitiser.page.trim().parse::<u32>().ok();
+        s.notes = (!self.digitiser.notes.trim().is_empty()).then(|| self.digitiser.notes.clone());
+        s.image_path = Some(self.digitiser.image_path.clone());
         s.image_sha256 = raster.source_sha256().map(str::to_string);
         Ok(s)
     }
 
     fn operator_name(&self) -> String {
-        let t = self.operator.trim();
+        let t = self.digitiser.operator.trim();
         if t.is_empty() {
             "unnamed operator".to_string()
         } else {
@@ -1958,19 +1801,19 @@ impl DigitiseApp {
     /// that found no ink is a gesture the operator can simply repeat, not a
     /// state to be left in.
     fn snap_drawn_stroke(&mut self) {
-        let stroke = std::mem::take(&mut self.stroke);
+        let stroke = std::mem::take(&mut self.digitiser.stroke);
         if stroke.len() < 2 {
             return; // a stray click in draw mode, not a stroke
         }
-        let Some(raster) = &self.raster else {
+        let Some(raster) = &self.digitiser.raster else {
             self.set_error("load an image first");
             return;
         };
         let config = crate::digitiser::trace::SnapConfig {
             selector: CurveSelector::DarkestBand {
-                max_luminance: self.threshold,
+                max_luminance: self.digitiser.threshold,
             },
-            spacing_px: self.snap_spacing,
+            spacing_px: self.digitiser.snap_spacing,
             ..crate::digitiser::trace::SnapConfig::default()
         };
         let snapped = match crate::digitiser::trace::snap_stroke(raster, &stroke, &config) {
@@ -1987,7 +1830,7 @@ impl DigitiseApp {
             );
             return;
         }
-        if self.dataset.is_none() {
+        if self.digitiser.dataset.is_none() {
             self.start_empty();
         }
         let n = snapped.len();
@@ -1996,14 +1839,14 @@ impl DigitiseApp {
         }
         self.set_status(format!(
             "snapped {n} point(s) onto the curve, {} px apart",
-            self.snap_spacing
+            self.digitiser.snap_spacing
         ));
     }
 
     /// Start an empty dataset from the calibration alone, for figures
     /// digitised entirely by hand-placed points.
     fn start_empty(&mut self) {
-        let Some(raster) = &self.raster else {
+        let Some(raster) = &self.digitiser.raster else {
             self.set_error("load an image first");
             return;
         };
@@ -2021,22 +1864,22 @@ impl DigitiseApp {
                 return;
             }
         };
-        self.dataset = Some(DigitisedDataset {
+        self.digitiser.dataset = Some(DigitisedDataset {
             schema_version: DATASET_SCHEMA_VERSION,
             source,
             calibration: cal,
-            x_label: self.x_label.clone(),
-            y_label: self.y_label.clone(),
+            x_label: self.digitiser.x_label.clone(),
+            y_label: self.digitiser.y_label.clone(),
             digitised_by: format!("{} via kovan (gui, hand-placed)", self.operator_name()),
             digitised_at: utc_now_iso8601(),
             trace: None,
             review: ReviewStatus::Unreviewed,
-            series: (!self.series_name.trim().is_empty())
-                .then(|| self.series_name.trim().to_string()),
+            series: (!self.digitiser.series_name.trim().is_empty())
+                .then(|| self.digitiser.series_name.trim().to_string()),
             points: Vec::new(),
         });
-        self.selected = None;
-        self.mode = ClickMode::AddPoint;
+        self.digitiser.selected = None;
+        self.digitiser.mode = ClickMode::AddPoint;
         self.set_status("empty dataset started — click to place points");
     }
 
@@ -2052,7 +1895,7 @@ impl DigitiseApp {
     /// `"1600 degC"` -- are not something a reader can take apart later, and
     /// the export is the only place it would surface.
     fn finish_series(&mut self) {
-        let Some(current) = self.dataset.clone() else {
+        let Some(current) = self.digitiser.dataset.clone() else {
             self.set_error("no series in progress");
             return;
         };
@@ -2060,13 +1903,13 @@ impl DigitiseApp {
             self.set_error("this series has no points yet");
             return;
         }
-        let name = self.series_name.trim().to_string();
+        let name = self.digitiser.series_name.trim().to_string();
         if name.is_empty() {
             self.set_error("name this series before adding another");
             return;
         }
         if self
-            .completed_series
+            .digitiser.completed_series
             .iter()
             .any(|d| d.series.as_deref() == Some(name.as_str()))
         {
@@ -2079,8 +1922,8 @@ impl DigitiseApp {
         // Back into its own place in the saved order (it may have been
         // picked out of the middle to edit); the next curve goes last.
         let at = self.live_index();
-        self.completed_series.insert(at, banked);
-        self.live_position = None;
+        self.digitiser.completed_series.insert(at, banked);
+        self.digitiser.live_position = None;
 
         // The next series: same figure, same axes, no points.
         let mut next = current;
@@ -2089,13 +1932,13 @@ impl DigitiseApp {
         next.review = ReviewStatus::Unreviewed;
         next.trace = None;
         next.digitised_at = utc_now_iso8601();
-        self.dataset = Some(next);
-        self.series_name.clear();
-        self.selected = None;
-        self.mode = ClickMode::AddPoint;
+        self.digitiser.dataset = Some(next);
+        self.digitiser.series_name.clear();
+        self.digitiser.selected = None;
+        self.digitiser.mode = ClickMode::AddPoint;
         self.set_status(format!(
             "series banked ({} on this figure) — name and trace the next",
-            self.completed_series.len()
+            self.digitiser.completed_series.len()
         ));
     }
 
@@ -2107,8 +1950,8 @@ impl DigitiseApp {
     /// this figure" is answered in one place rather than each caller
     /// remembering that the live dataset is not in `completed_series`.
     fn all_series(&self) -> Vec<&DigitisedDataset> {
-        let mut out: Vec<&DigitisedDataset> = self.completed_series.iter().collect();
-        if let Some(d) = &self.dataset {
+        let mut out: Vec<&DigitisedDataset> = self.digitiser.completed_series.iter().collect();
+        if let Some(d) = &self.digitiser.dataset {
             if !d.points.is_empty() {
                 out.insert(self.live_index(), d);
             }
@@ -2118,7 +1961,7 @@ impl DigitiseApp {
 
     /// Any edit invalidates a recorded review.
     fn mark_edited(&mut self) {
-        if let Some(d) = &mut self.dataset {
+        if let Some(d) = &mut self.digitiser.dataset {
             if matches!(d.review, ReviewStatus::Reviewed { .. }) {
                 d.review = ReviewStatus::Unreviewed;
                 self.set_status("edited after review — status reset to UNREVIEWED");
@@ -2128,7 +1971,7 @@ impl DigitiseApp {
 
     fn set_point_pixels(&mut self, idx: usize, px: f64, py: f64, hand_placed: bool) {
         let by = self.operator_name();
-        let Some(d) = &mut self.dataset else { return };
+        let Some(d) = &mut self.digitiser.dataset else { return };
         let cal = d.calibration;
         let Some(p) = d.points.get_mut(idx) else {
             return;
@@ -2148,7 +1991,7 @@ impl DigitiseApp {
     }
 
     fn add_point(&mut self, px: f64, py: f64) {
-        let Some(d) = &mut self.dataset else {
+        let Some(d) = &mut self.digitiser.dataset else {
             self.set_error("run the auto pass or Start empty first");
             return;
         };
@@ -2172,7 +2015,7 @@ impl DigitiseApp {
             },
         );
         self.set_point_pixels(idx, px, py, true);
-        self.selected = Some(idx);
+        self.digitiser.selected = Some(idx);
         self.mark_edited();
     }
 
@@ -2184,7 +2027,7 @@ impl DigitiseApp {
     fn erase_near(&mut self, px: f64, py: f64, max_px: f64) -> bool {
         match self.nearest_point(px, py, max_px) {
             Some(i) => {
-                self.selected = Some(i);
+                self.digitiser.selected = Some(i);
                 self.delete_selected();
                 true
             }
@@ -2193,11 +2036,11 @@ impl DigitiseApp {
     }
 
     fn delete_selected(&mut self) {
-        let Some(i) = self.selected else { return };
-        if let Some(d) = &mut self.dataset {
+        let Some(i) = self.digitiser.selected else { return };
+        if let Some(d) = &mut self.digitiser.dataset {
             if i < d.points.len() {
                 d.points.remove(i);
-                self.selected = None;
+                self.digitiser.selected = None;
                 self.mark_edited();
                 self.set_status("point deleted");
             }
@@ -2207,17 +2050,17 @@ impl DigitiseApp {
     /// Remove every marker, keeping the calibration/provenance already
     /// entered — op-8ixa's "clear all markers button".
     fn clear_all_points(&mut self) {
-        if let Some(d) = &mut self.dataset {
+        if let Some(d) = &mut self.digitiser.dataset {
             let n = d.points.len();
             d.points.clear();
-            self.selected = None;
+            self.digitiser.selected = None;
             self.mark_edited();
             self.set_status(format!("cleared {n} marker(s)"));
         }
     }
 
     fn save(&mut self, reviewed: bool) {
-        if self.dataset.is_none() {
+        if self.digitiser.dataset.is_none() {
             self.set_error("nothing to export");
             return;
         }
@@ -2225,28 +2068,28 @@ impl DigitiseApp {
         // the export when the picker hands a path back (maintainer,
         // 2026-09-02). Checked *before* recording the review so the review
         // is not stamped by an export that never happened.
-        if self.json_out.trim().is_empty() {
-            self.pending_export = Some(reviewed);
+        if self.digitiser.json_out.trim().is_empty() {
+            self.digitiser.pending_export = Some(reviewed);
             self.open_picker(FileDialogTarget::JsonExport);
             return;
         }
         if reviewed {
             let by = self.operator_name();
-            if let Some(d) = &mut self.dataset {
+            if let Some(d) = &mut self.digitiser.dataset {
                 d.record_review(by, utc_now_iso8601(), ReviewInterface::Gui);
             }
         }
-        let Some(d) = &self.dataset else {
+        let Some(d) = &self.digitiser.dataset else {
             self.set_error("nothing to export");
             return;
         };
-        if let Err(e) = d.write_json(std::path::Path::new(self.json_out.trim())) {
+        if let Err(e) = d.write_json(std::path::Path::new(self.digitiser.json_out.trim())) {
             self.set_error(e.to_string());
             return;
         }
-        let mut saved = format!("saved {}", self.json_out.trim());
-        if !self.csv_out.trim().is_empty() {
-            let path = std::path::Path::new(self.csv_out.trim());
+        let mut saved = format!("saved {}", self.digitiser.json_out.trim());
+        if !self.digitiser.csv_out.trim().is_empty() {
+            let path = std::path::Path::new(self.digitiser.csv_out.trim());
             // Same rule as the markdown path: the CSV comes from
             // `all_series()`, never from a possibly-emptied live `dataset`.
             let result = {
@@ -2262,7 +2105,7 @@ impl DigitiseApp {
                 }
             };
             match result {
-                Ok(()) => saved.push_str(&format!(" and {}", self.csv_out.trim())),
+                Ok(()) => saved.push_str(&format!(" and {}", self.digitiser.csv_out.trim())),
                 Err(e) => {
                     self.set_error(format!("json saved, csv failed: {e}"));
                     return;
@@ -2292,11 +2135,11 @@ impl DigitiseApp {
     /// Returns whether the artifact was written (the caller's cue to leave
     /// the digitiser — see [`Self::save_into_project_then_read`]).
     fn save_into_project(&mut self) -> bool {
-        let Some(d) = &self.dataset else {
+        let Some(d) = &self.digitiser.dataset else {
             self.set_error("nothing to save");
             return false;
         };
-        let title = self.figure.trim();
+        let title = self.digitiser.figure.trim();
         let title = if title.is_empty() {
             "Digitised graph"
         } else {
@@ -2353,7 +2196,7 @@ impl DigitiseApp {
         // artifact (so the page-context panel can re-open it), replacing the
         // source block in place on a re-digitise.
         if let Some(active) = self.active_paper.as_mut() {
-            let prov = self.crop_provenance.clone();
+            let prov = self.digitiser.crop_provenance.clone();
             let anchor = prov.as_ref().map(|p| crate::artifact::SourceAnchor {
                 page: Some((p.page_index + 1) as u32),
                 pages: None,
@@ -2408,7 +2251,7 @@ impl DigitiseApp {
 
     /// Nearest point (index) to image-pixel position, within `max_px`.
     fn nearest_point(&self, px: f64, py: f64, max_px: f64) -> Option<usize> {
-        let d = self.dataset.as_ref()?;
+        let d = self.digitiser.dataset.as_ref()?;
         let mut best: Option<(usize, f64)> = None;
         for (i, p) in d.points.iter().enumerate() {
             let (Some(x), Some(y)) = (p.x_px, p.y_px) else {
@@ -2440,18 +2283,18 @@ impl DigitiseApp {
         }
         ui.horizontal(|ui| {
             ui.label("image:");
-            ui.text_edit_singleline(&mut self.image_path);
+            ui.text_edit_singleline(&mut self.digitiser.image_path);
         });
         ui.horizontal(|ui| {
             if ui.button("Load image").clicked() {
-                let p = self.image_path.clone();
+                let p = self.digitiser.image_path.clone();
                 self.load_image(&p);
             }
             if ui.button("Browse…").clicked() {
                 self.open_picker(FileDialogTarget::Image);
             }
         });
-        ui.add(egui::Slider::new(&mut self.zoom, 0.25..=4.0).text("zoom"));
+        ui.add(egui::Slider::new(&mut self.digitiser.zoom, 0.25..=4.0).text("zoom"));
         ui.separator();
 
         ui.label("1. Calibration shape (op-vyb9):");
@@ -2459,22 +2302,22 @@ impl DigitiseApp {
         // shown but greyed out, so neither a drag nor a stray keystroke in a
         // value field can move the axes under existing points.
         ui.scope(|ui| {
-            if self.axes_locked {
+            if self.digitiser.axes_locked {
                 ui.disable();
             }
             ui.horizontal(|ui| {
                 ui.selectable_value(
-                    &mut self.calibration_shape,
+                    &mut self.digitiser.calibration_shape,
                     CalibrationShape::AxisAligned,
                     "Rectangle",
                 );
                 ui.selectable_value(
-                    &mut self.calibration_shape,
+                    &mut self.digitiser.calibration_shape,
                     CalibrationShape::Parallelogram,
                     "Parallelogram",
                 );
         });
-        match self.calibration_shape {
+        match self.digitiser.calibration_shape {
             CalibrationShape::AxisAligned => {
                 ui.small("Drag the 4 lines on the image into place, then type what each is worth:");
             }
@@ -2485,7 +2328,7 @@ impl DigitiseApp {
                 );
             }
         }
-        let labels = match self.calibration_shape {
+        let labels = match self.digitiser.calibration_shape {
             CalibrationShape::AxisAligned => ["X1 (column)", "X2 (column)", "Y1 (row)", "Y2 (row)"],
             CalibrationShape::Parallelogram => {
                 ["X1 (left)", "X2 (right)", "Y1 (bottom)", "Y2 (top)"]
@@ -2494,32 +2337,32 @@ impl DigitiseApp {
         for i in 0..4 {
             ui.horizontal(|ui| {
                 ui.label(labels[i]);
-                let px_label = match self.calibration_shape {
-                    CalibrationShape::AxisAligned => self.ref_px[i].map(|p| format!("px {p:.0}")),
+                let px_label = match self.digitiser.calibration_shape {
+                    CalibrationShape::AxisAligned => self.digitiser.ref_px[i].map(|p| format!("px {p:.0}")),
                     CalibrationShape::Parallelogram => {
-                        self.para_corners[i].map(|(x, y)| format!("px ({x:.0}, {y:.0})"))
+                        self.digitiser.para_corners[i].map(|(x, y)| format!("px ({x:.0}, {y:.0})"))
                     }
                 };
                 ui.label(px_label.unwrap_or_else(|| "px —".to_string()));
                 ui.label("=");
-                ui.add(egui::TextEdit::singleline(&mut self.ref_val[i]).desired_width(70.0));
+                ui.add(egui::TextEdit::singleline(&mut self.digitiser.ref_val[i]).desired_width(70.0));
                 // op-fueb: live per-field validity, so an empty/unparseable
                 // value is visible the moment it's wrong rather than only
                 // after clicking Auto-trace and hunting for the error.
-                if self.ref_val[i].trim().parse::<f64>().is_ok() {
+                if self.digitiser.ref_val[i].trim().parse::<f64>().is_ok() {
                     ui.colored_label(Color32::from_rgb(90, 200, 90), "✓");
-                } else if self.ref_val[i].trim().is_empty() {
+                } else if self.digitiser.ref_val[i].trim().is_empty() {
                     ui.colored_label(Color32::from_rgb(230, 160, 60), "not set");
                 } else {
                     ui.colored_label(Color32::from_rgb(230, 90, 90), "not a number");
                 }
             });
         }
-        ui.checkbox(&mut self.x_log, "x axis logarithmic");
-        ui.checkbox(&mut self.y_log, "y axis logarithmic");
+        ui.checkbox(&mut self.digitiser.x_log, "x axis logarithmic");
+        ui.checkbox(&mut self.digitiser.y_log, "y axis logarithmic");
         });
         ui.horizontal(|ui| {
-            if self.axes_locked {
+            if self.digitiser.axes_locked {
                 if ui
                     .button("\u{1F513} Unlock axes")
                     .on_hover_text("move the axes again; tracing and editing pause until you re-lock")
@@ -2549,7 +2392,7 @@ impl DigitiseApp {
 
         // #421: steps 2 and 3 are unavailable until the axes are locked.
         ui.scope(|ui| {
-            if !self.axes_locked {
+            if !self.digitiser.axes_locked {
                 ui.disable();
             }
 
@@ -2559,24 +2402,24 @@ impl DigitiseApp {
             // `auto.rs` remain for `kovan-cli digitise`, which is a different
             // surface and was not part of that decision.
             ui.label("2. Trace the curve:");
-            ui.add(egui::Slider::new(&mut self.threshold, 1..=254).text("ink threshold"));
+            ui.add(egui::Slider::new(&mut self.digitiser.threshold, 1..=254).text("ink threshold"));
             ui.add(
-                egui::Slider::new(&mut self.snap_spacing, 1.0..=20.0)
+                egui::Slider::new(&mut self.digitiser.snap_spacing, 1.0..=20.0)
                     .text("point spacing (px)")
                     .step_by(1.0),
             )
             .on_hover_text("distance between points along the stroke you draw");
             ui.horizontal(|ui| {
                 if ui
-                    .selectable_label(self.mode == ClickMode::DrawTrace, "\u{270F} Draw trace")
+                    .selectable_label(self.digitiser.mode == ClickMode::DrawTrace, "\u{270F} Draw trace")
                     .on_hover_text(
                         "hold the left button and draw along the curve; let go and the \
                          stroke snaps onto it. Hold the right button and drag to erase",
                     )
                     .clicked()
                 {
-                    self.mode = ClickMode::DrawTrace;
-                    if self.dataset.is_none() {
+                    self.digitiser.mode = ClickMode::DrawTrace;
+                    if self.digitiser.dataset.is_none() {
                         self.start_empty();
                     }
                 }
@@ -2588,10 +2431,10 @@ impl DigitiseApp {
 
         ui.label("3. Verify & correct:");
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.mode, ClickMode::EditPoints, "Edit/drag");
-            ui.selectable_value(&mut self.mode, ClickMode::AddPoint, "Add points");
-            ui.selectable_value(&mut self.mode, ClickMode::DrawTrace, "\u{270F} Draw trace");
-            ui.selectable_value(&mut self.mode, ClickMode::Erase, "\u{1F9FD} Eraser")
+            ui.selectable_value(&mut self.digitiser.mode, ClickMode::EditPoints, "Edit/drag");
+            ui.selectable_value(&mut self.digitiser.mode, ClickMode::AddPoint, "Add points");
+            ui.selectable_value(&mut self.digitiser.mode, ClickMode::DrawTrace, "\u{270F} Draw trace");
+            ui.selectable_value(&mut self.digitiser.mode, ClickMode::Erase, "\u{1F9FD} Eraser")
                 .on_hover_text(
                     "click or drag over points to remove them; right-click still \
                      removes the nearest point in any mode",
@@ -2617,7 +2460,7 @@ impl DigitiseApp {
         ui.horizontal(|ui| {
             ui.label("name");
             ui.add(
-                egui::TextEdit::singleline(&mut self.series_name)
+                egui::TextEdit::singleline(&mut self.digitiser.series_name)
                     .hint_text("e.g. 235U thermal")
                     .desired_width(160.0),
             );
@@ -2632,7 +2475,7 @@ impl DigitiseApp {
         // A re-opened saved digitisation whose record has no pixels to place
         // its points by (a parallelogram): they wait for the operator's
         // calibration rather than for a guess.
-        if let Some(saved) = self.pending_restore.clone() {
+        if let Some(saved) = self.digitiser.pending_restore.clone() {
             let n: usize = saved.series.iter().map(|s| s.points.len()).sum();
             if ui
                 .button(format!("\u{21BA} Restore saved points ({n})"))
@@ -2644,18 +2487,18 @@ impl DigitiseApp {
                 .clicked()
                 && self.restore_saved_series(&saved)
             {
-                self.pending_restore = None;
+                self.digitiser.pending_restore = None;
             }
         }
         // Maintainer, 2026-09-28: pick any banked series to view/edit it.
         self.series_picker_ui(ui);
-        if !self.completed_series.is_empty() {
+        if !self.digitiser.completed_series.is_empty() {
             if ui
                 .button("\u{21A9} Drop last banked series")
                 .on_hover_text("remove the last banked curve (in saved order) from this figure")
                 .clicked()
             {
-                if let Some(d) = self.completed_series.pop() {
+                if let Some(d) = self.digitiser.completed_series.pop() {
                     let name = d.series.clone().unwrap_or_default();
                     self.set_status(format!("dropped series {name:?}"));
                 }
@@ -2686,7 +2529,7 @@ impl DigitiseApp {
             "The figure's own identifier/caption in the source document \
              (e.g. \"Figure 4\" or \"Fig. 4.2\") — becomes FigureSource::figure. \
              Required: every dataset must say which figure it came from.",
-            &mut self.figure,
+            &mut self.digitiser.figure,
         );
         field_tip(
             ui,
@@ -2694,7 +2537,7 @@ impl DigitiseApp {
             "Title of the document the figure was taken from, for provenance \
              cross-reference — optional, but strongly recommended when the \
              figure isn't self-explanatory.",
-            &mut self.document_title,
+            &mut self.digitiser.document_title,
         );
         field_tip(
             ui,
@@ -2702,17 +2545,17 @@ impl DigitiseApp {
             "This document's identifier in the kovan-literature archive \
              (e.g. its BibTeX key or KovanDocument id) — lets a reader trace \
              the digitised dataset back to its source document via `kovan lit`.",
-            &mut self.document_id,
+            &mut self.digitiser.document_id,
         );
         field_tip(
             ui,
             "page",
             "Page number the figure appears on in the source document.",
-            &mut self.page,
+            &mut self.digitiser.page,
         );
-        field(ui, "x label", &mut self.x_label);
-        field(ui, "y label", &mut self.y_label);
-        field(ui, "notes", &mut self.notes);
+        field(ui, "x label", &mut self.digitiser.x_label);
+        field(ui, "y label", &mut self.digitiser.y_label);
+        field(ui, "notes", &mut self.digitiser.notes);
         field_tip(
             ui,
             "your name*",
@@ -2722,7 +2565,7 @@ impl DigitiseApp {
              the dataset back to Unreviewed. Required: every dataset must say \
              who digitised it. Pre-filled from your OS login name where \
              available — feel free to change it.",
-            &mut self.operator,
+            &mut self.digitiser.operator,
         );
         ui.separator();
 
@@ -2744,7 +2587,7 @@ impl DigitiseApp {
                 ui.label("no paper open: ingest the PDF to save into its notes");
             }
         }
-        if let Some(prov) = &self.crop_provenance {
+        if let Some(prov) = &self.digitiser.crop_provenance {
             ui.label(format!(
                 "from PDF reader: page {}, bbox [{:.0}, {:.0}, {:.0}, {:.0}], {}",
                 prov.page_index + 1,
@@ -2773,7 +2616,7 @@ impl DigitiseApp {
         let mut open_json_picker = false;
         ui.horizontal(|ui| {
             ui.label("json path");
-            ui.text_edit_singleline(&mut self.json_out);
+            ui.text_edit_singleline(&mut self.digitiser.json_out);
             open_json_picker = ui.button("Browse…").clicked();
         });
         if open_json_picker {
@@ -2782,7 +2625,7 @@ impl DigitiseApp {
         let mut open_csv_picker = false;
         ui.horizontal(|ui| {
             ui.label("csv path");
-            ui.text_edit_singleline(&mut self.csv_out);
+            ui.text_edit_singleline(&mut self.digitiser.csv_out);
             open_csv_picker = ui.button("Browse…").clicked();
         });
         if open_csv_picker {
@@ -2799,7 +2642,7 @@ impl DigitiseApp {
                 self.save(true);
             }
         });
-        if let Some(d) = &self.dataset {
+        if let Some(d) = &self.digitiser.dataset {
             // A review shows only when there IS one. An "UNREVIEWED" badge
             // was stale: every point here is hand-placed and there is no AI
             // review step for it to be pending on (maintainer, 2026-09-24).
@@ -2810,7 +2653,7 @@ impl DigitiseApp {
                 }
             };
             ui.label(format!("{} points{review}", d.points.len()));
-            if let Some(i) = self.selected {
+            if let Some(i) = self.digitiser.selected {
                 if let Some(p) = d.points.get(i) {
                     ui.label(format!(
                         "sel: x={:.6e} y={:.6e} (+{:.1e}/-{:.1e})",
@@ -2824,7 +2667,7 @@ impl DigitiseApp {
     }
 
     fn image_panel(&mut self, ui: &mut egui::Ui) {
-        let Some(raster) = &self.raster else {
+        let Some(raster) = &self.digitiser.raster else {
             ui.centered_and_justified(|ui| {
                 ui.label("no image loaded");
             });
@@ -2833,17 +2676,17 @@ impl DigitiseApp {
         // Upload texture on first frame after load — shares its
         // PlotRaster-to-ColorImage conversion with the PDF reader's own
         // image-viewing path (op-wojr) via `raster_to_color_image`.
-        if self.texture.is_none() {
+        if self.digitiser.texture.is_none() {
             let img = pdf_reader::raster_to_color_image(raster);
-            self.texture = Some(ui.ctx().load_texture("plot", img, TextureOptions::NEAREST));
+            self.digitiser.texture = Some(ui.ctx().load_texture("plot", img, TextureOptions::NEAREST));
         }
-        let texture = self.texture.as_ref().expect("just set").clone();
+        let texture = self.digitiser.texture.as_ref().expect("just set").clone();
         let size = Vec2::new(
-            raster.width() as f32 * self.zoom,
-            raster.height() as f32 * self.zoom,
+            raster.width() as f32 * self.digitiser.zoom,
+            raster.height() as f32 * self.digitiser.zoom,
         );
 
-        let zoom = self.zoom;
+        let zoom = self.digitiser.zoom;
         egui::ScrollArea::both().show(ui, |ui| {
             let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
             let painter = ui.painter_at(rect);
@@ -2915,12 +2758,12 @@ impl DigitiseApp {
             // stray left click from the same gesture can't also fire.
             // #421: every point gesture below needs locked axes; the
             // reference-line drags need them unlocked. One flag, read once.
-            let points_live = self.axes_locked;
+            let points_live = self.digitiser.axes_locked;
             if points_live && response.secondary_clicked() {
                 if let Some(pos) = response.interact_pointer_pos() {
                     let (px, py) = to_image(pos);
                     if let Some(i) = self.nearest_point(px, py, 12.0 / zoom as f64) {
-                        self.selected = Some(i);
+                        self.digitiser.selected = Some(i);
                         self.delete_selected();
                     }
                 }
@@ -2930,13 +2773,13 @@ impl DigitiseApp {
             // `dragged()` rather than `drag_started()` so holding the button
             // down and moving keeps erasing, which is the whole reason the
             // mode is worth having over the per-point right-click.
-            if points_live && self.mode == ClickMode::Erase {
+            if points_live && self.digitiser.mode == ClickMode::Erase {
                 // The pointer says which mode is live: an eraser that looks
                 // like the point tool costs someone their trace.
                 response.clone().on_hover_cursor(egui::CursorIcon::NoDrop);
             }
             if points_live
-                && self.mode == ClickMode::Erase
+                && self.digitiser.mode == ClickMode::Erase
                 && (response.clicked() || response.dragged())
             {
                 if let Some(pos) = response.interact_pointer_pos() {
@@ -2948,7 +2791,7 @@ impl DigitiseApp {
             // the ink. `dragged()` rather than `drag_started()` so every
             // frame of the gesture contributes a vertex — the stroke is the
             // path the pointer took, not its two ends.
-            if points_live && self.mode == ClickMode::DrawTrace {
+            if points_live && self.digitiser.mode == ClickMode::DrawTrace {
                 // Right-drag erases while drawing (maintainer, 2026-09-28:
                 // "right click and drag should be eraser behaviour ... when
                 // in draw trace mode"), so a bad stretch of trace can be
@@ -2973,8 +2816,8 @@ impl DigitiseApp {
                         // Skip a repeat of the same pixel: a slow hand emits
                         // many frames without moving, and they only make the
                         // polyline longer to resample.
-                        if self.stroke.last() != Some(&(px, py)) {
-                            self.stroke.push((px, py));
+                        if self.digitiser.stroke.last() != Some(&(px, py)) {
+                            self.digitiser.stroke.push((px, py));
                         }
                     }
                 }
@@ -2985,20 +2828,20 @@ impl DigitiseApp {
             // Adding a point is a double left-click (graphReader precedent) —
             // a single click in AddPoint mode is reserved for future
             // click-drag box-select, so it deliberately does not add here.
-            if points_live && self.mode == ClickMode::AddPoint && response.double_clicked() {
+            if points_live && self.digitiser.mode == ClickMode::AddPoint && response.double_clicked() {
                 if let Some(pos) = response.interact_pointer_pos() {
                     let (px, py) = to_image(pos);
                     self.add_point(px, py);
                 }
             }
-            if points_live && self.mode == ClickMode::EditPoints {
+            if points_live && self.digitiser.mode == ClickMode::EditPoints {
                 if let Some(pos) = response
                     .clicked()
                     .then(|| response.interact_pointer_pos())
                     .flatten()
                 {
                     let (px, py) = to_image(pos);
-                    self.selected = self.nearest_point(px, py, 10.0 / zoom as f64);
+                    self.digitiser.selected = self.nearest_point(px, py, 10.0 / zoom as f64);
                 }
             }
 
@@ -3017,61 +2860,61 @@ impl DigitiseApp {
                     let (px, py) = to_image(pos);
                     // #421: locked axes are never grabbed — this is the
                     // accidental drag the lock exists to prevent.
-                    let claimed = !points_live && match self.calibration_shape {
+                    let claimed = !points_live && match self.digitiser.calibration_shape {
                         CalibrationShape::AxisAligned => {
-                            self.ref_dragging_corner =
-                                hit_ref_corner(&self.ref_px, corner_tol, px, py);
-                            self.ref_dragging = if self.ref_dragging_corner.is_some() {
+                            self.digitiser.ref_dragging_corner =
+                                hit_ref_corner(&self.digitiser.ref_px, corner_tol, px, py);
+                            self.digitiser.ref_dragging = if self.digitiser.ref_dragging_corner.is_some() {
                                 None
                             } else {
-                                hit_ref_line(&self.ref_px, ref_tol, px, py)
+                                hit_ref_line(&self.digitiser.ref_px, ref_tol, px, py)
                             };
-                            self.ref_dragging_corner.is_some() || self.ref_dragging.is_some()
+                            self.digitiser.ref_dragging_corner.is_some() || self.digitiser.ref_dragging.is_some()
                         }
                         CalibrationShape::Parallelogram => {
-                            self.para_dragging = box_handles::nearest_handle(
-                                &self.para_corners,
+                            self.digitiser.para_dragging = box_handles::nearest_handle(
+                                &self.digitiser.para_corners,
                                 corner_tol,
                                 px,
                                 py,
                             );
-                            self.para_dragging.is_some()
+                            self.digitiser.para_dragging.is_some()
                         }
                     };
-                    if !claimed && points_live && self.mode == ClickMode::EditPoints {
-                        self.dragging = self.nearest_point(px, py, 12.0 / zoom as f64);
-                        self.selected = self.dragging;
+                    if !claimed && points_live && self.digitiser.mode == ClickMode::EditPoints {
+                        self.digitiser.dragging = self.nearest_point(px, py, 12.0 / zoom as f64);
+                        self.digitiser.selected = self.digitiser.dragging;
                     }
                 }
             }
             if let (Some((xi, yi)), Some(pos)) =
-                (self.ref_dragging_corner, response.interact_pointer_pos())
+                (self.digitiser.ref_dragging_corner, response.interact_pointer_pos())
             {
                 if response.dragged_by(PointerButton::Primary) {
                     let (px, py) = to_image(pos);
-                    self.ref_px[xi] = Some(px);
-                    self.ref_px[yi] = Some(py);
+                    self.digitiser.ref_px[xi] = Some(px);
+                    self.digitiser.ref_px[yi] = Some(py);
                 }
             }
-            if let (Some(i), Some(pos)) = (self.ref_dragging, response.interact_pointer_pos()) {
+            if let (Some(i), Some(pos)) = (self.digitiser.ref_dragging, response.interact_pointer_pos()) {
                 if response.dragged_by(PointerButton::Primary) {
                     let (px, py) = to_image(pos);
-                    self.ref_px[i] = Some(if i < 2 { px } else { py });
+                    self.digitiser.ref_px[i] = Some(if i < 2 { px } else { py });
                 }
             }
-            if let (Some(i), Some(pos)) = (self.para_dragging, response.interact_pointer_pos()) {
+            if let (Some(i), Some(pos)) = (self.digitiser.para_dragging, response.interact_pointer_pos()) {
                 if response.dragged_by(PointerButton::Primary) {
                     let (px, py) = to_image(pos);
-                    self.para_corners[i] = Some((px, py));
+                    self.digitiser.para_corners[i] = Some((px, py));
                 }
             }
             if points_live
-                && self.mode == ClickMode::EditPoints
-                && self.ref_dragging.is_none()
-                && self.ref_dragging_corner.is_none()
-                && self.para_dragging.is_none()
+                && self.digitiser.mode == ClickMode::EditPoints
+                && self.digitiser.ref_dragging.is_none()
+                && self.digitiser.ref_dragging_corner.is_none()
+                && self.digitiser.para_dragging.is_none()
             {
-                if let (Some(i), Some(pos)) = (self.dragging, response.interact_pointer_pos()) {
+                if let (Some(i), Some(pos)) = (self.digitiser.dragging, response.interact_pointer_pos()) {
                     if response.dragged_by(PointerButton::Primary) {
                         let (px, py) = to_image(pos);
                         self.set_point_pixels(i, px, py, false);
@@ -3080,10 +2923,10 @@ impl DigitiseApp {
                 }
             }
             if response.drag_stopped() {
-                self.ref_dragging = None;
-                self.ref_dragging_corner = None;
-                self.para_dragging = None;
-                self.dragging = None;
+                self.digitiser.ref_dragging = None;
+                self.digitiser.ref_dragging_corner = None;
+                self.digitiser.para_dragging = None;
+                self.digitiser.dragging = None;
             }
             if points_live
                 && ui.input(|i| i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
@@ -3092,33 +2935,33 @@ impl DigitiseApp {
             }
 
             // --- overlays: reference lines/quad, then points ---
-            match self.calibration_shape {
+            match self.digitiser.calibration_shape {
                 CalibrationShape::AxisAligned => {
                     // #421: locked lines are drawn grey and without handles,
                     // so it is plain that they will not move.
-                    let ref_stroke = if self.axes_locked {
+                    let ref_stroke = if self.digitiser.axes_locked {
                         Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(150, 150, 150, 170))
                     } else {
                         Stroke::new(1.0_f32, Color32::from_rgb(60, 120, 255))
                     };
                     let ref_stroke_active = Stroke::new(2.5_f32, Color32::from_rgb(255, 210, 60));
                     let stroke_for = |i: usize| {
-                        if self.ref_dragging == Some(i) {
+                        if self.digitiser.ref_dragging == Some(i) {
                             ref_stroke_active
                         } else {
                             ref_stroke
                         }
                     };
-                    if let Some(p) = self.ref_px[0] {
+                    if let Some(p) = self.digitiser.ref_px[0] {
                         painter.vline(to_screen(p, 0.0).x, rect.y_range(), stroke_for(0));
                     }
-                    if let Some(p) = self.ref_px[1] {
+                    if let Some(p) = self.digitiser.ref_px[1] {
                         painter.vline(to_screen(p, 0.0).x, rect.y_range(), stroke_for(1));
                     }
-                    if let Some(p) = self.ref_px[2] {
+                    if let Some(p) = self.digitiser.ref_px[2] {
                         painter.hline(rect.x_range(), to_screen(0.0, p).y, stroke_for(2));
                     }
-                    if let Some(p) = self.ref_px[3] {
+                    if let Some(p) = self.digitiser.ref_px[3] {
                         painter.hline(rect.x_range(), to_screen(0.0, p).y, stroke_for(3));
                     }
                     // Corner-drag handles — a small circle at each of the
@@ -3127,13 +2970,13 @@ impl DigitiseApp {
                     // at once) is discoverable rather than a hidden
                     // hit-test-only gesture.
                     for (xi, yi) in [(0, 2), (0, 3), (1, 2), (1, 3)] {
-                        if self.axes_locked {
+                        if self.digitiser.axes_locked {
                             break;
                         }
-                        let (Some(x), Some(y)) = (self.ref_px[xi], self.ref_px[yi]) else {
+                        let (Some(x), Some(y)) = (self.digitiser.ref_px[xi], self.digitiser.ref_px[yi]) else {
                             continue;
                         };
-                        let active = self.ref_dragging_corner == Some((xi, yi));
+                        let active = self.digitiser.ref_dragging_corner == Some((xi, yi));
                         box_handles::paint_handle(&painter, to_screen(x, y), active);
                     }
                 }
@@ -3143,7 +2986,7 @@ impl DigitiseApp {
                     // top_left) — draws a skewed outline instead of the
                     // axis-aligned box's independent lines.
                     let screen_corners: Vec<Option<Pos2>> = self
-                        .para_corners
+                        .digitiser.para_corners
                         .iter()
                         .map(|c| c.map(|(x, y)| to_screen(x, y)))
                         .collect();
@@ -3152,7 +2995,7 @@ impl DigitiseApp {
                         {
                             painter.line_segment(
                                 [a, b],
-                                if self.axes_locked {
+                                if self.digitiser.axes_locked {
                                     Stroke::new(
                                         1.5_f32,
                                         Color32::from_rgba_unmultiplied(150, 150, 150, 170),
@@ -3164,18 +3007,18 @@ impl DigitiseApp {
                         }
                     }
                     for (i, sc) in screen_corners.iter().enumerate() {
-                        if self.axes_locked {
+                        if self.digitiser.axes_locked {
                             break;
                         }
                         let Some(pos) = sc else { continue };
-                        box_handles::paint_handle(&painter, *pos, self.para_dragging == Some(i));
+                        box_handles::paint_handle(&painter, *pos, self.digitiser.para_dragging == Some(i));
                     }
                 }
             }
             // The other curves on this figure, faint (the hovered one bold),
             // under the live one.
             self.paint_banked_series(&painter, to_screen);
-            if let Some(d) = &self.dataset {
+            if let Some(d) = &self.digitiser.dataset {
                 for (i, p) in d.points.iter().enumerate() {
                     let (Some(x), Some(y)) = (p.x_px, p.y_px) else {
                         continue;
@@ -3186,7 +3029,7 @@ impl DigitiseApp {
                         PointOrigin::HandPlaced { .. } => Color32::from_rgb(40, 160, 40),
                         PointOrigin::HandCorrected { .. } => Color32::from_rgb(230, 140, 20),
                     };
-                    if Some(i) == self.selected {
+                    if Some(i) == self.digitiser.selected {
                         painter.circle_stroke(pos, 6.0, Stroke::new(2.0_f32, Color32::YELLOW));
                     }
                     painter.circle_filled(pos, 2.5, colour);
@@ -3196,9 +3039,9 @@ impl DigitiseApp {
             // #290: the stroke as it is being drawn. Without it the gesture
             // is invisible until the button comes up, and a stroke you
             // cannot see is one you cannot aim.
-            if self.stroke.len() >= 2 {
+            if self.digitiser.stroke.len() >= 2 {
                 let path: Vec<Pos2> = self
-                    .stroke
+                    .digitiser.stroke
                     .iter()
                     .map(|&(px, py)| to_screen(px, py))
                     .collect();
@@ -3330,13 +3173,13 @@ impl DigitiseApp {
             FileDialogTarget::Image => self.load_image(&path),
             FileDialogTarget::Pdf => self.open_document(std::path::Path::new(&path)),
             FileDialogTarget::JsonExport => {
-                self.json_out = path;
+                self.digitiser.json_out = path;
                 // Finish an export that was only waiting on this path.
-                if let Some(reviewed) = self.pending_export.take() {
+                if let Some(reviewed) = self.digitiser.pending_export.take() {
                     self.save(reviewed);
                 }
             }
-            FileDialogTarget::CsvExport => self.csv_out = path,
+            FileDialogTarget::CsvExport => self.digitiser.csv_out = path,
             FileDialogTarget::KovanRootOpen => self.home.open_dir(std::path::Path::new(&path)),
             FileDialogTarget::KovanRootCreate => {
                 self.home.begin_create(std::path::Path::new(&path))
@@ -4059,7 +3902,7 @@ impl eframe::App for DigitiseApp {
                 egui::Panel::right("csv_preview")
                     .min_size(260.0)
                     .show(ui, |ui| {
-                        if let Some(d) = &self.dataset {
+                        if let Some(d) = &self.digitiser.dataset {
                             draw_csv_preview(ui, &d.to_csv_string(), "graph_digitiser_csv");
                         } else {
                             ui.centered_and_justified(|ui| {
@@ -4288,21 +4131,21 @@ impl eframe::App for DigitiseApp {
                 // own upload would show the operator an empty panel on the
                 // one screen whose questions can only be answered by looking
                 // at the figure.
-                if self.texture.is_none() {
-                    if let Some(raster) = self.raster.as_ref() {
+                if self.digitiser.texture.is_none() {
+                    if let Some(raster) = self.digitiser.raster.as_ref() {
                         let img = pdf_reader::raster_to_color_image(raster);
-                        self.texture =
+                        self.digitiser.texture =
                             Some(ui.ctx().load_texture("plot", img, TextureOptions::NEAREST));
                     }
                 }
-                let figure = self.raster.as_ref().and_then(|r| {
-                    self.texture.as_ref().map(|t| {
+                let figure = self.digitiser.raster.as_ref().and_then(|r| {
+                    self.digitiser.texture.as_ref().map(|t| {
                         (t.id(), Vec2::new(r.width() as f32, r.height() as f32))
                     })
                 });
                 let mut outcome = plot_setup::Outcome::Continue;
                 egui::CentralPanel::default().show(ui, |ui| {
-                    outcome = self.plot_setup.ui(ui, figure);
+                    outcome = self.digitiser.plot_setup.ui(ui, figure);
                 });
                 // The form owns the intent; the pixels live here. Re-derive
                 // the working raster whenever the turn or the skew changes.
@@ -4314,18 +4157,18 @@ impl eframe::App for DigitiseApp {
                 // times over. Re-deriving means the operator can sweep the
                 // slider freely and the result depends only on where it
                 // ends up.
-                let want = (self.plot_setup.turn, self.plot_setup.skew_degrees);
-                if self.applied_transform != want {
-                    if let Some(original) = self.raster_original.clone() {
+                let want = (self.digitiser.plot_setup.turn, self.digitiser.plot_setup.skew_degrees);
+                if self.digitiser.applied_transform != want {
+                    if let Some(original) = self.digitiser.raster_original.clone() {
                         let turned = original.rotated(want.0);
-                        self.raster = Some(if want.1 == 0.0 {
+                        self.digitiser.raster = Some(if want.1 == 0.0 {
                             turned
                         } else {
                             turned.deskewed(want.1)
                         });
-                        self.texture = None; // re-uploaded next frame
+                        self.digitiser.texture = None; // re-uploaded next frame
                     }
-                    self.applied_transform = want;
+                    self.digitiser.applied_transform = want;
                 }
                 match outcome {
                     plot_setup::Outcome::Finish => self.finish_plot_setup(),
@@ -5183,11 +5026,11 @@ mod tests {
         };
         app.load_image_from_raster(raster, Some(provenance));
 
-        assert_eq!(app.page, "7");
-        assert_eq!(app.document_id, "wang2018multiphysics");
-        assert_eq!(app.document_title, "Coupled Neutronics Methodology");
+        assert_eq!(app.digitiser.page, "7");
+        assert_eq!(app.digitiser.document_id, "wang2018multiphysics");
+        assert_eq!(app.digitiser.document_title, "Coupled Neutronics Methodology");
         assert_eq!(
-            app.figure, "Figure 4",
+            app.digitiser.figure, "Figure 4",
             "op-8ci2's figure prompt, carried via CropProvenance, must reach the digitiser"
         );
     }
@@ -5214,9 +5057,9 @@ mod tests {
         };
         app.load_image_from_raster(raster, Some(provenance));
 
-        assert_eq!(app.page, "1");
-        assert!(app.document_id.is_empty());
-        assert!(app.document_title.is_empty());
+        assert_eq!(app.digitiser.page, "1");
+        assert!(app.digitiser.document_id.is_empty());
+        assert!(app.digitiser.document_title.is_empty());
     }
 
     /// Right-drag in Draw trace erases through the same path as the Eraser
@@ -5224,18 +5067,18 @@ mod tests {
     #[test]
     fn erase_near_removes_only_the_point_under_the_pointer() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(minimal_dataset());
-        let before = app.dataset.as_ref().unwrap().points.len();
+        app.digitiser.dataset = Some(minimal_dataset());
+        let before = app.digitiser.dataset.as_ref().unwrap().points.len();
         assert!(before > 0, "the fixture has points");
-        let p = app.dataset.as_ref().unwrap().points[0].clone();
+        let p = app.digitiser.dataset.as_ref().unwrap().points[0].clone();
         let (px, py) = (
             p.x_px.expect("fixture point has a pixel x"),
             p.y_px.expect("fixture point has a pixel y"),
         );
         assert!(!app.erase_near(px + 1e6, py + 1e6, 12.0), "nothing that far away");
-        assert_eq!(app.dataset.as_ref().unwrap().points.len(), before);
+        assert_eq!(app.digitiser.dataset.as_ref().unwrap().points.len(), before);
         assert!(app.erase_near(px + 1.0, py, 12.0));
-        assert_eq!(app.dataset.as_ref().unwrap().points.len(), before - 1);
+        assert_eq!(app.digitiser.dataset.as_ref().unwrap().points.len(), before - 1);
     }
 
     fn minimal_dataset() -> DigitisedDataset {
@@ -5306,7 +5149,7 @@ mod tests {
         let mut app = DigitiseApp::default();
         app.home.open_dir(root.path());
         app.activate_paper(&citekey).unwrap();
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
 
         app.save_into_project();
 
@@ -5322,7 +5165,7 @@ mod tests {
     #[test]
     fn save_into_project_without_a_paper_says_to_ingest() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
 
         app.save_into_project();
 
@@ -5338,7 +5181,7 @@ mod tests {
     #[test]
     fn the_setup_form_autofills_the_digitiser_panel() {
         let mut app = DigitiseApp::default();
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             stage: plot_setup::Stage::Labels,
             turn: crate::digitiser::raster::Quarter::None,
             skew_degrees: 0.0,
@@ -5363,18 +5206,18 @@ mod tests {
         };
         app.apply_plot_setup();
 
-        assert_eq!(app.figure, "Fig. 7", "trimmed on the way in");
-        assert_eq!(app.document_title, "Verfondern 1990");
-        assert_eq!(app.page, "12");
-        assert_eq!(app.notes, "upper curve");
+        assert_eq!(app.digitiser.figure, "Fig. 7", "trimmed on the way in");
+        assert_eq!(app.digitiser.document_title, "Verfondern 1990");
+        assert_eq!(app.digitiser.page, "12");
+        assert_eq!(app.digitiser.notes, "upper curve");
         assert_eq!(
-            app.ref_val,
+            app.digitiser.ref_val,
             ["0", "100", "1", "1000"].map(String::from),
             "reference VALUES land in the digitiser's [X1, X2, Y1, Y2] order"
         );
-        assert!(!app.x_log && app.y_log, "the log flags carry across per axis");
-        assert_eq!(app.x_label, "Time (h)");
-        assert_eq!(app.y_label, "Activity (Bq)");
+        assert!(!app.digitiser.x_log && app.digitiser.y_log, "the log flags carry across per axis");
+        assert_eq!(app.digitiser.x_label, "Time (h)");
+        assert_eq!(app.digitiser.y_label, "Activity (Bq)");
     }
 
     /// A blank optional box must not erase provenance the crop already
@@ -5384,11 +5227,11 @@ mod tests {
     #[test]
     fn an_empty_optional_field_does_not_erase_what_the_crop_knew() {
         let mut app = DigitiseApp::default();
-        app.document_title = "from the active paper".into();
-        app.page = "31".into();
-        app.notes = "cropped at 300 dpi".into();
+        app.digitiser.document_title = "from the active paper".into();
+        app.digitiser.page = "31".into();
+        app.digitiser.notes = "cropped at 300 dpi".into();
 
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 2".into(),
             x_min: "0".into(),
             x_max: "1".into(),
@@ -5400,10 +5243,10 @@ mod tests {
         };
         app.apply_plot_setup();
 
-        assert_eq!(app.document_title, "from the active paper");
-        assert_eq!(app.page, "31");
-        assert_eq!(app.notes, "cropped at 300 dpi");
-        assert_eq!(app.figure, "Fig. 2", "the required field still applies");
+        assert_eq!(app.digitiser.document_title, "from the active paper");
+        assert_eq!(app.digitiser.page, "31");
+        assert_eq!(app.digitiser.notes, "cropped at 300 dpi");
+        assert_eq!(app.digitiser.figure, "Fig. 2", "the required field still applies");
     }
 
     /// A minimal dataset with points, for the series tests.
@@ -5454,24 +5297,24 @@ mod tests {
     #[test]
     fn banking_a_series_keeps_the_figure_and_clears_the_points() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
-        let before = app.dataset.clone().expect("set above");
-        app.series_name = "235U thermal".into();
+        app.digitiser.dataset = Some(sample_dataset_for_series());
+        let before = app.digitiser.dataset.clone().expect("set above");
+        app.digitiser.series_name = "235U thermal".into();
 
         app.finish_series();
 
-        assert_eq!(app.completed_series.len(), 1);
-        let banked = &app.completed_series[0];
+        assert_eq!(app.digitiser.completed_series.len(), 1);
+        let banked = &app.digitiser.completed_series[0];
         assert_eq!(banked.series.as_deref(), Some("235U thermal"));
         assert_eq!(banked.points.len(), before.points.len(), "points are kept");
 
-        let next = app.dataset.as_ref().expect("a next series is started");
+        let next = app.digitiser.dataset.as_ref().expect("a next series is started");
         assert!(next.points.is_empty(), "the next curve starts empty");
         assert_eq!(next.series, None, "and unnamed, awaiting its own name");
         assert_eq!(next.calibration, before.calibration, "same axes");
         assert_eq!(next.source, before.source, "same figure");
         assert_eq!(next.x_label, before.x_label);
-        assert!(app.series_name.is_empty(), "the name box is cleared");
+        assert!(app.digitiser.series_name.is_empty(), "the name box is cleared");
     }
 
     /// An unnamed or duplicate series is refused: the export is the only
@@ -5480,23 +5323,23 @@ mod tests {
     #[test]
     fn a_series_must_be_named_and_unique() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
+        app.digitiser.dataset = Some(sample_dataset_for_series());
 
-        app.series_name = "   ".into();
+        app.digitiser.series_name = "   ".into();
         app.finish_series();
-        assert!(app.completed_series.is_empty(), "unnamed is refused");
+        assert!(app.digitiser.completed_series.is_empty(), "unnamed is refused");
         assert!(app.message_is_error);
 
-        app.series_name = "A".into();
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert_eq!(app.completed_series.len(), 1);
+        assert_eq!(app.digitiser.completed_series.len(), 1);
 
         // Same name again.
-        app.dataset.as_mut().expect("live").points =
-            app.completed_series[0].points.clone();
-        app.series_name = "A".into();
+        app.digitiser.dataset.as_mut().expect("live").points =
+            app.digitiser.completed_series[0].points.clone();
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert_eq!(app.completed_series.len(), 1, "a duplicate name is refused");
+        assert_eq!(app.digitiser.completed_series.len(), 1, "a duplicate name is refused");
         assert!(app.message_is_error);
     }
 
@@ -5508,10 +5351,10 @@ mod tests {
         let mut app = DigitiseApp::default();
         let mut d = sample_dataset_for_series();
         d.points.clear();
-        app.dataset = Some(d);
-        app.series_name = "A".into();
+        app.digitiser.dataset = Some(d);
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert!(app.completed_series.is_empty());
+        assert!(app.digitiser.completed_series.is_empty());
         assert!(app.message_is_error);
     }
 
@@ -5521,10 +5364,10 @@ mod tests {
     #[test]
     fn all_series_counts_the_live_curve_only_once_it_has_points() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
+        app.digitiser.dataset = Some(sample_dataset_for_series());
         assert_eq!(app.all_series().len(), 1, "a live curve with points counts");
 
-        app.series_name = "A".into();
+        app.digitiser.series_name = "A".into();
         app.finish_series();
         assert_eq!(
             app.all_series().len(),
@@ -5532,8 +5375,8 @@ mod tests {
             "after banking, the fresh empty curve does not count"
         );
 
-        app.dataset.as_mut().expect("live").points =
-            app.completed_series[0].points.clone();
+        app.digitiser.dataset.as_mut().expect("live").points =
+            app.digitiser.completed_series[0].points.clone();
         assert_eq!(app.all_series().len(), 2, "banked + live-with-points");
     }
 
@@ -5542,17 +5385,17 @@ mod tests {
     #[test]
     fn a_new_image_clears_the_banked_series() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
-        app.series_name = "A".into();
+        app.digitiser.dataset = Some(sample_dataset_for_series());
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert_eq!(app.completed_series.len(), 1);
+        assert_eq!(app.digitiser.completed_series.len(), 1);
 
         app.set_raster(PlotRaster::from_rgb_fn(4, 4, |_, _| [255, 255, 255]), String::new());
         assert!(
-            app.completed_series.is_empty(),
+            app.digitiser.completed_series.is_empty(),
             "a new figure starts with no series"
         );
-        assert!(app.series_name.is_empty());
+        assert!(app.digitiser.series_name.is_empty());
     }
 
     /// **A banked series must still reach the CSV.**
@@ -5564,14 +5407,14 @@ mod tests {
     #[test]
     fn a_banked_series_is_what_gets_written_not_the_emptied_live_one() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
-        app.series_name = "only curve".into();
+        app.digitiser.dataset = Some(sample_dataset_for_series());
+        app.digitiser.series_name = "only curve".into();
         app.finish_series();
 
         // The state that used to produce a blank CSV: one banked curve, and
         // a live dataset that is empty.
-        assert_eq!(app.completed_series.len(), 1);
-        assert!(app.dataset.as_ref().expect("live").points.is_empty());
+        assert_eq!(app.digitiser.completed_series.len(), 1);
+        assert!(app.digitiser.dataset.as_ref().expect("live").points.is_empty());
 
         let series = app.all_series();
         assert_eq!(series.len(), 1, "the banked curve is the only one");
@@ -5583,7 +5426,7 @@ mod tests {
         assert!(csv.contains("1,2"), "the banked point must be present:\n{csv}");
 
         // And the live (empty) dataset is NOT what would have been written.
-        let live = app.dataset.as_ref().expect("live").to_csv_data_only();
+        let live = app.digitiser.dataset.as_ref().expect("live").to_csv_data_only();
         assert_eq!(
             live.lines().count(),
             1,
@@ -5600,7 +5443,7 @@ mod tests {
         let mut app = DigitiseApp::default();
         let mut d = sample_dataset_for_series();
         d.points.clear();
-        app.dataset = Some(d);
+        app.digitiser.dataset = Some(d);
         assert!(app.all_series().is_empty());
 
         app.save_into_project();
@@ -5624,21 +5467,21 @@ mod tests {
             PlotRaster::from_rgb_fn(8, 3, |x, y| [x as u8, y as u8, 0]),
             String::new(),
         );
-        let before = app.raster.as_ref().expect("raster").clone();
+        let before = app.digitiser.raster.as_ref().expect("raster").clone();
         assert_eq!((before.width(), before.height()), (8, 3));
 
         // What the host does when the form sets the flag.
         let turned = before.rotated(Quarter::Clockwise);
-        app.raster = Some(turned);
-        app.texture = None;
+        app.digitiser.raster = Some(turned);
+        app.digitiser.texture = None;
 
-        let after = app.raster.as_ref().expect("raster");
+        let after = app.digitiser.raster.as_ref().expect("raster");
         assert_eq!(
             (after.width(), after.height()),
             (3, 8),
             "a quarter turn must swap the dimensions the digitiser sees"
         );
-        assert!(app.texture.is_none(), "the texture must be dropped for re-upload");
+        assert!(app.digitiser.texture.is_none(), "the texture must be dropped for re-upload");
     }
 
     /// A rotation is a processing step, so it is recorded in the provenance
@@ -5648,7 +5491,7 @@ mod tests {
     fn a_rotation_is_recorded_in_the_provenance_notes() {
         use crate::digitiser::raster::Quarter;
         let mut app = DigitiseApp::default();
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 7".into(),
             turn: Quarter::Clockwise,
             x_min: "0".into(),
@@ -5661,14 +5504,14 @@ mod tests {
         };
         app.apply_plot_setup();
         assert!(
-            app.notes.contains("rotated 90"),
+            app.digitiser.notes.contains("rotated 90"),
             "the turn must be recorded: {:?}",
-            app.notes
+            app.digitiser.notes
         );
 
         // No turn, no note -- it must not invent provenance.
         let mut app2 = DigitiseApp::default();
-        app2.plot_setup = plot_setup::PlotSetup {
+        app2.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 8".into(),
             x_min: "0".into(),
             x_max: "1".into(),
@@ -5679,7 +5522,7 @@ mod tests {
             ..Default::default()
         };
         app2.apply_plot_setup();
-        assert!(!app2.notes.contains("rotated"), "{:?}", app2.notes);
+        assert!(!app2.digitiser.notes.contains("rotated"), "{:?}", app2.digitiser.notes);
     }
 
     /// **Transforms re-derive from the untouched original, never stack.**
@@ -5726,7 +5569,7 @@ mod tests {
     fn a_deskew_is_recorded_as_a_resample() {
         use crate::digitiser::raster::Quarter;
         let mut app = DigitiseApp::default();
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 8".into(),
             turn: Quarter::Clockwise,
             skew_degrees: -2.5,
@@ -5739,12 +5582,12 @@ mod tests {
             ..Default::default()
         };
         app.apply_plot_setup();
-        assert!(app.notes.contains("rotated 90"), "{:?}", app.notes);
-        assert!(app.notes.contains("deskewed -2.5"), "{:?}", app.notes);
+        assert!(app.digitiser.notes.contains("rotated 90"), "{:?}", app.digitiser.notes);
+        assert!(app.digitiser.notes.contains("deskewed -2.5"), "{:?}", app.digitiser.notes);
         assert!(
-            app.notes.contains("resample"),
+            app.digitiser.notes.contains("resample"),
             "the interpolation must be named: {:?}",
-            app.notes
+            app.digitiser.notes
         );
     }
 
@@ -5762,7 +5605,7 @@ mod tests {
             PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
             String::new(),
         );
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 7".into(),
             x_min: "0".into(),
             x_max: "1200".into(),
@@ -5774,14 +5617,14 @@ mod tests {
             ..Default::default()
         };
         app.apply_plot_setup();
-        app.ref_px = [Some(40.5), Some(460.25), Some(380.0), Some(20.0)];
+        app.digitiser.ref_px = [Some(40.5), Some(460.25), Some(380.0), Some(20.0)];
         app.start_empty();
         app.add_point(100.0, 300.0);
         app.add_point(200.0, 250.0);
-        app.series_name = "1600 degC".into();
+        app.digitiser.series_name = "1600 degC".into();
         app.finish_series();
         app.add_point(150.0, 100.0);
-        app.series_name = "1700 degC".into();
+        app.digitiser.series_name = "1700 degC".into();
         app.save_into_project_then_read();
         assert!(!app.message_is_error, "{}", app.message);
         let id = {
@@ -5839,7 +5682,7 @@ mod tests {
             provenance,
         ));
         assert_eq!(app.view, View::PlotSetup, "the wizard is still shown");
-        let s = &app.plot_setup;
+        let s = &app.digitiser.plot_setup;
         assert_eq!(s.figure, "Fig. 7");
         assert_eq!((s.x_min.as_str(), s.x_max.as_str()), ("0", "1200"));
         assert_eq!((s.y_min.as_str(), s.y_max.as_str()), ("0.001", "1000"));
@@ -5856,18 +5699,18 @@ mod tests {
         assert_eq!(app.view, View::Digitiser);
         assert!(!app.message_is_error, "{}", app.message);
         assert_eq!(
-            app.ref_px,
+            app.digitiser.ref_px,
             [Some(40.5), Some(460.25), Some(380.0), Some(20.0)],
             "reference lines back on their saved pixels"
         );
         let names: Vec<_> = app
-            .completed_series
+            .digitiser.completed_series
             .iter()
             .map(|d| d.series.clone())
             .collect();
         assert_eq!(names, vec![Some("1600 degC".to_string())]);
         assert_eq!(
-            app.series_name, "1700 degC",
+            app.digitiser.series_name, "1700 degC",
             "the last curve is live, named"
         );
         let after: Vec<Vec<(f64, f64)>> = app
@@ -5876,7 +5719,7 @@ mod tests {
             .map(|d| d.points.iter().map(|p| (p.x, p.y)).collect())
             .collect();
         assert_eq!(after, before, "values restored exactly");
-        let p0 = &app.completed_series[0].points[0];
+        let p0 = &app.digitiser.completed_series[0].points[0];
         assert!(
             (p0.x_px.unwrap() - 100.0).abs() < 1e-6 && (p0.y_px.unwrap() - 300.0).abs() < 1e-6,
             "points back where they were on the figure: {:?}",
@@ -5913,11 +5756,11 @@ mod tests {
             PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
             provenance,
         ));
-        app.plot_setup.x_max = "2400".into();
+        app.digitiser.plot_setup.x_max = "2400".into();
         // Recomputing the saved values is an explicit act (2026-09-28).
-        app.plot_setup.recalibration_confirmed = true;
+        app.digitiser.plot_setup.recalibration_confirmed = true;
         app.finish_plot_setup();
-        let p0 = &app.completed_series[0].points[0];
+        let p0 = &app.digitiser.completed_series[0].points[0];
         // pixel 100 on 40.5..460.25 -> 0..2400
         let expect = (100.0 - 40.5) / (460.25 - 40.5) * 2400.0;
         assert!((p0.x - expect).abs() < 1e-9, "{} vs {expect}", p0.x);
@@ -5954,7 +5797,7 @@ mod tests {
         app.home.open_dir(root.path());
         app.activate_paper(&citekey).unwrap();
         app.view = View::Digitiser;
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
         app.save_into_project_then_read();
         assert!(!app.message_is_error, "{}", app.message);
         assert_eq!(app.view, View::PdfReader);
@@ -5962,7 +5805,7 @@ mod tests {
         // No paper open: an error, and the digitiser stays up.
         let mut app = DigitiseApp::default();
         app.view = View::Digitiser;
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
         app.save_into_project_then_read();
         assert!(app.message_is_error);
         assert_eq!(app.view, View::Digitiser);

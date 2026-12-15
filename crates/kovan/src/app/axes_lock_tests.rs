@@ -21,25 +21,25 @@ fn calibrated_app() -> DigitiseApp {
         PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
         String::new(),
     );
-    app.figure = "Fig. 1".into();
-    app.ref_px = [Some(50.0), Some(450.0), Some(350.0), Some(50.0)];
-    app.ref_val = ["0", "100", "0", "50"].map(String::from);
+    app.digitiser.figure = "Fig. 1".into();
+    app.digitiser.ref_px = [Some(50.0), Some(450.0), Some(350.0), Some(50.0)];
+    app.digitiser.ref_val = ["0", "100", "0", "50"].map(String::from);
     app
 }
 
 #[test]
 fn a_new_figure_starts_unlocked_and_incomplete_axes_cannot_be_locked() {
     let mut app = calibrated_app();
-    assert!(!app.axes_locked, "a new image must start unlocked");
-    app.ref_val[1].clear();
+    assert!(!app.digitiser.axes_locked, "a new image must start unlocked");
+    app.digitiser.ref_val[1].clear();
     app.lock_axes();
-    assert!(!app.axes_locked, "locked with an X2 value missing");
+    assert!(!app.digitiser.axes_locked, "locked with an X2 value missing");
     assert!(app.message_is_error);
     assert!(app.message.contains("cannot lock"), "{}", app.message);
 
-    app.ref_val[1] = "100".into();
+    app.digitiser.ref_val[1] = "100".into();
     app.lock_axes();
-    assert!(app.axes_locked, "{}", app.message);
+    assert!(app.digitiser.axes_locked, "{}", app.message);
     assert!(!app.message_is_error, "{}", app.message);
 }
 
@@ -49,31 +49,31 @@ fn relocking_moved_axes_rereads_every_point_through_them() {
     app.lock_axes();
     app.start_empty();
     app.add_point(250.0, 200.0); // mid-plot: (50, 25)
-    app.series_name = "first".into();
+    app.digitiser.series_name = "first".into();
     app.finish_series();
     app.add_point(450.0, 50.0); // top right: (100, 50)
     let x_of = |d: &DigitisedDataset| d.points[0].x;
-    assert!((x_of(&app.completed_series[0]) - 50.0).abs() < 1e-9);
-    assert!((x_of(app.dataset.as_ref().unwrap()) - 100.0).abs() < 1e-9);
+    assert!((x_of(&app.digitiser.completed_series[0]) - 50.0).abs() < 1e-9);
+    assert!((x_of(app.digitiser.dataset.as_ref().unwrap()) - 100.0).abs() < 1e-9);
 
     // The X2 line was on the wrong tick: unlock, move it, lock again.
     app.unlock_axes();
-    assert!(!app.axes_locked);
+    assert!(!app.digitiser.axes_locked);
     assert!(app.message.contains("re-read"), "{}", app.message);
-    app.ref_px[1] = Some(250.0); // column 250 is now x = 100
+    app.digitiser.ref_px[1] = Some(250.0); // column 250 is now x = 100
     app.lock_axes();
-    assert!(app.axes_locked);
+    assert!(app.digitiser.axes_locked);
     assert!(
         app.message.contains("2 existing point(s)"),
         "{}",
         app.message
     );
     // Every series, banked and live, now reads through the moved axes.
-    assert!((x_of(&app.completed_series[0]) - 100.0).abs() < 1e-9);
-    assert!((x_of(app.dataset.as_ref().unwrap()) - 200.0).abs() < 1e-9);
+    assert!((x_of(&app.digitiser.completed_series[0]) - 100.0).abs() < 1e-9);
+    assert!((x_of(app.digitiser.dataset.as_ref().unwrap()) - 200.0).abs() < 1e-9);
     // y did not move, and neither did any pixel.
-    assert!((app.completed_series[0].points[0].y - 25.0).abs() < 1e-9);
-    assert_eq!(app.dataset.as_ref().unwrap().points[0].x_px, Some(450.0));
+    assert!((app.digitiser.completed_series[0].points[0].y - 25.0).abs() < 1e-9);
+    assert_eq!(app.digitiser.dataset.as_ref().unwrap().points[0].x_px, Some(450.0));
 
     // Locking again with nothing moved re-reads nothing.
     app.unlock_axes();
@@ -90,7 +90,7 @@ fn a_new_image_unlocks_and_a_restored_digitisation_comes_back_locked() {
         String::new(),
     );
     assert!(
-        !app.axes_locked,
+        !app.digitiser.axes_locked,
         "the old figure's lock followed a new image"
     );
 
@@ -105,7 +105,7 @@ fn a_new_image_unlocks_and_a_restored_digitisation_comes_back_locked() {
             .clone()
     };
     let saved = saved_digitisation::SavedDigitisation::from_artifact(&artifact, None, None);
-    app.axes_locked = false;
+    app.digitiser.axes_locked = false;
     assert!(app.restore_saved_series(&saved), "{}", app.message);
-    assert!(app.axes_locked);
+    assert!(app.digitiser.axes_locked);
 }
