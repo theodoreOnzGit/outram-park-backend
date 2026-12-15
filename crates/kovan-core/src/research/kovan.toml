@@ -3,6 +3,111 @@ kind = "code_folder"
 crate = "kovan-core"
 dir = "crates/kovan-core/src/research"
 
+[module."concepts.rs"]
+path = "crate::research::concepts"
+
+[[module."concepts.rs".function]]
+id = "fn:393b6f9eccea1299"
+name = "ConceptMoves"
+qual = "ConceptMoves"
+item = "type"
+shape = "struct"
+hash = "sha256:af1ad0551e8e6a59049af3ecd0c8cf0cbd71cad20239c6aed878554d143126c9"
+doc_hash = "sha256:31eb5727b33f52ae831fa87081b203a43902a0f2d00701aa77592e9feec98249"
+
+[[module."concepts.rs".function]]
+id = "fn:4593e85cb8ffdec5"
+name = "change"
+qual = "ConceptMoves::change"
+hash = "sha256:57f2837b03e7256d8305a47f124495f6f757f0650ab4a541a872be707ce4b2b1"
+doc_hash = "sha256:7e66eec6ab2647ccc361ec70ebfea47bb7905d5609edc78306ffc5483531c272"
+
+[[module."concepts.rs".function]]
+id = "fn:a080ab580683771d"
+name = "ConceptOp"
+qual = "ConceptOp"
+item = "type"
+shape = "enum"
+hash = "sha256:b2e3ead84304fd495a7d67ab10bd87bff5aebb481e086c3c96cc82e5f21d8f12"
+doc_hash = "sha256:850dc8535abee1ec099015970e16a3adc65ffc3658819f291c4d2783c340e3de"
+
+[[module."concepts.rs".function]]
+id = "fn:da017b7b6f24ac34"
+name = "ConceptPathError"
+qual = "ConceptPathError"
+item = "type"
+shape = "enum"
+hash = "sha256:dd60ba5cfb4c56cec4cbda9d7dd6e1e72902ccf16837b2291a5e024c3ba367f2"
+doc_hash = "sha256:a1aaf192208c7af19949e27078d98df461d28fb737c5e364b1e4ea5a1c671c70"
+
+[[module."concepts.rs".function]]
+id = "fn:39cc326843c1c418"
+name = "PathChange"
+qual = "PathChange"
+item = "type"
+shape = "enum"
+hash = "sha256:c3efcb7329f49eaa63b928dd7795ae792d5f152214b0fda76113301143857f73"
+doc_hash = "sha256:bc9e3e3fbeb7da8893afc375a4e2d893dd07af926a84ce7c950dc5ccd1d08db6"
+
+[[module."concepts.rs".function]]
+id = "fn:26887b8aca82e0b2"
+name = "moves_cover_the_subtree_and_nothing_else"
+qual = "moves_cover_the_subtree_and_nothing_else"
+hash = "sha256:9530dae7fbb5fde8c844d9f6645545b628d28d0736fa24e74a0947a3112b8444"
+doc_hash = "sha256:a5b7e98ad9ce2347a884bb9a4b75922a9d065ec3378682f954ea946ccfe35a2e"
+test = true
+
+[[module."concepts.rs".function]]
+id = "fn:757f0b19026bd2d1"
+name = "paths_are_retargeted_without_duplicates"
+qual = "paths_are_retargeted_without_duplicates"
+hash = "sha256:3d6ea1752e46a2971ad759b738a94b7e6719503a490dbf9f31483e97ea5fb812"
+doc_hash = "sha256:fda55a285524c5ce76aa8fca230b8b3d75df10913a206d52be72b1e483f226e7"
+test = true
+
+[[module."concepts.rs".function]]
+id = "fn:07f1d260bc42b145"
+name = "plan_moves"
+qual = "plan_moves"
+hash = "sha256:ebfcb692b4f4e75a30359fb874873424ef365d2f20c893ebfb9487a4a1177944"
+doc_hash = "sha256:4827d73495e066d732e9db3a2669b1d65b0d695ad79945e88d29ef5514a44182"
+
+[[module."concepts.rs".function]]
+id = "fn:2521561e3f2909ee"
+name = "retarget_document"
+qual = "retarget_document"
+hash = "sha256:0971dc9195d979d432e7b3f4f4cfc6f2650752123d5e07f5330a4e50303eebaf"
+doc_hash = "sha256:02ad187fb76a78699e0c45bb9f42417003d13220ab5d5382d2425d107bd1badf"
+
+[[module."concepts.rs".function]]
+id = "fn:ece62ea689427a2a"
+name = "retarget_paths"
+qual = "retarget_paths"
+hash = "sha256:93a2d96e6256a26acb05e4155905a8cb230fa2fc40b6f1c2d0483eed01bb8551"
+doc_hash = "sha256:e758acf94ed0e563a5b64cd321d3a7ebf305d7f682689c06026c64016cb475ca"
+
+[[module."concepts.rs".function]]
+id = "fn:6885aadd63d74e06"
+name = "slugify"
+qual = "slugify"
+hash = "sha256:ef307420b98413369e9e2743ff2ac130d5fe083e1342633033a54ffe4d54d872"
+doc_hash = "sha256:23d66ca216d74319ac53f1334b7c4a6c2cfb68f37041643503dba1847f8750f1"
+
+[[module."concepts.rs".function]]
+id = "fn:103006dfc770cc89"
+name = "slugify_keeps_ascii_words_and_joins_the_rest"
+qual = "slugify_keeps_ascii_words_and_joins_the_rest"
+hash = "sha256:c13d1785137c90e20513ceda5fc0819fbaf4b39c4899cdfd8c8c5eeb9dd86f85"
+doc_hash = "sha256:6d9e5f096a3ddf6ac7e13965846012ed9738e6c2792406efbdb1d601f18bbe3e"
+test = true
+
+[[module."concepts.rs".function]]
+id = "fn:d2b6092112470d97"
+name = "within"
+qual = "within"
+hash = "sha256:4db7c89b1950de10e59ec4a820fbba3acc2a9c88ba0c1a344b16317c49f7fe5c"
+doc_hash = "sha256:d8bfc832083ffa93d2b7d679827f2dbdd7667cec2446da09ac80e6f8aea17c1e"
+
 [module."links.rs"]
 path = "crate::research::links"
 

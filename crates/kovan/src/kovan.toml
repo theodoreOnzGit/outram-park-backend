@@ -1410,15 +1410,6 @@ hash = "sha256:243cdbca636d2a5fd8d2fd53f990a19c1c40ba2f4609e5b7cc89689d6d293525"
 doc_hash = "sha256:a8d8566c065cb61efb9e66275c11ad7f3a18e39a3cf1a979ac87948741afe0af"
 
 [[module."classify.rs".function]]
-id = "fn:39cc326843c1c418"
-name = "PathChange"
-qual = "PathChange"
-item = "type"
-shape = "enum"
-hash = "sha256:c3efcb7329f49eaa63b928dd7795ae792d5f152214b0fda76113301143857f73"
-doc_hash = "sha256:bc9e3e3fbeb7da8893afc375a4e2d893dd07af926a84ce7c950dc5ccd1d08db6"
-
-[[module."classify.rs".function]]
 id = "fn:abcd61085b24747f"
 name = "a_cancelled_cascade_never_happens_the_ui_just_does_not_call_it"
 qual = "a_cancelled_cascade_never_happens_the_ui_just_does_not_call_it"
@@ -1786,8 +1777,8 @@ doc_hash = "sha256:4ecab9985e638cb1df419522dca1486e20d2d19b8991f08b3ea67f237f2b5
 id = "fn:c39b603a755ca429"
 name = "retarget_document"
 qual = "retarget_document"
-hash = "sha256:126afc7470135e0df02749ff83e6df620b228dacd7aaa65a148cfdc6495ab96c"
-doc_hash = "sha256:c202fa48b4b2daf25316a1275228a2fbd613580c4016754121a85518f256b95e"
+hash = "sha256:1fa15b639394483673cd20e09440f1c2552130049bed1e12b660974e0465ad31"
+doc_hash = "sha256:864310d270e3ff5ea98c33f1b4bcd80d4786563263c1e6b890d74f34c39c9008"
 
 [[module."classify.rs".function]]
 id = "fn:d7d504ae0dd53558"
@@ -1808,7 +1799,7 @@ test = true
 id = "fn:4d70a9f5eb5c6106"
 name = "slugify"
 qual = "slugify"
-hash = "sha256:ad2427d3601cf3cdb2fb73026ac9bfe1ebe8df9ffc88d1f447bdab0c9a1de2a0"
+hash = "sha256:81e661ee69d4ee11aaa9fbc1601f8c92b71f08a475ad4814ab118b9615a5231b"
 doc_hash = "sha256:0afdc6d2c2931d77881374d03894b6ddcda0205b17b8733209dad5d050a865bb"
 
 [[module."classify.rs".function]]
@@ -2386,21 +2377,12 @@ doc_hash = "sha256:a4efeb567b3378ac7f14f79a0a738bfc5745a6f549cba7153698733ec1bc0
 path = "crate::concept_ops"
 
 [[module."concept_ops.rs".function]]
-id = "fn:a080ab580683771d"
-name = "ConceptOp"
-qual = "ConceptOp"
-item = "type"
-shape = "enum"
-hash = "sha256:b2e3ead84304fd495a7d67ab10bd87bff5aebb481e086c3c96cc82e5f21d8f12"
-doc_hash = "sha256:850dc8535abee1ec099015970e16a3adc65ffc3658819f291c4d2783c340e3de"
-
-[[module."concept_ops.rs".function]]
 id = "fn:36e148a18cf37a26"
 name = "ConceptOpError"
 qual = "ConceptOpError"
 item = "type"
 shape = "enum"
-hash = "sha256:9406976671bdcdafca445ab550495183596b58e5914e9c28e257fd407924e6da"
+hash = "sha256:003b93fa2a44b5f977ff4821aabeefc8342b4e994d9c55bd296ada327ab48aba"
 doc_hash = "sha256:9c0b4ee0a3a7838f592869b46a7eabdf4966ae8fe9a546a101f08cf83c2658c4"
 
 [[module."concept_ops.rs".function]]
@@ -2408,6 +2390,13 @@ id = "fn:be64f556f5f3387c"
 name = "fmt"
 qual = "ConceptOpError::fmt"
 hash = "sha256:4e42d2cec7ed6f2158973b3847bb9482b2ba4f5f744b01c994096b7efeae65f2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."concept_ops.rs".function]]
+id = "fn:dfb9684f65f0709f"
+name = "from"
+qual = "ConceptOpError::from"
+hash = "sha256:2f5e03f21765c7c0cd071c05676d94ed9325792caaba6dc2c1ce0890ff7fb56e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."concept_ops.rs".function]]
@@ -2506,7 +2495,7 @@ doc_hash = "sha256:a0bcc4ce471a0aafe2f48a13fdc2689b54ba22da59058a3f27315cdfb0b9a
 id = "fn:b5f9279c83b471aa"
 name = "plan_with_session"
 qual = "plan_with_session"
-hash = "sha256:bb1d7e990098af9e5deaf6fec5269d5316467be607c3d72a12d9f5ba446d66e4"
+hash = "sha256:8519a9f3d0756910d1baadbb98c29f9e2b03b1a53266097e9c6f564589f063ac"
 doc_hash = "sha256:abbd13d9176cae1c51255b131aa98d0a273c32cab3a3177ab0b5dea303fc4398"
 
 [[module."concept_ops.rs".function]]
@@ -2545,13 +2534,6 @@ name = "tree_root"
 qual = "tree_root"
 hash = "sha256:322ca7f3699b7fddedbe05d689a4396c71fbce66cd5381d0de14b2f75d8e8d77"
 doc_hash = "sha256:859070d273884e7c9bff3f7a8addd07c2fa11c5d50c3e96f692a79a82762954a"
-
-[[module."concept_ops.rs".function]]
-id = "fn:a9fd6adec4fa4c59"
-name = "within"
-qual = "within"
-hash = "sha256:14ea0d664f9a2644d0a9d9b2e59c4edbbf4c3a3380b1becaed7a6c7b50476487"
-doc_hash = "sha256:d8bfc832083ffa93d2b7d679827f2dbdd7667cec2446da09ac80e6f8aea17c1e"
 
 [module."connections.rs"]
 path = "crate::connections"

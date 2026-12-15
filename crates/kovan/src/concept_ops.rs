@@ -51,17 +51,11 @@ use kovan_core::command::ResearchCommand;
 use kovan_core::document::Revision;
 use kovan_core::workspace::{ChangeSet, DocKey, FileChange};
 
-/// What to do to a concept.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ConceptOp {
-    /// Give it a new slug, keeping its parent.
-    Rename { new_name: String },
-    /// Move it under `new_parent` (`""` for the top of its tree), keeping
-    /// its slug.
-    Move { new_parent: String },
-    /// Delete it and its subtree, dropping every reference to any of them.
-    Delete,
-}
+/// What to do to a concept. Moved to kovan-core on 2026-12-15 (#2102),
+/// unchanged, with the path arithmetic of [`plan`]
+/// ([`kovan_core::research::concepts`]).
+pub use kovan_core::research::concepts::ConceptOp;
+use kovan_core::research::concepts::{plan_moves, retarget_paths, ConceptPathError};
 
 /// Why an operation cannot be planned or applied.
 #[derive(Debug)]
@@ -153,9 +147,15 @@ fn tree_root(root: &KovanRoot, kind: EntityKind) -> PathBuf {
     }
 }
 
-/// Whether `path` is `ancestor` itself or inside it.
-fn within(ancestor: &str, path: &str) -> bool {
-    path == ancestor || path.starts_with(&format!("{ancestor}/"))
+impl From<ConceptPathError> for ConceptOpError {
+    fn from(e: ConceptPathError) -> Self {
+        match e {
+            ConceptPathError::Unknown(p) => Self::Unknown(p),
+            ConceptPathError::EmptyName => Self::EmptyName,
+            ConceptPathError::Occupied(p) => Self::Occupied(p),
+            ConceptPathError::IntoItself(p) => Self::IntoItself(p),
+        }
+    }
 }
 
 /// Compute the change set for `op` on the concept at `path`.
@@ -200,74 +200,15 @@ pub fn plan_with_session(
     op: &ConceptOp,
     session: Option<&PaperSession>,
 ) -> Result<Plan, ConceptOpError> {
-    let entry = index
-        .collections
-        .iter()
-        .find(|c| c.path == path && c.kind == kind)
-        .ok_or_else(|| ConceptOpError::Unknown(path.to_string()))?;
-    let _ = entry;
-
-    // Where the concept ends up.
-    let parent = path.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
-    let slug = path.rsplit('/').next().unwrap_or(path);
-    let new_path = match op {
-        ConceptOp::Delete => None,
-        ConceptOp::Rename { new_name } => {
-            let new_slug = crate::classify::slugify(new_name);
-            if new_slug.is_empty() {
-                return Err(ConceptOpError::EmptyName);
-            }
-            Some(if parent.is_empty() {
-                new_slug
-            } else {
-                format!("{parent}/{new_slug}")
-            })
-        }
-        ConceptOp::Move { new_parent } => {
-            if within(path, new_parent) {
-                return Err(ConceptOpError::IntoItself(path.to_string()));
-            }
-            Some(if new_parent.is_empty() {
-                slug.to_string()
-            } else {
-                format!("{new_parent}/{slug}")
-            })
-        }
+    // Where each affected path goes: the core's arithmetic (#2102) over
+    // this kind's concepts in the index.
+    let existing: Vec<&str> = index.collections.iter().filter(|c| c.kind == kind).map(|c| c.path.as_str()).collect();
+    let planned = match plan_moves(&existing, path, op) {
+        Ok(p) => p,
+        Err(e) => return Err(e.into()),
     };
-
-    if let Some(dest) = &new_path {
-        if dest != path
-            && index
-                .collections
-                .iter()
-                .any(|c| c.kind == kind && c.path == *dest)
-        {
-            return Err(ConceptOpError::Occupied(dest.clone()));
-        }
-    }
-
-    // Every affected path: the concept and its descendants.
-    let mut moves: Vec<(String, String)> = index
-        .collections
-        .iter()
-        .filter(|c| c.kind == kind && within(path, &c.path))
-        .map(|c| {
-            let dest = match &new_path {
-                None => String::new(),
-                Some(dest) => format!("{dest}{}", &c.path[path.len()..]),
-            };
-            (c.path.clone(), dest)
-        })
-        .collect();
-    moves.sort();
-
-    let change = |p: &str| -> PathChange {
-        match moves.iter().find(|(old, _)| old == p) {
-            None => PathChange::Keep,
-            Some((_, dest)) if dest.is_empty() => PathChange::Remove,
-            Some((_, dest)) => PathChange::To(dest.clone()),
-        }
-    };
+    let new_path = planned.new_path.clone();
+    let change = |p: &str| -> PathChange { planned.change(p) };
 
     let mut edits: Vec<(PathBuf, String)> = Vec::new();
     let mut changes: Vec<FileChange> = Vec::new();
@@ -286,19 +227,8 @@ pub fn plan_with_session(
             &mut config.classification.topics,
             &mut config.classification.projects,
         ] {
-            let mut out: Vec<String> = Vec::with_capacity(list.len());
-            for p in list.iter() {
-                match change(p) {
-                    PathChange::Keep => out.push(p.clone()),
-                    PathChange::To(q) => {
-                        touched = true;
-                        if !out.contains(&q) {
-                            out.push(q);
-                        }
-                    }
-                    PathChange::Remove => touched = true,
-                }
-            }
+            let (out, changed) = retarget_paths(list, change);
+            touched |= changed;
             if touched {
                 *list = out;
             }
@@ -430,7 +360,7 @@ pub fn plan_with_session(
     Ok(Plan {
         path: path.to_string(),
         kind,
-        moves,
+        moves: planned.moves,
         dir,
         edits,
         changes: ChangeSet { changes },
