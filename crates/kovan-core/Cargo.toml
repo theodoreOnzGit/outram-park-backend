@@ -23,6 +23,8 @@ maturity = 1
 # feature from this crate's (root CLAUDE.md, new-crate rule).
 # serde derives for the relation records (artifact::relation, gh:#2119 PR 3).
 serde-nostd.workspace = true
+# Document revisions are SHA-256 (document::Revision, gh:#2119 PR 5).
+sha2-nostd.workspace = true
 # The artifact reader and writer (artifact::literature, gh:#2119 PR 4).
 toml-nostd.workspace = true
 # The Markdown block scanner (artifact::scan). No `no_std` build exists, so
@@ -39,4 +41,4 @@ toml.workspace = true
 # Without `std` the crate is `no_std` + `alloc` (checked on a bare-metal
 # target by scripts/check-nostd.sh). `std` forwards to every dependency.
 default = ["std"]
-std = ["serde-nostd/std", "toml-nostd/std", "dep:pulldown-cmark"]
+std = ["serde-nostd/std", "sha2-nostd/std", "toml-nostd/std", "dep:pulldown-cmark"]

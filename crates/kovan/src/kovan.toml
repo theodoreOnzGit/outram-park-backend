@@ -10448,14 +10448,14 @@ name = "PaperSession"
 qual = "PaperSession"
 item = "type"
 shape = "struct"
-hash = "sha256:12ce2e5c2928d9ab72e20616452a9e22252b089dc12da188ab3e7b595c723ab2"
-doc_hash = "sha256:6ea6b2f865ef383276fdad09f3676e52cc3328181d2ea4f108d3195ae8499a9c"
+hash = "sha256:63c7a565c3a05d6912bdedcc1fd0d1a839125fe87d715bfc1fe8ea84d0fb3406"
+doc_hash = "sha256:b93111d14b7d894f771cc4f1f223ffa22234e34ff87bd5036f2fc40a823c852f"
 
 [[module."session.rs".function]]
 id = "fn:13c481901d453a80"
 name = "append_block"
 qual = "PaperSession::append_block"
-hash = "sha256:b269f8963e65e6fa644e088f6879a39349e31ce41f379dd2296aeb946becc145"
+hash = "sha256:790de038eb5a89a865cccb96a9e9b4c2ccf07ca58b92f4af0525268b82b438d0"
 doc_hash = "sha256:a354488827c20198005282a5af9742747a68958e960f39bfd400f6b927239966"
 
 [[module."session.rs".function]]
@@ -10469,14 +10469,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:519d50504119c1d2"
 name = "is_dirty"
 qual = "PaperSession::is_dirty"
-hash = "sha256:b280061e7c27d904eaf023b495bc476241e043d88710a815b5ad1e7bdd988c83"
+hash = "sha256:a1847d9fc05fbe3a5755de43bd8e8cce7b45514d9b5ddaa70dc7c7a3c4bec638"
 doc_hash = "sha256:e3b35390f601f5a4f378e3510e8a07cf5b2051b267be7474a92635570736428f"
 
 [[module."session.rs".function]]
 id = "fn:8b42a101f53b55e6"
 name = "markdown"
 qual = "PaperSession::markdown"
-hash = "sha256:83e7472f76be732cdeede18d2a9035d7f9438e9e2abcfa8adf6a72aac519a4d3"
+hash = "sha256:20185e851751066217e11dfa6222ed74fb3d8cc32fc127618075ec9d365f2e74"
 doc_hash = "sha256:688263a77607ba630770a6dc9d1b123f57fb1710fa535cb115278d45995b4c0d"
 
 [[module."session.rs".function]]
@@ -10490,28 +10490,28 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:7a0674b9491a0ac4"
 name = "open"
 qual = "PaperSession::open"
-hash = "sha256:6e10ccc97e0a67afdae863d913cc01331e12f0b4d6e33e2d11ff0c12a2893596"
+hash = "sha256:e1411d3f2c887cdee524884339e41786f1526f32682ea01a77550231f45d52ad"
 doc_hash = "sha256:cbc28b9d4d192debf22c5ee99ff9746a683c84da3fcd5f919022973e1bfd1f77"
 
 [[module."session.rs".function]]
 id = "fn:89827435e578097c"
 name = "reload"
 qual = "PaperSession::reload"
-hash = "sha256:e7fda031e8fa66b9b600af52250ff9d0cdab4afb187373716c4ab2e8062f3b02"
+hash = "sha256:10089f9a6530febe5e6570ab5bce879225001f8d0874d6b11a1eb7b382eb5d27"
 doc_hash = "sha256:50a67a8e2393b3c26e293f9a60c9cc9b6fc23fa19b71362625fffbbc9f05fbfd"
 
 [[module."session.rs".function]]
 id = "fn:f6ce9a2ba0f8d15c"
 name = "save_document"
 qual = "PaperSession::save_document"
-hash = "sha256:d2a1ca30ccfd1b80bce5834bc2407eed7369be9e61e56c7e547744a7996efb5a"
+hash = "sha256:0876fff21d408d156948674325a322da157e176106e798ae5424d9777505e305"
 doc_hash = "sha256:2ac511472bb16833220f92e604346220a4c9f2090d7a98e55deea50c5c4ae03b"
 
 [[module."session.rs".function]]
 id = "fn:74761c3d72dd846d"
 name = "set_markdown"
 qual = "PaperSession::set_markdown"
-hash = "sha256:9b74b94221d5212b282a2421ebed1bd0e976e891a007be77590f3c360c4aae02"
+hash = "sha256:e20e042856593cdf569f1ca39b9f5f63ad946dd6a96978afffbe8e25bb0cf8d8"
 doc_hash = "sha256:10cdc0425cb79f5f063fdf2d4672cfd609a7b199d4eb640c43d32b6c828db4db"
 
 [[module."session.rs".function]]
@@ -10536,6 +10536,14 @@ name = "a_save_never_overwrites_a_change_made_on_disk"
 qual = "a_save_never_overwrites_a_change_made_on_disk"
 hash = "sha256:1c3bae288adfb2f946650b50cd2e85a29a201926256c0a41c5e734b434ab4f4b"
 doc_hash = "sha256:fa6165d26b3f6e8b3dc1202cc3cac27bd93491b8d2739d26f12e7a6658d01ad6"
+test = true
+
+[[module."session.rs".function]]
+id = "fn:df1cf71432b64515"
+name = "a_save_refuses_when_the_file_became_non_utf8"
+qual = "a_save_refuses_when_the_file_became_non_utf8"
+hash = "sha256:505d8729bc8960a52f06c5dc1aab9b9534b5772d9afd80ebfc6665dfa88a2398"
+doc_hash = "sha256:867d81b4ae446bbcaf7ed45f4e3e64455a41b197661f8f0894f499071f3d9b62"
 test = true
 
 [[module."session.rs".function]]

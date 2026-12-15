@@ -30,6 +30,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::root::KovanRoot;
+use kovan_core::document::Document;
 
 /// Errors opening or saving a paper session.
 #[derive(Debug)]
@@ -68,21 +69,23 @@ impl std::error::Error for SessionError {}
 
 /// One open paper: its identity and its canonical research Markdown (§12),
 /// held in memory as the single authoritative copy while it's open.
+///
+/// Since 2026-12-15 the buffer, the dirty flag and the #777 stale check
+/// live in [`kovan_core::document::Document`] (GitHub #2119, PR 5); this
+/// type adds the paper's identity and the file I/O around it. The stale
+/// check compares SHA-256 revisions where it used to keep a second full
+/// copy of the file's text.
 #[derive(Debug)]
 pub struct PaperSession {
     citekey: String,
     markdown_path: PathBuf,
     /// §32: while a paper is open, this buffer is authoritative. Artifact
     /// insertions (`op-9vo6.14`) go through [`Self::append_block`], never
-    /// straight to disk behind it.
-    markdown: String,
-    /// `true` once `markdown` has diverged from what [`Self::save_document`]
-    /// last wrote — the "Document" half of §37's split (`op-9vo6.19`).
-    dirty: bool,
-    /// The file's text as this session last read or wrote it. A save whose
-    /// file no longer holds this refuses ([`SessionError::ChangedOnDisk`])
-    /// rather than overwrite a change it never saw (GitHub #777).
-    on_disk: String,
+    /// straight to disk behind it. Its base revision is the file as this
+    /// session last read or wrote it: a save whose file no longer holds it
+    /// refuses ([`SessionError::ChangedOnDisk`]) rather than overwrite a
+    /// change it never saw (GitHub #777).
+    document: Document,
 }
 
 impl PaperSession {
@@ -96,18 +99,17 @@ impl PaperSession {
                 citekey: citekey.to_string(),
             });
         }
-        let markdown =
-            std::fs::read_to_string(&markdown_path).map_err(|source| SessionError::Io {
-                path: markdown_path.clone(),
+        match std::fs::read_to_string(&markdown_path) {
+            Ok(markdown) => Ok(Self {
+                citekey: citekey.to_string(),
+                markdown_path,
+                document: Document::loaded(markdown),
+            }),
+            Err(source) => Err(SessionError::Io {
+                path: markdown_path,
                 source,
-            })?;
-        Ok(Self {
-            citekey: citekey.to_string(),
-            markdown_path,
-            on_disk: markdown.clone(),
-            markdown,
-            dirty: false,
-        })
+            }),
+        }
     }
 
     pub fn citekey(&self) -> &str {
@@ -120,22 +122,18 @@ impl PaperSession {
 
     /// The current buffer text — the authoritative copy per §32.
     pub fn markdown(&self) -> &str {
-        &self.markdown
+        self.document.text()
     }
 
     /// Whether the buffer has unsaved changes.
     pub fn is_dirty(&self) -> bool {
-        self.dirty
+        self.document.is_dirty()
     }
 
     /// Replace the buffer text (what an editor calls on every edit, once
     /// `op-9vo6.17`'s adapter exists). Marks dirty only on an actual change.
     pub fn set_markdown(&mut self, text: impl Into<String>) {
-        let text = text.into();
-        if text != self.markdown {
-            self.markdown = text;
-            self.dirty = true;
-        }
+        self.document.set_text(text.into());
     }
 
     /// Append a fenced-TOML artifact block (a rendered `Artifact` — see
@@ -143,14 +141,7 @@ impl PaperSession {
     /// §32's "insertions go through the buffer" guard: this is the one
     /// path `op-9vo6.14`'s classification flow writes through.
     pub fn append_block(&mut self, heading_and_block: &str) {
-        let trimmed_len = self.markdown.trim_end().len();
-        self.markdown.truncate(trimmed_len);
-        if !self.markdown.is_empty() {
-            self.markdown.push_str("\n\n");
-        }
-        self.markdown.push_str(heading_and_block.trim_end());
-        self.markdown.push('\n');
-        self.dirty = true;
+        self.document.append_block(heading_and_block);
     }
 
     /// Re-read the paper's Markdown from disk, replacing the buffer and
@@ -167,15 +158,16 @@ impl PaperSession {
     ///
     /// Discards unsaved edits: save first if the buffer matters.
     pub fn reload(&mut self) -> Result<(), SessionError> {
-        let markdown =
-            std::fs::read_to_string(&self.markdown_path).map_err(|source| SessionError::Io {
+        match std::fs::read_to_string(&self.markdown_path) {
+            Ok(markdown) => {
+                self.document.reload(markdown);
+                Ok(())
+            }
+            Err(source) => Err(SessionError::Io {
                 path: self.markdown_path.clone(),
                 source,
-            })?;
-        self.on_disk = markdown.clone();
-        self.markdown = markdown;
-        self.dirty = false;
-        Ok(())
+            }),
+        }
     }
 
     /// §37's "Save Document": write the buffer to disk. Does not stage or
@@ -188,22 +180,27 @@ impl PaperSession {
     /// annotation the file held, and it was recovered by hand from git. A
     /// file that is gone is written afresh: there is nothing left to lose.
     pub fn save_document(&mut self) -> Result<(), SessionError> {
-        match std::fs::read_to_string(&self.markdown_path) {
-            Ok(current) if current != self.on_disk => {
-                return Err(SessionError::ChangedOnDisk {
-                    path: self.markdown_path.clone(),
-                });
-            }
-            Ok(_) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        // Bytes, not text: a file that is no longer valid UTF-8 has changed
+        // too, and must refuse rather than fail as an I/O error.
+        let current = match std::fs::read(&self.markdown_path) {
+            Ok(bytes) => Some(bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(source) => {
                 return Err(SessionError::Io {
                     path: self.markdown_path.clone(),
                     source,
                 });
             }
+        };
+        match self.document.check_base(current.as_deref()) {
+            Ok(()) => {}
+            Err(_stale) => {
+                return Err(SessionError::ChangedOnDisk {
+                    path: self.markdown_path.clone(),
+                });
+            }
         }
-        match std::fs::write(&self.markdown_path, &self.markdown) {
+        match std::fs::write(&self.markdown_path, self.document.text()) {
             Ok(()) => {}
             Err(source) => {
                 return Err(SessionError::Io {
@@ -212,8 +209,7 @@ impl PaperSession {
                 });
             }
         }
-        self.on_disk = self.markdown.clone();
-        self.dirty = false;
+        self.document.mark_saved();
         Ok(())
     }
 }
@@ -277,6 +273,34 @@ mod tests {
         }
         let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
         assert!(on_disk.contains("written elsewhere") && on_disk.contains("an edit"));
+    }
+
+    /// Methodology: a file overwritten behind the session with bytes that
+    /// are not UTF-8 is a change on disk too (since 2026-12-15, PR 5 of
+    /// #2119: the check compares revisions of bytes). It must refuse as
+    /// `ChangedOnDisk`, not fail as an I/O error, and leave the bytes.
+    ///
+    /// Result (2026-12-15): passes. Before PR 5 this was `Io` (the old
+    /// check read the file as text).
+    #[test]
+    fn a_save_refuses_when_the_file_became_non_utf8() {
+        let (_dir, root, citekey) = make_paper();
+        let path = root.paper_markdown(&citekey);
+        let mut session = match PaperSession::open(&root, &citekey) {
+            Ok(session) => session,
+            Err(e) => panic!("open: {e}"),
+        };
+        let binary = [0xffu8, 0xfe, 0x00, 0x23];
+        match std::fs::write(&path, binary) {
+            Ok(()) => {}
+            Err(e) => panic!("write: {e}"),
+        }
+        session.set_markdown("an edit\n");
+        match session.save_document() {
+            Err(SessionError::ChangedOnDisk { .. }) => {}
+            other => panic!("expected ChangedOnDisk, got {other:?}"),
+        }
+        assert_eq!(std::fs::read(&path).unwrap_or_default(), binary);
     }
 
     #[test]

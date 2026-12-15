@@ -43,7 +43,9 @@ The design, its PR sequence and the open decisions are in
   without `std`; `tests/toml_parity.rs` pins that it writes the same bytes as
   0.8. The scanner and `parse_document` need the `std` feature
   (`pulldown-cmark` has no `no_std` build).
-- **Not implemented yet:** document sessions,
+- **Implemented (PR 5):** `document`, one file's buffer and the SHA-256
+  revision it is based on; `kovan::session::PaperSession` wraps it.
+- **Not implemented yet:**
   `ResearchWorkspace` and `ResearchCommand`. They move in over the PRs listed
   in the design document.
 

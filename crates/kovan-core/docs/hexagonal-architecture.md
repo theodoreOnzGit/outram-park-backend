@@ -130,6 +130,12 @@ on-disk byte.
    `kovan_core::document::Document { text, revision }`, where `revision` is
    the SHA-256 of the bytes last read or written (`sha2` is `no_std`).
    `PaperSession` keeps its API and file I/O and wraps it (PR 5).
+   **Done 2026-12-15:** `kovan_core::document::{Document, Revision, Stale}`;
+   `PaperSession` holds a `Document`, and its #777 check compares SHA-256
+   revisions of the file's *bytes* instead of a second copy of its text.
+   One deliberate change: a file that became non-UTF-8 behind the session
+   now refuses as `ChangedOnDisk` (it used to fail as `Io`), pinned by
+   `a_save_refuses_when_the_file_became_non_utf8`.
 5. **Workspace and the first command:** `ResearchWorkspace` and
    `ResearchCommand::Relation(Add | Edit | Delete)`. `relation.rs`'s
    three writers become `apply` plus the desktop persist adapter.
