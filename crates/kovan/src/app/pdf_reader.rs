@@ -39,6 +39,9 @@
 //! gesture rather than a toolbar of separate tools: draw a box anywhere on
 //! the page, right-click it, and pick what it becomes —
 //! **Annotate** (a free-text note), **Digitise graph**, or **Read table**.
+//! Since 2026-12-16 (#2104) all three open the same annotation form
+//! ([`AnnotatePurpose`]): Title and "This is important for…", then the
+//! note, or on to the digitiser, which links what it saves.
 //! Right-clicking an *already-saved* annotation box instead offers
 //! **Edit**/**Delete**. [`AnnotationTool`] is `None` — the "Pan" tool:
 //! drag the page to scroll, arrow keys nudge the view, plus zoom and
@@ -693,6 +696,18 @@ fn edit_opens_digitiser(kind: ArtifactKind) -> bool {
 /// over the exact box position) — simpler and immune to scroll-coordinate
 /// edge cases than a canvas-anchored popup, at the cost of not visually
 /// hovering right over the box while typing.
+/// What the annotation form is for (#2104): one entry point for a
+/// passage note, a graph to digitise and a table to read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AnnotatePurpose {
+    /// A note saved into the paper.
+    Note,
+    /// A figure, cropped and handed to the graph digitiser.
+    Graph,
+    /// A table, cropped and handed to the table reader.
+    Table,
+}
+
 struct AnnotateEditor {
     /// The 0-based page the box is on, fixed when the editor opens. Saving
     /// used the reader's current page instead, which can follow the view to
@@ -723,6 +738,8 @@ struct AnnotateEditor {
     /// How it is important for that, chosen by the researcher (maintainer,
     /// 2026-12-16: "I should choose the link"); never a default.
     important_kind: Option<RelationKind>,
+    /// A note, a graph or a table (#2104).
+    purpose: AnnotatePurpose,
 }
 
 impl AnnotateEditor {
@@ -753,7 +770,24 @@ impl AnnotateEditor {
             important_query: String::new(),
             important_for: None,
             important_kind: None,
+            purpose: AnnotatePurpose::Note,
         }
+    }
+
+    /// The same form for a graph or a table to digitise (#2104).
+    fn for_purpose(mut self, purpose: AnnotatePurpose) -> Self {
+        self.purpose = purpose;
+        self
+    }
+
+    /// Whether the form can continue to a digitiser: a graph needs its
+    /// figure identifier (op-8ci2), as the old prompt required. `Err`
+    /// says what is missing.
+    fn ready(&self) -> Result<Option<(String, RelationKind)>, &'static str> {
+        if self.purpose == AnnotatePurpose::Graph && self.title.trim().is_empty() {
+            return Err("name the figure first, e.g. \"Figure 4\"");
+        }
+        self.link()
     }
 
     /// The same editor with its title filled in (#2104).
@@ -809,15 +843,21 @@ pub struct CropProvenance {
     pub created_at: String,
     pub author: String,
     /// The figure's own identifier/caption in the source document (e.g.
-    /// `"Figure 4"`), as entered in [`PdfReaderState`]'s figure prompt
+    /// `"Figure 4"`), ~~as entered in [`PdfReaderState`]'s figure prompt
     /// (`op-8ci2`) — empty for a "Read table" crop, which has no equivalent
-    /// prompt in this pass.
+    /// prompt in this pass.~~ **CHANGED 2026-12-16 (#2104):** the annotation
+    /// form's Title, required for a graph (`op-8ci2`); for a table, the
+    /// table's name, which the table reader then does not ask again.
     pub figure: String,
     /// Set only when this crop *re-crops* an already-saved digitised
     /// artifact's region (the page-context panel's double-click-to-reopen):
     /// the digitiser's "save into notes" then **replaces** that block
     /// instead of appending a duplicate.
     pub source_artifact_id: Option<String>,
+    /// What the researcher said this figure or table is important for,
+    /// and how, in the annotation form (#2104): `(node, relation)`. The
+    /// digitiser links the saved artifact to it; `None` leaves it unlinked.
+    pub important_for: Option<(String, RelationKind)>,
 }
 
 impl CropProvenance {
@@ -983,18 +1023,6 @@ pub(super) fn relation_other_end<'a>(
     } else {
         ("←", &rel.source)
     }
-}
-
-/// An in-progress "Digitise graph" crop (`op-8ci2`) waiting on the figure
-/// identifier — asked for immediately after the right-click gesture,
-/// while the user still has the figure in view, rather than leaving the
-/// digitiser's own required `figure*` field blank for them to notice and
-/// fill in later. Rendered as a panel the same way [`AnnotateEditor`] is,
-/// not a canvas-anchored popup — see that type's doc for why.
-struct PendingFigurePrompt {
-    min: Pos2,
-    max: Pos2,
-    figure: String,
 }
 
 /// A completed crop-then-right-click gesture (op-p17q / op-hnhp), returned
@@ -2036,6 +2064,7 @@ impl PdfReaderState {
                     author: self.author_name(),
                     figure: artifact.heading.clone(),
                     source_artifact_id: Some(artifact.id().to_string()),
+                    important_for: None,
                 };
                 Some(match artifact.kind() {
                     ArtifactKind::DigitisedTable => CropResult::Table(raster, prov),
@@ -2323,60 +2352,8 @@ impl PdfReaderState {
             author: self.author_name(),
             figure: figure.into(),
             source_artifact_id: None,
+            important_for: None,
         }
-    }
-
-    /// Draw the "what figure is this?" prompt, if `self.popups.pending_figure_prompt`
-    /// is `Some` — a panel under the toolbar, same placement/rendering
-    /// pattern as [`Self::annotate_editor_panel`] and for the same reason
-    /// (immune to scroll-coordinate edge cases a canvas-anchored popup
-    /// would have to handle). Completes the crop and returns
-    /// `Some(CropResult::Plot(..))` once the user confirms with a
-    /// non-empty figure identifier; `Cancel` discards the pending crop
-    /// entirely (`op-8ci2`).
-    fn figure_prompt_panel(&mut self, ui: &mut egui::Ui) -> Option<CropResult> {
-        let prompt = self.popups.pending_figure_prompt.as_mut()?;
-        let mut confirm = false;
-        let mut cancel = false;
-        ui.group(|ui| {
-            ui.label("Digitise graph — what figure is this?");
-            ui.horizontal(|ui| {
-                ui.label("figure*");
-                ui.add(
-                    egui::TextEdit::singleline(&mut prompt.figure)
-                        .hint_text("e.g. \"Figure 4\" or \"Fig. 4.2\""),
-                );
-            });
-            ui.horizontal(|ui| {
-                let can_confirm = !prompt.figure.trim().is_empty();
-                if ui
-                    .add_enabled(can_confirm, egui::Button::new("Continue"))
-                    .clicked()
-                {
-                    confirm = true;
-                }
-                if ui.button("Cancel").clicked() {
-                    cancel = true;
-                }
-            });
-        });
-        if confirm {
-            let prompt = self.popups.pending_figure_prompt.take().expect("checked above");
-            return match self.crop_current_page(prompt.min, prompt.max) {
-                Ok(raster) => {
-                    let provenance = self.make_provenance(prompt.min, prompt.max, prompt.figure);
-                    Some(CropResult::Plot(raster, provenance))
-                }
-                Err(e) => {
-                    self.message = format!("crop failed: {e}");
-                    None
-                }
-            };
-        }
-        if cancel {
-            self.popups.pending_figure_prompt = None;
-        }
-        None
     }
 
     /// Persist **every** not-yet-saved in-memory annotation, across all
@@ -3545,9 +3522,6 @@ impl PdfReaderState {
         self.text_selection_panel(ui);
         let mut crop_result =
             self.annotate_editor_panel(ui, active_paper.as_deref_mut(), context_editor, completion.map(|c| (c.root, c.index)));
-        if let Some(result) = self.figure_prompt_panel(ui) {
-            crop_result = Some(result);
-        }
         if is_pdf {
             self.bibtex_panel(ui);
         }
@@ -4435,34 +4409,22 @@ impl PdfReaderState {
                                 }
                                 close = true;
                             }
-                            if ui.button("Digitise graph").clicked() {
-                                // op-8ci2: ask for the figure identifier
-                                // right now, while the figure is still in
-                                // view, instead of cropping immediately and
-                                // leaving the digitiser's required `figure*`
-                                // field blank for the user to notice later.
-                                if let Some((min, max)) = self.pending_box.take() {
-                                    self.popups.pending_figure_prompt = Some(PendingFigurePrompt {
-                                        min,
-                                        max,
-                                        figure: String::new(),
-                                    });
-                                }
-                                close = true;
-                            }
-                            if ui.button("Read table").clicked() {
-                                if let Some((min, max)) = self.pending_box.take() {
-                                    match self.crop_current_page(min, max) {
-                                        Ok(raster) => {
-                                            result = Some(CropResult::Table(
-                                                raster,
-                                                self.make_provenance(min, max, ""),
-                                            ));
-                                        }
-                                        Err(e) => self.message = format!("crop failed: {e}"),
+                            // #2104: a graph and a table open the same form
+                            // as a note: title (the figure identifier, op-8ci2)
+                            // and what it is important for, then the digitiser.
+                            for (label, purpose) in [
+                                ("Digitise graph", AnnotatePurpose::Graph),
+                                ("Read table", AnnotatePurpose::Table),
+                            ] {
+                                if ui.button(label).clicked() {
+                                    if let Some((min, max)) = self.pending_box.take() {
+                                        self.popups.annotate_editor = Some(
+                                            AnnotateEditor::open(self.active_page(), min, max, "", None)
+                                                .for_purpose(purpose),
+                                        );
                                     }
+                                    close = true;
                                 }
-                                close = true;
                             }
                         }
                         ContextMenuTarget::Existing(i) => {
@@ -5020,12 +4982,19 @@ impl PdfReaderState {
             return None;
         };
         let page = editor.page;
+        let purpose = editor.purpose;
         let mut save = false;
         let mut cancel = false;
+        let mut proceed = false;
         let mut created: Option<Result<(String, String), String>> = None;
+        let (what, title_hint) = match purpose {
+            AnnotatePurpose::Note => ("Annotate", "Title"),
+            AnnotatePurpose::Graph => ("Digitise graph", "Figure, e.g. \"Figure 4\" (required)"),
+            AnnotatePurpose::Table => ("Read table", "Table name, e.g. \"Table 2\""),
+        };
         ui.group(|ui| {
             ui.label(theme::metadata(&format!(
-                "Annotate — page {} — bbox [{:.0}, {:.0}, {:.0}, {:.0}]",
+                "{what} — page {} — bbox [{:.0}, {:.0}, {:.0}, {:.0}]",
                 page + 1,
                 editor.min.x,
                 editor.min.y,
@@ -5033,8 +5002,25 @@ impl PdfReaderState {
                 editor.max.y
             )));
             // #2104: the form begins with Title and This is important for….
-            ui.add(egui::TextEdit::singleline(&mut editor.title).hint_text("Title").font(egui::FontId::proportional(theme::type_scale::BODY)).desired_width(f32::INFINITY));
+            ui.add(egui::TextEdit::singleline(&mut editor.title).hint_text(title_hint).font(egui::FontId::proportional(theme::type_scale::BODY)).desired_width(f32::INFINITY));
             created = important_for_ui(ui, editor, root_index);
+            if purpose != AnnotatePurpose::Note {
+                // A graph or table goes on to its digitiser, which saves
+                // it; the form has no note body to write.
+                ui.horizontal_wrapped(|ui| {
+                    let next = match purpose {
+                        AnnotatePurpose::Table => "Continue to the table",
+                        _ => "Continue to the digitiser",
+                    };
+                    if ui.add(theme::button(next)).clicked() {
+                        proceed = true;
+                    }
+                    if ui.add(theme::button("Cancel")).clicked() {
+                        cancel = true;
+                    }
+                });
+                return;
+            }
             // The modal editor, sized so it does not eat the canvas: kvim's
             // `ui` claims all the space it is given, so it is given a bounded
             // strip rather than the panel's full height.
@@ -5079,6 +5065,9 @@ impl PdfReaderState {
             Some(Err(e)) => self.message = e,
             None => {}
         }
+        if proceed {
+            return self.continue_to_digitiser();
+        }
         if save {
             self.save_annotate_editor(active_paper.as_deref_mut(), context_editor, root_index);
         } else if cancel {
@@ -5088,6 +5077,46 @@ impl PdfReaderState {
             self.popups.annotate_editor = None;
         }
         None
+    }
+
+    /// After another view changed the open paper (#2104: a digitised graph
+    /// or table linked to a concept), reload the page-context preview from
+    /// the session on the next frame, and say `message` if given.
+    pub(super) fn after_external_change(&mut self, message: Option<String>) {
+        if let Some(message) = message {
+            self.message = message;
+        }
+        self.session_reloaded = true;
+    }
+
+    /// Continue the form to a digitiser (#2104): crop the box and hand it
+    /// on with the figure identifier and what it is important for, which
+    /// the digitiser links once it saves the artifact. A graph without its
+    /// figure, or a concept without a relation, is refused and the form
+    /// stays open.
+    fn continue_to_digitiser(&mut self) -> Option<CropResult> {
+        let link = match self.popups.annotate_editor.as_ref().map(|e| e.ready()) {
+            Some(Ok(link)) => link,
+            Some(Err(why)) => {
+                self.message = why.to_string();
+                return None;
+            }
+            None => return None,
+        };
+        let editor = self.popups.annotate_editor.take().expect("checked above");
+        let raster = match self.crop_current_page(editor.min, editor.max) {
+            Ok(raster) => raster,
+            Err(e) => {
+                self.message = format!("crop failed: {e}");
+                return None;
+            }
+        };
+        let mut provenance = self.make_provenance(editor.min, editor.max, editor.title.trim().to_string());
+        provenance.important_for = link;
+        match editor.purpose {
+            AnnotatePurpose::Table => Some(CropResult::Table(raster, provenance)),
+            _ => Some(CropResult::Plot(raster, provenance)),
+        }
     }
 
     /// Save the open annotation form (#2104): the note into the paper, its
@@ -6013,6 +6042,69 @@ mod tests {
         assert!(state.annotation_titles.is_empty(), "titles go with the saved annotations");
     }
 
+    /// #2104: "Digitise graph" and "Read table" open the same form as a
+    /// note. A graph needs its figure (op-8ci2), and a concept needs a
+    /// relation; once both hold, the form hands the crop on with the
+    /// figure and the chosen link.
+    #[test]
+    fn graph_and_table_crops_go_through_the_annotation_form() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf_path = dir.path().join("one.pdf");
+        {
+            use lopdf::{dictionary, Document, Object};
+            let mut doc = Document::with_version("1.5");
+            let pages_id = doc.new_object_id();
+            let page_id = doc.add_object(dictionary! {
+                "Type" => "Page",
+                "Parent" => pages_id,
+                "MediaBox" => vec![0.into(), 0.into(), 200.into(), 200.into()],
+            });
+            let pages = dictionary! { "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1 };
+            doc.objects.insert(pages_id, Object::Dictionary(pages));
+            let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+            doc.trailer.set("Root", catalog_id);
+            doc.save(&pdf_path).unwrap();
+        }
+        let mut state = PdfReaderState::default();
+        state.open(pdf_path.to_str().unwrap());
+        let form = |purpose| AnnotateEditor::open(0, Pos2::new(10.0, 10.0), Pos2::new(60.0, 50.0), "", None).for_purpose(purpose);
+
+        // A graph without its figure is refused; the form stays open.
+        state.popups.annotate_editor = Some(form(AnnotatePurpose::Graph));
+        assert!(state.continue_to_digitiser().is_none());
+        assert!(state.popups.annotate_editor.is_some());
+        assert!(state.message.contains("name the figure"), "{}", state.message);
+        // Named, and a concept picked without a relation: still refused.
+        if let Some(ed) = state.popups.annotate_editor.as_mut() {
+            ed.title = "Figure 4".into();
+            ed.important_for = Some(("collection:decay-heat".into(), "Decay heat".into()));
+        }
+        assert!(state.continue_to_digitiser().is_none());
+        assert!(state.message.contains("choose how"), "{}", state.message);
+        // With the relation chosen, the crop goes on with both.
+        if let Some(ed) = state.popups.annotate_editor.as_mut() {
+            ed.important_kind = Some(RelationKind::Supports);
+        }
+        match state.continue_to_digitiser() {
+            Some(CropResult::Plot(_, p)) => {
+                assert_eq!(p.figure, "Figure 4");
+                assert_eq!(p.important_for, Some(("collection:decay-heat".to_string(), RelationKind::Supports)));
+            }
+            other => panic!("expected a graph crop, got {}", other.is_some()),
+        }
+        assert!(state.popups.annotate_editor.is_none());
+
+        // A table may be unnamed and unlinked.
+        state.popups.annotate_editor = Some(form(AnnotatePurpose::Table));
+        match state.continue_to_digitiser() {
+            Some(CropResult::Table(_, p)) => {
+                assert_eq!(p.figure, "");
+                assert_eq!(p.important_for, None);
+            }
+            other => panic!("expected a table crop, got {}: {}", other.is_some(), state.message),
+        }
+    }
+
     /// #2104 visual check: the annotation form with a query typed (the
     /// candidates and Create concept), then with a concept picked (the
     /// relation dropdown), at 1100 and 400 pt; `KOVAN_SHOT_DIR` keeps the
@@ -6033,11 +6125,12 @@ mod tests {
         let mut shots = super::super::headless_shot::Shooter::default();
         let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
         let mut context_editor = KvimEditorState::default();
-        for picked in [false, true] {
+        for (picked, purpose) in [(false, AnnotatePurpose::Note), (true, AnnotatePurpose::Note), (true, AnnotatePurpose::Graph)] {
             for (name, width) in [("desktop", 1100.0), ("phone", 400.0)] {
                 let mut r = PdfReaderState::new();
                 let mut ed = AnnotateEditor::open(2, Pos2::new(10.0, 20.0), Pos2::new(200.0, 90.0), "", None)
-                    .with_title("Flow reverses after the second power step");
+                    .with_title("Flow reverses after the second power step")
+                    .for_purpose(purpose);
                 ed.important_query = "natural circ".into();
                 if picked {
                     ed.important_for = Some(("collection:natural-circulation-in-the-tuas-loop".into(), "Natural circulation in the TUAS loop".into()));
@@ -6056,7 +6149,11 @@ mod tests {
                 }
                 let out = draw(&mut r);
                 let used = ctx.globally_used_rect();
-                let shot = format!("annotate-form-{}-{name}.png", if picked { "picked" } else { "search" });
+                let shot = format!(
+                    "annotate-form-{}{}-{name}.png",
+                    if picked { "picked" } else { "search" },
+                    if purpose == AnnotatePurpose::Graph { "-graph" } else { "" }
+                );
                 if let Some(d) = &out_dir {
                     shots.save(&ctx, out, size, bg, &d.join(&shot));
                 }
@@ -6447,6 +6544,7 @@ mod tests {
             author: String::new(),
             figure: String::new(),
             source_artifact_id: None,
+            important_for: None,
         };
         let r = p.region().unwrap();
         assert!((r.x0 - 0.1).abs() < 1e-6 && (r.y1 - 0.6).abs() < 1e-6);

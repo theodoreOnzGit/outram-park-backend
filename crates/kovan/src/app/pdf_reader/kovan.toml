@@ -17,7 +17,7 @@ name = "ReaderPopups"
 qual = "ReaderPopups"
 item = "type"
 shape = "struct"
-hash = "sha256:07163b92a201a90425156039e2f4a10f207535a4657c85c13c5045944b2e4c12"
+hash = "sha256:16097c327a472acbf63224670e62252621f5e20de8a4c7d8479066f00e07a67f"
 doc_hash = "sha256:589baacdc0e9e394b5ebf20ff56b701b132c38b7dc07de31e14ac7dcd5737d46"
 
 [[module."parts.rs".function]]

@@ -2913,7 +2913,7 @@ id = "fn:c336d59d4c1754ca"
 name = "apply_plot_setup"
 qual = "DigitiseApp::apply_plot_setup"
 hash = "sha256:a23c0a9348cac0ac430663734b7a4cecaeb20a780eac22c5fa58bd8706dc4787"
-doc_hash = "sha256:c681c02370ff3003d077d46cbc12a0bd8b7e585e654847b232b9bd349e722d56"
+doc_hash = "sha256:4d3090f53a0318d09180799e95f97c76d27cc4c874f875a0273ef7cecf8155b6"
 
 [[module."digitiser_view.rs".function]]
 id = "fn:5adc7fd08e671314"
@@ -3024,7 +3024,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:e7d843643152c568"
 name = "save_into_project"
 qual = "DigitiseApp::save_into_project"
-hash = "sha256:42724f019b52f1cb7a78dbc693dea4fb3f6eec8a5601392bd36f19bc8c564ed3"
+hash = "sha256:ec12dfc61ad798eb5a42cbcc18b7d6bc5ec4e16f299c053a0ef7e5d3f184dae8"
 doc_hash = "sha256:be3f2b7533e9dfb478c5872f7259583b8c61d8315d8b5ce6b786b4f7c6bf751d"
 
 [[module."digitiser_view.rs".function]]
@@ -3241,7 +3241,7 @@ test = true
 id = "fn:4f12a3051a83ee8d"
 name = "provenance"
 qual = "provenance"
-hash = "sha256:06265161d4717f8b1eb4d3c837fe448694de91097e3bd1183a49c000ef5558be"
+hash = "sha256:be4ee53a4af87d83bce9c7c17e3b22efe86245e25bb0a69ccb4adf6342fc6ecd"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -5144,7 +5144,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:59acafe960fefc879b9ecc5a2723f1b4f37667a20aaac390a0cd09986b4285ee"
+hash = "sha256:e4cb1409f4a39b34374e383b5609f4a5d4ef3f8d44e7ef50d2c60281fcaf661d"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -5167,6 +5167,13 @@ name = "activate_paper_and_navigate"
 qual = "DigitiseApp::activate_paper_and_navigate"
 hash = "sha256:aba3094491504de8e79687bc7e351be4d177a149cc314a6800c8d4990b3f66ae"
 doc_hash = "sha256:4dd7e9d24ade8b0190072e8dcea91b161e3bd34ea5e1bc57c6b08db66133966d"
+
+[[module."mod.rs".function]]
+id = "fn:4d6872a3dd659ffb"
+name = "after_table_outcome"
+qual = "DigitiseApp::after_table_outcome"
+hash = "sha256:43f6b50e049cd67109f53d108afabfe53fc6ea3ced0c3403aae6defef4de2f2f"
+doc_hash = "sha256:c3afa9bf616e0bb199c9a7642aced984e3ca9971aefc195c830cafbf5f891553"
 
 [[module."mod.rs".function]]
 id = "fn:3e9cf44aa272ae2f"
@@ -5244,6 +5251,13 @@ name = "ingest_prompt_ui"
 qual = "DigitiseApp::ingest_prompt_ui"
 hash = "sha256:1c11284e8ca317d58f444a03296743a223f71bd4bb628136dd14d2f1ace4ffa4"
 doc_hash = "sha256:88a5ec7fae2454aed1926e87c10a3bc8b7491c145499b6d655cdb3e017fc3503"
+
+[[module."mod.rs".function]]
+id = "fn:2c4a3e055c2864b8"
+name = "link_digitisation"
+qual = "DigitiseApp::link_digitisation"
+hash = "sha256:6dd6accea2142793da3fb2128534b8eba093e94dfd7895c2cf7aa9847d2a807a"
+doc_hash = "sha256:7e0566bc073575b3f1a481c91d25f739310edc26fcfe56101cdf3c81ea786255"
 
 [[module."mod.rs".function]]
 id = "fn:8139d983c747865a"
@@ -5501,7 +5515,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:88d9fd55e67bc6d0"
 name = "ui"
 qual = "DigitiseApp::ui"
-hash = "sha256:ade0890295d0aef4c86c23e8b9d8d770905f25621afee5105300e6f9fbd0f569"
+hash = "sha256:6cd11127b269023e301e5d7e2fca4cf118bf0ede2dcafd95f40e4e9b54134cff"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -5577,7 +5591,7 @@ test = true
 id = "fn:df930e381a28cb30"
 name = "a_corrected_range_rereads_restored_values_from_their_pixels"
 qual = "a_corrected_range_rereads_restored_values_from_their_pixels"
-hash = "sha256:35973c56d228b5811bfe4fc6821c38243588a35d74dc257b920595c043e0fd4a"
+hash = "sha256:0cac4f4ad53dedf52d1622317582130f480d2a7192e48eb8c46c4d84118c8a8b"
 doc_hash = "sha256:0439a362ccb045827cb884e160cc17f19b52b67f10f30a5e58ddc3b29a691413"
 test = true
 
@@ -5587,6 +5601,14 @@ name = "a_deskew_is_recorded_as_a_resample"
 qual = "a_deskew_is_recorded_as_a_resample"
 hash = "sha256:b1f3f171d0eff308ef772ac7536a94d35d334f64caf682108e1d48c4f1d287c6"
 doc_hash = "sha256:72109c3107aef99d640fc7ac03534c3ea2348c4dd1498cd0ad5c862687b5d9c8"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:38c8fd83e6d95c29"
+name = "a_digitised_graph_and_table_link_to_what_the_form_chose"
+qual = "a_digitised_graph_and_table_link_to_what_the_form_chose"
+hash = "sha256:bac7aebac2c950d3d898afc7675a5e211489520ba23b77649d70171ae6254e13"
+doc_hash = "sha256:91a6f8e18529ab73d83ed2044c626ec86136d8cfa37a736365680b30c749f9a1"
 test = true
 
 [[module."mod.rs".function]]
@@ -5808,7 +5830,7 @@ test = true
 id = "fn:b98c4765f7236ece"
 name = "editing_a_saved_graph_prefills_the_wizard_and_restores_its_series"
 qual = "editing_a_saved_graph_prefills_the_wizard_and_restores_its_series"
-hash = "sha256:9a6353e046b87e6f189979abba9bcf9a3e71c01afdb4e9ad8116dad082a35720"
+hash = "sha256:6d54a1bc298e86350cfd1259b55c6b8b0c0b6db90e1c89e6c21a06c734b1bb78"
 doc_hash = "sha256:4c59000f2ca3acfc705c3894ac2bbb4fdaac426e95306fb4dd0d534195199bc0"
 test = true
 
@@ -5856,7 +5878,7 @@ test = true
 id = "fn:a5f5ccc2838ffb30"
 name = "load_image_from_raster_auto_fills_page_and_document_identity_from_the_active_paper"
 qual = "load_image_from_raster_auto_fills_page_and_document_identity_from_the_active_paper"
-hash = "sha256:7ab90b1796d8139115a889cfc566df7cc6f37f214a1653500200826f5a6d3634"
+hash = "sha256:11a095a11ce9a6dcc1b3647a793dc45fab9e16836dfa4f10ea9739ff216477f0"
 doc_hash = "sha256:81809d23affdfa58c6ed075cf654b2a32f31732eb428d2a6608062169409ac3f"
 test = true
 
@@ -5864,7 +5886,7 @@ test = true
 id = "fn:93705fdce92a53b3"
 name = "load_image_from_raster_still_fills_page_with_no_active_paper"
 qual = "load_image_from_raster_still_fills_page_with_no_active_paper"
-hash = "sha256:0990c8987a64586d0318db4f0cd9f7a9eb8f327fa7df57b56b567d36f922025e"
+hash = "sha256:e904659abeda2ed05e11a85c0c6d9144bc79910183520adee4fc433f46024427"
 doc_hash = "sha256:c46dd1785d51ee76fb6b8e8cd6619f0200149449ac64d9afbbc82f2b74deebde"
 test = true
 
@@ -6658,8 +6680,8 @@ name = "AnnotateEditor"
 qual = "AnnotateEditor"
 item = "type"
 shape = "struct"
-hash = "sha256:86926e0386146f12dded1c108a21a1959255089d1335c60cb594e50401d4c4a7"
-doc_hash = "sha256:901c8336cd95dd4a074db628ab345b82648ef6462a4026a318cb0f8a26f82c5e"
+hash = "sha256:aca55a7ca2a01b6558b1048d0bcaffd651c700cb84664091f94f55f38dd8d201"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:0c10aa61ed73c75f"
@@ -6667,6 +6689,13 @@ name = "feed_for_test"
 qual = "AnnotateEditor::feed_for_test"
 hash = "sha256:9de58ff96da06f5b15d010a57ef6b4a50e700f27742162de1f5145b98671b329"
 doc_hash = "sha256:6031efdbd3440a48e4550158e4f2c0d73a35afe5a45a75d3a2cd8ae7eee41816"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:6940f60b10811d5e"
+name = "for_purpose"
+qual = "AnnotateEditor::for_purpose"
+hash = "sha256:f49560ab53ea60df1d05f6a98fa991719ec09d0cafd4d7dc756306bede2c1d63"
+doc_hash = "sha256:305cdb5d5f581baa4a0a47675cdf09ef0ff258f1be677d4efe1a2beb16f4df91"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:d2b5278d902737ea"
@@ -6686,8 +6715,15 @@ doc_hash = "sha256:f0418a690ed5d59053823ac834c4aaad68633ab3edae536c0822463ae1206
 id = "fn:8b94b486ec1c92e1"
 name = "open"
 qual = "AnnotateEditor::open"
-hash = "sha256:5867715f278a93fc9a6fb168e028dcf675bea5b7310d24a7245187885c8eb241"
+hash = "sha256:081fd540add5b7d249f7212f3c34689b096fa7964ee53deaac4b091471088dad"
 doc_hash = "sha256:664d7649f6d4dd53e585efea084e924d5f5ee723e87389dd6f5206d7dbf471f7"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:f88572600fc9b7bc"
+name = "ready"
+qual = "AnnotateEditor::ready"
+hash = "sha256:31d47c057c0ee308d58e4f5bf7493bb5ecf50ff01d4a394549f15060a9707772"
+doc_hash = "sha256:e08306004cb9fd38f216135319b07bdaf5a66aabef28add5b592c4896d23b512"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:8a49b442ef363b87"
@@ -6702,6 +6738,15 @@ name = "with_title"
 qual = "AnnotateEditor::with_title"
 hash = "sha256:72a4fc2dff2ee5ae74e916d840db09cf646ac15f3e4c2a8dc3320e1fe0e59758"
 doc_hash = "sha256:3b42a6faa151e2c960f35206207c68d0bfb8dac5a661e133dfb9478ff59ea9b6"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:caa25f2d67bc86d2"
+name = "AnnotatePurpose"
+qual = "AnnotatePurpose"
+item = "type"
+shape = "enum"
+hash = "sha256:e83096acf05c08cfccabd44347208a740841ecf014a30e036896b14a40794ab1"
+doc_hash = "sha256:458c46118ba6e5a8aa558a862f7ec19f9690aedeff02de6e23249c166d6bc179"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:03dbea2b73df3682"
@@ -6793,7 +6838,7 @@ name = "CropProvenance"
 qual = "CropProvenance"
 item = "type"
 shape = "struct"
-hash = "sha256:143108411d460d0daa6ae32f3685678cf3ddd805d469a7324b16ed5b905c51a0"
+hash = "sha256:fc0904938da1b481ba981f21b2f458dec6aa342b51c012aabf98924552b7985e"
 doc_hash = "sha256:496402c601ab079afeb02d3e384f925575a3660a77512d9e97da0fc677c9bf3a"
 
 [[module."pdf_reader.rs".function]]
@@ -6873,7 +6918,7 @@ name = "PdfReaderState"
 qual = "PdfReaderState"
 item = "type"
 shape = "struct"
-hash = "sha256:16182f3c66358830f6c9728d348bf35ba09eb9b66b62a0ffbe4a5faee16bdca9"
+hash = "sha256:7ba6472fd74a8a82d31b47bc6d158d39f85a822900d2cdc1f07b1769777428d0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."pdf_reader.rs".function]]
@@ -6884,10 +6929,17 @@ hash = "sha256:b4b5dee0398088d3b56521f3485bbe15db8727dfa67b9d39e445ce1d0b25789f"
 doc_hash = "sha256:73eb4e5ad678e87dc9cc26ab59f08be188dbaa899615688e6bcfd93446cadc77"
 
 [[module."pdf_reader.rs".function]]
+id = "fn:e5f7b4282639c302"
+name = "after_external_change"
+qual = "PdfReaderState::after_external_change"
+hash = "sha256:2f94f3a37302ff381386e2208d0677b9e4edf932ca0c0f949d1494a55a7208bb"
+doc_hash = "sha256:ff70c7546e690ea646784f7b961e14e117d2a63af34e2baec3665cfce62a360e"
+
+[[module."pdf_reader.rs".function]]
 id = "fn:dea9d051c5dd6b71"
 name = "annotate_editor_panel"
 qual = "PdfReaderState::annotate_editor_panel"
-hash = "sha256:be610837a083b402af40a93cdc2c97c92d68b06372d94dc10254ea052934dd3d"
+hash = "sha256:78e3a7c009b4ccfd83bf3c92e0acc2625fc885b492467ade94cbb766f4bfeb01"
 doc_hash = "sha256:75d80a82bdd6e0bb5482f4251a095b3e5d6f3abba56b43a70d8106922d1b60b0"
 
 [[module."pdf_reader.rs".function]]
@@ -6964,7 +7016,7 @@ doc_hash = "sha256:0f5ff77bb404e1d108a4d2029e04b32579fbb2a9d7a5f0c093d06b04c61a9
 id = "fn:3e021c286774d0b5"
 name = "context_menu_ui"
 qual = "PdfReaderState::context_menu_ui"
-hash = "sha256:b4edd348b940a91a30c37ce44391427dd21910cad0f200ec96ce54f82bc26c01"
+hash = "sha256:f666c1c271ff5fc5a876868e77864b62fe9500c3a9f1df099d872d9f0f364417"
 doc_hash = "sha256:93e36fbb32bf126ad1ef67c92769f14fec3791988cbd750621582dd0d57d4b7c"
 
 [[module."pdf_reader.rs".function]]
@@ -6980,6 +7032,13 @@ name = "context_panel_fallback"
 qual = "PdfReaderState::context_panel_fallback"
 hash = "sha256:447c4f7f019a295f4a0b7cce85f05e7cf17a76467342486fc55480968d81e75b"
 doc_hash = "sha256:b46cbae278b2de795768f12513b679786ad8dbcf7a067d5ec2ca94e08162dff2"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:90a18c8d32a62c8f"
+name = "continue_to_digitiser"
+qual = "PdfReaderState::continue_to_digitiser"
+hash = "sha256:80647449800af322cc1ea7411b37caa2ccb0ecbdde3b6598811ed3321898a7cf"
+doc_hash = "sha256:d7de4547b449c1e78a8879a007b0dcba291f01f469f0e47afa4dc063c1aff9e9"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:c5990d24339b8fd8"
@@ -7015,13 +7074,6 @@ name = "enter_table_mode"
 qual = "PdfReaderState::enter_table_mode"
 hash = "sha256:de93507f1728fa9544801d76234e1ee85d4eaec25a930213c096a4d3bdd0d891"
 doc_hash = "sha256:534be881ae903abbbccf7dc218f824cfd0760020ad5b16fb89f1e119e9cc669c"
-
-[[module."pdf_reader.rs".function]]
-id = "fn:9d3d657d2a48a9ff"
-name = "figure_prompt_panel"
-qual = "PdfReaderState::figure_prompt_panel"
-hash = "sha256:c9455b5feb1bd0e824685fc179dd49f86dc0fcfafb450e0ae75d408df67bb62c"
-doc_hash = "sha256:1e21290a605c746679bfe83fe859463d093c84d24fb53d2dd22c72caf44b411f"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:764531666ca96830"
@@ -7062,7 +7114,7 @@ doc_hash = "sha256:060d1de32b650f613c9788a6e7d8a85777d1b5ab3f8e4ed93deb66bdb8c26
 id = "fn:15308ff491d4015f"
 name = "make_provenance"
 qual = "PdfReaderState::make_provenance"
-hash = "sha256:4ca5b86b4bce1bf9f00b61fb61a138b504000343d867f5ae535e057c0580d418"
+hash = "sha256:c46e85687581ecfb5ff5f3e67243d33a08bd5557152c5c525206a0b5263dc829"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."pdf_reader.rs".function]]
@@ -7146,7 +7198,7 @@ doc_hash = "sha256:b45d43e9a9994d07b47bcfd20da0d06c0d712e61c0c7d012e59b8ff527cb4
 id = "fn:a3db7c82533040a0"
 name = "recrop_artifact"
 qual = "PdfReaderState::recrop_artifact"
-hash = "sha256:147d4ea5ad302594edc0798bf382951cf77326775494f5fb4da12d92d3ccb204"
+hash = "sha256:078cff82f3ec5a750190ef96b4a8beae95ea0827385914861beb7e8be919456d"
 doc_hash = "sha256:13ce63f4bdaef915fb7240a88de5b677195a796152e6c48368700fc8e976ce5a"
 
 [[module."pdf_reader.rs".function]]
@@ -7258,7 +7310,7 @@ doc_hash = "sha256:d7b7d740b92eaab1c46b6d6fa95fc16c862e6f6b1cefcba12f1040396291d
 id = "fn:3b9aec679105ba96"
 name = "ui"
 qual = "PdfReaderState::ui"
-hash = "sha256:7a2c49a488132a69ed0c6f7d5acbdb974a7d6c1e750b58664083b1d91c715606"
+hash = "sha256:3106b68b9e2762120e438a9964d094000bbbad5cbc86facc255ef0098fd3ebbe"
 doc_hash = "sha256:679662f7466ae95c9db5cf7d887887ac2c797b2ddb56f4e24c51ed5f7e1337b8"
 
 [[module."pdf_reader.rs".function]]
@@ -7267,15 +7319,6 @@ name = "write_region"
 qual = "PdfReaderState::write_region"
 hash = "sha256:c1a604abc5840f8168a6d534b1691bec2751e811c812256b851c77463c2a5c6d"
 doc_hash = "sha256:c2a73e349a18d479d3056bc38307b59730b3ab130cddc035a0107afb2b7ea07e"
-
-[[module."pdf_reader.rs".function]]
-id = "fn:828048a961c07e12"
-name = "PendingFigurePrompt"
-qual = "PendingFigurePrompt"
-item = "type"
-shape = "struct"
-hash = "sha256:c2e05c1da6248b467b088f3a7c7a510e7f1c0092daf3ec42ce3c7ef2016cb838"
-doc_hash = "sha256:440feefffa97cb082c950ae01818f462427a86c6f9d8998989fb70ba89e57e2e"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:6f0f7f4fd297b09d"
@@ -7663,7 +7706,7 @@ doc_hash = "sha256:edefcf9cd83a134def256bb3713eb2aeafad0e2080d89de4851f1eaa7752b
 id = "fn:e9767557b8e5fc16"
 name = "crop_provenance_region_uses_the_recorded_page_size"
 qual = "crop_provenance_region_uses_the_recorded_page_size"
-hash = "sha256:7dd1044622522078628b3f737de991fa40b87e975e6e2cfb2ca09a776510d344"
+hash = "sha256:9bc2f67599e7aa081466d1605843a16d38139e22ca7e05127fa0cb6d8c9c738e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -7719,6 +7762,14 @@ name = "going_to_a_region_centres_it"
 qual = "going_to_a_region_centres_it"
 hash = "sha256:99aacbbad6338df3da479041fdfda14f4e72d63f37f6d91553374e2ebd9772ed"
 doc_hash = "sha256:243db3956a5bea40744726cb9562230acbc48366914085d72b1165b4a52fa473"
+test = true
+
+[[module."pdf_reader.rs".function]]
+id = "fn:a813f0167a1ff5dd"
+name = "graph_and_table_crops_go_through_the_annotation_form"
+qual = "graph_and_table_crops_go_through_the_annotation_form"
+hash = "sha256:5824eb728d702ba020b0abe2566109fde800bc8d6e11b1df27a7166696ad20f2"
+doc_hash = "sha256:9edab6a786bd2ed42e8d71be3775cf24004eedc98b30576fd5a2794e0f814c41"
 test = true
 
 [[module."pdf_reader.rs".function]]
@@ -8156,7 +8207,7 @@ test = true
 id = "fn:bbe19ec0761ef8e2"
 name = "the_annotation_form_fits_and_pictures"
 qual = "the_annotation_form_fits_and_pictures"
-hash = "sha256:cd9f25c0e39579854b13ef16846dde8167251e2235983bb6536ce09e73848afe"
+hash = "sha256:4da1a2208d6cd2c6571cbc02cb5814cf8cd2c7a5a231851b13b3aea041030c41"
 doc_hash = "sha256:cb8f414dd2c1f09a87f4a66935880ec14a82697eb19e4a5601e36f8410702c9f"
 test = true
 
@@ -10181,8 +10232,15 @@ name = "TableDigitiserState"
 qual = "TableDigitiserState"
 item = "type"
 shape = "struct"
-hash = "sha256:296166c395d953da809c27b310cd5875d5c4536bf4183201008ae9b94a613135"
+hash = "sha256:2264f19f8821567ac0731a0a8982bf658bd01c7c65d822493c41ed8759b8e7b2"
 doc_hash = "sha256:b28e031c750e394f8c2f769a189e9bbfc5789fb6580bea6f0f6791cc4d12a1d0"
+
+[[module."table_digitiser.rs".function]]
+id = "fn:bbce85db09b06ad3"
+name = "accept_setup_for_test"
+qual = "TableDigitiserState::accept_setup_for_test"
+hash = "sha256:351a5fb223d1f7ce6afc12262428640652b2e89e49a831bc036b220f6b666e5c"
+doc_hash = "sha256:3d6e0d1b3dc95790cb3e63cbb8fd08457e26eae1bed991ca30aa7b0a71a79f3c"
 
 [[module."table_digitiser.rs".function]]
 id = "fn:d34ec9b7b398a39f"
@@ -10197,6 +10255,13 @@ name = "apply"
 qual = "TableDigitiserState::apply"
 hash = "sha256:4a728041de593b617f8a0b2214b496587a14541e564f2e2f6177306bea447447"
 doc_hash = "sha256:3a03626cf804f5b1c0dfbc43265a020dc9616d3ec97fa0944939c13fe4dc3865"
+
+[[module."table_digitiser.rs".function]]
+id = "fn:54325af7681da70f"
+name = "asks_for_a_name"
+qual = "TableDigitiserState::asks_for_a_name"
+hash = "sha256:3306182616eec638e7604ce4c8fed48051a6a3a406de49033261c7a8cc835243"
+doc_hash = "sha256:4d567c96add01402e8257d851436b132b7775e5f9de962108576067b98f58770"
 
 [[module."table_digitiser.rs".function]]
 id = "fn:41b516f716d63c6a"
@@ -10251,7 +10316,7 @@ doc_hash = "sha256:929220adeffee67c696b120018f88e12309935404221e3ee96c5f349c1da8
 id = "fn:9626379c0554ade9"
 name = "default"
 qual = "TableDigitiserState::default"
-hash = "sha256:b41f9cbaa20ce6394ae47b637c1892b4031e337f70d1f337064dc5cae3eab55f"
+hash = "sha256:3f91df1bfc9e9a67cd4341705c81acf4db1c70c0dbf883f34f12b38c7e205e67"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."table_digitiser.rs".function]]
@@ -10265,7 +10330,7 @@ doc_hash = "sha256:336eee90995c8603dd992744c29180087cf26bc66caace303895d249b2153
 id = "fn:9dd321c61840eb47"
 name = "load_crop"
 qual = "TableDigitiserState::load_crop"
-hash = "sha256:1bfbbffaa8295bef116139a1bc28ec75569be188f8acc9289f59fa2f9d6307f9"
+hash = "sha256:5c0adefae4068e7b27e26b107b52ad90aed5b3ebd02ccf100149f53d32c765bc"
 doc_hash = "sha256:ca69498c2dd8a480148fcc24d00c0faf1364e24662bd9848c91bb3e1147df0d4"
 
 [[module."table_digitiser.rs".function]]
@@ -10328,7 +10393,7 @@ doc_hash = "sha256:df42c8841c3e2ab83ad2f2189d3e7f10cf4e7fd5353016a45bfd248598314
 id = "fn:3bc22ffeac5a9e2f"
 name = "save_into_project"
 qual = "TableDigitiserState::save_into_project"
-hash = "sha256:e8f31b2659cebbf72b130c08a6bfc088a6243f2b14d131619e09f110d32ba087"
+hash = "sha256:12daf71317244086efc792db4309ab41e2fd98275bced749b9c56b8f9a6c02bd"
 doc_hash = "sha256:d8e5eba0de1aefb3b353af433daf8893d1f240cb7fdc983ac1839e636afd6be7"
 
 [[module."table_digitiser.rs".function]]
@@ -10420,7 +10485,7 @@ test = true
 id = "fn:daf5a813ceb0e951"
 name = "a_reopened_saved_table_skips_the_setup_box"
 qual = "a_reopened_saved_table_skips_the_setup_box"
-hash = "sha256:61c682a372d938634ef5e040c7ff8ad5ee3a3ef0cf5c6b9a962dc9d9baa24e90"
+hash = "sha256:ea1af199683f6d16a5c82bfdaa35fcee1067d2650086a99a2e34bb5fd46df4c5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -10521,7 +10586,7 @@ test = true
 id = "fn:28f213b524315e0f"
 name = "confirming_the_discard_resets_the_table"
 qual = "confirming_the_discard_resets_the_table"
-hash = "sha256:8e4b89f6f89ebc04a16b6a9c8a0ce224303654250974ee841ea96b88901b73af"
+hash = "sha256:c5c71f174009b3e90792d67fb5014a98b96e95c86a93a8215ed323d379279ce8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

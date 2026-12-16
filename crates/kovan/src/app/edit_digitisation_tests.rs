@@ -33,6 +33,7 @@ fn provenance(id: &str) -> CropProvenance {
         author: "tester".to_string(),
         figure: "Fig. 7".to_string(),
         source_artifact_id: Some(id.to_string()),
+        important_for: None,
     }
 }
 

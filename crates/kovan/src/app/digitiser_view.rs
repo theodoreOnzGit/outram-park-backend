@@ -45,8 +45,9 @@ impl DigitiseApp {
     /// title — rather than asking the user to retype information the crop
     /// itself carried, or that `activate_paper` already resolved. `figure`
     /// is set from `provenance.figure` when it's non-empty (the PDF
-    /// reader's own figure prompt, `op-8ci2`, asked for it at the moment of
-    /// the right-click gesture) and left untouched otherwise — never
+    /// reader's ~~own figure prompt~~ annotation form's Title (#2104,
+    /// 2026-12-16), `op-8ci2`, asked for it at the moment of the right-click
+    /// gesture) and left untouched otherwise — never
     /// silently blanked, since nothing about a crop's raw pixels alone
     /// could tell us which figure it is. Fields stay editable afterwards
     /// either way.
@@ -981,7 +982,7 @@ impl DigitiseApp {
             });
             let replace_id = prov.as_ref().and_then(|p| p.source_artifact_id.clone());
             let citekey = active.session.citekey().to_string();
-            let result: Result<String, String> = crate::classify::save_digitised_csv(
+            let result: Result<(String, String), String> = crate::classify::save_digitised_csv(
                 &mut active.session,
                 crate::artifact::ArtifactKind::DigitisedGraph,
                 &title,
@@ -991,15 +992,23 @@ impl DigitiseApp {
                 &csv_body,
             )
             .map_err(|e| e.to_string())
-            .and_then(|_| {
+            .and_then(|artifact| {
+                let id = artifact.id().to_string();
                 active
                     .session
                     .save_document()
-                    .map(|()| format!("saved into {citekey}'s notes"))
+                    .map(|()| (id, format!("saved into {citekey}'s notes")))
                     .map_err(|e| e.to_string())
             });
             return match result {
-                Ok(m) => {
+                Ok((id, m)) => {
+                    // #2104: then link it to what the annotation form said
+                    // it is important for.
+                    let link = prov.as_ref().and_then(|p| p.important_for.clone());
+                    let m = match self.link_digitisation(link, &id) {
+                        Some(linked) => format!("{m}; {linked}"),
+                        None => m,
+                    };
                     self.set_status(m);
                     true
                 }

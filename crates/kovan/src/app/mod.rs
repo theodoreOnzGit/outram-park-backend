@@ -483,6 +483,59 @@ impl DigitiseApp {
             }
         }
     }
+
+    /// What follows the table reader's frame: a saved table is linked to
+    /// what the annotation form said it is important for (#2104), and a
+    /// saved or cancelled table returns to the reader (maintainer,
+    /// 2026-09-28).
+    fn after_table_outcome(&mut self, outcome: TableOutcome) {
+        if outcome == TableOutcome::Saved {
+            let link = self
+                .table_digitiser
+                .crop_provenance
+                .as_ref()
+                .and_then(|p| p.important_for.clone());
+            if let Some(id) = self.table_digitiser.saved_artifact.take() {
+                if let Some(said) = self.link_digitisation(link, &id) {
+                    self.pdf_reader.after_external_change(Some(format!("table saved; {said}")));
+                }
+            }
+        }
+        if outcome != TableOutcome::Continue {
+            self.view = View::PdfReader;
+        }
+    }
+
+    /// Link a just-saved digitised graph or table to what the annotation
+    /// form said it is important for (#2104), through the one relation
+    /// writer with the open paper's session. Returns what to tell the
+    /// researcher, or `None` when there was nothing to link.
+    fn link_digitisation(
+        &mut self,
+        link: Option<(String, crate::relation::RelationKind)>,
+        id: &str,
+    ) -> Option<String> {
+        let (node, kind) = link?;
+        let Some(root) = self.home.root().cloned() else {
+            return Some("not linked: no Kovan folder open".to_string());
+        };
+        let Some(active) = self.active_paper.as_mut() else {
+            return Some("not linked: no paper open".to_string());
+        };
+        let source = crate::graph::artifact_node(active.session.citekey(), id);
+        let said = match crate::relation::add_connection_with_session(
+            &root,
+            Some(&mut active.session),
+            &source,
+            &node,
+            kind,
+        ) {
+            Ok(_) => format!("{} {node}", kind.label()),
+            Err(e) => format!("could not link it: {e}"),
+        };
+        self.pdf_reader.after_external_change(None);
+        Some(said)
+    }
 }
 
 pub(crate) fn default_operator_name() -> String {
@@ -2427,9 +2480,7 @@ impl eframe::App for DigitiseApp {
                 // A saved table is finished, and a cancelled setup box or
                 // Cancel digitisation means the region was not wanted:
                 // either way, back to reading (maintainer, 2026-09-28).
-                if outcome != TableOutcome::Continue {
-                    self.view = View::PdfReader;
-                }
+                self.after_table_outcome(outcome);
                 let root = self.home.root().cloned();
                 let mut open_clicked = false;
                 let mut crop_result = None;
@@ -3522,6 +3573,7 @@ mod tests {
             author: "tester".to_string(),
             figure: "Figure 4".to_string(),
             source_artifact_id: None,
+            important_for: None,
         };
         app.load_image_from_raster(raster, Some(provenance));
 
@@ -3553,6 +3605,7 @@ mod tests {
             author: "tester".to_string(),
             figure: String::new(),
             source_artifact_id: None,
+            important_for: None,
         };
         app.load_image_from_raster(raster, Some(provenance));
 
@@ -4150,6 +4203,97 @@ mod tests {
             .collect()
     }
 
+    /// #2104: a graph and a table digitised from the annotation form are
+    /// linked, once saved, to what the form said they are important for,
+    /// with the relation the researcher chose; the table's name from the
+    /// form is not asked again; with nothing chosen, nothing is linked.
+    #[test]
+    fn a_digitised_graph_and_table_link_to_what_the_form_chose() {
+        use crate::relation::{self, RelationKind};
+        let (dir, root) = make_root();
+        let citekey = ingest_one(&root, dir.path(), "Form Link Test", Access::Open);
+        crate::entity::EntityConfig::topic("decay-heat", "Decay heat")
+            .save(&root.topics_dir().join("decay-heat"))
+            .unwrap();
+        let node = crate::graph::collection_node("decay-heat");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.activate_paper(&citekey).unwrap();
+        let provenance = |figure: &str, link: Option<(String, RelationKind)>| CropProvenance {
+            page_index: 0,
+            min: Pos2::ZERO,
+            max: Pos2::new(500.0, 400.0),
+            page_px: [0.0, 0.0],
+            created_at: "2026-12-16T00:00:00Z".to_string(),
+            author: "tester".to_string(),
+            figure: figure.to_string(),
+            source_artifact_id: None,
+            important_for: link,
+        };
+        let raster = || PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]);
+        let linked = |kind: RelationKind| {
+            relation::connections_all(&root)
+                .into_iter()
+                .filter(|r| r.target == node && r.kind == kind)
+                .map(|r| r.source)
+                .collect::<Vec<_>>()
+        };
+
+        // The graph: through the wizard to a save.
+        app.route_crop(pdf_reader::CropResult::Plot(
+            raster(),
+            provenance("Fig. 3", Some((node.clone(), RelationKind::Supports))),
+        ));
+        assert_eq!(app.digitiser.plot_setup.figure, "Fig. 3", "the form's title is the figure");
+        app.digitiser.plot_setup.x_min = "0".into();
+        app.digitiser.plot_setup.x_max = "10".into();
+        app.digitiser.plot_setup.y_min = "0".into();
+        app.digitiser.plot_setup.y_max = "10".into();
+        app.apply_plot_setup();
+        app.digitiser.ref_px = [Some(40.0), Some(460.0), Some(380.0), Some(20.0)];
+        app.start_empty();
+        app.add_point(100.0, 300.0);
+        app.save_into_project_then_read();
+        assert!(!app.message_is_error, "{}", app.message);
+        let graph = graph_bodies(&app)[0].0.clone();
+        assert_eq!(linked(RelationKind::Supports), vec![crate::graph::artifact_node(&citekey, &graph)], "{}", app.message);
+        assert!(app.message.contains("supports") || app.message.contains("Supports"), "{}", app.message);
+
+        // The table: named in the form, so the reader goes straight to the grid.
+        app.route_crop(pdf_reader::CropResult::Table(
+            raster(),
+            provenance("Table 2", Some((node.clone(), RelationKind::Validates))),
+        ));
+        assert!(!app.table_digitiser.asks_for_a_name(), "the name is not asked again");
+        app.table_digitiser.apply(table_digitiser::GridCommand::Paste("t\tP\n0\t1".into()));
+        let session = app.active_paper.as_mut().map(|p| &mut p.session);
+        assert!(app.table_digitiser.save_into_project(session));
+        app.after_table_outcome(TableOutcome::Saved);
+        assert_eq!(app.view, View::PdfReader);
+        let tables: Vec<String> = {
+            let session = &app.active_paper.as_ref().unwrap().session;
+            crate::research_record::ResearchRecordIndex::from_session(session)
+                .artifacts()
+                .iter()
+                .filter(|a| a.kind() == crate::artifact::ArtifactKind::DigitisedTable)
+                .map(|a| a.id().to_string())
+                .collect()
+        };
+        assert_eq!(tables.len(), 1);
+        assert_eq!(linked(RelationKind::Validates), vec![crate::graph::artifact_node(&citekey, &tables[0])]);
+
+        // Nothing chosen: a table saves unlinked, and still asks its name.
+        let before = relation::connections_all(&root).len();
+        app.route_crop(pdf_reader::CropResult::Table(raster(), provenance("", None)));
+        assert!(app.table_digitiser.asks_for_a_name());
+        assert!(app.table_digitiser.accept_setup_for_test("Table 3"));
+        app.table_digitiser.apply(table_digitiser::GridCommand::Paste("a\tb".into()));
+        let session = app.active_paper.as_mut().map(|p| &mut p.session);
+        assert!(app.table_digitiser.save_into_project(session));
+        app.after_table_outcome(TableOutcome::Saved);
+        assert_eq!(relation::connections_all(&root).len(), before);
+    }
+
     /// Maintainer, 2026-09-28: "Edit digitisation" must prefill the wizard
     /// with what was saved and bring the curves back. Re-open the artifact the
     /// way the reader does (a `CropResult::Plot` carrying its id), finish the
@@ -4175,6 +4319,7 @@ mod tests {
             author: "tester".to_string(),
             figure: "Fig. 7".to_string(),
             source_artifact_id: Some(id.clone()),
+            important_for: None,
         };
         app.route_crop(pdf_reader::CropResult::Plot(
             PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
@@ -4250,6 +4395,7 @@ mod tests {
             author: "tester".to_string(),
             figure: "Fig. 7".to_string(),
             source_artifact_id: Some(id),
+            important_for: None,
         };
         app.route_crop(pdf_reader::CropResult::Plot(
             PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),

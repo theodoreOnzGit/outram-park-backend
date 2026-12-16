@@ -1380,7 +1380,11 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   you choose from the grouped dropdown (no default). Left empty, the
   annotation stays unlinked. A text selection's **Annotate…** opens the
   same form with the passage as the note (it used to save straight away
-  as an untitled note).
+  as an untitled note). A box's **Digitise graph** and **Read table**
+  open the same form too: the Title is the figure (required for a graph,
+  replacing the old "what figure is this?" prompt) or the table's name
+  (then not asked again), and the saved graph or table is linked to what
+  you chose when the digitiser saves it.
   **Export Bibliography** (far right of the 2b/3 toolbar) saves the
   BibTeX of every paper and artifact the report cites, each once and in
   the order first cited, from the library's bibliography, and names any

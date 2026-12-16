@@ -104,6 +104,4 @@ pub(crate) struct ReaderPopups {
     /// menu (op-30um.3), if any — see [`ConnectionPopup`].
     pub(crate) connection_popup: Option<ConnectionPopup>,
     pub(crate) annotate_editor: Option<AnnotateEditor>,
-    /// See [`PendingFigurePrompt`] (`op-8ci2`).
-    pub(crate) pending_figure_prompt: Option<PendingFigurePrompt>,
 }
