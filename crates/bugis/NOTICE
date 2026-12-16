@@ -11,3 +11,12 @@ colour values are reproduced; no source code from that project is used.
 `gruvbox_visuals` was moved here from this workspace's own `kovan` crate
 (`src/app/theme.rs`), itself ported from `tampines-steam-tables-gui`'s
 `theme.rs` (GitHub issue #30).
+
+With the `kopitiam_font` feature (native targets), bugis re-exports and
+registers the JetBrains Mono Nerd Font Mono, Regular, embedded by
+`kopitiam-neovim` (https://github.com/theodoreOnzGit/kopitiam) as
+`icons::FONT_TTF`. The font is licensed under the SIL Open Font License 1.1
+(JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors; Nerd
+Fonts patcher: MIT). The licence text travels with it as
+`bugis::style::NERD_FONT_LICENSE` (kopitiam's `icons::FONT_LICENSE`). The OFL
+governs the font as a separate work; it does not change this crate's licence.

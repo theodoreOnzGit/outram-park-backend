@@ -154,22 +154,24 @@ so every GUI changes together.
 symbols and icon definitions come from bugis, not from each application.
 
 - `style::install_fonts(ctx)` gives every GUI the same fonts: egui's
-  bundled set with egui's own **Hack** added as the proportional family's
-  last fallback (no new font bytes; Hack's licence ships in
-  `epaint_default_fonts`). Call it once per context beside
-  `Theme::apply`; the renderer stays the application's.
+  bundled set first (ordinary text unchanged), then as fallbacks the
+  **JetBrains Mono Nerd Font** from `kopitiam-neovim` (feature
+  `kopitiam_font`, maintainer 2026-12-16: "kovan use kopitiam neovim
+  jetbrains mono font via bugis"), then egui's own **Hack**. Call it once
+  per context beside `Theme::apply`; the renderer stays the application's.
+- **One copy of the font.** bugis re-exports kopitiam's
+  `icons::FONT_TTF` / `FONT_LICENSE` as `style::NERD_FONT_TTF` /
+  `NERD_FONT_LICENSE`; never add a second copy of the TTF to this
+  repository. The OFL-1.1 licence travels with it (`NOTICE`).
+  `kopitiam-neovim` 0.2.5 does not compile for wasm32 (uuid, crossterm,
+  portable-pty, sysinfo), so the dependency is native-only and the browser
+  build has Hack alone until the font is split into a small crate both can
+  depend on (gh:#2128).
 - `style::Icon` is the shared icon set; `style::icon_button` (30 pt
   target, tooltip required) and `style::grip` (a drag handle that never
   looks like a button) draw it. A new icon is a new `Icon` variant whose
-  glyph `icons_render_after_install` proves draws; never a symbol egui's
-  fonts lack (`✕` U+2715 is in none of them).
-- **Large font files are not here yet.** `kopitiam-neovim` (separate
-  repository, crates.io) embeds the 2.4 MB JetBrains Mono Nerd Font (OFL-1.1)
-  for terminals. bugis does not depend on it (it pulls a terminal editor
-  stack, and bugis is `no_std` at its core), and no GUI here needs a Nerd
-  glyph today. When one does, the font moves here behind its own feature
-  with its OFL licence beside it, and kopitiam-neovim depends on bugis for
-  it: one copy, never two.
+  glyph `icons_render_after_install` proves draws **without** the Nerd
+  Font too, so the browser draws it (`✕` U+2715 is only in the Nerd Font).
 
 ## The HTR-10 plant reports where its steam generator is (gh:#2036, 2026-12-01)
 

@@ -53,21 +53,52 @@ pub mod type_scale {
     pub const ICON: f32 = 18.0;
 }
 
-/// The fonts every OUTRAM PARK GUI draws with: egui's bundled fonts, with
-/// egui's bundled **Hack** (MIT/Bitstream Vera licence, shipped in
-/// `epaint_default_fonts` beside its licence) added as the last fallback of
-/// the proportional family.
+/// The JetBrains Mono Nerd Font Mono (OFL-1.1), re-exported from
+/// `kopitiam-neovim`, its one copy in the workspace's dependency graph
+/// (maintainer, 2026-12-16: "kovan use kopitiam neovim jetbrains mono font
+/// via bugis"). Native targets with the `kopitiam_font` feature only.
+#[cfg(all(feature = "kopitiam_font", not(target_arch = "wasm32")))]
+pub use kopitiam_neovim::icons::FONT_TTF as NERD_FONT_TTF;
+
+/// The Nerd Font's OFL-1.1 licence text, which must travel with it.
+#[cfg(all(feature = "kopitiam_font", not(target_arch = "wasm32")))]
+pub use kopitiam_neovim::icons::FONT_LICENSE as NERD_FONT_LICENSE;
+
+/// The name [`font_definitions`] registers the Nerd Font under.
+pub const NERD_FONT: &str = "JetBrainsMonoNerdFontMono";
+
+/// Whether this build registers the Nerd Font ([`NERD_FONT_TTF`]).
+pub const HAS_NERD_FONT: bool = cfg!(all(feature = "kopitiam_font", not(target_arch = "wasm32")));
+
+/// The fonts every OUTRAM PARK GUI draws with: egui's bundled fonts first,
+/// so ordinary text looks as before, then the fallbacks, last:
+///
+/// - **JetBrains Mono Nerd Font** from `kopitiam-neovim` (OFL-1.1; feature
+///   `kopitiam_font`, native only), for both the proportional and the
+///   monospace family: arrows, `✕`, box drawing and the Nerd icons;
+/// - egui's bundled **Hack** (MIT/Bitstream Vera licence, shipped in
+///   `epaint_default_fonts`), for the proportional family, so the browser
+///   build, which cannot carry kopitiam-neovim, still draws every [`Icon`].
 ///
 /// **Why (KOVAN 2027 storyline fix, 2026-12-16).** egui's proportional text
 /// is Ubuntu-Light, then NotoEmoji, then emoji-icon-font; Hack serves only
-/// monospace. Arrows and shapes such as `↑ ↓ ▲ ▼ ≡ □` are in Hack and in
-/// none of the three, so a button labelled with one drew a missing-glyph box
-/// on every platform (it is not a system-font question: egui never reads
-/// system fonts). Adding Hack as a fallback costs no new bytes and leaves
-/// every glyph the three already had drawn as before. `✕` (U+2715) is in no
-/// font egui ships, so [`Icon`] never uses it.
+/// monospace. Arrows and shapes such as `↑ ↓ ▲ ▼ ≡ □` are in none of the
+/// three, and `✕` (U+2715) is in no font egui ships, so a button labelled
+/// with one drew a missing-glyph box on every platform (egui never reads
+/// system fonts). [`Icon`] uses only glyphs Hack or egui's own fonts carry,
+/// so it draws the same with or without the Nerd Font.
 pub fn font_definitions() -> egui::FontDefinitions {
     let mut defs = egui::FontDefinitions::default();
+    #[cfg(all(feature = "kopitiam_font", not(target_arch = "wasm32")))]
+    {
+        defs.font_data
+            .insert(NERD_FONT.into(), alloc::sync::Arc::new(egui::FontData::from_static(NERD_FONT_TTF)));
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            if let Some(list) = defs.families.get_mut(&family) {
+                list.push(NERD_FONT.into());
+            }
+        }
+    }
     if defs.font_data.contains_key("Hack") {
         if let Some(list) = defs.families.get_mut(&egui::FontFamily::Proportional) {
             if !list.iter().any(|f| f == "Hack") {
@@ -255,7 +286,8 @@ mod tests {
     /// The cause of the missing-glyph boxes, and the fix: without
     /// [`install_fonts`] the proportional family has no `▲ ▼ ↑ ↓`; with it
     /// every [`Icon`] draws. `✕`, which the storyline used for delete, is
-    /// in no font egui ships, so no icon may use it.
+    /// in no font egui ships; it draws only with the Nerd Font, so no icon
+    /// may use it (the browser build has no Nerd Font).
     #[test]
     fn icons_render_after_install() {
         let plain = egui::Context::default();
@@ -273,12 +305,17 @@ mod tests {
                 assert!(draws(&ctx, c), "{icon:?} draws a box");
             }
         }
-        assert!(!draws(&ctx, '\u{2715}'));
-        // Ordinary text keeps its own font: Hack is the last fallback.
+        // `✕` and a Nerd icon (the Rust devicon) draw only with the Nerd Font.
+        assert_eq!(draws(&ctx, '\u{2715}'), HAS_NERD_FONT);
+        assert_eq!(draws(&ctx, '\u{E7A8}'), HAS_NERD_FONT);
+        // Ordinary text keeps its own font: the shared fonts are fallbacks.
         let defs = font_definitions();
         let list = defs.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
-        assert_eq!(list.last().map(|s| s.as_str()), Some("Hack"));
         assert_eq!(list.first().map(|s| s.as_str()), Some("Ubuntu-Light"));
+        assert_eq!(list.last().map(|s| s.as_str()), Some("Hack"));
+        assert_eq!(list.iter().any(|f| f == NERD_FONT), HAS_NERD_FONT);
+        let mono = defs.families.get(&egui::FontFamily::Monospace).cloned().unwrap_or_default();
+        assert_eq!(mono.first().map(|s| s.as_str()), Some("Hack"));
     }
 
     /// Icon buttons and the grip meet the click target.

@@ -1154,6 +1154,7 @@ dependencies = [
  "csv",
  "egui",
  "js-sys",
+ "kopitiam-neovim",
  "petir",
  "sha2",
  "thiserror 2.0.21",

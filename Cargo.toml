@@ -739,6 +739,12 @@ kovan-web        = { path = "crates/kovan-web",        version = "0.0.6" }
 # 2026-10-13 (#857) to colour source in kovan's review views and its kvim
 # editor, with no language server.
 kopitiam-syntax  = "0.2.5"
+# The kvim editor kovan embeds. Also the owner of the JetBrains Mono Nerd
+# Font (OFL-1.1, `icons::FONT_TTF`), which bugis re-exports under its
+# `kopitiam_font` feature so every native GUI draws the same glyphs
+# (maintainer, 2026-12-16: "kovan use kopitiam neovim jetbrains mono font via
+# bugis"). Not wasm32: it pulls crossterm, portable-pty and sysinfo.
+kopitiam-neovim  = "0.2.5"
 
 # outram-blender — Blender-inspired mesh-authoring frontend. Pure-Rust,
 # Android-safe by default. Two opt-in solver bridges are now real (not stubs):

@@ -1332,8 +1332,9 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Craft Report leads to All Reports, the Give and Respond peer-review
   workspace, and the bibliography (#2125). The storyline's controls are
   bugis's shared icons (grip, ◀ ▶ ▲ ▼, +, delete), 30 pt targets, each
-  with a tooltip; they draw from egui's own bundled fonts, so no system
-  font is needed (KOVAN 2027 storyline icon fix).
+  with a tooltip. Fonts come from bugis: egui's bundled fonts, then
+  kopitiam-neovim's JetBrains Mono Nerd Font (desktop) and egui's Hack as
+  fallbacks, so no system font is needed (KOVAN 2027 storyline icon fix).
   Nothing is written for the researcher, and nothing is sent anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared

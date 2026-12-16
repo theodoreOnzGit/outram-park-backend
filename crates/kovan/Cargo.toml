@@ -280,7 +280,7 @@ ratatui.workspace = true
 # silently ate one character of the note with the newline ("ab" + "cd" gave
 # "acd"). kovan's annotation editor and page-context panel are both this
 # engine, so the defect was reachable from the GUI on every line join.
-kopitiam-neovim = "0.2.5"
+kopitiam-neovim.workspace = true
 
 # The `gui` feature's egui/eframe stack, desktop-only: target-gated off
 # Android on top of being behind the feature, so an Android build of this
@@ -292,7 +292,7 @@ kopitiam-neovim = "0.2.5"
 eframe = { workspace = true, optional = true }
 egui = { workspace = true, optional = true }
 # The shared Gruvbox theme (`bugis`, egui-only), part of the `gui` feature.
-bugis = { workspace = true, optional = true }
+bugis = { workspace = true, optional = true, features = ["kopitiam_font"] }
 egui-file-dialog = { workspace = true, optional = true }
 # The Code Review UI, embedded as the app's Code Review view (GitHub #820):
 # the same egui UI the site publishes, in `Mode::Desktop`, over a data
