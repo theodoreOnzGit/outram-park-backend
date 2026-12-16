@@ -197,14 +197,14 @@ name = "Edit"
 qual = "Edit"
 item = "type"
 shape = "struct"
-hash = "sha256:b74192d75dba0a641bd70e1e179e12d851fc6c52a8cf34c4e91c8f547ad9c01d"
+hash = "sha256:1f77100aa11fcc6a80961d8741fe795a3a6d180a0f0b9a17cc6035a28f5c7954"
 doc_hash = "sha256:6118c1a4c2d3281ee981eaf2cbb3d0ca8cb775f520f8dc48f18f0743e8790e36"
 
 [[module."relation_ops.rs".function]]
 id = "fn:8a1f43b2f3b062a2"
 name = "finish"
 qual = "Edit::finish"
-hash = "sha256:56ea907af1bee844c4914bae324ef21ec0871a13d165ebf939228f33bcec7433"
+hash = "sha256:40b7096b7a442fa1300e2fabae42d6ebbc85dff9fe71ab86c320b3b0a4ceb4bd"
 doc_hash = "sha256:577ccbc7d1c0855b445d0c15361b6d99ac02c00507a9e3196dc13405bf3fe438"
 
 [[module."relation_ops.rs".function]]

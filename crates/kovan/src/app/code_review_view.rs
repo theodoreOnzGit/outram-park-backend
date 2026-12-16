@@ -126,10 +126,27 @@ struct Job {
     last: Progress,
 }
 
+/// The app's stamping context (#2122): the process's own,
+/// [`crate::stamping::KovanContext::shared`], never a fresh empty one,
+/// which is what a derived `Default` of the context would give.
+#[derive(Clone)]
+pub(crate) struct AppContext(pub(crate) crate::stamping::KovanContext);
+
+impl Default for AppContext {
+    fn default() -> Self {
+        Self(crate::stamping::KovanContext::shared())
+    }
+}
+
 /// The view's state; owned by the app.
 #[derive(Default)]
 pub(crate) struct CodeReviewView {
     workspace: Option<PathBuf>,
+    /// The stamping caches this app owns (#2122): the process's
+    /// [`crate::stamping::KovanContext::shared`], which the entry points
+    /// the view calls also use, so a refresh and the stamp dialog share one
+    /// evaluation (#2061). A workspace switch drops the old root's part.
+    context: AppContext,
     /// An entry to open as soon as the embedded UI exists
     /// ([`Self::open_entry`]).
     open_at: Option<String>,
@@ -253,9 +270,15 @@ impl CodeReviewView {
     /// previous one; the new one's data is checked on the next frame shown.
     pub(crate) fn set_workspace(&mut self, workspace: Option<&Path>) {
         if self.workspace.as_deref() != workspace {
+            // The old workspace's stamping caches go with it (#2122, the
+            // #2060 memory concern); they are rebuilt if it is opened again.
+            if let Some(old) = &self.workspace {
+                self.context.0.forget_root(old);
+            }
             // The key session belongs to the app, not to the workspace.
             *self = Self {
                 workspace: workspace.map(Path::to_path_buf),
+                context: self.context.clone(),
                 key_session: self.key_session.clone(),
                 key_settings_loaded: self.key_settings_loaded,
                 key_status: self.key_status.take(),
@@ -1095,6 +1118,32 @@ mod tests {
     /// display or a panic.
     ///
     /// Result (2026-10-10): passes.
+    /// Methodology (#2122 gate): the view shows fixture workspace A, whose
+    /// stamping caches are loaded through the entry point the view's
+    /// refresh uses (`stamping::load_workspace`, the shared context); the
+    /// view switches to B, then to nothing. Pass: the view's context is
+    /// the process's shared one; after the switch A holds nothing in any
+    /// cache; B's caches are dropped when the view leaves it too.
+    ///
+    /// Result (2026-12-16): passes.
+    #[test]
+    fn a_workspace_switch_drops_the_old_roots_caches() {
+        use crate::stamping::tests::Repo;
+        let (a, b) = (Repo::new(), Repo::new());
+        let mut v = CodeReviewView::default();
+        assert!(v.context.0.same_as(&crate::stamping::KovanContext::shared()));
+        v.set_workspace(Some(a.path()));
+        assert!(crate::stamping::load_workspace(a.path()).is_ok());
+        assert!(v.context.0.holds_root(a.path()));
+        v.set_workspace(Some(b.path()));
+        assert!(!v.context.0.holds_root(a.path()), "A's caches dropped");
+        assert!(crate::stamping::load_workspace(b.path()).is_ok());
+        assert!(v.context.0.holds_root(b.path()));
+        v.set_workspace(None);
+        assert!(!v.context.0.holds_root(b.path()), "B's caches dropped");
+        assert!(v.context.0.same_as(&crate::stamping::KovanContext::shared()), "the context is kept across switches");
+    }
+
     #[test]
     fn the_reconfirm_step_draws_the_callee_diff_headless() {
         use crate::stamping::flow::Step;

@@ -420,15 +420,37 @@ citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
   source export, `base_sha256` (the base), or `added = true` (no base);
   `[[removed]]` lists the source export's files the ZIP no longer holds.
 - **Deviation, extraction.** A name not in NFC is refused, not normalised,
-  so the name written is the name hashed. `safe_entry` in
-  `commands/derived_cache.rs` is not yet replaced by `safe_entry_name`.
-- **Not done yet** (follow-up issue): binary files are set aside under
-  `.kovan/import/<id>/`, never written, because `FileChange` carries text
-  and a bytes variant changes the persist journal's format (a maintainer
-  decision); confirmed deletions need a delete in the change set;
-  `[[corpus_ref]]` is written empty; the web side has no literature front
-  end yet; the `teddy-kovan-repo` gate was not run here (that repository is
-  not in this session).
+  so the name written is the name hashed. ~~`safe_entry` in
+  `commands/derived_cache.rs` is not yet replaced by `safe_entry_name`.~~
+  **CORRECTED 2026-12-16 (#2123):** it now calls `safe_entry_name`, so
+  there is one extractor check.
+- **Binary files, decided 2026-12-16 (#2123, maintainer: "hash"):**
+  ~~binary files are set aside under `.kovan/import/<id>/`, never written,
+  because `FileChange` carries text and a bytes variant changes the persist
+  journal's format~~. `ChangeSet` gained `binaries: Vec<BinaryChange>`
+  (path, base revision, bytes; additive). The writer checks, journals,
+  stages and renames them with the text files, all or nothing. The
+  journal already named every file by SHA-256 (`before`, `new`), so it
+  records a binary file the same way and **its format is unchanged**
+  (`format = 1`); recovery is the same code. Bytes are staged at
+  `<path>.kovan-tmp` beside the target, as text is, not beside the journal,
+  so the final rename never crosses a filesystem.
+- **`[[corpus_ref]]`, defined 2026-12-16 (#2123):** ~~written empty~~. A
+  standard-corpus document is referred to when a notes paper is filed
+  under one of its names (`<papers>/<key>/` or `<papers>/<year>/<key>/`
+  holding the entity marker), or a tracked text file
+  names its node id `corpus:literature/<id>`. Listed once, by citekey, with
+  its PDF's SHA-256 from the exporter's corpus checkout, or no hash when
+  the PDF is not there (`sha256` became optional; additive).
+- **Not done yet** (follow-up issue): confirmed deletions need a delete in
+  the change set; the web side has no literature front
+  end yet. ~~the `teddy-kovan-repo` gate was not run here (that repository
+  is not in this session).~~ **Run 2026-12-16 (#2123)** on a fresh clone
+  at `fd5e3f3`: `export-zip` (249 files, 3 submodules referenced by commit,
+  7 `[[corpus_ref]]`, no hashes because that machine had no corpus
+  checkout), `import-zip` into a copy: 249 considered, **0 written**, `git
+  status` clean, no `.kovan/` left; exporting the copy gives the same
+  entries, byte for byte (`diff -r` of the unpacked ZIPs empty).
 - **Gates met:** round trip (export, re-import into a clone, export:
   identical bytes; export twice: identical); zip-slip, absolute path,
   symlink, unlisted entry, ratio bomb and hash mismatch refused with the

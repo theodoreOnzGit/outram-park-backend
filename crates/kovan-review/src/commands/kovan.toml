@@ -398,7 +398,7 @@ qual = "ASSET"
 item = "const"
 shape = "const"
 hash = "sha256:ef31e36431b74e2eafd2d370fad59c4d22cd3bce99ede64e5dc9a5725bc5e84f"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+doc_hash = "sha256:46efea651e247f4802ade51f4fdc3a9ad93a84300863feb98bb12a15a4753c91"
 
 [[module."derived_cache.rs".function]]
 id = "fn:1e2bfc95f435e89c"
@@ -428,19 +428,19 @@ hash = "sha256:86d4cb6101c81fd08af8342b942516a7f16864a060cb38a483a9113be5613967"
 doc_hash = "sha256:0f978609c900ade444165e6b4efb37bf2bb2f777598e86cabe2cf597f098006e"
 
 [[module."derived_cache.rs".function]]
-id = "fn:2c38fa664ed58e38"
-name = "RELEASE_TAG"
-qual = "RELEASE_TAG"
+id = "fn:462aa52632d5ffef"
+name = "RELEASE_PREFIX"
+qual = "RELEASE_PREFIX"
 item = "const"
 shape = "const"
-hash = "sha256:dcbc2525414b384ac9889c35b143c8547fc55d6ff40400ad0939c8c5f7760a0a"
-doc_hash = "sha256:db1ddfe72c114614036f53637b6b1a4948d5405adced5fa3634b0d099763feeb"
+hash = "sha256:4fc0a7a78866e71f9add6b7db6ae41a29b0035d55a5ed700d9b01642ea98122c"
+doc_hash = "sha256:5e7bda886f733936cf6a09578c11ae5fa57f55a1f43f867fe5bed5d24a9aadef"
 
 [[module."derived_cache.rs".function]]
 id = "fn:4908499a319689a1"
 name = "a_bundle_round_trips_and_cannot_write_outside_the_cache"
 qual = "a_bundle_round_trips_and_cannot_write_outside_the_cache"
-hash = "sha256:79d1d37b53c1d87fb30cab7a28311f62fef88b98c41bc6edb8ab45d241116f6c"
+hash = "sha256:95be082f521f6c448c1b082b4b27341fbeea49630c8f5998916af264c2603c4a"
 doc_hash = "sha256:9b809e2a2e2a2a9b8ea8fc7bad02d99c74979affbc6b96d55e437b764bdf7bd8"
 test = true
 
@@ -448,8 +448,8 @@ test = true
 id = "fn:67d421e04178c801"
 name = "default_url"
 qual = "default_url"
-hash = "sha256:f9f3aae88e89a642218f4bba098f4567de5385e02e9b43b3ed620a5c2fd9a58f"
-doc_hash = "sha256:19a2434666c46adc4dccbba8a0d5667bc249344893c7723fa04b9bdd56b0cddb"
+hash = "sha256:19359243dfc4e402c8d83469d56c258e71a6a79ed4c9a21cf641676bcc525d9c"
+doc_hash = "sha256:df2e3775d4efbbc822a59ee51d8aa4437630b883ebe057a0c67f1053539e54a1"
 
 [[module."derived_cache.rs".function]]
 id = "fn:84c6ddf823fe829e"
@@ -462,8 +462,8 @@ doc_hash = "sha256:10c8a982e2e16f5ef3b34584c741e00b8e26b526fef93a03d9c45e98c5a0c
 id = "fn:350d868262f87699"
 name = "fetch"
 qual = "fetch"
-hash = "sha256:8abf4616d6bcf1e1c5bc6134d36bab11d72d479cbbb084de68bf27565afdd8e0"
-doc_hash = "sha256:fe8e5df12539c2cd1f492b7f888ea4cf3203f3af01535944435296632f994f80"
+hash = "sha256:db92ae5245a0a035aaafe15f9d2f26a6bfcccddcea92578e5e9894cc91a78878"
+doc_hash = "sha256:ff2e21e7d5436bd968dd576c2dae318ad8f8aea245298eabcecd455b54df976e"
 
 [[module."derived_cache.rs".function]]
 id = "fn:b866ec48a4250967"
@@ -471,6 +471,13 @@ name = "files_under"
 qual = "files_under"
 hash = "sha256:f2e6dd6c1ddc64ca94899f562ae050dbf4a4469d96b67d3aa34bb9f104b072ca"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."derived_cache.rs".function]]
+id = "fn:76fe5ce632669741"
+name = "github_repo"
+qual = "github_repo"
+hash = "sha256:bc4d137d003e6d435812c0b0216b7a989f388dc3bbb88ca0eccf2361e463d481"
+doc_hash = "sha256:db90a64b4a9661e24d18a75526343407b9be145f6614fceaa035234d72daac4f"
 
 [[module."derived_cache.rs".function]]
 id = "fn:3ca8e28c404b5a74"
@@ -488,6 +495,13 @@ doc_hash = "sha256:660e6c9a079068662c61f7ab5ac30ad5622f6108a5c4340a3aff9b77ea124
 test = true
 
 [[module."derived_cache.rs".function]]
+id = "fn:e9b8a3c0621a414a"
+name = "newest_bundle_url"
+qual = "newest_bundle_url"
+hash = "sha256:3948f3e0785da0553baf502d7ee67d31707a13bfcae45598dc5ebf84bb067cb4"
+doc_hash = "sha256:193cc24981a7be9aaa2c8db80ccc6d789841e36cfbe356dafb3743e4cbb23e32"
+
+[[module."derived_cache.rs".function]]
 id = "fn:e492b4394fe41e9e"
 name = "pack"
 qual = "pack"
@@ -498,8 +512,16 @@ doc_hash = "sha256:2409c9b980ee00a50ae029c2072b405dfa33ccc38dec6497cc81256c8a7f5
 id = "fn:4cb72f27ea667ede"
 name = "safe_entry"
 qual = "safe_entry"
-hash = "sha256:5b2d304d3be3d2c9782f0fd133d46baa068779e654141901af2bf24568159d4b"
-doc_hash = "sha256:6f39380ee30dde407970dfa2cb2e1ecfe123716b8171b56080fbca6f2c46eaff"
+hash = "sha256:d362a65a6076f748cc6369dd8223a7c07f8207f8af67513411c80ee54f0dc7bb"
+doc_hash = "sha256:eba89af600a2aaec96227a66eb5cf7799a0a6daf91198cb0d11007c44e0cdd36"
+
+[[module."derived_cache.rs".function]]
+id = "fn:700d2848efb549fe"
+name = "the_newest_published_nightly_bundle_is_chosen"
+qual = "the_newest_published_nightly_bundle_is_chosen"
+hash = "sha256:326945d74b668ec506061725c36b9a0b72538d513cd9f8cfbf05aadb5adf4ac1"
+doc_hash = "sha256:5e7d1c1fae82ba5ca2455f5134e2346e03d60e1a10c42196fd19d6631914e05c"
+test = true
 
 [[module."derived_cache.rs".function]]
 id = "fn:78c9587dcd03dc68"

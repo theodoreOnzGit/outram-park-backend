@@ -161,7 +161,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:1df2cc73cf6f9963"
 name = "one_change"
 qual = "one_change"
-hash = "sha256:cce20ef47f05764466cca3f9bef77dd80dcf1900f75042dfdbe4a0a209917e40"
+hash = "sha256:afc9605e3bd53037553c8ba5734d11f584bab2740788fd906b5328979ebb4b77"
 doc_hash = "sha256:17fd37bcb5053bdd7feb027440b02101721341ab6b603ecb50c2930d0336d673"
 
 [[module."command.rs".function]]
@@ -311,7 +311,7 @@ name = "CorpusRef"
 qual = "CorpusRef"
 item = "type"
 shape = "struct"
-hash = "sha256:149d7fb3f8f249346d578055494a2e579d196708c1ff07c087db5ab7b0a6968f"
+hash = "sha256:585b91ceaa48a91f8d8cbe19541ac431291a4b4708c9792f8c6ceb7689b95710"
 doc_hash = "sha256:70faf476e714ca6bd5ff8f076bea2f87904abafc6a5bf2189d86448e33598bf6"
 
 [[module."interop.rs".function]]
@@ -742,20 +742,36 @@ doc_hash = "sha256:00266ddb502d6ae95407905ae573d59a4c677a6b52b9eebe6b8ebd2e64885
 path = "crate::workspace"
 
 [[module."workspace.rs".function]]
+id = "fn:095969a50231991b"
+name = "BinaryChange"
+qual = "BinaryChange"
+item = "type"
+shape = "struct"
+hash = "sha256:39fff581d355ac7fc561ed16666c6858ea38168f68c23d923a0ca78be49c0024"
+doc_hash = "sha256:59607da4b9857e16e3d42bf53cda31fd5e160c0face133f4dc56ae5f2881b54e"
+
+[[module."workspace.rs".function]]
 id = "fn:6f2f4a8da5443579"
 name = "ChangeSet"
 qual = "ChangeSet"
 item = "type"
 shape = "struct"
-hash = "sha256:aeca7d9dbd91e5d82303da78f2b2368c4128eb6559e256114452ec588cb8966b"
-doc_hash = "sha256:c463ca546d236918679f7bb753fb4ce02002dc4611a47ad6c57e7138cb0ae6a2"
+hash = "sha256:9546d0f1625e80b82bdbcc98e89723563dd0dc8c0846d7f022e15dfac2131d80"
+doc_hash = "sha256:f8fdf21b5d1b3d42660e7db33158d6315e779942ba504dbdb57087aa5815c8da"
 
 [[module."workspace.rs".function]]
 id = "fn:5d8d3f9f6da58be5"
 name = "is_empty"
 qual = "ChangeSet::is_empty"
-hash = "sha256:3a457c4259312dccfc98fe98e98d26f96c0f2c40eb2b73149a68252a3751b544"
+hash = "sha256:c032829abfe36ff9af17e11b9a7b84a3452fc2ca4c814e4d60e7dcecac4cf241"
 doc_hash = "sha256:23fc4ec4cb1f787edcf02a9ec1ad2b871c442d3b3e61becba828b96df81a55e3"
+
+[[module."workspace.rs".function]]
+id = "fn:ac940ad5a0eb08bd"
+name = "of"
+qual = "ChangeSet::of"
+hash = "sha256:3b6677b37643aff5f00b79f69848eff9095386f70f5897ac9c6db2e5d112d22a"
+doc_hash = "sha256:2b4523f6e4ee952dc3893a4767fada51407578aa42b8ce021bb2c88493124203"
 
 [[module."workspace.rs".function]]
 id = "fn:194b648f10d88aa9"
@@ -846,6 +862,6 @@ doc_hash = "sha256:19a3979840dfc8c6610773ce747564afca69736cbf5e229eb0c5962f63203
 id = "fn:c994c41d36ba4512"
 name = "a_workspace_stages_and_records_changes"
 qual = "a_workspace_stages_and_records_changes"
-hash = "sha256:674248c54c2047f6379facc1d441e0793e89fe9d42d9013bb83173ba3aed0d6d"
+hash = "sha256:ede574deb184615158ad910fbdf18b008c0fb7a6e363b72a42ccf3b65f45411e"
 doc_hash = "sha256:b9fb7d62511f8ac8bee20edc373b4841c631b0a42d90963d9a1eaa434a0e62e4"
 test = true

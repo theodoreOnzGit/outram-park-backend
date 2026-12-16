@@ -192,7 +192,7 @@ fn text_of(ws: &ResearchWorkspace, key: &DocKey) -> Result<Option<String>, Apply
 /// the workspace holds for it.
 fn one_change(ws: &ResearchWorkspace, key: DocKey, new_text: String) -> ChangeSet {
     let base = ws.document(&key).map(|d| d.base());
-    ChangeSet { changes: alloc::vec![FileChange { key, base, new_text }] }
+    ChangeSet::of(alloc::vec![FileChange { key, base, new_text }])
 }
 
 fn apply_link(ws: &ResearchWorkspace, command: &LinkCommand) -> Result<Applied, ApplyError> {

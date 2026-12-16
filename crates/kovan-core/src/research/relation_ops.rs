@@ -74,7 +74,7 @@ impl<'a> Edit<'a> {
                 changes.push(FileChange { key, base, new_text });
             }
         }
-        ChangeSet { changes }
+        ChangeSet::of(changes)
     }
 }
 

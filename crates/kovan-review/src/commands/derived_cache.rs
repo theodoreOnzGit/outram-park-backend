@@ -6,8 +6,9 @@
 //! - **`pack`** (the nightly job, `.github/workflows/kovan-nightly-tests.yml`):
 //!   every file under `target/kovan/derived/` into a zip, beside a manifest
 //!   `kovan-derived.json` naming the commit it was built at.
-//! - **`fetch`**: download such a zip (default: the `kovan-derived` release
-//!   asset of the repository's GitHub `origin`) and unpack it into
+//! - **`fetch`**: download such a zip (default: the newest
+//!   `kovan-derived-<commit>` release asset of the repository's GitHub
+//!   `origin`, one release per nightly since releases are immutable) and unpack it into
 //!   `target/kovan/derived/`. Only entries under that folder are written
 //!   (a crafted path cannot escape it). The request carries a fixed
 //!   `kovan` user agent and nothing that identifies the user.
@@ -20,7 +21,7 @@
 //! `HEAD`.
 
 use std::io::{Read, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -29,8 +30,11 @@ use kovan_common::code_index::derived::DERIVED_DIR;
 /// The manifest entry in the zip.
 pub const MANIFEST: &str = "kovan-derived.json";
 
-/// The release tag and asset name `fetch` downloads by default.
-pub const RELEASE_TAG: &str = "kovan-derived";
+/// ~~The release tag `fetch` downloads by default.~~ CORRECTED 2026-12-16
+/// (#1776): the tag prefix of the nightly releases, one per commit
+/// (`kovan-derived-<commit>`); see [`default_url`].
+pub const RELEASE_PREFIX: &str = "kovan-derived-";
+/// The asset name of a bundle in its release.
 pub const ASSET: &str = "kovan-derived.zip";
 
 /// What a bundle says about itself.
@@ -83,11 +87,15 @@ pub fn pack(root: &Path, commit: &str, out: &Path) -> Result<Manifest, String> {
 }
 
 /// Whether zip entry `name` is a plain relative path inside the cache
-/// folder (no `..`, no root, no drive).
+/// folder (no `..`, no root, no drive). The path check is kovan-core's
+/// one ZIP entry-name check, [`kovan_core::interop::safe_entry_name`]
+/// (#2123), which the library ZIP import uses too; this adds only that the
+/// entry lies under the cache folder.
 fn safe_entry(name: &str) -> bool {
-    let p = Path::new(name);
-    name.starts_with(&format!("{DERIVED_DIR}/"))
-        && p.components().all(|c| matches!(c, Component::Normal(_)))
+    match kovan_core::interop::safe_entry_name(name) {
+        Ok(n) => n == name && n.starts_with(&format!("{DERIVED_DIR}/")),
+        Err(_) => false,
+    }
 }
 
 /// Unpack bundle `bytes` into `root`: the manifest is returned, every
@@ -120,10 +128,10 @@ pub fn unpack(root: &Path, bytes: &[u8]) -> Result<Manifest, String> {
     Ok(manifest)
 }
 
-/// The default bundle URL: the `kovan-derived` release of `origin` when it
-/// is a GitHub repository (`https://github.com/o/r(.git)` or
-/// `git@github.com:o/r(.git)`).
-pub fn default_url(origin: &str) -> Option<String> {
+/// `owner/repo` of `origin` when it is a GitHub repository
+/// (`https://github.com/o/r(.git)`, `git@github.com:o/r(.git)` or
+/// `ssh://git@github.com/o/r(.git)`).
+fn github_repo(origin: &str) -> Option<(String, String)> {
     let o = origin.trim().trim_end_matches('/').trim_end_matches(".git");
     let path = o
         .strip_prefix("https://github.com/")
@@ -134,7 +142,56 @@ pub fn default_url(origin: &str) -> Option<String> {
     if owner.is_empty() || repo.is_empty() || parts.next().is_some() {
         return None;
     }
-    Some(format!("https://github.com/{owner}/{repo}/releases/download/{RELEASE_TAG}/{ASSET}"))
+    Some((owner.to_string(), repo.to_string()))
+}
+
+/// ~~The default bundle URL: the `kovan-derived` release of `origin`.~~
+/// **CORRECTED 2026-12-16 (#1776):** the repository has immutable releases,
+/// so one fixed `kovan-derived` release can never take a new asset (the
+/// nightly's upload failed with HTTP 422 from 2026-11-28 on). Each nightly
+/// now publishes its own release, tagged `kovan-derived-<commit>`
+/// ([`RELEASE_PREFIX`]). This is the GitHub API listing of `origin`'s
+/// releases, from which [`newest_bundle_url`] picks the newest bundle.
+pub fn default_url(origin: &str) -> Option<String> {
+    match github_repo(origin) {
+        Some((owner, repo)) => Some(format!("https://api.github.com/repos/{owner}/{repo}/releases?per_page=100")),
+        None => None,
+    }
+}
+
+/// The download URL of the newest published nightly bundle in a GitHub
+/// API release listing (`json`, newest first, as the API returns it): the
+/// first release that is not a draft, whose tag starts with
+/// [`RELEASE_PREFIX`] and that carries the [`ASSET`]. `None` when there is
+/// none, or `json` is not a listing.
+pub fn newest_bundle_url(json: &str) -> Option<String> {
+    let list: serde_json::Value = match serde_json::from_str(json) {
+        Ok(v) => v,
+        Err(_) => return None,
+    };
+    let releases = match list.as_array() {
+        Some(r) => r,
+        None => return None,
+    };
+    for r in releases {
+        let tag = r.get("tag_name").and_then(|t| t.as_str()).unwrap_or("");
+        let draft = r.get("draft").and_then(|d| d.as_bool()).unwrap_or(true);
+        if draft || !tag.starts_with(RELEASE_PREFIX) {
+            continue;
+        }
+        let assets = match r.get("assets").and_then(|a| a.as_array()) {
+            Some(a) => a,
+            None => continue,
+        };
+        for a in assets {
+            if a.get("name").and_then(|n| n.as_str()) == Some(ASSET) {
+                if let Some(url) = a.get("browser_download_url").and_then(|u| u.as_str()) {
+                    return Some(url.to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 /// What [`migrate`] did.
@@ -200,11 +257,27 @@ fn download(url: &str) -> Result<Vec<u8>, String> {
 }
 
 /// `main`/CLI glue over [`unpack`] (tested) and [`download`]: no test
-/// reaches the network.
+/// reaches the network. A `url` that is a GitHub API release listing
+/// ([`default_url`]) is resolved to its newest bundle first
+/// ([`newest_bundle_url`], tested).
 #[cfg(all(feature = "lookup-net", not(target_os = "android")))]
 pub fn fetch(root: &Path, url: &str) -> Result<Manifest, String> {
-    let bytes = download(url)?;
-    unpack(root, &bytes)
+    let bundle = if url.starts_with("https://api.github.com/") {
+        let listing = match download(url) {
+            Ok(b) => b,
+            Err(e) => return Err(e),
+        };
+        match newest_bundle_url(&String::from_utf8_lossy(&listing)) {
+            Some(u) => u,
+            None => return Err(format!("no published {RELEASE_PREFIX}* release with {ASSET} at {url}: has the nightly run?")),
+        }
+    } else {
+        url.to_string()
+    };
+    match download(&bundle) {
+        Ok(bytes) => unpack(root, &bytes),
+        Err(e) => Err(e),
+    }
 }
 
 #[cfg(test)]
@@ -245,10 +318,50 @@ mod tests {
         assert!(!b.path().join("escape.txt").exists());
         assert!(pack(b.path().join("empty").as_path(), "x", &b.path().join("e.zip")).is_err());
 
-        let want = "https://github.com/o/r/releases/download/kovan-derived/kovan-derived.zip";
+        let want = "https://api.github.com/repos/o/r/releases?per_page=100";
         assert_eq!(default_url("https://github.com/o/r.git").as_deref(), Some(want));
         assert_eq!(default_url("git@github.com:o/r.git\n").as_deref(), Some(want));
         assert_eq!(default_url("http://127.0.0.1:1234/git/o/r"), None);
+
+        // The library ZIP import's checks apply here too (#2123).
+        for bad in [
+            format!("/{DERIVED_DIR}/x"),
+            format!("{DERIVED_DIR}//x"),
+            format!("{DERIVED_DIR}/./x"),
+            format!("{DERIVED_DIR}\\..\\x"),
+            "C:/target/kovan/derived/x".to_string(),
+            "target/kovan/other/x".to_string(),
+        ] {
+            assert!(!safe_entry(&bad), "{bad}");
+        }
+        assert!(safe_entry(&format!("{DERIVED_DIR}/crates/x/kovan.derived.toml")));
+    }
+
+    /// Methodology: a GitHub API release listing, newest first, holding a
+    /// draft bundle, the old fixed `kovan-derived` release (immutable,
+    /// empty), an unrelated release, a nightly release without the asset,
+    /// and two nightly releases with it. Pass: the newest published nightly
+    /// bundle is chosen; drafts, the old tag, other releases and empty
+    /// releases are skipped; a listing with none, or not JSON, gives `None`.
+    ///
+    /// Result (2026-12-16): passes.
+    #[test]
+    fn the_newest_published_nightly_bundle_is_chosen() {
+        let asset = |tag: &str| format!(r#"{{"name":"{ASSET}","browser_download_url":"https://dl/{tag}"}}"#);
+        let rel = |tag: &str, draft: bool, assets: &str| format!(r#"{{"tag_name":"{tag}","draft":{draft},"assets":[{assets}]}}"#);
+        let json = format!(
+            "[{},{},{},{},{},{}]",
+            rel("kovan-derived-d", true, &asset("kovan-derived-d")),
+            rel("kovan-derived", false, ""),
+            rel("v0.0.6", false, &asset("v0.0.6")),
+            rel("kovan-derived-c", false, r#"{"name":"other.zip","browser_download_url":"https://dl/x"}"#),
+            rel("kovan-derived-b", false, &asset("kovan-derived-b")),
+            rel("kovan-derived-a", false, &asset("kovan-derived-a")),
+        );
+        assert_eq!(newest_bundle_url(&json).as_deref(), Some("https://dl/kovan-derived-b"));
+        assert_eq!(newest_bundle_url(&format!("[{}]", rel("kovan-derived", false, ""))), None);
+        assert_eq!(newest_bundle_url("not json"), None);
+        assert_eq!(newest_bundle_url("{}"), None);
     }
 
     /// Methodology: a workspace with one `kovan.toml` in the old format

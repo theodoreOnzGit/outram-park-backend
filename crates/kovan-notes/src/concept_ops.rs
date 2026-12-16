@@ -363,7 +363,7 @@ pub fn plan_with_session(
         moves: planned.moves,
         dir,
         edits,
-        changes: ChangeSet { changes },
+        changes: ChangeSet::of(changes),
         root_dir: root.path().to_path_buf(),
         papers_touched,
     })

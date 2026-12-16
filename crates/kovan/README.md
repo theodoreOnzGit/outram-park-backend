@@ -261,6 +261,14 @@ workspace's 48 crates (measured 2026-10-11; with the plain root, 48 of 48).
 A share has not been tested and is expected to fail the same way. Linux and
 macOS have one path form and are not affected.
 
+### Linux: dropping PDFs onto the window under Wayland
+
+On KDE Plasma under Wayland, dropping a PDF onto the window does nothing
+(maintainer report, 2026-12-16; GitHub #2092). It works on Windows. Use
+**Import** instead, or start kovan under XWayland with
+`WAYLAND_DISPLAY= kovan` (not yet tried on Plasma). The cause is most likely
+winit's Wayland backend, under egui, not kovan; it is not being fixed here.
+
 ## `kovan-cli` — CLI commands
 
 ```text
@@ -1090,6 +1098,14 @@ date". `--draft-upstream` prints proposed `[upstream]` entries from
 provenance headers for a human to confirm. Formats, the id rule and the
 2026-10-07 measurements (njoy-outram-park-fork link file 0.58 MB gzipped;
 5 s from an existing index): [`docs/code-index.md`](docs/code-index.md).
+
+**A fresh clone without the derived cache** (`target/kovan/derived/`, #1776)
+can download the nightly one instead of indexing:
+`kovan-cli derived-cache-fetch`, or **Download the nightly cache** in the
+Code Map view's "Index fresh…" dialog. It takes the newest
+`kovan-derived-<commit>` release of the GitHub `origin` (one per nightly:
+the repository's releases are immutable). Functions changed since that
+commit read "index out of date" until an index runs.
 
 `--fresh --workspace <dir>` (GitHub #780) indexes ANY Rust workspace or
 single crate into that repository itself, and is what the desktop Code Map

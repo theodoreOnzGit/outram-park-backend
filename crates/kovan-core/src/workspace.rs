@@ -115,17 +115,45 @@ pub struct FileChange {
     pub new_text: String,
 }
 
+/// A file written as bytes in a change set (#2123, maintainer decision
+/// 2026-12-16: binary files are journalled **by hash**): a PDF or dataset a
+/// ZIP re-import takes or adds. It is not a research document, so it never
+/// enters a [`ResearchWorkspace`]; the adapter's writer checks, journals,
+/// stages and renames it with the set's text files, all or nothing. The
+/// journal already records every file by its SHA-256 (`before`, `new`), so
+/// it records a binary file exactly as a text file and its format does not
+/// change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BinaryChange {
+    /// The file, relative to the place written into, `/`-separated; a name
+    /// [`crate::interop::safe_entry_name`] accepts unchanged, or the
+    /// adapter refuses the set.
+    pub path: String,
+    /// What the file held when it was read; `None` when it did not exist.
+    pub base: Option<Revision>,
+    /// The new bytes.
+    pub bytes: Vec<u8>,
+}
+
 /// Everything one command changed, one entry per document, in the order
-/// the command first changed them.
+/// the command first changed them, and any binary files written with it
+/// (#2123; additive: every existing change set has none).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ChangeSet {
     pub changes: Vec<FileChange>,
+    pub binaries: Vec<BinaryChange>,
 }
 
 impl ChangeSet {
+    /// A change set of text changes only, as every command but a ZIP
+    /// re-import makes.
+    pub fn of(changes: Vec<FileChange>) -> Self {
+        Self { changes, binaries: Vec::new() }
+    }
+
     /// Whether nothing changed.
     pub fn is_empty(&self) -> bool {
-        self.changes.is_empty()
+        self.changes.is_empty() && self.binaries.is_empty()
     }
 }
 
@@ -147,16 +175,14 @@ mod tests {
         ws.insert(DocKey::Paper("a".to_string()), Slot::Loaded(Document::loaded("x\n".to_string())));
         ws.insert(DocKey::Mindmap, Slot::Absent);
         assert_eq!(ws.keys().count(), 2);
-        let changes = ChangeSet {
-            changes: vec![
+        let changes = ChangeSet::of(vec![
                 FileChange { key: DocKey::Mindmap, base: None, new_text: "m\n".to_string() },
                 FileChange {
                     key: DocKey::Paper("a".to_string()),
                     base: Some(Revision::of(b"x\n")),
                     new_text: "y\n".to_string(),
                 },
-            ],
-        };
+            ]);
         ws.stage(&changes);
         assert_eq!(ws.slot(&DocKey::Mindmap), Some(&Slot::Absent));
         let a = ws.document(&DocKey::Paper("a".to_string())).map(|d| (d.text().to_string(), d.is_dirty()));

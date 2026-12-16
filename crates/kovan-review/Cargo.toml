@@ -23,7 +23,7 @@ maturity = 1
 # kovan-core.
 default = ["std"]
 std = [
-    "dep:kovan-notes", "dep:kovan-common", "dep:kovan-discovery",
+    "dep:kovan-notes", "dep:kovan-core", "dep:kovan-common", "dep:kovan-discovery",
     "dep:kovan-literature", "dep:kopitiam-semantic", "dep:syn",
     "dep:zeroize", "dep:clap", "dep:serde_json", "dep:which", "dep:dunce",
     "dep:directories", "dep:toml", "dep:serde", "dep:sha2", "dep:zip",
@@ -42,6 +42,8 @@ test-support = ["std", "kovan-notes/test-support", "dep:tempfile"]
 
 [dependencies]
 kovan-notes = { workspace = true, optional = true }
+# The one ZIP entry-name check (`kovan_core::interop::safe_entry_name`, #2123).
+kovan-core = { workspace = true, optional = true }
 kovan-common = { workspace = true, optional = true }
 kovan-discovery = { workspace = true, optional = true }
 kovan-literature = { workspace = true, optional = true }

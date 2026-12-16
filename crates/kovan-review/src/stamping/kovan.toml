@@ -644,7 +644,7 @@ name = "KovanContext"
 qual = "KovanContext"
 item = "type"
 shape = "struct"
-hash = "sha256:491d969c91ab253a09ada6c9fb99b115a3b753877e652ee404cf4309002e5fd5"
+hash = "sha256:67d3e5d4a40365fdf6515c12eca2712d7f311fbd559df5217c90c7620d5cc013"
 doc_hash = "sha256:9bad02e690a2c887b99704ab52db1b4d4cd8c179ec68119d7f2be269a27a4d3c"
 
 [[module."context.rs".function]]
@@ -653,6 +653,20 @@ name = "fmt"
 qual = "KovanContext::fmt"
 hash = "sha256:0db1bd80cc8c2dcae54a0ee76eb350aac5348e8a7d77cc9591f46615e33f8a9b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."context.rs".function]]
+id = "fn:d4a18766e41cc613"
+name = "forget_root"
+qual = "KovanContext::forget_root"
+hash = "sha256:5b9599ac4a1341f4cf0c5d5e4a2882e8474298d639cc1858d6cfa4357aac2db2"
+doc_hash = "sha256:4e634881845503b68af5a71db48f4f1bfecd8ee297e52bbbefb5857e462c7949"
+
+[[module."context.rs".function]]
+id = "fn:24902e6ef01c2971"
+name = "holds_root"
+qual = "KovanContext::holds_root"
+hash = "sha256:209275f8121a151e8caa11700e497ef22d12f46ef4029eff8c03a1d3b0229f36"
+doc_hash = "sha256:b68a31ccbc86b0c07216fd5cad19d5db37c6ab487337e1bc27081659604853f0"
 
 [[module."context.rs".function]]
 id = "fn:5f1dd88c6e66d4bb"
@@ -674,6 +688,14 @@ name = "shared"
 qual = "KovanContext::shared"
 hash = "sha256:76b96b85c42db94c0e2cfdd98e134e977d034f73624a52f78e811acbcb1805d4"
 doc_hash = "sha256:1a158498347dc9a0cb975e539c6f562c510beafb4de95af68c648aa254e57947"
+
+[[module."context.rs".function]]
+id = "fn:cbdba8d1b1547d82"
+name = "forgetting_a_root_drops_only_that_roots_caches"
+qual = "forgetting_a_root_drops_only_that_roots_caches"
+hash = "sha256:e01500ca853e66837720b602a1be4048c87f8502f18905b5aa872cbfbfa71114"
+doc_hash = "sha256:e0f76426f4d459e8677c1064ec74a33b1d88d813ffc6ae2b8d2f1032eb008292"
+test = true
 
 [[module."context.rs".function]]
 id = "fn:42dc7a24404278fe"

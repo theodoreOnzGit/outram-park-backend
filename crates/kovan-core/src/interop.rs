@@ -121,7 +121,10 @@ pub struct Submodule {
 pub struct CorpusRef {
     /// Its citekey.
     pub citekey: String,
-    /// The SHA-256 of its content.
+    /// The SHA-256 of its content; empty, and omitted from the TOML, when
+    /// the exporting machine did not have the document (#2123; additive: a
+    /// manifest that states it still loads).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sha256: String,
 }
 

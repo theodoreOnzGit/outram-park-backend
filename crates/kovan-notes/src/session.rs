@@ -207,13 +207,11 @@ impl PaperSession {
         use kovan_core::command::ResearchCommand;
         use kovan_core::workspace::{ChangeSet, DocKey, FileChange};
         let key = DocKey::Paper(self.citekey.clone());
-        let set = ChangeSet {
-            changes: vec![FileChange {
+        let set = ChangeSet::of(vec![FileChange {
                 key: key.clone(),
                 base: Some(self.document.base()),
                 new_text: self.document.text().to_string(),
-            }],
-        };
+            }]);
         let path = self.markdown_path.clone();
         let resolve = |k: &DocKey| if *k == key { Some(path.clone()) } else { None };
         match run_resolved(&self.root_dir, &resolve, None, &ResearchCommand::Rewrite(set)) {

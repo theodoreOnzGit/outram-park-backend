@@ -66,6 +66,11 @@ enum State {
         slot: Slot<Vec<String>>,
         last: Progress,
     },
+    /// Downloading the nightly derived cache instead of indexing (#1776).
+    Fetching {
+        dir: PathBuf,
+        slot: Slot<Vec<String>>,
+    },
     Done {
         dir: PathBuf,
         result: Result<Vec<String>, String>,
@@ -92,7 +97,7 @@ pub(crate) enum FreshEvent {
 impl FreshPanel {
     /// Whether a plan or a run is in flight (the map keeps its last state).
     pub(crate) fn busy(&self) -> bool {
-        matches!(self.state, State::Planning { .. } | State::Running { .. })
+        matches!(self.state, State::Planning { .. } | State::Running { .. } | State::Fetching { .. })
     }
 
     /// Start the run straight away, as the confirm dialog's button does
@@ -160,6 +165,7 @@ impl FreshPanel {
             State::Confirm(mut c) => match confirm_dialog(ui.ctx(), &mut c) {
                 Answer::Wait => State::Confirm(c),
                 Answer::Cancel => State::Idle,
+                Answer::Fetch => start_fetch(c.plan.dir.clone()),
                 Answer::Go(choices) => match offer_scip_cleanup(c.backend, c.old_scip) {
                     Some(old) => State::CleanScip {
                         dir: c.plan.dir.clone(),
@@ -203,6 +209,25 @@ impl FreshPanel {
                     }
                 }
             }
+            State::Fetching { dir, slot } => {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(200));
+                match take(&slot) {
+                    Some(result) => {
+                        if result.is_ok() {
+                            event = Some(FreshEvent::Finished(dir.clone()));
+                        }
+                        State::Done { dir, result }
+                    }
+                    None => {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spinner();
+                            ui.label("Downloading the nightly call-graph cache\u{2026}");
+                        });
+                        State::Fetching { dir, slot }
+                    }
+                }
+            }
             State::Done { dir, result } => {
                 if done_strip(ui, &dir, &result) {
                     State::Idle
@@ -213,6 +238,83 @@ impl FreshPanel {
         };
         event
     }
+}
+
+/// Start [`fetch_nightly`] on a worker thread (no lag). GUI glue: the
+/// work is `fetch_nightly`, tested below.
+fn start_fetch(dir: PathBuf) -> State {
+    let slot: Slot<Vec<String>> = Arc::new(RwLock::new(None));
+    let worker = slot.clone();
+    let d = dir.clone();
+    std::thread::spawn(move || {
+        let r = fetch_nightly(&d);
+        if let Ok(mut s) = worker.write() {
+            *s = Some(r);
+        }
+    });
+    State::Fetching { dir, slot }
+}
+
+/// Download the newest nightly derived cache (`kovan-cli
+/// derived-cache-fetch`, #1779) into the repository holding `dir`, instead
+/// of a full index: seconds rather than the ~30 min of a cold SCIP run
+/// (#1776). It asks the GitHub API for the release list of the repository's
+/// `origin` and downloads one zip, with a fixed `kovan` user agent and
+/// nothing about the user. Only entries under `target/kovan/derived/` are
+/// written. Functions changed since the nightly's commit read "index out
+/// of date" until an index is run.
+pub(crate) fn fetch_nightly(dir: &std::path::Path) -> Result<Vec<String>, String> {
+    let root = match git_in(dir, &["rev-parse", "--show-toplevel"]) {
+        Ok(r) => PathBuf::from(r),
+        Err(e) => return Err(e),
+    };
+    let origin = match git_in(dir, &["remote", "get-url", "origin"]) {
+        Ok(o) => o,
+        Err(_) => return Err("this repository has no `origin` remote to download the nightly cache from".to_string()),
+    };
+    let url = match crate::commands::derived_cache::default_url(&origin) {
+        Some(u) => u,
+        None => return Err(format!("origin {origin} is not a GitHub repository: there is no nightly cache to download")),
+    };
+    download_nightly(&root, &url)
+}
+
+/// `git -C dir args…`, its trimmed stdout or its error.
+fn git_in(dir: &std::path::Path, args: &[&str]) -> Result<String, String> {
+    match std::process::Command::new("git").arg("-C").arg(dir).args(args).output() {
+        Ok(o) if o.status.success() => Ok(String::from_utf8_lossy(&o.stdout).trim().to_string()),
+        Ok(o) => Err(format!("git {}: {}", args.join(" "), String::from_utf8_lossy(&o.stderr).trim())),
+        Err(e) => Err(format!("git: {e}")),
+    }
+}
+
+#[cfg(all(feature = "lookup-net", not(target_os = "android")))]
+fn download_nightly(
+    root: &std::path::Path,
+    url: &str,
+) -> Result<Vec<String>, String> {
+    match crate::commands::derived_cache::fetch(root, url) {
+        Ok(m) => {
+            let at = match git_in(root, &["rev-list", "--count", &format!("{}..HEAD", m.commit)]) {
+                Ok(n) if n == "0" => "this commit".to_string(),
+                Ok(n) => format!("{n} commit(s) behind HEAD"),
+                Err(_) => "a commit not in this clone".to_string(),
+            };
+            Ok(vec![
+                format!("Downloaded the nightly cache: {} file(s), built at {} ({at}).", m.files, m.commit),
+                "Functions changed since then read \"index out of date\" until you index.".to_string(),
+            ])
+        }
+        Err(e) => Err(e),
+    }
+}
+
+#[cfg(not(all(feature = "lookup-net", not(target_os = "android"))))]
+fn download_nightly(
+    _root: &std::path::Path,
+    _url: &str,
+) -> Result<Vec<String>, String> {
+    Err("this kovan was built without the `lookup-net` feature: no download".to_string())
 }
 
 /// Take a finished worker's result without blocking.
@@ -451,6 +553,8 @@ enum Answer {
     Wait,
     Cancel,
     Go(FreshChoices),
+    /// Download the nightly cache instead (#1776).
+    Fetch,
 }
 
 /// The confirm dialog: what will be written, the cost, the founder, and
@@ -522,6 +626,17 @@ fn confirm_dialog(ctx: &egui::Context, c: &mut Confirm) -> Answer {
                 .clicked()
             {
                 answer = Answer::Go(c.backend.choices(c.founder.clone(), corrupt.clone()));
+            }
+            if ui
+                .button("Download the nightly cache")
+                .on_hover_text(
+                    "Seconds instead of a full index: the call graph the nightly job built, from the newest \
+                     kovan-derived release of this repository's GitHub origin. Nothing about you is sent. \
+                     Functions changed since then read \"index out of date\" until you index.",
+                )
+                .clicked()
+            {
+                answer = Answer::Fetch;
             }
             if ui.button("Cancel").clicked() {
                 answer = Answer::Cancel;
@@ -645,6 +760,26 @@ mod tests {
     /// The deletion is offered before a Structural or Compiler run, and not
     /// before a Semantic run, which writes a new index; nor when there is
     /// no old index.
+    /// Methodology: `fetch_nightly` on a folder that is not a git
+    /// repository, on a repository with no `origin`, and on one whose
+    /// `origin` is not on GitHub. Pass: each is refused with a message
+    /// saying why, and nothing is written under `target/kovan/derived`. The
+    /// download itself (a GitHub origin) is not run in tests; its unpacking
+    /// and release choice are tested in `kovan_review::commands::derived_cache`.
+    ///
+    /// Result (2026-12-16): passes.
+    #[test]
+    fn the_nightly_cache_download_needs_a_github_origin() {
+        let d = tempfile::tempdir().unwrap();
+        assert!(fetch_nightly(d.path()).unwrap_err().contains("git"));
+        let run = |args: &[&str]| assert!(std::process::Command::new("git").arg("-C").arg(d.path()).args(args).output().unwrap().status.success());
+        run(&["init", "-q"]);
+        assert!(fetch_nightly(d.path()).unwrap_err().contains("no `origin`"));
+        run(&["remote", "add", "origin", "https://example.org/o/r.git"]);
+        assert!(fetch_nightly(d.path()).unwrap_err().contains("not a GitHub repository"));
+        assert!(!d.path().join("target/kovan/derived").exists());
+    }
+
     #[test]
     fn the_old_scip_index_is_offered_unless_the_run_writes_a_new_one() {
         assert_eq!(offer_scip_cleanup(IndexBackendKind::Structural, Some(old())), Some(old()));

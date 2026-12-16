@@ -161,7 +161,7 @@ jobs:
   # reached_by; `kovan-cli index` rebuilds them into target/kovan/derived/
   # (partitioned rust-analyzer scip, one partition at a time, 14 GiB cap).
   # The zip goes to the record job (the targeted pass needs reached_by) and
-  # to the `kovan-derived` release, which `kovan-cli derived-cache-fetch`
+  # to a `kovan-derived-<commit>` release, the newest of which `kovan-cli derived-cache-fetch`
   # downloads on machines without the cache.
   derived:
     needs: tests
@@ -197,15 +197,35 @@ jobs:
         with:
           name: kovan-derived
           path: kovan-derived.zip
-      - name: Publish as the kovan-derived release asset
+      # One release per nightly, tagged kovan-derived-<commit>, the zip
+      # attached as it is created (gh makes a draft, uploads, publishes).
+      # CORRECTED 2026-12-16 (#1776): ~~one `kovan-derived` release, its
+      # asset replaced with --clobber~~ -- the repository has immutable
+      # releases, so the empty `kovan-derived` release published on
+      # 2026-11-28 refused every upload (HTTP 422, "Cannot upload assets to
+      # an immutable release") and no bundle was ever published.
+      # `kovan-cli derived-cache-fetch` picks the newest kovan-derived-*
+      # release that has the zip. Older ones are deleted (newest 3 kept);
+      # a failed delete only warns.
+      - name: Publish as a kovan-derived release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view kovan-derived >/dev/null 2>&1 || gh release create kovan-derived \
-            --prerelease --target "${{ needs.tests.outputs.sha }}" --title "kovan derived cache (nightly)" \
-            --notes "The derived kovan.toml cache (GitHub #1779), rebuilt nightly; \`kovan-cli derived-cache-fetch\` downloads it. Its kovan-derived.json names the commit it was built at."
-          gh release upload kovan-derived kovan-derived.zip --clobber
+          sha="${{ needs.tests.outputs.sha }}"
+          tag="kovan-derived-${sha:0:12}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag already published; nothing to do"
+          else
+            gh release create "$tag" kovan-derived.zip --prerelease --target "$sha" \
+              --title "kovan derived cache (nightly, ${sha:0:12})" \
+              --notes "The derived kovan.toml cache (GitHub #1779, #1776) at ${sha}; \`kovan-cli derived-cache-fetch\` downloads the newest. Its kovan-derived.json names the commit it was built at."
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("kovan-derived"))] | sort_by(.created_at) | reverse | .[3:] | .[].tag_name' |
+          while read -r old; do
+            gh release delete "$old" --yes --cleanup-tag || echo "::warning title=kovan nightly::could not delete release $old"
+          done
 
   # ── 2. Merge the per-crate records, run the targeted pass, open the PR ────
   record:

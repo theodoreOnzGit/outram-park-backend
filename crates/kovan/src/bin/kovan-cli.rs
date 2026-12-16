@@ -524,8 +524,8 @@ enum Command {
     },
     /// Re-imports a ZIP made by `export-zip` (or the web side) into a
     /// library, three-way per file: nothing authored is overwritten;
-    /// conflicts and binary files are set aside under `.kovan/import/`,
-    /// and deletions are only listed.
+    /// conflicts are set aside under `.kovan/import/`, binary files are
+    /// written with the text files (#2123), and deletions are only listed.
     ImportZip {
         /// The library folder.
         #[arg(long)]
@@ -546,8 +546,8 @@ enum Command {
         #[arg(long)]
         commit: Option<String>,
     },
-    /// Downloads a derived-cache zip (default: the `kovan-derived` release
-    /// of the GitHub `origin`) into `target/kovan/derived/` (GitHub #1779),
+    /// Downloads a derived-cache zip (default: the newest nightly
+    /// `kovan-derived-<commit>` release of the GitHub `origin`) into `target/kovan/derived/` (GitHub #1779),
     /// instead of a full `rust-analyzer scip` run. A fixed `kovan` user
     /// agent; nothing about the user is sent.
     DerivedCacheFetch {
@@ -1774,14 +1774,13 @@ fn import_zip(library: &std::path::Path, zip: &std::path::Path) -> Result<(), St
     for (what, list) in [
         ("written", &r.written),
         ("conflict (nothing overwritten)", &r.conflicts),
-        ("binary, set aside", &r.binary_set_aside),
         ("deleted in the ZIP, not deleted here", &r.pending_deletions),
     ] {
         for path in list {
             println!("  {what}: {path}");
         }
     }
-    if !r.conflicts.is_empty() || !r.binary_set_aside.is_empty() {
+    if !r.conflicts.is_empty() {
         println!("  set-aside copies: {}", r.set_aside_dir.display());
     }
     Ok(())

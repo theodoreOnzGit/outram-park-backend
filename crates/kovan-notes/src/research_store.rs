@@ -370,19 +370,32 @@ fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
         return Ok(());
     }
 
-    // 1. Check.
-    let mut befores = Vec::with_capacity(changes.changes.len());
-    let mut conflicts = Vec::new();
+    // Every file of the set, text then binary: target, base, new bytes.
+    let mut writes: Vec<(PathBuf, Option<Revision>, &[u8])> = Vec::with_capacity(changes.changes.len() + changes.binaries.len());
     for change in &changes.changes {
-        let path = match resolved(resolve, &change.key) {
-            Ok(p) => p,
+        match resolved(resolve, &change.key) {
+            Ok(p) => writes.push((p, change.base, change.new_text.as_bytes())),
             Err(e) => return Err(e),
-        };
+        }
+    }
+    // Binary files (#2123): journalled by hash like any other file.
+    for b in &changes.binaries {
+        match kovan_core::interop::safe_entry_name(&b.path) {
+            Ok(n) if n == b.path => writes.push((base.join(&b.path), b.base, &b.bytes)),
+            Ok(_) | Err(_) => return Err(StoreError::Unplaced(DocKey::File(b.path.clone()))),
+        }
+    }
+
+    // 1. Check.
+    let mut befores = Vec::with_capacity(writes.len());
+    let mut conflicts = Vec::new();
+    for (path, change_base, _) in &writes {
+        let path = path.clone();
         let current = match current_revision(&path) {
             Ok(c) => c,
             Err(e) => return Err(e),
         };
-        match (change.base, current) {
+        match (*change_base, current) {
             (_, None) => {}
             (None, Some(_)) => conflicts.push((path.clone(), None)),
             (Some(base), Some(now)) if now != base => {
@@ -399,10 +412,10 @@ fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
     // 2. Journal, before any temp exists, so a crash at any later point
     // leaves a journal naming every temp it may have left (design §4.1,
     // steps 2 and 3 swapped on 2026-12-15).
-    let mut entries = Vec::with_capacity(changes.changes.len());
+    let mut entries = Vec::with_capacity(writes.len());
     let mut id = <sha2::Sha256 as sha2::Digest>::new();
-    for (change, (path, before)) in changes.changes.iter().zip(&befores) {
-        let new = Revision::of(change.new_text.as_bytes());
+    for ((_, _, bytes), (path, before)) in writes.iter().zip(&befores) {
+        let new = Revision::of(bytes);
         sha2::Digest::update(&mut id, relative(base, path).as_bytes());
         sha2::Digest::update(&mut id, new.0);
         entries.push(JournalEntry {
@@ -438,8 +451,21 @@ fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
 
     // 3. Stage. On failure the journal rolls the set back: nothing has
     // been renamed, so every target still holds its `before`.
-    for (change, (path, _)) in changes.changes.iter().zip(&befores) {
-        match write_synced(&temp_of(path), change.new_text.as_bytes()) {
+    for ((_, _, bytes), (path, _)) in writes.iter().zip(&befores) {
+        // A file new to the library may be in a folder new to it too (a
+        // new paper's PDF); an empty folder left by a roll-back is harmless.
+        if let Some(parent) = path.parent() {
+            match std::fs::create_dir_all(parent) {
+                Ok(()) => {}
+                Err(source) => {
+                    match recover_in(base) {
+                        Ok(_) | Err(_) => {}
+                    }
+                    return Err(io_err(parent, true, source));
+                }
+            }
+        }
+        match write_synced(&temp_of(path), bytes) {
             Ok(()) => {}
             Err(e) => {
                 match recover_in(base) {
@@ -764,12 +790,10 @@ mod tests {
     fn a_stale_file_late_in_the_set_stops_every_write() {
         let (_d, root) = library();
         std::fs::write(root.mindmap_markdown(), "edited elsewhere").unwrap();
-        let set = ChangeSet {
-            changes: vec![
+        let set = ChangeSet::of(vec![
                 change(DocKey::Paper("p".into()), None, "paper text"),
                 change(DocKey::Mindmap, Some("what we read"), "mindmap text"),
-            ],
-        };
+            ]);
         let mut ws = ResearchWorkspace::new();
         match persist(&root, &mut ws, &set) {
             Err(StoreError::Conflict(c)) => {
@@ -789,7 +813,7 @@ mod tests {
     fn a_file_created_since_reading_is_a_conflict() {
         let (_d, root) = library();
         std::fs::write(root.mindmap_markdown(), "new").unwrap();
-        let set = ChangeSet { changes: vec![change(DocKey::Mindmap, None, "mine")] };
+        let set = ChangeSet::of(vec![change(DocKey::Mindmap, None, "mine")]);
         match persist(&root, &mut ResearchWorkspace::new(), &set) {
             Err(StoreError::Conflict(c)) => assert!(c[0].1.is_none()),
             other => panic!("expected Changed, got {other:?}"),
@@ -802,12 +826,10 @@ mod tests {
     fn matching_bases_write_every_file() {
         let (_d, root) = library();
         std::fs::write(root.paper_markdown("p"), "old").unwrap();
-        let set = ChangeSet {
-            changes: vec![
+        let set = ChangeSet::of(vec![
                 change(DocKey::Paper("p".into()), Some("old"), "paper text"),
                 change(DocKey::Mindmap, Some("gone"), "mindmap text"),
-            ],
-        };
+            ]);
         let mut ws = ResearchWorkspace::new();
         persist(&root, &mut ws, &set).unwrap();
         assert_eq!(std::fs::read_to_string(root.paper_markdown("p")).unwrap(), "paper text");
@@ -829,12 +851,10 @@ mod tests {
     /// does not exist yet.
     fn crash_set(root: &KovanRoot) -> ChangeSet {
         std::fs::write(root.paper_markdown("p"), "old").unwrap();
-        ChangeSet {
-            changes: vec![
+        ChangeSet::of(vec![
                 change(DocKey::Paper("p".into()), Some("old"), "paper text"),
                 change(DocKey::Mindmap, None, "mindmap text"),
-            ],
-        }
+            ])
     }
 
     /// Nothing but the targets is left: no temp, no journal (what `git
@@ -909,6 +929,70 @@ mod tests {
         assert_clean(&root);
     }
 
+    /// Methodology (#2123, binary files journalled by hash): a change set
+    /// of one text file and one binary file in a folder that does not exist
+    /// yet. (1) The binary's base is stale: the whole set is refused and
+    /// nothing is written. (2) A name that is not a plain relative path is
+    /// refused before anything is written. (3) A crash after staging: the
+    /// journal (format unchanged) names the binary by hash and recovery
+    /// rolls both forward. (4) An uninterrupted persist writes both and
+    /// leaves nothing behind.
+    ///
+    /// Result (2026-12-16): passes.
+    #[test]
+    fn binary_files_are_written_with_the_set_by_hash() {
+        use kovan_core::workspace::BinaryChange;
+        let pdf = |base: Option<&[u8]>, path: &str| BinaryChange {
+            path: path.to_string(),
+            base: base.map(Revision::of),
+            bytes: vec![0x25, 0x50, 0xff, 0x00],
+        };
+        let set_with = |b: BinaryChange| ChangeSet {
+            changes: vec![change(DocKey::Mindmap, None, "mindmap text")],
+            binaries: vec![b],
+        };
+        let (_d, root) = library();
+        let target = root.path().join("papers/new/new.pdf");
+
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(&target, [1u8, 2]).unwrap();
+        match persist(&root, &mut ResearchWorkspace::new(), &set_with(pdf(Some(&[9u8]), "papers/new/new.pdf"))) {
+            Err(StoreError::Conflict(c)) => assert_eq!(c[0].0, target),
+            other => panic!("expected a conflict, got {other:?}"),
+        }
+        assert_eq!(std::fs::read(&target).unwrap(), [1u8, 2]);
+        assert!(!root.mindmap_markdown().exists());
+        std::fs::remove_dir_all(root.path().join("papers/new")).unwrap();
+
+        for bad in ["../escape.pdf", "/abs.pdf", "papers//x.pdf"] {
+            match persist(&root, &mut ResearchWorkspace::new(), &set_with(pdf(None, bad))) {
+                Err(StoreError::Unplaced(_)) => {}
+                other => panic!("{bad}: expected a refusal, got {other:?}"),
+            }
+        }
+        assert!(!root.mindmap_markdown().exists() && !root.path().parent().unwrap().join("escape.pdf").exists());
+
+        let set = set_with(pdf(None, "papers/new/new.pdf"));
+        persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Staging).unwrap();
+        let journal = std::fs::read_dir(pending_dir(&root)).unwrap().next().unwrap().unwrap().path();
+        let text = std::fs::read_to_string(journal).unwrap();
+        assert!(text.contains("format = 1") && text.contains(&Revision::of(&[0x25, 0x50, 0xff, 0x00]).to_string()), "{text}");
+        let reports = recover(&root).unwrap();
+        match &reports[0].outcome {
+            RecoveryOutcome::RolledForward(written) => assert_eq!(written.len(), 2),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(std::fs::read(&target).unwrap(), [0x25, 0x50, 0xff, 0x00]);
+        assert_clean(&root);
+
+        std::fs::remove_dir_all(root.path().join("papers/new")).unwrap();
+        std::fs::remove_file(root.mindmap_markdown()).unwrap();
+        persist(&root, &mut ResearchWorkspace::new(), &set).unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), [0x25, 0x50, 0xff, 0x00]);
+        assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap(), "mindmap text");
+        assert_clean(&root);
+    }
+
     /// Crash after the first rename: the second is finished.
     #[test]
     fn a_crash_between_renames_rolls_forward() {
@@ -961,9 +1045,7 @@ mod tests {
         let (_d, root) = library();
         let set = crash_set(&root);
         persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Staging).unwrap();
-        let next = ChangeSet {
-            changes: vec![change(DocKey::Paper("p".into()), Some("paper text"), "again")],
-        };
+        let next = ChangeSet::of(vec![change(DocKey::Paper("p".into()), Some("paper text"), "again")]);
         match persist(&root, &mut ResearchWorkspace::new(), &next) {
             Err(StoreError::Recovered(r)) => assert_eq!(r.len(), 1),
             other => panic!("expected Recovered, got {other:?}"),

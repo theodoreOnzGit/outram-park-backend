@@ -7,7 +7,7 @@
 ## Counts
 
 - **L3 concepts: 309** (219 from the NRC/ORNL text, `nrc`; 90 needed by outram-park and named only implicitly, `outram-park`).
-- **L4 seed tags: 192** across 40 crates.
+- **L4 seed tags: 192** across 42 crates.
 
 | Crate | Seed tags |
 |---|---|
@@ -22,9 +22,11 @@
 | `dover` | 1 |
 | `farrer-park` | 3 |
 | `kaki-bukit` | 1 |
-| `kovan` | 4 |
+| `kovan` | 1 |
 | `kovan-literature` | 1 |
 | `kovan-metrics` | 2 |
+| `kovan-notes` | 2 |
+| `kovan-review` | 1 |
 | `nee_soon` | 11 |
 | `njoy-outram-park-fork` | 17 |
 | `outram-blender` | 4 |

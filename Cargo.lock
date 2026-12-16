@@ -5993,6 +5993,7 @@ dependencies = [
  "dunce",
  "kopitiam-semantic",
  "kovan-common",
+ "kovan-core",
  "kovan-discovery",
  "kovan-literature",
  "kovan-notes",

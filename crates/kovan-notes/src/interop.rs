@@ -8,16 +8,19 @@
 //! ([`crate::research_store`]), so an import is staleness-checked and
 //! recoverable like any edit.
 //!
+//! **Binary files** (a PDF, a dataset) the import takes or adds are written
+//! through the same writer, in the same change set as the text files
+//! ([`kovan_core::workspace::BinaryChange`], #2123, maintainer decision
+//! 2026-12-16: journalled by hash). ~~They were set aside under
+//! `.kovan/import/<id>/` and never written, because the change set carried
+//! only text.~~ CORRECTED 2026-12-16.
+//!
 //! **What is not done here yet** (follow-up issue, maintainer decisions):
-//! - **Binary files are not written into the library.** The writer's
-//!   change set carries text (`FileChange::new_text`), and making it carry
-//!   bytes changes the persist journal's format. A binary file the import
-//!   would add or take (a PDF) is set aside under `.kovan/import/<id>/`
-//!   and listed, never written blindly.
 //! - **Deletions are listed, not made.** The change set has no delete, and
 //!   §5 asks for the user's confirmation anyway.
-//! - **`[[corpus_ref]]` is written empty**: no existing code names the
-//!   standard-corpus documents a library refers to by citekey and hash.
+//! - ~~**`[[corpus_ref]]` is written empty**: no existing code names the
+//!   standard-corpus documents a library refers to by citekey and hash.~~
+//!   CORRECTED 2026-12-16 (#2123): [`corpus_refs`] defines and lists them.
 
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -26,10 +29,10 @@ use std::path::{Path, PathBuf};
 use kovan_core::command::ResearchCommand;
 use kovan_core::document::Revision;
 use kovan_core::interop::{
-    check_entries, plan_reimport, safe_entry_name, sha256_hex, verify, Decision, EntryMeta, Manifest, ManifestFile,
+    check_entries, plan_reimport, safe_entry_name, sha256_hex, verify, CorpusRef, Decision, EntryMeta, Manifest, ManifestFile,
     Submodule, FORMAT, MANIFEST,
 };
-use kovan_core::workspace::{ChangeSet, DocKey, FileChange};
+use kovan_core::workspace::{BinaryChange, ChangeSet, DocKey, FileChange};
 
 /// The derived folder an import sets files aside in, under the library.
 pub const IMPORT_DIR: &str = ".kovan/import";
@@ -95,13 +98,97 @@ pub fn export(root: &Path, exported_at: &str) -> Result<(Vec<u8>, Manifest), Str
             .map(|(path, bytes)| ManifestFile { path: path.clone(), sha256: sha256_hex(bytes), base_sha256: None, added: false })
             .collect(),
         removed: Vec::new(),
+        corpus_refs: {
+            let library = crate::root::KovanRoot::open(root);
+            let papers = match &library {
+                Ok(r) => match r.papers_dir().strip_prefix(root) {
+                    Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+                    Err(_) => "papers".to_string(),
+                },
+                Err(_) => "papers".to_string(),
+            };
+            let corpus = crate::standard_corpus::StandardCorpus::for_root(library.as_ref().ok());
+            corpus_refs(&files, &papers, &corpus)
+        },
         submodules,
-        corpus_refs: Vec::new(),
     };
     match write_zip(&manifest, &files) {
         Ok(bytes) => Ok((bytes, manifest)),
         Err(e) => Err(e),
     }
+}
+
+/// The standard-corpus documents a library refers to (#2123), for the
+/// manifest's `[[corpus_ref]]`: never copied into the ZIP, named so the
+/// other side can find its own copy. A document is referred to when
+///
+/// - a notes paper is filed under one of its names (citekey, corpus id or
+///   alias, [`crate::corpus_citekeys`]): the library tracks
+///   `<papers>/<key>/` or `<papers>/<year>/<key>/` with its entity marker
+///   ([`crate::entity::ENTITY_MARKER`]) in it; or
+/// - a tracked text file names it by node id, `corpus:literature/<id>`: a
+///   mind-map link, relation or artifact link to it.
+///
+/// Each is listed once, under its citekey, sorted by citekey, with the
+/// SHA-256 of its PDF in this machine's corpus checkout; the hash is empty
+/// when the PDF is not here (the reference still holds).
+pub fn corpus_refs(
+    files: &BTreeMap<String, Vec<u8>>,
+    papers: &str,
+    corpus: &crate::standard_corpus::StandardCorpus,
+) -> Vec<CorpusRef> {
+    use crate::corpus::CorpusLiterature;
+    let mut found: Vec<&'static CorpusLiterature> = Vec::new();
+    let mut note = |lit: &'static CorpusLiterature| {
+        if !found.iter().any(|l| l.id == lit.id) {
+            found.push(lit);
+        }
+    };
+    let prefix = format!("{}/", papers.trim_end_matches('/'));
+    const NODE: &str = "corpus:literature/";
+    for (path, bytes) in files {
+        // A paper is the folder holding its entity marker, flat
+        // (`<papers>/<key>/`) or in a year folder (`<papers>/<year>/<key>/`).
+        if let Some(rest) = path.strip_prefix(&prefix) {
+            let parts: Vec<&str> = rest.split('/').collect();
+            let key = match parts.as_slice() {
+                [key, marker] | [_, key, marker] if *marker == crate::entity::ENTITY_MARKER => Some(*key),
+                _ => None,
+            };
+            if let Some(lit) = key.and_then(crate::corpus_citekeys::resolve) {
+                note(lit);
+            }
+        }
+        let text = match std::str::from_utf8(bytes) {
+            Ok(t) => t,
+            Err(_) => continue,
+        };
+        let mut at = 0;
+        while let Some(i) = text[at..].find(NODE) {
+            let start = at + i + NODE.len();
+            let id: String = text[start..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+                .collect();
+            let id = id.trim_end_matches('.');
+            if let Some(lit) = crate::standard_corpus::entry(id) {
+                note(lit);
+            }
+            at = start;
+        }
+    }
+    let mut refs: Vec<CorpusRef> = found
+        .into_iter()
+        .map(|lit| CorpusRef {
+            citekey: crate::corpus_citekeys::citekey_of(lit.id).unwrap_or(lit.id).to_string(),
+            sha256: match corpus.locate(lit).map(std::fs::read) {
+                Some(Ok(b)) => sha256_hex(&b),
+                Some(Err(_)) | None => String::new(),
+            },
+        })
+        .collect();
+    refs.sort_by(|a, b| a.citekey.cmp(&b.citekey));
+    refs
 }
 
 /// A ZIP of `manifest` and `files`, deterministic (module doc of
@@ -219,14 +306,12 @@ pub fn read_zip(bytes: &[u8]) -> Result<(Manifest, BTreeMap<String, Vec<u8>>), S
 pub struct ImportReport {
     /// Every file the ZIP concerns, with its decision, sorted by path.
     pub decisions: Vec<(String, Decision)>,
-    /// Files written into the library (taken or added), through the writer.
+    /// Files written into the library (taken or added), text and binary,
+    /// through the writer.
     pub written: Vec<String>,
     /// Conflicts: nothing overwritten; the ZIP's version, when it has one,
     /// is under [`Self::set_aside_dir`].
     pub conflicts: Vec<String>,
-    /// Binary files the import would take or add, set aside instead
-    /// (module doc).
-    pub binary_set_aside: Vec<String>,
     /// Deleted in the ZIP, unchanged here: deleted only once the user
     /// confirms (not done by this function).
     pub pending_deletions: Vec<String>,
@@ -236,9 +321,9 @@ pub struct ImportReport {
 }
 
 /// Re-import the ZIP `bytes` into the library at `root` (§5 table): files
-/// unchanged here and changed in the ZIP, and files new in the ZIP, are
-/// written through the one writer; conflicts and binary files are set
-/// aside under `.kovan/import/<id>/`; deletions are listed for the user to
+/// unchanged here and changed in the ZIP, and files new in the ZIP, text
+/// or binary, are written through the one writer as one change set;
+/// conflicts are set aside under `.kovan/import/<id>/`; deletions are listed for the user to
 /// confirm. A file the ZIP does not concern is never touched.
 ///
 /// # Errors
@@ -263,6 +348,7 @@ pub fn reimport(root: &Path, bytes: &[u8]) -> Result<ImportReport, String> {
     let id = &sha256_hex(bytes)[..16];
     let mut report = ImportReport { set_aside_dir: root.join(IMPORT_DIR).join(id), ..ImportReport::default() };
     let mut changes: Vec<FileChange> = Vec::new();
+    let mut binaries: Vec<BinaryChange> = Vec::new();
     let mut set_aside: Vec<&str> = Vec::new();
     for (path, decision) in &decisions {
         match decision {
@@ -276,8 +362,12 @@ pub fn reimport(root: &Path, bytes: &[u8]) -> Result<ImportReport, String> {
                     report.written.push(path.clone());
                 }
                 Some(Err(_)) => {
-                    set_aside.push(path);
-                    report.binary_set_aside.push(path.clone());
+                    binaries.push(BinaryChange {
+                        path: path.clone(),
+                        base: desktop.get(path).map(|b| Revision::of(b)),
+                        bytes: zip_files.get(path).cloned().unwrap_or_default(),
+                    });
+                    report.written.push(path.clone());
                 }
                 None => {}
             },
@@ -309,8 +399,9 @@ pub fn reimport(root: &Path, bytes: &[u8]) -> Result<ImportReport, String> {
             return Err(format!("{}: {e}", dest.display()));
         }
     }
-    if !changes.is_empty() {
-        let command = ResearchCommand::Rewrite(ChangeSet { changes });
+    report.written.sort();
+    if !changes.is_empty() || !binaries.is_empty() {
+        let command = ResearchCommand::Rewrite(ChangeSet { changes, binaries });
         if let Err(e) = crate::research_store::run_in_folder(root, &command) {
             return Err(e.to_string());
         }
@@ -350,6 +441,47 @@ mod tests {
         d
     }
 
+    /// Methodology (#2123): `corpus_refs` over a library's files: a notes
+    /// paper filed in a year folder under an alias of the NJOY2016 manual,
+    /// a file named like another corpus id that is not a paper folder, a mind-map line
+    /// linking WASH-1400 by node id (twice, once at the end of a sentence),
+    /// a link to an id no corpus entry has, and a binary file; a corpus
+    /// checkout holding WASH-1400's PDF only. Pass: two references, each
+    /// once, under their citekeys, sorted; WASH-1400's hash is its PDF's,
+    /// the NJOY manual's empty (its PDF is not in that checkout); the
+    /// unknown id adds nothing.
+    ///
+    /// Result (2026-12-16): passes.
+    #[test]
+    fn corpus_references_are_found_by_paper_folder_and_node_id() {
+        use crate::standard_corpus::{entry, StandardCorpus};
+        let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+        files.insert("papers/2022/2022laur1720093/2022laur1720093.md".into(), b"# NJOY\n".to_vec());
+        files.insert(format!("papers/2022/2022laur1720093/{}", crate::entity::ENTITY_MARKER), b"".to_vec());
+        // A file under a non-paper folder named like a corpus id is no paper.
+        files.insert("papers/2026/nureg-2201.md".into(), b"x".to_vec());
+        files.insert(
+            "mindmap.md".into(),
+            b"see corpus:literature/wash-1400 and corpus:literature/wash-1400.\ncorpus:literature/no-such-doc\n".to_vec(),
+        );
+        files.insert("papers/x/x.pdf".into(), vec![0xff, 0x00]);
+        let checkout = tempfile::tempdir().unwrap();
+        let wash = entry("wash-1400").unwrap();
+        let pdf = checkout.path().join(wash.corpus_file.unwrap());
+        std::fs::create_dir_all(pdf.parent().unwrap()).unwrap();
+        std::fs::write(&pdf, b"%PDF wash").unwrap();
+        let corpus = StandardCorpus::with_checkouts(vec![checkout.path().to_path_buf()]);
+        let refs = corpus_refs(&files, "papers", &corpus);
+        let njoy = crate::corpus_citekeys::resolve("2022laur1720093").unwrap();
+        let mut want = vec![
+            CorpusRef { citekey: "usnuclearregulatorycommission1975reactor".into(), sha256: sha256_hex(b"%PDF wash") },
+            CorpusRef { citekey: crate::corpus_citekeys::citekey_of(njoy.id).unwrap().into(), sha256: String::new() },
+        ];
+        want.sort_by(|a, b| a.citekey.cmp(&b.citekey));
+        assert_eq!(refs, want);
+        assert!(corpus_refs(&BTreeMap::new(), "papers", &corpus).is_empty());
+    }
+
     /// Methodology (§5.1 round-trip gate): export a library, re-import the
     /// ZIP into a clone of it, export the clone. Pass: the re-import writes
     /// nothing and every decision is `Same`, the two exports are the same
@@ -383,9 +515,11 @@ mod tests {
     /// library where one file also changed. Pass: the §5 table per file:
     /// a file changed only in the ZIP is taken, one changed only here is
     /// kept, one changed on both sides is a conflict set aside with nothing
-    /// overwritten, a new text file is added, a binary change is set aside,
-    /// a removal waits for confirmation; and a file the ZIP does not
-    /// mention is untouched.
+    /// overwritten, a new text file is added, a binary change is written
+    /// (#2123; it was set aside until 2026-12-16), a new binary file in a
+    /// new folder is added, a removal waits for confirmation; and a file
+    /// the ZIP does not mention is untouched. Nothing is left in
+    /// `.kovan/pending`.
     #[test]
     fn a_reimport_follows_the_three_way_table() {
         let lib = library();
@@ -410,6 +544,13 @@ mod tests {
         edit("both.md", b"theirs\n");
         edit("papers/smith2020/smith2020.pdf", &[0xff, 0xfe, 9]);
         files.insert("new.md".into(), b"new\n".to_vec());
+        files.insert("papers/jones2021/jones2021.pdf".into(), vec![0x25, 0xff, 0x00]);
+        m2.files.push(ManifestFile {
+            path: "papers/jones2021/jones2021.pdf".into(),
+            sha256: sha256_hex(&[0x25, 0xff, 0x00]),
+            base_sha256: None,
+            added: true,
+        });
         m2.files.push(ManifestFile { path: "new.md".into(), sha256: sha256_hex(b"new\n"), base_sha256: None, added: true });
         files.remove("gone.md");
         let gone = m2.files.iter().position(|f| f.path == "gone.md").unwrap();
@@ -429,13 +570,14 @@ mod tests {
         assert_eq!(read("both.md"), "mine\n", "conflict: nothing overwritten");
         assert_eq!(std::fs::read_to_string(r.set_aside_dir.join("both.md")).unwrap(), "theirs\n", "the ZIP's version set aside");
         assert_eq!(read("new.md"), "new\n", "new in the ZIP: added");
-        assert_eq!(std::fs::read(p.join("papers/smith2020/smith2020.pdf")).unwrap(), [0xff, 0xfe, 0, 1], "binary not written");
-        assert_eq!(std::fs::read(r.set_aside_dir.join("papers/smith2020/smith2020.pdf")).unwrap(), [0xff, 0xfe, 9]);
+        assert_eq!(std::fs::read(p.join("papers/smith2020/smith2020.pdf")).unwrap(), [0xff, 0xfe, 9], "binary taken");
+        assert_eq!(std::fs::read(p.join("papers/jones2021/jones2021.pdf")).unwrap(), [0x25, 0xff, 0x00], "new binary added");
+        assert!(!r.set_aside_dir.join("papers").exists(), "no binary set aside");
+        assert!(!p.join(".kovan/pending").exists(), "the change set finished");
         assert_eq!(read("gone.md"), "base\n", "a deletion waits for confirmation");
         assert_eq!(read("untouched.md"), "here\n");
-        assert_eq!(r.written, ["new.md", "notes.md"]);
+        assert_eq!(r.written, ["new.md", "notes.md", "papers/jones2021/jones2021.pdf", "papers/smith2020/smith2020.pdf"]);
         assert_eq!(r.conflicts, ["both.md"]);
-        assert_eq!(r.binary_set_aside, ["papers/smith2020/smith2020.pdf"]);
         assert_eq!(r.pending_deletions, ["gone.md"]);
         assert!(r.set_aside_dir.starts_with(p.join(".kovan/import")));
     }

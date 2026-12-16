@@ -1226,7 +1226,7 @@ doc_hash = "sha256:a0bcc4ce471a0aafe2f48a13fdc2689b54ba22da59058a3f27315cdfb0b9a
 id = "fn:b5f9279c83b471aa"
 name = "plan_with_session"
 qual = "plan_with_session"
-hash = "sha256:8519a9f3d0756910d1baadbb98c29f9e2b03b1a53266097e9c6f564589f063ac"
+hash = "sha256:337e8a50804add52d1f217d699f4b8e8e6d155b0217c01e8f649c4f268a3bd2e"
 doc_hash = "sha256:abbd13d9176cae1c51255b131aa98d0a273c32cab3a3177ab0b5dea303fc4398"
 
 [[module."concept_ops.rs".function]]
@@ -1411,7 +1411,7 @@ doc_hash = "sha256:133c8ddcc9ffb3a2aea06274cc5f711dde91a54fde7c6baca995ef96afbb5
 id = "fn:1f686b8340033d61"
 name = "save"
 qual = "save"
-hash = "sha256:966d46f6a28fd13e56abd0ba08ca6e4d7b22f6ad02e01953e2fa2cfd05e9b3c5"
+hash = "sha256:3c0fed66a6d7f5627f8ab094eb91ba4457c64ee1c90f3719b9b691a694fe5ea0"
 doc_hash = "sha256:2c962d28064bca39d9aa3a4c0820ef81e9e517b0b66804393adabaa88bb54b74"
 
 [[module."connections.rs".function]]
@@ -4274,22 +4274,37 @@ name = "ImportReport"
 qual = "ImportReport"
 item = "type"
 shape = "struct"
-hash = "sha256:a266ad242fd9f91ed8602a22933a09b3ae27a6afc56479dcdf01e186ace26e48"
+hash = "sha256:9d52394e1390ec501d0ffb85c522b93247de339a2e92ae41015fdd5dedb832f3"
 doc_hash = "sha256:81f0a51440f6fac65db034660c305f1c11bc1f4a0e1030ff77c122eed27f3737"
 
 [[module."interop.rs".function]]
 id = "fn:b8174ab272e81fb6"
 name = "a_reimport_follows_the_three_way_table"
 qual = "a_reimport_follows_the_three_way_table"
-hash = "sha256:ca1b0b9789dfad48025a3d10ec7ea7d0a54a85347ef4605dd8ba2ba62a011bcd"
-doc_hash = "sha256:2c9283fa29708566f55b88cddbf186a311df0a1bbd3dec0be18d2570b966c978"
+hash = "sha256:93897743bcaf360b6c4b0f73943e3573c7694e58c8a319115ff0a1ce4dd491b9"
+doc_hash = "sha256:0b9526161296e301a08c3688e1bba0be5c22f8fd02f00fe76e9dbba7162ab967"
 test = true
+
+[[module."interop.rs".function]]
+id = "fn:aff8c83a520dc7e1"
+name = "corpus_references_are_found_by_paper_folder_and_node_id"
+qual = "corpus_references_are_found_by_paper_folder_and_node_id"
+hash = "sha256:cce6f933d8ec8f91735ee82eb6b0446f9fb8722f67ccf3cd91012ffb9fd74819"
+doc_hash = "sha256:5d2ab31308c7937230898b6ddf89a1f6ca449c67eabff3e31966a27317666969"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:cb365a8f06ccb8c5"
+name = "corpus_refs"
+qual = "corpus_refs"
+hash = "sha256:7969bd7b8fb5cdcce847e04c29beceac9f91d89654468460f5d71098b979ab5d"
+doc_hash = "sha256:66997898e698885172295ee4f9442c8998cd853029ab1bd3c712d4619d22e853"
 
 [[module."interop.rs".function]]
 id = "fn:be950b18ca379b22"
 name = "export"
 qual = "export"
-hash = "sha256:0f8691cca26369b0d84f14f035bea6a23075e75edeebeb150bd6ed14b12b00fc"
+hash = "sha256:ea87f7efdb1e0857186cf79bd8ca5b91e11fb7d3851111c2cd166b1e1cdb0532"
 doc_hash = "sha256:3c7b9af196a4f5e350be29a32492fc36ad140e73894d75b2ea2c352acae5f8b7"
 
 [[module."interop.rs".function]]
@@ -4335,8 +4350,8 @@ doc_hash = "sha256:1b7d9ae67287bed70064f769ddb653e9c4fe840e2dd3bf9b724422e5f9edf
 id = "fn:5a516a4c1d788c13"
 name = "reimport"
 qual = "reimport"
-hash = "sha256:2969e0fc3c619da5e47d21aea19e99a81053a75e608adc508266ba4c1d6fce15"
-doc_hash = "sha256:46198d8074c5daee9752549d274f8a01d4d78ca3e9d2d295f5e241fc483f4252"
+hash = "sha256:2bd9872998586a6c38a1f66d2444b9f86538c4d4f2366904da90b852807cd355"
+doc_hash = "sha256:b6ec8f1d0b42a5ebbe514c854a27cab58b72ec63aa8c8a9e54175d9e00f56497"
 
 [[module."interop.rs".function]]
 id = "fn:4641b3ac31e7ab37"
@@ -5834,7 +5849,7 @@ test = true
 id = "fn:b92054644a476a52"
 name = "a_file_created_since_reading_is_a_conflict"
 qual = "a_file_created_since_reading_is_a_conflict"
-hash = "sha256:4a0510c0e79d1f0fcbbe67229aeb5dc302fd0a09e2602d3be9ed539f423e006f"
+hash = "sha256:f46ec873772711ea1388f6bac32eadcba723520f7ee365ef64a9353fcd17aa49"
 doc_hash = "sha256:61dbf7013350da9757f78040cf9ea7062a3f5ca09192b5e199c46e26228294f7"
 test = true
 
@@ -5850,7 +5865,7 @@ test = true
 id = "fn:8187fcd924e6b893"
 name = "a_persist_after_a_crash_recovers_first"
 qual = "a_persist_after_a_crash_recovers_first"
-hash = "sha256:401ddc27042b6d112799f0790e424cba82e7891488a2410bead9bfd3d2c4c5c9"
+hash = "sha256:4547cef2865866a6880b29993f42b70fc10017f65f68bf1e28c0fa3968196a99"
 doc_hash = "sha256:e4193325b01c9c4bfb89a7222de168a208063c47c71f84543d85ead8a6a89a64"
 test = true
 
@@ -5858,7 +5873,7 @@ test = true
 id = "fn:452e5fae9e21c9e1"
 name = "a_stale_file_late_in_the_set_stops_every_write"
 qual = "a_stale_file_late_in_the_set_stops_every_write"
-hash = "sha256:1452b16918f8527f14d0e165f6be43c36da8463421f3e6fa8665e8ecdf6a85ec"
+hash = "sha256:2a9b299a07dcced4c7d3dd7a675bf760460f54ea6119218aa447ed3ba54836ce"
 doc_hash = "sha256:132de4c72717e9dd55b36c2bcd0416d6fc37f5f84e0a60ba771c64127e7a351e"
 test = true
 
@@ -5909,6 +5924,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."research_store.rs".function]]
+id = "fn:80f31b67dadb88a6"
+name = "binary_files_are_written_with_the_set_by_hash"
+qual = "binary_files_are_written_with_the_set_by_hash"
+hash = "sha256:405f2233ea89691c240ada3bb8190043a10f5b4e680af5372d57fca00b708253"
+doc_hash = "sha256:54fd45345e62e987950596b97f6445eb43e0bd50665488cfc0579c7158159d0a"
+test = true
+
+[[module."research_store.rs".function]]
 id = "fn:c66b2e98022f9e00"
 name = "change"
 qual = "change"
@@ -5920,7 +5943,7 @@ test = true
 id = "fn:27c137afd185cad1"
 name = "crash_set"
 qual = "crash_set"
-hash = "sha256:6f6122b41e3aff030e4f35ccf9866f71c1cbe8a059c20aa257e95618e2d9e410"
+hash = "sha256:8fdd9cd0db557743ea6a40c5033048a947aff9cfd56ff6bd38438622a9bb6ba8"
 doc_hash = "sha256:9045e7ae4003e20c50cfd478b6ab7a841cf37d962096e14cbbf7888600cf74d3"
 test = true
 
@@ -5971,7 +5994,7 @@ doc_hash = "sha256:6cac9ac7690f3621715bc5254ac35f7dde0c4259440a2ebb60027d3101652
 id = "fn:1dcc226862402afb"
 name = "matching_bases_write_every_file"
 qual = "matching_bases_write_every_file"
-hash = "sha256:63881a69c0bdb4f0c889de20f65be4d164ad69e3298a5c8506d57c228084fad8"
+hash = "sha256:16ea34c19e7a017b30a4033f1f85243e89d7f10226cc056d727ab079bcaaf67b"
 doc_hash = "sha256:6cd4ca0429ab6eb58235620c9abce86883a03c15c13bc43dd65f533d461f5079"
 test = true
 
@@ -6036,7 +6059,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:5320871ac1dcd1f1"
 name = "persist_until_in"
 qual = "persist_until_in"
-hash = "sha256:c6ee614cf9d2b62a5e63eb08f383a6fada55f155dd943490689891fde8cd4cce"
+hash = "sha256:045efdc869efbd44efccda3bd3331346933e5553cf6cd9d5023a33c1a854fc90"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."research_store.rs".function]]
@@ -7167,7 +7190,7 @@ name = "PaperSession"
 qual = "PaperSession"
 item = "type"
 shape = "struct"
-hash = "sha256:8ed0f996ca9a714496d66bf63a51d3402ead9d47ace200321928c67bff014396"
+hash = "sha256:39d61abcede1c4a637d9603fcb39a10557c17c8662d044841efced87da2c9e2b"
 doc_hash = "sha256:b93111d14b7d894f771cc4f1f223ffa22234e34ff87bd5036f2fc40a823c852f"
 
 [[module."session.rs".function]]
@@ -7237,7 +7260,7 @@ doc_hash = "sha256:50a67a8e2393b3c26e293f9a60c9cc9b6fc23fa19b71362625fffbbc9f05f
 id = "fn:f6ce9a2ba0f8d15c"
 name = "save_document"
 qual = "PaperSession::save_document"
-hash = "sha256:ee61ae1702c0a105aa7f3136b02eeb17be6a5671b9de358e5df5dcc1d598c8de"
+hash = "sha256:e90aa2e5e2a74cef69dcec3c5e4046419eb140eabec81127ce0da7067b043a79"
 doc_hash = "sha256:2ac511472bb16833220f92e604346220a4c9f2090d7a98e55deea50c5c4ae03b"
 
 [[module."session.rs".function]]

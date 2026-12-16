@@ -131,7 +131,7 @@ pub fn save(root: &KovanRoot, connections: &[Connection]) -> Result<(), Connecti
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(ConnectionsError::Io(e)),
     };
-    let set = ChangeSet { changes: vec![FileChange { key: DocKey::Connections, base, new_text }] };
+    let set = ChangeSet::of(vec![FileChange { key: DocKey::Connections, base, new_text }]);
     match run(root, ResearchCommand::Rewrite(set)) {
         Ok(_) => Ok(()),
         Err(e) => Err(e),
