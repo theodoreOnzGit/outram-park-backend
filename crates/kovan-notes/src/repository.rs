@@ -927,6 +927,103 @@ pub fn save_repository_with_message(
     Ok(Some(summary))
 }
 
+/// **Undo changes** (maintainer, 2026-12-16: "an undo changes button that
+/// git hard resets, deletes all changes"): put the Kovan folder back to its
+/// last Save Repository, as `git reset --hard` plus removing new files.
+/// Every file Save Repository would commit is restored from `HEAD`, and every
+/// file it would add is deleted; what Save Repository leaves out (ignored
+/// and local-only files) is untouched, and so is every corpus or code
+/// repository inside the folder. Returns what was discarded.
+///
+/// **This cannot be undone**: changes never saved are gone. The caller asks
+/// first, showing [`status`].
+///
+/// # Errors
+///
+/// [`RepositoryError::NotAGitRepository`]; [`RepositoryError::Git`] when
+/// nothing was ever saved (no `HEAD` to go back to); [`RepositoryError::Io`]
+/// on a file that cannot be written or removed (files before it are already
+/// restored).
+pub fn discard_changes(root: &KovanRoot) -> Result<SaveSummary, RepositoryError> {
+    let repo = match open(root) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    let head_tree = match repo.head_id() {
+        Ok(head) => match repo.find_commit(head.detach()) {
+            Ok(commit) => match commit.tree_id() {
+                Ok(t) => t.detach(),
+                Err(e) => return Err(RepositoryError::Git(e.to_string())),
+            },
+            Err(e) => return Err(RepositoryError::Git(e.to_string())),
+        },
+        Err(_) => return Err(RepositoryError::Git("nothing has been saved yet, so there is no saved state to go back to".into())),
+    };
+    let gitlinks = match submodule_gitlinks(root, &repo, None) {
+        Ok(g) => g,
+        Err(e) => return Err(e),
+    };
+    let blobs = match build_tree(&repo, root, &gitlinks) {
+        Ok((_, b)) => b,
+        Err(e) => return Err(e),
+    };
+    let summary = match diff_against_head(&repo, &blobs) {
+        Ok(s) => s,
+        Err(e) => return Err(e),
+    };
+    let mut saved = BTreeMap::new();
+    if let Err(e) = flatten_tree(&repo, head_tree, "", &mut saved) {
+        return Err(e);
+    }
+    // Submodules (corpora, code repositories) are never touched.
+    let mut submodules: Vec<PathBuf> = gitlinks.iter().map(|g| g.path.clone()).collect();
+    submodules.extend(registered_submodules(root));
+    submodules.extend(root.corpus_repos().into_iter().map(|r| r.rel.clone()));
+    submodules.extend(root.code_repos().into_iter().map(|c| c.rel.clone()));
+    let inside_submodule = |path: &str| submodules.iter().any(|m| Path::new(path).starts_with(m));
+    for path in summary.changed.iter().chain(summary.removed.iter()) {
+        if inside_submodule(path) {
+            continue;
+        }
+        let Some(oid) = saved.get(path) else { continue };
+        let data = match repo.find_object(*oid) {
+            Ok(o) => o.data.clone(),
+            Err(e) => return Err(RepositoryError::Git(e.to_string())),
+        };
+        let target = root.path().join(path);
+        if let Some(parent) = target.parent() {
+            if let Err(source) = std::fs::create_dir_all(parent) {
+                return Err(RepositoryError::Io { path: parent.to_path_buf(), source });
+            }
+        }
+        if let Err(source) = std::fs::write(&target, &data) {
+            return Err(RepositoryError::Io { path: target, source });
+        }
+    }
+    for path in &summary.added {
+        if inside_submodule(path) {
+            continue;
+        }
+        let target = root.path().join(path);
+        if target.is_file() {
+            if let Err(source) = std::fs::remove_file(&target) {
+                return Err(RepositoryError::Io { path: target, source });
+            }
+        }
+        // Remove folders the new file leaves empty, never a top-level
+        // folder of the library (`topics/`, `papers/`, …), which git does
+        // not record when empty.
+        let mut dir = target.parent().map(Path::to_path_buf);
+        while let Some(d) = dir {
+            if d.parent().map_or(true, |p| p == root.path()) || std::fs::remove_dir(&d).is_err() {
+                break;
+            }
+            dir = d.parent().map(Path::to_path_buf);
+        }
+    }
+    Ok(summary)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1074,6 +1171,29 @@ mod tests {
         std::fs::write(root.path().join("README.md"), "hello again").unwrap();
         let summary = save_repository(&root).unwrap().unwrap();
         assert!(summary.changed.iter().any(|p| p == "README.md"));
+    }
+
+    /// Undo changes puts the folder back to its last save: edits and
+    /// deletions restored, new files (and the folders they made) removed;
+    /// with nothing saved yet it refuses.
+    #[test]
+    fn discarding_changes_returns_to_the_last_save() {
+        let (_dir, root) = make_root();
+        assert!(discard_changes(&root).is_err(), "no save to go back to");
+        std::fs::write(root.path().join("README.md"), "saved").unwrap();
+        std::fs::write(root.path().join("keep.md"), "kept").unwrap();
+        save_repository(&root).unwrap();
+        std::fs::write(root.path().join("README.md"), "edited").unwrap();
+        std::fs::remove_file(root.path().join("keep.md")).unwrap();
+        std::fs::create_dir_all(root.path().join("topics/new/deeper")).unwrap();
+        std::fs::write(root.path().join("topics/new/deeper/kovan.toml"), "x").unwrap();
+        let gone = discard_changes(&root).unwrap();
+        assert!(gone.changed.iter().any(|p| p == "README.md"), "{gone:?}");
+        assert_eq!(std::fs::read_to_string(root.path().join("README.md")).unwrap(), "saved");
+        assert_eq!(std::fs::read_to_string(root.path().join("keep.md")).unwrap(), "kept");
+        assert!(!root.path().join("topics/new").exists(), "the new folders are gone");
+        assert!(root.path().join("topics").exists(), "an existing folder stays");
+        assert!(status(&root).unwrap().is_empty(), "nothing left to save");
     }
 
     #[test]

@@ -187,6 +187,8 @@ pub(super) struct CraftReportState {
     /// `(report slug, claim id)` waiting for an ingest from stage 2b; the
     /// paper ingested next is linked to it as `related_to`.
     ingest_claim: Option<(String, String)>,
+    /// Undo and Redo for the open report.
+    history: store::History,
 }
 
 impl CraftReportState {
@@ -200,6 +202,22 @@ impl CraftReportState {
         self.csv = None;
         self.ingest_claim = None;
         self.confirm_save = false;
+        self.history.clear();
+        self.reload(root);
+    }
+
+    /// The library's files were replaced (Repository management's Undo
+    /// changes): forget the edit buffers and Undo history, and reread the
+    /// report, or go back to the list when it no longer exists.
+    pub(super) fn files_replaced(&mut self, root: &KovanRoot) {
+        self.buffers.clear();
+        self.history.clear();
+        self.message.clear();
+        if let Some(slug) = &self.open {
+            if !store::report_dir(root, slug).join(report::REPORT_DOC).is_file() {
+                self.open = None;
+            }
+        }
         self.reload(root);
     }
 
@@ -219,10 +237,17 @@ impl CraftReportState {
     /// Apply `command` and reread the report; the id it added, if one.
     fn run(&mut self, root: &KovanRoot, command: ReportCommand) -> Option<String> {
         let before = self.report.clone();
+        let slug = self.open.clone().unwrap_or_default();
+        let before_text = store::report_text(root, &slug).ok();
         let out = match store::apply(root, command.clone()) {
             Ok(added) => {
                 self.message.clear();
-                self.follow_map(root, before.as_ref(), &command, added.as_deref());
+                if self.follow_map(root, before.as_ref(), &command, added.as_deref()) {
+                    // Undo cannot take back the concept map.
+                    self.history.clear();
+                } else if let (Some(b), Ok(a)) = (before_text, store::report_text(root, &slug)) {
+                    self.history.record(b, a);
+                }
                 added
             }
             Err(e) => {
@@ -238,24 +263,28 @@ impl CraftReportState {
     /// to a saved storyline is stored too; a stored node's new heading
     /// renames its concept; evidence newly linked to a stored node becomes
     /// a relation on the map. Deleting a node leaves its concept: the map
-    /// is authoritative once saved.
-    fn follow_map(&mut self, root: &KovanRoot, before: Option<&Report>, command: &ReportCommand, added: Option<&str>) {
-        let Some(before) = before else { return };
-        let Some(slug) = self.open.clone() else { return };
+    /// is authoritative once saved. Whether it changed the map.
+    fn follow_map(&mut self, root: &KovanRoot, before: Option<&Report>, command: &ReportCommand, added: Option<&str>) -> bool {
+        let Some(before) = before else { return false };
+        let Some(slug) = self.open.clone() else { return false };
         match command {
             ReportCommand::AddNode { section: Section::Narrative, .. } if before.header.fields.saved == Some(true) => {
                 if let Some(id) = added {
                     if let Err(e) = store::store_concepts(root, &slug, &[id.to_string()], false, &now()) {
                         self.message = e.to_string();
                     }
+                    return true;
                 }
+                false
             }
             ReportCommand::EditNode { id, heading: Some(h), .. } => {
                 if let Some(c) = before.get(id).and_then(|i| i.fields.concept.clone()) {
                     if let Err(e) = store::rename_stored_concept(root, &c, h) {
                         self.message = e.to_string();
                     }
+                    return true;
                 }
+                false
             }
             ReportCommand::Link { from, target, kind, .. } => {
                 let item = before.get(from);
@@ -265,15 +294,30 @@ impl CraftReportState {
                     if let Err(e) = crate::relation::add_connection(root, target, &c, *kind) {
                         self.message = format!("linked in the report, but not on the concept map: {e}");
                     }
+                    return true;
                 }
+                false
             }
-            _ => {}
+            _ => false,
         }
+    }
+
+    /// Undo (or, with `redo`, Redo) a step of the open report.
+    fn step_history(&mut self, root: &KovanRoot, redo: bool) {
+        let Some(slug) = self.open.clone() else { return };
+        let done = if redo { self.history.redo(root, &slug) } else { self.history.undo(root, &slug) };
+        match done {
+            Ok(()) => self.message.clear(),
+            Err(e) => self.message = format!("{e}; the report changed outside this page, so Undo history was cleared"),
+        }
+        self.buffers.clear();
+        self.reload(root);
     }
 
     /// Save the whole storyline to the concept map (#2109).
     fn save_to_map(&mut self, root: &KovanRoot) {
         let Some(slug) = self.open.clone() else { return };
+        self.history.clear();
         self.message = match store::save_to_concept_map(root, &slug, &now()) {
             Ok(st) => saved_message(&st),
             Err(e) => e.to_string(),
@@ -284,6 +328,7 @@ impl CraftReportState {
     /// Store one node as a concept (#2112 Store Concept).
     fn store_one(&mut self, root: &KovanRoot, id: &str) {
         let Some(slug) = self.open.clone() else { return };
+        self.history.clear();
         self.message = match store::store_concepts(root, &slug, &[id.to_string()], false, &now()) {
             Ok(st) => saved_message(&st),
             Err(e) => e.to_string(),
@@ -514,6 +559,13 @@ impl CraftReportState {
             }
             ui.heading(r.title());
             ui.weak(r.preset().label());
+            let tip = "Undo cannot take back a step that changed the concept map";
+            if ui.add_enabled(self.history.can_undo(), egui::Button::new("↶ Undo")).on_hover_text(tip).clicked() {
+                self.step_history(root, false);
+            }
+            if ui.add_enabled(self.history.can_redo(), egui::Button::new("↷ Redo")).clicked() {
+                self.step_history(root, true);
+            }
             if ui.button("Export guide").on_hover_text("The Research Narrative Guide (#2113): your scaffold as Markdown, to keep beside LaTeX, Word or PowerPoint").clicked() {
                 self.export(ui.ctx(), root, "guide.md", &report::guide(&r));
             }
@@ -739,12 +791,21 @@ impl CraftReportState {
             self.storyline_list(ui, root, r, Section::Narrative);
             return;
         }
-        egui::CollapsingHeader::new("Narrative wizard").default_open(true).show(ui, |ui| {
-            self.wizard_ui(ui, root, r, Section::Narrative);
+        let moved = r.wizard_moved(Section::Narrative);
+        egui::CollapsingHeader::new("Narrative wizard").default_open(!moved).show(ui, |ui| {
+            if moved {
+                ui.weak("The storyline was rearranged by dragging a question's node under another node, so the wizard is off. Undo, or drag that node back between the main nodes, to turn it on again.");
+            }
+            ui.add_enabled_ui(!moved, |ui| self.wizard_ui(ui, root, r, Section::Narrative));
         });
         ui.separator();
-        ui.strong("Storyline");
-        egui::ScrollArea::horizontal().id_salt("craft-storyline").show(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.strong("Storyline");
+            if egui::DragAndDrop::has_payload_of_type::<NodeDrag>(ui.ctx()) {
+                ui.weak("Drop on a node to make a subnode, between nodes to place it, or anywhere else here to make it the last main node.");
+            }
+        });
+        let area = egui::ScrollArea::horizontal().id_salt("craft-storyline").show(ui, |ui| {
             ui.horizontal_top(|ui| {
                 let roots: Vec<Item> = r.roots(Section::Narrative).into_iter().cloned().collect();
                 let count = roots.len();
@@ -782,6 +843,14 @@ impl CraftReportState {
                 }
             });
         });
+        // Dropped anywhere else in the storyline: the last main node.
+        let rest = ui.interact(area.inner_rect, egui::Id::new("craft-storyline-drop"), egui::Sense::hover());
+        if let Some(p) = rest.dnd_release_payload::<NodeDrag>() {
+            egui::DragAndDrop::clear_payload(ui.ctx());
+            let roots = r.roots(Section::Narrative);
+            let from = roots.iter().position(|n| n.id == p.0);
+            self.move_node(root, &p.0, None, Section::Narrative, drop_index(from, roots.len()));
+        }
     }
 
     /// The main nodes of `section` as an ordered, editable list.
@@ -810,6 +879,7 @@ impl CraftReportState {
             ui.painter().rect_filled(rect.shrink2(egui::vec2(3.0, 0.0)), 2.0, ui.visuals().selection.bg_fill);
         }
         if let Some(p) = resp.dnd_release_payload::<NodeDrag>() {
+            egui::DragAndDrop::clear_payload(ui.ctx());
             let from = roots.iter().position(|n| n.id == p.0);
             self.move_node(root, &p.0, None, Section::Narrative, drop_index(from, slot));
         }
@@ -818,6 +888,8 @@ impl CraftReportState {
     /// A node dropped on node `target` becomes its last child.
     fn drop_on_node(&mut self, root: &KovanRoot, r: &Report, resp: &egui::Response, target: &str) {
         if let Some(p) = resp.dnd_release_payload::<NodeDrag>() {
+            // One drop, one move: a row's drop is not also its box's.
+            egui::DragAndDrop::clear_payload(&resp.ctx);
             if p.0 != target {
                 let index = r.children(target).len();
                 self.move_node(root, &p.0, Some(target.to_string()), Section::Narrative, index);
@@ -1726,6 +1798,35 @@ mod tests {
         s.keep_reviewer_document(&root, &docx);
         assert_eq!(s.split, vec!["R2: Explain the loop.".to_string()], "{}", s.message);
         assert!(s.paste.contains("The loop"));
+    }
+
+    /// The page records each change for Undo and Redo; a step that
+    /// changes the concept map clears the history.
+    #[test]
+    fn the_page_undoes_and_redoes_and_forgets_at_the_map() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = match KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false) {
+            Ok(r) => r,
+            Err(e) => panic!("{e:?}"),
+        };
+        let mut s = CraftReportState::default();
+        assert!(s.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        let roots = |s: &CraftReportState| s.report.as_ref().map(|r| r.roots(Section::Narrative).len()).unwrap_or(0);
+        let n = roots(&s);
+        s.run(&root, ReportCommand::AddNode { doc: s.doc(), parent: None, section: Section::Narrative, heading: "Extra".into(), body: String::new(), stance: None, now: now() });
+        assert_eq!(roots(&s), n + 1);
+        s.step_history(&root, false);
+        assert_eq!(roots(&s), n, "{}", s.message);
+        s.step_history(&root, true);
+        assert_eq!(roots(&s), n + 1, "{}", s.message);
+        s.save_to_map(&root);
+        assert!(!s.history.can_undo() && !s.history.can_redo(), "the map cannot be undone");
+        s.run(&root, ReportCommand::AddNode { doc: s.doc(), parent: None, section: Section::Narrative, heading: "More".into(), body: String::new(), stance: None, now: now() });
+        s.files_replaced(&root);
+        assert!(!s.history.can_undo() && s.report.is_some());
+        std::fs::remove_dir_all(store::report_dir(&root, s.open.as_deref().unwrap_or("-"))).expect("rm");
+        s.files_replaced(&root);
+        assert!(s.open.is_none(), "a report that is gone goes back to the list");
     }
 
     #[test]

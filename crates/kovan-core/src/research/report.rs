@@ -1507,6 +1507,19 @@ impl Report {
         self.roots(question.section).into_iter().find(|n| n.fields.slot == Some(question.slot))
     }
 
+    /// Whether a wizard node of `section` was moved under another node (by
+    /// drag and drop): the wizard finds its questions as main nodes, so it
+    /// is off until the move is undone, rather than offering to add its
+    /// nodes again.
+    pub fn wizard_moved(&self, section: Section) -> bool {
+        self.items.iter().any(|i| {
+            i.fields.role == Role::Node
+                && i.fields.slot.is_some()
+                && i.fields.section.unwrap_or_default() == section
+                && self.parent(&i.id).is_some()
+        })
+    }
+
     /// A wizard question's answers: the node's children of its stance.
     pub fn answers(&self, question: &Question) -> Vec<&Item> {
         match self.wizard_node(question) {
@@ -2022,6 +2035,26 @@ mod tests {
         assert_eq!(hints(&r, &a), vec![Hint::IntroducedIn { concept: concept.clone(), first: b.clone() }, Hint::PossiblyRedundant { concept: concept.clone(), first: b.clone() }]);
         t = run(Some(&t), ReportCommand::UnlinkConcept { doc: doc(), id: b.clone(), concept: concept.clone(), now: NOW.into() }).text;
         assert!(hints(&read(&t).unwrap(), &a).is_empty());
+    }
+
+    /// A wizard node moved under another node turns the wizard off; moved
+    /// back as a main node, it is on again.
+    #[test]
+    fn a_wizard_node_moved_under_another_turns_the_wizard_off() {
+        let mut t = created(Preset::ScientificJournal);
+        t = run(Some(&t), ReportCommand::Scaffold { doc: doc(), section: Section::Narrative, now: NOW.into() }).text;
+        let r = read(&t).unwrap();
+        assert!(!r.wizard_moved(Section::Narrative));
+        let (a, b) = (r.roots(Section::Narrative)[0].id.clone(), r.roots(Section::Narrative)[1].id.clone());
+        // Reordering main nodes keeps the wizard.
+        t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: a.clone(), parent: None, section: Section::Narrative, index: 2, now: NOW.into() }).text;
+        assert!(!read(&t).unwrap().wizard_moved(Section::Narrative));
+        t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: a.clone(), parent: Some(b), section: Section::Narrative, index: 0, now: NOW.into() }).text;
+        let r = read(&t).unwrap();
+        assert!(r.wizard_moved(Section::Narrative));
+        assert!(r.get(&a).is_some(), "the moved node is kept, under its new parent");
+        t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: a, parent: None, section: Section::Narrative, index: 0, now: NOW.into() }).text;
+        assert!(!read(&t).unwrap().wizard_moved(Section::Narrative));
     }
 
     #[test]

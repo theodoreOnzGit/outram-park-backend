@@ -129,6 +129,117 @@ pub fn load(root: &KovanRoot, slug: &str) -> Result<Report, ReportStoreError> {
     }
 }
 
+/// The report document's text as it is on disk.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Io`].
+pub fn report_text(root: &KovanRoot, slug: &str) -> Result<String, ReportStoreError> {
+    let path = report_dir(root, slug).join(REPORT_DOC);
+    match std::fs::read_to_string(&path) {
+        Ok(t) => Ok(t),
+        Err(e) => Err(ReportStoreError::Io(path, e)),
+    }
+}
+
+/// Put `text` back as the report document, through the one writer as a
+/// `Rewrite` checked against `current`: refused, writing nothing, when the
+/// file no longer holds `current` (an edit elsewhere, a git pull).
+///
+/// # Errors
+///
+/// [`ReportStoreError::Store`].
+pub fn restore(root: &KovanRoot, slug: &str, current: &str, text: &str) -> Result<(), ReportStoreError> {
+    let change = FileChange { key: doc_key(slug), base: Some(kovan_core::document::Revision::of(current.as_bytes())), new_text: text.to_string() };
+    match research_store::run(root, &ResearchCommand::Rewrite(ChangeSet::of(vec![change]))) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(ReportStoreError::Store(e)),
+    }
+}
+
+/// How many steps Undo keeps.
+pub const HISTORY_STEPS: usize = 100;
+
+/// Undo and Redo for one report's document: `(before, after)` texts of
+/// each change. Only the document is restored; a dataset file or a
+/// concept a step wrote stays (the caller clears the history after a step
+/// that changed the concept map, which Undo cannot take back).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct History {
+    undo: Vec<(String, String)>,
+    redo: Vec<(String, String)>,
+}
+
+impl History {
+    /// Record a change from `before` to `after`; a new change ends Redo.
+    pub fn record(&mut self, before: String, after: String) {
+        if before == after {
+            return;
+        }
+        self.undo.push((before, after));
+        if self.undo.len() > HISTORY_STEPS {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+    }
+
+    /// Forget every step.
+    pub fn clear(&mut self) {
+        self.undo.clear();
+        self.redo.clear();
+    }
+
+    /// Whether there is a step to undo.
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    /// Whether there is a step to redo.
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    /// Undo the last step of report `slug`. A refused restore (the file
+    /// changed elsewhere) clears the history, since its texts no longer
+    /// describe the file.
+    ///
+    /// # Errors
+    ///
+    /// As [`restore`].
+    pub fn undo(&mut self, root: &KovanRoot, slug: &str) -> Result<(), ReportStoreError> {
+        let Some((before, after)) = self.undo.pop() else { return Ok(()) };
+        match restore(root, slug, &after, &before) {
+            Ok(()) => {
+                self.redo.push((before, after));
+                Ok(())
+            }
+            Err(e) => {
+                self.clear();
+                Err(e)
+            }
+        }
+    }
+
+    /// Redo the last undone step; as [`History::undo`].
+    ///
+    /// # Errors
+    ///
+    /// As [`restore`].
+    pub fn redo(&mut self, root: &KovanRoot, slug: &str) -> Result<(), ReportStoreError> {
+        let Some((before, after)) = self.redo.pop() else { return Ok(()) };
+        match restore(root, slug, &before, &after) {
+            Ok(()) => {
+                self.undo.push((before, after));
+                Ok(())
+            }
+            Err(e) => {
+                self.clear();
+                Err(e)
+            }
+        }
+    }
+}
+
 /// Create a report from its working title and preset; its slug.
 ///
 /// The folder is named from the title, with `-2`, `-3`, … if taken, and
@@ -674,6 +785,41 @@ mod tests {
             Err(e) => panic!("{e:?}"),
         };
         (d, r)
+    }
+
+    /// Undo and Redo restore the document through the one writer; a new
+    /// change ends Redo; an edit made elsewhere is never overwritten.
+    #[test]
+    fn undo_and_redo_restore_the_document_and_refuse_a_stale_file() {
+        let (_d, root) = root();
+        let slug = create(&root, "Loop", Preset::ScientificJournal, NOW).expect("create");
+        let mut h = History::default();
+        let step = |h: &mut History, heading: &str| {
+            let before = report_text(&root, &slug).expect("text");
+            apply(&root, ReportCommand::AddNode { doc: doc_key(&slug), parent: None, section: Section::Narrative, heading: heading.into(), body: String::new(), stance: None, now: NOW.into() }).expect("add");
+            h.record(before, report_text(&root, &slug).expect("text"));
+        };
+        let empty = report_text(&root, &slug).expect("text");
+        step(&mut h, "One");
+        let one = report_text(&root, &slug).expect("text");
+        step(&mut h, "Two");
+        h.undo(&root, &slug).expect("undo");
+        assert_eq!(report_text(&root, &slug).expect("text"), one);
+        h.undo(&root, &slug).expect("undo");
+        assert_eq!(report_text(&root, &slug).expect("text"), empty);
+        assert!(!h.can_undo() && h.can_redo());
+        h.redo(&root, &slug).expect("redo");
+        assert_eq!(report_text(&root, &slug).expect("text"), one);
+        step(&mut h, "Three");
+        assert!(!h.can_redo(), "a new change ends Redo");
+        // An edit made elsewhere is kept: Undo is refused and forgets.
+        let path = report_dir(&root, &slug).join(REPORT_DOC);
+        let mut outside = report_text(&root, &slug).expect("text");
+        outside.push_str("\nedited elsewhere\n");
+        std::fs::write(&path, &outside).expect("write");
+        assert!(h.undo(&root, &slug).is_err());
+        assert_eq!(report_text(&root, &slug).expect("text"), outside);
+        assert!(!h.can_undo() && !h.can_redo());
     }
 
     /// #2109: Save to Concept Map stores every Narrative node as a topic

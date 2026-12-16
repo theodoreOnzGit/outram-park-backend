@@ -1318,8 +1318,12 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   marked a reminder (#2112). A reviewer's DOCX, PDF or text file is read
   locally into the paste box, and a DOCX's Word comments into the list to
   add. A paper ingested from 2b is linked to the selected claim as
-  `related_to`. Nothing is written for the researcher, and nothing is sent
-  anywhere.
+  `related_to`. **Undo / Redo** (beside the title) step the report document
+  back and forth, up to 100 steps; a step that changed the concept map
+  clears them. Dragging a question's node under another node greys the
+  wizard out (it finds questions as main nodes) until Undo or dragging it
+  back; dropping a node on empty storyline makes it the last main node.
+  Nothing is written for the researcher, and nothing is sent anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared
   [`egui-file-dialog`](https://crates.io/crates/egui-file-dialog) instance
@@ -1350,7 +1354,11 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   or pushes a code repository.** Each one has **Force add, commit and
   push…**, which shows a warning, the branch and every change it would add,
   and asks before doing it; it never pushes `main`, never force-pushes and
-  never adds ignored files.
+  never adds ignored files. **Undo changes…** (2026-12-16) puts the Kovan
+  folder back to its last Save Repository, like `git reset --hard` plus
+  deleting new files (`kovan::repository::discard_changes`): it lists every
+  file that would be lost and asks first; ignored files and the corpus and
+  code repositories inside are not touched. It cannot be undone.
 - **Save Repository** (~~top bar → the Save Repository tab~~ **CORRECTED 2026-10-12**: the main button of the Repository management page) — commits every
   proprietary and open corpus repository and the Kovan folder, with an
   optional note, then (default ON, "Push after save" checkbox, persisted as

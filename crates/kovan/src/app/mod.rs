@@ -2054,12 +2054,13 @@ impl eframe::App for DigitiseApp {
                         ui.separator();
                         self.advanced_git.ui(ui, &root);
                     });
-                    // A repository was added: kovan_root.toml changed, so
-                    // read the folder again.
+                    // A repository was added (kovan_root.toml changed) or
+                    // Undo changes put files back: read the folder again.
                     if added {
                         self.home.open_dir(root.path());
                         if let Some(fresh) = self.home.root().cloned() {
                             self.refresh_knowledge(&fresh);
+                            self.craft.files_replaced(&fresh);
                         }
                     }
                 } else {
