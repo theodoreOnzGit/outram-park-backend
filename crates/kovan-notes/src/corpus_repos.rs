@@ -93,6 +93,10 @@ pub enum CorpusRepoError {
     /// The user cancelled the download ([`DownloadProgress::request_cancel`]);
     /// the folder was put back as it was before the clone.
     Cancelled,
+    /// The remote has no commits yet (a repository just created on GitHub
+    /// with nothing pushed): a submodule of it cannot be checked out (#2130).
+    /// Nothing was changed.
+    EmptyRemote(String),
 }
 
 impl std::fmt::Display for CorpusRepoError {
@@ -110,6 +114,10 @@ impl std::fmt::Display for CorpusRepoError {
             Self::Init(e) => write!(f, "initialising a repository failed: {e}"),
             Self::Io(e) => write!(f, "{e}"),
             Self::Cancelled => write!(f, "the download was cancelled"),
+            Self::EmptyRemote(remote) => write!(
+                f,
+                "{remote} has no commits yet: push a first commit (a README is enough), then add it again"
+            ),
         }
     }
 }
@@ -464,6 +472,7 @@ pub fn ensure_corpus_with_progress(
         attach_to_branch(dir);
         return Ok(RepoState::Cloned);
     }
+    remove_commitless_checkout(dir);
     let has_files = dir.is_dir() && std::fs::read_dir(dir)?.next().is_some();
     if has_files && !is_git_repo(dir) {
         return Err(CorpusRepoError::NotEmpty(dir.to_path_buf()));
@@ -476,14 +485,174 @@ pub fn ensure_corpus_with_progress(
     if !crate::advanced_git::system_git_available() {
         return Err(CorpusRepoError::GitUnavailable);
     }
+    // #2130: an empty remote cannot be checked out, and a failed add left a
+    // commit-less git directory that every later `--force` add reactivated.
+    if remote_has_commits(url) == Some(false) {
+        return Err(CorpusRepoError::EmptyRemote(url.to_string()));
+    }
+    let module = module_dir(root.path(), &rel_str);
+    if let Some(m) = &module {
+        remove_commitless_module(m);
+    }
+    let adopted = is_git_repo(dir);
+    let before = Before {
+        gitmodules: std::fs::read(root.path().join(".gitmodules")).ok(),
+        module_existed: module.as_ref().is_some_and(|m| m.exists()),
+        gitmodules_tracked: in_index(root.path(), ".gitmodules"),
+    };
     let mut cmd = submodule_git(root.path());
     cmd.args(["submodule", "add", "--progress", "--force"]);
-    if let (Some(b), false) = (branch, is_git_repo(dir)) {
+    if let (Some(b), false) = (branch, adopted) {
         cmd.args(["-b", b]);
     }
     cmd.arg(url).arg(&rel_str);
-    run_submodule_git(cmd, progress, url)?;
-    Ok(RepoState::SubmoduleAdded)
+    match run_submodule_git(cmd, progress, url) {
+        Ok(()) => Ok(RepoState::SubmoduleAdded),
+        Err(e) => {
+            undo_failed_add(root.path(), &rel_str, dir, adopted, module.as_deref(), &before);
+            Err(e)
+        }
+    }
+}
+
+/// What a submodule add may change, read before it runs (#2130).
+struct Before {
+    /// `.gitmodules`' bytes, `None` when there was none.
+    gitmodules: Option<Vec<u8>>,
+    /// Whether the submodule's git directory already existed.
+    module_existed: bool,
+    /// Whether `.gitmodules` was in the index.
+    gitmodules_tracked: bool,
+}
+
+/// Whether `url` has any commit: `Some(false)` for a reachable repository
+/// with no refs, `None` when it could not be asked (offline, no access), in
+/// which case the add itself reports the failure.
+fn remote_has_commits(url: &str) -> Option<bool> {
+    let out = Command::new("git").env("GIT_TERMINAL_PROMPT", "0").args(["ls-remote", "--quiet", url]).output();
+    match out {
+        Ok(o) if o.status.success() => Some(!o.stdout.is_empty()),
+        Ok(_) => None,
+        Err(_) => None,
+    }
+}
+
+/// Where Git keeps the submodule `rel`'s own git directory inside the
+/// repository at `root` (`<git-dir>/modules/<rel>`), if `root` has one.
+fn module_dir(root: &Path, rel: &str) -> Option<PathBuf> {
+    let out = Command::new("git").arg("-C").arg(root).args(["rev-parse", "--git-dir"]).output();
+    let git_dir = match out {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
+        Ok(_) => return None,
+        Err(_) => return None,
+    };
+    let git_dir = PathBuf::from(git_dir);
+    let git_dir = if git_dir.is_absolute() { git_dir } else { root.join(git_dir) };
+    Some(git_dir.join("modules").join(rel))
+}
+
+/// Remove the submodule git directory `m` when it holds no commit: what a
+/// failed add of an empty remote left behind (#2130). It has nothing to
+/// lose; one with commits is left for `--force` to reactivate.
+fn remove_commitless_module(m: &Path) {
+    if !m.is_dir() {
+        return;
+    }
+    let head = Command::new("git").arg("--git-dir").arg(m).args(["rev-parse", "-q", "--verify", "HEAD"]).output();
+    let has_commit = match head {
+        Ok(o) => o.status.success(),
+        Err(_) => true,
+    };
+    if !has_commit {
+        match std::fs::remove_dir_all(m) {
+            Ok(()) => {}
+            // Best effort: the add then reports what is wrong.
+            Err(_) => {}
+        }
+    }
+}
+
+/// Whether `path` is in the index of the repository at `root`.
+fn in_index(root: &Path, path: &str) -> bool {
+    let out = Command::new("git").arg("-C").arg(root).args(["ls-files", "--error-unmatch", "--", path]).output();
+    match out {
+        Ok(o) => o.status.success(),
+        Err(_) => false,
+    }
+}
+
+/// Remove `dir` when it is a checkout holding nothing but its `.git` and no
+/// commit: what a failed add of an empty remote left (#2130). Anything with
+/// a file or a commit in it is left alone.
+fn remove_commitless_checkout(dir: &Path) {
+    if !is_git_repo(dir) {
+        return;
+    }
+    let only_git = match std::fs::read_dir(dir) {
+        Ok(entries) => entries.filter_map(|e| e.ok()).all(|e| e.file_name() == ".git"),
+        Err(_) => false,
+    };
+    let head = Command::new("git").arg("-C").arg(dir).args(["rev-parse", "-q", "--verify", "HEAD"]).output();
+    let has_commit = match head {
+        Ok(o) => o.status.success(),
+        Err(_) => true,
+    };
+    if only_git && !has_commit {
+        match std::fs::remove_dir_all(dir) {
+            Ok(()) => {}
+            Err(_) => {}
+        }
+    }
+}
+
+/// Put the Kovan folder's repository back as it was before a submodule add
+/// that failed (#2130): the gitlink and `.gitmodules` out of the index,
+/// `.gitmodules` restored, the submodule's config section and any git
+/// directory or checkout the add created removed. A repository that was
+/// adopted (already at `dir`) is never removed. Best effort: each step runs
+/// even if one before it fails.
+fn undo_failed_add(root: &Path, rel: &str, dir: &Path, adopted: bool, module: Option<&Path>, before: &Before) {
+    let git = |args: &[&str]| Command::new("git").arg("-C").arg(root).args(args).output();
+    match git(&["rm", "-q", "--cached", "--ignore-unmatch", "--", rel]) {
+        Ok(_) => {}
+        Err(_) => {}
+    }
+    let gitmodules = root.join(".gitmodules");
+    let restored = match &before.gitmodules {
+        Some(bytes) => std::fs::write(&gitmodules, bytes),
+        None if gitmodules.exists() => std::fs::remove_file(&gitmodules),
+        None => Ok(()),
+    };
+    match restored {
+        Ok(()) => {}
+        Err(_) => {}
+    }
+    // Back in the index as it was: staged again if it was there, out if not.
+    let index = if before.gitmodules_tracked && gitmodules.exists() {
+        git(&["add", "--", ".gitmodules"])
+    } else {
+        git(&["rm", "-q", "--cached", "--ignore-unmatch", "--", ".gitmodules"])
+    };
+    match index {
+        Ok(_) => {}
+        Err(_) => {}
+    }
+    match git(&["config", "--remove-section", &format!("submodule.{rel}")]) {
+        Ok(_) => {}
+        Err(_) => {}
+    }
+    if let (Some(m), false) = (module, before.module_existed) {
+        match std::fs::remove_dir_all(m) {
+            Ok(()) => {}
+            Err(_) => {}
+        }
+    }
+    if !adopted && dir.exists() {
+        match std::fs::remove_dir_all(dir) {
+            Ok(()) => {}
+            Err(_) => {}
+        }
+    }
 }
 
 /// Run a `git submodule` command fetching from `url`, reporting into
@@ -1189,6 +1358,72 @@ mod tests {
         let setup = ensure_library_corpora_with(&cloned, &standard, "main");
         assert_eq!(setup.standard.unwrap(), RepoState::Existing);
         assert_eq!(setup.open.unwrap(), RepoState::Existing);
+    }
+
+    /// #2130: adding a remote with no commits is refused and changes
+    /// nothing; the debris an older failed add left (a commit-less checkout
+    /// and submodule git directory, which `--force` then reactivated with
+    /// "You are on a branch yet to be born") is cleared; once the remote has
+    /// its first commit, the add succeeds; a failed add leaves the folder's
+    /// repository as it was.
+    #[test]
+    fn a_new_repository_is_added_after_its_first_commit_and_failures_leave_nothing() {
+        if !crate::advanced_git::system_git_available() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let remote = tmp.path().join("remote.git");
+        let run = |dir: &Path, args: &[&str]| {
+            Command::new("git")
+                .arg("-C")
+                .arg(dir)
+                .args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always"])
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        assert!(run(tmp.path(), &["init", "-q", "--bare", "-b", "main", "remote.git"]).status.success());
+        let url = remote.to_string_lossy().to_string();
+        let lib = tmp.path().join("lib");
+        let root = KovanRoot::create(&lib, RootConfig::new("lib", "Lib"), true).unwrap();
+        assert!(run(&lib, &["add", "-A"]).status.success());
+        assert!(run(&lib, &["commit", "-q", "-m", "root"]).status.success());
+        let clean = |what: &str| {
+            let status = String::from_utf8_lossy(&run(&lib, &["status", "--porcelain"]).stdout).to_string();
+            assert!(status.trim().is_empty(), "{what}: {status}");
+            assert!(!lib.join(".gitmodules").exists(), "{what}: .gitmodules");
+            assert!(!lib.join(".git/modules/literature/new").exists(), "{what}: module dir");
+        };
+        clean("before");
+        let dir = lib.join("literature").join("new");
+
+        // 1. Empty remote: refused, nothing changed.
+        let err = ensure_corpus(&root, &dir, Some(&url), None).unwrap_err();
+        assert!(matches!(err, CorpusRepoError::EmptyRemote(_)), "{err}");
+        clean("empty remote");
+
+        // 2. The debris an older kovan left: a raw `--force` add of the empty remote.
+        let raw = run(&lib, &["submodule", "add", "-q", "--force", &url, "literature/new"]);
+        assert!(!raw.status.success());
+        assert!(lib.join(".git/modules/literature/new").exists(), "debris made");
+
+        // 3. The first commit arrives; the add now succeeds through the debris.
+        let work = tmp.path().join("work");
+        let _ = source_repo(&work, "README.md");
+        assert!(run(&work, &["push", "-q", &url, "main"]).status.success());
+        let state = ensure_corpus(&root, &dir, Some(&url), None).unwrap();
+        assert_eq!(state, RepoState::SubmoduleAdded);
+        assert!(dir.join("README.md").exists(), "checked out");
+
+        // 4. A failed add (an unreachable remote) leaves the folder as it was.
+        let before = String::from_utf8_lossy(&run(&lib, &["status", "--porcelain"]).stdout).to_string();
+        let gitmodules = std::fs::read(lib.join(".gitmodules")).unwrap();
+        let other = lib.join("literature").join("other");
+        let missing = tmp.path().join("missing.git").to_string_lossy().to_string();
+        assert!(ensure_corpus(&root, &other, Some(&missing), None).is_err());
+        assert_eq!(String::from_utf8_lossy(&run(&lib, &["status", "--porcelain"]).stdout), before);
+        assert_eq!(std::fs::read(lib.join(".gitmodules")).unwrap(), gitmodules);
+        assert!(!other.exists() && !lib.join(".git/modules/literature/other").exists());
     }
 
     /// The recovery path still works for a repository cloned by some other
