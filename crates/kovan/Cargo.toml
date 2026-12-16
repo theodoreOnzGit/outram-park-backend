@@ -75,7 +75,7 @@ gui = ["dep:eframe", "dep:egui", "dep:bugis", "dep:egui-file-dialog", "dep:kovan
 # Identifier lookup over the network (GitHub #756): ureq with rustls (no
 # OpenSSL; ring compiles C/asm). Used only when the user runs a lookup. Off: lookups
 # fail with "not available in this build" (src/lookup_net.rs).
-lookup-net = ["dep:ureq"]
+lookup-net = ["dep:ureq", "kovan-review/lookup-net"]
 
 # Exactly three binaries, per the final interface spec on GitHub issue #30
 # (2026-08-21): `kovan` (GUI), `kovan-cli` (agent CLI), `kovan-tui` (terminal
@@ -113,6 +113,7 @@ kovan-core.workspace = true
 # The notes and library layer, moved out of this crate (GitHub #2098);
 # re-exported module by module, so `kovan::root` and the rest are unchanged.
 kovan-notes.workspace = true
+kovan-review.workspace = true
 # The structural resolver reads each file's `use` declarations (GitHub #2065);
 # the same features kovan-common already enables, so the build is unchanged.
 syn = { workspace = true, features = ["full", "parsing", "printing", "clone-impls"] }
@@ -314,6 +315,7 @@ libc.workspace = true
 [dev-dependencies]
 # Test-only switches in kovan-notes (#2098); see its `test-support` feature.
 kovan-notes = { workspace = true, features = ["test-support"] }
+kovan-review = { workspace = true, features = ["test-support"] }
 # `lopdf` builds a small synthetic PDF fixture for the `lit` end-to-end tests
 # (mirrors kovan-literature's private `test_pdf` helper, which isn't exported).
 lopdf.workspace = true

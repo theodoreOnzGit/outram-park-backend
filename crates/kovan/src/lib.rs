@@ -53,24 +53,21 @@ pub use kovan_notes::advanced_git;
 pub mod app;
 pub use kovan_notes::artifact;
 pub use kovan_notes::autocomplete;
-/// Bookmarks of pages, PDF pages and functions, per user in the Kovan
-/// folder (GitHub #1210). GUI-free; see [`bookmarks`].
-pub mod bookmarks;
+/// Moved to `kovan-review` on 2026-12-15 (#2098); see its documentation there.
+pub use kovan_review::bookmarks;
 /// The workspace call graph, crate → module → function, with function
 /// source (GitHub #737). Moved 2026-10-06 to the wasm-clean
 /// [`kovan_common::call_graph`] for web-kovan (#736); re-exported here.
 pub use kovan_common::call_graph;
 pub use kovan_notes::classify;
-/// The code map of a Cargo workspace from its `[package.metadata.kovan]`
-/// tags (GitHub #734): model, layout and SVG. GUI-free; see [`code_map`].
-pub mod code_map;
-/// The data folder the app's Code Review view reads, built from a
-/// workspace's saved SCIP index (GitHub #820). GUI-free.
-pub mod code_review_data;
+/// Moved to `kovan-review` on 2026-12-15 (#2098); see its documentation there.
+pub use kovan_review::code_map;
+/// Moved to `kovan-review` on 2026-12-15 (#2098); see its documentation there.
+pub use kovan_review::code_review_data;
 pub(crate) use kovan_notes::collection_picker;
 pub use kovan_notes::concept_ops;
 pub mod commands;
-pub mod code_connections;
+pub use kovan_review::code_connections;
 pub mod code_review_artifacts;
 pub use kovan_notes::connections;
 pub use kovan_notes::corpus;
@@ -85,7 +82,7 @@ pub use kovan_notes::fingerprint;
 pub use kovan_common::fuzzy;
 pub use kovan_notes::graph;
 pub use kovan_notes::index;
-pub mod index_fresh;
+pub use kovan_review::index_fresh;
 pub mod mindmap;
 pub mod mindmap_layout;
 pub mod mindmap_model;
@@ -108,22 +105,19 @@ pub use kovan_notes::project;
 pub use kovan_notes::relation;
 /// Moved to `kovan-notes` on 2026-12-15 (#2098); see its documentation there.
 pub use kovan_notes::research_store;
-pub mod repo_management;
+pub use kovan_review::repo_management;
 pub use kovan_notes::repository;
 pub use kovan_notes::research_record;
 /// Moved to `kovan-notes` on 2026-12-15 (#2098); see its documentation there.
 pub use kovan_notes::recent;
 pub use kovan_notes::root;
 pub mod runtime_graph;
-/// Is rust-analyzer installed, and installing it with rustup (GitHub #820):
-/// the Code Map view's check before "Index fresh". GUI-free.
-pub mod rust_analyzer_setup;
+/// Moved to `kovan-review` on 2026-12-15 (#2098); see its documentation there.
+pub use kovan_review::rust_analyzer_setup;
 pub use kovan_notes::save_push;
-pub mod scip;
-/// Signed review stamps for desktop kovan's stamp dialog (GitHub #770,
-/// #762, #765): draft, write `review.md`, register keys, per-function
-/// states from `review.md`. GUI-free. See [`stamping`].
-pub mod stamping;
+pub use kovan_review::scip;
+/// Moved to `kovan-review` on 2026-12-15 (#2098); see its documentation there.
+pub use kovan_review::stamping;
 pub use kovan_notes::sync;
 pub mod tui;
 /// Moved to `kovan-notes` on 2026-12-15 (#2098); see its documentation there.

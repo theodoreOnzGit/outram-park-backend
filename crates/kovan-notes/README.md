@@ -36,8 +36,9 @@ every module here under its old path (`kovan::research_store` and so on).
   `hex_lower` moved from `kovan`'s digitiser into `util`.
 - **`no_std` in form only:** without the default `std` feature the crate holds
   only `SCOPE`, because every module needs a filesystem or Git.
-- **Next (#2098, step 2):** the code review and analysis layer moves into its
-  own crate, `kovan-review`, which depends on this one.
+- ~~**Next (#2098, step 2):** the code review and analysis layer moves into its
+  own crate, `kovan-review`, which depends on this one.~~ **Done 2026-12-15:**
+  `kovan-review` holds it and depends on this crate.
 
 ## Bookkeeping status
 

@@ -916,7 +916,7 @@
       - sources: `nureg-0800-toc-rev6` BTP 7-14
       - why: kovan's Code Review tab and code walks: the review machinery itself.
       - proposed kovan-concept tags:
-        - [ ] add `//! kovan-concept: 07-regulatory-framework/quality-assurance/software-quality-assurance/verification-and-validation/code-review` to `crates/kovan/src/commands/code_walk/mod.rs`: Code walks. Call chains from an entry point to the function implementing a concept. (new work)
+        - [ ] add `//! kovan-concept: 07-regulatory-framework/quality-assurance/software-quality-assurance/verification-and-validation/code-review` to `crates/kovan-review/src/commands/code_walk/mod.rs`: Code walks. Call chains from an entry point to the function implementing a concept. (new work)
     - [ ] **Solver driver / control flow** · `software-quality-assurance/design-and-implementation/solver-driver-and-control-flow` · origin `doe`
       - sources: `doe-g-414.1-4` App. F, F.5.6 Software Design and Implementation: "A technical description of the software with respect to control flow, control logic, mathematical model, data structure and integrity, and interface"; `nureg-br-0167` 4.4 Software Design Documentation: "control flow, data flow, control logic, and data structure"; `nureg-km-0006` 3.3 Components of the Hierarchy of Scientific Computer Simulation; KM-0006 terms: coded group (3.3.4), computer code (3.3.5)
       - **note for review:** The generic node that solver-pattern concepts and coupling-loop architecture artifacts link to (#760, question 6: 'solver driver / coupling loop').

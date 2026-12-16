@@ -208,7 +208,7 @@ path comparisons matching, so do not mix the two.
 
 - The one deliberate std call is in the test
   `a_verbatim_prefix_is_removed_for_a_child_process`
-  (`src/commands/index_control.rs`), which shows the form being removed.
+  (`../kovan-review/src/commands/index_control.rs`), which shows the form being removed.
 - **Scope: on Windows, local drives only.** A network share keeps its `\\?\`
   prefix under dunce and is not supported (`README.md`, "Windows: local
   drives only, not network shares").

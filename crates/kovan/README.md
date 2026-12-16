@@ -42,7 +42,7 @@ See the workspace [vision](../../VISION.md).
 |---|---|
 | Scientific literature | The standard corpus's metadata, compiled in (`../kovan-notes/src/corpus.rs`, 133 `CorpusLiterature` entries; PDFs in `crates/kovan-literature/reactor-literature/`); the concept tree it draws comes from `kovan-literature`. Upstream: `kopitiam-pdf` 0.2.5 (AGPL-3.0-only, itself over MuPDF; see [`NOTICE`](NOTICE)) for the PDF reader. The IV&V rung cites NUREG/BR-0167 §3.1. |
 | Mathematical equations | None of physics. The digitiser's pixel-to-data calibration (linear or logarithmic per axis) is in `src/digitiser/calibration.rs`; its error metrics are stated in `tests/digitiser_synthetic.rs`. |
-| Source code | `src/app/` (the GUI), `src/tui/`, `src/commands/` (`kovan-cli`), `src/digitiser/`, `src/stamping/` (review stamps, carry-forward, user management), `../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `../kovan-notes/src/zotero/`, and the three binaries in `src/bin/`. |
+| Source code | `src/app/` (the GUI), `src/tui/`, `src/commands/` (`kovan-cli`), `src/digitiser/`, `../kovan-review/src/stamping/` (review stamps, carry-forward, user management), `../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `../kovan-review/src/scip.rs`, `../kovan-notes/src/zotero/`, and the three binaries in `src/bin/`. |
 | Interactive simulations | None of physics. Interactive tools: the `kovan` GUI (Mindmap, Code Map and Code Review tabs), `kovan-tui`, and `kovan-cli`; the browser Code Review is `kovan-web`. |
 | Visualisations | The literature mind map, the code map (`kovan-cli code-map`, drawn by `kovan_common::code_map::svg`) and the call graph, generated rather than committed; example `examples/digitiser_synthetic_demo.rs`. |
 | Verification and validation evidence | `tests/digitiser_synthetic.rs` (self-consistency, measured 2026-08-11: max error 0.138 % of span on linear-linear and log-linear, 0.002765 decades on log-log; says nothing about real scanned figures); [`docs/call-graph-scip-vs-lsp.md`](docs/call-graph-scip-vs-lsp.md) (2026-10-07: SCIP reproduces 99.66 % of the LSP backend's 101,391 edges); `tests/zotero_cli.rs` (schema-compatibility proof); `tests/call_graph_*.rs`, `tests/code_walk_rust_analyzer.rs`, `tests/code_map_tags.rs`, `tests/no_macro_declared_modules.rs` (see Testing, below). |
@@ -581,7 +581,7 @@ kovan-cli code-walk-check crates/outram-mc-libs/docs/lessons [--update]
 **CORRECTED 2026-10-10** (#825, maintainer: "there's no review to be
 backwards compatible with"): ~~`kovan-cli stamps-check` / `stamps-levels` /
 `stamp` and `review/stamps.toml`~~ were removed with `src/review_stamps/`
-(the `git` helpers stamping still uses moved to `src/stamping/git.rs`).
+(the `git` helpers stamping still uses moved to `../kovan-review/src/stamping/git.rs`).
 ~~`review/stamps.toml` at the workspace root records one `[[stamp]]` per
 function~~ A review stamp is a **signed** entry in the function's folder
 `review.md`, one per function a **human** reviewed (rung 3) or whose V&V a
@@ -595,7 +595,7 @@ derives it per function (`kovan_common::review::ivv`).
 2026-10-10** (#770): desktop kovan's Code Review tab does not write
 `review/stamps.toml`; its Stamp button opens the stamp dialog, which writes
 a **signed** entry into the function's folder `review.md` (key set-up on
-first use, the review wizard, the passphrase; `src/stamping/`), and the
+first use, the review wizard, the passphrase; `../kovan-review/src/stamping/`), and the
 tab's states come from `review.md` (`stamping::stamp_states`). ~~The
 `call-graph --split-dir` data still carries the `stamps.toml` states; the
 tab replaces them once loaded.~~ Since 2026-10-10 (maintainer) the
@@ -612,7 +612,7 @@ stamp dialog's last step) commits only the `review.md` files, and the
 `kovan_root.toml` when the dialog registered a key, that kovan wrote in
 this session, with a generated message and no agent trailer, and pushes the
 current branch; `main` is refused, and a rejected push is merged and pushed
-again, never reset (#502's `push_keeping_local`). Logic: `src/stamping/`
+again, never reset (#502's `push_keeping_local`). Logic: `../kovan-review/src/stamping/`
 (`queue`, `new_code`, `relocate`, `recent`, `commit_push`, `authorship`).
 
 **Review mode (2026-10-10, #770, #740).** On the Code Review tab, select a
@@ -631,7 +631,7 @@ stamp reads **tentative: waiting on stamps underneath** and turns valid by
 itself, with no re-stamp, once everything underneath it (transitively) is
 valid; a recursion group turns valid together. It does not count until
 then. Stamp is refused when the code changed while it was reviewed. Save keeps what was written to `review.md`; Cancel puts it back
-as it was on entering. Logic: `src/stamping/review_mode/`; drawing:
+as it was on entering. Logic: `../kovan-review/src/stamping/review_mode/`; drawing:
 `src/app/review_mode_panel.rs`.
 
 Added 2026-10-13 (#857): the reviewed source is drawn with syntax colours
@@ -658,7 +658,7 @@ choose **Add connection…** to connect it to a concept of the standard
 corpus. The link is written to the code repository's
 `docs/mindmap/connections.toml` (created on the first one; a corrupted
 file is replaced fresh, never repaired) and joins the files Commit and push
-commits. It is unsigned and not part of the stamp (`src/code_connections.rs`,
+commits. It is unsigned and not part of the stamp (`../kovan-review/src/code_connections.rs`,
 `src/app/connection_picker.rs`). The review wizard offers, and starts
 with, "this is a test" answers for a test function (limits, error
 handling, test reach, V&V evidence); they are refused on any other
@@ -740,8 +740,8 @@ module (source file). Its window shows your reviews of that module whose
 code, doc comment, callees and `Cargo.lock` are unchanged, and signs them
 all again at `HEAD` with one passphrase entry, checklists carried over; a
 function that changed is listed with the reason and needs Stamp. Commit
-the result after the squash (`src/stamping/reanchor.rs`,
-`src/stamping/reanchor_flow.rs`). ~~**Do not squash or rebase a branch that
+the result after the squash (`../kovan-review/src/stamping/reanchor.rs`,
+`../kovan-review/src/stamping/reanchor_flow.rs`). ~~**Do not squash or rebase a branch that
 holds stamps unless you mean to re-anchor them.**~~ **CORRECTED 2026-10-22**
 (#838, #1018): a squash, merge, rebase or cherry-pick no longer needs a
 re-anchor when the code is unchanged. `kovan-cli review carry-forward`
@@ -765,21 +765,21 @@ lists, and never overwrites a different key file. Both sides show the key's
 `SHA256:` fingerprint, so you can check it is the same key; there is nothing
 new to endorse. kovan sends the file nowhere: carrying it is yours
 (`kovan_common::review::signing::session`, `Keystore::export`/`import`,
-`src/stamping/key_panel.rs`).
+`../kovan-review/src/stamping/key_panel.rs`).
 
 Added 2026-10-10 (#770): an inherited-stale function (only callees
 changed) offers **Re-confirm**: the dialog shows each changed callee's
 diff and signs your previous answers again at `HEAD`, without the wizard
 (disabled while a reaching test fails; the comments note the re-confirm;
-`src/stamping/reconfirm.rs`). The wizard's **concept finder** links the
+`../kovan-review/src/stamping/reconfirm.rs`). The wizard's **concept finder** links the
 concept a function implements (`[[relation]] kind = "implements"`, the
 standard concept tree plus the workspace's own topics, seeded concepts
 first); a stamp needs either a concept or a no-concept reason, and the
 review panel shows the linked concept with its implemented formula, or "no
-formula recorded for this concept" (`src/stamping/concepts.rs`). Review
+formula recorded for this concept" (`../kovan-review/src/stamping/concepts.rs`). Review
 mode **watches the function's file**: a saved fix re-evaluates the state,
 so an open needs fix turns into "fixed, awaiting re-review" without
-reopening it (`src/stamping/review_mode/watch.rs`).
+reopening it (`../kovan-review/src/stamping/review_mode/watch.rs`).
 
 - The hash covers the function's code tokens (parsed with `syn`) and its
   `///` doc text; `//` comments, whitespace and the function's position do
@@ -1268,7 +1268,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   and tables are digitised with no OCR, in a spreadsheet grid beside the PDF
   (GH #353).
 - **Repository management** (GitHub #840, #841; 2026-10-12; second row,
-  under the Mindmap major tab; `src/repo_management.rs`,
+  under the Mindmap major tab; `../kovan-review/src/repo_management.rs`,
   `src/app/repo_management_view.rs`). Lists the Kovan folder's
   repositories and has **Add repository…**: an open corpus, a proprietary
   corpus or a Rust code repository, added as a git submodule when it is
@@ -1325,7 +1325,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Kept in the Kovan folder as `bookmarks/<user>.toml`, one file per user:
   the reviewer id of the first key in kovan's keystore, else
   `login:<OS login>`. A file that cannot be read is reported and left as
-  it is. See `src/bookmarks.rs`.
+  it is. See `../kovan-review/src/bookmarks.rs`.
 
 Still open on the `op-9c2e` epic and not implemented: the bibliography
 management window, the "kovan folder" project format (`kovan.toml`), and
@@ -1438,7 +1438,7 @@ cargo test --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kova
   fn-typed parameter is `UNRESOLVED(closure)` in both (not a recursive
   edge), a derived `default()` is `UNRESOLVED(other)` in both, and a symbol
   defined in both the lib and an example resolves per target. The SCIP
-  reader and the comparison are unit-tested in `src/scip.rs` and
+  reader and the comparison are unit-tested in `../kovan-review/src/scip.rs` and
   `crates/kovan-common/src/call_graph/compare.rs`.
 - `tests/upstream_header_survey.rs` (`--ignored`, a measuring instrument) —
   the attribution-header parser over every `.rs` file in `crates/`, with
@@ -1448,7 +1448,7 @@ cargo test --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kova
   chain, method resolution, trait and closure gaps, a lesson block with a
   hand-filled hop, failure when that hop's target is renamed). Skips, and
   says so, when `rust-analyzer` is not on PATH. The graph searches themselves
-  are unit-tested on synthetic graphs in `src/commands/code_walk/graph.rs`.
+  are unit-tested on synthetic graphs in `../kovan-review/src/commands/code_walk/graph.rs`.
 - `src/tui/**` unit tests — state-update ("reducer") tests that construct a
   tab's state struct and call its `handle_key(key, ..)` directly, plus
   `ratatui::backend::TestBackend` render tests, plus fixture-backed tests
@@ -1461,8 +1461,8 @@ is the 2026-08-21 layout and is out of date (checked with `ls src`): the GUI
 is `src/app/` (45 entries), not `src/digitiser/gui/desktop/`, which no longer
 exists (`digitiser/gui/` holds only `mod.rs`); `src/commands/` holds about
 forty commands (`call_graph`, `code_map`, `index`, `review_ivv`, `kloc`,
-`tokens`, ~~`api_docs`~~ (removed 2026-12-15, gh:#2120), …), not ten; and the crate also has `src/stamping/`,
-`../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `../kovan-notes/src/zotero/` and others.
+`tokens`, ~~`api_docs`~~ (removed 2026-12-15, gh:#2120), …), not ten; and the crate also has `../kovan-review/src/stamping/`,
+`../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `../kovan-review/src/scip.rs`, `../kovan-notes/src/zotero/` and others.
 The tree is kept as the historical layout.
 
 ```text

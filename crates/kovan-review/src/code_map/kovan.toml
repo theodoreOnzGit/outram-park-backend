@@ -1,0 +1,28 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kovan-review"
+dir = "crates/kovan-review/src/code_map"
+
+[module."mod.rs"]
+path = "crate::code_map"
+
+[[module."mod.rs".function]]
+id = "fn:0b30c03cef498b36"
+name = "load_any_workspace"
+qual = "load_any_workspace"
+hash = "sha256:6988fb9d0f9b76a2ac636863b4ce954ed7774e26b3d1a6ccc79af144782fbe5b"
+doc_hash = "sha256:23ef08b3438eda90ffcd9645fe3b828ed0f1315b700b65528e25125fa1f552e0"
+
+[[module."mod.rs".function]]
+id = "fn:1917df3875e3bc23"
+name = "load_workspace"
+qual = "load_workspace"
+hash = "sha256:7bca0bbf633f3616dc9bac43e33a8a7fd2487261727ff023cae7c07710f8022a"
+doc_hash = "sha256:b0a3a38070770fce5582dd8787b58c639611c5ad2d0a34ac5081b85836049fe8"
+
+[[module."mod.rs".function]]
+id = "fn:d2ead7e7bd89d8d1"
+name = "run_cargo_metadata"
+qual = "run_cargo_metadata"
+hash = "sha256:b7037875f9f4a42742147e5f6e792aae24cae26027e23e7ef72a4aeaff9b9f13"
+doc_hash = "sha256:a04bc968b97767e0023ab391820a1e1d0724ba854d92151442a6a4465b4af225"

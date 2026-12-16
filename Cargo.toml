@@ -41,6 +41,7 @@ members = [
     # KOVAN — knowledge layer (deterministic literature/semantics/codegen tooling)
     "crates/kovan-core",
     "crates/kovan-notes",
+    "crates/kovan-review",
     "crates/kovan-common",
     "crates/kovan-discovery",
     "crates/kovan-literature",
@@ -721,6 +722,7 @@ kovan-common     = { path = "crates/kovan-common",     version = "0.0.7" }
 # default for the desktop crates.
 kovan-core       = { path = "crates/kovan-core",       version = "0.0.1" }
 kovan-notes      = { path = "crates/kovan-notes",      version = "0.0.1" }
+kovan-review     = { path = "crates/kovan-review",     version = "0.0.1" }
 kovan-discovery  = { path = "crates/kovan-discovery",  version = "0.0.7" }
 kovan-literature = { path = "crates/kovan-literature", version = "0.0.6" }
 kovan-semantics  = { path = "crates/kovan-semantics",  version = "0.0.6" }

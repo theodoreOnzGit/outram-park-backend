@@ -5710,6 +5710,7 @@ dependencies = [
  "kovan-literature",
  "kovan-metrics",
  "kovan-notes",
+ "kovan-review",
  "kovan-semantics",
  "kovan-web",
  "libc",
@@ -5980,6 +5981,32 @@ dependencies = [
  "sha2",
  "tempfile",
  "toml 0.8.23",
+ "zip",
+]
+
+[[package]]
+name = "kovan-review"
+version = "0.0.1"
+dependencies = [
+ "clap",
+ "directories 5.0.1",
+ "dunce",
+ "kopitiam-semantic",
+ "kovan-common",
+ "kovan-discovery",
+ "kovan-literature",
+ "kovan-notes",
+ "libc",
+ "lopdf",
+ "serde",
+ "serde_json",
+ "sha2",
+ "syn 2.0.119",
+ "tempfile",
+ "toml 0.8.23",
+ "ureq 2.12.1",
+ "which",
+ "zeroize",
  "zip",
 ]
 
