@@ -258,6 +258,22 @@ kovan reaches them as `app::theme::…`, re-exports of `bugis::style`.
     `a_click_places_the_caret_and_selects_nothing`,
     `a_new_empty_node_takes_the_keyboard_focus` and
     `a_long_heading_wraps_inside_its_card`.
+14. **Contextual recovery actions** (maintainer, 2026-12-16, #2131):
+    When KOVAN identifies a recoverable condition that prevents the
+    researcher from completing their current task, offer the corrective
+    action directly where the condition is displayed whenever practical
+    (e.g. Page context's **Ingest PDF** for a PDF that is not a paper yet).
+15. **Editable research titles** (#2131): Researchers should be able to
+    rename user-authored reports without recreating them. Display-title
+    changes must preserve stable identities, content, relationships and
+    provenance (`ReportCommand::Retitle`: the header's title only; the
+    slug and folder never change).
+16. **Context-preserving research navigation** (#2131): Links and
+    navigation actions between research workflows must preserve the
+    active research context. When navigating to a specific artifact or
+    narrative node, select the intended target automatically rather than
+    requiring the researcher to locate it again (by its stable id, never
+    its title or position), and write nothing.
 
 ## Files and folders are chosen with a file picker (HARD RULE)
 

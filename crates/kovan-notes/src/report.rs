@@ -65,6 +65,8 @@ pub enum ReportStoreError {
     Report(report::ReportError),
     /// The folder's project entity could not be written.
     Entity(String),
+    /// The library's BibTeX file could not be parsed.
+    Bibliography(PathBuf, String),
 }
 
 impl std::fmt::Display for ReportStoreError {
@@ -74,6 +76,7 @@ impl std::fmt::Display for ReportStoreError {
             Self::Io(p, e) => write!(f, "{}: {e}", p.display()),
             Self::Report(e) => write!(f, "{e}"),
             Self::Entity(m) => write!(f, "{m}"),
+            Self::Bibliography(p, m) => write!(f, "{}: {m}", p.display()),
         }
     }
 }
@@ -769,6 +772,90 @@ pub fn write_export(path: &Path, text: &str) -> Result<(), ReportStoreError> {
     }
 }
 
+/// A report's bibliography, built by [`bibliography`] (GitHub #2132).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bibliography {
+    /// The BibTeX of every cited reference the library holds, in the order
+    /// the report first cites it, each once. Fields as the library has them.
+    pub bibtex: String,
+    /// How many distinct references the report cites.
+    pub cited: usize,
+    /// The cited keys the library's BibTeX file has no entry for, in the
+    /// order first cited.
+    pub unresolved: Vec<String>,
+}
+
+/// The citekey a report link target cites: `paper:<key>` or
+/// `artifact:<key>#<id>`. Any other target cites nothing.
+pub fn cited_key(target: &str) -> Option<&str> {
+    if let Some(key) = target.strip_prefix("paper:") {
+        return if key.is_empty() { None } else { Some(key) };
+    }
+    match target.strip_prefix("artifact:").and_then(|rest| rest.split_once('#')) {
+        Some((key, _)) if !key.is_empty() => Some(key),
+        Some(_) | None => None,
+    }
+}
+
+/// Every name a cited key may be filed under in the library: the key, and
+/// for a standard-corpus document its citekey, corpus id and aliases
+/// (`corpus_citekeys`). The first is the one the reference is counted by.
+fn names_for(key: &str) -> Vec<String> {
+    let corpus = crate::corpus_citekeys::resolve(key).and_then(|l| crate::corpus_citekeys::names_of(l.id));
+    match corpus {
+        Some(c) => {
+            let mut names = vec![c.citekey.to_string(), c.id.to_string()];
+            names.extend(c.aliases.iter().map(|a| a.to_string()));
+            if !names.iter().any(|n| n == key) {
+                names.push(key.to_string());
+            }
+            names
+        }
+        None => vec![key.to_string()],
+    }
+}
+
+/// The bibliography of `report`: every reference its nodes, comments and
+/// evidence cite, looked up in the library's BibTeX file
+/// ([`KovanRoot::bibliography_path`]), each once (a standard-corpus
+/// document cited by its corpus id and by its citekey is one reference),
+/// in the order first cited. Read-only: nothing is written.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Io`] when the BibTeX file exists but cannot be
+/// read, [`ReportStoreError::Bibliography`] when it cannot be parsed. A
+/// library with no BibTeX file leaves every reference unresolved.
+pub fn bibliography(root: &KovanRoot, report: &Report) -> Result<Bibliography, ReportStoreError> {
+    let path = root.bibliography_path();
+    let entries = match std::fs::read_to_string(&path) {
+        Ok(text) => match kovan_literature::parse_bib_entries(&text) {
+            Ok(e) => e,
+            Err(e) => return Err(ReportStoreError::Bibliography(path, e.to_string())),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(ReportStoreError::Io(path, e)),
+    };
+    let mut seen: Vec<String> = Vec::new();
+    let mut found = Vec::new();
+    let mut unresolved = Vec::new();
+    for item in std::iter::once(&report.header).chain(report.items.iter()) {
+        for (target, _) in &item.links {
+            let Some(key) = cited_key(target) else { continue };
+            let names = names_for(key);
+            if seen.iter().any(|s| names.contains(s)) {
+                continue;
+            }
+            seen.push(names[0].clone());
+            match names.iter().find_map(|n| entries.iter().find(|e| &e.cite_key == n)) {
+                Some(entry) => found.push(entry.clone()),
+                None => unresolved.push(key.to_string()),
+            }
+        }
+    }
+    Ok(Bibliography { bibtex: kovan_literature::render_entries(&found), cited: seen.len(), unresolved })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -785,6 +872,58 @@ mod tests {
             Err(e) => panic!("{e:?}"),
         };
         (d, r)
+    }
+
+    /// The bibliography lists each cited reference once, in the order first
+    /// cited, with the library's fields; a corpus document cited by two of
+    /// its names is one reference; a key the library lacks is reported;
+    /// nothing is written (GitHub #2132).
+    #[test]
+    fn a_report_bibliography_lists_each_cited_reference_once_and_reports_the_missing() {
+        let (_d, root) = root();
+        let slug = create(&root, "Refs", Preset::ScientificJournal, NOW).expect("create");
+        let add = |heading: &str| {
+            match apply(&root, ReportCommand::AddNode { doc: doc_key(&slug), parent: None, section: Section::Narrative, heading: heading.into(), body: String::new(), stance: None, now: NOW.into() }) {
+                Ok(Some(id)) => id,
+                other => panic!("{other:?}"),
+            }
+        };
+        let link = |from: &str, target: &str| {
+            match apply(&root, ReportCommand::Link { doc: doc_key(&slug), from: from.into(), target: target.into(), kind: RelationKind::Supports, now: NOW.into() }) {
+                Ok(_) => {}
+                Err(e) => panic!("{e}"),
+            }
+        };
+        let a = add("First claim");
+        let b = add("Second claim");
+        link(&a, "paper:wang2018");
+        link(&a, "artifact:la-ur-17-20093#fig-1");
+        link(&b, "artifact:wang2018#fig-2");
+        link(&b, "paper:macfarlane2019njoy");
+        link(&b, "paper:nobody2020");
+        link(&b, "#not-a-paper");
+        let bib = "@article{wang2018,\n  title = {Pebble {Bed} Flow},\n  author = {Wang, A.},\n  year = {2018},\n}\n\n@techreport{la-ur-17-20093,\n  title = {The NJOY Nuclear Data Processing System},\n}\n\n@misc{unused2000,\n  title = {Not cited},\n}\n";
+        std::fs::write(root.bibliography_path(), bib).expect("bib");
+        let before = report_text(&root, &slug).expect("text");
+        let out = match bibliography(&root, &load(&root, &slug).expect("load")) {
+            Ok(o) => o,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(out.cited, 3, "wang2018, the NJOY manual (two names) and nobody2020");
+        assert_eq!(out.unresolved, vec!["nobody2020".to_string()]);
+        let wang = out.bibtex.find("@article{wang2018").expect("wang2018 listed");
+        let njoy = out.bibtex.find("@techreport{la-ur-17-20093").expect("NJOY listed");
+        assert!(wang < njoy, "order of first citation:\n{}", out.bibtex);
+        assert_eq!(out.bibtex.matches("@").count(), 2, "each once, nothing uncited:\n{}", out.bibtex);
+        assert!(out.bibtex.contains("Pebble {Bed} Flow") && out.bibtex.contains("Wang, A."), "fields kept:\n{}", out.bibtex);
+        assert_eq!(report_text(&root, &slug).expect("text"), before, "read-only");
+        assert_eq!(std::fs::read_to_string(root.bibliography_path()).expect("bib"), bib, "read-only");
+        std::fs::remove_file(root.bibliography_path()).expect("rm");
+        let none = bibliography(&root, &load(&root, &slug).expect("load")).expect("no file is not an error");
+        assert_eq!((none.bibtex.as_str(), none.unresolved.len()), ("", 3));
+        assert_eq!(cited_key("artifact:k#x"), Some("k"));
+        assert_eq!(cited_key("artifact:#x"), None);
+        assert_eq!(cited_key("paper:"), None);
     }
 
     /// Undo and Redo restore the document through the one writer; a new

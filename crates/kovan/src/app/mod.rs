@@ -350,6 +350,9 @@ pub struct DigitiseApp {
     literature_finder: literature_list::LiteratureFinder,
     /// The document last opened in the reader, for the list's highlight.
     reader_path: Option<std::path::PathBuf>,
+    /// The reader page to return to after an ingest started from Page
+    /// context's **Ingest PDF** (#2131); the zoom is kept by the reader.
+    ingest_resume_page: Option<usize>,
     /// Browser-style back/forward history over every page (#242) -- see
     /// [`nav`].
     history: crate::navigation::NavHistory<nav::AppLocation>,
@@ -500,6 +503,7 @@ impl Default for DigitiseApp {
             recent: None,
             literature_finder: Default::default(),
             reader_path: None,
+            ingest_resume_page: None,
             history: crate::navigation::NavHistory::new(nav::AppLocation::start()),
             theme: GuiTheme::default(),
             file_picker: FilePicker::default(),
@@ -711,6 +715,25 @@ impl DigitiseApp {
         self.refresh_knowledge(&root);
         self.craft.link_ingested(&root, &citekey);
         self.activate_paper_and_navigate(&citekey);
+        if let Some(page) = self.ingest_resume_page.take() {
+            self.pdf_reader.go_to_page(page);
+        }
+    }
+
+    /// Page context's **Ingest PDF** (#2131): ingest the PDF the reader
+    /// shows through the usual ingest form, no second file choice, and
+    /// remember the page to come back to. The open PDF stays open whether
+    /// the ingest succeeds, fails or is cancelled.
+    fn take_reader_ingest_request(&mut self) {
+        if !self.pdf_reader.take_ingest_request() {
+            return;
+        }
+        let (Some(root), Some(path)) = (self.home.root().cloned(), self.reader_path.clone()) else {
+            self.set_status("open a Kovan folder first, to ingest into".to_string());
+            return;
+        };
+        self.ingest_resume_page = Some(self.pdf_reader.page_index());
+        self.begin_ingest(&root, &path);
     }
 
     /// Draw the sort-a-paper dialog, on whichever tab asked for it.
@@ -953,6 +976,7 @@ impl DigitiseApp {
         let Some(root) = self.home.root().cloned() else {
             return;
         };
+        self.ingest_resume_page = None;
         if self.paper_owning_pdf(std::path::Path::new(path)).is_some() {
             return;
         }
@@ -1786,6 +1810,7 @@ impl eframe::App for DigitiseApp {
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
         self.literature_finder_ui(ui.ctx());
+        self.take_reader_ingest_request();
         self.ingest_form_ui(ui);
         self.sort_form_ui(ui);
         self.poll_library_clone();
@@ -2453,6 +2478,31 @@ mod tests {
     use crate::entity::Access;
     use crate::ingest::{self, IngestChoice};
     use crate::root::{KovanRoot, RootConfig};
+
+    /// #2131 A: Page context's **Ingest PDF** starts the usual ingest form
+    /// on the PDF the reader shows (no second file choice), remembers the
+    /// page to come back to, and leaves the PDF open. A later ingest from
+    /// the open-a-PDF prompt does not inherit that page.
+    #[test]
+    fn ingest_pdf_from_page_context_ingests_the_open_pdf_and_keeps_its_page() {
+        let (_d, root) = make_root();
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let root = app.home.root().cloned().expect("root");
+        let pdf = root.path().join("loose.pdf");
+        write_test_pdf(&pdf, "Loose paper");
+        app.reader_path = Some(pdf.clone());
+        app.pdf_reader.go_to_page(3);
+        app.take_reader_ingest_request();
+        assert!(app.wiki.as_ref().is_none_or(|w| !w.ingest_open()), "nothing pressed, nothing started");
+        app.pdf_reader.press_ingest_pdf();
+        app.take_reader_ingest_request();
+        assert!(app.wiki.as_ref().is_some_and(|w| w.ingest_open()), "{}", app.message);
+        assert_eq!(app.ingest_resume_page, Some(3));
+        assert_eq!(app.reader_path.as_deref(), Some(pdf.as_path()), "the PDF stays open");
+        app.offer_ingest_if_new(&pdf.to_string_lossy());
+        assert_eq!(app.ingest_resume_page, None);
+    }
 
     fn make_root() -> (tempfile::TempDir, KovanRoot) {
         let dir = tempfile::tempdir().unwrap();

@@ -169,6 +169,8 @@ pub(super) struct CraftReportState {
     /// A node just added empty, whose heading takes the keyboard focus
     /// when it is next drawn, so the researcher types at once.
     focus: Option<String>,
+    /// The report title being edited in place (#2131); `None` when not.
+    retitle: Option<String>,
     /// New-answer buffers, by wizard question key.
     new_answer: HashMap<String, String>,
     headlines_only: bool,
@@ -730,7 +732,7 @@ impl CraftReportState {
             if ui.add(theme::button("All Reports")).on_hover_text("The report stays open: Continue on the All Reports page brings you back").clicked() {
                 self.go_home();
             }
-            ui.label(theme::page_heading(r.title()));
+            self.title_ui(ui, root, &r);
             ui.label(theme::metadata(r.preset().label()));
             let tip = "Undo cannot take back a step that changed the concept map";
             if ui.add_enabled(self.history.can_undo(), theme::button("Undo")).on_hover_text(tip).clicked() {
@@ -772,6 +774,31 @@ impl CraftReportState {
             Ok(()) => format!("Wrote {} (also copied to the clipboard).", path.display()),
             Err(e) => e.to_string(),
         };
+    }
+
+    /// Export Bibliography (#2132): the report's cited references as
+    /// BibTeX, written to the report's `exports/references.bib` and copied
+    /// to the clipboard like Export guide; keys the library lacks are named
+    /// in the message. Reads the report and the library, writes nothing else.
+    fn export_bibliography(&mut self, ctx: &egui::Context, root: &KovanRoot, r: &Report) {
+        let bib = match store::bibliography(root, r) {
+            Ok(b) => b,
+            Err(e) => {
+                self.message = e.to_string();
+                return;
+            }
+        };
+        if bib.cited == 0 {
+            self.message = "This report cites no papers or artifacts yet.".into();
+            return;
+        }
+        self.export(ctx, root, "references.bib", &bib.bibtex);
+        if !bib.unresolved.is_empty() {
+            self.message = format!(
+                "{} {} of {} cited references are not in the library's bibliography: {}.",
+                self.message, bib.unresolved.len(), bib.cited, bib.unresolved.join(", ")
+            );
+        }
     }
 
     // ---------------------------------------------------------- stage 1
@@ -997,6 +1024,47 @@ impl CraftReportState {
         }
     }
 
+    /// Go to 2b Literature Review with main node `id` selected (#2131):
+    /// navigation only, by the node's stable id; nothing is written.
+    fn review_literature_for(&mut self, id: &str) {
+        self.stage = Stage::Literature;
+        self.selected = Some(id.to_string());
+    }
+
+    /// The report's title, renamed in place (#2131): a click on it edits
+    /// it, Enter or clicking away saves (`ReportCommand::Retitle`, the
+    /// header's own title; the folder, id and contents never change),
+    /// Escape cancels.
+    fn title_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report) {
+        let id = egui::Id::new("craft-report-retitle");
+        let Some(buf) = self.retitle.as_mut() else {
+            let label = egui::Label::new(theme::page_heading(r.title())).sense(egui::Sense::click());
+            if ui.add(label).on_hover_text("Click to rename this report; its folder and contents stay as they are").clicked() {
+                self.retitle = Some(r.title().to_string());
+                ui.memory_mut(|m| m.request_focus(id));
+            }
+            return;
+        };
+        let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
+        let resp = ui.add(
+            egui::TextEdit::singleline(buf)
+                .id(id)
+                .font(egui::FontId::proportional(theme::type_scale::PAGE_HEADING))
+                .desired_width(ui.available_width().clamp(200.0, 720.0)),
+        );
+        if escape {
+            self.retitle = None;
+            return;
+        }
+        if resp.lost_focus() {
+            let title = buf.trim().to_string();
+            self.retitle = None;
+            if !title.is_empty() && title != r.title() {
+                self.run(root, ReportCommand::Retitle { doc: self.doc(), title, now: now() });
+            }
+        }
+    }
+
     /// A multi-line edit of an item's body, saved when it loses focus.
     fn body_edit(&mut self, ui: &mut egui::Ui, root: &KovanRoot, item: &Item, hint: &str, rows: usize) {
         let buf = self.buffers.entry(item.id.clone()).or_insert_with(|| (item.heading.clone(), item.body.clone()));
@@ -1048,6 +1116,11 @@ impl CraftReportState {
                                 }
                                 if theme::icon_button(ui, theme::Icon::Delete, "Delete this main node with its subnodes").clicked() {
                                     self.run(root, ReportCommand::Delete { doc: self.doc(), id: n.id.clone() });
+                                }
+                                let review = egui::Button::new("Literature")
+                                    .min_size(egui::vec2(0.0, theme::type_scale::ICON_TARGET));
+                                if ui.add(review).on_hover_text("Review literature for this storyline node (opens 2b with it selected)").clicked() {
+                                    self.review_literature_for(&n.id);
                                 }
                             });
                             self.heading_edit(ui, root, n, Place::Card);
@@ -1200,6 +1273,11 @@ impl CraftReportState {
             if results {
                 ui.weak("Link your own results (stage 1 datasets) and literature to the claims. Results stay tentative until scrutinised.");
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add(theme::button("Export Bibliography")).on_hover_text("BibTeX of every paper and artifact this report cites, each once, from the library's bibliography (#2132)").clicked() {
+                    self.export_bibliography(ui.ctx(), root, r);
+                }
+            });
         });
         if self.confirm_save {
             egui::Frame::group(ui.style()).show(ui, |ui| {
@@ -2120,6 +2198,72 @@ mod tests {
     fn click(at: egui::Pos2) -> Vec<egui::Event> {
         let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
         vec![egui::Event::PointerMoved(at), button(true), button(false)]
+    }
+
+    /// #2131 B and C. A report is renamed in place: Escape cancels, Enter
+    /// saves the header's title only (slug, folder and nodes unchanged, the
+    /// All Reports list shows the new name). A main node's **Literature**
+    /// opens 2b with that node selected, writing nothing.
+    #[test]
+    fn a_report_is_retitled_in_place_and_a_node_opens_its_literature_review() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let (mut s, index, first) = storyline_with(&root, "Main claim");
+        let slug = s.open.clone().expect("open");
+        let before = s.report.clone().expect("open");
+        let ctx = egui::Context::default();
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        let key = |key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
+        // Escape cancels.
+        s.retitle = Some("Discarded".into());
+        page_frame(&ctx, &mut s, &root, &index, vec![key(egui::Key::Escape)]);
+        assert!(s.retitle.is_none());
+        assert_eq!(s.report.as_ref().map(|r| r.title()), Some("Loop"));
+        // Enter saves.
+        s.retitle = Some("Loop".into());
+        ctx.memory_mut(|m| m.request_focus(egui::Id::new("craft-report-retitle")));
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        page_frame(&ctx, &mut s, &root, &index, vec![egui::Event::Text(" stability".into())]);
+        page_frame(&ctx, &mut s, &root, &index, vec![key(egui::Key::Enter)]);
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        let after = s.report.clone().expect("open");
+        assert_eq!(after.title(), "Loop stability", "{}", s.message);
+        assert_eq!(s.open.as_deref(), Some(slug.as_str()), "same report");
+        let listed: Vec<String> = store::list(&root).into_iter().map(|e| e.title).collect();
+        assert_eq!(listed, vec!["Loop stability".to_string()]);
+        let nodes = |r: &Report| r.items.iter().filter(|i| i.fields.role == Role::Node).map(|i| (i.id.clone(), i.heading.clone())).collect::<Vec<_>>();
+        assert_eq!(nodes(&after), nodes(&before), "nodes untouched");
+        // Literature Review for a node: navigation only.
+        let text = store::report_text(&root, &slug).expect("text");
+        s.review_literature_for(&first);
+        assert_eq!((s.stage, s.selected.as_deref()), (Stage::Literature, Some(first.as_str())));
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        assert_eq!(store::report_text(&root, &slug).expect("text"), text, "nothing written");
+    }
+
+    /// Export Bibliography (#2132): the literature stage draws the button,
+    /// and the export writes the cited references to the report's
+    /// `exports/references.bib`, names the missing one and changes nothing
+    /// in the report.
+    #[test]
+    fn export_bibliography_writes_the_cited_references_and_names_the_missing() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let (mut s, index, first) = storyline_with(&root, "Main claim");
+        let slug = s.open.clone().expect("open");
+        s.run(&root, ReportCommand::Link { doc: s.doc(), from: first.clone(), target: "paper:wang2018".into(), kind: RelationKind::Supports, now: now() });
+        s.run(&root, ReportCommand::Link { doc: s.doc(), from: first.clone(), target: "paper:gone2001".into(), kind: RelationKind::Supports, now: now() });
+        std::fs::write(root.bibliography_path(), "@article{wang2018,\n  title = {Pebble Flow},\n}\n").expect("bib");
+        let text = store::report_text(&root, &slug).expect("text");
+        let ctx = egui::Context::default();
+        s.stage = Stage::Literature;
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        let r = s.report.clone().expect("open");
+        s.export_bibliography(&ctx, &root, &r);
+        let out = std::fs::read_to_string(store::report_dir(&root, &slug).join("exports/references.bib")).expect("written");
+        assert!(out.contains("@article{wang2018") && out.contains("Pebble Flow"), "{out}");
+        assert!(s.message.contains("1 of 2") && s.message.contains("gone2001"), "{}", s.message);
+        assert_eq!(store::report_text(&root, &slug).expect("text"), text, "report untouched");
     }
 
     /// Click-to-edit: a click inside a heading puts the caret where it

@@ -1339,6 +1339,16 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   downwards; a click puts the caret where it lands (nothing is selected
   for you), Enter or clicking away saves, and a node added with **+** or
   **+ subnode** starts empty with the cursor in it.
+  Click a report's title to rename it (Enter saves, Escape cancels; its
+  folder and contents stay). A main node's **Literature** opens 2b
+  Literature Review with that node selected. In the PDF reader, Page
+  context offers **Ingest PDF** for a PDF that is not a paper yet, and
+  comes back to the same page (#2131).
+  **Export Bibliography** (far right of the 2b/3 toolbar) writes the
+  BibTeX of every paper and artifact the report cites, each once and in
+  the order first cited, from the library's bibliography to the report's
+  `exports/references.bib` (and the clipboard), and names any cited key
+  the library lacks (#2132).
   Nothing is written for the researcher, and nothing is sent anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared

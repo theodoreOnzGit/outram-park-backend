@@ -2083,6 +2083,15 @@ test = true
 path = "crate::corpus_repos"
 
 [[module."corpus_repos.rs".function]]
+id = "fn:a88c4664b7960d61"
+name = "Before"
+qual = "Before"
+item = "type"
+shape = "struct"
+hash = "sha256:7ca415699f6d26b9f57da609478fdbab12d754fce55fa5fa5672a8f298c7f490"
+doc_hash = "sha256:f4de7eef5be3c60970aee635ad3161707bd2a0878f715693e24c31ef74940c2d"
+
+[[module."corpus_repos.rs".function]]
 id = "fn:d20cb7fc2b3814f8"
 name = "CorporaSetup"
 qual = "CorporaSetup"
@@ -2097,14 +2106,14 @@ name = "CorpusRepoError"
 qual = "CorpusRepoError"
 item = "type"
 shape = "enum"
-hash = "sha256:cbe958a18a9b25f71fd19918c30ba5d5e3dcd4c913ce8800f8dc0b25e112fe3b"
+hash = "sha256:d384900ff5963cdc33eb6afe6e866a48e5e2e39e551c5c8a7ab1b09cfacc3a70"
 doc_hash = "sha256:8345e89ac1d5a7606729a6d38c75801537839307aa979387b85b6ae5c4069008"
 
 [[module."corpus_repos.rs".function]]
 id = "fn:5972d5a4029e5540"
 name = "fmt"
 qual = "CorpusRepoError::fmt"
-hash = "sha256:fdfc4eaf5b69484df4688a1d897b7e12c2a7b36ef82c74cf3bad4795230ed8e0"
+hash = "sha256:e86bb50f5a47d4d6395166c7e51e0813f979f1e58ed9fe120c28dc6fecbdc831"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."corpus_repos.rs".function]]
@@ -2187,6 +2196,14 @@ name = "a_library_without_git_or_remotes_gets_local_repositories"
 qual = "a_library_without_git_or_remotes_gets_local_repositories"
 hash = "sha256:d243096bc425a8ab32ad6db1f25c2427439fb18aeb1a6e8cd2b3f2b0d2fe41c5"
 doc_hash = "sha256:27995613a0cc51e284750f90c02e8bb02c26d345c5c10ec3bcb7d12f294abcff"
+test = true
+
+[[module."corpus_repos.rs".function]]
+id = "fn:429ffd38335f6f30"
+name = "a_new_repository_is_added_after_its_first_commit_and_failures_leave_nothing"
+qual = "a_new_repository_is_added_after_its_first_commit_and_failures_leave_nothing"
+hash = "sha256:dba0e21508f6dd5d7295f1acefd5da0c226cfa86b6f447ed65f6a2cc0e663f6d"
+doc_hash = "sha256:ea97a6d7b0521d7979cacd187bcef280dd96627681811de7343ea5063cd8dbe6"
 test = true
 
 [[module."corpus_repos.rs".function]]
@@ -2290,7 +2307,7 @@ doc_hash = "sha256:48c0a5a06a7ef7ed8e2b95f070fcc946024e5cf591ee318f0d805a5a624aa
 id = "fn:e5965872ad8dc5ee"
 name = "ensure_corpus_with_progress"
 qual = "ensure_corpus_with_progress"
-hash = "sha256:5953471a62ce54d9b4b9ec54ba5f8e5f570c35a7de7a16ce580e8f0ab6cf563b"
+hash = "sha256:55426bddfd4b940769028ffa5ccc62f5310edb3d0ca3d03aa9a4c6a3d985b0a2"
 doc_hash = "sha256:9bd29e790ae035eb2541d0f36f4b5ea1f39ed9bf0731ecb0bdba08cad54f68a1"
 
 [[module."corpus_repos.rs".function]]
@@ -2351,6 +2368,13 @@ doc_hash = "sha256:98126bed0cd054f52f2a9d3b4a4ddca7d0c183f2e8cc2e891a630cb843c96
 test = true
 
 [[module."corpus_repos.rs".function]]
+id = "fn:a45b8a495e50c654"
+name = "in_index"
+qual = "in_index"
+hash = "sha256:6945de5b5988684678600e8fc3ec06e8cb85d1b81e9bccfac58e1448201a3b7d"
+doc_hash = "sha256:2b5f92a6356045e1db579deecfa2b45fd81369ec96cf4a08412bc83b1e0ce319"
+
+[[module."corpus_repos.rs".function]]
 id = "fn:66b599bec5039791"
 name = "ingest_goes_to_the_users_own_open_corpus_folder"
 qual = "ingest_goes_to_the_users_own_open_corpus_folder"
@@ -2371,6 +2395,13 @@ name = "is_submodule"
 qual = "is_submodule"
 hash = "sha256:fc51ff29e7e08cc06234d501294aa545fdd54307f9b30a3049efc81b4dad1168"
 doc_hash = "sha256:9d1c1d4a30b561f67687c63cf881f8311eb34a97c0b43bb3716933d3bbe4f608"
+
+[[module."corpus_repos.rs".function]]
+id = "fn:fcf9184666279ca2"
+name = "module_dir"
+qual = "module_dir"
+hash = "sha256:29ba3f01fe8336be0ec76c164c294ea63c76bd098a4e079ad62e273741d35a66"
+doc_hash = "sha256:caf531996144118f4bd31b85c2a230e8795b31bfd676867ee2af9241e6e12004"
 
 [[module."corpus_repos.rs".function]]
 id = "fn:6ea99e74b8655221"
@@ -2400,6 +2431,27 @@ qual = "open_corpus_pdfs_are_found_in_either_layout"
 hash = "sha256:c9697cb594eeb187b9793be15b7c12728b252b3f7e4f2898f919362d267cdc3f"
 doc_hash = "sha256:c326e0c49c2f13985dcd5258a971735c58a426121206a3c0686c13e74013c418"
 test = true
+
+[[module."corpus_repos.rs".function]]
+id = "fn:c97954afee46cd1d"
+name = "remote_has_commits"
+qual = "remote_has_commits"
+hash = "sha256:b85f8d1052d99bee756ada00138690bca37016b5eb91d1e6f4d4a6fa553fee93"
+doc_hash = "sha256:383ae6811846f333862e5d5182f0d3f23d6e28b9e4242ac05230cbe6c816ece8"
+
+[[module."corpus_repos.rs".function]]
+id = "fn:40369a1b05f656f3"
+name = "remove_commitless_checkout"
+qual = "remove_commitless_checkout"
+hash = "sha256:657c488702ffe1898ead2094c49f5ac26667b9d4a78a230d9d5fcc1658ee3355"
+doc_hash = "sha256:90b12420acf93bba0003f3ec82f1cd0df625e7545c539f9b2c7a13d34b6fe054"
+
+[[module."corpus_repos.rs".function]]
+id = "fn:6f0800a0d7a9e819"
+name = "remove_commitless_module"
+qual = "remove_commitless_module"
+hash = "sha256:d6f8e7a54c3a5446828088ad1a33eafa9cbb3533c805942e151a4a2702dea8f0"
+doc_hash = "sha256:98d13dd4ea9effc22ec820f6018423aa53efaa96d7f3f515faefb0d985e7ff8b"
 
 [[module."corpus_repos.rs".function]]
 id = "fn:0ff9bcead6ba5cbf"
@@ -2482,6 +2534,13 @@ name = "undo_cancelled_clone"
 qual = "undo_cancelled_clone"
 hash = "sha256:44677c68ea4a6c0c56e6afa7a7b6d3c0b904fd93fe55ab32dd29555004c2d685"
 doc_hash = "sha256:86503da8c88b1a4aba7a8f213a3616534ac8f7d103cdd06975aeba0c1f2865ba"
+
+[[module."corpus_repos.rs".function]]
+id = "fn:157b807fef2af116"
+name = "undo_failed_add"
+qual = "undo_failed_add"
+hash = "sha256:bc4a270d3d83895e1dc3a07db9e99599bda671cc5873016a2e8f9eadc2e6bc70"
+doc_hash = "sha256:eccb4db4a035843749843110d0dfd38ac9d4c2461c999edb40c21db7afce0763"
 
 [[module."corpus_repos.rs".function]]
 id = "fn:1067c6884c53f4e2"
@@ -5109,6 +5168,15 @@ doc_hash = "sha256:984469295779abf4fdeb934be748d6c7156bbad7ec6b11c1ab03560629b78
 path = "crate::report"
 
 [[module."report.rs".function]]
+id = "fn:6b739b71aa419eba"
+name = "Bibliography"
+qual = "Bibliography"
+item = "type"
+shape = "struct"
+hash = "sha256:695fc8cca5e7cf7b7a452882734be9bb373221defca578fdbfb567e16fe2461e"
+doc_hash = "sha256:e080034cea08452b8ac6471ddea98ec07ec3bdda1fe47610ee673e1cd779c913"
+
+[[module."report.rs".function]]
 id = "fn:ad83bdf16b89d2f0"
 name = "HISTORY_STEPS"
 qual = "HISTORY_STEPS"
@@ -5202,14 +5270,14 @@ name = "ReportStoreError"
 qual = "ReportStoreError"
 item = "type"
 shape = "enum"
-hash = "sha256:958d87c106c935812ccb5bcb75878cededf6989e8b030e78b4f0167fc95ce29b"
+hash = "sha256:948fb5b4d7999f442a4313f94198e0bfad4970682561bb22a3bed8c600ebad7d"
 doc_hash = "sha256:0bc79025b3ec25dacc5c1c2d1d7e421924f10b380c799e6479fe5e19789fbf3e"
 
 [[module."report.rs".function]]
 id = "fn:e29f3aa08fe80d8a"
 name = "fmt"
 qual = "ReportStoreError::fmt"
-hash = "sha256:dc0994927b3cb060a6f53c76265d7aef2d20990a7f25a948f2ad94184e7dd0f3"
+hash = "sha256:56e71ff9ca0cfb04754ebdcfcf4c7dfd5ce97518894322b4eaba2405495b9bf8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."report.rs".function]]
@@ -5236,6 +5304,14 @@ name = "a_peer_review_folder_holds_only_its_comments"
 qual = "a_peer_review_folder_holds_only_its_comments"
 hash = "sha256:c0935af1da426255f74e4eb9792a4fd8d443c7c5b77907eafdb77af869c5e864"
 doc_hash = "sha256:51f09056395835378ab8f47d9a90166c27a0758f64ed8ca5950f1e8a2525ca2e"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:1e7ced2863022ce9"
+name = "a_report_bibliography_lists_each_cited_reference_once_and_reports_the_missing"
+qual = "a_report_bibliography_lists_each_cited_reference_once_and_reports_the_missing"
+hash = "sha256:510a5a94d6692c93cf7cace7e58ba163c9bab2051936e426c6fc32e502085fa1"
+doc_hash = "sha256:ccf086f2f3eea881dd2824283cec5d48f08b9ac02fc3b496f001732e81df35ea"
 test = true
 
 [[module."report.rs".function]]
@@ -5273,6 +5349,20 @@ name = "archives"
 qual = "archives"
 hash = "sha256:52936d65efb1dbdc913e443c865313d6557c2d62110d48af9d433f032e180caa"
 doc_hash = "sha256:b96c45d63d6e698f985b037f2fb4f99b70899db26784d477c7c3aab3af470393"
+
+[[module."report.rs".function]]
+id = "fn:eab764eb10764f7f"
+name = "bibliography"
+qual = "bibliography"
+hash = "sha256:b9db196777a2cac9adcf77477e61295b0b5db3e663e1c787d93fb4249c0ec690"
+doc_hash = "sha256:5b9fcfcb2b16c53d31e245ab6974febf1910147142ea666a2275c8fc923ddd4b"
+
+[[module."report.rs".function]]
+id = "fn:224feaff03795604"
+name = "cited_key"
+qual = "cited_key"
+hash = "sha256:bc0d8f0d90c39b47e5c3bdf3b2c08db27de327b9b6826b87efcb84734584dc51"
+doc_hash = "sha256:026d2135af2b35052e6f80add67e0834876a6578155e5a848a2b2592531c6e1e"
 
 [[module."report.rs".function]]
 id = "fn:3bda511745af13db"
@@ -5351,6 +5441,13 @@ name = "load_peer_review"
 qual = "load_peer_review"
 hash = "sha256:1cc2dc9c23edc24998435a5c6ca9f31a55b22e9903df70afee00795cff671e47"
 doc_hash = "sha256:816776344099659e5a2e502c25059d79705f91b4712c6be9edcda4870d61b1e3"
+
+[[module."report.rs".function]]
+id = "fn:4023621d6ecd57af"
+name = "names_for"
+qual = "names_for"
+hash = "sha256:ba373f058317a25006dabfc208548e7418640273226d6aa60ca14b9bf93b92ca"
+doc_hash = "sha256:5cd45ef8f505098d69ac4b8a3e4eb98eaeb68e6ad2ab35730f3cecce606c55a7"
 
 [[module."report.rs".function]]
 id = "fn:7764994be2c4f12d"

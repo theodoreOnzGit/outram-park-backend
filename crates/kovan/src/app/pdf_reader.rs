@@ -944,6 +944,9 @@ struct RegionDrag {
 pub struct PdfReaderState {
     /// How many times a document has been opened ([`Self::times_opened`]).
     opened: u32,
+    /// Page context's **Ingest PDF** was pressed (#2131); the app takes it
+    /// with [`Self::take_ingest_request`] and starts the ingest of this PDF.
+    ingest_requested: bool,
     path: String,
     source: ReaderSource,
     /// The page currently in view on the continuous canvas — the top page
@@ -3019,11 +3022,35 @@ impl PdfReaderState {
     /// ~~A raw text preview of a manual `project_root`/`project_markdown_rel`
     /// file (GitHub issue #30).~~ **CORRECTED 2026-09-22**: those fields are gone; it says to
     /// ingest the PDF, which creates the paper's Markdown.
+    ///
+    /// #2131: with a PDF open, the fix is offered where the problem is
+    /// shown: **Ingest PDF** ingests this PDF (no second file choice).
     fn context_panel_fallback(&mut self, ui: &mut egui::Ui) {
-        ui.small(
-            "This PDF is not a paper in your Kovan folder yet. Ingest it (the prompt \
-             when you open it, or Wiki → + Ingest Literature) to keep its notes here.",
-        );
+        let has_pdf = matches!(self.source, ReaderSource::Pdf(_));
+        if !has_pdf {
+            ui.small("Open a PDF to see its notes here.");
+            return;
+        }
+        ui.small("This PDF is not a paper in your Kovan folder yet. Ingest it to keep its notes here.");
+        if ui
+            .add(super::theme::button("Ingest PDF"))
+            .on_hover_text("Ingest this PDF into your Kovan folder; the reader stays on this page")
+            .clicked()
+        {
+            self.ingest_requested = true;
+        }
+    }
+
+    /// Press Page context's **Ingest PDF**, for the app's tests.
+    #[cfg(test)]
+    pub(super) fn press_ingest_pdf(&mut self) {
+        self.ingest_requested = true;
+    }
+
+    /// Whether Page context's **Ingest PDF** was pressed since the last
+    /// call; clears it (#2131).
+    pub(super) fn take_ingest_request(&mut self) -> bool {
+        std::mem::take(&mut self.ingest_requested)
     }
 
     /// Draw the toolbar and the continuous page canvas. `on_open_clicked` is
