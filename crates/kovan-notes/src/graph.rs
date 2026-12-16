@@ -49,7 +49,7 @@ const CACHE_HEADER: &str = "\
 # classification, combined from the tracked kovan.toml/Markdown files.
 # Deleting this file (or the whole .kovan/ directory) is always safe — it
 # is regenerated from those tracked files, never the other way around.
-# See crates/kovan/src/graph.rs.
+# See crates/kovan-notes/src/graph.rs.
 ";
 
 #[derive(Debug)]

@@ -38,7 +38,7 @@ const CACHE_HEADER: &str = "\
 # tracked kovan.toml files under papers/, topics/ and projects/. Deleting
 # this file (or the whole .kovan/ directory) is always safe — it is
 # regenerated from those tracked files, never the other way around.
-# See crates/kovan/src/index.rs.
+# See crates/kovan-notes/src/index.rs.
 ";
 
 /// Errors from persisting or reading the derived cache. Never from

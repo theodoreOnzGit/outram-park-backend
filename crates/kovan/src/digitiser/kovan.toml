@@ -687,13 +687,6 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."dataset.rs".function]]
-id = "fn:71e5234df41bcc19"
-name = "civil_from_days"
-qual = "civil_from_days"
-hash = "sha256:2ea7fee46741195fa7b60658490a885c8dec41bdabd2a338c7313d8a8c7554cf"
-doc_hash = "sha256:2bd9dacaf6be25b12d830e639ece97c23aff0c954f9fb7dc2ebba5e3eae4b764"
-
-[[module."dataset.rs".function]]
 id = "fn:7b47892bf864b01f"
 name = "csv_embeds_the_provenance_record"
 qual = "csv_embeds_the_provenance_record"
@@ -777,7 +770,7 @@ test = true
 id = "fn:1f42da45d030780e"
 name = "timestamp_format_is_iso8601_utc"
 qual = "timestamp_format_is_iso8601_utc"
-hash = "sha256:82df27d1fbf03eb606bd619d6d00b0a3c0226804cdb269ff67197105cdaa6516"
+hash = "sha256:5a4326a517f75772c46a906ccb1fdc3c7111a3907faa0e4ef75dcfa6126d3b0d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -795,13 +788,6 @@ qual = "unknown_schema_version_is_rejected"
 hash = "sha256:474c288cff2d409f041d655937556fd47cc0c9aa09d8b30e3cd20af1b28a7fc4"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
-
-[[module."dataset.rs".function]]
-id = "fn:04a29659d98a9311"
-name = "utc_now_iso8601"
-qual = "utc_now_iso8601"
-hash = "sha256:d65f30f7568535ef0bd676c089c67c37820972dec7bd870c0b98c4ccf9b975c8"
-doc_hash = "sha256:5d8d3c2c6d502dbe683fd4c4b9b6134c4ec00b41fb17dca477b4058dbe90d690"
 
 [[module."dataset.rs".function]]
 id = "fn:dc2a5c0486c1736e"
@@ -1185,13 +1171,6 @@ qual = "deskew_preserves_dimensions_and_clamps_the_angle"
 hash = "sha256:7a094836bd3e69c184b656b83d3e4f6a38a605f93643a4f712f11c2b672181f9"
 doc_hash = "sha256:0c3ca113563775a253dad5eb46298f3f7ab03dfdcc764b610c19db946967db85"
 test = true
-
-[[module."raster.rs".function]]
-id = "fn:a338c778de9ccdff"
-name = "hex_lower"
-qual = "hex_lower"
-hash = "sha256:c6a86e8358b7bdecbf877bdbdf54fc992b2c339d196286fa0af7e3a0badd86ba"
-doc_hash = "sha256:ea8d10504d935c2897226531d394aca62f02d10d629400343904bef01f196566"
 
 [[module."raster.rs".function]]
 id = "fn:3a43f385939e6bbb"

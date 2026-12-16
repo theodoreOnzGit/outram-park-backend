@@ -227,7 +227,7 @@ fn clone(
     // Local file-path remotes under test: Git refuses them for submodules by
     // default, and only `-c` reaches the clone Git runs for each submodule.
     // Same reasoning as `submodule_git`.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     cmd.args(["-c", "protocol.file.allow=always"]);
     cmd.arg("clone").arg("--progress").arg("--recurse-submodules");
     if let Some(b) = branch {
@@ -539,7 +539,7 @@ fn attach_to_branch(dir: &Path) {
 /// does not reach the clone Git runs for the submodule, whereas `-c` does.
 fn submodule_git(root: &Path) -> Command {
     let mut cmd = Command::new("git");
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     cmd.args(["-c", "protocol.file.allow=always"]);
     // Fail fast rather than block a background job on a credential prompt;
     // see `clone`.
@@ -571,9 +571,11 @@ pub fn default_standard_corpus_dir() -> Option<PathBuf> {
 
 /// The file that records the user's choice of standard-corpus folder, in
 /// Kovan's platform config folder. `None` under test, so a test never reads
-/// or writes the user's real choice.
+/// or writes the user's real choice. "Under test" includes the tests of a
+/// crate that enables the `test-support` feature (`kovan`'s, since this
+/// module moved here on 2026-12-15, #2098), where `cfg(test)` is off.
 fn standard_corpus_choice_file() -> Option<PathBuf> {
-    if cfg!(test) {
+    if cfg!(any(test, feature = "test-support")) {
         return None;
     }
     directories::ProjectDirs::from("org", "OUTRAM PARK", "kovan")

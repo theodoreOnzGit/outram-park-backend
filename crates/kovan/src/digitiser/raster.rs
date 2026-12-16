@@ -324,17 +324,10 @@ impl PlotRaster {
 
 /// Lowercase hex of a byte slice (SHA-256 digests here).
 ///
-/// `pub(crate)`: [`crate::relation`]'s relation-id generator hashes a
+/// Moved to `kovan_notes::util` on 2026-12-15 (#2098). `kovan_notes::relation`'s relation-id generator hashes a
 /// timestamp+counter with the same `sha2` dependency and reuses this rather
 /// than a second hand-rolled hex formatter.
-pub(crate) fn hex_lower(bytes: &[u8]) -> String {
-    let mut s = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        use std::fmt::Write;
-        let _ = write!(s, "{b:02x}");
-    }
-    s
-}
+pub(crate) use kovan_notes::util::hex_lower;
 
 #[cfg(test)]
 mod tests {

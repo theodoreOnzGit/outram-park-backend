@@ -45,9 +45,14 @@ The design, its PR sequence and the open decisions are in
   (`pulldown-cmark` has no `no_std` build).
 - **Implemented (PR 5):** `document`, one file's buffer and the SHA-256
   revision it is based on; `kovan::session::PaperSession` wraps it.
-- **Not implemented yet:**
+- ~~**Not implemented yet:**
   `ResearchWorkspace` and `ResearchCommand`. They move in over the PRs listed
-  in the design document.
+  in the design document.~~ **CORRECTED 2026-12-15:** both exist.
+  `workspace::ResearchWorkspace` holds the open documents, and
+  `command::ResearchCommand` (`Relation`, `Artifact`, `Link`, `Section`,
+  `Rewrite`) is the one entry point for authored-data changes (PR 6 and
+  #2095). `research::concepts` plans concept-path moves (#2102), and `interop`
+  holds the ZIP manifest and re-import plan (Flow 5).
 
 ## Bookkeeping status
 

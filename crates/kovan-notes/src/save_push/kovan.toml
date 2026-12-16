@@ -1,31 +1,13 @@
 schema_version = 1
 kind = "code_folder"
-crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
-dir = "crates/kovan/src/save_push"
-test_ids = [
-    "crates/kovan/src/save_push/tests.rs::a_conflicting_remote_keeps_the_save_locally_with_a_typed_error",
-    "crates/kovan/src/save_push/tests.rs::a_corpus_with_local_work_is_not_overridden_without_asking",
-    "crates/kovan/src/save_push/tests.rs::a_detached_head_behind_an_unpushed_branch_is_not_followed",
-    "crates/kovan/src/save_push/tests.rs::a_detached_head_that_would_not_fast_forward_is_refused",
-    "crates/kovan/src/save_push/tests.rs::a_detached_submodule_save_is_put_on_its_branch_and_pushed",
-    "crates/kovan/src/save_push/tests.rs::a_moved_remote_is_merged_not_reset_and_the_save_is_pushed",
-    "crates/kovan/src/save_push/tests.rs::a_proprietary_origin_that_is_not_the_private_remote_is_refused",
-    "crates/kovan/src/save_push/tests.rs::an_open_corpus_origin_that_is_not_the_open_remote_is_refused",
-    "crates/kovan/src/save_push/tests.rs::an_unreachable_remote_is_reported_plainly",
-    "crates/kovan/src/save_push/tests.rs::opting_out_pushes_nothing",
-    "crates/kovan/src/save_push/tests.rs::pulling_downloads_corpora_that_are_configured_but_not_fetched",
-    "crates/kovan/src/save_push/tests.rs::pulling_the_corpora_fast_forwards_a_corpus_that_fell_behind",
-    "crates/kovan/src/save_push/tests.rs::save_then_push_lands_on_every_remote_corpora_first",
-    "crates/kovan/src/save_push/tests.rs::the_same_remote_for_open_and_proprietary_is_refused",
-    "crates/kovan/src/save_push/tests.rs::the_standard_corpus_is_never_pushed",
-    "crates/kovan/src/save_push/tests.rs::url_spellings_of_one_repository_compare_equal",
-]
+crate = "kovan-notes"
+dir = "crates/kovan-notes/src/save_push"
 
 [module."safe_push.rs"]
 path = "crate::save_push::safe_push"
 
 [[module."safe_push.rs".function]]
-id = "fn:e3b595519faca618"
+id = "fn:c964507d783a36de"
 name = "Attempt"
 qual = "Attempt"
 item = "type"
@@ -34,7 +16,7 @@ hash = "sha256:edaa60c8b0dae20d60ad0ff2e676ca11f6623b9197ec05a439f161a5c0bdde84"
 doc_hash = "sha256:acb71b00a0c6c553056df4ef4727a0e18c59a01b0ee3fc71d5d83bc02f2e63d1"
 
 [[module."safe_push.rs".function]]
-id = "fn:51d0ea19d09bc062"
+id = "fn:c86055bca8de6508"
 name = "BranchRule"
 qual = "BranchRule"
 item = "type"
@@ -43,7 +25,7 @@ hash = "sha256:59521ca9cfe97283299ac389daa7265b4a4ad36de84ee9e32dc16332a351e6a7"
 doc_hash = "sha256:54cd778438bc2cfecb70d1277008f125e270bf96ff5d0475c0e9dfc32b7962ce"
 
 [[module."safe_push.rs".function]]
-id = "fn:3c4a02d906ed1d99"
+id = "fn:f9f2e6fdab3cd5b8"
 name = "SafePushError"
 qual = "SafePushError"
 item = "type"
@@ -52,14 +34,14 @@ hash = "sha256:aacbab40847b0d7cdfc966554db240d17db3519120fd4abd07c5412f85ff902d"
 doc_hash = "sha256:4e6d2118b890d5b0b341599aecc6f60afb4b563db7123529a2e932be8516eba8"
 
 [[module."safe_push.rs".function]]
-id = "fn:81886391d41603c0"
+id = "fn:b20bf70ac3cb3950"
 name = "fmt"
 qual = "SafePushError::fmt"
 hash = "sha256:41d10122ad02c0f4b8677864c60d621cae80c552f01589dc2a240aaf217ee040"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."safe_push.rs".function]]
-id = "fn:9db29482f70884dd"
+id = "fn:2067218a4c82d90f"
 name = "SafePushOk"
 qual = "SafePushOk"
 item = "type"
@@ -68,21 +50,21 @@ hash = "sha256:cba0e9545eaa5cba5469f62689588ebe4ce4cacb14c11c00e53ffdf000b6fd41"
 doc_hash = "sha256:1b6a9e210cd348788f0fdea6a5fa20afe1dcc071111713cf842b7db950e90286"
 
 [[module."safe_push.rs".function]]
-id = "fn:5313a9e8344f1f52"
+id = "fn:b3c9134d21b23b61"
 name = "attempt"
 qual = "attempt"
 hash = "sha256:cdb9fe55b42193aa049df4cdecf846afedb6509693391522fdb4963ce79d8886"
 doc_hash = "sha256:3c9141cdd7774ecfed2441d07ba0b1f43ce1ebda0ae92709478306ae544ed503"
 
 [[module."safe_push.rs".function]]
-id = "fn:c40c60640b7f6287"
+id = "fn:f1af8783d6c9ae9b"
 name = "merge_or_abort"
 qual = "merge_or_abort"
 hash = "sha256:23bc20c5ef601ea4107f66cefa3e8f0b6be52f09908449a4bd435064a22e5684"
 doc_hash = "sha256:ee1c4ca0f1c403d29c3acc9f98654be612f405c69c4777fcf61083807a71d824"
 
 [[module."safe_push.rs".function]]
-id = "fn:4ef501a65bfe1741"
+id = "fn:05608a2cd067750f"
 name = "push_keeping_local"
 qual = "push_keeping_local"
 hash = "sha256:e95a55beffabb93fb81d2d786b5c2ebbbbf5435fdc5e22a165f0d04699349336"
@@ -92,7 +74,7 @@ doc_hash = "sha256:c713d72dcf614aa1387d43d96e440c1aeb9ddb31cf9815a1622a73ad819dd
 path = "crate::save_push::tests"
 
 [[module."tests.rs".function]]
-id = "fn:21bf35240c988ede"
+id = "fn:79b195ad8756e092"
 name = "Fixture"
 qual = "Fixture"
 item = "type"
@@ -102,7 +84,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:6d8c35df86f61cc5"
+id = "fn:77052d7369ba3359"
 name = "a_conflicting_remote_keeps_the_save_locally_with_a_typed_error"
 qual = "a_conflicting_remote_keeps_the_save_locally_with_a_typed_error"
 hash = "sha256:f08e3940340a737241462336b49122174d286dc1b2cc3945eb082d63addb95be"
@@ -110,7 +92,7 @@ doc_hash = "sha256:6638cd95d0bdf7e15df3a5f0da00441d83a97d1dd20f3d9d68f4e6bc65cd1
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:d902544ae335f66d"
+id = "fn:1462f7f511420af3"
 name = "a_corpus_with_local_work_is_not_overridden_without_asking"
 qual = "a_corpus_with_local_work_is_not_overridden_without_asking"
 hash = "sha256:a0e3f233250469d339a17eb22bc994989017e81dcbfebec8c1847aa9ccc649fe"
@@ -118,7 +100,7 @@ doc_hash = "sha256:3f97421b328079baa86b725ec2722c2d50e2d8fbdf8c89f0d6959fbc1237f
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:d0a98e25ce72f3df"
+id = "fn:435c45e52a546da0"
 name = "a_detached_head_behind_an_unpushed_branch_is_not_followed"
 qual = "a_detached_head_behind_an_unpushed_branch_is_not_followed"
 hash = "sha256:495a4526fcfb2b621ff4958fe56b6cd21a478edc680dd083a0cceadfcecad683"
@@ -126,7 +108,7 @@ doc_hash = "sha256:8499b107f8bad8b21b88dccced086d8fbb3d18e9afda950cc0477b1d7fd02
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:a65304cbaf8e0a9b"
+id = "fn:240238f7a5a579e1"
 name = "a_detached_head_that_would_not_fast_forward_is_refused"
 qual = "a_detached_head_that_would_not_fast_forward_is_refused"
 hash = "sha256:e641d64a6e9d5aa8d44c44306f642b11e90b0588a71b0793b400ed7a97071e1b"
@@ -134,7 +116,7 @@ doc_hash = "sha256:ef280d11a2a9fca3fe4ef0987d7dd1e725d64870446b917c8bd3f9c5735c8
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:021e97e77c2a962b"
+id = "fn:950e34599e770aa3"
 name = "a_detached_submodule_save_is_put_on_its_branch_and_pushed"
 qual = "a_detached_submodule_save_is_put_on_its_branch_and_pushed"
 hash = "sha256:34c879e9319109bbd8965384916af6708648334b7e619c1bf32010b926394b9d"
@@ -142,7 +124,7 @@ doc_hash = "sha256:b51621ad755241ee9641518a1d841e75f10b80a6a9b700d1adbe86f152881
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:d9b93aaf6c43bcaa"
+id = "fn:df639a77199f07ac"
 name = "a_moved_remote_is_merged_not_reset_and_the_save_is_pushed"
 qual = "a_moved_remote_is_merged_not_reset_and_the_save_is_pushed"
 hash = "sha256:79932f1287ecedfc3f42e5bca09ec8b5fe2a118cd243fa86b8efb09f03333def"
@@ -150,7 +132,7 @@ doc_hash = "sha256:f6722014bf731a7461cc4b15655f104b26a23ff6ea7aa2d087776fb2765d7
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:67f72482d2593911"
+id = "fn:19c8a6956a60e2b0"
 name = "a_proprietary_origin_that_is_not_the_private_remote_is_refused"
 qual = "a_proprietary_origin_that_is_not_the_private_remote_is_refused"
 hash = "sha256:ed684dc078d76c92b51064af30c1fd1649c84dcd64eed2d58438366bb8e4fc25"
@@ -158,7 +140,7 @@ doc_hash = "sha256:f8759a8d286da18301763f7c99e30d3df25135c10ff88407cf5c949e39c3f
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:efddfd238f61878b"
+id = "fn:9757a81fbef6c442"
 name = "advance_remote"
 qual = "advance_remote"
 hash = "sha256:dff90c4294512d1e46ed60afe4d1f83a7d5aea2f30503bd14758c71e9e97f87f"
@@ -166,7 +148,7 @@ doc_hash = "sha256:65bbd45884071e3fedfc0096a1fd36b67375195ef81ef9ba39d926921c21d
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:fc029320ccb79495"
+id = "fn:756255efa895c874"
 name = "an_open_corpus_origin_that_is_not_the_open_remote_is_refused"
 qual = "an_open_corpus_origin_that_is_not_the_open_remote_is_refused"
 hash = "sha256:dd971fb88dc4067199935c64a98145a5da501f9dd4e6b49d80d8f5dcb362f8e2"
@@ -174,7 +156,7 @@ doc_hash = "sha256:e16aaafe0defb77fad350b08a2320c4edbaebefe9420109e32af228c89ad5
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:c3654d8283ba9197"
+id = "fn:ded182deef8af23f"
 name = "an_unreachable_remote_is_reported_plainly"
 qual = "an_unreachable_remote_is_reported_plainly"
 hash = "sha256:9e1b3bc5ab24fb6cbc128787a3f1202c9ad66fbf71fe223817a581e64d8264d2"
@@ -182,7 +164,7 @@ doc_hash = "sha256:5ea264da15ee7f15df4ce0bab7ed2ece493ba61203694b6ec4a210de93c45
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:1d8c3fa2406ec0e4"
+id = "fn:232584c3a5fdb05f"
 name = "bare_remote"
 qual = "bare_remote"
 hash = "sha256:04a58f102cb45e6dc94955e7995e11837e88defb2ef3c29dfc0080f4b7dd4b23"
@@ -190,7 +172,7 @@ doc_hash = "sha256:de0d6f7dc908a15556a60eb29f8b5beef1b2956014d043ac0f026ce36b9b8
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:d98833bfe010f8e2"
+id = "fn:e38a4424c80453c7"
 name = "fixture"
 qual = "fixture"
 hash = "sha256:a6e1a05d4f0c7ba74fcb41f8e23acc42f155fd7a43a09760791979d1e909d8a8"
@@ -198,7 +180,7 @@ doc_hash = "sha256:fd178f2c952983412d4fc9a1849bb5f54aa75cd8514fa700e9b2b274eb0a2
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:a2c9f7008f4ce65c"
+id = "fn:71307fd7e7ead251"
 name = "g"
 qual = "g"
 hash = "sha256:b729ed2a1163ab7cc3b0a4741ec889417354b65291e4b7ad707d0f89ca646cb5"
@@ -206,7 +188,7 @@ doc_hash = "sha256:8f938b043835ca60f6024d8855ac3e06a64fdef199ab217e433a214096590
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:db38b5d90c2f9e88"
+id = "fn:5ddccc60a3fab311"
 name = "gitlink"
 qual = "gitlink"
 hash = "sha256:2970a041b87d8693d3b7015199c146748abb851d2a259f7f05cbb6102a5787d4"
@@ -214,7 +196,7 @@ doc_hash = "sha256:d73430a9fd13b97471bc6d9fed55d65d08941358505d2f514ab8c3b31d134
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:7ae76d6bb1043154"
+id = "fn:18b46cc41fa50839"
 name = "head"
 qual = "head"
 hash = "sha256:6215e9a3bace22721590b0d64e1b6d0c14935e618b99db7d78c10c9e5a2d6185"
@@ -222,7 +204,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:d839148aa1a71f4e"
+id = "fn:64ed4ff02b541fc0"
 name = "opting_out_pushes_nothing"
 qual = "opting_out_pushes_nothing"
 hash = "sha256:d5a86fd601b796596566c680938d3a328e3766be70e5ca2a80775fcb0272dbe5"
@@ -230,7 +212,7 @@ doc_hash = "sha256:8c8864819accd236d62c3aa3fd69daadc1f41497abf25b46aab9c268ea4f9
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:2f62efd07132d979"
+id = "fn:857b8abadf4fa0f2"
 name = "parent_branch"
 qual = "parent_branch"
 hash = "sha256:8feac6c1f876f7a38f3abc371c4b524dd9b76699f6982340998739c30b796c3a"
@@ -238,7 +220,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:4c4aa59fde03c705"
+id = "fn:2c71062aa1636204"
 name = "pulling_downloads_corpora_that_are_configured_but_not_fetched"
 qual = "pulling_downloads_corpora_that_are_configured_but_not_fetched"
 hash = "sha256:cc84b7c16aea9d2e76f93ddf7b45c5b6ec8750f5c140ca119f77557bc6215a86"
@@ -246,7 +228,7 @@ doc_hash = "sha256:02baac1a9df6c8329529615b1a0cd4eb934504f545d09cc270eb0ea2b91bd
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:55b2418da222a66f"
+id = "fn:d4c1a2294362dd3b"
 name = "pulling_the_corpora_fast_forwards_a_corpus_that_fell_behind"
 qual = "pulling_the_corpora_fast_forwards_a_corpus_that_fell_behind"
 hash = "sha256:ee5717af145114c757b6a86fa36046e4cf0fffc18ba16d3b9c11879d567f05e9"
@@ -254,7 +236,7 @@ doc_hash = "sha256:daeb0d7ec7321f6d9bd5a5aaa3b685ccac70b42d1c7fd8898c9cfb7a11b87
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:1f5905bb88ff2595"
+id = "fn:73966d5417753164"
 name = "save_then_push_lands_on_every_remote_corpora_first"
 qual = "save_then_push_lands_on_every_remote_corpora_first"
 hash = "sha256:f837ba74fcf5b0f25c0403392d3f3ab8f58655241fb61ccd5b13b0bfbd7f7845"
@@ -262,7 +244,7 @@ doc_hash = "sha256:5b29879d95c68c9a34d75ad96e5cc06e821c352753a5294afb5a66f304730
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:2c570e84e8df9f2f"
+id = "fn:84a68eedf8ac1f85"
 name = "the_same_remote_for_open_and_proprietary_is_refused"
 qual = "the_same_remote_for_open_and_proprietary_is_refused"
 hash = "sha256:88c6d2169f82959d2ceee2679dbbc5cda82adca5d79886670d17fc16de84d11e"
@@ -270,7 +252,7 @@ doc_hash = "sha256:4242d2059f16cef7146fa731d2314eb0c26f8ad0e81f81ca754f4298fcd0d
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:33505a6c5689b5db"
+id = "fn:4f52e27a6bf134f1"
 name = "the_standard_corpus_is_never_pushed"
 qual = "the_standard_corpus_is_never_pushed"
 hash = "sha256:0595a0a370e5ab6b8b75ff737c0fe0f91640b90082c7d3cc54d515b971a2c689"
@@ -278,7 +260,7 @@ doc_hash = "sha256:923bdbf11272ae480f2bab644bc75848cba6c4133377494dcf96265898dd6
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:0d35a12b479a0b1c"
+id = "fn:80db6a1283626097"
 name = "tip"
 qual = "tip"
 hash = "sha256:8e3a95029d5ae8ff0e8cb948c02139d8ad8ab765c10771a3c72d2e0667b87176"
@@ -286,40 +268,9 @@ doc_hash = "sha256:01829e81c1a386eaf2c62acfdc497e2314966a09ee43f4f3595645094f3e5
 test = true
 
 [[module."tests.rs".function]]
-id = "fn:f73d692d8d8b7dfa"
+id = "fn:f31c1d062b71f83c"
 name = "url_spellings_of_one_repository_compare_equal"
 qual = "url_spellings_of_one_repository_compare_equal"
 hash = "sha256:7c10573f39b4e1223077dc50ad7312bbe1776e062a0f46112ca1ed771faf2b5c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
-
-[test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
-suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-]
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

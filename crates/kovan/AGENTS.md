@@ -12,6 +12,11 @@ change that makes one fail has broken the behaviour: fix the change, never
 the test, and never delete, `#[ignore]` or weaken one of these tests. Moving
 or renaming one updates this list in the same change.
 
+**Where they run (moved 2026-12-15, #2098).** Tests in a module that moved to
+`kovan-notes` (here `corpus_citekeys::`, `standard_corpus::` and
+`session::`) run with `cargo test --release -p kovan-notes --lib`; the rest
+run with `kovan`'s package as below. The names and behaviour are unchanged.
+
 ### Mindmap: an artifact opens its paper, THEN goes to the artifact
 
 Opening an artifact from the Mindmap, by a concept's right-click "linked
@@ -68,7 +73,7 @@ took that path, so only corpus documents broke.
 ### Standard-corpus documents: one citekey, every other name an alias
 
 Every standard-corpus document has **one citekey**, hardcoded in
-`src/corpus_citekeys.rs` (maintainer, 2026-12-14: "I want all standard
+`../kovan-notes/src/corpus_citekeys.rs` (maintainer, 2026-12-14: "I want all standard
 corpus papers aliased properly so this problem doesn't re-occur. We will use
 citekeys consistently and alias them to the id"; "This list ought to be
 hardcoded"). It is kovan's ingest rule (`kovan_literature::citekey_for`) on
@@ -211,7 +216,7 @@ path comparisons matching, so do not mix the two.
 ## Zotero import/export acts only on paths the user names (data policy, #747)
 
 `kovan-cli zotero` (GitHub #752; `src/commands/zotero.rs` over
-`src/zotero/`) imports a Zotero data folder or file into a Kovan folder and
+`../kovan-notes/src/zotero/`) imports a Zotero data folder or file into a Kovan folder and
 exports to every ported Zotero format. Command reference and the import
 layout: `README.md`, "`zotero` — Zotero import and export".
 

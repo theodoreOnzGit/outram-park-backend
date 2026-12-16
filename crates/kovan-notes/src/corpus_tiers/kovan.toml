@@ -1,24 +1,13 @@
 schema_version = 1
 kind = "code_folder"
-crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
-dir = "crates/kovan/src/corpus_tiers"
-test_ids = [
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::a_proprietary_repository_is_never_pushed_to_a_public_remote",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::a_repository_near_the_size_limit_is_warned_about",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::a_single_repository_layout_is_unchanged_and_unsafe_layouts_are_refused",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::a_writable_standard_repository_is_committed_and_pushed",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::duplicates_are_found_across_every_repository",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::every_repository_of_every_tier_is_set_up_and_discovered",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::ingest_goes_to_the_chosen_repository_and_records_it",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::pulling_follows_every_repository",
-    "crates/kovan/src/corpus_tiers/multi_repo_tests.rs::save_and_push_each_repository_independently",
-]
+crate = "kovan-notes"
+dir = "crates/kovan-notes/src/corpus_tiers"
 
 [module."multi_repo_tests.rs"]
 path = "crate::corpus_tiers::multi_repo_tests"
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:347c500564b26e71"
+id = "fn:da97ec63ec096716"
 name = "Fixture"
 qual = "Fixture"
 item = "type"
@@ -28,7 +17,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:a1e5ee0286faae74"
+id = "fn:683248ae717e9f4e"
 name = "a_proprietary_repository_is_never_pushed_to_a_public_remote"
 qual = "a_proprietary_repository_is_never_pushed_to_a_public_remote"
 hash = "sha256:fca9fa0d1810020519b38b150927ab25d32391dd51524bff91e7ec67f764214a"
@@ -36,7 +25,7 @@ doc_hash = "sha256:c6fd992c6365336095577a146e55e868eae1eab2eb56d1c9dff417abce348
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:e43fecc3f4905e90"
+id = "fn:877144045965d7b5"
 name = "a_repository_near_the_size_limit_is_warned_about"
 qual = "a_repository_near_the_size_limit_is_warned_about"
 hash = "sha256:c8ec02a30ab3aaee596d637cc35cfdbf55205a39b46beb87244565af23b9e087"
@@ -44,7 +33,7 @@ doc_hash = "sha256:c8ce15e0085fcfe692285694a4f05e1ed031d66725ecbbe62115b4bdf90d1
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:ef542421cabd4e6e"
+id = "fn:880726e59a7fd370"
 name = "a_single_repository_layout_is_unchanged_and_unsafe_layouts_are_refused"
 qual = "a_single_repository_layout_is_unchanged_and_unsafe_layouts_are_refused"
 hash = "sha256:f156607c03330b1310538b7c9ff98880559a38f2ab7db67d6e5d24cc5d8f1bce"
@@ -52,7 +41,7 @@ doc_hash = "sha256:fff6de620aa7b39af625c40646413a62fa9ea3287d3c7aa1083d78525f163
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:936e6daf1c900c8a"
+id = "fn:c6aa1ea35bf8d508"
 name = "a_writable_standard_repository_is_committed_and_pushed"
 qual = "a_writable_standard_repository_is_committed_and_pushed"
 hash = "sha256:b219f894674acf0ae88028d9bcc7c259f882d4831a24efad3dff7ead91e59789"
@@ -60,7 +49,7 @@ doc_hash = "sha256:244a1ebb83086846ece7ac8a5d6c59a37219318c20ca5be2f6c90d79ff692
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:913f1489b9225bad"
+id = "fn:ebd9dd023aaf9dd5"
 name = "bare_remote"
 qual = "bare_remote"
 hash = "sha256:60a0aef0ef83fd0d3593ebf2baed3ae82b1010653873950ed94b15bf0b7f05ed"
@@ -68,7 +57,7 @@ doc_hash = "sha256:54d34ed8a2854b2608a2d4bb7f92900694194c5717c31fff608f85f8cd878
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:53fea56e0ce640bc"
+id = "fn:bd96b91da44f2436"
 name = "dir_of"
 qual = "dir_of"
 hash = "sha256:e809ec8ccf274846f688ed91f87018e61a56b30e1a3149148bb163241ee19d20"
@@ -76,7 +65,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:764397e53a37d15e"
+id = "fn:55ef4a160f7053fd"
 name = "duplicates_are_found_across_every_repository"
 qual = "duplicates_are_found_across_every_repository"
 hash = "sha256:4c2593c5aa20a67a312200d8e7e1db9eb3528bd50bc8f161842fcd40cc0f4c26"
@@ -84,7 +73,7 @@ doc_hash = "sha256:7f31e8a300c356c67d0c9d31e34ccae9b497f17de0b0cbbf058fb1f55eb34
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:d61388d664fd5505"
+id = "fn:856da79cb19d78fb"
 name = "every_repository_of_every_tier_is_set_up_and_discovered"
 qual = "every_repository_of_every_tier_is_set_up_and_discovered"
 hash = "sha256:e5c43755bf0b1d108dd59377c05f940401fee9a9f82e68ceda8e651e0745855a"
@@ -92,7 +81,7 @@ doc_hash = "sha256:cddb7cd8da3eee015b0913526bddfd4b02b41542e3ebf39899101d2220cb6
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:2e5da58f7527ac69"
+id = "fn:38676efd916e9f40"
 name = "fixture"
 qual = "fixture"
 hash = "sha256:53e2e9741f754ea17b7c954796032226b61b37ce69ac83b965d2b637ed39aeee"
@@ -100,7 +89,7 @@ doc_hash = "sha256:fd8c53f2215c49ab7dbfe49954ad3689052d734d15d35d218b5e842d0e294
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:9f7e56925fda5833"
+id = "fn:88c28bbf15497340"
 name = "g"
 qual = "g"
 hash = "sha256:b729ed2a1163ab7cc3b0a4741ec889417354b65291e4b7ad707d0f89ca646cb5"
@@ -108,7 +97,7 @@ doc_hash = "sha256:8f938b043835ca60f6024d8855ac3e06a64fdef199ab217e433a214096590
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:838ba80db7e04f13"
+id = "fn:1470590c03a5efed"
 name = "ingest_goes_to_the_chosen_repository_and_records_it"
 qual = "ingest_goes_to_the_chosen_repository_and_records_it"
 hash = "sha256:b5399ccb435a094d82f00dea2d9edfdb8609df15dfecb3ee81b2da00619bc416"
@@ -116,7 +105,7 @@ doc_hash = "sha256:552185ab26845ac2ff49a4fdc3833dd29bddb6aff55b2cb5f84ff3ba1455d
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:df6b0e46ee25439d"
+id = "fn:13d0b5219e39dc48"
 name = "listed"
 qual = "listed"
 hash = "sha256:dcad3ddf6c8a73022ee5a1cee1f3818b55e89a9f2281819b5cc5164b7d2a05f7"
@@ -124,7 +113,7 @@ doc_hash = "sha256:b7a7232091750f656e8f57ba2c1bf434052ccd57d8bd4afe4ddddd750bb56
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:f8ab630d1f6c0b9a"
+id = "fn:f9c54143175cd5bd"
 name = "pulling_follows_every_repository"
 qual = "pulling_follows_every_repository"
 hash = "sha256:78c6552ddc024808b2867623d299b7c28970551a7b8707aba91581806be72333"
@@ -132,7 +121,7 @@ doc_hash = "sha256:aa12dd2f8d77a20bcd84e1a4d2422e6877a36e4360382a5200581ca426bd8
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:890679978a7e52e4"
+id = "fn:932f57d36451b169"
 name = "repo_entry"
 qual = "repo_entry"
 hash = "sha256:b8c1c5f95f50700b57b133e3e0672d8159bfd7e59645a911e65e1cb7bc520ef1"
@@ -140,7 +129,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:bbdf80eb3188d41d"
+id = "fn:140635955c7bb54e"
 name = "save_and_push_each_repository_independently"
 qual = "save_and_push_each_repository_independently"
 hash = "sha256:845babc4fb7d4bff616ee32b7e30726a474eb546ebce08b2cb95cd8f133a4128"
@@ -148,7 +137,7 @@ doc_hash = "sha256:945fb5b1648c694db45eb1f4b9b6051a4e18b724318d43ebd60af29591ee1
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:e92e9bb791f1e83f"
+id = "fn:8f31efc0dab15eab"
 name = "tip"
 qual = "tip"
 hash = "sha256:120e6e88a8d12d428c4adbb488e9b7318d71ee340142e3fe1296dc599dd71d4e"
@@ -156,33 +145,9 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."multi_repo_tests.rs".function]]
-id = "fn:13ecd9be57142224"
+id = "fn:7bbbccbf3d00618c"
 name = "write_test_pdf"
 qual = "write_test_pdf"
 hash = "sha256:f11f3fac991f8f3634f5010364c9d386611199399831d7d87624066df04a79d1"
 doc_hash = "sha256:9ac460d32fd9b5bcb94739bf116b7f9f94d238ce6e05b1ac3bd3a2953ff4f012"
 test = true
-
-[test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
-suite = "full"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-]
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

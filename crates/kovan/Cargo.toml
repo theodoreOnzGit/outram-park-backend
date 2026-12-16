@@ -110,6 +110,9 @@ kovan-common.workspace = true
 # The portable research engine (GitHub #2119): `node_id` lives there since
 # 2026-12-15 and is re-exported as `kovan::node_id`.
 kovan-core.workspace = true
+# The notes and library layer, moved out of this crate (GitHub #2098);
+# re-exported module by module, so `kovan::root` and the rest are unchanged.
+kovan-notes.workspace = true
 # The structural resolver reads each file's `use` declarations (GitHub #2065);
 # the same features kovan-common already enables, so the build is unchanged.
 syn = { workspace = true, features = ["full", "parsing", "printing", "clone-impls"] }
@@ -309,6 +312,8 @@ zip = { workspace = true }
 libc.workspace = true
 
 [dev-dependencies]
+# Test-only switches in kovan-notes (#2098); see its `test-support` feature.
+kovan-notes = { workspace = true, features = ["test-support"] }
 # `lopdf` builds a small synthetic PDF fixture for the `lit` end-to-end tests
 # (mirrors kovan-literature's private `test_pdf` helper, which isn't exported).
 lopdf.workspace = true

@@ -574,7 +574,7 @@ pub fn write(
     let report = report_markdown(plan, &out, opts);
     let dir = root.path().join(REPORT_DIR);
     std::fs::create_dir_all(&dir).map_err(io(&dir))?;
-    let stamp = crate::digitiser::dataset::utc_now_iso8601().replace(':', "-");
+    let stamp = crate::util::utc_now_iso8601().replace(':', "-");
     let path = (1..)
         .map(|n| match n {
             1 => dir.join(format!("{stamp}.md")),

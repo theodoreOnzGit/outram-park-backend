@@ -40,6 +40,7 @@ members = [
     "crates/outram-park-digital-twin-engine",
     # KOVAN — knowledge layer (deterministic literature/semantics/codegen tooling)
     "crates/kovan-core",
+    "crates/kovan-notes",
     "crates/kovan-common",
     "crates/kovan-discovery",
     "crates/kovan-literature",
@@ -719,6 +720,7 @@ kovan-common     = { path = "crates/kovan-common",     version = "0.0.7" }
 # The portable research engine (GitHub #2119), no_std + alloc; `std` on by
 # default for the desktop crates.
 kovan-core       = { path = "crates/kovan-core",       version = "0.0.1" }
+kovan-notes      = { path = "crates/kovan-notes",      version = "0.0.1" }
 kovan-discovery  = { path = "crates/kovan-discovery",  version = "0.0.7" }
 kovan-literature = { path = "crates/kovan-literature", version = "0.0.6" }
 kovan-semantics  = { path = "crates/kovan-semantics",  version = "0.0.6" }

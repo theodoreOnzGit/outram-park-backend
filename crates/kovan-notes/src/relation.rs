@@ -120,8 +120,8 @@ use sha2::{Digest, Sha256};
 use kovan_core::command::{ApplyError, RelationCommand, Reply, ResearchCommand};
 use kovan_core::research::relation_ops::relations_in;
 
-use crate::digitiser::dataset::utc_now_iso8601;
-use crate::digitiser::raster::hex_lower;
+use crate::util::utc_now_iso8601;
+use crate::util::hex_lower;
 #[cfg(test)]
 use crate::graph::artifact_node;
 use crate::index::KnowledgeIndex;

@@ -33,7 +33,7 @@ use crate::artifact::{
     block_span, parse_document, render_artifact_block, Artifact, ArtifactKind, ArtifactMeta,
     ArtifactToml, Extraction, Region, SourceAnchor,
 };
-use crate::digitiser::dataset::utc_now_iso8601;
+use crate::util::utc_now_iso8601;
 use crate::entity::Classification;
 #[cfg(test)]
 use crate::graph::artifact_node;
@@ -143,7 +143,7 @@ impl std::error::Error for CascadeError {}
 /// methodology" -> `"coupled-neutronics-methodology"` — the §13/§40 style
 /// every artifact example in the issue uses. Non-ASCII-alphanumeric runs
 /// become a single `-`; leading/trailing `-` are trimmed.
-pub(crate) fn slugify(text: &str) -> String {
+pub fn slugify(text: &str) -> String {
     // Moved to kovan-core on 2026-12-15 (#2102), unchanged.
     kovan_core::research::concepts::slugify(text)
 }

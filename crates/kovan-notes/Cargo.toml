@@ -1,0 +1,60 @@
+[package]
+name = "kovan-notes"
+description = "KOVAN-NOTES: the notes and library layer of the kovan family: a kovan library on disk (root, entities, papers, notes sessions, artifacts, relations, concepts, the knowledge index, corpus tiers, ingest, Zotero import) and its git storage. Moved from kovan (GitHub #2098)."
+version = "0.0.1"
+edition.workspace = true
+license = "AGPL-3.0-only"  # as every kovan crate since 2026-10-07 (kovan-common's NOTICE)
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+categories.workspace = true
+
+# Where this crate sits in kovan's code map (key: kovan-common's Cargo.toml).
+[package.metadata.kovan]
+row = 2
+topic = "knowledge-management"
+maturity = 1
+
+[features]
+# `no_std` in form only (maintainer decision, 2026-12-15, #2098): every
+# module reads files or git, so all of them, and every dependency, are
+# behind `std`. Without it the crate is empty; the portable layer is
+# kovan-core.
+default = ["std"]
+std = [
+    "dep:kovan-common", "dep:kovan-core",
+    "dep:kovan-discovery", "dep:gix", "dep:kovan-literature",
+    "dep:kovan-semantics", "dep:zip", "dep:kovan-metrics",
+    "dep:serde_json", "dep:dunce", "dep:directories", "dep:toml",
+    "dep:serde", "dep:sha2",
+]
+# Test-only behaviour for the tests of a crate that depends on this one
+# (kovan's): allow local file-path Git remotes for submodules and never read
+# the user's real standard-corpus choice. `cfg(test)` covers this crate's own
+# tests but is off when kovan's tests build it. Only dev-dependencies enable
+# it; never a normal build.
+test-support = ["std"]
+
+[dependencies]
+kovan-common = { workspace = true, optional = true }
+kovan-core = { workspace = true, optional = true }
+kovan-discovery = { workspace = true, optional = true }
+# Library creation and the git storage (save, push, advanced git). DO NOT
+# bump to gix 0.86 (see kovan's Cargo.toml).
+gix = { workspace = true, optional = true }
+kovan-literature = { workspace = true, optional = true }
+kovan-semantics = { workspace = true, optional = true }
+zip = { workspace = true, optional = true }
+kovan-metrics = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+dunce = { workspace = true, optional = true }
+directories = { workspace = true, optional = true }
+toml = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+
+[dev-dependencies]
+# Synthetic PDF fixtures for the ingest and corpus-tier tests (as in kovan).
+lopdf.workspace = true
+tempfile.workspace = true

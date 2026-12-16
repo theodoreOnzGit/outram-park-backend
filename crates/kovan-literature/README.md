@@ -199,7 +199,7 @@ a Code Review tab (`View::CodeReview` in `crates/kovan/src/app/nav.rs`).
 The other items were not re-checked (the per-crate `maturity` field of
 `[package.metadata.kovan]` exists, but whether level-4 nodes show rungs was
 not checked);
-`crates/kovan/src/corpus.rs` still calls `has_literature` the hook for the
+`crates/kovan-notes/src/corpus.rs` still calls `has_literature` the hook for the
 "show empty nodes" toggle.
 
 ## Example

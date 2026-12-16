@@ -23,7 +23,7 @@ checked that code?
 
 **Knowledge it makes studyable.** KOVAN is where the vision's artifacts are
 joined: a paper in the standard corpus (133 `CorpusLiterature` entries
-hardcoded in `src/corpus.rs`) sits on the same concept tree as the modules
+hardcoded in `../kovan-notes/src/corpus.rs`) sits on the same concept tree as the modules
 tagged with that concept; a figure digitised from it keeps its provenance;
 and every function in the workspace has a call graph, its tests and a
 review state that a person can open, read and challenge. A human review is
@@ -40,9 +40,9 @@ See the workspace [vision](../../VISION.md).
 
 | Knowledge artifact | In this crate |
 |---|---|
-| Scientific literature | The standard corpus's metadata, compiled in (`src/corpus.rs`, 133 `CorpusLiterature` entries; PDFs in `crates/kovan-literature/reactor-literature/`); the concept tree it draws comes from `kovan-literature`. Upstream: `kopitiam-pdf` 0.2.5 (AGPL-3.0-only, itself over MuPDF; see [`NOTICE`](NOTICE)) for the PDF reader. The IV&V rung cites NUREG/BR-0167 §3.1. |
+| Scientific literature | The standard corpus's metadata, compiled in (`../kovan-notes/src/corpus.rs`, 133 `CorpusLiterature` entries; PDFs in `crates/kovan-literature/reactor-literature/`); the concept tree it draws comes from `kovan-literature`. Upstream: `kopitiam-pdf` 0.2.5 (AGPL-3.0-only, itself over MuPDF; see [`NOTICE`](NOTICE)) for the PDF reader. The IV&V rung cites NUREG/BR-0167 §3.1. |
 | Mathematical equations | None of physics. The digitiser's pixel-to-data calibration (linear or logarithmic per axis) is in `src/digitiser/calibration.rs`; its error metrics are stated in `tests/digitiser_synthetic.rs`. |
-| Source code | `src/app/` (the GUI), `src/tui/`, `src/commands/` (`kovan-cli`), `src/digitiser/`, `src/stamping/` (review stamps, carry-forward, user management), `src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `src/zotero/`, and the three binaries in `src/bin/`. |
+| Source code | `src/app/` (the GUI), `src/tui/`, `src/commands/` (`kovan-cli`), `src/digitiser/`, `src/stamping/` (review stamps, carry-forward, user management), `../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `../kovan-notes/src/zotero/`, and the three binaries in `src/bin/`. |
 | Interactive simulations | None of physics. Interactive tools: the `kovan` GUI (Mindmap, Code Map and Code Review tabs), `kovan-tui`, and `kovan-cli`; the browser Code Review is `kovan-web`. |
 | Visualisations | The literature mind map, the code map (`kovan-cli code-map`, drawn by `kovan_common::code_map::svg`) and the call graph, generated rather than committed; example `examples/digitiser_synthetic_demo.rs`. |
 | Verification and validation evidence | `tests/digitiser_synthetic.rs` (self-consistency, measured 2026-08-11: max error 0.138 % of span on linear-linear and log-linear, 0.002765 decades on log-log; says nothing about real scanned figures); [`docs/call-graph-scip-vs-lsp.md`](docs/call-graph-scip-vs-lsp.md) (2026-10-07: SCIP reproduces 99.66 % of the LSP backend's 101,391 edges); `tests/zotero_cli.rs` (schema-compatibility proof); `tests/call_graph_*.rs`, `tests/code_walk_rust_analyzer.rs`, `tests/code_map_tags.rs`, `tests/no_macro_declared_modules.rs` (see Testing, below). |
@@ -1288,7 +1288,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   fast-forward only, never forced, never to a remote other than the one
   configured for that repository, and a proprietary repository never to a
   public one. Per-repository results are shown under the button. See
-  `DECISIONS.md` (2026-09-28, 2026-09-30) and `src/save_push.rs`.
+  `DECISIONS.md` (2026-09-28, 2026-09-30) and `../kovan-notes/src/save_push.rs`.
 - **Several repositories per corpus tier** (GitHub issue #458) — a Kovan
   folder may hold any number of standard, open and proprietary repositories
   (for example one per topic, once a repository nears GitHub's recommended
@@ -1312,7 +1312,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   The Ingest form picks the repository (restricted documents only ever go
   to a proprietary one) and records it in the paper's `[source] repo`.
   Standard repositories are read-only unless `writable = true`. See
-  `src/corpus_tiers.rs`.
+  `../kovan-notes/src/corpus_tiers.rs`.
 - **Gruvbox theming** (top bar → theme dropdown) — Gruvbox Dark / Gruvbox
   Light, ported from `tampines-steam-tables-gui`'s `theme.rs` (op-t5sq); see
   that crate's own attribution for the palette's MIT provenance
@@ -1462,7 +1462,7 @@ is `src/app/` (45 entries), not `src/digitiser/gui/desktop/`, which no longer
 exists (`digitiser/gui/` holds only `mod.rs`); `src/commands/` holds about
 forty commands (`call_graph`, `code_map`, `index`, `review_ivv`, `kloc`,
 `tokens`, ~~`api_docs`~~ (removed 2026-12-15, gh:#2120), …), not ten; and the crate also has `src/stamping/`,
-`src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `src/zotero/` and others.
+`../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `../kovan-notes/src/zotero/` and others.
 The tree is kept as the historical layout.
 
 ```text

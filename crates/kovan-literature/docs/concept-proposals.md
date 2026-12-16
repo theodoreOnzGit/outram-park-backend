@@ -1082,9 +1082,9 @@
   - why: kovan; the L2 node's only source is the IAEA issue itself, which names no sub-concepts.
   - **note for review:** The NRC guides have no knowledge-management chapter, so this sits on the IAEA text (private tier, cited by section).
   - proposed kovan-concept tags:
-    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan/src/corpus.rs`: Built-in nuclear-engineering corpus. The curated standard corpus compiled into Kovan. (new work)
+    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan-notes/src/corpus.rs`: Built-in nuclear-engineering corpus. The curated standard corpus compiled into Kovan. (new work)
     - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan/src/mindmap.rs`: Interactive mind map. The concept map, Kovan's home view. (new work)
-    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan/src/classify.rs`: Fine-grained classification. Classification of literature below paper level. (new work)
+    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan-notes/src/classify.rs`: Fine-grained classification. Classification of literature below paper level. (new work)
     - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan-literature/src/pdf_import.rs`: PDF ingestion. PDF to Markdown, metadata and BibTeX for the archive. (new work)
 - [ ] **Education and outreach (lessons, tutorials, interactive demos)** · `education-and-outreach` · origin `outram-park`
   - sources: `iaea-ng-g-3.1-rev1` 3.10

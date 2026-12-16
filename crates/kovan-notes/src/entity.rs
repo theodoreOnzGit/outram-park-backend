@@ -677,7 +677,7 @@ impl EntityConfig {
             let stub = format!(
                 "# {id}\n\n```toml\n[kovan]\nid = \"{id}\"\nkind = \"paper\"\ncreated = \"{now}\"\nmodified = \"{now}\"\n```\n\n## Summary\n\n",
                 id = self.id,
-                now = crate::digitiser::dataset::utc_now_iso8601(),
+                now = crate::util::utc_now_iso8601(),
             );
             // Created, never overwritten (#2095): `create_new` makes the
             // "only if absent" check and the write one step, so a notes

@@ -35,7 +35,7 @@ pub(crate) const PICKER_RESULTS: usize = 8;
 /// path-only match would miss the first, a name-only match the second.
 /// Already-chosen paths are excluded: offering one again can only produce a
 /// duplicate.
-pub(crate) fn rank<'a>(
+pub fn rank<'a>(
     index: &'a KnowledgeIndex,
     kind: EntityKind,
     query: &str,
@@ -65,7 +65,7 @@ pub(crate) fn rank<'a>(
 /// Whether `query` names a collection that does not exist yet, and so would
 /// be **created**. An empty or whitespace-only query creates nothing, and
 /// neither does one that exactly matches an existing path.
-pub(crate) fn would_create(index: &KnowledgeIndex, kind: EntityKind, query: &str) -> bool {
+pub fn would_create(index: &KnowledgeIndex, kind: EntityKind, query: &str) -> bool {
     let q = query.trim();
     !q.is_empty()
         && !index

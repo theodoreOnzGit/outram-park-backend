@@ -5709,6 +5709,7 @@ dependencies = [
  "kovan-discovery",
  "kovan-literature",
  "kovan-metrics",
+ "kovan-notes",
  "kovan-semantics",
  "kovan-web",
  "libc",
@@ -5958,6 +5959,28 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "kovan-notes"
+version = "0.0.1"
+dependencies = [
+ "directories 5.0.1",
+ "dunce",
+ "gix",
+ "kovan-common",
+ "kovan-core",
+ "kovan-discovery",
+ "kovan-literature",
+ "kovan-metrics",
+ "kovan-semantics",
+ "lopdf",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "toml 0.8.23",
+ "zip",
 ]
 
 [[package]]
