@@ -427,6 +427,15 @@ fn compiler_paths_are_placed_where_the_compiler_meant() {
     assert_eq!(r.mir_callee(lib, "solo"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn solo"));
     assert_eq!(r.mir_caller(lib, "solo"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn solo"));
     assert_eq!(r.mir_callee("crates/alpha/src/bin/tool.rs", "solo"), at("crates/alpha/src/bin/tool.rs", ALPHA_BIN, "fn solo"));
+    // A binary's function is never placed on its library's function of
+    // the same path (GitHub #2073): the binary's compilation has no
+    // `geo::area` of its own here, so its header is outside, not the
+    // library's; the library's own header is still placed.
+    let bin = "crates/alpha/src/bin/tool.rs";
+    assert_eq!(r.mir_caller(bin, "solo"), at(bin, ALPHA_BIN, "fn solo"));
+    assert_eq!(r.mir_caller(bin, "geo::area"), MirTarget::Outside);
+    assert_eq!(r.mir_caller(lib, "geo::area"), at("crates/alpha/src/geo.rs", ALPHA_GEO, "fn area"));
+    assert_eq!((bin_of("crates/a/src/bin/t/main.rs"), bin_of("crates/a/src/bin/t/headless.rs"), bin_of("crates/a/src/bin/t.rs"), bin_of("crates/a/src/lib.rs")), (Some("t"), Some("t"), Some("t"), None));
     // A function of a file another crate's folder holds, mounted by
     // alpha with `#[path]`: alpha's, by its module path or bare.
     let far = MirTarget::Here("crates/beta/extra/far.rs".to_string(), 1);

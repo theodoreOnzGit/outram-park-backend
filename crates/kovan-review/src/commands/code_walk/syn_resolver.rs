@@ -4084,8 +4084,24 @@ impl SynResolver {
                 None => MirTarget::Outside,
             };
         }
-        self.mir_callee(src_rel, base)
+        // A MIR function is a body of this compilation, never another
+        // target's (GitHub #2073): a binary's `headless::run`, whose file is
+        // not in kovan's module tree, was placed on the library's function
+        // of the same path, and its calls read as the library's.
+        match self.mir_callee(src_rel, base) {
+            MirTarget::Here(ref rel, _) if bin_of(rel) != bin_of(src_rel) => MirTarget::Outside,
+            other => other,
+        }
     }
+}
+
+/// The binary under `src/bin/` that file `rel` belongs to (`tool` for
+/// `src/bin/tool.rs` and for `src/bin/tool/main.rs` and its modules);
+/// `None` for any other file (the library and `src/main.rs` share `src/`).
+fn bin_of(rel: &str) -> Option<&str> {
+    let (_, after) = rel.split_once("src/bin/")?;
+    let first = after.split('/').next().unwrap_or(after);
+    Some(first.strip_suffix(".rs").unwrap_or(first))
 }
 
 #[cfg(test)]

@@ -1506,7 +1506,7 @@ name = "SynResolver"
 qual = "SynResolver"
 item = "type"
 shape = "struct"
-hash = "sha256:0985c3a4fe52c3ced7b16230f538e83b3d1258964eaa5617cdbdbf61caf09db3"
+hash = "sha256:511f01ac8767571d044b1c96d94bbb99b5649c5aab6b7b8b455b4cf408abf93d"
 doc_hash = "sha256:d891caeb4f702f5312d7d85110c81e509c694390927061a16d0a10a20c625371"
 
 [[module."syn_resolver.rs".function]]
@@ -1660,7 +1660,7 @@ doc_hash = "sha256:a65b67edec9b681a3570e1fa7e76d8b745029107b1e0ddfa6861d4d2950a6
 id = "fn:56ba950e0223c3ba"
 name = "mir_caller"
 qual = "SynResolver::mir_caller"
-hash = "sha256:a680e4dd21aba517fe934e685160341e49419377d9d0bb0b98b8f0e2fc73bc85"
+hash = "sha256:96eebecd76284ceb2b96fd24f455c03c9944f3db83f0f402fa83e7c960d0134d"
 doc_hash = "sha256:403131763b489e56fe491f6c0094177ba550b4762e7b15686eec48590b43d324"
 
 [[module."syn_resolver.rs".function]]
@@ -1935,6 +1935,13 @@ name = "bare_type"
 qual = "bare_type"
 hash = "sha256:8380c2c33af39989ed94023fdc31c7168a7dd3e93ae2da70ec1eade8b60d6575"
 doc_hash = "sha256:6d108f7322f7ceb7f276a2b2ec883609acf5d98fa84a61bb4821cfc45ea0dd03"
+
+[[module."syn_resolver.rs".function]]
+id = "fn:a85e5dca511b465b"
+name = "bin_of"
+qual = "bin_of"
+hash = "sha256:ccf26a184b292a5384670c6c3caa6c2e63333331100da1a5efd1289b480451ff"
+doc_hash = "sha256:ad79d7253a1f04bd2d28228343a9c143370804b2ccdbecb82ba440d83904e57a"
 
 [[module."syn_resolver.rs".function]]
 id = "fn:4bbce575b83fb506"
@@ -2514,7 +2521,7 @@ test = true
 id = "fn:2c2e81ed00258599"
 name = "compiler_paths_are_placed_where_the_compiler_meant"
 qual = "compiler_paths_are_placed_where_the_compiler_meant"
-hash = "sha256:ad39adf2029693cf866671751409f6f3bf016d7f44cbff0791ae310253e65818"
+hash = "sha256:078ddb02cb1b08c02f53689ba42cdd04fa4c05c0075965e48c5e156193c2387b"
 doc_hash = "sha256:b4666c5d181510eafc3aef27b672816c9be2e983d2d10360a6a42c61a215fd00"
 test = true
 
