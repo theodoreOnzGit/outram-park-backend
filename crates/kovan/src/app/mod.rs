@@ -24,6 +24,7 @@ mod need_you_view;
 mod box_handles;
 mod corpus_folder;
 mod download_progress_view;
+mod drop_import;
 mod file_picker;
 mod ingest_prompt;
 mod digitiser_state;
@@ -370,6 +371,9 @@ pub struct DigitiseApp {
     /// The "Ingest this PDF?" prompt for a just-opened PDF outside the
     /// open library (op-9sc7), see [`ingest_prompt`].
     ingest_prompt: ingest_prompt::IngestPrompt,
+    /// PDFs dropped on the window, waiting to be opened and offered for
+    /// ingest one at a time (#2092), see [`drop_import`].
+    drops: drop_import::DropQueue,
     /// "Always ingest automatically" (op-9sc7's own "checkbox to
     /// auto-ingest opened pdfs") — when on, a newly opened PDF outside the
     /// library is ingested immediately with no prompt, using its own
@@ -495,6 +499,7 @@ impl Default for DigitiseApp {
             pending_artifact: None,
             workspace: None,
             ingest_prompt: Default::default(),
+            drops: Default::default(),
             auto_ingest_opened_pdfs: false,
             pdf_reader: PdfReaderState::new(),
             bibliography: BibliographyState::default(),
@@ -647,6 +652,19 @@ impl DigitiseApp {
             self.activate_paper_and_navigate(citekey);
         }
         Ok(())
+    }
+
+    /// At launch with no `--root`: reopen the most recent library and load
+    /// its knowledge, as opening it from Home does (GitHub #2090). When it
+    /// cannot be reopened, Home shows with its notice.
+    pub fn reopen_last_library(&mut self) {
+        match self.home.reopen_last() {
+            home::Reopen::Opened(_) => match self.home.root().cloned() {
+                Some(root) => self.refresh_knowledge(&root),
+                None => {}
+            },
+            home::Reopen::NoRecent | home::Reopen::Missing(_) | home::Reopen::NotARoot(_) => {}
+        }
     }
 
     fn refresh_knowledge(&mut self, root: &crate::root::KovanRoot) {
@@ -869,6 +887,39 @@ impl DigitiseApp {
             let pdf = crate::standard_corpus::paper_pdf(root, &corpus, &config.id)?;
             (dunce::canonicalize(&pdf).ok()? == target).then_some(config.id)
         })
+    }
+
+    /// PDFs were dropped on the window (#2092): queue them, say what was
+    /// left out, and with no library open go to Home to ask for one first.
+    fn accept_dropped(&mut self, paths: &[std::path::PathBuf]) {
+        let report = self.drops.accept(paths);
+        let has_library = self.home.root().is_some();
+        if report.queued > 0 && !has_library {
+            self.view = View::Home;
+        }
+        match drop_import::describe(&report, has_library, self.drops.len()) {
+            Some(line) => self.set_status(line),
+            None => {}
+        }
+    }
+
+    /// Open the next dropped PDF through [`Self::open_document`], the path
+    /// "Open PDF…" takes: it shows in the reader at once, then its ingest is
+    /// offered. Waits while no library is open, and while the previous
+    /// PDF's prompt or ingest form is still up.
+    fn import_next_dropped(&mut self) {
+        if self.home.root().is_none() {
+            return;
+        }
+        let ingesting = match &self.wiki {
+            Some(wiki) => wiki.ingest_open(),
+            None => false,
+        };
+        let busy = self.ingest_prompt.path.is_some() || ingesting;
+        match self.drops.next_ready(busy) {
+            Some(path) => self.open_document(&path),
+            None => {}
+        }
     }
 
     /// A PDF was just opened (op-9sc7, GH issue #35 2026-09-01 05:22:
@@ -1671,6 +1722,12 @@ impl eframe::App for DigitiseApp {
             self.handle_picked_file(picked);
         }
         self.ingest_prompt_ui(ui.ctx());
+        drop_import::hover_overlay(ui.ctx(), self.home.root().is_some());
+        let dropped = drop_import::dropped_paths(ui.ctx());
+        if !dropped.is_empty() {
+            self.accept_dropped(&dropped);
+        }
+        self.import_next_dropped();
 
         // §8: "after opening a root, land in the Wiki, not the PDF
         // reader." A root becomes available asynchronously (the directory
@@ -2414,6 +2471,57 @@ mod tests {
             after_relation, after_hyperlink,
             "mindmap/connections.toml is not watched"
         );
+    }
+
+    /// #2090: a launch with no `--root` reopens the most recent library
+    /// and loads its knowledge; when that folder is gone it stays on Home.
+    #[test]
+    fn a_launch_reopens_the_last_library_or_stays_home() {
+        let (_dir, root) = make_root();
+        let mut app = DigitiseApp::default();
+        app.home = home::HomeState::with_recent(vec![root.path().to_path_buf()]);
+        app.reopen_last_library();
+        assert_eq!(app.home.root().map(|r| r.path().to_path_buf()), Some(root.path().to_path_buf()));
+        assert!(app.workspace.is_some(), "its knowledge is loaded");
+
+        let mut app = DigitiseApp::default();
+        app.home = home::HomeState::with_recent(vec![root.path().join("gone")]);
+        app.reopen_last_library();
+        assert!(app.home.root().is_none() && app.workspace.is_none());
+    }
+
+    /// #2092: dropped PDFs open one at a time through the "Open PDF…"
+    /// path (reader first, then the ingest offer), a non-PDF is left out,
+    /// and with no library open they wait on Home until one is.
+    #[test]
+    fn dropped_pdfs_open_one_at_a_time_and_wait_for_a_library() {
+        let (_dir, root) = make_root();
+        let a = root.open_corpus_dir().join("a.pdf");
+        let b = root.open_corpus_dir().join("b.pdf");
+        write_test_pdf(&a, "Dropped A");
+        write_test_pdf(&b, "Dropped B");
+        let txt = root.path().join("notes.txt");
+
+        let mut app = DigitiseApp::default();
+        app.accept_dropped(&[a.clone(), b.clone(), txt]);
+        app.import_next_dropped();
+        assert_eq!(app.view, View::Home, "no library: ask for one first");
+        assert!(app.reader_path.is_none(), "nothing opened yet");
+        assert_eq!(app.drops.len(), 2, "the text file is left out");
+
+        app.home.open_dir(root.path());
+        app.import_next_dropped();
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(app.reader_path.as_deref(), Some(a.as_path()));
+        assert_eq!(app.ingest_prompt.path.as_deref(), Some(a.to_string_lossy().as_ref()));
+        app.import_next_dropped();
+        assert_eq!(app.reader_path.as_deref(), Some(a.as_path()), "waits for the prompt");
+
+        let skip = app.ingest_prompt.answer(false).unwrap();
+        app.handle_ingest_prompt(skip);
+        app.import_next_dropped();
+        assert_eq!(app.reader_path.as_deref(), Some(b.as_path()));
+        assert_eq!(app.drops.len(), 0);
     }
 
     /// The ingest prompt's answers (#2097): "Skip" closes it and ingests

@@ -41,3 +41,104 @@ item = "type"
 shape = "struct"
 hash = "sha256:eeae75c950e21f3d1b97e32980cfeaeccef69caecba637add9e536417daa80e3"
 doc_hash = "sha256:b90679e13c4ff72226cdf4a08a5a2a45a9ae219efd71339e872bcccc7140f871"
+
+[module."relation_choice.rs"]
+path = "crate::app::pdf_reader::relation_choice"
+
+[[module."relation_choice.rs".function]]
+id = "fn:cb9ac8e926eed6bf"
+name = "ADD_BUTTONS"
+qual = "ADD_BUTTONS"
+item = "const"
+shape = "const"
+hash = "sha256:2ac813f2fa30766702560c02421e176a923e77766c111f021a593ce1a67a3bb6"
+doc_hash = "sha256:5adaa914ca949b46039b14a07eba35aad9fa0ee7bd875c801768d4da9067eba5"
+
+[[module."relation_choice.rs".function]]
+id = "fn:e23c338fad5ab7a9"
+name = "MENU_GROUPS"
+qual = "MENU_GROUPS"
+item = "const"
+shape = "const"
+hash = "sha256:05eaafacf79a17cf24632b12aba5b644c99db40b9535d2378ae0bfc2b965ef04"
+doc_hash = "sha256:367010271e655d1862c9080f257a85c9ae072c2241ad74d9182981fd53743028"
+
+[[module."relation_choice.rs".function]]
+id = "fn:f742f2b93c210c6c"
+name = "add_buttons_ui"
+qual = "add_buttons_ui"
+hash = "sha256:bd26f0d4faaad8d4c2ba28252862c8940fa25cad6e56b474bfdd5db3524f051e"
+doc_hash = "sha256:beba7726cd32ea345aba0adabd6542c24c8812c1540df13c027a490e511a9200"
+
+[[module."relation_choice.rs".function]]
+id = "fn:daf94fc76ba80c3b"
+name = "every_kind_is_reachable_from_both_windows_and_none_twice"
+qual = "every_kind_is_reachable_from_both_windows_and_none_twice"
+hash = "sha256:54713a0227b4eca0b6d2a7aacf943947706beb1a5fa9666270858910282a1ef8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."relation_choice.rs".function]]
+id = "fn:69d333378001d8f1"
+name = "grouped_kind_menu_ui"
+qual = "grouped_kind_menu_ui"
+hash = "sha256:852c78125c0ecf439b4238c6ce7d05d0e3979a5227f9b7a31174e392d376b08d"
+doc_hash = "sha256:a6aa2c39f4360b57bc7623517786b6a733f563501d66cea2f2662919895e5e2b"
+
+[[module."relation_choice.rs".function]]
+id = "fn:7287963c96810b1e"
+name = "is_concept"
+qual = "is_concept"
+hash = "sha256:48a4686b0c90d4520285e071f0d647ae7cecb0f6006d034bf9f07636a5804543"
+doc_hash = "sha256:619bfc3dc3d10115c4f5d26f638d317bf6f1c53cf437fde8932741d3f064c057"
+
+[[module."relation_choice.rs".function]]
+id = "fn:2ec6abad8b093fc7"
+name = "kind_change"
+qual = "kind_change"
+hash = "sha256:80982ae32bfefd44eca187dd50d2a198a801a79d26f67d1511d720defdca77c2"
+doc_hash = "sha256:ec5bb9fde3c2bfa58780084194a82ac49a3d06dd89d16a35df4db2864c0d6b6f"
+
+[[module."relation_choice.rs".function]]
+id = "fn:c286dc22449fbad9"
+name = "menu_label"
+qual = "menu_label"
+hash = "sha256:47f01bae716755c5774cc93527cb8a254c51d39d66059568b5933a19174bd8f8"
+doc_hash = "sha256:bd1277f2bb3a971f3141e2242ec3950dca2c1425977c81999639c71e4f66889d"
+
+[[module."relation_choice.rs".function]]
+id = "fn:77687640d773b176"
+name = "more_kinds"
+qual = "more_kinds"
+hash = "sha256:1cd084fedcfa369a3f5cff6e4678718b37bada165cc131539349128ef19c0902"
+doc_hash = "sha256:0e5e1a037f1a54f2499d995c9238b6edaf62a719ee818991b0c316f8942fda9e"
+
+[[module."relation_choice.rs".function]]
+id = "fn:fdb1591959b70479"
+name = "only_a_different_choice_writes"
+qual = "only_a_different_choice_writes"
+hash = "sha256:559aa871ef1a35d5a263135f2ca68fa417da36257a77e24c953ee2af3f32e36f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."relation_choice.rs".function]]
+id = "fn:4a15a310ce6e9556"
+name = "other_kinds"
+qual = "other_kinds"
+hash = "sha256:938e48ba78ce07b3f23f55b05bd6ef50217cc3a858db011ce9d0c763e7972977"
+doc_hash = "sha256:17bb5c22c1f9b31dc6b15533f51ef8f0507a600edab6f3fc5376978166825739"
+
+[[module."relation_choice.rs".function]]
+id = "fn:1faa8f7fc8ec7b1d"
+name = "shortlist"
+qual = "shortlist"
+hash = "sha256:f3548eb3b7958c440f206ef40600e2441258e88a80f644d7e08c6b1decbb3c6f"
+doc_hash = "sha256:5c56d2ba14d194b6a92ba139938e862b808607e03445e297a324fa8f6c0a9e6a"
+
+[[module."relation_choice.rs".function]]
+id = "fn:5aacd7539fde71cd"
+name = "the_target_list_shows_concepts_until_the_user_types"
+qual = "the_target_list_shows_concepts_until_the_user_types"
+hash = "sha256:38654b4caf11a9f5c1468299061769aa77e4638cb3a66a001569fc84acf0c373"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true

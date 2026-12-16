@@ -79,6 +79,20 @@ fn push_recent(roots: &mut Vec<PathBuf>, path: PathBuf) {
     save_recent_roots(roots);
 }
 
+/// What reopening the last library at launch found (GitHub #2090).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reopen {
+    /// No library has been opened before: Home shows as usual.
+    NoRecent,
+    /// The most recent library's folder is gone: Home says so.
+    Missing(PathBuf),
+    /// The folder is there but is no longer a Kovan folder: Home shows the
+    /// error [`HomeState::open_dir`] set.
+    NotARoot(PathBuf),
+    /// The library is open.
+    Opened(PathBuf),
+}
+
 /// A directory the "Open"/"Create" pickers just returned — the caller
 /// (`DigitiseApp`) should call [`HomeState::open_dir`] or
 /// [`HomeState::begin_create`] with it, matching which dialog was open.
@@ -166,6 +180,29 @@ impl HomeState {
                 self.root = Some(root);
             }
             Err(e) => self.set_error(format!("not a Kovan folder: {e}")),
+        }
+    }
+
+    /// Reopen the most recent library (the head of `recent_roots.toml`),
+    /// as the app does at launch when no `--root` is given (GitHub #2090).
+    /// A folder that no longer exists leaves Home showing with a one-line
+    /// notice, and stays in the list so the user can see which it was.
+    pub fn reopen_last(&mut self) -> Reopen {
+        let dir = match self.recent_roots.first() {
+            Some(dir) => dir.clone(),
+            None => return Reopen::NoRecent,
+        };
+        if !dir.is_dir() {
+            self.set_error(format!(
+                "The last Kovan folder, {}, no longer exists. Pick or open another below.",
+                dir.display()
+            ));
+            return Reopen::Missing(dir);
+        }
+        self.open_dir(&dir);
+        match &self.root {
+            Some(_) => Reopen::Opened(dir),
+            None => Reopen::NotARoot(dir),
         }
     }
 
@@ -258,6 +295,16 @@ impl HomeState {
                 ui.add_space(20.0);
             }
 
+            // #2090: the library open now, and how the choice persists, so
+            // this screen reads as the place to change it.
+            if let Some(root) = &self.root {
+                ui.label(format!("Open now: {}", root.path().display()));
+                ui.weak(
+                    "Kovan reopens the most recent folder when it starts. \
+                     Pick another below to switch.",
+                );
+                ui.add_space(14.0);
+            }
             ui.label("Recent Kovan folders");
             ui.add_space(6.0);
             if self.recent_roots.is_empty() {
@@ -300,8 +347,43 @@ impl HomeState {
 }
 
 #[cfg(test)]
+impl HomeState {
+    /// A Home screen whose recent list is `roots`, for the launch tests
+    /// (tests never read the user's real `recent_roots.toml`).
+    pub(crate) fn with_recent(roots: Vec<PathBuf>) -> Self {
+        Self { recent_roots: roots, ..Self::default() }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2090: launch reopens the most recent library; a missing folder
+    /// leaves Home with a notice, and no history leaves Home quiet.
+    #[test]
+    fn the_last_library_reopens_and_a_missing_one_falls_back_to_home() {
+        let dir = tempfile::tempdir().unwrap();
+        KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+
+        let mut home = HomeState::with_recent(vec![dir.path().to_path_buf()]);
+        assert_eq!(home.reopen_last(), Reopen::Opened(dir.path().to_path_buf()));
+        assert_eq!(home.root().unwrap().path(), dir.path());
+
+        let gone = dir.path().join("moved-away");
+        let mut home = HomeState::with_recent(vec![gone.clone()]);
+        assert_eq!(home.reopen_last(), Reopen::Missing(gone.clone()));
+        assert!(home.root().is_none());
+        assert!(home.message.contains("no longer exists"), "{}", home.message);
+        assert_eq!(home.recent_roots, vec![gone]);
+
+        let plain = tempfile::tempdir().unwrap();
+        let mut home = HomeState::with_recent(vec![plain.path().to_path_buf()]);
+        assert_eq!(home.reopen_last(), Reopen::NotARoot(plain.path().to_path_buf()));
+        assert!(home.message_is_error);
+
+        assert_eq!(HomeState::with_recent(Vec::new()).reopen_last(), Reopen::NoRecent);
+    }
 
     #[test]
     fn open_dir_discovers_a_root_from_a_nested_path() {

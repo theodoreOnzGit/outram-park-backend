@@ -96,12 +96,16 @@ pub fn run(image_arg: Option<String>, startup: Startup) -> Result<(), String> {
             if let Some(path) = image_arg {
                 app.load_image(&path);
             }
-            if let Some(dir) = startup.root {
-                if let Err(e) =
-                    app.open_root_and_paper(std::path::Path::new(&dir), startup.paper.as_deref())
-                {
-                    eprintln!("kovan: {e}");
+            match startup.root {
+                Some(dir) => {
+                    if let Err(e) = app
+                        .open_root_and_paper(std::path::Path::new(&dir), startup.paper.as_deref())
+                    {
+                        eprintln!("kovan: {e}");
+                    }
                 }
+                // No `--root`: reopen the most recent library (#2090).
+                None => app.reopen_last_library(),
             }
             if let Some(dir) = startup.code {
                 app.open_code_review(std::path::PathBuf::from(dir));

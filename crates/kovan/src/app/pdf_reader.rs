@@ -161,7 +161,7 @@ use crate::digitiser::raster::{PlotRaster, Quarter};
 use crate::entity::Classification;
 use crate::graph::artifact_node;
 use crate::index::KnowledgeIndex;
-use crate::relation::{self, RelationKind};
+use crate::relation;
 use crate::root::KovanRoot;
 use crate::session::PaperSession;
 
@@ -170,6 +170,7 @@ use super::kvim_editor::{
     CompletionSource, {EditorSignal, KvimEditorState},
 };
 mod parts;
+mod relation_choice;
 
 use super::page_canvas::PageView;
 use super::pdf_search::{SearchHit, TextSearchWorker};
@@ -302,19 +303,16 @@ struct ContextMenu {
 #[derive(Debug, Clone)]
 enum ConnectionPopup {
     /// "Add connection..." — a fuzzy target picker (backed by
-    /// [`library_candidates`]) plus a fuzzy [`RelationKind`] picker.
+    /// [`library_candidates`]) whose rows offer Supports, Contradicts and
+    /// "more…" (#2093, see [`relation_choice`]).
     Add {
         source: String,
         query: String,
-        kind: RelationKind,
-        /// What is typed in the relation-kind picker. Separate from `query`,
-        /// which searches the *target*: the two searches are independent.
-        kind_query: String,
     },
     /// "Edit connections..." / "Delete connection..." — both open the same
     /// view of every [`relation::UserRelation`] touching `node`
-    /// ([`relation::connections`]), each row offering a kind-cycle button
-    /// and a Delete button; the two menu entries are two doors into one
+    /// ([`relation::connections`]), each row offering a grouped kind
+    /// dropdown (#2094) and a Delete button; the two menu entries are two doors into one
     /// management view rather than two separate dialogs.
     Manage { node: String },
     /// "Delete annotation..." confirm — the maintainer's own wording,
@@ -408,53 +406,6 @@ fn hit_rank(art: &Artifact) -> (f64, u32, f64, f64, f64, f64, &str) {
         ),
         None => (f64::INFINITY, page, 0.0, 0.0, 0.0, 0.0, id),
     }
-}
-
-/// The relation-kind picker: a dropdown whose list is **fuzzy-filtered** by a
-/// search box inside it, like an autocomplete (maintainer, 2026-09-22).
-///
-/// It replaced a single button that cycled [`RelationKind::ALL`] one step per
-/// click. With eight kinds that is up to seven clicks to reach the one you
-/// want, in an order nobody memorises, and the current value is the only one
-/// ever on screen — so you cannot see what the alternatives are. A dropdown
-/// shows them; the search box means you do not have to read all eight.
-///
-/// Ranked through [`crate::fuzzy::fuzzy_score`], the same scorer as the
-/// target search directly beside it and as every other Kovan finder, so the
-/// two halves of this dialog behave identically.
-fn relation_kind_picker(ui: &mut egui::Ui, kind: &mut RelationKind, query: &mut String) {
-    egui::ComboBox::from_id_salt("relation-kind")
-        .selected_text(kind.label())
-        .show_ui(ui, |ui| {
-            ui.add(
-                egui::TextEdit::singleline(query)
-                    .hint_text("filter\u{2026}")
-                    .desired_width(160.0),
-            );
-            let mut ranked: Vec<(i32, RelationKind)> = RelationKind::ALL
-                .into_iter()
-                .filter_map(|k| {
-                    // Match the human label and the wire name both: someone
-                    // who has read a `[relation]` block searches `uses_data`,
-                    // someone who has not searches `uses data`.
-                    let by_label = crate::fuzzy::fuzzy_score(query, k.label());
-                    let by_wire = crate::fuzzy::fuzzy_score(query, k.as_str());
-                    by_label.max(by_wire).map(|s| (s, k))
-                })
-                .collect();
-            // Best first; ties keep `ALL`'s order, since the sort is stable.
-            ranked.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
-            if ranked.is_empty() {
-                ui.weak("no matching kind");
-            }
-            for (_, k) in ranked {
-                if ui.selectable_label(*kind == k, k.label()).clicked() {
-                    *kind = k;
-                    query.clear();
-                    ui.close();
-                }
-            }
-        });
 }
 
 /// What one [`MenuEntry`] does when clicked, for the op-30um.3/.6 saved-
@@ -2499,8 +2450,6 @@ impl PdfReaderState {
                 self.popups.connection_popup = Some(ConnectionPopup::Add {
                     source: artifact_node(&citekey, &id),
                     query: String::new(),
-                    kind: RelationKind::RelatedTo,
-                    kind_query: String::new(),
                 });
             }
             // Not saved: the save left its reason in `self.message`.
@@ -4446,8 +4395,6 @@ impl PdfReaderState {
                                                             Some(ConnectionPopup::Add {
                                                                 source,
                                                                 query: String::new(),
-                                                                kind: RelationKind::RelatedTo,
-                                                                kind_query: String::new(),
                                                             });
                                                     }
                                                 }
@@ -4550,12 +4497,7 @@ impl PdfReaderState {
         let mut close = false;
 
         match popup {
-            ConnectionPopup::Add {
-                source,
-                mut query,
-                mut kind,
-                mut kind_query,
-            } => {
+            ConnectionPopup::Add { source, mut query } => {
                 crate::mindmap::picker_window("Add connection…", ctx) // #281
                     .show(ctx, |ui| {
                         let Some((root, index)) = root_index else {
@@ -4572,8 +4514,6 @@ impl PdfReaderState {
                         ui.horizontal_wrapped(|ui| {
                             ui.label("connect");
                             ui.add(egui::Label::new(egui::RichText::new(&source).monospace()).wrap());
-                            ui.label("as:");
-                            relation_kind_picker(ui, &mut kind, &mut kind_query);
                         });
                         ui.add(
                             egui::TextEdit::singleline(&mut query)
@@ -4581,8 +4521,15 @@ impl PdfReaderState {
                                 .desired_width(f32::INFINITY),
                         );
                         ui.separator();
-                        let candidates: Vec<LibraryCandidate> =
-                            library_candidates(root, index, &query, &[]);
+                        // #2093: concepts only until the user types, then
+                        // concepts first.
+                        let candidates: Vec<LibraryCandidate> = relation_choice::shortlist(
+                            library_candidates(root, index, &query, &[]),
+                            &query,
+                        );
+                        if query.trim().is_empty() {
+                            ui.weak("Concepts. Type to search papers and artifacts too.");
+                        }
                         let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
@@ -4597,7 +4544,10 @@ impl PdfReaderState {
                             }
                             for c in &candidates {
                                 ui.horizontal(|ui| {
-                                    let add = ui.button("Add");
+                                    // #2093: state the reasoning, Supports
+                                    // or Contradicts; every other kind is
+                                    // under "more…".
+                                    let chosen = relation_choice::add_buttons_ui(ui);
                                     ui.add(
                                         egui::Label::new(format!(
                                             "{} — {}",
@@ -4605,7 +4555,7 @@ impl PdfReaderState {
                                         ))
                                         .wrap(),
                                     );
-                                    if add.clicked() {
+                                    if let Some(kind) = chosen {
                                         // The open paper's buffer takes part in
                                         // the write (#2095), so it stays in step
                                         // with the file (#777).
@@ -4640,12 +4590,7 @@ impl PdfReaderState {
                         }
                     });
                 if !close {
-                    self.popups.connection_popup = Some(ConnectionPopup::Add {
-                        source,
-                        query,
-                        kind,
-                        kind_query,
-                    });
+                    self.popups.connection_popup = Some(ConnectionPopup::Add { source, query });
                 }
             }
             ConnectionPopup::Manage { node } => {
@@ -4674,17 +4619,17 @@ impl PdfReaderState {
                             for rel in &conns {
                                 ui.horizontal(|ui| {
                                     let (arrow, other) = relation_other_end(rel, &node);
-                                    if ui
-                                        .button(rel.kind.label())
-                                        .on_hover_text("click to cycle the relation kind")
-                                        .clicked()
-                                    {
+                                    // #2094: a grouped dropdown; only a
+                                    // different choice writes, once.
+                                    let chosen =
+                                        relation_choice::grouped_kind_menu_ui(ui, &rel.id, rel.kind);
+                                    if let Some(kind) = relation_choice::kind_change(rel.kind, chosen) {
                                         let message = match relation::edit_connection_with_session(
                                             root,
                                             active_paper.as_deref_mut(),
                                             &rel.id,
                                             None,
-                                            Some(rel.kind.next()),
+                                            Some(kind),
                                         ) {
                                             Ok(_) => String::new(),
                                             Err(e) => format!("could not edit connection: {e}"),
@@ -5047,6 +4992,7 @@ impl PdfReaderState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::relation::RelationKind;
     use super::super::pdf_search::substr_char_ranges;
     use kopitiam_pdf::mupdf::{Point, Quad, Rect as PdfRect, StextChar, StextLine, StextTextBlock};
 
@@ -7116,8 +7062,6 @@ t_s,power_mw
         let add = ConnectionPopup::Add {
             source: source.clone(),
             query: String::new(),
-            kind: RelationKind::RelatedTo,
-            kind_query: String::new(),
         };
         let rect = connection_window_rect(add, 400.0);
         assert!(
@@ -7150,7 +7094,7 @@ t_s,power_mw
         let index = KnowledgeIndex::rebuild(&root);
         for (label, edge) in [("bottom edge", 1), ("top edge", 2)] {
             let mut r = PdfReaderState::new();
-            r.popups.connection_popup = Some(ConnectionPopup::Add { source: "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".into(), query: String::new(), kind: RelationKind::RelatedTo, kind_query: String::new() });
+            r.popups.connection_popup = Some(ConnectionPopup::Add { source: "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".into(), query: String::new() });
             let ctx = egui::Context::default();
             let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, 900.0));
             let rect_now = |ctx: &egui::Context| ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Middle).find_map(|l| m.area_rect(l.id))).unwrap();
