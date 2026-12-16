@@ -395,6 +395,23 @@ pub struct ReportFields {
     /// Give Peer Review: the manuscript's line number, typed by hand.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub manuscript_line: String,
+    /// The central concept this node was stored as (#2109, #2112):
+    /// `collection:<path>` in the library's `topics/`. The concept is then
+    /// authoritative; the node shows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub concept: Option<String>,
+    /// Existing central concepts this node refers to (#2109 "Link to
+    /// Existing Concept Map"): mutable references, never copies.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub concepts: Vec<String>,
+    /// The researcher meant to explain a concept again here (#2112), so no
+    /// redundancy hint is shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reminder: Option<bool>,
+    /// The header of a report whose map was saved to the concept map
+    /// (#2109). Irreversible in kovan: there is no command that clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved: Option<bool>,
 }
 
 /// One wizard question and the node it fills.
@@ -657,6 +674,17 @@ pub enum ReportCommand {
     },
     /// Edit a Give Peer Review comment.
     EditReviewNote { doc: DocKey, id: String, manuscript_page: String, manuscript_line: String, text: String, now: String },
+    /// Record that nodes were stored as central concepts (#2109 Save to
+    /// Concept Map, #2112 Store Concept): `(node id, concept)` pairs, the
+    /// concepts' new `kovan.toml` files in `extra`, written in the same
+    /// change set; `whole_map` marks the report saved.
+    StoreConcepts { doc: DocKey, stored: Vec<(String, String)>, whole_map: bool, extra: Vec<(DocKey, String)>, now: String },
+    /// Refer a node to an existing central concept (#2109).
+    LinkConcept { doc: DocKey, id: String, concept: String, now: String },
+    /// Remove a node's reference to a central concept.
+    UnlinkConcept { doc: DocKey, id: String, concept: String, now: String },
+    /// Mark a node's explanation an intentional reminder, or not (#2112).
+    SetReminder { doc: DocKey, id: String, reminder: bool, now: String },
 }
 
 impl ReportCommand {
@@ -682,7 +710,11 @@ impl ReportCommand {
             | Self::AddTask { doc, .. }
             | Self::SetTaskDone { doc, .. }
             | Self::AddReviewNote { doc, .. }
-            | Self::EditReviewNote { doc, .. } => doc,
+            | Self::EditReviewNote { doc, .. }
+            | Self::StoreConcepts { doc, .. }
+            | Self::LinkConcept { doc, .. }
+            | Self::UnlinkConcept { doc, .. }
+            | Self::SetReminder { doc, .. } => doc,
         }
     }
 }
@@ -1361,6 +1393,54 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
             all[i].body = text.trim().to_string();
             touch(&mut all[i], now);
         }
+        ReportCommand::StoreConcepts { stored, whole_map, extra: files, now, .. } => {
+            for (id, concept) in stored {
+                let i = match index_of(&all, id) {
+                    Ok(i) => i,
+                    Err(e) => return Err(e),
+                };
+                let c = concept.clone();
+                if let Err(e) = with_fields(&mut all[i], |f| f.concept = Some(c)) {
+                    return Err(e);
+                }
+                touch(&mut all[i], now);
+            }
+            if *whole_map {
+                if let Err(e) = with_fields(&mut all[0], |f| f.saved = Some(true)) {
+                    return Err(e);
+                }
+                touch(&mut all[0], now);
+            }
+            extra.extend(files.iter().cloned());
+        }
+        ReportCommand::LinkConcept { id, concept, now, .. } | ReportCommand::UnlinkConcept { id, concept, now, .. } => {
+            let i = match index_of(&all, id) {
+                Ok(i) => i,
+                Err(e) => return Err(e),
+            };
+            let add = matches!(command, ReportCommand::LinkConcept { .. });
+            let c = concept.clone();
+            if let Err(e) = with_fields(&mut all[i], |f| {
+                f.concepts.retain(|x| *x != c);
+                if add {
+                    f.concepts.push(c);
+                }
+            }) {
+                return Err(e);
+            }
+            touch(&mut all[i], now);
+        }
+        ReportCommand::SetReminder { id, reminder, now, .. } => {
+            let i = match index_of(&all, id) {
+                Ok(i) => i,
+                Err(e) => return Err(e),
+            };
+            let r = *reminder;
+            if let Err(e) = with_fields(&mut all[i], |f| f.reminder = if r { Some(true) } else { None }) {
+                return Err(e);
+            }
+            touch(&mut all[i], now);
+        }
     }
     match render(&pre, &all) {
         Ok(text) => Ok(Planned { text, extra, added }),
@@ -1607,6 +1687,67 @@ pub fn numbered_review(report: &Report) -> String {
     out
 }
 
+/// A hint about a concept a node refers to (#2112): subtle and
+/// non-blocking, a suggestion never acted on by itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hint {
+    /// The concept was introduced earlier, in node `first`.
+    IntroducedIn { concept: String, first: String },
+    /// This node explains the concept at length again, as `first` already
+    /// does: possibly redundant (not shown for an intentional reminder).
+    PossiblyRedundant { concept: String, first: String },
+}
+
+/// How many words make an explanation, for a redundancy hint.
+pub const EXPLANATION_WORDS: usize = 25;
+
+/// The concepts a node refers to: its own stored concept and its links.
+pub fn concepts_of(item: &Item) -> Vec<String> {
+    let mut out: Vec<String> = item.fields.concept.iter().cloned().collect();
+    for c in &item.fields.concepts {
+        if !out.contains(c) {
+            out.push(c.clone());
+        }
+    }
+    out
+}
+
+/// Every node in reading order: Brief, Introduction, Narrative,
+/// Conclusion, Abstract, each in document order.
+pub fn reading_order(report: &Report) -> Vec<&Item> {
+    let mut out = Vec::new();
+    for section in Section::ALL {
+        for i in &report.items {
+            if i.fields.role == Role::Node && i.fields.section.unwrap_or_default() == section {
+                out.push(i);
+            }
+        }
+    }
+    out
+}
+
+/// The hints for node `id` (#2112): for each concept it refers to that an
+/// earlier node (in [`reading_order`]) already refers to, where it was
+/// introduced, and whether this is a second long explanation.
+pub fn hints(report: &Report, id: &str) -> Vec<Hint> {
+    let order = reading_order(report);
+    let Some(pos) = order.iter().position(|i| i.id == id) else {
+        return Vec::new();
+    };
+    let me = order[pos];
+    let words = |i: &Item| i.body.split_whitespace().count();
+    let mut out = Vec::new();
+    for c in concepts_of(me) {
+        if let Some(first) = order[..pos].iter().find(|i| concepts_of(i).contains(&c)) {
+            out.push(Hint::IntroducedIn { concept: c.clone(), first: first.id.clone() });
+            if words(me) >= EXPLANATION_WORDS && words(first) >= EXPLANATION_WORDS && me.fields.reminder != Some(true) {
+                out.push(Hint::PossiblyRedundant { concept: c.clone(), first: first.id.clone() });
+            }
+        }
+    }
+    out
+}
+
 /// The archive folder name for a pre-revision archive (#2117 §9.3),
 /// `archive_version_<name>_<YYYYMMDD>`, with `_2`, `_3`, … when `taken`
 /// already holds that name, so an archive is never overwritten.
@@ -1846,6 +1987,41 @@ mod tests {
         assert_eq!(parsed.get(&notes[0].id).unwrap().toml.source.as_ref().unwrap().page, Some(3));
         assert_eq!(parsed.get(&notes[0].id).unwrap().kind(), ArtifactKind::Annotation);
         assert_eq!(numbered_review(&r), "Review of: Manuscript JNE-1234\n\n1. (page 12, line 140)\nDefine Ri.\n\n2.\nNice figure.\n");
+    }
+
+    /// #2109/#2112: stored and linked concepts survive reordering; a later
+    /// reference is told where the concept was introduced, and a second
+    /// long explanation is flagged unless it is a reminder.
+    #[test]
+    fn concepts_are_stored_linked_and_hinted() {
+        let mut t = created(Preset::ScientificJournal);
+        t = run(Some(&t), ReportCommand::Scaffold { doc: doc(), section: Section::Narrative, now: NOW.into() }).text;
+        let r = read(&t).unwrap();
+        let (a, b) = (r.roots(Section::Narrative)[0].id.clone(), r.roots(Section::Narrative)[2].id.clone());
+        let concept = "collection:reports/tuas/why".to_string();
+        let p = run(Some(&t), ReportCommand::StoreConcepts {
+            doc: doc(), stored: vec![(a.clone(), concept.clone())], whole_map: true,
+            extra: vec![(DocKey::File("topics/reports/tuas/why/kovan.toml".into()), "x".into())], now: NOW.into(),
+        });
+        assert_eq!(p.extra.len(), 1, "the concept's file goes in the same change set");
+        t = run(Some(&p.text), ReportCommand::LinkConcept { doc: doc(), id: b.clone(), concept: concept.clone(), now: NOW.into() }).text;
+        let r = read(&t).unwrap();
+        assert_eq!(r.header.fields.saved, Some(true));
+        assert_eq!(hints(&r, &b), vec![Hint::IntroducedIn { concept: concept.clone(), first: a.clone() }]);
+        assert!(hints(&r, &a).is_empty(), "the first use is the introduction");
+        let long = "word ".repeat(EXPLANATION_WORDS);
+        for id in [&a, &b] {
+            t = run(Some(&t), ReportCommand::EditNode { doc: doc(), id: id.clone(), heading: None, body: Some(long.clone()), stance: None, now: NOW.into() }).text;
+        }
+        assert!(hints(&read(&t).unwrap(), &b).contains(&Hint::PossiblyRedundant { concept: concept.clone(), first: a.clone() }));
+        t = run(Some(&t), ReportCommand::SetReminder { doc: doc(), id: b.clone(), reminder: true, now: NOW.into() }).text;
+        assert_eq!(hints(&read(&t).unwrap(), &b).len(), 1, "a reminder is not redundant");
+        // Reordering keeps the references; now b comes first.
+        t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: b.clone(), parent: None, section: Section::Narrative, index: 0, now: NOW.into() }).text;
+        let r = read(&t).unwrap();
+        assert_eq!(hints(&r, &a), vec![Hint::IntroducedIn { concept: concept.clone(), first: b.clone() }, Hint::PossiblyRedundant { concept: concept.clone(), first: b.clone() }]);
+        t = run(Some(&t), ReportCommand::UnlinkConcept { doc: doc(), id: b.clone(), concept: concept.clone(), now: NOW.into() }).text;
+        assert!(hints(&read(&t).unwrap(), &a).is_empty());
     }
 
     #[test]

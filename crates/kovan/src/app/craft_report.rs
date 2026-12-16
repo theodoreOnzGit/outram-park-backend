@@ -10,10 +10,16 @@
 //! reviewer documents). This module only draws and turns clicks into those
 //! commands; it holds no report data of its own beyond edit buffers.
 //!
-//! What is not built yet, and says so on the page: drag and drop (buttons
+//! ~~What is not built yet, and says so on the page: drag and drop (buttons
 //! move nodes and evidence instead), Save to Concept Map and linking to the
 //! existing map (#2109), and reading a reviewer's DOCX or PDF into comments
-//! (the original is kept; its text is pasted in).
+//! (the original is kept; its text is pasted in).~~ **BUILT 2026-12-16**
+//! (maintainer: "build the stuff u mentioned is not built yet"): drag and
+//! drop of storyline nodes and evidence rows (the arrows stay), Save to
+//! Concept Map and Link to Existing Concept Map (#2109), concept hints and
+//! Store Concept (#2112), reading a reviewer's DOCX, PDF or text into the
+//! paste box and DOCX comments into the split list, and linking a paper
+//! ingested from stage 2b to the selected claim.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -86,6 +92,29 @@ pub(super) enum CraftAction {
     Ingest,
     /// Open the Bibliography.
     Bibliography,
+    /// Go to a concept on the KOVAN Concept Map (#2109): its topic path.
+    GoToConcept(String),
+}
+
+/// A storyline node being dragged (#2107).
+struct NodeDrag(String);
+
+/// An evidence link being dragged to another claim (#2108): `(from, target)`.
+struct LinkDrag(String, String);
+
+/// The sibling index a node dragged to gap `slot` (0 = before the first of
+/// `count` main nodes, `count` = after the last) lands at, given where it
+/// is now among them (`from`): moving it out first shifts the later gaps.
+pub(super) fn drop_index(from: Option<usize>, slot: usize) -> usize {
+    match from {
+        Some(f) if f < slot => slot - 1,
+        Some(_) | None => slot,
+    }
+}
+
+/// A concept's topic path from its node string, `collection:<path>`.
+pub(super) fn concept_path(concept: &str) -> &str {
+    concept.strip_prefix("collection:").unwrap_or(concept)
 }
 
 /// Where an evidence target opens: `paper:<citekey>` opens the paper,
@@ -151,6 +180,13 @@ pub(super) struct CraftReportState {
     peer_mpage: String,
     peer_mline: String,
     peer_text: String,
+    /// The Save to Concept Map confirmation is showing (#2109).
+    confirm_save: bool,
+    /// The Link to Existing Concept Map search (#2109).
+    concept_query: String,
+    /// `(report slug, claim id)` waiting for an ingest from stage 2b; the
+    /// paper ingested next is linked to it as `related_to`.
+    ingest_claim: Option<(String, String)>,
 }
 
 impl CraftReportState {
@@ -162,6 +198,8 @@ impl CraftReportState {
         self.dataset = None;
         self.preview = None;
         self.csv = None;
+        self.ingest_claim = None;
+        self.confirm_save = false;
         self.reload(root);
     }
 
@@ -180,9 +218,11 @@ impl CraftReportState {
 
     /// Apply `command` and reread the report; the id it added, if one.
     fn run(&mut self, root: &KovanRoot, command: ReportCommand) -> Option<String> {
-        let out = match store::apply(root, command) {
+        let before = self.report.clone();
+        let out = match store::apply(root, command.clone()) {
             Ok(added) => {
                 self.message.clear();
+                self.follow_map(root, before.as_ref(), &command, added.as_deref());
                 added
             }
             Err(e) => {
@@ -192,6 +232,75 @@ impl CraftReportState {
         };
         self.reload(root);
         out
+    }
+
+    /// Keep stored concepts in step with the report (#2109): a node added
+    /// to a saved storyline is stored too; a stored node's new heading
+    /// renames its concept; evidence newly linked to a stored node becomes
+    /// a relation on the map. Deleting a node leaves its concept: the map
+    /// is authoritative once saved.
+    fn follow_map(&mut self, root: &KovanRoot, before: Option<&Report>, command: &ReportCommand, added: Option<&str>) {
+        let Some(before) = before else { return };
+        let Some(slug) = self.open.clone() else { return };
+        match command {
+            ReportCommand::AddNode { section: Section::Narrative, .. } if before.header.fields.saved == Some(true) => {
+                if let Some(id) = added {
+                    if let Err(e) = store::store_concepts(root, &slug, &[id.to_string()], false, &now()) {
+                        self.message = e.to_string();
+                    }
+                }
+            }
+            ReportCommand::EditNode { id, heading: Some(h), .. } => {
+                if let Some(c) = before.get(id).and_then(|i| i.fields.concept.clone()) {
+                    if let Err(e) = store::rename_stored_concept(root, &c, h) {
+                        self.message = e.to_string();
+                    }
+                }
+            }
+            ReportCommand::Link { from, target, kind, .. } => {
+                let item = before.get(from);
+                let concept = item.and_then(|i| i.fields.concept.clone());
+                let new = item.map(|i| !i.links.iter().any(|(t, _)| t == target)).unwrap_or(false);
+                if let (Some(c), true) = (concept, new && evidence_opens(target).is_some()) {
+                    if let Err(e) = crate::relation::add_connection(root, target, &c, *kind) {
+                        self.message = format!("linked in the report, but not on the concept map: {e}");
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Save the whole storyline to the concept map (#2109).
+    fn save_to_map(&mut self, root: &KovanRoot) {
+        let Some(slug) = self.open.clone() else { return };
+        self.message = match store::save_to_concept_map(root, &slug, &now()) {
+            Ok(st) => saved_message(&st),
+            Err(e) => e.to_string(),
+        };
+        self.reload(root);
+    }
+
+    /// Store one node as a concept (#2112 Store Concept).
+    fn store_one(&mut self, root: &KovanRoot, id: &str) {
+        let Some(slug) = self.open.clone() else { return };
+        self.message = match store::store_concepts(root, &slug, &[id.to_string()], false, &now()) {
+            Ok(st) => saved_message(&st),
+            Err(e) => e.to_string(),
+        };
+        self.reload(root);
+    }
+
+    /// After an ingest the app reports `citekey`: if one was started from
+    /// stage 2b, link the paper to the claim selected then, as
+    /// `related_to` (the researcher refines the kind afterwards).
+    pub(super) fn link_ingested(&mut self, root: &KovanRoot, citekey: &str) {
+        let Some((slug, claim)) = self.ingest_claim.take() else { return };
+        if self.open.as_deref() != Some(slug.as_str()) {
+            return;
+        }
+        let target = crate::graph::paper_node(citekey);
+        self.run(root, ReportCommand::Link { doc: self.doc(), from: claim, target, kind: RelationKind::RelatedTo, now: now() });
     }
 
     fn doc(&self) -> DocKey {
@@ -246,22 +355,27 @@ impl CraftReportState {
     }
 
     /// A reviewer document the user picked is kept unchanged (#2117 §9.1);
-    /// a text file's text is put in the paste box.
+    /// its text (DOCX, PDF or plain text, read locally) is put in the paste
+    /// box, and a DOCX's comments in the list to add.
     pub(super) fn keep_reviewer_document(&mut self, root: &KovanRoot, path: &Path) {
         let Some(slug) = self.open.clone() else { return };
         let round = self.review_round.max(1);
         match store::keep_reviewer_document(root, &slug, round, path) {
             Ok(rel) => {
-                let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-                self.message = match ext.as_str() {
-                    "txt" | "md" => match std::fs::read_to_string(path) {
-                        Ok(t) => {
-                            self.paste = t;
+                self.message = match store::reviewer_text(path) {
+                    Ok(t) => {
+                        self.paste = t.body;
+                        let n = t.comments.len();
+                        for (author, text) in t.comments {
+                            self.split.push(if author.is_empty() { text } else { format!("{author}: {text}") });
+                        }
+                        if n > 0 {
+                            format!("Kept {rel}; its {n} Word comments are listed below, and its text is in the box.")
+                        } else {
                             format!("Kept {rel}; its text is below, ready to split into comments.")
                         }
-                        Err(e) => format!("Kept {rel}, but could not read its text: {e}"),
-                    },
-                    _ => format!("Kept {rel} unchanged. Paste its comments below to split them."),
+                    }
+                    Err(e) => format!("Kept {rel} unchanged, but could not read its text ({e}). Paste its comments below."),
                 };
             }
             Err(e) => self.message = e.to_string(),
@@ -618,7 +732,7 @@ impl CraftReportState {
         ui.horizontal_wrapped(|ui| {
             ui.checkbox(&mut self.headlines_only, "Headlines only")
                 .on_hover_text("Only the main messages, in order: does the story come through without the detail? (#2116)");
-            ui.weak("Write raw text; nothing is polished or generated for you. Drag and drop is not built yet: use the arrows.");
+            ui.weak("Write raw text; nothing is polished or generated for you. Drag ☰ onto a node to make it a subnode, or between nodes to reorder.");
         });
         if self.headlines_only {
             ui.weak("Prefer a headline that states a finding over one that names a topic.");
@@ -635,10 +749,12 @@ impl CraftReportState {
                 let roots: Vec<Item> = r.roots(Section::Narrative).into_iter().cloned().collect();
                 let count = roots.len();
                 for (pos, n) in roots.iter().enumerate() {
-                    egui::Frame::group(ui.style()).show(ui, |ui| {
+                    self.drop_gap(ui, root, &roots, pos);
+                    let frame = egui::Frame::group(ui.style()).show(ui, |ui| {
                         ui.set_width(280.0);
                         ui.vertical(|ui| {
                             ui.horizontal(|ui| {
+                                drag_handle(ui, &n.id);
                                 if pos > 0 && ui.small_button("◀").clicked() {
                                     self.move_node(root, &n.id, None, Section::Narrative, pos - 1);
                                 }
@@ -651,10 +767,13 @@ impl CraftReportState {
                             });
                             self.heading_edit(ui, root, n);
                             self.body_edit(ui, root, n, "why it matters (supporting message)", 2);
+                            hints_ui(ui, r, &n.id);
                             self.subtree_ui(ui, root, r, n, 0);
                         });
                     });
+                    self.drop_on_node(root, r, &frame.response, &n.id);
                 }
+                self.drop_gap(ui, root, &roots, count);
                 if ui.button("+ main node").clicked() {
                     self.run(root, ReportCommand::AddNode {
                         doc: self.doc(), parent: None, section: Section::Narrative, heading: "New point".into(),
@@ -683,6 +802,29 @@ impl CraftReportState {
         }
     }
 
+    /// A gap between main nodes that a dragged node can be dropped into.
+    fn drop_gap(&mut self, ui: &mut egui::Ui, root: &KovanRoot, roots: &[Item], slot: usize) {
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(10.0, 160.0), egui::Sense::hover());
+        if let Some(p) = resp.dnd_hover_payload::<NodeDrag>() {
+            let _ = p;
+            ui.painter().rect_filled(rect.shrink2(egui::vec2(3.0, 0.0)), 2.0, ui.visuals().selection.bg_fill);
+        }
+        if let Some(p) = resp.dnd_release_payload::<NodeDrag>() {
+            let from = roots.iter().position(|n| n.id == p.0);
+            self.move_node(root, &p.0, None, Section::Narrative, drop_index(from, slot));
+        }
+    }
+
+    /// A node dropped on node `target` becomes its last child.
+    fn drop_on_node(&mut self, root: &KovanRoot, r: &Report, resp: &egui::Response, target: &str) {
+        if let Some(p) = resp.dnd_release_payload::<NodeDrag>() {
+            if p.0 != target {
+                let index = r.children(target).len();
+                self.move_node(root, &p.0, Some(target.to_string()), Section::Narrative, index);
+            }
+        }
+    }
+
     fn move_node(&mut self, root: &KovanRoot, id: &str, parent: Option<String>, section: Section, index: usize) {
         self.run(root, ReportCommand::MoveNode { doc: self.doc(), id: id.to_string(), parent, section, index, now: now() });
     }
@@ -691,8 +833,9 @@ impl CraftReportState {
         let children: Vec<Item> = r.children(&parent.id).into_iter().cloned().collect();
         let count = children.len();
         for (pos, c) in children.iter().enumerate() {
-            ui.horizontal(|ui| {
+            let row = ui.horizontal(|ui| {
                 ui.add_space(12.0 * (depth + 1) as f32);
+                drag_handle(ui, &c.id);
                 let mark = match c.fields.stance {
                     Some(Stance::Supporting) => "(+)",
                     Some(Stance::Refuting) => "(−)",
@@ -716,6 +859,7 @@ impl CraftReportState {
                     self.run(root, ReportCommand::Delete { doc: self.doc(), id: c.id.clone() });
                 }
             });
+            self.drop_on_node(root, r, &row.response, &c.id);
             self.subtree_ui(ui, root, r, c, depth + 1);
         }
         if depth == 0 && ui.small_button("+ subnode").clicked() {
@@ -731,17 +875,41 @@ impl CraftReportState {
     fn evidence_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, index: Option<&KnowledgeIndex>, r: &Report, action: &mut Option<CraftAction>) {
         let results = self.stage == Stage::Results;
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Ingest Literature…").clicked() {
+            if ui.button("Ingest Literature…").on_hover_text("The paper you ingest is linked to the selected claim as related_to").clicked() {
+                if let (Some(slug), Some(claim)) = (self.open.clone(), self.selected.clone()) {
+                    self.ingest_claim = Some((slug, claim));
+                }
                 *action = Some(CraftAction::Ingest);
             }
-            ui.add_enabled(false, egui::Button::new("Link to Existing Concept Map")).on_disabled_hover_text("Coming soon (#2109)");
             if !results {
-                ui.add_enabled(false, egui::Button::new("Save to Concept Map")).on_disabled_hover_text("Coming soon (#2109)");
+                if r.header.fields.saved == Some(true) {
+                    if ui.button("Go to KOVAN Concept Map").clicked() {
+                        let path = self.open.as_deref().map(store::concept_root).unwrap_or_default();
+                        *action = Some(CraftAction::GoToConcept(path));
+                    }
+                } else if ui.button("Save to Concept Map").on_hover_text("Store every narrative node as a concept on the map, with its evidence").clicked() {
+                    self.confirm_save = true;
+                }
             }
             if results {
                 ui.weak("Link your own results (stage 1 datasets) and literature to the claims. Results stay tentative until scrutinised.");
             }
         });
+        if self.confirm_save {
+            egui::Frame::group(ui.style()).show(ui, |ui| {
+                ui.strong("Save to Concept Map");
+                ui.label("Every narrative node becomes a concept under reports/ on the KOVAN Concept Map, and its evidence becomes relations. This operation cannot be undone.");
+                ui.horizontal(|ui| {
+                    if ui.button("Save").clicked() {
+                        self.confirm_save = false;
+                        self.save_to_map(root);
+                    }
+                    if ui.button("Cancel").clicked() {
+                        self.confirm_save = false;
+                    }
+                });
+            });
+        }
         ui.columns(2, |cols| {
             let ui = &mut cols[0];
             ui.strong("Narrative");
@@ -751,8 +919,14 @@ impl CraftReportState {
                     let con = n.links.iter().filter(|(_, k)| *k == RelationKind::Contradicts).count();
                     let chosen = self.selected.as_deref() == Some(n.id.as_str());
                     let label = format!("{}{} (+{sup} −{con})", "  ".repeat(usize::from(n.level.saturating_sub(2))), n.heading);
-                    if ui.selectable_label(chosen, label).clicked() {
+                    let resp = ui.selectable_label(chosen, label).on_hover_text("Drop evidence here to move it to this claim");
+                    if resp.clicked() {
                         self.selected = Some(n.id.clone());
+                    }
+                    if let Some(p) = resp.dnd_release_payload::<LinkDrag>() {
+                        if p.0 != n.id {
+                            self.run(root, ReportCommand::MoveLink { doc: self.doc(), from: p.0.clone(), to: n.id.clone(), target: p.1.clone(), now: now() });
+                        }
                     }
                 }
             });
@@ -796,6 +970,7 @@ impl CraftReportState {
                     self.add_sub(root, &sel.id, Some(Stance::Refuting));
                 }
             });
+            self.concepts_ui(ui, root, index, r, sel, action);
         });
         ui.separator();
         ui.strong("Link evidence to this claim");
@@ -840,6 +1015,69 @@ impl CraftReportState {
         }
     }
 
+    /// The claim's concepts (#2109, #2112): the one it is stored as, the
+    /// existing ones it refers to, hints, and a search to link more.
+    #[allow(clippy::too_many_arguments)]
+    fn concepts_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, index: Option<&KnowledgeIndex>, r: &Report, sel: &Item, action: &mut Option<CraftAction>) {
+        ui.separator();
+        ui.strong("Concepts");
+        hints_ui(ui, r, &sel.id);
+        match &sel.fields.concept {
+            Some(c) => {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(format!("Stored as {}", concept_path(c)));
+                    if ui.small_button("Go to KOVAN Concept Map").clicked() {
+                        *action = Some(CraftAction::GoToConcept(concept_path(c).to_string()));
+                    }
+                });
+            }
+            None => {
+                if sel.fields.section.unwrap_or_default() == Section::Narrative
+                    && ui.small_button("Store Concept").on_hover_text("Store this node as a concept on the map, to reuse it in other reports. Cannot be undone.").clicked()
+                {
+                    self.store_one(root, &sel.id);
+                }
+            }
+        }
+        for c in sel.fields.concepts.clone() {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(format!("refers to {}", concept_path(&c)));
+                if ui.small_button("go").clicked() {
+                    *action = Some(CraftAction::GoToConcept(concept_path(&c).to_string()));
+                }
+                if ui.small_button("✕").clicked() {
+                    self.run(root, ReportCommand::UnlinkConcept { doc: self.doc(), id: sel.id.clone(), concept: c.clone(), now: now() });
+                }
+            });
+        }
+        let mut reminder = sel.fields.reminder == Some(true);
+        if ui.checkbox(&mut reminder, "Explained again on purpose (a reminder)").changed() {
+            self.run(root, ReportCommand::SetReminder { doc: self.doc(), id: sel.id.clone(), reminder, now: now() });
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Link to Existing Concept Map");
+            ui.add(egui::TextEdit::singleline(&mut self.concept_query).hint_text("search concepts").desired_width(180.0));
+        });
+        let Some(index) = index else { return };
+        if self.concept_query.trim().is_empty() {
+            return;
+        }
+        let q = self.concept_query.to_lowercase();
+        let mut pick = None;
+        for c in index.collections.iter().filter(|c| c.path.to_lowercase().contains(&q) || c.name.to_lowercase().contains(&q)).take(20) {
+            let node = crate::graph::collection_node(&c.path);
+            if sel.fields.concepts.contains(&node) || sel.fields.concept.as_ref() == Some(&node) {
+                continue;
+            }
+            if ui.small_button(format!("{} — {}", c.name, c.path)).clicked() {
+                pick = Some(node);
+            }
+        }
+        if let Some(concept) = pick {
+            self.run(root, ReportCommand::LinkConcept { doc: self.doc(), id: sel.id.clone(), concept, now: now() });
+        }
+    }
+
     fn add_sub(&mut self, root: &KovanRoot, parent: &str, stance: Option<Stance>) {
         let heading = match stance {
             Some(Stance::Refuting) => "Counterargument",
@@ -854,6 +1092,10 @@ impl CraftReportState {
     #[allow(clippy::too_many_arguments)]
     fn link_row(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, sel: &Item, target: &str, kind: RelationKind, action: &mut Option<CraftAction>) {
         ui.horizontal_wrapped(|ui| {
+            let id = egui::Id::new(("craft-link-drag", sel.id.as_str(), target));
+            ui.dnd_drag_source(id, LinkDrag(sel.id.clone(), target.to_string()), |ui| {
+                ui.label("☰").on_hover_text("Drag onto another claim on the left to move this evidence there");
+            });
             let label = match target.strip_prefix('#').and_then(|id| r.get(id)) {
                 Some(i) => format!("result: {}", i.heading),
                 None => target.to_string(),
@@ -1229,6 +1471,47 @@ impl CraftReportState {
 }
 
 /// Whether `k` argues for the claim.
+/// The ☰ handle that drags node `id` (#2107).
+///
+/// GUI drawing code, exempt from the reaching-test rule; reached by the
+/// headless test below.
+fn drag_handle(ui: &mut egui::Ui, id: &str) {
+    ui.dnd_drag_source(egui::Id::new(("craft-node-drag", id)), NodeDrag(id.to_string()), |ui| {
+        ui.label("☰").on_hover_text("Drag onto a node to make this its subnode, or between main nodes to reorder");
+    });
+}
+
+/// The #2112 hints for node `id`, drawn small and weak: suggestions, never
+/// blocking.
+///
+/// GUI drawing code, exempt from the reaching-test rule; reached by the
+/// headless test below.
+fn hints_ui(ui: &mut egui::Ui, r: &Report, id: &str) {
+    for h in report::hints(r, id) {
+        let heading = |first: &str| r.get(first).map(|i| i.heading.clone()).unwrap_or_default();
+        let text = match h {
+            report::Hint::IntroducedIn { concept, first } => {
+                format!("{} was introduced earlier, in \"{}\"", concept_path(&concept), heading(&first))
+            }
+            report::Hint::PossiblyRedundant { concept, first } => format!(
+                "possibly explains {} again (as \"{}\" does); mark it a reminder if that is on purpose",
+                concept_path(&concept),
+                heading(&first)
+            ),
+        };
+        ui.weak(egui::RichText::new(text).small().italics());
+    }
+}
+
+/// What a store did, for the status line.
+fn saved_message(st: &store::Stored) -> String {
+    let mut m = format!("Stored {} concepts and {} relations on the concept map.", st.concepts.len(), st.relations);
+    if !st.failed.is_empty() {
+        m.push_str(&format!(" Not linked: {}", st.failed.join("; ")));
+    }
+    m
+}
+
 fn supports(k: RelationKind) -> bool {
     matches!(k, RelationKind::Supports | RelationKind::Validates | RelationKind::VerifiedAgainst)
 }
@@ -1377,6 +1660,74 @@ mod tests {
     /// Headless: create a report of each preset through the entry screen's
     /// own path, then draw every stage and the Give Peer Review window. It
     /// must not panic, and the wizard's nodes exist.
+    #[test]
+    fn a_dragged_node_lands_in_the_gap_it_was_dropped_in() {
+        // Main nodes a b c; gaps 0..=3. Dragging a (0) to gap 2 (between b
+        // and c) puts it at index 1 once it is taken out.
+        assert_eq!(drop_index(Some(0), 2), 1);
+        assert_eq!(drop_index(Some(2), 0), 0);
+        assert_eq!(drop_index(Some(1), 1), 1, "its own gap leaves it where it is");
+        assert_eq!(drop_index(None, 2), 2, "a subnode promoted to a main node");
+        assert_eq!(concept_path("collection:reports/a/b"), "reports/a/b");
+    }
+
+    /// The concept map follows the report once saved (#2109); an ingest
+    /// started from 2b links the paper to the claim; a reviewer DOCX's
+    /// comments reach the list to add.
+    #[test]
+    fn the_map_follows_a_saved_report_and_ingests_link_to_the_claim() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = match KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false) {
+            Ok(r) => r,
+            Err(e) => panic!("{e:?}"),
+        };
+        crate::entity::EntityConfig::paper(crate::entity::CiteKey::parse("src").expect("key"), crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+            .expect("paper");
+        let mut s = CraftReportState::default();
+        assert!(s.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        s.save_to_map(&root);
+        let r = s.report.clone().expect("open");
+        assert_eq!(r.header.fields.saved, Some(true), "{}", s.message);
+        let first = r.roots(Section::Narrative)[0].clone();
+        // A heading edit renames the concept.
+        s.run(&root, ReportCommand::EditNode { doc: s.doc(), id: first.id.clone(), heading: Some("Why loops".into()), body: None, stance: None, now: now() });
+        let c = first.fields.concept.clone().expect("stored");
+        let entity = crate::entity::EntityConfig::load(&root.topics_dir().join(concept_path(&c))).expect("entity");
+        assert_eq!(entity.name.as_deref(), Some("Why loops"));
+        // A new node is stored too.
+        let added = s.run(&root, ReportCommand::AddNode { doc: s.doc(), parent: None, section: Section::Narrative, heading: "Late".into(), body: String::new(), stance: None, now: now() }).expect("id");
+        assert!(s.report.as_ref().and_then(|r| r.get(&added)).and_then(|i| i.fields.concept.clone()).is_some(), "{}", s.message);
+        // An ingest from 2b links the paper to the claim, and the map.
+        s.ingest_claim = Some((s.open.clone().expect("open"), first.id.clone()));
+        s.link_ingested(&root, "src");
+        let r = s.report.clone().expect("open");
+        assert_eq!(r.get(&first.id).expect("claim").links, vec![("paper:src".to_string(), RelationKind::RelatedTo)], "{}", s.message);
+        assert!(s.ingest_claim.is_none());
+        let all = crate::relation::connections_all(&root);
+        assert!(
+            all.iter().any(|r| r.source == "paper:src" && r.target == c && r.kind == RelationKind::RelatedTo),
+            "the paper is related to the claim's concept on the map: {all:?} {}",
+            s.message
+        );
+        // A reviewer DOCX: its comment is listed to add.
+        let docx = d.path().join("r2.docx");
+        let file = std::fs::File::create(&docx).expect("file");
+        docx_rs::Docx::new()
+            .add_paragraph(
+                docx_rs::Paragraph::new()
+                    .add_comment_start(docx_rs::Comment::new(1).author("R2").add_paragraph(docx_rs::Paragraph::new().add_run(docx_rs::Run::new().add_text("Explain the loop."))))
+                    .add_run(docx_rs::Run::new().add_text("The loop"))
+                    .add_comment_end(1),
+            )
+            .build()
+            .pack(file)
+            .expect("pack");
+        s.keep_reviewer_document(&root, &docx);
+        assert_eq!(s.split, vec!["R2: Explain the loop.".to_string()], "{}", s.message);
+        assert!(s.paste.contains("The loop"));
+    }
+
     #[test]
     fn every_stage_draws_headless() {
         let d = tempfile::tempdir().expect("tempdir");

@@ -179,6 +179,183 @@ pub fn apply(root: &KovanRoot, command: ReportCommand) -> Result<Option<String>,
     }
 }
 
+/// A topic folder's path relative to the library root, as a document key
+/// (`topics/<path>/kovan.toml`).
+fn topic_marker_key(root: &KovanRoot, path: &str) -> DocKey {
+    let dir = root.topics_dir().join(path);
+    let rel = match dir.strip_prefix(root.path()) {
+        Ok(r) => r.to_path_buf(),
+        Err(_) => dir.clone(),
+    };
+    DocKey::File(format!("{}/{ENTITY_MARKER}", rel.to_string_lossy().replace('\\', "/")))
+}
+
+/// The topic path a report's concepts sit under: `reports/<slug>`.
+pub fn concept_root(slug: &str) -> String {
+    format!("{REPORTS_DIR}/{slug}")
+}
+
+/// Plan the concepts for `ids` (Narrative nodes, any order) and the
+/// parent topics they need: `(node id, topic path)` pairs and the new
+/// `kovan.toml` files. A node's concept sits under its parent node's
+/// concept, or under [`concept_root`]; a folder name already used, on disk
+/// or in this plan, gets `-2`, `-3`, ….
+fn plan_concepts(root: &KovanRoot, slug: &str, r: &Report, ids: &[String]) -> Result<(Vec<(String, String)>, Vec<(DocKey, String)>), ReportStoreError> {
+    let mut files: Vec<(DocKey, String)> = Vec::new();
+    let mut taken: Vec<String> = Vec::new();
+    let base = concept_root(slug);
+    for (path, name) in [(REPORTS_DIR.to_string(), "Reports".to_string()), (base.clone(), r.title().to_string())] {
+        if !EntityConfig::is_entity(&root.topics_dir().join(&path)) {
+            let segment = path.rsplit('/').next().unwrap_or_default().to_string();
+            match EntityConfig::topic(segment, name).to_toml() {
+                Ok(t) => files.push((topic_marker_key(root, &path), t)),
+                Err(e) => return Err(ReportStoreError::Entity(e)),
+            }
+        }
+    }
+    let mut stored: Vec<(String, String)> = Vec::new();
+    // Document order puts every parent before its children.
+    for item in &r.items {
+        if !ids.contains(&item.id) || item.fields.concept.is_some() {
+            continue;
+        }
+        let parent_path = match r.parent(&item.id) {
+            Some(p) => match (&p.fields.concept, stored.iter().find(|(id, _)| *id == p.id)) {
+                (Some(c), _) => c.strip_prefix("collection:").unwrap_or(c).to_string(),
+                (None, Some((_, path))) => path.clone(),
+                (None, None) => base.clone(),
+            },
+            None => base.clone(),
+        };
+        let mut seg = report::slug(&item.heading);
+        if seg.is_empty() {
+            seg = format!("node-{}", item.id);
+        }
+        let mut path = format!("{parent_path}/{seg}");
+        let mut n = 2;
+        while taken.contains(&path) || root.topics_dir().join(&path).exists() {
+            path = format!("{parent_path}/{seg}-{n}");
+            n += 1;
+        }
+        let name = if item.heading.trim().is_empty() { seg.clone() } else { item.heading.trim().to_string() };
+        match EntityConfig::topic(path.rsplit('/').next().unwrap_or_default(), name).to_toml() {
+            Ok(t) => files.push((topic_marker_key(root, &path), t)),
+            Err(e) => return Err(ReportStoreError::Entity(e)),
+        }
+        taken.push(path.clone());
+        stored.push((item.id.clone(), path));
+    }
+    Ok((stored, files))
+}
+
+/// What storing concepts did.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Stored {
+    /// `(node id, concept)` for each node stored, `collection:<path>`.
+    pub concepts: Vec<(String, String)>,
+    /// Evidence links made into relations on the concept map.
+    pub relations: usize,
+    /// Evidence links that could not be made into relations, with why.
+    pub failed: Vec<String>,
+}
+
+/// Store nodes `ids` of report `slug` as central concepts (#2109, #2112):
+/// a topic per node under `topics/reports/<slug>/…`, written with the
+/// nodes' `[report] concept` in one change set through the one writer;
+/// then each stored node's evidence links to papers and artifacts become
+/// relations from that evidence to the concept. `whole_map` marks the
+/// report saved (Save to Concept Map). A node already stored is skipped.
+/// Not undone by kovan: the concept map is then authoritative.
+///
+/// # Errors
+///
+/// [`ReportStoreError`] when the report cannot be read or the writer
+/// refuses; nothing is written then. A relation that fails is listed in
+/// [`Stored::failed`], the concepts staying stored.
+pub fn store_concepts(root: &KovanRoot, slug: &str, ids: &[String], whole_map: bool, now: &str) -> Result<Stored, ReportStoreError> {
+    let r = match load(root, slug) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    let (stored, files) = match plan_concepts(root, slug, &r, ids) {
+        Ok(p) => p,
+        Err(e) => return Err(e),
+    };
+    let concepts: Vec<(String, String)> = stored.iter().map(|(id, path)| (id.clone(), crate::graph::collection_node(path))).collect();
+    let command = ReportCommand::StoreConcepts { doc: doc_key(slug), stored: concepts.clone(), whole_map, extra: files, now: now.to_string() };
+    if let Err(e) = apply(root, command) {
+        return Err(e);
+    }
+    let mut out = Stored { concepts: concepts.clone(), ..Stored::default() };
+    for (id, concept) in &concepts {
+        let Some(item) = r.get(id) else { continue };
+        for (target, kind) in &item.links {
+            if target.starts_with("paper:") || target.starts_with("artifact:") {
+                match crate::relation::add_connection(root, target, concept, *kind) {
+                    Ok(_) => out.relations += 1,
+                    Err(e) => out.failed.push(format!("{target}: {e}")),
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Save a report's whole storyline (every Narrative node) to the concept
+/// map (#2109); see [`store_concepts`].
+///
+/// # Errors
+///
+/// As [`store_concepts`].
+pub fn save_to_concept_map(root: &KovanRoot, slug: &str, now: &str) -> Result<Stored, ReportStoreError> {
+    let r = match load(root, slug) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    let ids: Vec<String> = r
+        .items
+        .iter()
+        .filter(|i| i.fields.role == report::Role::Node && i.fields.section.unwrap_or_default() == report::Section::Narrative)
+        .map(|i| i.id.clone())
+        .collect();
+    store_concepts(root, slug, &ids, true, now)
+}
+
+/// After a stored node's heading changes, give its concept the same
+/// display name (#2109: the map and the report stay in step). A node with
+/// no concept is left alone.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Entity`] when the concept's `kovan.toml` cannot be
+/// read or written.
+pub fn rename_stored_concept(root: &KovanRoot, concept: &str, name: &str) -> Result<(), ReportStoreError> {
+    let Some(path) = concept.strip_prefix("collection:") else {
+        return Ok(());
+    };
+    let dir = root.topics_dir().join(path);
+    let marker = dir.join(ENTITY_MARKER);
+    let old = match std::fs::read(&marker) {
+        Ok(b) => b,
+        Err(e) => return Err(ReportStoreError::Io(marker, e)),
+    };
+    let mut config = match EntityConfig::load(&dir) {
+        Ok(c) => c,
+        Err(e) => return Err(ReportStoreError::Entity(e.to_string())),
+    };
+    config.name = Some(name.trim().to_string());
+    let text = match config.to_toml() {
+        Ok(t) => t,
+        Err(e) => return Err(ReportStoreError::Entity(e)),
+    };
+    // Through the one writer, checked against the file as read.
+    let change = FileChange { key: topic_marker_key(root, path), base: Some(kovan_core::document::Revision::of(&old)), new_text: text };
+    match research_store::run(root, &ResearchCommand::Rewrite(ChangeSet::of(vec![change]))) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(ReportStoreError::Store(e)),
+    }
+}
+
 /// Every file under `dir`, relative to `base`, skipping `skip` (a folder
 /// name at any depth).
 fn files_under(dir: &Path, base: &Path, skip: &str, out: &mut Vec<PathBuf>) {
@@ -308,6 +485,97 @@ pub fn split_comments(text: &str) -> Vec<String> {
     out
 }
 
+/// The text of a reviewer's document, read locally (#2117 §9.1): its body
+/// text, and for a DOCX its Word comments as `(author, text)`. Nothing is
+/// classified or sent anywhere; the researcher checks the split.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ReviewerText {
+    /// The body text, paragraphs separated by blank lines.
+    pub body: String,
+    /// Word comments, in document order.
+    pub comments: Vec<(String, String)>,
+}
+
+/// Read `path` as a reviewer document: DOCX (`docx-rs`), PDF
+/// (`kovan_literature::extract_pdf_text`, local) or plain text.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Io`] when the file cannot be read or parsed.
+pub fn reviewer_text(path: &Path) -> Result<ReviewerText, ReportStoreError> {
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let bad = |m: String| ReportStoreError::Io(path.to_path_buf(), std::io::Error::new(std::io::ErrorKind::InvalidData, m));
+    match ext.as_str() {
+        "docx" => {
+            let bytes = match std::fs::read(path) {
+                Ok(b) => b,
+                Err(e) => return Err(ReportStoreError::Io(path.to_path_buf(), e)),
+            };
+            match docx_rs::read_docx(&bytes) {
+                Ok(doc) => Ok(docx_text(&doc)),
+                Err(e) => Err(bad(e.to_string())),
+            }
+        }
+        "pdf" => match kovan_literature::extract_pdf_text(path) {
+            Ok(text) => Ok(ReviewerText { body: tidy_pdf_text(&text), comments: Vec::new() }),
+            Err(e) => Err(bad(e.to_string())),
+        },
+        _ => match std::fs::read_to_string(path) {
+            Ok(body) => Ok(ReviewerText { body, comments: Vec::new() }),
+            Err(e) => Err(ReportStoreError::Io(path.to_path_buf(), e)),
+        },
+    }
+}
+
+/// Body paragraphs and comments of a parsed DOCX.
+fn docx_text(doc: &docx_rs::Docx) -> ReviewerText {
+    let mut paragraphs = Vec::new();
+    for child in &doc.document.children {
+        if let docx_rs::DocumentChild::Paragraph(p) = child {
+            let t = p.raw_text();
+            if !t.trim().is_empty() {
+                paragraphs.push(t.trim().to_string());
+            }
+        }
+    }
+    let mut comments = Vec::new();
+    for c in doc.comments.inner() {
+        let mut text = Vec::new();
+        for child in &c.children {
+            if let docx_rs::CommentChild::Paragraph(p) = child {
+                let t = p.raw_text();
+                if !t.trim().is_empty() {
+                    text.push(t.trim().to_string());
+                }
+            }
+        }
+        if !text.is_empty() {
+            comments.push((c.author.clone(), text.join("\n")));
+        }
+    }
+    ReviewerText { body: paragraphs.join("\n\n"), comments }
+}
+
+/// PDF text as paragraphs: runs of three or more newlines become one blank
+/// line, so [`split_comments`] splits at the paragraph gaps the extractor
+/// leaves. The words are unchanged.
+fn tidy_pdf_text(text: &str) -> String {
+    let mut out = String::new();
+    let mut blank = 0;
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            blank += 1;
+            continue;
+        }
+        if !out.is_empty() {
+            out.push_str(if blank > 0 { "\n\n" } else { "\n" });
+        }
+        blank = 0;
+        out.push_str(line.trim_end());
+    }
+    out
+}
+
 /// Read a dataset's CSV, relative to its report.
 ///
 /// # Errors
@@ -395,6 +663,7 @@ mod tests {
     use super::*;
     use crate::root::RootConfig;
     use kovan_core::research::report::{Role, Section};
+    use kovan_core::artifact::relation::RelationKind;
 
     const NOW: &str = "2026-12-16T00:00:00Z";
 
@@ -405,6 +674,46 @@ mod tests {
             Err(e) => panic!("{e:?}"),
         };
         (d, r)
+    }
+
+    /// #2109: Save to Concept Map stores every Narrative node as a topic
+    /// under `topics/reports/<slug>/`, children under their parent, and
+    /// makes evidence links to papers into relations on the map; a second
+    /// save stores nothing twice; a heading rename reaches the concept.
+    #[test]
+    fn saving_to_the_concept_map_makes_topics_and_relations() {
+        let (_d, root) = root();
+        crate::entity::EntityConfig::paper(crate::entity::CiteKey::parse("src").expect("key"), crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+            .expect("paper");
+        let slug = create(&root, "TUAS validation", Preset::ScientificJournal, NOW).expect("create");
+        let doc = doc_key(&slug);
+        apply(&root, ReportCommand::Scaffold { doc: doc.clone(), section: Section::Narrative, now: NOW.into() }).expect("scaffold");
+        let r = load(&root, &slug).expect("load");
+        let first = r.roots(Section::Narrative)[0].id.clone();
+        let child = apply(&root, ReportCommand::AddNode { doc: doc.clone(), parent: Some(first.clone()), section: Section::Narrative, heading: "Loop data".into(), body: String::new(), stance: None, now: NOW.into() })
+            .expect("child")
+            .expect("id");
+        apply(&root, ReportCommand::Link { doc: doc.clone(), from: child.clone(), target: "paper:src".into(), kind: RelationKind::Supports, now: NOW.into() }).expect("link");
+        apply(&root, ReportCommand::Link { doc: doc.clone(), from: child.clone(), target: format!("#{first}"), kind: RelationKind::RelatedTo, now: NOW.into() }).expect("link");
+        let stored = save_to_concept_map(&root, &slug, NOW).expect("save");
+        assert_eq!(stored.concepts.len(), 6, "five scaffold roots and the child");
+        assert_eq!((stored.relations, stored.failed.len()), (1, 0), "the paper link only; a local link stays in the report");
+        let r = load(&root, &slug).expect("load");
+        assert_eq!(r.header.fields.saved, Some(true));
+        let parent = r.get(&first).and_then(|i| i.fields.concept.clone()).expect("stored");
+        let kid = r.get(&child).and_then(|i| i.fields.concept.clone()).expect("stored");
+        assert!(parent.starts_with("collection:reports/tuas-validation/"));
+        assert_eq!(kid, format!("{parent}/loop-data"));
+        let index = crate::index::KnowledgeIndex::rebuild(&root);
+        let paths: Vec<&str> = index.collections.iter().map(|c| c.path.as_str()).collect();
+        assert!(paths.contains(&"reports/tuas-validation"), "{paths:?}");
+        assert!(paths.contains(&kid.trim_start_matches("collection:")), "{paths:?}");
+        let again = save_to_concept_map(&root, &slug, NOW).expect("again");
+        assert!(again.concepts.is_empty(), "nothing is stored twice");
+        rename_stored_concept(&root, &kid, "Loop measurements").expect("rename");
+        let entity = EntityConfig::load(&root.topics_dir().join(kid.trim_start_matches("collection:"))).expect("entity");
+        assert_eq!(entity.name.as_deref(), Some("Loop measurements"));
     }
 
     /// #2105 acceptance: created, listed, reopened, edited; the folder is an
@@ -485,6 +794,36 @@ mod tests {
         let out = d.path().join("out/numbered.txt");
         write_export(&out, &report::numbered_review(&r)).expect("export");
         assert!(out.is_file());
+    }
+
+    /// #2117: a DOCX's paragraphs and Word comments are read locally; a
+    /// text file as it is.
+    #[test]
+    fn a_reviewer_docx_gives_its_text_and_comments() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let path = d.path().join("review.docx");
+        let file = std::fs::File::create(&path).expect("create");
+        let doc = docx_rs::Docx::new()
+            .add_paragraph(docx_rs::Paragraph::new().add_run(docx_rs::Run::new().add_text("Reviewer 2 report")))
+            .add_paragraph(
+                docx_rs::Paragraph::new()
+                    .add_comment_start(docx_rs::Comment::new(1).author("R2").add_paragraph(
+                        docx_rs::Paragraph::new().add_run(docx_rs::Run::new().add_text("Define Ri.")),
+                    ))
+                    .add_run(docx_rs::Run::new().add_text("The Richardson number is used."))
+                    .add_comment_end(1),
+            );
+        match doc.build().pack(file) {
+            Ok(()) => {}
+            Err(e) => panic!("{e:?}"),
+        }
+        let t = reviewer_text(&path).expect("read");
+        assert_eq!(t.body, "Reviewer 2 report\n\nThe Richardson number is used.");
+        assert_eq!(t.comments, vec![("R2".to_string(), "Define Ri.".to_string())]);
+        let txt = d.path().join("r.txt");
+        std::fs::write(&txt, "1. A\n\n2. B").expect("write");
+        assert_eq!(reviewer_text(&txt).expect("read").body, "1. A\n\n2. B");
+        assert_eq!(tidy_pdf_text("a\nb\n\n\n\nc  \n"), "a\nb\n\nc");
     }
 
     #[test]

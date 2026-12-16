@@ -536,6 +536,9 @@ fs2 = "0.4"            # advisory file locks (anti-thundering-herd for parallel 
 # IAEA NDS serves each nuclide as a MAT-numbered .zip; extract in memory. Pure-Rust
 # deflate via flate2's miniz_oxide backend — no system zlib.
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
+# Reading a reviewer's DOCX (paragraphs, Word comments): kovan-notes'
+# report import (#2117; maintainer decision 2026-12-15: docx-rs, MIT).
+docx-rs = "0.4.22"
 
 # kovan review-stamp signing (GitHub #762; design on #739, 2026-10-07): one
 # ed25519 key per reviewer, generated inside kovan, its private half stored

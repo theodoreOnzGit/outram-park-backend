@@ -487,6 +487,20 @@ Archives and reviewer documents are `Rewrite` change sets of new files
 (text, or binary by hash, §5.2), so they are journalled and never
 overwrite.
 
+**Concepts from a report (#2109, #2112, 2026-12-16).** Save to Concept Map
+and Store Concept are `ReportCommand::StoreConcepts`: the nodes'
+`[report] concept` and each new topic's `kovan.toml` (under
+`topics/reports/<slug>/`) are one change set, so the map never gains a
+concept the report does not record, or the reverse. Evidence links then
+become relations, one `RelationCommand::Add` each, from the paper or
+artifact to the concept: those are separate change sets, and one that fails
+is reported with the concepts left stored. Renaming a stored node's concept
+is a `Rewrite` of its `kovan.toml`, checked against the file as read.
+`LinkConcept`/`UnlinkConcept` store references to existing concepts, never
+copies; `SetReminder` and `research::report::hints` are #2112's reuse
+hints, computed from the document alone. These fields are additive and
+optional: a report written before them loads unchanged.
+
 ## 6. PR sequence and gates [proposal]
 | PR | Change | Gate (all `--release`) |
 |---|---|---|

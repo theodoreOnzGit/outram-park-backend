@@ -313,6 +313,7 @@ zip = { workspace = true }
 libc.workspace = true
 
 [dev-dependencies]
+docx-rs = { workspace = true }
 # Test-only switches in kovan-notes (#2098); see its `test-support` feature.
 kovan-notes = { workspace = true, features = ["test-support"] }
 kovan-review = { workspace = true, features = ["test-support"] }

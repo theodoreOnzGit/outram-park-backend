@@ -1301,11 +1301,25 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   guide** writes the Research Narrative Guide or Presentation Brief
   (#2113). **Give Peer Review** (#2118) keeps its comments in a folder
   outside the library, in a window beside the reader, and opens the
-  manuscript without offering to ingest it. Not built yet, and marked on
+  manuscript without offering to ingest it. ~~Not built yet, and marked on
   the page: drag and drop (arrows instead), Save to / Link to Concept Map
   (#2109), concept-aware reuse (#2112), and reading a reviewer's DOCX or
-  PDF into comments (the text is pasted). Nothing is written for the
-  researcher, and nothing is sent anywhere.
+  PDF into comments (the text is pasted).~~ **BUILT 2026-12-16:** drag ☰
+  to make a node a subnode or reorder main nodes, and drag evidence onto
+  another claim (the arrows stay). **Save to Concept Map** (after a
+  confirmation: it cannot be undone) stores every narrative node as a
+  topic under `topics/reports/<slug>/`, its evidence as relations; the
+  button then reads **Go to KOVAN Concept Map**. Afterwards a new node is
+  stored too, a heading edit renames its concept, and new evidence is
+  linked on the map; deleting a node leaves its concept. **Store Concept**
+  stores one node; **Link to Existing Concept Map** refers a claim to
+  concepts already on the map (#2109). Small hints say where a concept
+  was introduced earlier and flag a second long explanation unless it is
+  marked a reminder (#2112). A reviewer's DOCX, PDF or text file is read
+  locally into the paste box, and a DOCX's Word comments into the list to
+  add. A paper ingested from 2b is linked to the selected claim as
+  `related_to`. Nothing is written for the researcher, and nothing is sent
+  anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared
   [`egui-file-dialog`](https://crates.io/crates/egui-file-dialog) instance

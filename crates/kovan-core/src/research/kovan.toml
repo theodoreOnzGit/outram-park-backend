@@ -407,6 +407,15 @@ hash = "sha256:fedf6d1212cce2203f213940f85b402cc6bc76666e86aa3ddfb9eaf7fc2c8b67"
 doc_hash = "sha256:512b7994a1e9997632572449628fa360fdde3eb3e9ad14a012bb78c908549154"
 
 [[module."report.rs".function]]
+id = "fn:11122fcb44c8a742"
+name = "EXPLANATION_WORDS"
+qual = "EXPLANATION_WORDS"
+item = "const"
+shape = "const"
+hash = "sha256:6cb28ff9bf76b2d4518d7502acb958500aae447d76dfe45ed20c08cfe95188a8"
+doc_hash = "sha256:4eac36acf671be4e2e0176bdd0d1ef13ac869beba9f3b17817c77d30e42d31a0"
+
+[[module."report.rs".function]]
 id = "fn:d6bf210ea17779d4"
 name = "FUNDING_SCAFFOLD"
 qual = "FUNDING_SCAFFOLD"
@@ -432,6 +441,15 @@ item = "const"
 shape = "const"
 hash = "sha256:e5e3cdea2d7cb2535dfe35d0f2831ea3ad0b20f180730eb6eeccd7778c4fb868"
 doc_hash = "sha256:271e5a42de06f85a0d157a9d4b0837c4a3b07798ae6b2a54bdee00ed595c38f9"
+
+[[module."report.rs".function]]
+id = "fn:3e6a3c6541247a3a"
+name = "Hint"
+qual = "Hint"
+item = "type"
+shape = "enum"
+hash = "sha256:9c176a0672776ad54ffc19b09050536992110f41f610a9275fb0c59dc36f4d3c"
+doc_hash = "sha256:77571e796059b26bd19968e3f3622432f16eb9b15e40855794d686b397ef11f6"
 
 [[module."report.rs".function]]
 id = "fn:603cfbfcac7a2cf0"
@@ -657,14 +675,14 @@ name = "ReportCommand"
 qual = "ReportCommand"
 item = "type"
 shape = "enum"
-hash = "sha256:0953a8fb2f3c23edb0b8931044dfe052d1ac30a5833f436497a4e621ae5a3fd6"
+hash = "sha256:0d5b3540feb08e5219de72b4dd731ce8e82c9262cec16bc55a5e5eb7957a035e"
 doc_hash = "sha256:ee146526790314f5a1ccb1f371b95d4bde83c432a52a7ec278db79b11dafd6b3"
 
 [[module."report.rs".function]]
 id = "fn:d2c8b88973b085aa"
 name = "doc"
 qual = "ReportCommand::doc"
-hash = "sha256:1d12884230747fe89ad36cc6f4bf253e2caf3b8026db6477127ccec606767e59"
+hash = "sha256:eacda0d10586bc208aafaa3261ab0999b07a1c373a234445d73b9e1a0fa4a284"
 doc_hash = "sha256:46a8c8c70d243b77949c413753e0082f4674bde27d9ccae658895039b7413098"
 
 [[module."report.rs".function]]
@@ -689,7 +707,7 @@ name = "ReportFields"
 qual = "ReportFields"
 item = "type"
 shape = "struct"
-hash = "sha256:fc6107962ed06aef69cc77e0ae53999731e76eb3be846ae4e5fdd95de4e486e9"
+hash = "sha256:78cb051d930a3bfd30b07cb9bb6ffcb9794b807ab688ebe96b11a78227fbc388"
 doc_hash = "sha256:45cb97df9dd7e906f7e899a12977b7b79b823c3ac8bfd3f26314ad8d871a0386"
 
 [[module."report.rs".function]]
@@ -877,6 +895,21 @@ hash = "sha256:bc26200b6b598cdadb7a5601ba6b384053b3b1258254d789adede9b75621854c"
 doc_hash = "sha256:701ba0b9de8019e55a8765256d0ca25017d31b8c38083b0851bd4b4eb9e8bac7"
 
 [[module."report.rs".function]]
+id = "fn:0fef24206cecdbce"
+name = "concepts_are_stored_linked_and_hinted"
+qual = "concepts_are_stored_linked_and_hinted"
+hash = "sha256:710e5ced0e8d8af11c3728da411668cae66d4e0627b35abcd5fc61f615e9ce31"
+doc_hash = "sha256:83ee4f6ccd9d82e650563ef4ab867524e2d4c5213600f11141c22ee3cb4c309c"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:5831907c7e7cffae"
+name = "concepts_of"
+qual = "concepts_of"
+hash = "sha256:6d01ee2ee4d1db835569bf781516c15913a4e48c1a43dfdaa5b7e32884fba1b1"
+doc_hash = "sha256:a1f1c5bb721e29d4d847fcc629c17830f1fb59a4543db8bb0e278ceae5ebf6c3"
+
+[[module."report.rs".function]]
 id = "fn:c991e731b32a0260"
 name = "created"
 qual = "created"
@@ -934,6 +967,13 @@ name = "heading_count"
 qual = "heading_count"
 hash = "sha256:67b0caa4e9b7f897c4ee03a6606e6bd8c20e5fb56d7b1e4d2f8116fe1e20586a"
 doc_hash = "sha256:1f795a9dadee5cac469f7f621d3b5c0c3b1cabef93247bf0bffc96a297a21de8"
+
+[[module."report.rs".function]]
+id = "fn:97b20ce39d9e2c7b"
+name = "hints"
+qual = "hints"
+hash = "sha256:fa7a83381b77a510c801be6c48ce8993e1770835f09f1d2b4f070545c5b4a667"
+doc_hash = "sha256:5865af3e7d480557cdb84dbe4e817f2e5e97df833e88e559d07676f5e51b7b7d"
 
 [[module."report.rs".function]]
 id = "fn:02d027f67cdd3531"
@@ -1016,7 +1056,7 @@ doc_hash = "sha256:3c6609a48e71d95d55266dfa51d3149fc6869d9687858c009d197ee3393c6
 id = "fn:bfe66c32cd5e5436"
 name = "plan"
 qual = "plan"
-hash = "sha256:5b8caaec6d0b8603a79754377a9623e40854e61a59dc665498dda2cd89704747"
+hash = "sha256:365a14799fd7bd02573a6b9eb2fca049ee1678af8f2408ec42d5ce68465985d2"
 doc_hash = "sha256:850569aca1173f99dcf34ab293605b2e122afef9f182cae5c2ebac73837a296f"
 
 [[module."report.rs".function]]
@@ -1046,6 +1086,13 @@ name = "read"
 qual = "read"
 hash = "sha256:1a7462be97d6d9ed8ab47d0c3af64ab73893f81d1902ac1aeef89fae6fadbd80"
 doc_hash = "sha256:bbc2c5a9a5debc942efbf61c3076da049a191b40035671398981bad7e2f71d0b"
+
+[[module."report.rs".function]]
+id = "fn:82f211509a3283e9"
+name = "reading_order"
+qual = "reading_order"
+hash = "sha256:0e73d7d2087a444ee33feea84d344884d8df94f404b5f5401b9954a507375623"
+doc_hash = "sha256:7082112b54d8ddd83d660c2244e22858358f2fb7ce26b562c00d792da680c5f4"
 
 [[module."report.rs".function]]
 id = "fn:bc7383999a3387a5"

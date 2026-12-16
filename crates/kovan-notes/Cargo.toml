@@ -27,7 +27,7 @@ std = [
     "dep:kovan-discovery", "dep:gix", "dep:kovan-literature",
     "dep:kovan-semantics", "dep:zip", "dep:kovan-metrics",
     "dep:serde_json", "dep:dunce", "dep:directories", "dep:toml",
-    "dep:serde", "dep:sha2",
+    "dep:serde", "dep:sha2", "dep:docx-rs",
 ]
 # Test-only behaviour for the tests of a crate that depends on this one
 # (kovan's): allow local file-path Git remotes for submodules and never read
@@ -44,6 +44,7 @@ kovan-discovery = { workspace = true, optional = true }
 # bump to gix 0.86 (see kovan's Cargo.toml).
 gix = { workspace = true, optional = true }
 kovan-literature = { workspace = true, optional = true }
+docx-rs = { workspace = true, optional = true }
 kovan-semantics = { workspace = true, optional = true }
 zip = { workspace = true, optional = true }
 kovan-metrics = { workspace = true, optional = true }

@@ -5153,11 +5153,37 @@ hash = "sha256:dc0994927b3cb060a6f53c76265d7aef2d20990a7f25a948f2ad94184e7dd0f3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."report.rs".function]]
+id = "fn:ac8c8c92e0c813bc"
+name = "ReviewerText"
+qual = "ReviewerText"
+item = "type"
+shape = "struct"
+hash = "sha256:951756ecb1bf9adc1ca109b57f88c1479ab16260509aecb3c73cd8567ae27cd3"
+doc_hash = "sha256:1cd222c7b4d0ba2df313e8bfbd3d9a89d3fcd8a6823d03332be3ba65bfa15d5f"
+
+[[module."report.rs".function]]
+id = "fn:789cea08c78e55be"
+name = "Stored"
+qual = "Stored"
+item = "type"
+shape = "struct"
+hash = "sha256:d3fe06528979c5976fdbd54ec17cee39e68576cba2df03ad753e883d13a2a2cb"
+doc_hash = "sha256:989f501cbff01453475d42abbe9c2925fb46b7e293dab2f53d405d76132f693f"
+
+[[module."report.rs".function]]
 id = "fn:1775dd833d2f5dd3"
 name = "a_peer_review_folder_holds_only_its_comments"
 qual = "a_peer_review_folder_holds_only_its_comments"
 hash = "sha256:c0935af1da426255f74e4eb9792a4fd8d443c7c5b77907eafdb77af869c5e864"
 doc_hash = "sha256:51f09056395835378ab8f47d9a90166c27a0758f64ed8ca5950f1e8a2525ca2e"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:751b2683db1055e3"
+name = "a_reviewer_docx_gives_its_text_and_comments"
+qual = "a_reviewer_docx_gives_its_text_and_comments"
+hash = "sha256:6caa29330c78f8e2e3022869756ec5320a739e19c1ed7328d0369053b90f604a"
+doc_hash = "sha256:530021c1ffbda5b709326c8de06e40bad1eb3557f74f9c6df14245233e9986e5"
 test = true
 
 [[module."report.rs".function]]
@@ -5189,6 +5215,13 @@ hash = "sha256:52936d65efb1dbdc913e443c865313d6557c2d62110d48af9d433f032e180caa"
 doc_hash = "sha256:b96c45d63d6e698f985b037f2fb4f99b70899db26784d477c7c3aab3af470393"
 
 [[module."report.rs".function]]
+id = "fn:3bda511745af13db"
+name = "concept_root"
+qual = "concept_root"
+hash = "sha256:040d5c9d51793addaa8b6bba8ca2cd40fd96a5829e13cb46e4211416814a6c8f"
+doc_hash = "sha256:8490600186c75f1491db5d3d97223c4f33e94cd8ddbed78c620267728756a080"
+
+[[module."report.rs".function]]
 id = "fn:95221d90ea72dc8f"
 name = "create"
 qual = "create"
@@ -5216,6 +5249,13 @@ name = "doc_key"
 qual = "doc_key"
 hash = "sha256:6284aa85ac8160df140a2dfcd3101be50e2f1b1c17aa3d6ca1748e2b29a15129"
 doc_hash = "sha256:9de3fb24895c1ba4487a3c5a191e047992dd48e6f42e6fe6b28b3169ecb428af"
+
+[[module."report.rs".function]]
+id = "fn:a5e8eec4d818bc13"
+name = "docx_text"
+qual = "docx_text"
+hash = "sha256:431868f6381c11c45f217d84b839138c84850cf54d91c8e1a195eaf3893454df"
+doc_hash = "sha256:fdb42a9dd9f90dc353cb1f7b0f78d866f739b76b6f6c6ff0a926423c0cbe1dd1"
 
 [[module."report.rs".function]]
 id = "fn:8d338e439099deaa"
@@ -5261,11 +5301,25 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."report.rs".function]]
+id = "fn:bd6e60f77354e7e1"
+name = "plan_concepts"
+qual = "plan_concepts"
+hash = "sha256:4886861b3fcc068e881e44773dac4c141f7ef6cf178f8d4d2d1bfa297eac1741"
+doc_hash = "sha256:d1bf175def4ee699e44e71068ca719b41f6f00c5a2f63f20254f08c4dbae3693"
+
+[[module."report.rs".function]]
 id = "fn:efc49faf4b8632fc"
 name = "read_dataset"
 qual = "read_dataset"
 hash = "sha256:c4be6f0aac117925bf473d2987bb1df975a3fa4fe8eb4b3733ef073be2702dcc"
 doc_hash = "sha256:eef6b0169f66f957c42846ad8d4efac635c6a5595317acfb52cbaa815c42f93f"
+
+[[module."report.rs".function]]
+id = "fn:ad0b14ef23aa0da0"
+name = "rename_stored_concept"
+qual = "rename_stored_concept"
+hash = "sha256:2f0abfe2b4af12caa2097af0e3ebdb84687e7c702353ffdbecc0ccc826d19187"
+doc_hash = "sha256:e36d20c631a4bce322b370c66807ad1fb2836b5faa869e45b15fd60d54bd0f05"
 
 [[module."report.rs".function]]
 id = "fn:7c056671e03e93a1"
@@ -5290,6 +5344,13 @@ hash = "sha256:566631253f2ecc22dcf2a98f17547c2dcb22d9953894e57ede6fae7e0a2313e2"
 doc_hash = "sha256:deb93a1ebcbd930caee2cc146738fdddecbf8a199983e7ea1ad80815f43258cc"
 
 [[module."report.rs".function]]
+id = "fn:90707fc2f8c2155e"
+name = "reviewer_text"
+qual = "reviewer_text"
+hash = "sha256:cebe80c82786a1cf8d257798a011051d6f92cb647327d6823f52823397d9cb0c"
+doc_hash = "sha256:e525e0ef893a81aef033a7917cd74e53216c6fff375864cde4ef4b355aa382d1"
+
+[[module."report.rs".function]]
 id = "fn:9b40443e66dbf57c"
 name = "root"
 qual = "root"
@@ -5298,11 +5359,47 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."report.rs".function]]
+id = "fn:9cbc3d1e1d3aa369"
+name = "save_to_concept_map"
+qual = "save_to_concept_map"
+hash = "sha256:d50358b53f2fe184ece7f135646ad92257fd550a9b6557c9976b867f741ae8e7"
+doc_hash = "sha256:d0c44eaea9c9476626dc529c5fe93a92d3c9c0e136b4ec28b61af349a9e3685b"
+
+[[module."report.rs".function]]
+id = "fn:fe1234f4cf08b1d2"
+name = "saving_to_the_concept_map_makes_topics_and_relations"
+qual = "saving_to_the_concept_map_makes_topics_and_relations"
+hash = "sha256:f96173727cca55f8c988894853be7b669d1401a47044a6c62a6fba45c9a2e8be"
+doc_hash = "sha256:4c34a699b3ffce282d0deef5cb426085c3832c3637ceb7e97a8c7be3cb069eed"
+test = true
+
+[[module."report.rs".function]]
 id = "fn:10a09aeb6e1249f8"
 name = "split_comments"
 qual = "split_comments"
 hash = "sha256:c7742955756c5223f8f08ba9261d5699917fda9041ecb027d00d426a36b01ed8"
 doc_hash = "sha256:1736f5fd21321ef083e0d983b6448a8f398974027bdeead5fde6f4d164116f0c"
+
+[[module."report.rs".function]]
+id = "fn:e9b042dff81d7ee3"
+name = "store_concepts"
+qual = "store_concepts"
+hash = "sha256:85428c1fd601424e4fcfd9e453320d8f19f68e74066cd486160950b2889ffe05"
+doc_hash = "sha256:4a000dcd6135d1e1ef229d4ec130a59d9ad5fed9ff1af6b594c3860b9da1337d"
+
+[[module."report.rs".function]]
+id = "fn:796eec4bf8470849"
+name = "tidy_pdf_text"
+qual = "tidy_pdf_text"
+hash = "sha256:406672d20fd10a85ddc7dd5eae33ba4a18299a5976aba357e7f8d68fc58c3dd3"
+doc_hash = "sha256:55eeb4395e82b768ee9ac3634800e007e37bda86fba5533f3c98cab83b88487a"
+
+[[module."report.rs".function]]
+id = "fn:103667e76e1d4a8f"
+name = "topic_marker_key"
+qual = "topic_marker_key"
+hash = "sha256:854f927b711c621c4900be053f7e0bef83ce67b26f781ab8cfda830bbe555f78"
+doc_hash = "sha256:134cfd992ff044e48d217b7d9296b663e920ac52faaa1a509138d6d23d24bbbc"
 
 [[module."report.rs".function]]
 id = "fn:53318189cd3bb3be"

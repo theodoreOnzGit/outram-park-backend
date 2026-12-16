@@ -704,6 +704,7 @@ impl DigitiseApp {
             return;
         };
         self.refresh_knowledge(&root);
+        self.craft.link_ingested(&root, &citekey);
         self.activate_paper_and_navigate(&citekey);
     }
 
@@ -830,6 +831,9 @@ impl DigitiseApp {
                     self.open_corpus_document(id)
                 }
                 crate::ingest::ExistingEntry::Paper { citekey, .. } => {
+                    // An ingest from Craft Report's 2b of a paper already
+                    // filed still links it to the claim.
+                    self.craft.link_ingested(root, citekey);
                     self.activate_paper_and_navigate(citekey)
                 }
                 // A PDF already in a corpus repository that no paper records
@@ -1299,6 +1303,15 @@ impl DigitiseApp {
             CraftAction::OpenEvidence { citekey, artifact: Some(id) } => self.open_paper_then_artifact(&citekey, &id),
             CraftAction::Ingest => self.open_picker(FileDialogTarget::PdfIngest),
             CraftAction::Bibliography => self.view = View::Bibliography,
+            CraftAction::GoToConcept(path) => {
+                // A path that is not a valid concept path (never one kovan
+                // stored) opens the map without a concept.
+                let concept = match crate::node_id::NodeId::parse(&format!("library:concept/{path}")) {
+                    Ok(id) => Some(id),
+                    Err(_) => None,
+                };
+                self.apply_location(nav::AppLocation { view: View::Mindmap, concept, paper: None });
+            }
         }
     }
 
