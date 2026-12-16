@@ -101,6 +101,27 @@ pub(super) enum CraftAction {
     SaveBibliography { dir: std::path::PathBuf, file_name: String },
 }
 
+/// The narrowest a Narrative wizard column may be before they stack.
+const NARRATIVE_COLUMN_MIN: f32 = 340.0;
+
+/// A Narrative column's heading (#2135).
+fn column_title(section: Section) -> &'static str {
+    match section {
+        Section::Narrative => "Introduction / literature review",
+        other => other.label(),
+    }
+}
+
+/// The line under a Narrative column's heading: why it sits where it does
+/// (maintainer, 2026-12-16).
+fn column_note(section: Section) -> &'static str {
+    match section {
+        Section::ResultsDiscussion => "Second, because it is the easiest to offload.",
+        Section::Methods => "Deliberately third: finalised once the results are.",
+        _ => "Why the work matters, and what others have done.",
+    }
+}
+
 /// A storyline node being dragged (#2107).
 struct NodeDrag(String);
 
@@ -394,7 +415,8 @@ impl CraftReportState {
                 self.open_report(root, &slug);
                 let sections: &[Section] = match preset {
                     Preset::BusinessManagement => &[Section::Brief, Section::Narrative],
-                    Preset::ScientificJournal | Preset::FundingProgress => &[Section::Narrative],
+                    Preset::ScientificJournal => Section::narrative_columns(preset),
+                    Preset::FundingProgress => &[Section::Narrative],
                 };
                 for s in sections {
                     self.run(root, ReportCommand::Scaffold { doc: self.doc(), section: *s, now: now() });
@@ -1108,6 +1130,7 @@ impl CraftReportState {
     }
 
     fn narrative_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report) {
+        let columns = Section::narrative_columns(r.preset());
         ui.horizontal_wrapped(|ui| {
             ui.checkbox(&mut self.headlines_only, "Headlines only")
                 .on_hover_text("Only the main messages, in order: does the story come through without the detail? (#2116)");
@@ -1115,70 +1138,139 @@ impl CraftReportState {
         });
         if self.headlines_only {
             ui.weak("Prefer a headline that states a finding over one that names a topic.");
-            self.storyline_list(ui, root, r, Section::Narrative);
+            for s in Section::storyline_rows(r.preset()) {
+                if columns.len() > 1 {
+                    ui.label(theme::section_heading(column_title(*s)));
+                }
+                self.storyline_list(ui, root, r, *s);
+            }
             return;
         }
-        egui::CollapsingHeader::new(theme::section_heading("Narrative wizard")).id_salt("craft-narrative-wizard").default_open(true).show(ui, |ui| {
-            self.wizard_ui(ui, root, r, Section::Narrative);
-        });
-        ui.separator();
-        ui.horizontal_wrapped(|ui| {
-            ui.strong("Storyline");
-            if egui::DragAndDrop::has_payload_of_type::<NodeDrag>(ui.ctx()) {
-                ui.weak("Drop on a node to make a subnode, between nodes to place it, or anywhere else here to make it the last main node.");
-            }
-        });
-        let area = egui::ScrollArea::horizontal().id_salt("craft-storyline").show(ui, |ui| {
-            ui.horizontal_top(|ui| {
-                let roots: Vec<Item> = r.roots(Section::Narrative).into_iter().cloned().collect();
-                let count = roots.len();
-                for (pos, n) in roots.iter().enumerate() {
-                    self.drop_gap(ui, root, &roots, pos);
-                    let frame = egui::Frame::group(ui.style()).show(ui, |ui| {
-                        ui.set_width(320.0);
-                        ui.vertical(|ui| {
-                            ui.horizontal(|ui| {
-                                drag_handle(ui, &n.id);
-                                if pos > 0 && theme::icon_button(ui, theme::Icon::MoveLeft, "Move this main node one place earlier").clicked() {
-                                    self.move_node(root, &n.id, None, Section::Narrative, pos - 1);
-                                }
-                                if pos + 1 < count && theme::icon_button(ui, theme::Icon::MoveRight, "Move this main node one place later").clicked() {
-                                    self.move_node(root, &n.id, None, Section::Narrative, pos + 1);
-                                }
-                                if theme::icon_button(ui, theme::Icon::Delete, "Delete this main node with its subnodes").clicked() {
-                                    self.run(root, ReportCommand::Delete { doc: self.doc(), id: n.id.clone() });
-                                }
-                                let review = egui::Button::new("Literature")
-                                    .min_size(egui::vec2(0.0, theme::type_scale::ICON_TARGET));
-                                if ui.add(review).on_hover_text("Review literature for this storyline node (opens 2b with it selected)").clicked() {
-                                    self.review_literature_for(&n.id);
-                                }
-                            });
-                            self.heading_edit(ui, root, n, Place::Card);
-                            self.body_edit(ui, root, n, "why it matters (supporting message)", 2);
-                            hints_ui(ui, r, &n.id);
-                            self.subtree_ui(ui, root, r, n, 0);
-                        });
-                    });
-                    self.drop_on_node(root, r, &frame.response, &n.id);
-                }
-                self.drop_gap(ui, root, &roots, count);
-                if ui.button("+ main node").clicked() {
-                    self.run(root, ReportCommand::AddNode {
-                        doc: self.doc(), parent: None, section: Section::Narrative, heading: String::new(),
-                        body: String::new(), stance: None, now: now(),
-                    });
+        // #2135: three wizards, Intro / lit review, Results and discussion,
+        // Methods and methodology, side by side when they fit, else stacked
+        // in the same order (maintainer: "Stack them"); then each storyline
+        // as its own linear row, left to right, one row under another, in
+        // the paper's order (maintainer, 2026-12-16: "Storyline is linear,
+        // Left to right, 3 rows"; "And it is in paper order").
+        let wide = columns.len() > 1 && ui.available_width() >= NARRATIVE_COLUMN_MIN * columns.len() as f32;
+        if wide {
+            ui.columns(columns.len(), |cols| {
+                for (c, s) in cols.iter_mut().zip(columns.iter()) {
+                    c.label(theme::section_heading(column_title(*s)));
+                    c.label(theme::supporting(column_note(*s)));
+                    self.section_wizard(c, root, r, *s);
                 }
             });
-        });
+        } else {
+            for s in columns {
+                if columns.len() > 1 {
+                    ui.label(theme::section_heading(column_title(*s)));
+                    ui.label(theme::supporting(column_note(*s)));
+                }
+                self.section_wizard(ui, root, r, *s);
+            }
+        }
+        for s in Section::storyline_rows(r.preset()) {
+            ui.separator();
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(match columns.len() {
+                    1 => "Storyline".to_string(),
+                    _ => format!("Storyline: {}", column_title(*s)),
+                });
+                if egui::DragAndDrop::has_payload_of_type::<NodeDrag>(ui.ctx()) {
+                    ui.weak("Drop on a node to make a subnode, between nodes to place it, or anywhere else here to make it the last main node.");
+                }
+            });
+            self.storyline_row(ui, root, r, *s);
+        }
+    }
+
+    /// `section`'s wizard, folding. Its area is registered under a fixed
+    /// id, `("craft-wizard-area", label)`, so where it sits can be read
+    /// back headlessly (the #2135 layout test).
+    fn section_wizard(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, section: Section) {
+        let area = ui
+            .vertical(|ui| {
+                egui::CollapsingHeader::new(theme::section_heading(match section {
+                    Section::Narrative => "Narrative wizard",
+                    _ => "Wizard",
+                }))
+                .id_salt(("craft-narrative-wizard", section.label()))
+                .default_open(true)
+                .show(ui, |ui| {
+                    self.wizard_ui(ui, root, r, section);
+                });
+            })
+            .response
+            .rect;
+        let _ = ui.interact(area, egui::Id::new(("craft-wizard-area", section.label())), egui::Sense::hover());
+    }
+
+    /// `section`'s storyline: its main nodes as one linear row of cards,
+    /// left to right, scrolling sideways.
+    fn storyline_row(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, section: Section) {
+        let roots: Vec<Item> = r.roots(section).into_iter().cloned().collect();
+        let count = roots.len();
+        let out = egui::ScrollArea::horizontal()
+            .id_salt(("craft-storyline", section.label()))
+            .show(ui, |ui| {
+                ui.horizontal_top(|ui| {
+                    for (pos, n) in roots.iter().enumerate() {
+                        self.drop_gap(ui, root, &roots, pos, section);
+                        self.card_ui(ui, root, r, n, pos, count);
+                    }
+                    self.drop_gap(ui, root, &roots, count, section);
+                    if ui.button("+ main node").clicked() {
+                        self.run(root, ReportCommand::AddNode {
+                            doc: self.doc(), parent: None, section, heading: String::new(),
+                            body: String::new(), stance: None, now: now(),
+                        });
+                    }
+                });
+            });
+        // The row's own height, not the page below it: three rows' drop
+        // areas must not overlap, or a drop lands in the wrong storyline.
+        let area = egui::Rect::from_min_size(out.inner_rect.min, egui::vec2(out.inner_rect.width(), out.content_size.y));
         // Dropped anywhere else in the storyline: the last main node.
-        let rest = ui.interact(area.inner_rect, egui::Id::new("craft-storyline-drop"), egui::Sense::hover());
+        let rest = ui.interact(area, egui::Id::new(("craft-storyline-drop", section.label())), egui::Sense::hover());
         if let Some(p) = rest.dnd_release_payload::<NodeDrag>() {
             egui::DragAndDrop::clear_payload(ui.ctx());
-            let roots = r.roots(Section::Narrative);
             let from = roots.iter().position(|n| n.id == p.0);
-            self.move_node(root, &p.0, None, Section::Narrative, drop_index(from, roots.len()));
+            self.move_node(root, &p.0, None, section, drop_index(from, count));
         }
+    }
+
+    /// One main node's card: its controls, heading, supporting message,
+    /// hints and subnodes. `pos` of `count` main nodes in its storyline.
+    fn card_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, n: &Item, pos: usize, count: usize) {
+        let section = n.fields.section.unwrap_or_default();
+        let frame = egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_width(320.0);
+            ui.vertical(|ui| {
+                ui.horizontal(|ui| {
+                    drag_handle(ui, &n.id);
+                    if pos > 0 && theme::icon_button(ui, theme::Icon::MoveLeft, "Move this main node one place earlier").clicked() {
+                        self.move_node(root, &n.id, None, section, pos - 1);
+                    }
+                    if pos + 1 < count && theme::icon_button(ui, theme::Icon::MoveRight, "Move this main node one place later").clicked() {
+                        self.move_node(root, &n.id, None, section, pos + 1);
+                    }
+                    if theme::icon_button(ui, theme::Icon::Delete, "Delete this main node with its subnodes").clicked() {
+                        self.run(root, ReportCommand::Delete { doc: self.doc(), id: n.id.clone() });
+                    }
+                    let review = egui::Button::new("Literature")
+                        .min_size(egui::vec2(0.0, theme::type_scale::ICON_TARGET));
+                    if ui.add(review).on_hover_text("Review literature for this storyline node (opens 2b with it selected)").clicked() {
+                        self.review_literature_for(&n.id);
+                    }
+                });
+                self.heading_edit(ui, root, n, Place::Card);
+                self.body_edit(ui, root, n, "why it matters (supporting message)", 2);
+                hints_ui(ui, r, &n.id);
+                self.subtree_ui(ui, root, r, n, 0);
+            });
+        });
+        self.drop_on_node(root, r, &frame.response, &n.id);
     }
 
     /// The main nodes of `section` as an ordered, editable list.
@@ -1199,17 +1291,17 @@ impl CraftReportState {
         }
     }
 
-    /// A gap between main nodes that a dragged node can be dropped into.
-    fn drop_gap(&mut self, ui: &mut egui::Ui, root: &KovanRoot, roots: &[Item], slot: usize) {
+    /// A gap between main nodes of `section` that a dragged node can be
+    /// dropped into.
+    fn drop_gap(&mut self, ui: &mut egui::Ui, root: &KovanRoot, roots: &[Item], slot: usize, section: Section) {
         let (rect, resp) = ui.allocate_exact_size(egui::vec2(10.0, 160.0), egui::Sense::hover());
-        if let Some(p) = resp.dnd_hover_payload::<NodeDrag>() {
-            let _ = p;
+        if resp.dnd_hover_payload::<NodeDrag>().is_some() {
             ui.painter().rect_filled(rect.shrink2(egui::vec2(3.0, 0.0)), 2.0, ui.visuals().selection.bg_fill);
         }
         if let Some(p) = resp.dnd_release_payload::<NodeDrag>() {
             egui::DragAndDrop::clear_payload(ui.ctx());
             let from = roots.iter().position(|n| n.id == p.0);
-            self.move_node(root, &p.0, None, Section::Narrative, drop_index(from, slot));
+            self.move_node(root, &p.0, None, section, drop_index(from, slot));
         }
     }
 
@@ -1329,7 +1421,7 @@ impl CraftReportState {
             let ui = &mut cols[0];
             ui.strong("Narrative");
             egui::ScrollArea::vertical().id_salt("craft-ev-tree").show(ui, |ui| {
-                for n in r.items.iter().filter(|i| i.fields.role == Role::Node && i.fields.section.unwrap_or_default() == Section::Narrative) {
+                for n in r.items.iter().filter(|i| i.fields.role == Role::Node && Section::narrative_columns(r.preset()).contains(&i.fields.section.unwrap_or_default())) {
                     let sup = n.links.iter().filter(|(_, k)| supports(*k)).count();
                     let con = n.links.iter().filter(|(_, k)| *k == RelationKind::Contradicts).count();
                     let chosen = self.selected.as_deref() == Some(n.id.as_str());
@@ -1582,7 +1674,7 @@ impl CraftReportState {
             let ui = &mut cols[0];
             ui.strong("Outline");
             egui::ScrollArea::vertical().id_salt("craft-outline").show(ui, |ui| {
-                for s in [Section::Introduction, Section::Narrative, Section::Conclusion] {
+                for s in [Section::Introduction, Section::Narrative, Section::ResultsDiscussion, Section::Methods, Section::Conclusion] {
                     for n in r.roots(s) {
                         egui::CollapsingHeader::new(&n.heading).id_salt(format!("craft-o-{}", n.id)).show(ui, |ui| {
                             if !n.body.is_empty() {
@@ -2224,6 +2316,60 @@ mod tests {
         let _ = ctx.run_ui(input, |ui| {
             let _ = s.ui(ui, Some(root), Some(index));
         });
+    }
+
+    /// #2135: a new Scientific Journal report's Narrative stage has three
+    /// wizards, Intro / lit review, Results and discussion, Methods and
+    /// methodology, each scaffolding its own storyline: the wizards side by
+    /// side at 1280 pt and stacked at phone width ("Stack them"); the
+    /// storylines always three linear rows, one under another, in the
+    /// paper's order: intro, methods, results ("Storyline is linear, Left
+    /// to right, 3 rows"; "it is in paper order"). A Business report keeps
+    /// one.
+    #[test]
+    fn a_journal_narrative_has_three_wizards_and_three_storyline_rows_in_paper_order() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let (mut s, index, _) = storyline_with(&root, "Main claim");
+        let r = s.report.clone().expect("open");
+        assert_eq!(r.roots(Section::ResultsDiscussion).len(), 5);
+        assert_eq!(r.roots(Section::Methods).len(), 4);
+        let rects = |width: f32, s: &mut CraftReportState| {
+            let ctx = egui::Context::default();
+            for _ in 0..2 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 8000.0))),
+                    ..Default::default()
+                };
+                let _ = ctx.run_ui(input, |ui| {
+                    let _ = s.ui(ui, Some(&root), Some(&index));
+                });
+            }
+            let at = |id: egui::Id, what: &str| match ctx.read_response(id) {
+                Some(resp) => resp.rect,
+                None => panic!("no {what} at {width} pt"),
+            };
+            // Paper order: intro, methods, results.
+            let rows = [Section::Narrative, Section::Methods, Section::ResultsDiscussion]
+                .map(|sec| at(egui::Id::new(("craft-storyline-drop", sec.label())), "storyline"));
+            let wizards = [Section::Narrative, Section::ResultsDiscussion, Section::Methods].map(|sec| {
+                at(egui::Id::new(("craft-wizard-area", sec.label())), "wizard")
+            });
+            (rows, wizards)
+        };
+        let (rows, wizards) = rects(1280.0, &mut s);
+        assert!(rows[0].max.y <= rows[1].min.y && rows[1].max.y <= rows[2].min.y, "rows in paper order: {rows:?}");
+        assert!(rows.iter().all(|a| (a.min.x - rows[0].min.x).abs() < 1.0), "each row starts at the left: {rows:?}");
+        assert!(wizards[0].max.x <= wizards[1].min.x && wizards[1].max.x <= wizards[2].min.x, "wizards side by side: {wizards:?}");
+        assert!(wizards.iter().all(|w| w.max.y <= rows[0].min.y), "wizards above the storylines");
+        let (rows, wizards) = rects(400.0, &mut s);
+        assert!(rows[0].max.y <= rows[1].min.y && rows[1].max.y <= rows[2].min.y, "rows in paper order: {rows:?}");
+        assert!(wizards[0].max.y <= wizards[1].min.y && wizards[1].max.y <= wizards[2].min.y, "wizards stacked: {wizards:?}");
+        assert!(rows.iter().chain(wizards.iter()).all(|a| a.max.x <= 400.0 + 1.0), "nothing clipped sideways");
+        let mut b = CraftReportState::default();
+        assert!(b.create(&root, "Brief", Preset::BusinessManagement).is_some());
+        let r = b.report.clone().expect("open");
+        assert!(r.roots(Section::ResultsDiscussion).is_empty() && r.roots(Section::Methods).is_empty());
     }
 
     fn click(at: egui::Pos2) -> Vec<egui::Event> {

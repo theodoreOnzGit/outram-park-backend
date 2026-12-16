@@ -1294,7 +1294,13 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   or table preview with linear, semi-log or log-log axes, settings saved;
   #2106); **2a Craft Narrative** (each preset's wizard, whose answers are
   the storyline's subnodes, and the horizontal storyline with a
-  headlines-only review; #2107, #2116); **2b Literature Review** and **3
+  headlines-only review; #2107, #2116; a Scientific Journal has three
+  wizards since #2135, side by side in writing order (Introduction /
+  literature review, Results and discussion, Methods and methodology) and
+  stacked when the window is too narrow, and three linear storylines,
+  one row each, left to right, in paper order: introduction, methods,
+  results; reports written before keep their narrative as the
+  introduction); **2b Literature Review** and **3
   Results & Discussion** (per claim: supporting, contradicting and related
   evidence, linked from the library's papers and artifacts or the report's
   own datasets, opened in the reader, moved between claims; #2108,

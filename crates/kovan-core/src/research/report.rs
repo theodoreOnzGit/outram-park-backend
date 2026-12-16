@@ -115,12 +115,51 @@ pub enum Section {
     Conclusion,
     /// The abstract or executive summary (#2111): one node, written last.
     Abstract,
+    /// A Scientific Journal report's Results and discussion column (#2135,
+    /// maintainer 2026-12-16; additive: reports written before it load
+    /// unchanged). Stored as `section = "results_discussion"`.
+    ResultsDiscussion,
+    /// A Scientific Journal report's Methods and methodology column
+    /// (#2135), finalised once the results are. Stored as
+    /// `section = "methods"`.
+    Methods,
 }
 
 impl Section {
-    /// Every section, in the order a guide lists them.
-    pub const ALL: [Section; 5] =
-        [Section::Brief, Section::Introduction, Section::Narrative, Section::Conclusion, Section::Abstract];
+    /// Every section, in the order a guide lists them: the paper's order
+    /// (#2135: Methods before Results and discussion).
+    pub const ALL: [Section; 7] = [
+        Section::Brief,
+        Section::Introduction,
+        Section::Narrative,
+        Section::Methods,
+        Section::ResultsDiscussion,
+        Section::Conclusion,
+        Section::Abstract,
+    ];
+
+    /// The columns of a `preset` report's Craft Narrative stage, in order
+    /// (#2135): a Scientific Journal writes its introduction and literature
+    /// review, then its results and discussion, then its methods; the
+    /// other presets have one storyline.
+    pub fn narrative_columns(preset: Preset) -> &'static [Section] {
+        match preset {
+            Preset::ScientificJournal => &[Section::Narrative, Section::ResultsDiscussion, Section::Methods],
+            Preset::BusinessManagement | Preset::FundingProgress => &[Section::Narrative],
+        }
+    }
+
+    /// The storylines of a `preset` report's Craft Narrative stage, one row
+    /// each, in the paper's order (#2135, maintainer 2026-12-16: "it is in
+    /// paper order"): introduction and literature review, methods, then
+    /// results and discussion. The wizards keep the writing order of
+    /// [`Self::narrative_columns`].
+    pub fn storyline_rows(preset: Preset) -> &'static [Section] {
+        match preset {
+            Preset::ScientificJournal => &[Section::Narrative, Section::Methods, Section::ResultsDiscussion],
+            Preset::BusinessManagement | Preset::FundingProgress => &[Section::Narrative],
+        }
+    }
 
     /// The name shown to the user.
     pub fn label(self) -> &'static str {
@@ -130,6 +169,8 @@ impl Section {
             Self::Introduction => "Introduction",
             Self::Conclusion => "Conclusion",
             Self::Abstract => "Abstract",
+            Self::ResultsDiscussion => "Results and discussion",
+            Self::Methods => "Methods and methodology",
         }
     }
 }
@@ -498,6 +539,28 @@ const CONCLUSION_WIZARD: [Question; 7] = [
 const CONCLUSION_SCAFFOLD: [&str; 7] =
     ["Aim", "What we set out to show", "Results", "Advance", "Limitations", "Future work", "Other conclusions"];
 
+/// #2135: a Scientific Journal's Results and discussion column, verbatim
+/// (maintainer, 2026-12-16).
+const RESULTS_WIZARD: [Question; 5] = [
+    q("What are the interesting findings of your paper?", Section::ResultsDiscussion, 0, None),
+    q("Why is it important in the bigger picture?", Section::ResultsDiscussion, 1, None),
+    q("Where do your results apply?", Section::ResultsDiscussion, 2, None),
+    q("Where are your results inapplicable or need improvement?", Section::ResultsDiscussion, 3, None),
+    q("What are some next steps to address the bigger questions, or weaknesses in your study?", Section::ResultsDiscussion, 4, None),
+];
+const RESULTS_SCAFFOLD: [&str; 5] =
+    ["Interesting findings", "The bigger picture", "Where the results apply", "Limits and improvements", "Next steps"];
+
+/// #2135: a Scientific Journal's Methods and methodology column, verbatim.
+const METHODS_WIZARD: [Question; 4] = [
+    q("What are steps someone can take to repeat your experiments?", Section::Methods, 0, None),
+    q("What are good things about your method?", Section::Methods, 1, None),
+    q("To what extent did you use certain tools? Eg. AI", Section::Methods, 2, None),
+    q("What are weaknesses and limitations about your method?", Section::Methods, 3, None),
+];
+const METHODS_SCAFFOLD: [&str; 4] =
+    ["Steps to repeat the work", "Strengths of the method", "Tools used (e.g. AI)", "Weaknesses and limitations"];
+
 /// The wizard questions for `section` of a `preset` report. The Brief's
 /// questions are the stakeholder wizard's first two, so they come with
 /// [`Section::Narrative`] for that preset and none for the others.
@@ -508,7 +571,9 @@ pub fn wizard(preset: Preset, section: Section) -> &'static [Question] {
         (Section::Narrative, Preset::FundingProgress) => &FUNDING_WIZARD,
         (Section::Introduction, _) => &INTRODUCTION_WIZARD,
         (Section::Conclusion, _) => &CONCLUSION_WIZARD,
-        (Section::Brief | Section::Abstract, _) => &[],
+        (Section::ResultsDiscussion, Preset::ScientificJournal) => &RESULTS_WIZARD,
+        (Section::Methods, Preset::ScientificJournal) => &METHODS_WIZARD,
+        (Section::Brief | Section::Abstract | Section::ResultsDiscussion | Section::Methods, _) => &[],
     }
 }
 
@@ -523,6 +588,9 @@ pub fn scaffold(preset: Preset, section: Section) -> &'static [&'static str] {
         (Section::Introduction, _) => &INTRODUCTION_SCAFFOLD,
         (Section::Conclusion, _) => &CONCLUSION_SCAFFOLD,
         (Section::Abstract, _) => &["Abstract"],
+        (Section::ResultsDiscussion, Preset::ScientificJournal) => &RESULTS_SCAFFOLD,
+        (Section::Methods, Preset::ScientificJournal) => &METHODS_SCAFFOLD,
+        (Section::ResultsDiscussion | Section::Methods, _) => &[],
     }
 }
 
@@ -1766,7 +1834,8 @@ pub fn concepts_of(item: &Item) -> Vec<String> {
 }
 
 /// Every node in reading order: Brief, Introduction, Narrative,
-/// Conclusion, Abstract, each in document order.
+/// ~~Conclusion~~ Methods, Results and discussion (#2135, the paper's
+/// order), Conclusion, Abstract, each in document order.
 pub fn reading_order(report: &Report) -> Vec<&Item> {
     let mut out = Vec::new();
     for section in Section::ALL {
@@ -1881,6 +1950,54 @@ mod tests {
             ReportCommand::Create { doc: doc(), title: "TUAS validation".into(), preset, extra: Vec::new(), now: NOW.into() },
         )
         .text
+    }
+
+    /// #2135 (schema change approved by the maintainer, 2026-12-16): a
+    /// Scientific Journal report has three narrative columns. A report
+    /// written before the change (the fixture: created and scaffolded by
+    /// the code of 2026-12-16, before the new sections) reads unchanged,
+    /// its narrative is column 1, and the new columns are empty; scaffolding
+    /// them adds the maintainer's questions' nodes as
+    /// `section = "results_discussion"` / `"methods"`, which read back, sit
+    /// in reading order after the narrative, and leave the old nodes'
+    /// bytes as they were. The other presets keep one storyline.
+    #[test]
+    fn a_journal_has_three_narrative_columns_and_old_reports_load_unchanged() {
+        let old = include_str!("../../tests/fixtures/report_before_2135.md");
+        let r = read(old).expect("an old report reads");
+        assert_eq!(r.roots(Section::Narrative).len(), 5);
+        assert!(r.roots(Section::ResultsDiscussion).is_empty() && r.roots(Section::Methods).is_empty());
+        assert!(parse_document(old).problems.is_empty());
+        assert_eq!(Section::narrative_columns(Preset::ScientificJournal), &[Section::Narrative, Section::ResultsDiscussion, Section::Methods]);
+        assert_eq!(Section::narrative_columns(Preset::BusinessManagement), &[Section::Narrative]);
+        assert_eq!(Section::narrative_columns(Preset::FundingProgress), &[Section::Narrative]);
+        assert_eq!(wizard(Preset::ScientificJournal, Section::ResultsDiscussion).len(), 5);
+        assert_eq!(wizard(Preset::ScientificJournal, Section::Methods).len(), 4);
+        assert!(wizard(Preset::BusinessManagement, Section::Methods).is_empty());
+        assert_eq!(wizard(Preset::ScientificJournal, Section::Methods)[2].text, "To what extent did you use certain tools? Eg. AI");
+        let mut t = old.to_string();
+        for s in [Section::ResultsDiscussion, Section::Methods] {
+            t = run(Some(&t), ReportCommand::Scaffold { doc: doc(), section: s, now: NOW.into() }).text;
+        }
+        assert!(t.contains("section = \"results_discussion\"") && t.contains("section = \"methods\""));
+        assert!(t.starts_with(old.trim_end()), "the old nodes' bytes are unchanged; the new ones follow");
+        let r = read(&t).expect("reads");
+        let heads = |s: Section| r.roots(s).iter().map(|n| n.heading.clone()).collect::<Vec<_>>();
+        assert_eq!(heads(Section::ResultsDiscussion), RESULTS_SCAFFOLD.to_vec());
+        assert_eq!(heads(Section::Methods), METHODS_SCAFFOLD.to_vec());
+        for q in wizard(Preset::ScientificJournal, Section::ResultsDiscussion) {
+            assert!(r.wizard_node(q).is_some(), "{}", q.text);
+        }
+        let order: Vec<Section> = reading_order(&r).iter().map(|i| i.fields.section.unwrap_or_default()).collect();
+        // The paper's order: narrative, methods, then results and discussion.
+        let first_methods = order.iter().position(|s| *s == Section::Methods).expect("methods");
+        assert!(order[..first_methods].iter().all(|s| *s == Section::Narrative));
+        assert_eq!(order.last(), Some(&Section::ResultsDiscussion));
+        assert_eq!(Section::storyline_rows(Preset::ScientificJournal), &[Section::Narrative, Section::Methods, Section::ResultsDiscussion]);
+        assert_eq!(Section::storyline_rows(Preset::FundingProgress), &[Section::Narrative]);
+        let g = guide(&r);
+        assert!(g.find("## Methods and methodology") < g.find("## Results and discussion"), "guide in paper order");
+        assert!(guide(&r).contains("## Results and discussion") && guide(&r).contains("## Methods and methodology"));
     }
 
     #[test]
