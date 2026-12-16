@@ -157,8 +157,13 @@ symbols and icon definitions come from bugis, not from each application.
   bundled set first (ordinary text unchanged), then as fallbacks the
   **JetBrains Mono Nerd Font** from `kopitiam-neovim` (feature
   `kopitiam_font`, maintainer 2026-12-16: "kovan use kopitiam neovim
-  jetbrains mono font via bugis"), then egui's own **Hack**. Call it once
-  per context beside `Theme::apply`; the renderer stays the application's.
+  jetbrains mono font via bugis"), then egui's own **Hack**. ~~Call it once
+  per context beside `Theme::apply`~~ **CORRECTED 2026-12-16 (#2127):**
+  `Theme::apply` calls it, so every GUI that applies the bugis theme has
+  the fonts with no second call (pinned by
+  `applying_the_theme_installs_the_fonts`; the simulators' symbols by
+  `simulator_symbols_render_after_install`). Calling it again is harmless.
+  The renderer stays the application's.
 - **One copy of the font.** bugis re-exports kopitiam's
   `icons::FONT_TTF` / `FONT_LICENSE` as `style::NERD_FONT_TTF` /
   `NERD_FONT_LICENSE`; never add a second copy of the TTF to this
@@ -172,6 +177,15 @@ symbols and icon definitions come from bugis, not from each application.
   looks like a button) draw it. A new icon is a new `Icon` variant whose
   glyph `icons_render_after_install` proves draws **without** the Nerd
   Font too, so the browser draws it (`✕` U+2715 is only in the Nerd Font).
+
+### UI scale (2026-12-16, #2129)
+
+`bugis::ui_scale::UiScale` (features `egui` + `std`) is the one UI scale:
+egui's zoom factor with A− / % / A+ controls, following Ctrl + / Ctrl −,
+remembered in a file the application names in its platform config folder
+(never a research library). kovan (100–200 %) and dhoby-ghaut's workbench
+(60–300 %, where it came from) use it; a GUI wanting a scale setting takes
+it, never a second copy.
 
 ## The HTR-10 plant reports where its steam generator is (gh:#2036, 2026-12-01)
 

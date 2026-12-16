@@ -197,7 +197,7 @@ impl App {
         crate::style::apply(&cc.egui_ctx);
         // Gruvbox Dark (the shared `bugis` theme) from the first frame.
         bugis::Theme::default().apply(&cc.egui_ctx);
-        let ui_scale = crate::style::UiScale::new(&cc.egui_ctx, ui_scale);
+        let ui_scale = crate::style::ui_scale(&cc.egui_ctx, ui_scale);
         let ctx = cc.egui_ctx.clone();
         let c2 = ctx.clone();
         let c3 = ctx.clone();

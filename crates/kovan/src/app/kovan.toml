@@ -4869,7 +4869,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:5862a97ff60f80a8901145106447e83236dab9b8baff2d540bd2fb0b1dc75b6d"
+hash = "sha256:3f5472206dee6a82f163980641fca7855eb466028b1cb755a85dcf7b5ef94dc4"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -4911,7 +4911,7 @@ doc_hash = "sha256:55a48228e554c2460f1a1e72a369e2fc2d31560ba34612316145bdc3f6e3b
 id = "fn:60285a59cff6f782"
 name = "default"
 qual = "DigitiseApp::default"
-hash = "sha256:2ab776884de28572474108d55c2082f425c89077ec4972ad0513c059e4ba1cab"
+hash = "sha256:d41b0d5998cb023928a611f4ba35ec2d5cbb19ee12ff2f5cc868ce4b6c3d6412"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -4997,6 +4997,13 @@ name = "major_tab_clicked"
 qual = "DigitiseApp::major_tab_clicked"
 hash = "sha256:f1d4ddb7ab1abbe0d25934942fd69f848c568e7002b8b3cb99bb0e98289d7ce1"
 doc_hash = "sha256:cf1040baab9523929d2a08ddc9089df344127ad9331874138c217d2287a540df"
+
+[[module."mod.rs".function]]
+id = "fn:0dc9e32aed959d08"
+name = "mindmap_level_for_root"
+qual = "DigitiseApp::mindmap_level_for_root"
+hash = "sha256:7ffa56ead3cc89602084f9175d95652bd8e2848a53ecd65403d0f9c68a6e53d1"
+doc_hash = "sha256:e09485a3c7b4bf853ef7d58ac9a5bbd55e77983ca113a73be1fe9e437e926f89"
 
 [[module."mod.rs".function]]
 id = "fn:61c85cb52172d0c6"
@@ -5195,6 +5202,13 @@ hash = "sha256:a6209f3fd79d13bd34f9bcdd342b08e2403f2700ed655b4755668e1a2bed3d9c"
 doc_hash = "sha256:1d9666ec106d712baab0354560015b83252f665ff1797e6448368ed30b2e3b27"
 
 [[module."mod.rs".function]]
+id = "fn:b77785bd8ae1f928"
+name = "sync_ui_scale"
+qual = "DigitiseApp::sync_ui_scale"
+hash = "sha256:98f8c3ae6f31713171233f3019163f18a3c4be25613cf2e0ce0db2fa72a3240c"
+doc_hash = "sha256:56d5c1bee30ff68b6d300536dd828a131e3ff22b439e5feffee6334ca4458db2"
+
+[[module."mod.rs".function]]
 id = "fn:176d1da1518d38e5"
 name = "take_reader_ingest_request"
 qual = "DigitiseApp::take_reader_ingest_request"
@@ -5205,14 +5219,14 @@ doc_hash = "sha256:bbff1a793250653a4872f8eaf4c0b1f2fc631043f5bc96dfff222431707f5
 id = "fn:db63a22a74bb82f2"
 name = "top_bar"
 qual = "DigitiseApp::top_bar"
-hash = "sha256:8b2d372d2c98e39163a247d0352dab8ae89af3631ce699798770705cbcdedfe8"
-doc_hash = "sha256:485df056dc858bfafcccf96b587fab17402154215bf031c8592cbfb5db5a70f6"
+hash = "sha256:4b4fccc2b077add4fd450389fbc3a5d46bd651d11670a92238b3b8b104f0f1f0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
 id = "fn:88d9fd55e67bc6d0"
 name = "ui"
 qual = "DigitiseApp::ui"
-hash = "sha256:7a32b63c06d5097fb4fc0cbf251a10fce0f2bb651d5be7d9068736ae25632224"
+hash = "sha256:8cc6fe7938046ee4cbcc073178249a31c4daa298f4d41f88aab09099d7681496"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -5248,6 +5262,15 @@ name = "capture"
 qual = "RepoSaveFingerprint::capture"
 hash = "sha256:c70269b6faa281e2bfdf7571eba3572964afb24d2dafded1d06469d7334411d2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:57c755c72ddaa248"
+name = "UI_SCALE_RANGE"
+qual = "UI_SCALE_RANGE"
+item = "const"
+shape = "const"
+hash = "sha256:7e6ed63fd83db13a72a0cddb5dadfaeb1b5c398d08c600e8c89e4e0ca763f1b2"
+doc_hash = "sha256:890e186dbf28d501391cdc8d80e495fd4e11f507dd7fb394214f399a26658642"
 
 [[module."mod.rs".function]]
 id = "fn:cdb1646c625fd21b"
@@ -5698,6 +5721,14 @@ doc_hash = "sha256:7ac4ce8830b19b08b380667eb0ea25469a31242ce6a70b94f9a479dfec76f
 test = true
 
 [[module."mod.rs".function]]
+id = "fn:a4a7a0faa65671b3"
+name = "the_mindmap_opens_one_level_up_once_a_folder_is_open"
+qual = "the_mindmap_opens_one_level_up_once_a_folder_is_open"
+hash = "sha256:705fe9fe0e15d7e29c94dcc9ec917a59f7507a96e4b8cb568ab0e7ebed92ae29"
+doc_hash = "sha256:f9ddf2806b2df8029a820519cd7f406abbee145a7ee391474ac6525f96ff63cb"
+test = true
+
+[[module."mod.rs".function]]
 id = "fn:15438c6059779f04"
 name = "the_save_fingerprint_notices_a_connection_in_either_mindmap_file"
 qual = "the_save_fingerprint_notices_a_connection_in_either_mindmap_file"
@@ -5727,6 +5758,14 @@ name = "the_submodule_hint_is_silent_when_no_private_submodule_is_configured"
 qual = "the_submodule_hint_is_silent_when_no_private_submodule_is_configured"
 hash = "sha256:48c2892e582559d5c11cc6a9e86e96999a7dc0364449c6660f17430b2d09b64f"
 doc_hash = "sha256:8304aee51fb82f37006e138d896d05d291300a351a3e3e7d56380e21baa44795"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:a6fed16130e1a6ec"
+name = "the_ui_scale_starts_at_100_and_follows_the_zoom"
+qual = "the_ui_scale_starts_at_100_and_follows_the_zoom"
+hash = "sha256:4684146d489de6db835fc79841758e0c94b049b5e7dda9a8318c6703a255c0ad"
+doc_hash = "sha256:eba1adf3baa3ece93145b996d23fbec2f9ba7807cd2e64ba17fd9b6b56fcb1ae"
 test = true
 
 [[module."mod.rs".function]]

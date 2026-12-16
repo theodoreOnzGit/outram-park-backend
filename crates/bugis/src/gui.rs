@@ -94,7 +94,12 @@ impl Theme {
     /// Apply this theme to the context, now. Both of egui's style slots get
     /// the Gruvbox visuals and egui's theme is pinned to this one, so the
     /// system's dark/light preference can never swap egui's defaults back in.
+    ///
+    /// It also installs the shared fonts ([`crate::style::install_fonts`],
+    /// once per context; #2127), so every GUI that takes its theme from
+    /// bugis draws the same symbols and icons without a second call.
     pub fn apply(self, ctx: &egui::Context) {
+        crate::style::install_fonts(ctx);
         ctx.set_visuals_of(egui::Theme::Dark, gruvbox_visuals(true));
         ctx.set_visuals_of(egui::Theme::Light, gruvbox_visuals(false));
         ctx.set_theme(if self.is_dark() { egui::Theme::Dark } else { egui::Theme::Light });

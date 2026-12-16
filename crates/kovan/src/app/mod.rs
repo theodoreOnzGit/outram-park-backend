@@ -357,6 +357,11 @@ pub struct DigitiseApp {
     /// [`nav`].
     history: crate::navigation::NavHistory<nav::AppLocation>,
     theme: GuiTheme,
+    /// The reader's UI scale (#2129), made on the first frame (it needs
+    /// the context) and remembered outside the research library.
+    ui_scale: Option<bugis::ui_scale::UiScale>,
+    /// The Kovan folder the Mindmap last saw open (#1900).
+    mindmap_root_seen: Option<std::path::PathBuf>,
     /// The one file picker and the action its pending pick feeds (#2097),
     /// see [`file_picker`].
     file_picker: FilePicker,
@@ -506,6 +511,8 @@ impl Default for DigitiseApp {
             ingest_resume_page: None,
             history: crate::navigation::NavHistory::new(nav::AppLocation::start()),
             theme: GuiTheme::default(),
+            ui_scale: None,
+            mindmap_root_seen: None,
             file_picker: FilePicker::default(),
             home: HomeState::default(),
             wiki: None,
@@ -1231,6 +1238,45 @@ impl DigitiseApp {
     /// the Bookmarks button (#1210, [`bookmarks_menu`]). GUI
     /// drawing code (exempt from the test rule; the layout is
     /// `tab_groups`, tested there).
+    /// The reader's UI scale (#2129): 100 to 200 %, saved in kovan's
+    /// platform config folder (`ui.toml` beside `recent_roots.toml`),
+    /// never in the research library; under test nothing is read or saved.
+    /// Made on the first frame, then follows the top bar's A− / % / A+ and
+    /// egui's Ctrl + / Ctrl −.
+    fn sync_ui_scale(&mut self, ctx: &egui::Context) {
+        match &mut self.ui_scale {
+            Some(scale) => scale.sync(ctx),
+            None => {
+                let file = if cfg!(test) {
+                    None
+                } else {
+                    directories::ProjectDirs::from("org", "OUTRAM PARK", "kovan").map(|d| d.config_dir().join("ui.toml"))
+                };
+                self.ui_scale = Some(bugis::ui_scale::UiScale::new(ctx, None, UI_SCALE_RANGE, file, "kovan UI scale (#2129); set from the top bar or Ctrl +/-"));
+            }
+        }
+    }
+
+    /// #1900: with a Kovan folder open, the Mindmap opens one level up, on
+    /// the top level, where the 19 IAEA topic areas (the corpus root's
+    /// card) and the library's own topics (nuclear-engineering) sit side by
+    /// side; with none, on the IAEA topic areas as before. Only a map still
+    /// on its opening level moves: a concept the researcher went to stays.
+    fn mindmap_level_for_root(&mut self) {
+        let now = self.home.root().map(|r| r.path().to_path_buf());
+        if now == self.mindmap_root_seen {
+            return;
+        }
+        let opening = crate::mindmap::MindmapState::default().current().cloned();
+        let here = self.mindmap.current().cloned();
+        match (&now, here == opening, here.is_none()) {
+            (Some(_), true, _) => self.mindmap.set_current(None),
+            (None, _, true) => self.mindmap.set_current(opening),
+            _ => {}
+        }
+        self.mindmap_root_seen = now;
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         // Larger tabs and buttons in the top bar (maintainer direction,
         // 2026-09-22); the pages below keep the theme's own sizes.
@@ -1259,6 +1305,9 @@ impl DigitiseApp {
                         ui.selectable_value(&mut self.theme, t, t.label());
                     }
                 });
+            if let Some(scale) = &mut self.ui_scale {
+                scale.controls(ui);
+            }
             if ui
                 .button("\u{2699} Setup")
                 .on_hover_text("Kovan folder and corpus repositories")
@@ -1774,6 +1823,9 @@ struct LibraryClone {
     proprietary_remote: Option<String>,
 }
 
+/// The UI scale's range (#2129: "100–200 %").
+const UI_SCALE_RANGE: (f32, f32) = (1.0, 2.0);
+
 impl eframe::App for DigitiseApp {
     // eframe 0.34 hands the root `Ui`; panels nest with `show_inside`,
     // CentralPanel last (same pattern as the workspace's digital-twin GUIs).
@@ -1782,6 +1834,8 @@ impl eframe::App for DigitiseApp {
         // The shared fonts (bugis), once: the storyline's icons draw on every
         // platform without system fonts.
         theme::install_fonts(ui.ctx());
+        self.sync_ui_scale(ui.ctx());
+        self.mindmap_level_for_root();
         // Lock the signing key when kovan closes (GitHub #1020): it lives
         // in memory only and is zeroised as it drops.
         if ui.ctx().input(|i| i.viewport().close_requested()) {
@@ -2478,6 +2532,59 @@ mod tests {
     use crate::entity::Access;
     use crate::ingest::{self, IngestChoice};
     use crate::root::{KovanRoot, RootConfig};
+
+    /// #1900: opening a Kovan folder moves a Mindmap still on the IAEA
+    /// topic areas one level up, where they sit beside the library's own
+    /// topics; a concept the researcher went to is left alone; closing the
+    /// folder goes back to the IAEA topic areas.
+    #[test]
+    fn the_mindmap_opens_one_level_up_once_a_folder_is_open() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut app = DigitiseApp::default();
+        let opening = crate::mindmap::MindmapState::default().current().cloned();
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current().cloned(), opening, "no folder: the IAEA topic areas");
+        app.home.open_dir(root.path());
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current(), None, "a folder: one level up");
+        let topics = crate::runtime_graph::children(None, None);
+        assert!(!topics.is_empty(), "the top level shows the IAEA root card");
+        app.home = Default::default();
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current().cloned(), opening, "closed: back to the IAEA topic areas");
+        let elsewhere = Some(crate::node_id::NodeId::concept(crate::node_id::Namespace::Corpus, "nuclear-engineering"));
+        app.mindmap.set_current(elsewhere.clone());
+        app.home.open_dir(root.path());
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current().cloned(), elsewhere, "where the researcher went stays");
+    }
+
+    /// The UI scale (#2129) is made on the first frame at 100 % (no saved
+    /// file under test), follows egui's Ctrl + / Ctrl − zoom, and is held
+    /// to 100–200 % by its controls.
+    #[test]
+    fn the_ui_scale_starts_at_100_and_follows_the_zoom() {
+        let mut app = DigitiseApp::default();
+        let ctx = egui::Context::default();
+        assert!(app.ui_scale.is_none());
+        let frame = |ctx: &egui::Context| {
+            let _ = ctx.run_ui(Default::default(), |_| {});
+        };
+        app.sync_ui_scale(&ctx);
+        frame(&ctx);
+        app.sync_ui_scale(&ctx);
+        assert_eq!(app.ui_scale.as_ref().map(|s| s.scale), Some(1.0));
+        ctx.set_zoom_factor(1.5);
+        frame(&ctx);
+        app.sync_ui_scale(&ctx);
+        assert_eq!(app.ui_scale.as_ref().map(|s| s.scale), Some(1.5));
+        if let Some(s) = &mut app.ui_scale {
+            s.set(&ctx, 9.0);
+        }
+        frame(&ctx);
+        assert_eq!(ctx.zoom_factor(), 2.0);
+    }
 
     /// #2131 A: Page context's **Ingest PDF** starts the usual ingest form
     /// on the PDF the reader shows (no second file choice), remembers the

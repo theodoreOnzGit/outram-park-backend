@@ -123,3 +123,7 @@ web-sys = { workspace = true, optional = true, features = [
     "HtmlElement", "HtmlInputElement", "HtmlAnchorElement", "FileList", "File",
     "Blob", "BlobPropertyBag", "Url",
 ] }
+
+[dev-dependencies]
+# `ui_scale` tests: a throwaway config folder (#2129).
+tempfile = { workspace = true }

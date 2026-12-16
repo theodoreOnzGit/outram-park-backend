@@ -1157,6 +1157,7 @@ dependencies = [
  "kopitiam-neovim",
  "petir",
  "sha2",
+ "tempfile",
  "thiserror 2.0.21",
  "uom",
  "wasm-bindgen",

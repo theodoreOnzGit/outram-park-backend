@@ -96,82 +96,16 @@ pub fn apply(ctx: &egui::Context) {
 }
 
 /// The reader's UI scale: egui's zoom factor, remembered between sessions.
-pub struct UiScale {
-    /// The scale in force (1 = the type scale as written).
-    pub scale: f32,
-    /// What was last saved, so the file is written only on a change.
-    saved: f32,
-    /// A `--ui-scale` given on the command line wins for this session and is
-    /// not saved.
-    forced: bool,
-}
+/// Since 2026-12-16 (#2129) the shared `bugis::ui_scale::UiScale`, which
+/// kovan uses too; this module keeps the workbench's range and file.
+pub use bugis::ui_scale::UiScale;
 
 /// The range the buttons and the saved file are held to.
 pub const SCALE_RANGE: (f32, f32) = (0.6, 3.0);
 
-impl UiScale {
-    /// The saved scale, else `--ui-scale`, else a default from the monitor.
-    pub fn new(ctx: &egui::Context, cli: Option<f32>) -> Self {
-        let clamp = |s: f32| s.clamp(SCALE_RANGE.0, SCALE_RANGE.1);
-        let (scale, forced) = match cli {
-            Some(s) => (clamp(s), true),
-            None => match load() {
-                Some(s) => (clamp(s), false),
-                None => (default_for(ctx), false),
-            },
-        };
-        ctx.set_zoom_factor(scale);
-        Self { scale, saved: scale, forced }
-    }
-
-    /// Follow a change made with egui's own Ctrl + / Ctrl − keys, and save.
-    pub fn sync(&mut self, ctx: &egui::Context) {
-        let z = ctx.zoom_factor();
-        if (z - self.scale).abs() > 1e-4 {
-            self.scale = z;
-        }
-        if !self.forced && (self.scale - self.saved).abs() > 1e-4 {
-            save(self.scale);
-            self.saved = self.scale;
-        }
-    }
-
-    /// Set the scale (the top bar's A− / A+ / reset).
-    pub fn set(&mut self, ctx: &egui::Context, s: f32) {
-        self.scale = s.clamp(SCALE_RANGE.0, SCALE_RANGE.1);
-        self.forced = false;
-        ctx.set_zoom_factor(self.scale);
-    }
-
-    /// The A− / percentage / A+ group, in that order left to right in either
-    /// layout direction.
-    pub fn controls(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
-        let mut order = [0, 1, 2];
-        if ui.layout().prefer_right_to_left() {
-            order.reverse();
-        }
-        for k in order {
-            let (label, hover, to) = match k {
-                0 => ("A−".to_string(), "Smaller text and panels (Ctrl −)", self.scale / 1.1),
-                1 => (
-                    format!("{:.0} %", 100.0 * self.scale),
-                    "UI scale: text, panels and spacing together. Click to reset to this screen's default",
-                    default_for(&ctx),
-                ),
-                _ => ("A+".to_string(), "Larger text and panels (Ctrl +)", self.scale * 1.1),
-            };
-            if ui.small_button(label).on_hover_text(hover).clicked() {
-                self.set(&ctx, to);
-            }
-        }
-    }
-}
-
-/// 1.25 on a monitor at least 2400 points wide, else 1.0 (see the module doc).
-fn default_for(ctx: &egui::Context) -> f32 {
-    let wide = ctx.input(|i| i.viewport().monitor_size).is_some_and(|m| m.x >= 2400.0);
-    if wide { 1.25 } else { 1.0 }
+/// The saved scale, else `--ui-scale`, else a default from the monitor.
+pub fn ui_scale(ctx: &egui::Context, cli: Option<f32>) -> UiScale {
+    UiScale::new(ctx, cli, SCALE_RANGE, config_file(), "dhoby-ghaut UI scale (gh:#586); set from the top bar or Ctrl +/-")
 }
 
 fn config_file() -> Option<PathBuf> {
@@ -179,30 +113,6 @@ fn config_file() -> Option<PathBuf> {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
     Some(base.join("dhoby-ghaut").join("ui.toml"))
-}
-
-fn load() -> Option<f32> {
-    let text = std::fs::read_to_string(config_file()?).ok()?;
-    parse_scale(&text)
-}
-
-/// The `ui_scale = S` line of `ui.toml`.
-fn parse_scale(text: &str) -> Option<f32> {
-    text.lines().find_map(|l| {
-        let (k, v) = l.split_once('=')?;
-        (k.trim() == "ui_scale").then(|| v.trim().parse().ok()).flatten()
-    })
-}
-
-fn save(scale: f32) {
-    let Some(path) = config_file() else { return };
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let _ = std::fs::write(
-        path,
-        format!("# dhoby-ghaut UI scale (gh:#586); set from the top bar or Ctrl +/-\nui_scale = {scale:.3}\n"),
-    );
 }
 
 #[cfg(test)]
@@ -226,7 +136,8 @@ mod tests {
 
     #[test]
     fn the_saved_scale_is_read_back() {
-        assert_eq!(parse_scale("# c\nui_scale = 1.250\n"), Some(1.25));
-        assert_eq!(parse_scale("other = 2\n"), None);
+        assert_eq!(bugis::ui_scale::parse_scale("# c\nui_scale = 1.250\n"), Some(1.25));
+        assert_eq!(bugis::ui_scale::parse_scale("other = 2\n"), None);
+        assert!(config_file().map_or(true, |p| p.ends_with("dhoby-ghaut/ui.toml")));
     }
 }

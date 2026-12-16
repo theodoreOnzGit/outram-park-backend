@@ -209,7 +209,11 @@ Kovan; the PDF opens from the `reactor-literature` checkout when one is
 present), the two IAEA ones as citation-only entries, so the map needs
 neither the corpus checkout nor the private repository. A user's own
 `topics/` folders (including old `nuclear-engineering/...` ones) keep working
-as the user's topics. Still to do: ~~the Code Review tab,~~ level-4 generation
+as the user's topics. With a Kovan folder open, the Mindmap opens one level up
+(#1900), on the top level, where the "Nuclear knowledge (IAEA Milestones)"
+card (which drills into the 6/7/6 chart) and the folder's own topics, such
+as nuclear-engineering, sit side by side; with no folder it opens on the 19
+IAEA topic areas as before. Still to do: ~~the Code Review tab,~~ level-4 generation
 from code tags, the drift report, the maturity rungs (#729), the "show empty
 nodes" toggle (the model's `corpus::has_literature` /
 `has_classified_literature` are the hook), and source hyperlinks on cards.
@@ -1422,6 +1426,12 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Light, ported from `tampines-steam-tables-gui`'s `theme.rs` (op-t5sq); see
   that crate's own attribution for the palette's MIT provenance
   ([morhetz/gruvbox](https://github.com/morhetz/gruvbox)).
+- **UI scale** (top bar → A− / percentage / A+, beside the theme; #2129)
+  — text, panels and spacing together, 100 to 200 %; egui's Ctrl + /
+  Ctrl − / Ctrl 0 work too, and clicking the percentage resets it. Saved in
+  kovan's platform config folder (`ui.toml`, beside `recent_roots.toml`),
+  never in the research library. The browser build does not remember it
+  yet. Shared with dhoby-ghaut as `bugis::ui_scale`.
 - **Bookmarks** (top bar → "Bookmarks", beside Setup; GitHub #1210) —
   "Bookmark this page" keeps the current page (view, concept, paper), the
   open paper's PDF at the page in view, or the function selected in the

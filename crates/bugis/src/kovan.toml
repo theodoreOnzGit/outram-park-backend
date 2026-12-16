@@ -783,7 +783,7 @@ name = "Theme"
 qual = "Theme"
 item = "type"
 shape = "enum"
-hash = "sha256:7cefbfb14b1bbb77504039ccbfa69a89b5091bf286d616991c9a74db4d1a575e"
+hash = "sha256:cc744f4432ff84f3ab718c86fffc75b13b3ea83c953f3c65f43a85fe50bafdf4"
 doc_hash = "sha256:3aa43957bdcc36371a7f17ab70c022ac998a485dba35fcce48aee0145af54bda"
 
 [[module."gui.rs".function]]
@@ -797,8 +797,8 @@ doc_hash = "sha256:a6b3e4155d9d0c4db07b836babbcf7b4b3f2c81b254fef3fb59ba3ac121cd
 id = "fn:bf0bee3d5c212b59"
 name = "apply"
 qual = "Theme::apply"
-hash = "sha256:0ba5dd9a0541cda425a683310db4f0e74ffdba4e9b10697f3055b420ebca3f76"
-doc_hash = "sha256:fd40e53d42ead74c6bac3fce80b2d8661843de12631812c2003b6cac5bbd4ae1"
+hash = "sha256:d47d24b7a05949f8789612f89509c8b1737e09d4fadeae10579f5be55530c66d"
+doc_hash = "sha256:e92466d11c9bc1be1610286dfdbc290e6c83908b47651a77373bbf98621ad510"
 
 [[module."gui.rs".function]]
 id = "fn:1114817f64034a6f"
@@ -1030,6 +1030,14 @@ hash = "sha256:1456b02ec05fda5f5cb81089adfac411a26c6aa69bd124b3ef592f4cb0c513a2"
 doc_hash = "sha256:9d56d86402c4159922b866105bcb3c535779373cceb4700f3ae83d004b3c72ed"
 
 [[module."style.rs".function]]
+id = "fn:deeeb22b9a5f41df"
+name = "applying_the_theme_installs_the_fonts"
+qual = "applying_the_theme_installs_the_fonts"
+hash = "sha256:8028be19db677feecb0dc945fa2f00354b391a81f4af510b15ebb733471eacf5"
+doc_hash = "sha256:25fa7ce872a4e39b0043d5ef3c33ac26a8a7b25973b185c31388053990d0e9f0"
+test = true
+
+[[module."style.rs".function]]
 id = "fn:181117310d3d9976"
 name = "button"
 qual = "button"
@@ -1136,6 +1144,14 @@ name = "section_heading"
 qual = "section_heading"
 hash = "sha256:8be4de044d4f1e91b8abaa0bc9c6d9c2c3fd13444e53da2e28c30af72233acbe"
 doc_hash = "sha256:6e38657101f607834dc718fd5685cfb68eb88c0ed0d8062015746078d3877666"
+
+[[module."style.rs".function]]
+id = "fn:5bc2a05fa2273050"
+name = "simulator_symbols_render_after_install"
+qual = "simulator_symbols_render_after_install"
+hash = "sha256:d8028abc68ad1d9904138850641017c5f16bbe4f8f1bd00ec7ec2f906ff78ae2"
+doc_hash = "sha256:a8dde878bae2d63d32fd2d6f33fab76c9f0fd302a45e20889038aef062d8bd70"
+test = true
 
 [[module."style.rs".function]]
 id = "fn:cdb8e19ba6b59f66"
@@ -1283,6 +1299,82 @@ name = "three_tabs_fit_a_phone_and_tile_the_screen"
 qual = "three_tabs_fit_a_phone_and_tile_the_screen"
 hash = "sha256:a0b7548ce17c0df8c26483601162187ceebfc9be896b1ce750271e6787505173"
 doc_hash = "sha256:922d5a276d3e135818899cd671edb37aa2cf6555dfe8aab1edf57438a628d5fb"
+test = true
+
+[module."ui_scale.rs"]
+path = "crate::ui_scale"
+
+[[module."ui_scale.rs".function]]
+id = "fn:60e409b02ac00f52"
+name = "UiScale"
+qual = "UiScale"
+item = "type"
+shape = "struct"
+hash = "sha256:c3ba1bc49a8d489ac9632c509d66f26588a9778087ea4c9dfa30ba4055d16592"
+doc_hash = "sha256:a9ff50c4d44977f87470aadd59ecbff227bf905a9a7c42966a3ed72107acc75f"
+
+[[module."ui_scale.rs".function]]
+id = "fn:fb23902c66e613ae"
+name = "controls"
+qual = "UiScale::controls"
+hash = "sha256:b6a56e801aec5ff1ceb79591f70fbeae8c1650cce512a86e5aa11a6effee500e"
+doc_hash = "sha256:209ccaf3a8b6e213f5648643983e34f3d6002b1fc5a2c00d06ae50afbdb1b9ec"
+
+[[module."ui_scale.rs".function]]
+id = "fn:f21f9eaf0f1ff14e"
+name = "new"
+qual = "UiScale::new"
+hash = "sha256:ab1b24783c0600865e1b485ee238ff838bae225f0651acb64c9fb828e0a1a39e"
+doc_hash = "sha256:29dc34fc75dba872a8918b46b91495baf3a98bd91d202cce8d17bfb6838e5a43"
+
+[[module."ui_scale.rs".function]]
+id = "fn:f3533b4a3b77be75"
+name = "set"
+qual = "UiScale::set"
+hash = "sha256:b1457c75b4b5c5a83d4ca4f4e8b701724fc610ff9355b9fdeb5a1c5010633bb7"
+doc_hash = "sha256:094fb6656c84165f67905bc8988a3f553cb665d121fbe20e52fdc723af924544"
+
+[[module."ui_scale.rs".function]]
+id = "fn:3391f25fa50509f0"
+name = "sync"
+qual = "UiScale::sync"
+hash = "sha256:5544867af742930ab0d6214323bba9560ab3c266620f8872a05c2ddcbd0e98b7"
+doc_hash = "sha256:6420ee013198cddbdda5ddd1a9d9427b468160ebf47b0d5a78680fc9e8144e6d"
+
+[[module."ui_scale.rs".function]]
+id = "fn:ad7cf6b2ddea2dc8"
+name = "default_for"
+qual = "default_for"
+hash = "sha256:8190e7c1340dae2daa3570241df9758f160dad8d619d15f1d3422baa349e1108"
+doc_hash = "sha256:2784902be24897bc1ecdbc4a9b07354b5e6c98e5c25bc95941c7e25db6690dbd"
+
+[[module."ui_scale.rs".function]]
+id = "fn:e4fde42565d49edb"
+name = "load"
+qual = "load"
+hash = "sha256:0a490a272e69e50abbdf5e82bf20db6863ae75466bb83fe1c9e5b46951ed75d2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."ui_scale.rs".function]]
+id = "fn:401336653160d331"
+name = "parse_scale"
+qual = "parse_scale"
+hash = "sha256:3719c3f0f1c8ec52184c78ddaa6b14fa8b9ec5aeb3688feef2e06dca3f26c93a"
+doc_hash = "sha256:a4ad3d82dbd01d601334002bd0595d53a5a053fb678fc6d1633d416641ec17ea"
+
+[[module."ui_scale.rs".function]]
+id = "fn:c8703943648aa09d"
+name = "save"
+qual = "save"
+hash = "sha256:d65730de4cd7eb048c3e2a2e1cfedd4385a9ce007db931f9946a53c8a16021e5"
+doc_hash = "sha256:0667f442ba0abaea0ac27c922cc27e546e39d9950b46d05933166e2c0ca7333b"
+
+[[module."ui_scale.rs".function]]
+id = "fn:839995587e3738f6"
+name = "the_scale_is_remembered_held_to_its_range_and_follows_egui_zoom"
+qual = "the_scale_is_remembered_held_to_its_range_and_follows_egui_zoom"
+hash = "sha256:228eadaa7119dcde132691d00300fb0776e84a562bef1c956905889be572e7df"
+doc_hash = "sha256:8670f693e07abdb37086a83dec220759504ffa0f022574bb8859700e8bb0aa2a"
 test = true
 
 [test_run]

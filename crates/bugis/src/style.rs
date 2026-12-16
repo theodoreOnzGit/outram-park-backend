@@ -283,6 +283,35 @@ mod tests {
         uv(c) != uv('\u{10FFFD}')
     }
 
+    /// The symbols the simulators' labels use (dhoby-ghaut's mc_demo and
+    /// workbench, surveyed 2026-12-16, #2127) all draw once
+    /// [`install_fonts`] has run, without the Nerd Font, so in the browser
+    /// too; `→ ● ↓` are boxes before it.
+    #[test]
+    fn simulator_symbols_render_after_install() {
+        let plain = egui::Context::default();
+        let _ = plain.run_ui(Default::default(), |_| {});
+        for c in ['\u{2192}', '\u{25CF}', '\u{2193}'] {
+            assert!(!draws(&plain, c), "{c} should be a box by default");
+        }
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        let _ = ctx.run_ui(Default::default(), |_| {});
+        for c in "\u{2212}\u{25B6}\u{221E}\u{23F8}\u{221A}\u{25A0}\u{2192}\u{21BB}\u{25CF}\u{2248}\u{26A0}\u{27F3}\u{2193}\u{2264}\u{27F2}".chars() {
+            assert!(draws(&ctx, c), "{c} draws a box");
+        }
+    }
+
+    /// A GUI that only applies the theme gets the fonts too (#2127): every
+    /// simulator calls `Theme::apply`, so none is left drawing boxes.
+    #[test]
+    fn applying_the_theme_installs_the_fonts() {
+        let ctx = egui::Context::default();
+        crate::Theme::default().apply(&ctx);
+        let _ = ctx.run_ui(Default::default(), |_| {});
+        assert!(draws(&ctx, '\u{2192}') && draws(&ctx, '\u{25B2}'));
+    }
+
     /// The cause of the missing-glyph boxes, and the fix: without
     /// [`install_fonts`] the proportional family has no `▲ ▼ ↑ ↓`; with it
     /// every [`Icon`] draws. `✕`, which the storyline used for delete, is

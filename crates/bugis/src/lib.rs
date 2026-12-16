@@ -143,6 +143,10 @@ pub use egui;
 /// navigation styles (#2125). Rules: `AGENTS.md`, "GUI style guide".
 #[cfg(feature = "egui")]
 pub mod style;
+/// The reader's UI scale, remembered in a file the application names
+/// (#2129; moved from dhoby-ghaut's workbench).
+#[cfg(all(feature = "egui", feature = "std"))]
+pub mod ui_scale;
 #[cfg(feature = "egui")]
 mod gui;
 #[cfg(feature = "egui")]
