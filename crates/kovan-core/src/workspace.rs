@@ -135,25 +135,43 @@ pub struct BinaryChange {
     pub bytes: Vec<u8>,
 }
 
+/// A file deleted in a change set (#2124, maintainer decision 2026-12-16):
+/// a file a ZIP re-import was told to delete, after the user confirmed it.
+/// The adapter's writer deletes it only while it still holds `base`, with
+/// the set's other files, all or nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteChange {
+    /// The file, relative to the place written into, `/`-separated; a name
+    /// [`crate::interop::safe_entry_name`] accepts unchanged, or the
+    /// adapter refuses the set.
+    pub path: String,
+    /// What the file held when it was read. A file that holds anything
+    /// else when the set is written is a conflict; one already gone is
+    /// left gone.
+    pub base: Revision,
+}
+
 /// Everything one command changed, one entry per document, in the order
-/// the command first changed them, and any binary files written with it
-/// (#2123; additive: every existing change set has none).
+/// the command first changed them, any binary files written with it
+/// (#2123) and any files it deletes (#2124); both additive, and empty in
+/// every change set but a ZIP re-import's.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ChangeSet {
     pub changes: Vec<FileChange>,
     pub binaries: Vec<BinaryChange>,
+    pub deletions: Vec<DeleteChange>,
 }
 
 impl ChangeSet {
     /// A change set of text changes only, as every command but a ZIP
     /// re-import makes.
     pub fn of(changes: Vec<FileChange>) -> Self {
-        Self { changes, binaries: Vec::new() }
+        Self { changes, binaries: Vec::new(), deletions: Vec::new() }
     }
 
     /// Whether nothing changed.
     pub fn is_empty(&self) -> bool {
-        self.changes.is_empty() && self.binaries.is_empty()
+        self.changes.is_empty() && self.binaries.is_empty() && self.deletions.is_empty()
     }
 }
 

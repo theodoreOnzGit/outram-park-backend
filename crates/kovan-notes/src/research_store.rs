@@ -170,8 +170,11 @@ enum StopAfter {
     Renames(usize),
 }
 
-/// The journal's format version.
-const JOURNAL_FORMAT: u32 = 1;
+/// The journal's format version. **2 since 2026-12-16 (#2124, maintainer:
+/// "format bump now")**: an entry's `new` may be absent, meaning the
+/// target is deleted. A format-1 journal is a format-2 journal whose every
+/// entry has `new`, so recovery reads both.
+const JOURNAL_FORMAT: u32 = 2;
 
 /// The suffix of a staged file, beside its target so the rename is atomic.
 const TEMP_SUFFIX: &str = ".kovan-tmp";
@@ -196,8 +199,10 @@ struct JournalEntry {
     /// exist. A roll-back is only safe while the target still holds this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     before: Option<String>,
-    /// The revision being written.
-    new: String,
+    /// The revision being written; absent when the target is deleted
+    /// (format 2, #2124).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    new: Option<String>,
 }
 
 /// What [`recover`] did with one journal.
@@ -205,7 +210,8 @@ struct JournalEntry {
 pub enum RecoveryOutcome {
     /// Every target already held its new revision; the journal was removed.
     Done,
-    /// The remaining renames were finished; these files were written.
+    /// The remaining renames (and deletions, #2124) were finished; these
+    /// files were written or deleted.
     RolledForward(Vec<PathBuf>),
     /// The staged files were removed; every target still held what it held
     /// before.
@@ -327,8 +333,11 @@ fn relative(base: &Path, path: &Path) -> String {
 ///    it was read is written afresh, as `PaperSession::save_document` does
 ///    (#777).
 /// 2. **Journal** the set in `.kovan/pending/<id>.toml`, flushed.
-/// 3. **Stage** each new text in `<path>.kovan-tmp`, flushed.
-/// 4. **Rename** each staged file over its target, in the set's order.
+/// 3. **Stage** each new text (or binary file, #2123) in
+///    `<path>.kovan-tmp`, flushed. A deletion (#2124) stages nothing.
+/// 4. **Rename** each staged file over its target, in the set's order, and
+///    delete each deleted file. A deletion is checked like a write: the
+///    file must still hold its `base`; one already gone is skipped.
 /// 5. **Clear** the journal; `ws` records each document as saved.
 ///
 /// A crash between 2 and 5 is finished or undone by [`recover`], which runs
@@ -370,20 +379,37 @@ fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
         return Ok(());
     }
 
-    // Every file of the set, text then binary: target, base, new bytes.
-    let mut writes: Vec<(PathBuf, Option<Revision>, &[u8])> = Vec::with_capacity(changes.changes.len() + changes.binaries.len());
+    // Every file of the set, text, then binary, then deleted: target,
+    // base, new bytes (`None`: delete it).
+    let mut writes: Vec<(PathBuf, Option<Revision>, Option<&[u8]>)> =
+        Vec::with_capacity(changes.changes.len() + changes.binaries.len() + changes.deletions.len());
     for change in &changes.changes {
         match resolved(resolve, &change.key) {
-            Ok(p) => writes.push((p, change.base, change.new_text.as_bytes())),
+            Ok(p) => writes.push((p, change.base, Some(change.new_text.as_bytes()))),
             Err(e) => return Err(e),
         }
     }
     // Binary files (#2123): journalled by hash like any other file.
     for b in &changes.binaries {
         match kovan_core::interop::safe_entry_name(&b.path) {
-            Ok(n) if n == b.path => writes.push((base.join(&b.path), b.base, &b.bytes)),
+            Ok(n) if n == b.path => writes.push((base.join(&b.path), b.base, Some(&b.bytes))),
             Ok(_) | Err(_) => return Err(StoreError::Unplaced(DocKey::File(b.path.clone()))),
         }
+    }
+    // Deletions (#2124): a file already gone has nothing left to delete.
+    for d in &changes.deletions {
+        let path = match kovan_core::interop::safe_entry_name(&d.path) {
+            Ok(n) if n == d.path => base.join(&d.path),
+            Ok(_) | Err(_) => return Err(StoreError::Unplaced(DocKey::File(d.path.clone()))),
+        };
+        match current_revision(&path) {
+            Ok(Some(_)) => writes.push((path, Some(d.base), None)),
+            Ok(None) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    if writes.is_empty() {
+        return Ok(());
     }
 
     // 1. Check.
@@ -415,14 +441,17 @@ fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
     let mut entries = Vec::with_capacity(writes.len());
     let mut id = <sha2::Sha256 as sha2::Digest>::new();
     for ((_, _, bytes), (path, before)) in writes.iter().zip(&befores) {
-        let new = Revision::of(bytes);
+        let new = bytes.map(Revision::of);
         sha2::Digest::update(&mut id, relative(base, path).as_bytes());
-        sha2::Digest::update(&mut id, new.0);
+        match new {
+            Some(r) => sha2::Digest::update(&mut id, r.0),
+            None => sha2::Digest::update(&mut id, b"deleted"),
+        }
         entries.push(JournalEntry {
             path: relative(base, path),
             temp: relative(base, &temp_of(path)),
             before: before.map(|b| b.to_string()),
-            new: new.to_string(),
+            new: new.map(|r| r.to_string()),
         });
     }
     let journal = Journal { format: JOURNAL_FORMAT, entry: entries };
@@ -452,6 +481,11 @@ fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
     // 3. Stage. On failure the journal rolls the set back: nothing has
     // been renamed, so every target still holds its `before`.
     for ((_, _, bytes), (path, _)) in writes.iter().zip(&befores) {
+        // A deletion stages nothing.
+        let bytes = match bytes {
+            Some(b) => *b,
+            None => continue,
+        };
         // A file new to the library may be in a folder new to it too (a
         // new paper's PDF); an empty folder left by a roll-back is harmless.
         if let Some(parent) = path.parent() {
@@ -479,10 +513,17 @@ fn persist_until_in<F: Fn(&DocKey) -> Option<PathBuf>>(
         return Ok(());
     }
 
-    // 4. Rename. A failure here leaves the journal for `recover`, which
-    // rolls the rest forward next time.
-    for (n, (path, _)) in befores.iter().enumerate() {
-        match std::fs::rename(temp_of(path), path) {
+    // 4. Rename, or delete. A failure here leaves the journal for
+    // `recover`, which rolls the rest forward next time.
+    for (n, ((_, _, bytes), (path, _))) in writes.iter().zip(&befores).enumerate() {
+        let done = match bytes {
+            Some(_) => std::fs::rename(temp_of(path), path),
+            None => match std::fs::remove_file(path) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                other => other,
+            },
+        };
+        match done {
             Ok(()) => {}
             Err(source) => return Err(io_err(path, true, source)),
         }
@@ -607,7 +648,7 @@ fn recover_one(base: &Path, journal_path: &Path) -> Result<RecoveryOutcome, Stor
         Ok(j) => j,
         Err(e) => return Ok(RecoveryOutcome::LeftInPlace(format!("unreadable journal: {e}"))),
     };
-    if journal.format != JOURNAL_FORMAT {
+    if journal.format != JOURNAL_FORMAT && journal.format != 1 {
         return Ok(RecoveryOutcome::LeftInPlace(format!(
             "journal format {} is not {JOURNAL_FORMAT}",
             journal.format
@@ -617,15 +658,19 @@ fn recover_one(base: &Path, journal_path: &Path) -> Result<RecoveryOutcome, Stor
         path: PathBuf,
         temp: PathBuf,
         before: Option<Revision>,
-        new: Revision,
+        /// `None`: the target is deleted (format 2).
+        new: Option<Revision>,
         target: Option<Revision>,
         staged: Option<Revision>,
     }
     let mut states = Vec::with_capacity(journal.entry.len());
     for e in &journal.entry {
-        let new = match parse_revision(&e.new) {
-            Some(r) => r,
-            None => return Ok(RecoveryOutcome::LeftInPlace(format!("bad revision for {}", e.path))),
+        let new = match &e.new {
+            None => None,
+            Some(hex) => match parse_revision(hex) {
+                Some(r) => Some(r),
+                None => return Ok(RecoveryOutcome::LeftInPlace(format!("bad revision for {}", e.path))),
+            },
         };
         let before = match &e.before {
             None => None,
@@ -649,7 +694,7 @@ fn recover_one(base: &Path, journal_path: &Path) -> Result<RecoveryOutcome, Stor
         states.push(State { path, temp, before, new, target, staged });
     }
 
-    if states.iter().all(|s| s.target == Some(s.new)) {
+    if states.iter().all(|s| s.target == s.new) {
         for s in &states {
             match std::fs::remove_file(&s.temp) {
                 Ok(()) | Err(_) => {}
@@ -657,16 +702,22 @@ fn recover_one(base: &Path, journal_path: &Path) -> Result<RecoveryOutcome, Stor
         }
         return Ok(RecoveryOutcome::Done);
     }
-    if states.iter().all(|s| s.target == Some(s.new) || s.staged == Some(s.new)) {
+    // A deletion needs no staging (`staged` and `new` are both `None`), so
+    // it is always ready to roll forward.
+    if states.iter().all(|s| s.target == s.new || s.staged == s.new) {
         let mut written = Vec::new();
         for s in &states {
-            if s.target == Some(s.new) {
+            if s.target == s.new {
                 match std::fs::remove_file(&s.temp) {
                     Ok(()) | Err(_) => {}
                 }
                 continue;
             }
-            match std::fs::rename(&s.temp, &s.path) {
+            let done = match s.new {
+                Some(_) => std::fs::rename(&s.temp, &s.path),
+                None => std::fs::remove_file(&s.path),
+            };
+            match done {
                 Ok(()) => written.push(s.path.clone()),
                 Err(source) => return Err(io_err(&s.path, true, source)),
             }
@@ -950,6 +1001,7 @@ mod tests {
         let set_with = |b: BinaryChange| ChangeSet {
             changes: vec![change(DocKey::Mindmap, None, "mindmap text")],
             binaries: vec![b],
+            deletions: vec![],
         };
         let (_d, root) = library();
         let target = root.path().join("papers/new/new.pdf");
@@ -976,7 +1028,7 @@ mod tests {
         persist_until(&root, &mut ResearchWorkspace::new(), &set, StopAfter::Staging).unwrap();
         let journal = std::fs::read_dir(pending_dir(&root)).unwrap().next().unwrap().unwrap().path();
         let text = std::fs::read_to_string(journal).unwrap();
-        assert!(text.contains("format = 1") && text.contains(&Revision::of(&[0x25, 0x50, 0xff, 0x00]).to_string()), "{text}");
+        assert!(text.contains("format = 2") && text.contains(&Revision::of(&[0x25, 0x50, 0xff, 0x00]).to_string()), "{text}");
         let reports = recover(&root).unwrap();
         match &reports[0].outcome {
             RecoveryOutcome::RolledForward(written) => assert_eq!(written.len(), 2),
@@ -990,6 +1042,80 @@ mod tests {
         persist(&root, &mut ResearchWorkspace::new(), &set).unwrap();
         assert_eq!(std::fs::read(&target).unwrap(), [0x25, 0x50, 0xff, 0x00]);
         assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap(), "mindmap text");
+        assert_clean(&root);
+    }
+
+    /// Methodology (#2124, journal format 2): a change set writing one text
+    /// file and deleting another. (1) The file to delete was changed since
+    /// it was read: the whole set is refused, nothing written or deleted.
+    /// (2) A crash after the journal: the format-2 journal has no `new` for
+    /// the deletion; recovery rolls the text back, since it was not staged,
+    /// and the file to delete is kept. (3) A crash after staging: recovery
+    /// rolls forward, writing the text and deleting the file. (4) A
+    /// deletion of a file already gone is skipped. (5) A format-1 journal
+    /// (every entry has `new`) still recovers.
+    ///
+    /// Result (2026-12-16): passes.
+    #[test]
+    fn deletions_are_checked_journalled_and_recovered() {
+        use kovan_core::workspace::DeleteChange;
+        let (_d, root) = library();
+        let gone = root.path().join("papers/p/old.md");
+        let reset = || {
+            std::fs::write(&gone, "old note").unwrap();
+            match std::fs::remove_file(root.mindmap_markdown()) {
+                Ok(()) | Err(_) => {}
+            }
+        };
+        let set = |base: &str| ChangeSet {
+            changes: vec![change(DocKey::Mindmap, None, "mindmap text")],
+            binaries: vec![],
+            deletions: vec![DeleteChange { path: "papers/p/old.md".into(), base: Revision::of(base.as_bytes()) }],
+        };
+
+        reset();
+        match persist(&root, &mut ResearchWorkspace::new(), &set("what we read")) {
+            Err(StoreError::Conflict(c)) => assert_eq!(c[0].0, gone),
+            other => panic!("expected a conflict, got {other:?}"),
+        }
+        assert!(gone.exists() && !root.mindmap_markdown().exists());
+
+        reset();
+        persist_until(&root, &mut ResearchWorkspace::new(), &set("old note"), StopAfter::Journal).unwrap();
+        let journal = std::fs::read_dir(pending_dir(&root)).unwrap().next().unwrap().unwrap().path();
+        let text = std::fs::read_to_string(&journal).unwrap();
+        assert!(text.contains("format = 2"), "{text}");
+        assert_eq!(text.matches("new = ").count(), 1, "no `new` for the deletion: {text}");
+        let reports = recover(&root).unwrap();
+        assert!(matches!(reports[0].outcome, RecoveryOutcome::RolledBack(_)), "{reports:?}");
+        assert!(gone.exists() && !root.mindmap_markdown().exists());
+
+        reset();
+        persist_until(&root, &mut ResearchWorkspace::new(), &set("old note"), StopAfter::Staging).unwrap();
+        let reports = recover(&root).unwrap();
+        match &reports[0].outcome {
+            RecoveryOutcome::RolledForward(done) => assert_eq!(done.len(), 2),
+            other => panic!("{other:?}"),
+        }
+        assert!(!gone.exists());
+        assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap(), "mindmap text");
+        assert_clean(&root);
+
+        std::fs::remove_file(root.mindmap_markdown()).unwrap();
+        persist(&root, &mut ResearchWorkspace::new(), &set("old note")).unwrap();
+        assert!(!gone.exists() && root.mindmap_markdown().exists(), "an already-deleted file is skipped");
+        assert_clean(&root);
+
+        // A format-1 journal: a crash after staging one text file.
+        std::fs::remove_file(root.mindmap_markdown()).unwrap();
+        persist_until(&root, &mut ResearchWorkspace::new(), &ChangeSet::of(vec![change(DocKey::Mindmap, None, "v1")]), StopAfter::Staging)
+            .unwrap();
+        let journal = std::fs::read_dir(pending_dir(&root)).unwrap().next().unwrap().unwrap().path();
+        let v2 = std::fs::read_to_string(&journal).unwrap();
+        std::fs::write(&journal, v2.replace("format = 2", "format = 1")).unwrap();
+        let reports = recover(&root).unwrap();
+        assert!(matches!(reports[0].outcome, RecoveryOutcome::RolledForward(_)), "{reports:?}");
+        assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap(), "v1");
         assert_clean(&root);
     }
 

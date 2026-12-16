@@ -4274,14 +4274,14 @@ name = "ImportReport"
 qual = "ImportReport"
 item = "type"
 shape = "struct"
-hash = "sha256:9d52394e1390ec501d0ffb85c522b93247de339a2e92ae41015fdd5dedb832f3"
+hash = "sha256:72b2da9f955c0c0ed80a5adf015482eb7672426cfb60082f922a0ad5c27a0787"
 doc_hash = "sha256:81f0a51440f6fac65db034660c305f1c11bc1f4a0e1030ff77c122eed27f3737"
 
 [[module."interop.rs".function]]
 id = "fn:b8174ab272e81fb6"
 name = "a_reimport_follows_the_three_way_table"
 qual = "a_reimport_follows_the_three_way_table"
-hash = "sha256:93897743bcaf360b6c4b0f73943e3573c7694e58c8a319115ff0a1ce4dd491b9"
+hash = "sha256:c2c91bdf2abb4b45e2d0bb6a64be06ca34cdd2b43477e9410c319a103db9e591"
 doc_hash = "sha256:0b9526161296e301a08c3688e1bba0be5c22f8fd02f00fe76e9dbba7162ab967"
 test = true
 
@@ -4350,8 +4350,15 @@ doc_hash = "sha256:1b7d9ae67287bed70064f769ddb653e9c4fe840e2dd3bf9b724422e5f9edf
 id = "fn:5a516a4c1d788c13"
 name = "reimport"
 qual = "reimport"
-hash = "sha256:2bd9872998586a6c38a1f66d2444b9f86538c4d4f2366904da90b852807cd355"
-doc_hash = "sha256:b6ec8f1d0b42a5ebbe514c854a27cab58b72ec63aa8c8a9e54175d9e00f56497"
+hash = "sha256:7807a60552e51a9fac23d18fa4c8108c7e25d3d0b8c9dcfaf62587607551b291"
+doc_hash = "sha256:cc831102278864824a4e04639c2cfbcb349d3e53d73dd083113b4129e677b977"
+
+[[module."interop.rs".function]]
+id = "fn:5e46cd8e4c88007e"
+name = "reimport_with"
+qual = "reimport_with"
+hash = "sha256:3aa9b77fe2c81f4fd29935075a817074035f9579cb6f3401c91a5057dabfc78d"
+doc_hash = "sha256:e044565f449879b9ff89a54de1aa34295d726074612f40ccd168c704b1711592"
 
 [[module."interop.rs".function]]
 id = "fn:4641b3ac31e7ab37"
@@ -5732,8 +5739,8 @@ name = "JOURNAL_FORMAT"
 qual = "JOURNAL_FORMAT"
 item = "const"
 shape = "const"
-hash = "sha256:27e7b8e04b0e02587d8fb4ffb19ff21027dc170da610e053cd6daeb4e806c8c3"
-doc_hash = "sha256:e379484200bd29c04723d898c2004a8dbb43396c2ba8316d0d1cd6a26fe28291"
+hash = "sha256:86160210f1600d11c1b25928daf50a02578cddbb720902272ca6759c4981b010"
+doc_hash = "sha256:9c8c2c2866e208ca7eb669b335aa54496fa612532f0d94f566b0b7582157e4fd"
 
 [[module."research_store.rs".function]]
 id = "fn:e07c5c8060252065"
@@ -5750,7 +5757,7 @@ name = "JournalEntry"
 qual = "JournalEntry"
 item = "type"
 shape = "struct"
-hash = "sha256:206519b83fb705d017ca259dc98135b0792f4d98e9a37cbc6e0060e5bee9c8cd"
+hash = "sha256:a26003493e3eeae3ef88d1eb1690a19dbad336c7cf5898158cfff4fd76e9a631"
 doc_hash = "sha256:af0f33aa19e9e28e851ba4dc6764a84d986ecdb99997b12e50dd5e82cec43958"
 
 [[module."research_store.rs".function]]
@@ -5759,7 +5766,7 @@ name = "RecoveryOutcome"
 qual = "RecoveryOutcome"
 item = "type"
 shape = "enum"
-hash = "sha256:428cfb74ef8a4c2ded04102ef615448328bc563284661219a6b1d0149991a024"
+hash = "sha256:622b6bc48a7509ead41333301e8c9d6b7f9c573a11e8f9e92a8604cb764314b5"
 doc_hash = "sha256:e40f548d2a764e730433a8e60a84c1f1121931765afe1613cc6df75fdac1d769"
 
 [[module."research_store.rs".function]]
@@ -5927,7 +5934,7 @@ test = true
 id = "fn:80f31b67dadb88a6"
 name = "binary_files_are_written_with_the_set_by_hash"
 qual = "binary_files_are_written_with_the_set_by_hash"
-hash = "sha256:405f2233ea89691c240ada3bb8190043a10f5b4e680af5372d57fca00b708253"
+hash = "sha256:a6b9c3a76c599a11d3b4eeb316e3813aad65c0d1c986ae8ff6672a12d04cb171"
 doc_hash = "sha256:54fd45345e62e987950596b97f6445eb43e0bd50665488cfc0579c7158159d0a"
 test = true
 
@@ -5953,6 +5960,14 @@ name = "current_revision"
 qual = "current_revision"
 hash = "sha256:272d55f05e905d084d55bb80c2a52336f972492bed356ce173e3c3c0b1f02bf3"
 doc_hash = "sha256:41d5c8668e04de4a1091477c52fbe5af4df2a7abeb4d286b92f0d121964111b3"
+
+[[module."research_store.rs".function]]
+id = "fn:4d0c6e9b4f4cc1e5"
+name = "deletions_are_checked_journalled_and_recovered"
+qual = "deletions_are_checked_journalled_and_recovered"
+hash = "sha256:8fe7e29c65e2486af777fe531710aa7d5322978d1c82865188d781187c674b55"
+doc_hash = "sha256:d714db46598786483652286b09608c4b4baaab5063ea44718d43b29ddf39a1db"
+test = true
 
 [[module."research_store.rs".function]]
 id = "fn:e422d96f0d76c29a"
@@ -6046,7 +6061,7 @@ id = "fn:89cbace150c9448d"
 name = "persist"
 qual = "persist"
 hash = "sha256:72ec290b8ec5ad6fce83b30bdcc5223d789a2f8a3ad8a4c431efa8abc96e7ad4"
-doc_hash = "sha256:ae7e1f4da99ff3f7ee8ec34b7abd74d3177cf49475fdd9f59fbc3a9f12c9c771"
+doc_hash = "sha256:438e52810ff314f3f4dd2ce11c8f6dde3eea80d0861ac4533aa344c4ff014231"
 
 [[module."research_store.rs".function]]
 id = "fn:71391cd290e382a8"
@@ -6059,7 +6074,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:5320871ac1dcd1f1"
 name = "persist_until_in"
 qual = "persist_until_in"
-hash = "sha256:045efdc869efbd44efccda3bd3331346933e5553cf6cd9d5023a33c1a854fc90"
+hash = "sha256:0a6c0665a14a335d296c4968cda94bb8b89533e7687538098477edb42178e3ab"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."research_store.rs".function]]
@@ -6080,7 +6095,7 @@ doc_hash = "sha256:45d47daa4d3cfb3dfb00f0db6b5088aaf283b7147c0db3123b1247e4737ae
 id = "fn:8c4e7772e1000bbf"
 name = "recover_one"
 qual = "recover_one"
-hash = "sha256:bc2cbc2c060864c970a8bc68e7c55986dc17d6f092c3e095fccec6403c87521c"
+hash = "sha256:56f70e027f62669f1ac4b7d96229a9fc8a469cbd913fd1d29fec2227710cd080"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."research_store.rs".function]]

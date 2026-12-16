@@ -756,22 +756,31 @@ name = "ChangeSet"
 qual = "ChangeSet"
 item = "type"
 shape = "struct"
-hash = "sha256:9546d0f1625e80b82bdbcc98e89723563dd0dc8c0846d7f022e15dfac2131d80"
-doc_hash = "sha256:f8fdf21b5d1b3d42660e7db33158d6315e779942ba504dbdb57087aa5815c8da"
+hash = "sha256:de46136ebfddb179d0f3158c1ea36f068cbda19229f8245435310e650adb9895"
+doc_hash = "sha256:3e667b42fc349a7435def0d498c418792b3392dc6ed5c7afad8559aa055cae90"
 
 [[module."workspace.rs".function]]
 id = "fn:5d8d3f9f6da58be5"
 name = "is_empty"
 qual = "ChangeSet::is_empty"
-hash = "sha256:c032829abfe36ff9af17e11b9a7b84a3452fc2ca4c814e4d60e7dcecac4cf241"
+hash = "sha256:d367d71bef1c223349a20efd658ddf0edfa29d6d6ffffc7fd8589689bd759322"
 doc_hash = "sha256:23fc4ec4cb1f787edcf02a9ec1ad2b871c442d3b3e61becba828b96df81a55e3"
 
 [[module."workspace.rs".function]]
 id = "fn:ac940ad5a0eb08bd"
 name = "of"
 qual = "ChangeSet::of"
-hash = "sha256:3b6677b37643aff5f00b79f69848eff9095386f70f5897ac9c6db2e5d112d22a"
+hash = "sha256:c1d75facff81c5bb8856e396aa468ec2df216a7c2a3a96c78c83bf3d5cd9c4ca"
 doc_hash = "sha256:2b4523f6e4ee952dc3893a4767fada51407578aa42b8ce021bb2c88493124203"
+
+[[module."workspace.rs".function]]
+id = "fn:5e58b3884207a8d5"
+name = "DeleteChange"
+qual = "DeleteChange"
+item = "type"
+shape = "struct"
+hash = "sha256:8b3f5c0a2708083a134bec076d0c549623a444bfeca997b3ceaeca69967cfed0"
+doc_hash = "sha256:971e53a528290dd11f38a305c193ea28d9a3e885dca7eaf22bf4d20b45d5d334"
 
 [[module."workspace.rs".function]]
 id = "fn:194b648f10d88aa9"

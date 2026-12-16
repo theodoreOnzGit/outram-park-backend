@@ -246,6 +246,11 @@ pub enum PersistError {
    created beside the target for that reason.
 5. *Clear.* Delete the journal, then mark each `Document` saved.
 
+**Deletions (#2124, 2026-12-16).** A `DeleteChange` is checked like a write
+(the file must still hold its `base`), journalled with no new revision
+(journal format 2), stages nothing, and is deleted in step 4. In recovery a
+deletion counts as staged, so it rolls forward or back with its set.
+
 **Recovery (at library open and before every persist).** For each journal:
 - every target already has its new revision: delete the journal (done);
 - every temp file is present and holds its new revision: finish the
@@ -412,7 +417,7 @@ citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
   (deterministic), `read_zip` (every check before anything is written; no
   entry yields more than it declares), and `reimport`. CLI: `kovan-cli
   export-zip --library <dir> --out <zip>`, `kovan-cli import-zip --library
-  <dir> --zip <zip>`.
+  <dir> --zip <zip> [--confirm-deletions]`.
 - **Deviation from §5.1, the manifest.** §5.1 makes `sha256` both the
   three-way base and the hash each entry must match, which cannot both hold
   once the web side has edited a file. A `[[file]]` therefore carries
@@ -432,7 +437,8 @@ citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
   stages and renames them with the text files, all or nothing. The
   journal already named every file by SHA-256 (`before`, `new`), so it
   records a binary file the same way and **its format is unchanged**
-  (`format = 1`); recovery is the same code. Bytes are staged at
+  (`format = 1` then; ~~unchanged~~ it went to 2 the same day for
+  deletions, below); recovery is the same code. Bytes are staged at
   `<path>.kovan-tmp` beside the target, as text is, not beside the journal,
   so the final rename never crosses a filesystem.
 - **`[[corpus_ref]]`, defined 2026-12-16 (#2123):** ~~written empty~~. A
@@ -442,8 +448,17 @@ citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
   names its node id `corpus:literature/<id>`. Listed once, by citekey, with
   its PDF's SHA-256 from the exporter's corpus checkout, or no hash when
   the PDF is not there (`sha256` became optional; additive).
-- **Not done yet** (follow-up issue): confirmed deletions need a delete in
-  the change set; the web side has no literature front
+- **Confirmed deletions, decided 2026-12-16 (#2124, maintainer: "format
+  bump now"):** ~~need a delete in the change set~~. `ChangeSet` gained
+  `deletions: Vec<DeleteChange>` (path, base revision; additive). The
+  writer checks each like a write (the file must still hold its base; one
+  already gone is skipped), journals it with no `new`, stages nothing, and
+  deletes it at the rename step; recovery rolls it forward or back like
+  any entry. **The persist journal is format 2**: `new` is optional;
+  format-1 journals still recover. `reimport_with(root, zip, true)` /
+  `--confirm-deletions` deletes the files the ZIP removed and this library
+  left unchanged; without it they are only listed.
+- **Not done yet:** the web side has no literature front
   end yet. ~~the `teddy-kovan-repo` gate was not run here (that repository
   is not in this session).~~ **Run 2026-12-16 (#2123)** on a fresh clone
   at `fd5e3f3`: `export-zip` (249 files, 3 submodules referenced by commit,

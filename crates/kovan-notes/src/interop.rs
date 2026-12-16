@@ -15,9 +15,14 @@
 //! `.kovan/import/<id>/` and never written, because the change set carried
 //! only text.~~ CORRECTED 2026-12-16.
 //!
-//! **What is not done here yet** (follow-up issue, maintainer decisions):
-//! - **Deletions are listed, not made.** The change set has no delete, and
-//!   §5 asks for the user's confirmation anyway.
+//! **Deletions** (#2124, maintainer decision 2026-12-16, journal format 2):
+//! a file deleted in the ZIP and unchanged here is listed, and deleted only
+//! when the caller confirms ([`reimport_with`], `kovan-cli import-zip
+//! --confirm-deletions`), through the same writer and change set
+//! ([`kovan_core::workspace::DeleteChange`]): a file changed since it was
+//! read refuses the whole import. ~~Deletions are listed, not made: the
+//! change set has no delete.~~ CORRECTED 2026-12-16.
+//!
 //! - ~~**`[[corpus_ref]]` is written empty**: no existing code names the
 //!   standard-corpus documents a library refers to by citekey and hash.~~
 //!   CORRECTED 2026-12-16 (#2123): [`corpus_refs`] defines and lists them.
@@ -32,7 +37,7 @@ use kovan_core::interop::{
     check_entries, plan_reimport, safe_entry_name, sha256_hex, verify, CorpusRef, Decision, EntryMeta, Manifest, ManifestFile,
     Submodule, FORMAT, MANIFEST,
 };
-use kovan_core::workspace::{BinaryChange, ChangeSet, DocKey, FileChange};
+use kovan_core::workspace::{BinaryChange, ChangeSet, DeleteChange, DocKey, FileChange};
 
 /// The derived folder an import sets files aside in, under the library.
 pub const IMPORT_DIR: &str = ".kovan/import";
@@ -312,9 +317,12 @@ pub struct ImportReport {
     /// Conflicts: nothing overwritten; the ZIP's version, when it has one,
     /// is under [`Self::set_aside_dir`].
     pub conflicts: Vec<String>,
-    /// Deleted in the ZIP, unchanged here: deleted only once the user
-    /// confirms (not done by this function).
+    /// Deleted in the ZIP, unchanged here, and not deleted: the caller did
+    /// not confirm deletions.
     pub pending_deletions: Vec<String>,
+    /// Deleted in the ZIP, unchanged here, and deleted here: the caller
+    /// confirmed deletions ([`reimport_with`], #2124).
+    pub deleted: Vec<String>,
     /// `.kovan/import/<id>/`, where set-aside files went; `<id>` names the
     /// ZIP by its hash.
     pub set_aside_dir: PathBuf,
@@ -323,13 +331,25 @@ pub struct ImportReport {
 /// Re-import the ZIP `bytes` into the library at `root` (§5 table): files
 /// unchanged here and changed in the ZIP, and files new in the ZIP, text
 /// or binary, are written through the one writer as one change set;
-/// conflicts are set aside under `.kovan/import/<id>/`; deletions are listed for the user to
-/// confirm. A file the ZIP does not concern is never touched.
+/// conflicts are set aside under `.kovan/import/<id>/`; deletions are
+/// listed, not made ([`reimport_with`] makes them). A file the ZIP does not
+/// concern is never touched.
 ///
 /// # Errors
 /// A refused ZIP (nothing written), or the writer's refusal, e.g. a file
 /// that changed while the import was planned (nothing written).
 pub fn reimport(root: &Path, bytes: &[u8]) -> Result<ImportReport, String> {
+    reimport_with(root, bytes, false)
+}
+
+/// [`reimport`]; with `confirm_deletions`, the files deleted in the ZIP and
+/// unchanged here are deleted too, in the same change set (#2124). The
+/// user's confirmation is the caller's to ask for; this never deletes
+/// without it.
+///
+/// # Errors
+/// As [`reimport`].
+pub fn reimport_with(root: &Path, bytes: &[u8], confirm_deletions: bool) -> Result<ImportReport, String> {
     let (manifest, zip_files) = match read_zip(bytes) {
         Ok(r) => r,
         Err(e) => return Err(e),
@@ -349,6 +369,7 @@ pub fn reimport(root: &Path, bytes: &[u8]) -> Result<ImportReport, String> {
     let mut report = ImportReport { set_aside_dir: root.join(IMPORT_DIR).join(id), ..ImportReport::default() };
     let mut changes: Vec<FileChange> = Vec::new();
     let mut binaries: Vec<BinaryChange> = Vec::new();
+    let mut deletions: Vec<DeleteChange> = Vec::new();
     let mut set_aside: Vec<&str> = Vec::new();
     for (path, decision) in &decisions {
         match decision {
@@ -377,7 +398,13 @@ pub fn reimport(root: &Path, bytes: &[u8]) -> Result<ImportReport, String> {
                 }
                 report.conflicts.push(path.clone());
             }
-            Decision::ConfirmDelete => report.pending_deletions.push(path.clone()),
+            Decision::ConfirmDelete => match (confirm_deletions, desktop.get(path)) {
+                (true, Some(b)) => {
+                    deletions.push(DeleteChange { path: path.clone(), base: Revision::of(b) });
+                    report.deleted.push(path.clone());
+                }
+                (true, None) | (false, _) => report.pending_deletions.push(path.clone()),
+            },
             Decision::Same | Decision::Keep => {}
         }
     }
@@ -400,8 +427,9 @@ pub fn reimport(root: &Path, bytes: &[u8]) -> Result<ImportReport, String> {
         }
     }
     report.written.sort();
-    if !changes.is_empty() || !binaries.is_empty() {
-        let command = ResearchCommand::Rewrite(ChangeSet { changes, binaries });
+    let set = ChangeSet { changes, binaries, deletions };
+    if !set.is_empty() {
+        let command = ResearchCommand::Rewrite(set);
         if let Err(e) = crate::research_store::run_in_folder(root, &command) {
             return Err(e.to_string());
         }
@@ -579,6 +607,24 @@ mod tests {
         assert_eq!(r.written, ["new.md", "notes.md", "papers/jones2021/jones2021.pdf", "papers/smith2020/smith2020.pdf"]);
         assert_eq!(r.conflicts, ["both.md"]);
         assert_eq!(r.pending_deletions, ["gone.md"]);
+        assert!(r.deleted.is_empty());
+
+        // Confirmed (#2124): the same ZIP again, deletions confirmed. Only
+        // the removed file goes; everything else is as the first import
+        // left it, and nothing is left in `.kovan/pending`.
+        let r2 = reimport_with(p, &z2, true).unwrap();
+        assert_eq!(r2.deleted, ["gone.md"]);
+        assert!(r2.pending_deletions.is_empty());
+        assert!(!p.join("gone.md").exists(), "a confirmed deletion is made");
+        assert_eq!((read("notes.md"), read("mine.md"), read("both.md")), ("theirs\n".into(), "mine\n".into(), "mine\n".into()));
+        assert!(!p.join(".kovan/pending").exists());
+
+        // A file changed here since the export is not deleted, even when
+        // confirmed: the plan calls it a conflict.
+        std::fs::write(p.join("gone.md"), "edited here\n").unwrap();
+        let r3 = reimport_with(p, &z2, true).unwrap();
+        assert!(r3.deleted.is_empty());
+        assert_eq!(read("gone.md"), "edited here\n");
         assert!(r.set_aside_dir.starts_with(p.join(".kovan/import")));
     }
 

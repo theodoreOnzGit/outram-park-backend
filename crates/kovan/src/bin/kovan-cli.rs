@@ -525,7 +525,8 @@ enum Command {
     /// Re-imports a ZIP made by `export-zip` (or the web side) into a
     /// library, three-way per file: nothing authored is overwritten;
     /// conflicts are set aside under `.kovan/import/`, binary files are
-    /// written with the text files (#2123), and deletions are only listed.
+    /// written with the text files (#2123), and deletions are listed, or
+    /// made with `--confirm-deletions` (#2124).
     ImportZip {
         /// The library folder.
         #[arg(long)]
@@ -533,6 +534,10 @@ enum Command {
         /// The ZIP to import.
         #[arg(long)]
         zip: PathBuf,
+        /// Also delete the files deleted in the ZIP and unchanged here
+        /// (#2124). Without it they are only listed.
+        #[arg(long)]
+        confirm_deletions: bool,
     },
     /// Zips the derived kovan.toml cache (`target/kovan/derived/`, GitHub
     /// #1779) with a manifest naming `--commit` (default `HEAD`): what the
@@ -1079,7 +1084,7 @@ fn run(command: Command) -> Result<(), String> {
             commands::call_graph::run_keys(&root, crates.as_deref().map(commands::call_graph::parse_crates))
         }
         Command::ExportZip { library, out } => export_zip(&library, &out),
-        Command::ImportZip { library, zip } => import_zip(&library, &zip),
+        Command::ImportZip { library, zip, confirm_deletions } => import_zip(&library, &zip, confirm_deletions),
         Command::DerivedCachePack { workspace, out, commit } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())
                 .map_err(|error| error.to_string())?;
@@ -1761,12 +1766,12 @@ fn export_zip(library: &std::path::Path, out: &std::path::Path) -> Result<(), St
 
 /// `import-zip`: CLI glue over `kovan::interop::reimport` (exempt from the
 /// test rule as CLI glue; `interop`'s tests reach the import).
-fn import_zip(library: &std::path::Path, zip: &std::path::Path) -> Result<(), String> {
+fn import_zip(library: &std::path::Path, zip: &std::path::Path, confirm_deletions: bool) -> Result<(), String> {
     let bytes = match std::fs::read(zip) {
         Ok(b) => b,
         Err(e) => return Err(format!("{}: {e}", zip.display())),
     };
-    let r = match kovan::interop::reimport(library, &bytes) {
+    let r = match kovan::interop::reimport_with(library, &bytes, confirm_deletions) {
         Ok(r) => r,
         Err(e) => return Err(e),
     };
@@ -1774,7 +1779,8 @@ fn import_zip(library: &std::path::Path, zip: &std::path::Path) -> Result<(), St
     for (what, list) in [
         ("written", &r.written),
         ("conflict (nothing overwritten)", &r.conflicts),
-        ("deleted in the ZIP, not deleted here", &r.pending_deletions),
+        ("deleted", &r.deleted),
+        ("deleted in the ZIP, not deleted here (--confirm-deletions deletes it)", &r.pending_deletions),
     ] {
         for path in list {
             println!("  {what}: {path}");
