@@ -32,6 +32,7 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::transient_core_conserves_energy",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::transient_core_defaults_are_pinned",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::upwind_half_cell_gas_rise_in_the_bed",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."flow.rs"]
@@ -2353,8 +2354,8 @@ doc_hash = "sha256:7fecf3ee81f019ec9f63260b34748944ca70c9a6b1fd27954a43eb904a693
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
@@ -2388,3 +2389,11 @@ passed = [
     "#28",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []
+targets = ["#29"]

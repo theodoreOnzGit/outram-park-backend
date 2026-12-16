@@ -2,6 +2,25 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-core"
 dir = "crates/kovan-core/src/research"
+test_ids = [
+    "crates/kovan-core/src/research/concepts.rs::moves_cover_the_subtree_and_nothing_else",
+    "crates/kovan-core/src/research/concepts.rs::paths_are_retargeted_without_duplicates",
+    "crates/kovan-core/src/research/concepts.rs::slugify_keeps_ascii_words_and_joins_the_rest",
+    "crates/kovan-core/src/research/links.rs::links_round_trip_and_bad_entries_are_skipped",
+    "crates/kovan-core/src/research/relation_ops.rs::an_add_asks_for_its_documents_then_changes_three",
+    "crates/kovan-core/src/research/report.rs::a_csv_is_split_without_changing_its_values",
+    "crates/kovan-core/src/research/report.rs::a_document_with_text_a_rewrite_would_lose_is_refused",
+    "crates/kovan-core/src/research/report.rs::a_given_review_is_numbered_with_its_places",
+    "crates/kovan-core/src/research/report.rs::a_missing_template_node_is_added_back_in_place_and_nothing_else_moves",
+    "crates/kovan-core/src/research/report.rs::a_report_is_created_scaffolded_and_read_back",
+    "crates/kovan-core/src/research/report.rs::archive_names_never_collide_and_slugs_are_plain",
+    "crates/kovan-core/src/research/report.rs::concepts_are_stored_linked_and_hinted",
+    "crates/kovan-core/src/research/report.rs::evidence_links_move_between_claims_and_deletion_drops_local_links",
+    "crates/kovan-core/src/research/report.rs::reviewer_comments_stay_verbatim_and_feed_the_point_by_point_response",
+    "crates/kovan-core/src/research/report.rs::the_stakeholder_wizard_keeps_question_three_and_fills_evidence_and_risks",
+    "crates/kovan-core/src/research/report.rs::wizard_answers_are_the_nodes_children_and_ids_survive_reordering",
+    "crates/kovan-core/src/research/sections.rs::sections_scan_write_and_append",
+]
 
 [module."concepts.rs"]
 path = "crate::research::concepts"
@@ -1281,3 +1300,35 @@ name = "write"
 qual = "write"
 hash = "sha256:fee65a4b17b38ce434d3427c60131ea3f24563cf76e6231e914691fa9efd51b8"
 doc_hash = "sha256:99aa24f464276af3d4c90752e13d091ca1e1c7f6c76d2fe0ae51584e19a9139f"
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "chem-eng-real-time-process-control-simulator"
 dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/transfer_fn_wrapper_and_enums"
+test_ids = ["crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/transfer_fn_wrapper_and_enums/generic_second_order.rs::test_dead_time"]
 
 [module."generic_first_order.rs"]
 path = "crate::legacy::alpha_nightly::transfer_fn_wrapper_and_enums::generic_first_order"
@@ -246,3 +247,17 @@ qual = "TransferFnTraits::set_dead_time"
 hash = "sha256:6893d520c0ea52f9689d103b7a1ad0c7e1ea2ad46daf725ba6cf6ad93e743705"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 physical_interface = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = ["#0"]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

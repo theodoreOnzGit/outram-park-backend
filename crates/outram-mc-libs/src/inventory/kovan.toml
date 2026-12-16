@@ -303,3 +303,10 @@ name = "zai"
 qual = "zai"
 hash = "sha256:e78ea75f0015e24a35ba9f70b3995bbbfa6feb1289cbde2ea8887b36b259a595"
 doc_hash = "sha256:39a125e6a030804de04ffc68f90511d510e4a6ace92cdd6b9a3b57be5882a775"
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

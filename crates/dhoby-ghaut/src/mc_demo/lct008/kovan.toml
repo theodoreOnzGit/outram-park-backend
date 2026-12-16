@@ -3,8 +3,13 @@ kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/lct008"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::histories_through_the_lattice_end_properly_and_thermalise",
     "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_core_has_the_benchmark_rods_and_passes_its_self_check",
     "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_pitch_case_reads_the_recorded_sweep",
+    "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_pitch_slider_runs_the_pin_cell",
+    "crates/dhoby-ghaut/src/mc_demo/lumped/mod.rs::histories_in_the_cell_end_properly",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_lct008_rung_runs_a_whole_core_keff",
+    "crates/dhoby-ghaut/src/mc_demo/ugraphite/mod.rs::histories_in_the_mixture_end_properly_and_thermalise",
 ]
 
 [module."mod.rs"]
@@ -679,11 +684,25 @@ hash = "sha256:d6a45991a31a099838fa2e6e21fe333bbebdff247972c477d29fa6e5e5c0ffc9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
     "#1",
+    "#2",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []
+targets = [
+    "#0",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]

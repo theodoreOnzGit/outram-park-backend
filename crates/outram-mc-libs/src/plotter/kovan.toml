@@ -11,6 +11,10 @@ test_ids = [
     "crates/outram-mc-libs/src/plotter/numpy_ops.rs::union_sorts_and_dedups",
     "crates/outram-mc-libs/src/plotter/script.rs::base64_matches_rfc4648_vectors",
     "crates/outram-mc-libs/src/plotter/script.rs::python_literals",
+    "crates/outram-mc-libs/tests/model_diagnostics.rs::a_foreign_component_is_refused",
+    "crates/outram-mc-libs/tests/model_diagnostics.rs::diagnostics_change_nothing_are_independent_and_consistent",
+    "crates/outram-mc-libs/tests/model_lowering_bit_for_bit.rs::godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit",
+    "crates/outram-mc-libs/tests/model_lowering_bit_for_bit.rs::the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test",
     "crates/outram-mc-libs/tests/xs_and_tracks_plot_parity.rs::a_perturbed_value_is_detected",
     "crates/outram-mc-libs/tests/xs_and_tracks_plot_parity.rs::emitted_scripts_render_pixel_identical_to_openmc",
     "crates/outram-mc-libs/tests/xs_and_tracks_plot_parity.rs::plotted_data_is_bit_identical_to_openmc",
@@ -1039,16 +1043,33 @@ passed = [
     "#5",
     "#6",
     "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#13",
+    "#14",
+    "#15",
+]
 failed = []
+targets = [
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#13",
+    "#14",
+    "#15",
+]

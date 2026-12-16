@@ -2,6 +2,46 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-core"
 dir = "crates/kovan-core/src/artifact"
+test_ids = [
+    "crates/kovan-core/src/artifact/literature.rs::a_bad_anchor_is_reported_and_the_artifact_is_not_returned",
+    "crates/kovan-core/src/artifact/literature.rs::a_multi_series_body_is_sentinel_delimited",
+    "crates/kovan-core/src/artifact/literature.rs::a_paragraph_between_heading_and_fence_breaks_the_immediately_followed_rule",
+    "crates/kovan-core/src/artifact/literature.rs::a_plain_csv_artifact_reports_no_series",
+    "crates/kovan-core/src/artifact/literature.rs::a_region_must_be_normalised_and_non_degenerate",
+    "crates/kovan-core/src/artifact/literature.rs::a_sentinel_wrapped_body_round_trips_through_the_parser",
+    "crates/kovan-core/src/artifact/literature.rs::a_series_without_a_fence_is_skipped_not_merged",
+    "crates/kovan-core/src/artifact/literature.rs::a_string_value_mentioning_kovan_does_not_make_an_artifact",
+    "crates/kovan-core/src/artifact/literature.rs::a_valid_anchor_is_one_page_a_page_plus_region_or_a_range",
+    "crates/kovan-core/src/artifact/literature.rs::an_empty_document_yields_nothing_and_does_not_panic",
+    "crates/kovan-core/src/artifact/literature.rs::an_ordinary_toml_fence_is_not_an_artifact_and_is_not_a_problem",
+    "crates/kovan-core/src/artifact/literature.rs::an_unreadable_block_is_removed_by_its_heading",
+    "crates/kovan-core/src/artifact/literature.rs::anchored_to_page_selects_across_a_document",
+    "crates/kovan-core/src/artifact/literature.rs::blank_lines_between_heading_and_fence_are_fine",
+    "crates/kovan-core/src/artifact/literature.rs::block_span_covers_the_heading_through_the_body",
+    "crates/kovan-core/src/artifact/literature.rs::block_span_of_the_last_block_runs_to_eof",
+    "crates/kovan-core/src/artifact/literature.rs::contradictory_and_out_of_range_anchors_are_rejected",
+    "crates/kovan-core/src/artifact/literature.rs::covers_page_answers_the_follow_query",
+    "crates/kovan-core/src/artifact/literature.rs::csv_block_still_returns_one_plain_table",
+    "crates/kovan-core/src/artifact/literature.rs::csv_export_strips_the_comment_lines_of_an_older_body",
+    "crates/kovan-core/src/artifact/literature.rs::digitised_table_example_from_the_issue_keeps_its_csv_and_provenance",
+    "crates/kovan-core/src/artifact/literature.rs::line_numbers_point_at_the_heading",
+    "crates/kovan-core/src/artifact/literature.rs::no_series_renders_an_empty_body",
+    "crates/kovan-core/src/artifact/literature.rs::one_malformed_artifact_does_not_lose_the_others",
+    "crates/kovan-core/src/artifact/literature.rs::parses_the_annotation_example_from_the_issue",
+    "crates/kovan-core/src/artifact/literature.rs::region_round_trips_through_its_four_element_array_form",
+    "crates/kovan-core/src/artifact/literature.rs::removing_a_multi_series_artifact_leaves_the_next_one_intact",
+    "crates/kovan-core/src/artifact/literature.rs::render_artifact_block_keeps_a_non_empty_body",
+    "crates/kovan-core/src/artifact/literature.rs::render_artifact_block_round_trips_through_parse_document",
+    "crates/kovan-core/src/artifact/literature.rs::render_csv_body_is_a_bare_fence_with_only_the_data_inside",
+    "crates/kovan-core/src/artifact/literature.rs::series_headings_do_not_split_the_artifact_and_the_next_one_still_does",
+    "crates/kovan-core/src/artifact/literature.rs::series_round_trip_through_the_parser",
+    "crates/kovan-core/src/artifact/literature.rs::several_artifacts_are_returned_in_document_order_with_their_own_bodies",
+    "crates/kovan-core/src/artifact/literature.rs::source_reference_needs_no_body_at_all",
+    "crates/kovan-core/src/artifact/mod.rs::rendered_blocks_have_the_expected_spans_and_lines",
+    "crates/kovan-core/src/artifact/mod.rs::splice_lines_replaces_only_the_range",
+    "crates/kovan-core/src/artifact/relation.rs::part_of_is_additive_and_old_relations_load_unchanged",
+    "crates/kovan-core/src/artifact/scan.rs::has_kovan_table_is_structural",
+]
 
 [module."literature.rs"]
 path = "crate::artifact::literature"
@@ -969,3 +1009,56 @@ name = "scan_blocks_with"
 qual = "scan_blocks_with"
 hash = "sha256:905faff27934d61484ff48692df26e1782517cfd518d035efc60b5281a8ab98b"
 doc_hash = "sha256:030e67599eb8c8bfbc4357af656dcb6151d1737effcea95ae1d23143d0f14f67"
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

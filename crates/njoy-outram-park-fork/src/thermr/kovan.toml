@@ -3,6 +3,8 @@ kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/thermr"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::the_native_pipeline_builds_the_core_and_runs_it",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
     "crates/njoy-outram-park-fork/src/thermr/coherent.rs::bragg_reflection_cosines_are_physical",
     "crates/njoy-outram-park-fork/src/thermr/coherent.rs::cross_section_decreases_with_temperature",
     "crates/njoy-outram-park-fork/src/thermr/coherent.rs::cross_section_is_s_over_e_and_sawtooths",
@@ -41,6 +43,12 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/thermr/temperature_thinning.rs::bracket_finds_the_kept_neighbours",
     "crates/njoy-outram-park-fork/src/thermr/temperature_thinning.rs::byte_model_matches_the_graphite_tape",
     "crates/njoy-outram-park-fork/src/thermr/temperature_thinning.rs::leave_one_out_keeps_the_neighbours",
+    "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::bound_graphite_and_free_gas_agree_once_target_motion_is_sampled",
+    "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::diagnose_thermal_spectrum_reach",
+    "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::majorant_still_bounds_total_xs_with_bound_graphite",
+    "crates/outram-mc-libs/tests/material_sab_462_transport.rs::per_material_association_is_bit_identical_to_the_nuclide_binding_when_only_bound_materials_share_it",
+    "crates/outram-mc-libs/tests/material_sab_462_transport.rs::the_same_on_pointwise_endf_data",
+    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_lwr_thermal_pin_benchmark",
 ]
 
 [module."coherent.rs"]
@@ -1627,12 +1635,10 @@ hash = "sha256:a0998d4cf5fc831ded4b71b9eee98b3f21969b5324f1f808f42fd9a320be9d62"
 doc_hash = "sha256:0a2c4dcabd2d0c83a6f571b80cc0f5e611899e2fc32a7d5f234e09837196e070"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
     "#2",
     "#3",
     "#4",
@@ -1669,12 +1675,31 @@ passed = [
     "#35",
     "#36",
     "#37",
+    "#38",
+    "#39",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#1",
+    "#40",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+]

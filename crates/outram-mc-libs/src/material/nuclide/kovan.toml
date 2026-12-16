@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-mc-libs"
 dir = "crates/outram-mc-libs/src/material/nuclide"
+test_ids = ["crates/outram-mc-libs/tests/nuclide_from_hdf5_fissile.rs::a_fissile_nuclide_from_the_writer_converts_and_transports"]
 
 [module."hdf5_laws.rs"]
 path = "crate::material::nuclide::hdf5_laws"
@@ -536,3 +537,11 @@ name = "structural_nodes"
 qual = "structural_nodes"
 hash = "sha256:f6ed19b25ad2dfc87a74bed33ed4560ee752f09c95952b6529c1f2e08eacedbc"
 doc_hash = "sha256:27a5c942c10d7b8ab0e42c85c326dd8ecc8de11f291b50e8e16344bc635b0651"
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = ["#0"]
+failed = []
+targets = ["#0"]

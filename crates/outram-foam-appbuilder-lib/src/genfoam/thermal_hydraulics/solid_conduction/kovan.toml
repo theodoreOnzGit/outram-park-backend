@@ -19,6 +19,7 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::property_models_values_and_integrals",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::rz_mesh_geometry_and_lookup",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/solid_conduction/tests.rs::vacuum_gap_with_large_temperature_drop_converges",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."gap.rs"]
@@ -1078,8 +1079,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
@@ -1100,3 +1101,11 @@ passed = [
     "#15",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []
+targets = ["#16"]

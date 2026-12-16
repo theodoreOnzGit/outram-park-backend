@@ -55,6 +55,9 @@ test_ids = [
     "crates/outram-mc-libs/src/stochastic/spatial_index.rs::implemented_backends_answer_and_rtree_errors",
     "crates/outram-mc-libs/src/stochastic/spatial_index.rs::insert_and_clear_maintain_the_set",
     "crates/outram-mc-libs/src/stochastic/spatial_index.rs::kd_tree_matches_brute_force",
+    "crates/outram-mc-libs/tests/cls_scls_keff_pin_205.rs::multi_thread_cls_is_reproducible_across_thread_counts",
+    "crates/outram-mc-libs/tests/cls_scls_keff_pin_205.rs::multi_thread_scls_is_reproducible_across_thread_counts",
+    "crates/outram-mc-libs/tests/cls_scls_keff_pin_205.rs::single_thread_cls_and_scls_are_bit_identical_to_the_mutex_version",
 ]
 
 [module."benchmark.rs"]
@@ -1224,8 +1227,23 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#14",
+    "#20",
+    "#21",
+    "#52",
+    "#53",
+    "#54",
+]
 failed = []
+targets = [
+    "#14",
+    "#20",
+    "#21",
+    "#52",
+    "#53",
+    "#54",
+]

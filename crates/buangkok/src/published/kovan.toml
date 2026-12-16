@@ -14,11 +14,6 @@ test_ids = [
     "crates/buangkok/src/published/normal_operation_dose_by_distance.rs::the_curve_rises_to_1_5_km_then_falls_strictly",
     "crates/buangkok/src/published/normal_operation_dose_by_distance.rs::the_maximum_is_the_value_the_text_states_and_sits_at_1_5_km",
     "crates/buangkok/src/published/normal_operation_dose_by_distance.rs::the_table_has_all_twelve_published_distances",
-    "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::accident_external_band_against_table_9_whole_body",
-    "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::normal_operation_external_band_against_table_7",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::at_10_mwth_the_graph_is_unchanged_and_the_nrc_line_is_never_scaled",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_crossings_recompute_at_600_mwth",
-    "crates/sembawang/src/lwr_comparison.rs::htr10_dba_arm_is_table_8_and_meets_table_9_distances",
 ]
 
 [module."accident_dose_by_distance.rs"]
@@ -211,8 +206,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
@@ -230,19 +225,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = [
-    "#11",
-    "#12",
-    "#15",
-]
+passed = []
 failed = []
-targets = [
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-]

@@ -566,3 +566,17 @@ qual = "the_simulation_pauses_on_freeze_and_resumes_after_a_melt"
 hash = "sha256:240e0fc73c9767dc5aab90a83985f4ba4cc7bc8df80068696ab67bfd7b2d7a38"
 doc_hash = "sha256:9088de79c825f8a5a5c9333b2a51c17e3086f9d9373b66a184770320cf470c80"
 test = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

@@ -4,6 +4,7 @@ crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/htr10/core"
 test_ids = [
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::product_records_are_the_records_a_browser_saves",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::the_native_pipeline_builds_the_core_and_runs_it",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/mod.rs::a_cached_job_is_the_processed_job",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/mod.rs::a_worker_rebuilds_its_core_with_the_rods",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/mod.rs::the_jobs_are_dealt_once_each_longest_first",
@@ -14,6 +15,7 @@ test_ids = [
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/pool.rs::a_serial_restart_uses_one_worker_and_gives_the_same_k",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/pool.rs::a_stopped_run_frees_the_pool_and_keeps_no_tracks",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/pool.rs::every_product_reaches_every_other_worker_before_its_assembly",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/pool.rs::page_side_cost_of_a_100k_generation",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/pool.rs::the_pool_answer_does_not_depend_on_the_worker_count",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/pour.rs::a_pour_becomes_a_bed_cut_at_the_line",
     "crates/dhoby-ghaut/src/mc_demo/htr10/core/pour.rs::the_cap_is_derived_from_the_reference_pour",
@@ -1709,12 +1711,11 @@ hash = "sha256:6f0756460d2e51327e60e55295b7defdb4c0e186c0b831e94e2fc1ce5b822559"
 doc_hash = "sha256:7da6ebe00d68a81c4edf732e55f4f3cf7a837ea620c0ce36c760d618b9f12a9d"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
-    "#1",
     "#2",
     "#3",
     "#4",
@@ -1725,7 +1726,6 @@ passed = [
     "#9",
     "#10",
     "#11",
-    "#12",
     "#13",
     "#14",
     "#15",
@@ -1739,5 +1739,31 @@ passed = [
     "#23",
     "#24",
     "#25",
+    "#26",
+    "#27",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = [
+    "#5",
+    "#8",
+    "#9",
+    "#10",
+    "#13",
+    "#19",
+]
+failed = []
+targets = [
+    "#1",
+    "#5",
+    "#8",
+    "#9",
+    "#10",
+    "#12",
+    "#13",
+    "#19",
+]

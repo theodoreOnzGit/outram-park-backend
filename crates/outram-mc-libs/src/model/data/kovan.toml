@@ -177,3 +177,10 @@ name = "wrap_words"
 qual = "wrap_words"
 hash = "sha256:d00aee9588cee3867da8b5d9354a60572fe007773c9689abbf3d4e3e2c3706de"
 doc_hash = "sha256:1181c492bd4ac91ee36264ae4bb815e744b9c07abfa5943e4dd1de653feeb071"
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

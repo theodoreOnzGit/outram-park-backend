@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "outram-blender"
 dir = "crates/outram-blender/src/csg/plot"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
     "crates/outram-blender/src/csg/plot/annotate.rs::annotation_preserves_the_raster",
     "crates/outram-blender/src/csg/plot/annotate.rs::nice_steps",
     "crates/outram-blender/src/csg/plot/colour.rs::default_colour_stream_matches_openmc",
@@ -13,6 +14,8 @@ test_ids = [
     "crates/outram-blender/src/csg/plot/image.rs::ppm_matches_upstream_layout",
     "crates/outram-blender/src/csg/plot/slice.rs::pixel_centres_and_orientation",
     "crates/outram-blender/src/csg/plot/slice.rs::slice_classifies_material_void_and_outside",
+    "crates/outram-mc-libs/tests/model_diagnostics.rs::diagnostics_change_nothing_are_independent_and_consistent",
+    "crates/outram-mc-libs/tests/xs_and_tracks_plot_parity.rs::emitted_scripts_render_pixel_identical_to_openmc",
 ]
 
 [module."annotate.rs"]
@@ -1063,11 +1066,10 @@ doc_hash = "sha256:d6e78aab8a5955bae43769ac2b9366d2e5a8d37c471ee9f6b8279c0d3d255
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -1077,12 +1079,22 @@ passed = [
     "#7",
     "#8",
     "#9",
+    "#10",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#11",
+    "#12",
+]
 failed = []
+targets = [
+    "#0",
+    "#11",
+    "#12",
+]

@@ -3,6 +3,9 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/multi_region"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
+    "crates/nee_soon/tests/direct_coupling_steady_state.rs::a_non_converging_solve_reports_its_residuals",
+    "crates/nee_soon/tests/direct_coupling_steady_state.rs::monte_carlo_and_genfoam_reach_a_coupled_steady_state",
     "crates/outram-foam-appbuilder-lib/src/genfoam/multi_region/cell_overlap.rs::identical_meshes_map_as_the_identity",
     "crates/outram-foam-appbuilder-lib/src/genfoam/multi_region/cell_overlap.rs::sheared_cell_overlaps_by_closed_form",
     "crates/outram-foam-appbuilder-lib/src/genfoam/multi_region/cell_overlap.rs::slab_linear_field_ten_to_three_cells_is_exact",
@@ -2583,13 +2586,10 @@ doc_hash = "sha256:5b75c7caee9d57a03ec9601e14cb4c72b418abd41c6fd80328d4a9ec76e12
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
     "#5",
@@ -2638,12 +2638,24 @@ passed = [
     "#48",
     "#49",
     "#50",
+    "#51",
+    "#52",
+    "#53",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

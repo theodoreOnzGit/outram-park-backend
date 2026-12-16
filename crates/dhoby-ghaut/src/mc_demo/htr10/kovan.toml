@@ -3,7 +3,9 @@ kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/htr10"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_fuel_zone_case_runs_both_arms",
     "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_ladder_lands_on_a_kernel",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_pooled_kinf_is_run_keff_delta_par_in_bit_for_bit",
     "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_sweep_reads_the_record",
     "crates/dhoby-ghaut/src/mc_demo/htr10/rods.rs::a_live_sweep_rebuilds_then_runs",
     "crates/dhoby-ghaut/src/mc_demo/htr10/rods.rs::a_recorded_value_only_on_a_recorded_curve",
@@ -1054,13 +1056,11 @@ hash = "sha256:30e6e1e8b46e4e5b2044a03f87c705b6343db5b58457ba73357d10cce9e04e72"
 doc_hash = "sha256:31d26c21c28ffb97c82a43628dd796717a31824efbc83a5db8236f810d2f51d7"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
     "#1",
-    "#2",
     "#3",
     "#4",
     "#5",
@@ -1068,5 +1068,18 @@ passed = [
     "#7",
     "#8",
     "#9",
+    "#10",
+    "#11",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []
+targets = [
+    "#0",
+    "#2",
+]
