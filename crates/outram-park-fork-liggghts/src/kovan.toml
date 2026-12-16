@@ -4,6 +4,7 @@ crate = "outram-park-fork-liggghts"
 dir = "crates/outram-park-fork-liggghts/src"
 crate_root = true
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
     "crates/outram-mc-libs/src/pebble_beds/dem_bed.rs::a_settled_cylinder_bed_converts_to_cm",
     "crates/outram-mc-libs/src/pebble_beds/dem_bed.rs::refusals_and_a_known_overlap",
     "crates/outram-park-fork-liggghts/src/bonded.rs::bond_breaks_when_tensile_stress_exceeds_strength",
@@ -11907,7 +11908,6 @@ commit = "13e891e5b491e162abaf022ef19097f07222b12e"
 cargo_lock = "sha256:9ea4feecb4e34d9e997dcde52a632e4edb5049bfd18c492cbc8f7cd86b4345ed"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -12052,12 +12052,14 @@ passed = [
     "#142",
     "#143",
     "#144",
+    "#145",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = ["#0"]
 failed = []
+targets = ["#0"]

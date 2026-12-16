@@ -151,3 +151,10 @@ qual = "write_test_pdf"
 hash = "sha256:f11f3fac991f8f3634f5010364c9d386611199399831d7d87624066df04a79d1"
 doc_hash = "sha256:9ac460d32fd9b5bcb94739bf116b7f9f94d238ce6e05b1ac3bd3a2953ff4f012"
 test = true
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

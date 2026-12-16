@@ -81,3 +81,17 @@ qual = "star_velocity"
 hash = "sha256:e387bc50542ebcc481e1729cb923fe8343754c3a2e7ab47a755a178cfd50f50d"
 doc_hash = "sha256:6907a5ecf21fc83aa24d915564dad610fd1eb4edfcda28cd995008727b47209c"
 test = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
 dir = "crates/kovan/src/app/pdf_reader"
+test_ids = [
+    "crates/kovan/src/app/pdf_reader/relation_choice.rs::every_kind_is_reachable_from_both_windows_and_none_twice",
+    "crates/kovan/src/app/pdf_reader/relation_choice.rs::only_a_different_choice_writes",
+    "crates/kovan/src/app/pdf_reader/relation_choice.rs::the_target_list_shows_concepts_until_the_user_types",
+]
 
 [module."parts.rs"]
 path = "crate::app::pdf_reader::parts"
@@ -142,3 +147,21 @@ qual = "the_target_list_shows_concepts_until_the_user_types"
 hash = "sha256:38654b4caf11a9f5c1468299061769aa77e4638cb3a66a001569fc84acf0c373"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

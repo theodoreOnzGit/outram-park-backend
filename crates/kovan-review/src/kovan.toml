@@ -3,6 +3,38 @@ kind = "code_folder"
 crate = "kovan-review"
 dir = "crates/kovan-review/src"
 crate_root = true
+test_ids = [
+    "crates/kovan-review/src/bookmarks.rs::a_bad_file_is_unreadable_not_a_panic",
+    "crates/kovan-review/src/bookmarks.rs::a_failed_write_is_reported",
+    "crates/kovan-review/src/bookmarks.rs::add_rename_and_delete",
+    "crates/kovan-review/src/bookmarks.rs::an_old_folder_loads_and_a_written_file_reads_back",
+    "crates/kovan-review/src/bookmarks.rs::fuzzy_find_ranks_names_and_targets",
+    "crates/kovan-review/src/bookmarks.rs::keystore_reviewers_come_from_the_key_files",
+    "crates/kovan-review/src/bookmarks.rs::targets_describe_themselves",
+    "crates/kovan-review/src/bookmarks.rs::the_store_reads_writes_and_keeps_a_corrupt_file",
+    "crates/kovan-review/src/bookmarks.rs::the_user_is_the_keystore_reviewer_then_the_login",
+    "crates/kovan-review/src/code_connections.rs::a_corrupted_file_is_replaced_fresh_never_repaired",
+    "crates/kovan-review/src/code_connections.rs::connections_point_only_at_standard_corpus_concepts",
+    "crates/kovan-review/src/code_connections.rs::only_a_function_with_a_valid_review_gets_a_connection",
+    "crates/kovan-review/src/code_review_data.rs::after_a_compiler_index_the_review_graph_is_the_compilers",
+    "crates/kovan-review/src/code_review_data.rs::an_old_scip_index_is_offered_and_only_it_is_removed",
+    "crates/kovan-review/src/code_review_data.rs::the_data_folder_is_built_from_a_saved_index_and_knows_when_it_is_current",
+    "crates/kovan-review/src/lib.rs::the_scope_names_the_review_layer",
+    "crates/kovan-review/src/repo_management.rs::a_name_is_suggested_from_the_remote",
+    "crates/kovan-review/src/repo_management.rs::force_add_commit_push_takes_everything_but_ignored_files_and_never_main",
+    "crates/kovan-review/src/repo_management.rs::repositories_of_every_kind_are_added_when_compatible",
+    "crates/kovan-review/src/rust_analyzer_setup.rs::a_version_line_is_installed_and_a_rustup_proxy_without_the_component_is_not",
+    "crates/kovan-review/src/rust_analyzer_setup.rs::an_install_counts_only_when_the_program_then_runs",
+    "crates/kovan-review/src/rust_analyzer_setup.rs::the_probe_runs_the_program_and_reports_a_missing_one",
+    "crates/kovan-review/src/scip.rs::columns_convert_between_encodings",
+    "crates/kovan-review/src/scip.rs::decodes_and_resolves_by_location",
+    "crates/kovan-review/src/scip.rs::derived_items_are_generated",
+    "crates/kovan-review/src/scip.rs::duplicate_documents_merge_and_same_file_picks_nearest",
+    "crates/kovan-review/src/scip.rs::partitions_merge_and_resolve_across_each_other",
+    "crates/kovan-review/src/scip.rs::paths_mentioning_a_folder_are_listed_for_the_not_indexed_warning",
+    "crates/kovan-review/src/scip.rs::truncated_input_is_an_error",
+    "crates/kovan-review/src/scip.rs::windows_separators_in_document_paths_are_normalised",
+]
 
 [module."bookmarks.rs"]
 path = "crate::bookmarks"
@@ -1541,3 +1573,48 @@ qual = "windows_separators_in_document_paths_are_normalised"
 hash = "sha256:e5fb760d7b0dc1dad4e8193b4b9024f51691c430706969adb6fc1ca83e3fa13e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

@@ -85,3 +85,10 @@ qual = "zero_tolerance_is_deplete_coupled"
 hash = "sha256:ab33773d1ef46592eabc392a22a6faf2b5f36ef7a690ba894ff65bc2d5a4d49f"
 doc_hash = "sha256:02ff1743ebee15cc5490598fc1d5f05823700caec8fdaa78df4e7cf77e3e78e2"
 test = true
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

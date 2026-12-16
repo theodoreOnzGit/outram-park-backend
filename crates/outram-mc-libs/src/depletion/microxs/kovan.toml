@@ -77,3 +77,10 @@ qual = "threshold_is_respected"
 hash = "sha256:351bbc48c3e84c7dfd8c48ab9f4c7cb56172743c6f38247434188e7c9aaf9786"
 doc_hash = "sha256:016e0ad513e77a57540ea40dd6d86e365af646f4c17a883b67a5d04165a37716"
 test = true
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

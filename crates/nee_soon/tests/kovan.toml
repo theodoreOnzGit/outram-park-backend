@@ -22,6 +22,7 @@ test_ids = [
     "crates/nee_soon/tests/mgxs_multiplicity_infinite_medium.rs::multiplicity_closes_the_infinite_medium_eigenvalue",
     "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::compositions_are_the_cited_ones_and_gaps_are_left_out_unrenormalised",
     "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::every_arm_assembles_and_the_assembled_fractions_match_table_3_3",
+    "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::kinf_runs_end_to_end",
     "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::pins_fit_and_analytic_fractions_match_arc228_table_3_3",
     "crates/nee_soon/tests/system_coupling.rs::coupled_matches_monolithic_and_loose_coupling_is_first_order",
     "crates/nee_soon/tests/system_coupling.rs::the_feedback_through_the_port_is_the_hand_doppler",
@@ -661,8 +662,8 @@ doc_hash = "sha256:614582c40f29a057ebf729aaff344467c4a4c69bbfbcfab7c5bc6216d607c
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
@@ -684,15 +685,35 @@ passed = [
     "#16",
     "#17",
     "#18",
-    "#19",
     "#20",
     "#21",
+    "#22",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#10",
+    "#13",
+    "#14",
+    "#15",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#10",
+    "#13",
+    "#14",
+    "#15",
+    "#19",
+]

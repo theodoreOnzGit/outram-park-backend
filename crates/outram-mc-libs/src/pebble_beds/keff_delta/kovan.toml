@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-mc-libs"
 dir = "crates/outram-mc-libs/src/pebble_beds/keff_delta"
+test_ids = ["crates/outram-mc-libs/src/pebble_beds/keff_delta/distributed.rs::any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit"]
 
 [module."distributed.rs"]
 path = "crate::pebble_beds::keff_delta::distributed"
@@ -57,3 +58,11 @@ name = "transport_chunk"
 qual = "transport_chunk"
 hash = "sha256:02df93a6a5fbb9a6b7d5d29a7edf7f9aa2c87531a064aab4508dadae826dec28"
 doc_hash = "sha256:f295e7901a3befe75c49be3e4297e37d47e301d504a5b6253b814ed69475fc15"
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = ["#0"]
+failed = []
+targets = ["#0"]

@@ -3,6 +3,24 @@ kind = "code_folder"
 crate = "kovan-core"
 dir = "crates/kovan-core/src"
 crate_root = true
+test_ids = [
+    "crates/kovan-core/src/classification.rs::the_inbox_is_one_topic_and_empty_means_nothing",
+    "crates/kovan-core/src/document.rs::a_document_tracks_dirt_and_refuses_a_stale_base",
+    "crates/kovan-core/src/document.rs::a_revision_is_the_sha256_of_the_bytes",
+    "crates/kovan-core/src/document.rs::append_block_separates_with_one_blank_line",
+    "crates/kovan-core/src/interop.rs::a_reimport_is_planned_per_file",
+    "crates/kovan-core/src/interop.rs::entries_are_checked_before_reading",
+    "crates/kovan-core/src/interop.rs::the_manifest_round_trips_and_is_checked",
+    "crates/kovan-core/src/interop.rs::the_three_way_table",
+    "crates/kovan-core/src/interop.rs::unsafe_names_are_refused",
+    "crates/kovan-core/src/lib.rs::the_scope_names_the_research_engine",
+    "crates/kovan-core/src/node_id.rs::a_concept_knows_its_parent",
+    "crates/kovan-core/src/node_id.rs::every_form_round_trips",
+    "crates/kovan-core/src/node_id.rs::graph_ids_read_into_the_library_namespace",
+    "crates/kovan-core/src/node_id.rs::malformed_strings_are_rejected_with_the_reason",
+    "crates/kovan-core/src/node_id.rs::namespaces_keep_identical_paths_apart",
+    "crates/kovan-core/src/workspace.rs::a_workspace_stages_and_records_changes",
+]
 
 [module."classification.rs"]
 path = "crate::classification"
@@ -881,3 +899,34 @@ qual = "a_workspace_stages_and_records_changes"
 hash = "sha256:ede574deb184615158ad910fbdf18b008c0fb7a6e363b72a42ccf3b65f45411e"
 doc_hash = "sha256:b9fb7d62511f8ac8bee20edc373b4841c631b0a42d90963d9a1eaa434a0e62e4"
 test = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

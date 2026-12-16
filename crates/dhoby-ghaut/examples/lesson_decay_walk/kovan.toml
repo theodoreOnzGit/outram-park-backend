@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/examples/lesson_decay_walk"
+test_ids = [
+    "crates/dhoby-ghaut/tests/lesson_decay_walk.rs::a_gaussian_step_jumps_layers_and_wos_does_not",
+    "crates/dhoby-ghaut/tests/lesson_decay_walk.rs::release_against_crank",
+]
 
 [module."decay.rs"]
 path = "example:lesson_decay_walk::decay"
@@ -330,8 +334,22 @@ hash = "sha256:3184df9cc99ebdf725a09d84a731b7a88e376277fef0d49931e05d83bd8b6ded"
 doc_hash = "sha256:869dadaeffba05ab2b927ccd3779437e4c5d23cd43f957eedffd03d93f972210"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = []
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+]

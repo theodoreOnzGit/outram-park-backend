@@ -16,6 +16,7 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/src/msre/web/keff.rs::the_raster_draws_the_assembled_geometry",
     "crates/outram-park-digital-twin-engine/src/msre/web/keff.rs::the_wire_round_trips",
     "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pool_without_workers_fails_cleanly",
+    "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
     "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::presets_and_worker_counts",
     "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::the_split_runs_a_c_d_and_pairs_them",
 ]
@@ -928,8 +929,8 @@ test = true
 path = "crate::msre::web"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
@@ -945,7 +946,32 @@ passed = [
     "#10",
     "#11",
     "#12",
-    "#13",
     "#14",
+    "#15",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#5",
+    "#6",
+    "#8",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#5",
+    "#6",
+    "#8",
+    "#13",
+]

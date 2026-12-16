@@ -3,6 +3,11 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/depletion"
 test_ids = [
+    "crates/outram-mc-libs/tests/depletion_coupled_to_transport.rs::depletion_collapses_against_a_transport_solved_spectrum_each_step",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::a_critical_enrichment_search_writes_a_burnable_nuclide_with_transport",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup_bracketed",
+    "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
     "crates/petir/src/depletion/cram.rs::complex_arithmetic",
     "crates/petir/src/depletion/cram.rs::degenerate_cases_and_errors",
     "crates/petir/src/depletion/cram.rs::long_chain_atom_conservation",
@@ -1065,15 +1070,10 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
     "#5",
     "#6",
     "#7",
@@ -1092,5 +1092,30 @@ passed = [
     "#20",
     "#21",
     "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]

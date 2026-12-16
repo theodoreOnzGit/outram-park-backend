@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "nee_soon"
 dir = "crates/nee_soon/src/mc_rungs"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
     "crates/nee_soon/src/mc_rungs/godiva.rs::the_sphere_is_the_benchmark_sphere",
     "crates/nee_soon/src/mc_rungs/hst009.rs::the_case_is_the_benchmark_model",
     "crates/nee_soon/src/mc_rungs/htr10_core.rs::codes_counts_and_the_wire_form",
@@ -1411,11 +1412,10 @@ doc_hash = "sha256:5cce75af6b2ac7fa53411846c1fadf5c2c2e8abea84b5d44f7a8e5a6deae9
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -1424,5 +1424,14 @@ passed = [
     "#6",
     "#7",
     "#8",
+    "#9",
 ]
 failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = ["#0"]
+failed = []
+targets = ["#0"]

@@ -13,6 +13,10 @@ test_ids = [
     "crates/outram-mc-libs/src/depletion/integrators.rs::a_negative_observed_order_is_a_result_not_an_error",
     "crates/outram-mc-libs/src/depletion/integrators.rs::a_pebble_recirculation_rate_removes_the_expected_fraction",
     "crates/outram-mc-libs/src/depletion/integrators.rs::a_removal_rate_lands_on_the_diagonal",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::thorium_breeding_and_pa_removal",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::tracking_on_transport_spectra",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::zinc68_isomer_branching_is_the_default",
+    "crates/outram-mc-libs/tests/coupled_operator.rs::coupled_operator_normalises_as_upstream",
     "crates/outram-mc-libs/tests/depletion_chain_xml_vs_transcription.rs::a_fission_energy_the_file_does_not_carry_is_refused",
     "crates/outram-mc-libs/tests/depletion_chain_xml_vs_transcription.rs::both_chains_build_the_same_burnup_matrix",
     "crates/outram-mc-libs/tests/depletion_chain_xml_vs_transcription.rs::the_parsed_chain_equals_the_hand_transcription",
@@ -22,6 +26,10 @@ test_ids = [
     "crates/outram-mc-libs/tests/depletion_step_convergence.rs::the_integrator_orders_are_what_was_measured",
     "crates/outram-mc-libs/tests/depletion_step_convergence.rs::the_predictor_converges_first_order_in_k_inf",
     "crates/outram-mc-libs/tests/depletion_step_convergence.rs::xe135_needs_the_step_to_resolve_its_half_life",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::a_critical_enrichment_search_writes_a_burnable_nuclide_with_transport",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup_bracketed",
+    "crates/outram-mc-libs/tests/microxs_from_transport.rs::microxs_and_flux_by_material_from_transport",
     "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_burnup",
     "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
 ]
@@ -2176,10 +2184,6 @@ passed = [
     "#7",
     "#8",
     "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
     "#14",
     "#15",
     "#16",
@@ -2187,12 +2191,39 @@ passed = [
     "#18",
     "#19",
     "#20",
+    "#21",
+    "#22",
+    "#27",
+    "#28",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#18",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#28",
+]
 failed = []
+targets = [
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#18",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#28",
+]

@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "chem-eng-real-time-process-control-simulator"
 dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain"
+test_ids = [
+    "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/wrapper_tests.rs::c2d_and_stepping_are_bit_identical_to_petir",
+    "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/wrapper_tests.rs::d2c_and_discrete_constructors_are_bit_identical_to_petir",
+    "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/wrapper_tests.rs::every_petir_error_maps_to_the_variant_of_the_same_name",
+]
 
 [module."continuous_tf.rs"]
 path = "crate::agentic::beta_testing::z_domain::continuous_tf"
@@ -249,3 +254,21 @@ qual = "ok"
 hash = "sha256:6e3079913aca792c772a92900ad7860b3db4e2ac8d553e77e9dc59388cfff19d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

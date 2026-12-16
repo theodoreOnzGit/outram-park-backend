@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-mc-libs"
 dir = "crates/outram-mc-libs/examples/lesson_fission_products"
+test_ids = ["crates/outram-mc-libs/tests/lesson_fission_products.rs::sampler_reproduces_the_exact_law_on_u235"]
 
 [module."data.rs"]
 path = "example:lesson_fission_products::data"
@@ -303,3 +304,11 @@ name = "table_pdf"
 qual = "table_pdf"
 hash = "sha256:9f8b740619255a4167f0d57d8cd044d220930d08440b6eef5dc3e46fd0cef184"
 doc_hash = "sha256:b3a3619696ee80d2d185ae0218ca0f597d18d4a3eb69d09071959065d8e0f67e"
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = ["#0"]
+failed = []
+targets = ["#0"]

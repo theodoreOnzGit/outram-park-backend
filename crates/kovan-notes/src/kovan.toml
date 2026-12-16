@@ -3,6 +3,11 @@ kind = "code_folder"
 crate = "kovan-notes"
 dir = "crates/kovan-notes/src"
 crate_root = true
+test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_engine_thread_runs_the_headless_sequence",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_is_deterministic",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_matches_the_committed_fixture",
+]
 
 [module."advanced_git.rs"]
 path = "crate::advanced_git"
@@ -8221,3 +8226,19 @@ name = "utc_now_iso8601"
 qual = "utc_now_iso8601"
 hash = "sha256:d65f30f7568535ef0bd676c089c67c37820972dec7bd870c0b98c4ccf9b975c8"
 doc_hash = "sha256:5d8d3c2c6d502dbe683fd4c4b9b6134c4ec00b41fb17dca477b4058dbe90d690"
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]
