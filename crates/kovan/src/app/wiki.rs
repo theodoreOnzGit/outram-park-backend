@@ -249,6 +249,11 @@ impl WikiState {
         Ok(())
     }
 
+    /// Whether the ingest form is open: a preview awaits its classify step.
+    pub(super) fn ingest_open(&self) -> bool {
+        self.ingest_flow.is_some()
+    }
+
     /// Draw the ingest form, if one is open. Returns the citekey the paper
     /// was ingested under, the frame ingestion succeeds — the caller
     /// activates it immediately (op-sr4n.2: "Ingest & Open" must actually

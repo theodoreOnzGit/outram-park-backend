@@ -2237,6 +2237,101 @@ hash = "sha256:b780f53dc859bb5432eaf23917f9206b5f0d3e10f50bd8145ae792eb955f1295"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[module."file_picker.rs"]
+path = "crate::app::file_picker"
+
+[[module."file_picker.rs".function]]
+id = "fn:613112a679d4fca5"
+name = "FileDialogTarget"
+qual = "FileDialogTarget"
+item = "type"
+shape = "enum"
+hash = "sha256:f856ad4b516b987e0938b5fd4bc02505def3c0d7f7e2ba4a6d4a1b970101859b"
+doc_hash = "sha256:88fe3e7fd8463651891212f9672de4e6fb151e9d1954fc1f9e3f9c01f010d556"
+
+[[module."file_picker.rs".function]]
+id = "fn:0f318fb9a663b5ed"
+name = "default_filter"
+qual = "FileDialogTarget::default_filter"
+hash = "sha256:374cf3c72738deeb385a9800331a209617c5643837afedeff68b8a554b2acbea"
+doc_hash = "sha256:0f4cee77bf08a6ae7bc5eee6a42011db6605330721d5b935f7cc50746939d1c7"
+
+[[module."file_picker.rs".function]]
+id = "fn:502ace41599c4efa"
+name = "is_directory"
+qual = "FileDialogTarget::is_directory"
+hash = "sha256:1d75a34b352bb7b629363f61dd64b99ee902cee19ffab606437891077abc4590"
+doc_hash = "sha256:1be331a7df141e216b7e4447ba524c9f74f6d76344b69a1626ecdb508a86bc6f"
+
+[[module."file_picker.rs".function]]
+id = "fn:4325df73630a1088"
+name = "is_save"
+qual = "FileDialogTarget::is_save"
+hash = "sha256:b9f7faa19b66b90bf0ace111f77e586d5f522c4bc81d2e45725538b56dde0f1b"
+doc_hash = "sha256:e02cee1fb3a6fa4d2a5b337efb9cfa7583a91def461674b0feeaf53fe8235a6b"
+
+[[module."file_picker.rs".function]]
+id = "fn:5848a010a2182317"
+name = "FilePicker"
+qual = "FilePicker"
+item = "type"
+shape = "struct"
+hash = "sha256:6dc3f99ebedd4a4d6ff44d9b068de824f15ba2dec50c7f6b4f5b31150ff84046"
+doc_hash = "sha256:c9f068fb19708bd071237533536458d72d5c4c97aae0d654dd87df586a10c65a"
+
+[[module."file_picker.rs".function]]
+id = "fn:3ff24620163ccbae"
+name = "default"
+qual = "FilePicker::default"
+hash = "sha256:a94a15eaf6a5dcbbbba69d2bcd5367facd7b6a3d91907863a49a2d3b73b8106b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."file_picker.rs".function]]
+id = "fn:498db2c68463b840"
+name = "open"
+qual = "FilePicker::open"
+hash = "sha256:88d65682ba0b21b5e7ba0514ecaeedc8bfe67f1c661b6c1efa9e492c07aa7a01"
+doc_hash = "sha256:c963d651422d535719b72d2e9322380c3e8c1a74739567a2861d47677cda8337"
+
+[[module."file_picker.rs".function]]
+id = "fn:a2548631bc624db7"
+name = "picked"
+qual = "FilePicker::picked"
+hash = "sha256:c0a1a469ecc76cf2ad0f20c4f79dcc65d3f9639f6bd3dc4f16a32449362fbbe1"
+doc_hash = "sha256:4cfb9d2554c6acae2a76a1ac531aec58149fec78bb961b8ad0ce2a8f8cf729ff"
+
+[[module."file_picker.rs".function]]
+id = "fn:563f7f31bd06b141"
+name = "ui"
+qual = "FilePicker::ui"
+hash = "sha256:630b2abbc93a0431c2e0e09d3250b3855c2f457f705d4ebf1b049da2cff7aae8"
+doc_hash = "sha256:74a74a8d7b5b5f9c25cae7c719de91cd99cc25743e7169f86b2295f68b7d796c"
+
+[[module."file_picker.rs".function]]
+id = "fn:43c9e8fdd2fcf443"
+name = "PickedFile"
+qual = "PickedFile"
+item = "type"
+shape = "struct"
+hash = "sha256:0cb548814a27cc2141d96d86bd8361b66a6bf3286b72fb67a952c4dcebaaf483"
+doc_hash = "sha256:2f5694fc46ffc02a1fa3661bf495c6e68339a22668d6264b10db49abb7f16f96"
+
+[[module."file_picker.rs".function]]
+id = "fn:ffc8591acd5e736e"
+name = "a_pick_is_handed_back_with_the_action_that_asked_for_it"
+qual = "a_pick_is_handed_back_with_the_action_that_asked_for_it"
+hash = "sha256:97175726560c6b944459ada723fce227ae6ccd7bf689ec49e86e8db3f2900523"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."file_picker.rs".function]]
+id = "fn:9b6fe3a757bfd4d7"
+name = "each_target_picks_the_right_kind_of_path"
+qual = "each_target_picks_the_right_kind_of_path"
+hash = "sha256:790c7dcef01a2bceb428bd8c8d67f65e52c8ee91d1af8e715d8a82ff0c6bdc19"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."headless_shot.rs"]
 path = "crate::app::headless_shot"
 
@@ -2660,6 +2755,63 @@ name = "the_old_scip_index_is_offered_unless_the_run_writes_a_new_one"
 qual = "the_old_scip_index_is_offered_unless_the_run_writes_a_new_one"
 hash = "sha256:bf20efca69da8a885462cc70bdd5ac5c33af1b9abda8f9691f60b211f55092fe"
 doc_hash = "sha256:674734324e81f66b8d54bfdd486eb153e20f20eb2bb9e8cd4429eb3cf11143fe"
+test = true
+
+[module."ingest_prompt.rs"]
+path = "crate::app::ingest_prompt"
+
+[[module."ingest_prompt.rs".function]]
+id = "fn:16bd02ef020a74a5"
+name = "IngestPrompt"
+qual = "IngestPrompt"
+item = "type"
+shape = "struct"
+hash = "sha256:c1e8e5e01339fc41454dd319d94d839faaa6053b5afe2aacadfb0a30b974a939"
+doc_hash = "sha256:9e4f98bab5993103b2ea943939aeeb4ffcca96f29b5527b867f8c876fd3624b0"
+
+[[module."ingest_prompt.rs".function]]
+id = "fn:55024134f5f05584"
+name = "answer"
+qual = "IngestPrompt::answer"
+hash = "sha256:e18ea6c8244019095cef523d4b1b32af83c015b64e8ba32d1a2d9dbf81838da0"
+doc_hash = "sha256:96cfa6a24258a5d033ecbc8957bf3525f06e1b8743176db2f7ef1afca89a910d"
+
+[[module."ingest_prompt.rs".function]]
+id = "fn:e2d3cc7ba8903369"
+name = "dismiss"
+qual = "IngestPrompt::dismiss"
+hash = "sha256:4456b60beb9d3caddf4c970bbf94a1733d24a7c5593dbb8f7a5464e1a9a3ab42"
+doc_hash = "sha256:ef298ff8f26c8a87390c84cb796aa3babd8e2c6bffa7e6bd6008e3dc4d1774d7"
+
+[[module."ingest_prompt.rs".function]]
+id = "fn:d2802c01073da642"
+name = "offer"
+qual = "IngestPrompt::offer"
+hash = "sha256:60d8d761ffe1411d51994437691f164ded18f42a8b6122baf6e24abba8c399c2"
+doc_hash = "sha256:2af46ec4594f8cd710d1e74402a5573eb3de975f71df7b270fa83e229696a736"
+
+[[module."ingest_prompt.rs".function]]
+id = "fn:70ed2514316b30b8"
+name = "ui"
+qual = "IngestPrompt::ui"
+hash = "sha256:056cf3f18aefdaee835cbdaf775a79b35d90dd9673a08d5ac90f18716686c506"
+doc_hash = "sha256:9d01b3b55f28628cd3dbe0c7815f5ab48759cdb52288703df9ecb9e5a8237979"
+
+[[module."ingest_prompt.rs".function]]
+id = "fn:c6a0df74af1de0da"
+name = "IngestPromptRequest"
+qual = "IngestPromptRequest"
+item = "type"
+shape = "enum"
+hash = "sha256:2d0461b89e8cacc3cb81cbef2ed9e7b50d68de5ddbf9b4eaf3522d463bfe7688"
+doc_hash = "sha256:73920a88aa08d5a18e8fb4e46ce371f27e0ae8f63480de1c238b6bc5b0872090"
+
+[[module."ingest_prompt.rs".function]]
+id = "fn:53b9e5208f8ecb3d"
+name = "an_answer_closes_the_prompt_and_says_what_to_do"
+qual = "an_answer_closes_the_prompt_and_says_what_to_do"
+hash = "sha256:92f20953ace87273926d205be8c0d7c8c75a9274a30d1b97d5b95683c98d4f75"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
 [module."key_window.rs"]
@@ -3848,7 +4000,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:0d44e6e6404bd6ac66176904e58680d0d83d524eb94d2ead7b5b067a3fab2e66"
+hash = "sha256:311d503f336b2ff3245e8f812952dcdc33a3c7362e20a3d79cd9cf5d85ca8649"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -3876,7 +4028,7 @@ doc_hash = "sha256:ebfcba9feade56ec80729bef37a1bc2542b3b27fba3a0f3ae99e659ed8915
 id = "fn:60285a59cff6f782"
 name = "default"
 qual = "DigitiseApp::default"
-hash = "sha256:516d14715370085a0ce9f300a2a675a3946a87f2bd239080273af8ca0c0639ef"
+hash = "sha256:296e3e70c1eb8cdf86d43aa53f8a2c3ad2874de82abe4b987adba3d0a4cab3f5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -3894,10 +4046,17 @@ hash = "sha256:ae8be179dc2bec5c4bda7d231ac2b6c0c57478727961e5a449b9d35f69e4ca33"
 doc_hash = "sha256:bf591e2248ffcde70c23074eea310e475c5e3064fb8f3ba8c770f022c8d57f9f"
 
 [[module."mod.rs".function]]
+id = "fn:fb222d0677ac6376"
+name = "handle_ingest_prompt"
+qual = "DigitiseApp::handle_ingest_prompt"
+hash = "sha256:02711426093ce811bd01ed37caaaf8238bd93df9854461b7433e799bea9575ce"
+doc_hash = "sha256:b31f1c255439184bb7e04dd74aa9e22abcc0dfcac90ebf7505dad192292fba28"
+
+[[module."mod.rs".function]]
 id = "fn:8603c1a0f5edb253"
 name = "handle_picked_file"
 qual = "DigitiseApp::handle_picked_file"
-hash = "sha256:6c47cd32f936b9c0ca3e491b94580c54cfe94bc1e0b2d61312fa1f4a5d0ace01"
+hash = "sha256:99bb408fc10ddcf1adecddaa2834a20863e0393f6b6c0f717a06a280c004cdf2"
 doc_hash = "sha256:281dc063f5dd01a226be738b02bbd71c18363b0c75850d38e840be9c3af0aca3"
 
 [[module."mod.rs".function]]
@@ -3918,8 +4077,8 @@ doc_hash = "sha256:c64ba750bbbdccc4bc71886bc150698dd73b144c058c4a5eb3181ef0d6e12
 id = "fn:5d4de07d3f3dca84"
 name = "ingest_prompt_ui"
 qual = "DigitiseApp::ingest_prompt_ui"
-hash = "sha256:d81fe34279a592a7a2b35399b35c59d23d8ad6a114037f827bf6c94e8d4db9eb"
-doc_hash = "sha256:6d01f21f7b4cd61f26736c423e81f6ddbc51b75512770aa5930926b3b0041183"
+hash = "sha256:1c11284e8ca317d58f444a03296743a223f71bd4bb628136dd14d2f1ace4ffa4"
+doc_hash = "sha256:88a5ec7fae2454aed1926e87c10a3bc8b7491c145499b6d655cdb3e017fc3503"
 
 [[module."mod.rs".function]]
 id = "fn:8139d983c747865a"
@@ -3953,7 +4112,7 @@ doc_hash = "sha256:cf1040baab9523929d2a08ddc9089df344127ad9331874138c217d2287a54
 id = "fn:61c85cb52172d0c6"
 name = "offer_ingest_if_new"
 qual = "DigitiseApp::offer_ingest_if_new"
-hash = "sha256:d77d1c78cd69de4f291fff816a7627c8bd4af97879cd4bb1eeee598560acd2d2"
+hash = "sha256:42e77dbfbc658ecc3fb9fefcceb4155d78e27acac237a72cc4f1f077c5550186"
 doc_hash = "sha256:a71c41849e512f99e593b3da4e6a7ef1838b05d5030ef8368ea903f66e505378"
 
 [[module."mod.rs".function]]
@@ -4002,14 +4161,14 @@ doc_hash = "sha256:7610bedb10d046134594d47b28be611dd913cdc07906522665ad23a3c4ed7
 id = "fn:ba90106022b709c7"
 name = "open_picker"
 qual = "DigitiseApp::open_picker"
-hash = "sha256:d0bf7ac37d0f861d64224f28353c229924ba737bcf0560e97d0f989a6d7c711f"
-doc_hash = "sha256:fa1b537fa45ed0c17905bde9d4e4a3985cdfadf433576fef507a7d5bea563912"
+hash = "sha256:6f425a9c8a9e4ee55fc7c2695ec10747c455eee4752523ab5ae3ec0c1043f288"
+doc_hash = "sha256:0ce22f52e19ba5a9a712fa60dc0f6f8f70afe97cdcb29c7ebfa66cda77f52650"
 
 [[module."mod.rs".function]]
 id = "fn:41c9eea344c62659"
 name = "open_picker_named"
 qual = "DigitiseApp::open_picker_named"
-hash = "sha256:f9de23dc952b4c50706e2aff5c8ad7f3e1e65ba552ff0c0c6fa3e5bf81d13936"
+hash = "sha256:63648cedbcf5c4c50a60725340098a37fb968d7b4ff06ca688212378d08dce50"
 doc_hash = "sha256:7f830f975f2dbefd446915262c3847a5f88e3653dd41a3a582e8ffdd3688c990"
 
 [[module."mod.rs".function]]
@@ -4149,38 +4308,8 @@ doc_hash = "sha256:485df056dc858bfafcccf96b587fab17402154215bf031c8592cbfb5db5a7
 id = "fn:88d9fd55e67bc6d0"
 name = "ui"
 qual = "DigitiseApp::ui"
-hash = "sha256:df466f74acf212d281393965e641ccf8e80918b62fca25a4907971d15cd17aa5"
+hash = "sha256:d8b7ab37b1759e75a2a3dc9ac1b3e114915b43776ac9868153adf7346df733d6"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."mod.rs".function]]
-id = "fn:c7e43b6343609b5e"
-name = "FileDialogTarget"
-qual = "FileDialogTarget"
-item = "type"
-shape = "enum"
-hash = "sha256:4bb377995ed6f3031c5bcb027d933ae232da1d8ee085aaee01cdb1f4efd5b44a"
-doc_hash = "sha256:88fe3e7fd8463651891212f9672de4e6fb151e9d1954fc1f9e3f9c01f010d556"
-
-[[module."mod.rs".function]]
-id = "fn:87c76f5127667f66"
-name = "default_filter"
-qual = "FileDialogTarget::default_filter"
-hash = "sha256:356ba85b9b11e23c188d42cde9f7b7da46caafc3025ff8c881c867511b24a37b"
-doc_hash = "sha256:081200ca1ff0d15a872a83d7866fe882458a5a95e6202e521d8f63e41138bec5"
-
-[[module."mod.rs".function]]
-id = "fn:534646dec8c701d6"
-name = "is_directory"
-qual = "FileDialogTarget::is_directory"
-hash = "sha256:d8a5c4838fe4eb9c1cbd0c681fc35c5f2b2ef33968b28eacf432fca1a8a04f42"
-doc_hash = "sha256:f6b02ef86cd2f77502c714bb99a7bd20406547e337433fc7e820bded5c7bdd77"
-
-[[module."mod.rs".function]]
-id = "fn:b504bc08f44daf36"
-name = "is_save"
-qual = "FileDialogTarget::is_save"
-hash = "sha256:1e5a1653eef3426fa8b6a41dea633d0107b64af5084093fadeff26f627195cc6"
-doc_hash = "sha256:b49e299f97df537310e8956161901a77560a6a2b9e2717981cf4eb2a1ab631b7"
 
 [[module."mod.rs".function]]
 id = "fn:f2a598cd8b987043"
@@ -4549,7 +4678,7 @@ test = true
 id = "fn:201b98ab50bd7712"
 name = "opening_a_pdf_finds_its_paper_or_offers_ingest"
 qual = "opening_a_pdf_finds_its_paper_or_offers_ingest"
-hash = "sha256:8250ac38bd4ab4a9d4a3c4d843536a07e28e58d669dc38d1a59cf8f655bf1575"
+hash = "sha256:b2f19737a7603cf757c56899b571aa6e075fb62ce22436a6d5d7cbd4c188392a"
 doc_hash = "sha256:cbe9fece0832518dfc740188cdb5f87d6078f46d7e90a5968dce1a061d0e272d"
 test = true
 
@@ -4630,6 +4759,14 @@ name = "switching_major_tabs_comes_back_to_the_pdf_reader"
 qual = "switching_major_tabs_comes_back_to_the_pdf_reader"
 hash = "sha256:a24b722a97a49774ef9d5e4daf882f2b0572920360e237b0fbc951242dd927fa"
 doc_hash = "sha256:c27eb3cb13f671e7225632251a8e96136a662427a860d4135cfc323adbec50cc"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:4b1939b933dfd161"
+name = "the_ingest_prompt_answer_is_carried_out_by_the_app"
+qual = "the_ingest_prompt_answer_is_carried_out_by_the_app"
+hash = "sha256:15602b0ddf8d91641f514e225346943f8bc14a77f8adc05c4a7ce6ac47a447cd"
+doc_hash = "sha256:7ac4ce8830b19b08b380667eb0ea25469a31242ce6a70b94f9a479dfec76fe16"
 test = true
 
 [[module."mod.rs".function]]
@@ -9501,7 +9638,7 @@ name = "WikiState"
 qual = "WikiState"
 item = "type"
 shape = "struct"
-hash = "sha256:eac61d5aa26d2767eadf99e0dc3561848bb084cc38ba81ee1eb19d09c79a321b"
+hash = "sha256:321b0088c62d7393286f87043c6d440c25fd95a7d6ebd07bf6db87f44fceb2c5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."wiki.rs".function]]
@@ -9538,6 +9675,13 @@ name = "ingest_form"
 qual = "WikiState::ingest_form"
 hash = "sha256:5a0a29cbc0d892af6b9ee8b1cc05dac461bc18b12a4d486b592e1da5efdb88e2"
 doc_hash = "sha256:18f822d4b801ac7cb57a3604e00ba5a646ebb7db119a00b2505c94d10d12272a"
+
+[[module."wiki.rs".function]]
+id = "fn:7e28745dd94e3c63"
+name = "ingest_open"
+qual = "WikiState::ingest_open"
+hash = "sha256:17db103aa8f33832a520267554dc9e79596b58925069cfcc2d76576272598de8"
+doc_hash = "sha256:5d5f1a8e85860ae37230aba135d67fe807716556e56fe93627a706008cc963cd"
 
 [[module."wiki.rs".function]]
 id = "fn:6ca7c2ddd3f26e76"

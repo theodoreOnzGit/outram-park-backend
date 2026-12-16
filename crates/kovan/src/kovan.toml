@@ -2928,6 +2928,14 @@ passed = []
 failed = []
 
 [[deleted_folder]]
+dir = "crates/kovan/src/code_map"
+deleted_commit = "e421042c2f08c1c637e069445d787efbd51ebabb"
+
+[[deleted_folder]]
+dir = "crates/kovan/src/commands/code_walk"
+deleted_commit = "e421042c2f08c1c637e069445d787efbd51ebabb"
+
+[[deleted_folder]]
 dir = "crates/kovan/src/corpus_repos"
 deleted_commit = "a04c32dfea6461103aee99e70ed7850352bac9b7"
 
@@ -2936,12 +2944,24 @@ dir = "crates/kovan/src/corpus_tiers"
 deleted_commit = "a04c32dfea6461103aee99e70ed7850352bac9b7"
 
 [[deleted_folder]]
+dir = "crates/kovan/src/index_fresh"
+deleted_commit = "e421042c2f08c1c637e069445d787efbd51ebabb"
+
+[[deleted_folder]]
 dir = "crates/kovan/src/save_push"
 deleted_commit = "a04c32dfea6461103aee99e70ed7850352bac9b7"
 
 [[deleted_folder]]
 dir = "crates/kovan/src/save_push/safe_push"
 deleted_commit = "a04c32dfea6461103aee99e70ed7850352bac9b7"
+
+[[deleted_folder]]
+dir = "crates/kovan/src/stamping"
+deleted_commit = "e421042c2f08c1c637e069445d787efbd51ebabb"
+
+[[deleted_folder]]
+dir = "crates/kovan/src/stamping/review_mode"
+deleted_commit = "e421042c2f08c1c637e069445d787efbd51ebabb"
 
 [[deleted_folder]]
 dir = "crates/kovan/src/zotero"

@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The app's one file picker (GitHub #2097): the shared [`FileDialog`], the
+//! action a pending pick feeds ([`FileDialogTarget`]), and the
+//! [`PickedFile`] it hands back. Moved out of `app/mod.rs` on 2026-12-16.
+//!
+//! Like the setup dialog's `SetupRequest` and the mindmap's
+//! `MindmapAction`, the picker does not act on a pick itself: [`FilePicker::ui`]
+//! returns a [`PickedFile`], and `DigitiseApp::handle_picked_file` routes it.
+
+use eframe::egui;
+use egui_file_dialog::FileDialog;
+
+/// Which action a pending file-dialog pick should feed into. One
+/// [`FileDialog`] instance is shared by every "open a file" button in this
+/// window (op-689u: "file picker for the digitiser (and PDF reader once it
+/// exists)") rather than one picker per action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum FileDialogTarget {
+    /// Picked path becomes the digitiser's plot image (`DigitiseApp::load_image`).
+    Image,
+    /// Picked path is opened in the PDF reader (`PdfReaderState::open`).
+    Pdf,
+    /// Picked path becomes the dataset JSON export path (op-jtna).
+    JsonExport,
+    /// Picked path becomes the dataset CSV export path (op-jtna).
+    CsvExport,
+    /// Picked directory is opened (or discovered from) as a Kovan root
+    /// (op-9vo6.3, §2's "Open Kovan Folder…").
+    KovanRootOpen,
+    /// Picked directory becomes a new Kovan root (op-9vo6.3, §2's
+    /// "+ Create Kovan Folder…").
+    KovanRootCreate,
+    /// Picked file is previewed for ingestion into the open root
+    /// (op-9vo6.9, §22's "+ Ingest Literature").
+    PdfIngest,
+    /// Picked file is loaded into the `kopitiam-neovim`-backed editor
+    /// (op-9vo6.17). No extension filter — any text file is fair game for
+    /// a general-purpose text editor.
+    KvimFile,
+    /// Picked directory fills the setup dialog's Kovan-folder field (#255).
+    SetupFolder,
+    /// Picked directory fills the standard-corpus folder field (2026-10-06).
+    StandardCorpusFolder,
+    /// Picked directory is the workspace the Code Map view draws (#734).
+    CodeMapWorkspace,
+    /// Picked file is a `code_map.json` for the Code Map view (#734).
+    CodeMapJson,
+    /// Picked path is where the Code Review view's "Signing key" window
+    /// exports the chosen key's encrypted file (GitHub #1020).
+    KeyExport,
+    /// Picked file is a key file the "Signing key" window imports (#1020).
+    KeyImport,
+}
+
+impl FileDialogTarget {
+    /// Whether this target picks a directory (`pick_directory`) rather than
+    /// a file — see [`FilePicker::open`].
+    pub(super) fn is_directory(self) -> bool {
+        matches!(
+            self,
+            Self::KovanRootOpen
+                | Self::KovanRootCreate
+                | Self::SetupFolder
+                | Self::StandardCorpusFolder
+                | Self::CodeMapWorkspace
+        )
+    }
+
+    /// Whether this target opens an existing file (`pick_file`) or names a
+    /// new one to write (`save_file`) — see [`FilePicker::open`].
+    /// Meaningless for a directory target; checked after `is_directory`.
+    pub(super) fn is_save(self) -> bool {
+        matches!(
+            self,
+            Self::JsonExport | Self::CsvExport | Self::KeyExport
+        )
+    }
+
+    /// The file-filter name (matching one of the names registered on
+    /// [`FileDialog`] in [`FilePicker::default`]) this target should default
+    /// to, so "Open PDF…" doesn't come up filtered to "Images" and
+    /// vice versa (op-nje6). `None` for a directory target, which has no
+    /// file-extension filter to select.
+    pub(super) fn default_filter(self) -> Option<&'static str> {
+        match self {
+            Self::Image => Some("Images"),
+            Self::Pdf | Self::PdfIngest => Some("PDF"),
+            Self::JsonExport | Self::CodeMapJson => Some("JSON"),
+            Self::CsvExport => Some("CSV"),
+            Self::KeyExport | Self::KeyImport => Some("Kovan key"),
+            Self::KovanRootOpen
+            | Self::KovanRootCreate
+            | Self::SetupFolder
+            | Self::StandardCorpusFolder
+            | Self::CodeMapWorkspace
+            | Self::KvimFile => None,
+        }
+    }
+}
+
+/// A finished pick: the path, and the action that asked for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct PickedFile {
+    pub(super) target: FileDialogTarget,
+    pub(super) path: std::path::PathBuf,
+}
+
+/// The shared file dialog and the action its pending pick feeds.
+pub(super) struct FilePicker {
+    dialog: FileDialog,
+    /// The action waiting on the open dialog; `None` when no pick is pending.
+    pub(super) target: Option<FileDialogTarget>,
+}
+
+impl Default for FilePicker {
+    fn default() -> Self {
+        Self {
+            dialog: FileDialog::new()
+                .add_file_filter_extensions("Images", vec!["png", "jpg", "jpeg"])
+                .add_file_filter_extensions("PDF", vec!["pdf"])
+                .add_file_filter_extensions("JSON", vec!["json"])
+                .add_file_filter_extensions("Kovan key", vec!["kovankey"])
+                .default_file_filter("Images"),
+            target: None,
+        }
+    }
+}
+
+impl FilePicker {
+    /// Open the dialog for `target`, selecting the filter (or save
+    /// extension) that matches it first, op-nje6's fix for the picker always
+    /// coming up filtered to "Images" regardless of what was being opened.
+    /// `file_name` is the default name for a save target (the exported
+    /// key's own name, GitHub #1020); empty for none.
+    pub(super) fn open(&mut self, target: FileDialogTarget, file_name: &str) {
+        self.dialog.config_mut().default_file_name = file_name.to_string();
+        self.target = Some(target);
+        if target.is_directory() {
+            self.dialog.pick_directory();
+            return;
+        }
+        self.dialog.config_mut().default_file_filter = target.default_filter().map(str::to_string);
+        if target.is_save() {
+            self.dialog.save_file();
+        } else {
+            self.dialog.pick_file();
+        }
+    }
+
+    /// A path the dialog picked, paired with the action that asked for it.
+    /// `None` when no pick was pending, so a stray pick is dropped.
+    pub(super) fn picked(&mut self, path: &std::path::Path) -> Option<PickedFile> {
+        match self.target.take() {
+            Some(target) => Some(PickedFile { target, path: path.to_path_buf() }),
+            None => None,
+        }
+    }
+
+    /// Draw the dialog for this frame, and return the pick it finished, if
+    /// any. GUI drawing: reached headlessly through [`Self::picked`], which
+    /// does the routing half.
+    pub(super) fn ui(&mut self, ctx: &egui::Context) -> Option<PickedFile> {
+        self.dialog.update(ctx);
+        match self.dialog.take_picked() {
+            Some(path) => self.picked(&path),
+            None => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pick_is_handed_back_with_the_action_that_asked_for_it() {
+        let mut picker = FilePicker::default();
+        assert_eq!(picker.picked(std::path::Path::new("/stray.pdf")), None);
+        picker.open(FileDialogTarget::Pdf, "");
+        assert_eq!(picker.target, Some(FileDialogTarget::Pdf));
+        let picked = picker.picked(std::path::Path::new("/a.pdf"));
+        assert_eq!(
+            picked,
+            Some(PickedFile { target: FileDialogTarget::Pdf, path: "/a.pdf".into() })
+        );
+        assert_eq!(picker.target, None, "a pick is used once");
+    }
+
+    #[test]
+    fn each_target_picks_the_right_kind_of_path() {
+        assert!(FileDialogTarget::SetupFolder.is_directory());
+        assert!(!FileDialogTarget::Pdf.is_directory());
+        assert!(FileDialogTarget::KeyExport.is_save());
+        assert!(!FileDialogTarget::KeyImport.is_save());
+        assert_eq!(FileDialogTarget::PdfIngest.default_filter(), Some("PDF"));
+        assert_eq!(FileDialogTarget::KvimFile.default_filter(), None);
+        let mut picker = FilePicker::default();
+        picker.open(FileDialogTarget::CodeMapWorkspace, "");
+        assert_eq!(picker.target, Some(FileDialogTarget::CodeMapWorkspace));
+        picker.open(FileDialogTarget::KeyExport, "alice.kovankey");
+        assert_eq!(picker.target, Some(FileDialogTarget::KeyExport));
+    }
+}

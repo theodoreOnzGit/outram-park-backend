@@ -24,6 +24,8 @@ mod need_you_view;
 mod box_handles;
 mod corpus_folder;
 mod download_progress_view;
+mod file_picker;
+mod ingest_prompt;
 mod digitiser_state;
 mod digitiser_view;
 mod csv_preview;
@@ -64,7 +66,7 @@ use eframe::egui::{
     self, Color32, ComboBox, Key, PointerButton, Pos2, Rect, Sense, Stroke, TextureHandle,
     TextureOptions, Vec2,
 };
-use egui_file_dialog::FileDialog;
+use file_picker::{FileDialogTarget, FilePicker, PickedFile};
 
 use crate::entity::EntityConfig;
 use crate::session::PaperSession;
@@ -143,94 +145,6 @@ enum View {
     /// The Code Review UI (`kovan-web`'s) over the Code Map view's
     /// workspace (GitHub #820); see [`code_review_view`].
     CodeReview,
-}
-
-/// Which action a pending file-dialog pick should feed into. One
-/// [`FileDialog`] instance is shared by every "open a file" button in this
-/// window (op-689u: "file picker for the digitiser (and PDF reader once it
-/// exists)") rather than one picker per action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FileDialogTarget {
-    /// Picked path becomes the digitiser's plot image ([`DigitiseApp::load_image`]).
-    Image,
-    /// Picked path is opened in the PDF reader ([`PdfReaderState::open`]).
-    Pdf,
-    /// Picked path becomes the dataset JSON export path (op-jtna).
-    JsonExport,
-    /// Picked path becomes the dataset CSV export path (op-jtna).
-    CsvExport,
-    /// Picked directory is opened (or discovered from) as a Kovan root
-    /// (op-9vo6.3, §2's "Open Kovan Folder…").
-    KovanRootOpen,
-    /// Picked directory becomes a new Kovan root (op-9vo6.3, §2's
-    /// "+ Create Kovan Folder…").
-    KovanRootCreate,
-    /// Picked file is previewed for ingestion into the open root
-    /// (op-9vo6.9, §22's "+ Ingest Literature").
-    PdfIngest,
-    /// Picked file is loaded into the `kopitiam-neovim`-backed editor
-    /// (op-9vo6.17). No extension filter — any text file is fair game for
-    /// a general-purpose text editor.
-    KvimFile,
-    /// Picked directory fills the setup dialog's Kovan-folder field (#255).
-    SetupFolder,
-    /// Picked directory fills the standard-corpus folder field (2026-10-06).
-    StandardCorpusFolder,
-    /// Picked directory is the workspace the Code Map view draws (#734).
-    CodeMapWorkspace,
-    /// Picked file is a `code_map.json` for the Code Map view (#734).
-    CodeMapJson,
-    /// Picked path is where the Code Review view's "Signing key" window
-    /// exports the chosen key's encrypted file (GitHub #1020).
-    KeyExport,
-    /// Picked file is a key file the "Signing key" window imports (#1020).
-    KeyImport,
-}
-
-impl FileDialogTarget {
-    /// Whether this target picks a directory (`pick_directory`) rather than
-    /// a file — see [`DigitiseApp::open_picker`].
-    fn is_directory(self) -> bool {
-        matches!(
-            self,
-            Self::KovanRootOpen
-                | Self::KovanRootCreate
-                | Self::SetupFolder
-                | Self::StandardCorpusFolder
-                | Self::CodeMapWorkspace
-        )
-    }
-
-    /// Whether this target opens an existing file (`pick_file`) or names a
-    /// new one to write (`save_file`) — see [`DigitiseApp::open_picker`].
-    /// Meaningless for a directory target; checked after `is_directory`.
-    fn is_save(self) -> bool {
-        matches!(
-            self,
-            Self::JsonExport | Self::CsvExport | Self::KeyExport
-        )
-    }
-
-    /// The file-filter name (matching one of the names registered on
-    /// [`FileDialog`] in [`DigitiseApp::default`]) this target should default
-    /// to, so "Open PDF…" doesn't come up filtered to "Images" and
-    /// vice versa (op-nje6). `None` for a directory target, which has no
-    /// file-extension filter to select.
-    fn default_filter(self) -> Option<&'static str> {
-        match self {
-            Self::Image => Some("Images"),
-            Self::Pdf | Self::PdfIngest => Some("PDF"),
-            Self::JsonExport | Self::CodeMapJson => Some("JSON"),
-            Self::CsvExport => Some("CSV"),
-            Self::KeyExport | Self::KeyImport => Some("Kovan key"),
-            Self::KovanRootOpen
-            | Self::KovanRootCreate
-            | Self::SetupFolder
-            | Self::StandardCorpusFolder
-            | Self::CodeMapWorkspace
-            | Self::KvimFile => None,
-        }
-    }
 }
 
 /// What a click on the image currently means. Closed set, enum-dispatched.
@@ -425,8 +339,9 @@ pub struct DigitiseApp {
     /// [`nav`].
     history: crate::navigation::NavHistory<nav::AppLocation>,
     theme: GuiTheme,
-    file_dialog: FileDialog,
-    file_dialog_target: Option<FileDialogTarget>,
+    /// The one file picker and the action its pending pick feeds (#2097),
+    /// see [`file_picker`].
+    file_picker: FilePicker,
     // Kovan root startup/landing screens (op-9vo6.3/.8, GitHub issue #35 §2/§8)
     home: HomeState,
     wiki: Option<WikiState>,
@@ -452,12 +367,9 @@ pub struct DigitiseApp {
     /// [`DigitiseApp::refresh_knowledge`] call, which happens as soon as a
     /// root opens (same place `self.wiki` is first constructed).
     workspace: Option<WorkspaceKnowledge>,
-    /// A just-opened PDF that is not yet part of the open Kovan library,
-    /// awaiting an Ingest/Skip decision (op-9sc7, GH issue #35 2026-09-01
-    /// 05:22: "opening new pdfs, kovan should ask if you want to ingest
-    /// it"). Absolute path, as a `String` to match [`FileDialogTarget`]'s
-    /// own picked-path convention.
-    pending_ingest_prompt: Option<String>,
+    /// The "Ingest this PDF?" prompt for a just-opened PDF outside the
+    /// open library (op-9sc7), see [`ingest_prompt`].
+    ingest_prompt: ingest_prompt::IngestPrompt,
     /// "Always ingest automatically" (op-9sc7's own "checkbox to
     /// auto-ingest opened pdfs") — when on, a newly opened PDF outside the
     /// library is ingested immediately with no prompt, using its own
@@ -570,13 +482,7 @@ impl Default for DigitiseApp {
             reader_path: None,
             history: crate::navigation::NavHistory::new(nav::AppLocation::start()),
             theme: GuiTheme::default(),
-            file_dialog: FileDialog::new()
-                .add_file_filter_extensions("Images", vec!["png", "jpg", "jpeg"])
-                .add_file_filter_extensions("PDF", vec!["pdf"])
-                .add_file_filter_extensions("JSON", vec!["json"])
-                .add_file_filter_extensions("Kovan key", vec!["kovankey"])
-                .default_file_filter("Images"),
-            file_dialog_target: None,
+            file_picker: FilePicker::default(),
             home: HomeState::default(),
             wiki: None,
             kvim_editor: KvimEditorState::default(),
@@ -588,7 +494,7 @@ impl Default for DigitiseApp {
             active_paper: None,
             pending_artifact: None,
             workspace: None,
-            pending_ingest_prompt: None,
+            ingest_prompt: Default::default(),
             auto_ingest_opened_pdfs: false,
             pdf_reader: PdfReaderState::new(),
             bibliography: BibliographyState::default(),
@@ -981,51 +887,37 @@ impl DigitiseApp {
         if self.auto_ingest_opened_pdfs {
             self.begin_ingest(&root, std::path::Path::new(path));
         } else {
-            self.pending_ingest_prompt = Some(path.to_string());
+            self.ingest_prompt.offer(path);
         }
     }
 
     /// Draw the Ingest/Skip prompt from [`Self::offer_ingest_if_new`], if
-    /// one is pending. Ingesting hands off to the same "+ Ingest
-    /// Literature…" flow the Wiki's own button opens (§22's preview/
-    /// classify form), rather than a second, competing ingestion path.
+    /// one is pending, and carry out its answer. With no root open there is
+    /// nothing to ingest into, so the question is dropped. GUI drawing: the
+    /// answer's half is [`Self::handle_ingest_prompt`].
     fn ingest_prompt_ui(&mut self, ctx: &egui::Context) {
-        let Some(path) = self.pending_ingest_prompt.clone() else {
+        if self.home.root().is_none() {
+            self.ingest_prompt.dismiss();
             return;
-        };
-        let Some(root) = self.home.root().cloned() else {
-            self.pending_ingest_prompt = None;
-            return;
-        };
-        let mut close = false;
-        let mut ingest = false;
-        egui::Window::new("Ingest this PDF?")
-            .collapsible(false)
-            .resizable(false)
-            // #281: centred, like "Set up Kovan" — a prompt appears where the
-            // user is looking, not in the top-left corner.
-            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-            .show(ctx, |ui| {
-                ui.label(format!("{path} is not in your Kovan library yet."));
-                ui.checkbox(
-                    &mut self.auto_ingest_opened_pdfs,
-                    "Always ingest opened PDFs automatically",
-                );
-                ui.horizontal(|ui| {
-                    if ui.button("Ingest…").clicked() {
-                        ingest = true;
-                        close = true;
-                    }
-                    if ui.button("Skip").clicked() {
-                        close = true;
-                    }
-                });
-            });
-        if close {
-            self.pending_ingest_prompt = None;
         }
-        if ingest {
-            self.begin_ingest(&root, std::path::Path::new(&path));
+        match self.ingest_prompt.ui(ctx, &mut self.auto_ingest_opened_pdfs) {
+            Some(request) => self.handle_ingest_prompt(request),
+            None => {}
+        }
+    }
+
+    /// Carry out the ingest prompt's answer. Ingesting hands off to the same
+    /// "+ Ingest Literature…" flow the Wiki's own button opens (§22's
+    /// preview/classify form), rather than a second, competing ingestion
+    /// path.
+    fn handle_ingest_prompt(&mut self, request: ingest_prompt::IngestPromptRequest) {
+        match request {
+            ingest_prompt::IngestPromptRequest::Ingest(path) => {
+                if let Some(root) = self.home.root().cloned() {
+                    self.begin_ingest(&root, std::path::Path::new(&path));
+                }
+            }
+            ingest_prompt::IngestPromptRequest::Skip => {}
         }
     }
 
@@ -1317,39 +1209,21 @@ impl DigitiseApp {
         });
     }
 
-    /// Open the shared [`FileDialog`] for `target`, selecting the filter (or
-    /// save extension) that matches it first — op-nje6's fix for the picker
-    /// always coming up filtered to "Images" regardless of what was actually
-    /// being opened.
+    /// Open the shared file picker for `target` (see [`FilePicker::open`]).
     fn open_picker(&mut self, target: FileDialogTarget) {
-        self.open_picker_named(target, "");
+        self.file_picker.open(target, "");
     }
 
     /// [`Self::open_picker`] with a default file name for a save target
     /// (the exported key's own name, GitHub #1020); empty for none.
     fn open_picker_named(&mut self, target: FileDialogTarget, file_name: &str) {
-        self.file_dialog.config_mut().default_file_name = file_name.to_string();
-        self.file_dialog_target = Some(target);
-        if target.is_directory() {
-            self.file_dialog.pick_directory();
-            return;
-        }
-        self.file_dialog.config_mut().default_file_filter =
-            target.default_filter().map(str::to_string);
-        if target.is_save() {
-            self.file_dialog.save_file();
-        } else {
-            self.file_dialog.pick_file();
-        }
+        self.file_picker.open(target, file_name);
     }
 
     /// Route a just-picked file path to whichever action requested it.
-    fn handle_picked_file(&mut self, path: &std::path::Path) {
-        let Some(target) = self.file_dialog_target.take() else {
-            return;
-        };
-        let path = path.to_string_lossy().into_owned();
-        match target {
+    fn handle_picked_file(&mut self, picked: PickedFile) {
+        let path = picked.path.to_string_lossy().into_owned();
+        match picked.target {
             FileDialogTarget::Image => self.load_image(&path),
             FileDialogTarget::Pdf => self.open_document(std::path::Path::new(&path)),
             FileDialogTarget::JsonExport => {
@@ -1793,9 +1667,8 @@ impl eframe::App for DigitiseApp {
         }
         self.bookmarks_window(ui);
 
-        self.file_dialog.update(ui.ctx());
-        if let Some(path) = self.file_dialog.take_picked() {
-            self.handle_picked_file(&path);
+        if let Some(picked) = self.file_picker.ui(ui.ctx()) {
+            self.handle_picked_file(picked);
         }
         self.ingest_prompt_ui(ui.ctx());
 
@@ -2543,6 +2416,34 @@ mod tests {
         );
     }
 
+    /// The ingest prompt's answers (#2097): "Skip" closes it and ingests
+    /// nothing; "Ingest…" opens the usual ingest form for that PDF; and with
+    /// no library open the question is dropped.
+    #[test]
+    fn the_ingest_prompt_answer_is_carried_out_by_the_app() {
+        let (_dir, root) = make_root();
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let stray = root.open_corpus_dir().join("stray.pdf");
+        write_test_pdf(&stray, "Stray");
+        let ingesting = |app: &DigitiseApp| app.wiki.as_ref().is_some_and(|w| w.ingest_open());
+
+        app.offer_ingest_if_new(&stray.to_string_lossy());
+        let skip = app.ingest_prompt.answer(false).unwrap();
+        app.handle_ingest_prompt(skip);
+        assert!(app.ingest_prompt.path.is_none() && !ingesting(&app));
+
+        app.offer_ingest_if_new(&stray.to_string_lossy());
+        let ingest = app.ingest_prompt.answer(true).unwrap();
+        app.handle_ingest_prompt(ingest);
+        assert!(app.ingest_prompt.path.is_none() && ingesting(&app));
+
+        let mut closed = DigitiseApp::default();
+        closed.ingest_prompt.offer("/a.pdf");
+        closed.ingest_prompt_ui(&egui::Context::default());
+        assert!(closed.ingest_prompt.path.is_none(), "no library: nothing to ingest into");
+    }
+
     /// Opening a paper's own PDF opens the paper (so the page panel shows
     /// its notes, not the "Set a project root" fallback); opening any other
     /// PDF closes it and offers to ingest, even inside a corpus.
@@ -2568,11 +2469,12 @@ mod tests {
         write_test_pdf(&stray, "Stray");
         assert_eq!(app.paper_owning_pdf(&stray), None);
         app.activate_paper(&citekey).unwrap();
-        app.file_dialog_target = Some(FileDialogTarget::Pdf);
-        app.handle_picked_file(&stray);
+        app.file_picker.target = Some(FileDialogTarget::Pdf);
+        let picked = app.file_picker.picked(&stray).unwrap();
+        app.handle_picked_file(picked);
         assert!(app.active_paper.is_none());
         assert_eq!(
-            app.pending_ingest_prompt.as_deref(),
+            app.ingest_prompt.path.as_deref(),
             Some(stray.to_string_lossy().as_ref())
         );
     }
