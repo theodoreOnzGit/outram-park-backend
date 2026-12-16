@@ -309,11 +309,21 @@ pub fn concept_root(slug: &str) -> String {
     format!("{REPORTS_DIR}/{slug}")
 }
 
-/// Plan the concepts for `ids` (Narrative nodes, any order) and the
+/// Whether a node of `section` in report `r` belongs on the concept map:
+/// it sits in one of the report's storylines (#2109; since #2135 a
+/// Scientific Journal's three: introduction, methods, results).
+pub fn on_the_map(r: &Report, section: report::Section) -> bool {
+    report::Section::storyline_rows(r.preset()).contains(&section)
+}
+
+/// Plan the concepts for `ids` (storyline nodes, any order) and the
 /// parent topics they need: `(node id, topic path)` pairs and the new
 /// `kovan.toml` files. A node's concept sits under its parent node's
-/// concept, or under [`concept_root`]; a folder name already used, on disk
-/// or in this plan, gets `-2`, `-3`, ….
+/// concept; a main node's under [`concept_root`] for the introduction
+/// storyline, as before #2135, and under a topic named for its section
+/// (`Methods and methodology`, `Results and discussion`) for the others,
+/// reusing that topic once one of its nodes is stored. A folder name
+/// already used, on disk or in this plan, gets `-2`, `-3`, ….
 fn plan_concepts(root: &KovanRoot, slug: &str, r: &Report, ids: &[String]) -> Result<(Vec<(String, String)>, Vec<(DocKey, String)>), ReportStoreError> {
     let mut files: Vec<(DocKey, String)> = Vec::new();
     let mut taken: Vec<String> = Vec::new();
@@ -328,6 +338,8 @@ fn plan_concepts(root: &KovanRoot, slug: &str, r: &Report, ids: &[String]) -> Re
         }
     }
     let mut stored: Vec<(String, String)> = Vec::new();
+    // Each storyline section's topic: (section, path), found or planned.
+    let mut section_topics: Vec<(report::Section, String)> = Vec::new();
     // Document order puts every parent before its children.
     for item in &r.items {
         if !ids.contains(&item.id) || item.fields.concept.is_some() {
@@ -339,7 +351,10 @@ fn plan_concepts(root: &KovanRoot, slug: &str, r: &Report, ids: &[String]) -> Re
                 (None, Some((_, path))) => path.clone(),
                 (None, None) => base.clone(),
             },
-            None => base.clone(),
+            None => match section_topic(root, r, &base, item.fields.section.unwrap_or_default(), &mut section_topics, &mut taken, &mut files) {
+                Ok(path) => path,
+                Err(e) => return Err(e),
+            },
         };
         let mut seg = report::slug(&item.heading);
         if seg.is_empty() {
@@ -360,6 +375,49 @@ fn plan_concepts(root: &KovanRoot, slug: &str, r: &Report, ids: &[String]) -> Re
         stored.push((item.id.clone(), path));
     }
     Ok((stored, files))
+}
+
+/// The topic a main node of `section` is stored under (see
+/// [`plan_concepts`]): `base` for the introduction storyline; otherwise
+/// the section's topic, taken from a node of that section already stored,
+/// or planned now (its `kovan.toml` added to `files`) at a free folder
+/// named for the section.
+fn section_topic(
+    root: &KovanRoot,
+    r: &Report,
+    base: &str,
+    section: report::Section,
+    planned: &mut Vec<(report::Section, String)>,
+    taken: &mut Vec<String>,
+    files: &mut Vec<(DocKey, String)>,
+) -> Result<String, ReportStoreError> {
+    if section == report::Section::Narrative {
+        return Ok(base.to_string());
+    }
+    if let Some((_, path)) = planned.iter().find(|(s, _)| *s == section) {
+        return Ok(path.clone());
+    }
+    let existing = r.roots(section).iter().find_map(|n| n.fields.concept.as_deref().map(|c| c.strip_prefix("collection:").unwrap_or(c).to_string()));
+    let path = match existing.as_deref().and_then(|c| c.rsplit_once('/')) {
+        Some((parent, _)) => parent.to_string(),
+        None => {
+            let seg = report::slug(section.label());
+            let mut path = format!("{base}/{seg}");
+            let mut n = 2;
+            while taken.contains(&path) || root.topics_dir().join(&path).exists() {
+                path = format!("{base}/{seg}-{n}");
+                n += 1;
+            }
+            match EntityConfig::topic(path.rsplit('/').next().unwrap_or_default(), section.label().to_string()).to_toml() {
+                Ok(t) => files.push((topic_marker_key(root, &path), t)),
+                Err(e) => return Err(ReportStoreError::Entity(e)),
+            }
+            taken.push(path.clone());
+            path
+        }
+    };
+    planned.push((section, path.clone()));
+    Ok(path)
 }
 
 /// What storing concepts did.
@@ -415,8 +473,10 @@ pub fn store_concepts(root: &KovanRoot, slug: &str, ids: &[String], whole_map: b
     Ok(out)
 }
 
-/// Save a report's whole storyline (every Narrative node) to the concept
-/// map (#2109); see [`store_concepts`].
+/// Save a report's whole storyline to the concept map (#2109): every node
+/// [`on_the_map`], since #2135 (maintainer 2026-12-16: "Save results and
+/// methods too") a Scientific Journal's methods and results storylines as
+/// well as its introduction; see [`store_concepts`].
 ///
 /// # Errors
 ///
@@ -429,7 +489,7 @@ pub fn save_to_concept_map(root: &KovanRoot, slug: &str, now: &str) -> Result<St
     let ids: Vec<String> = r
         .items
         .iter()
-        .filter(|i| i.fields.role == report::Role::Node && i.fields.section.unwrap_or_default() == report::Section::Narrative)
+        .filter(|i| i.fields.role == report::Role::Node && on_the_map(&r, i.fields.section.unwrap_or_default()))
         .map(|i| i.id.clone())
         .collect();
     store_concepts(root, slug, &ids, true, now)
@@ -999,6 +1059,46 @@ mod tests {
         rename_stored_concept(&root, &kid, "Loop measurements").expect("rename");
         let entity = EntityConfig::load(&root.topics_dir().join(kid.trim_start_matches("collection:"))).expect("entity");
         assert_eq!(entity.name.as_deref(), Some("Loop measurements"));
+    }
+
+    /// #2135 (maintainer 2026-12-16: "Save results and methods too"): a
+    /// Scientific Journal's methods and results storylines are stored with
+    /// its introduction, each under a topic named for its section, the
+    /// introduction where it always was; a node added later joins its
+    /// section's topic; framing sections stay off the map.
+    #[test]
+    fn saving_a_journal_stores_all_three_storylines() {
+        let (_d, root) = root();
+        let slug = create(&root, "TUAS validation", Preset::ScientificJournal, NOW).expect("create");
+        let doc = doc_key(&slug);
+        for section in [Section::Narrative, Section::ResultsDiscussion, Section::Methods, Section::Introduction] {
+            apply(&root, ReportCommand::Scaffold { doc: doc.clone(), section, now: NOW.into() }).expect("scaffold");
+        }
+        let r = load(&root, &slug).expect("load");
+        let counts = [Section::Narrative, Section::ResultsDiscussion, Section::Methods].map(|s| r.roots(s).len());
+        assert_eq!(counts, [5, 5, 4]);
+        assert!(!r.roots(Section::Introduction).is_empty(), "the framing outline exists, to be left off the map");
+        let stored = save_to_concept_map(&root, &slug, NOW).expect("save");
+        assert_eq!(stored.concepts.len(), 14, "the three storylines, and nothing from the framing outline");
+        let r = load(&root, &slug).expect("load");
+        let concept = |s: Section, i: usize| r.roots(s)[i].fields.concept.clone().expect("stored");
+        let base = "collection:reports/tuas-validation";
+        assert_eq!(concept(Section::Narrative, 0).matches('/').count(), base.matches('/').count() + 1, "the introduction stays directly under the report");
+        for (s, folder) in [(Section::ResultsDiscussion, "results-and-discussion"), (Section::Methods, "methods-and-methodology")] {
+            for i in 0..r.roots(s).len() {
+                let c = concept(s, i);
+                assert!(c.starts_with(&format!("{base}/{folder}/")), "{c}");
+            }
+            let topic = EntityConfig::load(&root.topics_dir().join(format!("reports/tuas-validation/{folder}"))).expect("section topic");
+            assert_eq!(topic.name.as_deref(), Some(s.label()));
+        }
+        assert!(r.roots(Section::Introduction).iter().all(|n| n.fields.concept.is_none()));
+        // A results node added afterwards joins the results topic.
+        let late = apply(&root, ReportCommand::AddNode { doc: doc.clone(), parent: None, section: Section::ResultsDiscussion, heading: "Late finding".into(), body: String::new(), stance: None, now: NOW.into() })
+            .expect("add")
+            .expect("id");
+        let again = store_concepts(&root, &slug, &[late.clone()], false, NOW).expect("store");
+        assert_eq!(again.concepts, vec![(late, format!("{base}/results-and-discussion/late-finding"))]);
     }
 
     /// #2105 acceptance: created, listed, reopened, edited; the folder is an

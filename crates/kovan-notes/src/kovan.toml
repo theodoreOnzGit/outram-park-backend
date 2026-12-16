@@ -5455,6 +5455,13 @@ hash = "sha256:ba373f058317a25006dabfc208548e7418640273226d6aa60ca14b9bf93b92ca"
 doc_hash = "sha256:5cd45ef8f505098d69ac4b8a3e4eb98eaeb68e6ad2ab35730f3cecce606c55a7"
 
 [[module."report.rs".function]]
+id = "fn:8a4523e1e820fdb2"
+name = "on_the_map"
+qual = "on_the_map"
+hash = "sha256:652a36fbb10addfc727660c9d43a83ffde3c573d941429cc5c77e141de40227c"
+doc_hash = "sha256:095e4b082d58febcf6c3b2fa5d5d28b4462348305660f14af3efa2f38d020b71"
+
+[[module."report.rs".function]]
 id = "fn:7764994be2c4f12d"
 name = "pasted_reviewer_text_splits_at_blank_lines"
 qual = "pasted_reviewer_text_splits_at_blank_lines"
@@ -5466,8 +5473,8 @@ test = true
 id = "fn:bd6e60f77354e7e1"
 name = "plan_concepts"
 qual = "plan_concepts"
-hash = "sha256:4886861b3fcc068e881e44773dac4c141f7ef6cf178f8d4d2d1bfa297eac1741"
-doc_hash = "sha256:d1bf175def4ee699e44e71068ca719b41f6f00c5a2f63f20254f08c4dbae3693"
+hash = "sha256:5f04c08a4c07eafa275b4723c4ea32c85e464ec4d488e900d0e01b4043aa61af"
+doc_hash = "sha256:c835acfbe024dc8d0e03901e316e2c362e2b828284c33e001e9fce592db629f4"
 
 [[module."report.rs".function]]
 id = "fn:efc49faf4b8632fc"
@@ -5538,8 +5545,16 @@ test = true
 id = "fn:9cbc3d1e1d3aa369"
 name = "save_to_concept_map"
 qual = "save_to_concept_map"
-hash = "sha256:d50358b53f2fe184ece7f135646ad92257fd550a9b6557c9976b867f741ae8e7"
-doc_hash = "sha256:d0c44eaea9c9476626dc529c5fe93a92d3c9c0e136b4ec28b61af349a9e3685b"
+hash = "sha256:e8558ebdaf25df35f0dcfe70b3981ee6f033609108b0ac06f6c8b64d10ad74e5"
+doc_hash = "sha256:b5003e7f2450a51d0a10af25c93df0b8c7769ce99f40f0b1b56da8badc0f0241"
+
+[[module."report.rs".function]]
+id = "fn:7be422a7e0a5ad1f"
+name = "saving_a_journal_stores_all_three_storylines"
+qual = "saving_a_journal_stores_all_three_storylines"
+hash = "sha256:0f1bf02b4d1a35090cf5406145b8c1577f8414c581fc2b9b37c56851842487b8"
+doc_hash = "sha256:88cc3e9c93898e043c5e81ba600c843145bc6e0dd642036d8cdaa4b60a20dbb8"
+test = true
 
 [[module."report.rs".function]]
 id = "fn:fe1234f4cf08b1d2"
@@ -5548,6 +5563,13 @@ qual = "saving_to_the_concept_map_makes_topics_and_relations"
 hash = "sha256:f96173727cca55f8c988894853be7b669d1401a47044a6c62a6fba45c9a2e8be"
 doc_hash = "sha256:4c34a699b3ffce282d0deef5cb426085c3832c3637ceb7e97a8c7be3cb069eed"
 test = true
+
+[[module."report.rs".function]]
+id = "fn:b1b7c586854a62fb"
+name = "section_topic"
+qual = "section_topic"
+hash = "sha256:cabc6c376ed848ec4f3c040ba59d8d422466495aef9b710f4e06de6defc39b35"
+doc_hash = "sha256:fcd7d64bb221c85f49a626637e5f1caab3d39fc5ef14951f09b2224d9f7170a6"
 
 [[module."report.rs".function]]
 id = "fn:10a09aeb6e1249f8"

@@ -1996,7 +1996,7 @@ name = "CraftReportState"
 qual = "CraftReportState"
 item = "type"
 shape = "struct"
-hash = "sha256:4812c196198afed4bf39ab86b83271d078b11108cfcf490152f8f79e512a3be0"
+hash = "sha256:caffc1f4e01b113ff3cc06b29dacbb84d27252c57349daaba71664bae0f0a8d8"
 doc_hash = "sha256:aab0584c0277ae805a2c9f3c84a742426ec1fd7b01a10f5845aef9650c72417e"
 
 [[module."craft_report.rs".function]]
@@ -2108,7 +2108,7 @@ doc_hash = "sha256:1835f5bde58089d0903d1e6e8c3004b57cf8409b34bc740550da6a4012c3b
 id = "fn:d7fe1e685e53f4c5"
 name = "evidence_ui"
 qual = "CraftReportState::evidence_ui"
-hash = "sha256:78177d5842d0dec667eecb627c06cbb44e5ab71deb308a570979e08eca0c75e2"
+hash = "sha256:c72f37143567d0a02139483ac9c844cf468f5eed6e52682143e88bd87c4125f3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."craft_report.rs".function]]
@@ -2136,7 +2136,7 @@ doc_hash = "sha256:618ecb05a0696767c90252b99ab56b89e1c083b1627196b311f386c12516f
 id = "fn:00f0bee11d210059"
 name = "follow_map"
 qual = "CraftReportState::follow_map"
-hash = "sha256:3f85701b44999c42e851895d6797535f887177c296cadb11e1c181a6d408a136"
+hash = "sha256:a39780f3ab2c8cf1c7224a56117fe43817b8b884590218989847410aa23773c1"
 doc_hash = "sha256:d88da3c9359d14643e777cb5aa0263a04fcac80ac5f216784fdeb58372102757"
 
 [[module."craft_report.rs".function]]
@@ -2687,7 +2687,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:fe71ffc1f5142d7a"
 name = "the_map_follows_a_saved_report_and_ingests_link_to_the_claim"
 qual = "the_map_follows_a_saved_report_and_ingests_link_to_the_claim"
-hash = "sha256:a73c14a21843a4a840582b25589caba1ef078d4f14f7ac91cf903b6bc72dc06f"
+hash = "sha256:f3724b27098bbe90dbb186493cc3648b3fc2a4b51d3a23a5d03f8d6c8d788d81"
 doc_hash = "sha256:1b1bfed307f903c7e3d2317295bbe9f5cb2b1fe67054ef8c1161dde91a65dd34"
 test = true
 

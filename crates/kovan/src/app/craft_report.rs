@@ -324,7 +324,16 @@ impl CraftReportState {
         let Some(before) = before else { return false };
         let Some(slug) = self.open.clone() else { return false };
         match command {
-            ReportCommand::AddNode { section: Section::Narrative, .. } if before.header.fields.saved == Some(true) => {
+            ReportCommand::AddNode { parent, section, .. } if before.header.fields.saved == Some(true) => {
+                // A subnode takes its parent's section (kovan-core); since
+                // #2135 every storyline of a saved report is on the map.
+                let section = match parent.as_deref().and_then(|p| before.get(p)) {
+                    Some(p) => p.fields.section.unwrap_or_default(),
+                    None => *section,
+                };
+                if !store::on_the_map(before, section) {
+                    return false;
+                }
                 if let Some(id) = added {
                     if let Err(e) = store::store_concepts(root, &slug, &[id.to_string()], false, &now()) {
                         self.message = e.to_string();
@@ -1389,7 +1398,7 @@ impl CraftReportState {
                         let path = self.open.as_deref().map(store::concept_root).unwrap_or_default();
                         *action = Some(CraftAction::GoToConcept(path));
                     }
-                } else if ui.button("Save to Concept Map").on_hover_text("Store every narrative node as a concept on the map, with its evidence").clicked() {
+                } else if ui.button("Save to Concept Map").on_hover_text("Store every storyline node as a concept on the map, with its evidence").clicked() {
                     self.confirm_save = true;
                 }
             }
@@ -1405,7 +1414,7 @@ impl CraftReportState {
         if self.confirm_save {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 ui.strong("Save to Concept Map");
-                ui.label("Every narrative node becomes a concept under reports/ on the KOVAN Concept Map, and its evidence becomes relations. This operation cannot be undone.");
+                ui.label("Every storyline node becomes a concept under reports/ on the KOVAN Concept Map, and its evidence becomes relations. This operation cannot be undone.");
                 ui.horizontal(|ui| {
                     if ui.button("Save").clicked() {
                         self.confirm_save = false;
@@ -2236,6 +2245,18 @@ mod tests {
         // A new node is stored too.
         let added = s.run(&root, ReportCommand::AddNode { doc: s.doc(), parent: None, section: Section::Narrative, heading: "Late".into(), body: String::new(), stance: None, now: now() }).expect("id");
         assert!(s.report.as_ref().and_then(|r| r.get(&added)).and_then(|i| i.fields.concept.clone()).is_some(), "{}", s.message);
+        // #2135: the methods and results storylines were saved too, and a
+        // node added to one later is stored; a framing node is not.
+        let r = s.report.clone().expect("open");
+        assert!(r.roots(Section::Methods).iter().chain(r.roots(Section::ResultsDiscussion).iter()).all(|n| n.fields.concept.is_some()), "{}", s.message);
+        let method = s.run(&root, ReportCommand::AddNode { doc: s.doc(), parent: None, section: Section::Methods, heading: "Late method".into(), body: String::new(), stance: None, now: now() }).expect("id");
+        let sub = s.run(&root, ReportCommand::AddNode { doc: s.doc(), parent: Some(method.clone()), section: Section::Narrative, heading: "Detail".into(), body: String::new(), stance: None, now: now() }).expect("id");
+        let framing = s.run(&root, ReportCommand::AddNode { doc: s.doc(), parent: None, section: Section::Introduction, heading: "Opening".into(), body: String::new(), stance: None, now: now() }).expect("id");
+        let concept = |s: &CraftReportState, id: &str| s.report.as_ref().and_then(|r| r.get(id)).and_then(|i| i.fields.concept.clone());
+        let m = concept(&s, &method).expect("the late method is stored");
+        assert!(m.contains("/methods-and-methodology/"), "{m}");
+        assert_eq!(concept(&s, &sub), Some(format!("{m}/detail")), "a subnode follows its parent's section");
+        assert_eq!(concept(&s, &framing), None, "framing stays off the map");
         // An ingest from 2b links the paper to the claim, and the map.
         s.ingest_claim = Some((s.open.clone().expect("open"), first.id.clone()));
         s.link_ingested(&root, "src");

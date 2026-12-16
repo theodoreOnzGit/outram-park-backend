@@ -1317,8 +1317,11 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   PDF into comments (the text is pasted).~~ **BUILT 2026-12-16:** drag ☰
   to make a node a subnode or reorder main nodes, and drag evidence onto
   another claim (the arrows stay). **Save to Concept Map** (after a
-  confirmation: it cannot be undone) stores every narrative node as a
-  topic under `topics/reports/<slug>/`, its evidence as relations; the
+  confirmation: it cannot be undone) stores every ~~narrative~~ storyline
+  node as a topic under `topics/reports/<slug>/` (**CHANGED 2026-12-16,
+  #2135:** a Scientific Journal's methods and results storylines too, each
+  under a topic named for its section; the introduction's nodes stay
+  directly under the report), its evidence as relations; the
   button then reads **Go to KOVAN Concept Map**. Afterwards a new node is
   stored too, a heading edit renames its concept, and new evidence is
   linked on the map; deleting a node leaves its concept. **Store Concept**
