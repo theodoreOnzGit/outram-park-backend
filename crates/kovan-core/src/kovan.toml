@@ -172,7 +172,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:f9c83b68319ed45e"
 name = "apply_report"
 qual = "apply_report"
-hash = "sha256:3b22f1332e84f065e770002d2837f430ceaa7c2c44e1d348482b35eb2cbe6d7e"
+hash = "sha256:c19c7121d1eaa12cd7d3f5e9428cbb99c59992f5ad9b0758f726c6e981777830"
 doc_hash = "sha256:c4f16c2916a90fbfffc699c58ba87f2a7e244a7296af031bc8d11dd8533ae7c0"
 
 [[module."command.rs".function]]

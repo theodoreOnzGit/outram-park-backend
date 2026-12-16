@@ -558,7 +558,7 @@ name = "Planned"
 qual = "Planned"
 item = "type"
 shape = "struct"
-hash = "sha256:82a925d2f62beaa8b4b1986092828f7168ad916ec7f327a61cb1c57eed4261f7"
+hash = "sha256:caad48712be3e2dac14e26d3ab2d212dd92751f1620e8961343d4cd8f02afc7e"
 doc_hash = "sha256:9551fd602f2d5f82395e2e19fa1ce96109c66e3237136579bf22c65f67cd58ba"
 
 [[module."report.rs".function]]
@@ -737,14 +737,14 @@ name = "ReportCommand"
 qual = "ReportCommand"
 item = "type"
 shape = "enum"
-hash = "sha256:838701d0844234d5a8ae2a6a8f1e8b7182317bb17ef1fc70395772f0d932dedf"
+hash = "sha256:66c3269433215db5376b4c6c62a070ba14566cf4682bcfac7a93b50d6171b0a5"
 doc_hash = "sha256:ee146526790314f5a1ccb1f371b95d4bde83c432a52a7ec278db79b11dafd6b3"
 
 [[module."report.rs".function]]
 id = "fn:d2c8b88973b085aa"
 name = "doc"
 qual = "ReportCommand::doc"
-hash = "sha256:036611e1db889c01a36296925ab0e5d71364f896a557e83fab9408bc2c09e0f2"
+hash = "sha256:fb5657ac6ce2283d89de1a6d06cd52e8559c1b92b47f4074aef849d061b42f19"
 doc_hash = "sha256:46a8c8c70d243b77949c413753e0082f4674bde27d9ccae658895039b7413098"
 
 [[module."report.rs".function]]
@@ -1010,11 +1010,32 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."report.rs".function]]
+id = "fn:f068c0e65779425f"
+name = "csv_delimiter"
+qual = "csv_delimiter"
+hash = "sha256:a16e9c8abb48a42917f72dab86038cf2476552da6fda7411f45c49d7abe540b2"
+doc_hash = "sha256:2df0dea5e12582223b285bb2080b858ff6c001b39b51ca0542a196cee064e833"
+
+[[module."report.rs".function]]
+id = "fn:67b84c922874400b"
+name = "csv_number"
+qual = "csv_number"
+hash = "sha256:bef8b1bb238e8075eb01b990907dbfd690a89e64b6848239ff5e5e096227589b"
+doc_hash = "sha256:68a1fce454fef9ed20daec6338cc9114a78578ba2fba6e21deb869ede90d851b"
+
+[[module."report.rs".function]]
+id = "fn:c31500a4a95879d3"
+name = "csv_records"
+qual = "csv_records"
+hash = "sha256:c69508856a888dfc32de09e1e1792620c358b2f379df9ab757e703504892d90a"
+doc_hash = "sha256:3906d9518f024f7eb1575eae0dec884d4947e14b8e2f7afa54017ebddaa5a51b"
+
+[[module."report.rs".function]]
 id = "fn:3e129b1877b79b8f"
 name = "csv_table"
 qual = "csv_table"
-hash = "sha256:dbc1c39c1cf063141a8aa28bbe693f02cd8669dc98fd1554d0580dc3180f8f26"
-doc_hash = "sha256:4b02d6683529f01a29433e7ceb229f114d426d67177f2d86aef24766230b9a31"
+hash = "sha256:ee8f557c6b9431e111364a6076e8a448df925cfcb12933e872e63739ce3efd08"
+doc_hash = "sha256:d09d3617325634dec8ecf592f076a4d451ecfbb51fe455c4a5a327badef00e5b"
 
 [[module."report.rs".function]]
 id = "fn:05bd3f8aa53ddcfa"
@@ -1148,7 +1169,7 @@ doc_hash = "sha256:3c6609a48e71d95d55266dfa51d3149fc6869d9687858c009d197ee3393c6
 id = "fn:bfe66c32cd5e5436"
 name = "plan"
 qual = "plan"
-hash = "sha256:4f4b055ec429566fcffcc7748a9368be00db611d41ca34bfd347ee613c85b747"
+hash = "sha256:9f7f3de88bcd2c8fb470561873b51ca771910383980e468c609ee43425c5929c"
 doc_hash = "sha256:850569aca1173f99dcf34ab293605b2e122afef9f182cae5c2ebac73837a296f"
 
 [[module."report.rs".function]]
@@ -1185,6 +1206,14 @@ name = "reading_order"
 qual = "reading_order"
 hash = "sha256:0e73d7d2087a444ee33feea84d344884d8df94f404b5f5401b9954a507375623"
 doc_hash = "sha256:d5ed23d79e6e2230d8a0c9c3db9c0ea857b664a26ef5c6b9bc91dabdae05b28d"
+
+[[module."report.rs".function]]
+id = "fn:8342ef6bf6062357"
+name = "real_world_csvs_are_read"
+qual = "real_world_csvs_are_read"
+hash = "sha256:fe0b3aa98715bd043f0645ca5867f4f3cb4a1c1e9d56f0ed4d79d82019ace363"
+doc_hash = "sha256:101a7f4e1d1f6a00747df84a94279a8648e107448f4e8d71b12ebe8087bad474"
+test = true
 
 [[module."report.rs".function]]
 id = "fn:bc7383999a3387a5"

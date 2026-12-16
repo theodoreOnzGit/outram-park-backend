@@ -942,8 +942,25 @@ impl DigitiseApp {
 
     /// PDFs were dropped on the window (#2092): queue them, say what was
     /// left out, and with no library open go to Home to ask for one first.
+    ///
+    /// CSVs and PNGs dropped on a report's Dump Results go to the report
+    /// instead, as results (#2136).
     fn accept_dropped(&mut self, paths: &[std::path::PathBuf]) {
-        let report = self.drops.accept(paths);
+        let paths: Vec<std::path::PathBuf> = match (self.view == View::CraftReport && self.craft.takes_results(), self.home.root().cloned()) {
+            (true, Some(root)) => {
+                let (results, rest): (Vec<_>, Vec<_>) =
+                    paths.iter().cloned().partition(|p| crate::report::ResultKind::of(p).is_some());
+                for p in &results {
+                    self.craft.import_result(&root, p);
+                }
+                if rest.is_empty() {
+                    return;
+                }
+                rest
+            }
+            _ => paths.to_vec(),
+        };
+        let report = self.drops.accept(&paths);
         let has_library = self.home.root().is_some();
         if report.queued > 0 && !has_library {
             self.view = View::Home;
@@ -1382,7 +1399,8 @@ impl DigitiseApp {
     fn craft_action(&mut self, action: craft_report::CraftAction) {
         use craft_report::CraftAction;
         match action {
-            CraftAction::PickCsv => self.open_picker(FileDialogTarget::ReportCsv),
+            CraftAction::PickResult => self.open_picker(FileDialogTarget::ReportResult),
+            CraftAction::SaveGraph { file_name } => self.file_picker.open(FileDialogTarget::GraphPng, &file_name),
             CraftAction::PickReviewerDocument => self.open_picker(FileDialogTarget::ReviewerDocument),
             CraftAction::PickPeerFolder => self.open_picker(FileDialogTarget::PeerReviewFolder),
             CraftAction::PickManuscript => self.open_picker(FileDialogTarget::Manuscript),
@@ -1435,11 +1453,12 @@ impl DigitiseApp {
                     self.begin_ingest(&root, std::path::Path::new(&path));
                 }
             }
-            FileDialogTarget::ReportCsv => {
+            FileDialogTarget::ReportResult => {
                 if let Some(root) = self.home.root().cloned() {
-                    self.craft.import_csv(&root, &picked.path);
+                    self.craft.import_result(&root, &picked.path);
                 }
             }
+            FileDialogTarget::GraphPng => self.craft.save_graph(&picked.path),
             FileDialogTarget::ReviewerDocument => {
                 if let Some(root) = self.home.root().cloned() {
                     self.craft.keep_reviewer_document(&root, &picked.path);
@@ -1890,6 +1909,8 @@ impl eframe::App for DigitiseApp {
                 self.craft_action(action);
             }
         }
+        // A graph export waiting for its screenshot (#2136).
+        self.craft.graph_export_step(ui.ctx());
         drop_import::hover_overlay(ui.ctx(), self.home.root().is_some());
         let dropped = drop_import::dropped_paths(ui.ctx());
         if !dropped.is_empty() {

@@ -80,8 +80,8 @@ impl Stage {
 /// What the page asks the app to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum CraftAction {
-    /// Pick a CSV to add as a dataset.
-    PickCsv,
+    /// Pick a CSV or PNG result to add as a dataset (#2136).
+    PickResult,
     /// Pick a reviewer's document to keep.
     PickReviewerDocument,
     /// Pick (or create) a Give Peer Review folder.
@@ -99,7 +99,16 @@ pub(super) enum CraftAction {
     /// Choose where to save the bibliography (#2132): the save dialog
     /// opens in `dir` with `file_name` suggested.
     SaveBibliography { dir: std::path::PathBuf, file_name: String },
+    /// Choose where to save the previewed graph as a PNG (#2136), with
+    /// `file_name` suggested. Only that file is written.
+    SaveGraph { file_name: String },
 }
+
+/// The screenshot request that carries a graph export (#2136).
+const GRAPH_SHOT: &str = "kovan-craft-graph";
+
+/// The width below which Dump Results stacks its list and preview (#2136).
+const DUMP_COLUMNS_MIN: f32 = 700.0;
 
 /// The narrowest a Narrative wizard column may be before they stack.
 const NARRATIVE_COLUMN_MIN: f32 = 340.0;
@@ -207,6 +216,14 @@ pub(super) struct CraftReportState {
     dataset: Option<String>,
     preview: Option<(String, Preview)>,
     csv: Option<(String, String)>,
+    /// The selected PNG result's texture, or why it cannot be shown
+    /// (#2136), by dataset id; decoded once when the dataset is selected.
+    image: Option<(String, Result<egui::TextureHandle, String>)>,
+    /// Where the graph was last drawn, in points: what an export captures.
+    graph_rect: Option<egui::Rect>,
+    /// A graph export waiting for its screenshot: the file to write and
+    /// whether the screenshot has been asked for.
+    pending_graph: Option<(PathBuf, bool)>,
     evidence_query: String,
     evidence_kind: Option<RelationKind>,
     candidates: Option<(String, Vec<LibraryCandidate>)>,
@@ -248,6 +265,7 @@ impl CraftReportState {
         self.dataset = None;
         self.preview = None;
         self.csv = None;
+        self.image = None;
         self.ingest_claim = None;
         self.confirm_save = false;
         self.history.clear();
@@ -439,30 +457,76 @@ impl CraftReportState {
         }
     }
 
-    /// A CSV the user picked becomes a dataset (#2106).
-    pub(super) fn import_csv(&mut self, root: &KovanRoot, path: &Path) {
+    /// A result file the user picked or dropped, a CSV (#2106) or a PNG
+    /// (#2136), becomes a report artifact and is selected; one the report
+    /// already holds, byte for byte, is selected instead of added again.
+    pub(super) fn import_result(&mut self, root: &KovanRoot, path: &Path) {
         let Some(slug) = self.open.clone() else { return };
-        let csv = match std::fs::read_to_string(path) {
-            Ok(t) => t,
+        let id = match store::plan_result_import(root, &slug, path, &now()) {
+            Ok(store::ResultImport::Existing(id)) => {
+                self.message = format!("{} is already in this report; selected it", path.display());
+                Some(id)
+            }
+            Ok(store::ResultImport::Add(command)) => self.run(root, command),
             Err(e) => {
-                self.message = format!("{}: {e}", path.display());
-                return;
+                self.message = e.to_string();
+                None
             }
         };
-        let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "data".into());
-        let base = report::slug(&stem);
-        let mut file = format!("{base}.csv");
-        let mut n = 2;
-        while store::report_dir(root, &slug).join("data").join(&file).exists() {
-            file = format!("{base}-{n}.csv");
-            n += 1;
-        }
-        let id = self.run(root, ReportCommand::AddDataset { doc: self.doc(), name: stem, file, csv, now: now() });
         if id.is_some() {
             self.dataset = id;
             self.preview = None;
             self.csv = None;
+            self.image = None;
         }
+    }
+
+    /// Whether a dropped CSV or PNG goes to this page: a report is open on
+    /// Dump Results (#2136).
+    pub(super) fn takes_results(&self) -> bool {
+        self.open.is_some() && !self.home && self.stage == Stage::Dump
+    }
+
+    /// The save dialog chose where the graph goes (#2136): capture it at
+    /// the next frame it is drawn.
+    pub(super) fn save_graph(&mut self, path: &Path) {
+        self.pending_graph = Some((path.to_path_buf(), false));
+    }
+
+    /// Drive a graph export (#2136): ask for a screenshot once the graph
+    /// has been drawn, then, when it arrives, write the graph's part of it
+    /// as a PNG. Nothing is written into the report.
+    pub(super) fn graph_export_step(&mut self, ctx: &egui::Context) {
+        let Some((path, asked)) = self.pending_graph.clone() else { return };
+        let Some(rect) = self.graph_rect else {
+            self.pending_graph = None;
+            self.message = "Show a dataset's graph to export it".into();
+            return;
+        };
+        if !asked {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::new(GRAPH_SHOT)));
+            self.pending_graph = Some((path, true));
+            return;
+        }
+        let shot = ctx.input(|i| {
+            i.raw.events.iter().find_map(|e| match e {
+                egui::Event::Screenshot { image, user_data, .. }
+                    if user_data.data.as_ref().and_then(|d| d.downcast_ref::<&str>()) == Some(&GRAPH_SHOT) =>
+                {
+                    Some(image.clone())
+                }
+                _ => None,
+            })
+        });
+        let Some(image) = shot else { return };
+        self.pending_graph = None;
+        self.message = match graph_png(&image, rect, ctx.pixels_per_point()) {
+            Ok(bytes) => match std::fs::write(&path, bytes) {
+                Ok(()) => format!("Graph saved to {}", path.display()),
+                Err(e) => format!("{}: {e}", path.display()),
+            },
+            Err(e) => e,
+        };
     }
 
     /// A reviewer document the user picked is kept unchanged (#2117 §9.1);
@@ -866,98 +930,161 @@ impl CraftReportState {
     // ---------------------------------------------------------- stage 1
 
     fn dump_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, action: &mut Option<CraftAction>) {
-        ui.columns(2, |cols| {
-            let ui = &mut cols[0];
-            ui.strong("Datasets");
-            ui.weak("CSV files are the authoritative data; previews only say how to look at them.");
-            if ui.button("Import CSV…").clicked() {
-                *action = Some(CraftAction::PickCsv);
+        // Side by side when there is room, else the list above the
+        // preview (#2136: at phone width the columns overflowed).
+        if ui.available_width() >= DUMP_COLUMNS_MIN {
+            ui.columns(2, |cols| {
+                self.dataset_list(&mut cols[0], r, action);
+                self.dataset_preview(&mut cols[1], root, r, action);
+            });
+        } else {
+            self.dataset_list(ui, r, action);
+            ui.separator();
+            self.dataset_preview(ui, root, r, action);
+        }
+    }
+
+    /// Dump Results' datasets: the import button and the list.
+    fn dataset_list(&mut self, ui: &mut egui::Ui, r: &Report, action: &mut Option<CraftAction>) {
+        ui.strong("Datasets");
+        ui.weak("CSV and PNG files are the authoritative data, kept unchanged in the report; previews only say how to look at them. Drop files here, or:");
+        if ui.add(theme::button("Import CSV or PNG…")).clicked() {
+            *action = Some(CraftAction::PickResult);
+        }
+        for d in r.of_role(Role::Dataset) {
+            let chosen = self.dataset.as_deref() == Some(d.id.as_str());
+            if ui.selectable_label(chosen, &d.heading).clicked() {
+                self.dataset = Some(d.id.clone());
+                self.preview = None;
+                self.csv = None;
+                self.image = None;
             }
-            for d in r.of_role(Role::Dataset) {
-                let chosen = self.dataset.as_deref() == Some(d.id.as_str());
-                if ui.selectable_label(chosen, &d.heading).clicked() {
-                    self.dataset = Some(d.id.clone());
-                    self.preview = None;
-                    self.csv = None;
-                }
-            }
-            let ui = &mut cols[1];
-            let Some(id) = self.dataset.clone() else {
-                ui.weak("Select a dataset to preview it.");
-                return;
-            };
-            let Some(item) = r.get(&id) else { return };
-            let file = item.fields.file.clone().unwrap_or_default();
-            if self.csv.as_ref().map(|(i, _)| i != &id).unwrap_or(true) {
-                let slug = self.open.clone().unwrap_or_default();
-                let text = store::read_dataset(root, &slug, &file).unwrap_or_else(|e| format!("# {e}"));
-                self.csv = Some((id.clone(), text));
-            }
-            if self.preview.as_ref().map(|(i, _)| i != &id).unwrap_or(true) {
-                self.preview = Some((id.clone(), item.fields.preview.clone().unwrap_or_default()));
-            }
-            let csv = self.csv.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
-            let (header, rows) = report::csv_table(&csv);
-            let mut save = false;
-            if let Some((_, p)) = self.preview.as_mut() {
-                ui.horizontal_wrapped(|ui| {
-                    ui.selectable_value(&mut p.mode, PreviewMode::Graph, "Graph");
-                    ui.selectable_value(&mut p.mode, PreviewMode::Table, "Table");
-                    egui::ComboBox::from_id_salt("craft-scale").selected_text(p.scale.label()).show_ui(ui, |ui| {
-                        for s in Scale::ALL {
-                            ui.selectable_value(&mut p.scale, s, s.label());
-                        }
-                    });
-                    save = ui.button("Save preview").clicked();
-                });
-                if p.mode == PreviewMode::Graph {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label("Title");
-                        ui.text_edit_singleline(&mut p.title);
-                        ui.label("x label");
-                        ui.text_edit_singleline(&mut p.x_label);
-                        ui.label("y label");
-                        ui.text_edit_singleline(&mut p.y_label);
-                    });
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label("x:");
-                        for (c, name) in header.iter().enumerate() {
-                            ui.radio_value(&mut p.x_column, c, name);
-                        }
-                    });
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label("series:");
-                        for (c, name) in header.iter().enumerate() {
-                            if c == p.x_column {
-                                continue;
-                            }
-                            let mut on = p.y_columns.is_empty() || p.y_columns.contains(&c);
-                            if ui.checkbox(&mut on, name).changed() {
-                                if p.y_columns.is_empty() {
-                                    p.y_columns = (0..header.len()).filter(|&k| k != p.x_column).collect();
-                                }
-                                if on {
-                                    p.y_columns.push(c);
-                                } else {
-                                    p.y_columns.retain(|&k| k != c);
-                                }
-                                p.y_columns.sort();
-                                p.y_columns.dedup();
-                            }
-                        }
-                    });
-                    plot(ui, &header, &rows, p);
-                } else {
-                    super::csv_preview::draw_csv_preview(ui, &csv, &format!("craft-csv-{id}"));
-                }
-            }
-            if save {
-                if let Some((_, p)) = self.preview.clone() {
-                    self.run(root, ReportCommand::SetPreview { doc: self.doc(), id: id.clone(), preview: p, now: now() });
-                }
-            }
+        }
+    }
+
+    /// Dump Results' preview of the selected dataset: a PNG as it is, a
+    /// CSV as a graph or a table.
+    fn dataset_preview(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, action: &mut Option<CraftAction>) {
+        let Some(id) = self.dataset.clone() else {
+            ui.weak("Select a dataset to preview it.");
+            return;
+        };
+        let Some(item) = r.get(&id) else { return };
+        let file = item.fields.file.clone().unwrap_or_default();
+        if store::ResultKind::of(Path::new(&file)) == Some(store::ResultKind::Png) {
+            self.graph_rect = None;
+            self.image_ui(ui, root, &id, &file);
             ui.weak(format!("data: {file}"));
-        });
+            return;
+        }
+        if self.csv.as_ref().map(|(i, _)| i != &id).unwrap_or(true) {
+            let slug = self.open.clone().unwrap_or_default();
+            let text = store::read_dataset(root, &slug, &file).unwrap_or_else(|e| format!("# {e}"));
+            self.csv = Some((id.clone(), text));
+        }
+        if self.preview.as_ref().map(|(i, _)| i != &id).unwrap_or(true) {
+            self.preview = Some((id.clone(), item.fields.preview.clone().unwrap_or_default()));
+        }
+        let csv = self.csv.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+        let (header, rows) = report::csv_table(&csv);
+        let mut save = false;
+        if let Some((_, p)) = self.preview.as_mut() {
+            ui.horizontal_wrapped(|ui| {
+                ui.selectable_value(&mut p.mode, PreviewMode::Graph, "Graph");
+                ui.selectable_value(&mut p.mode, PreviewMode::Table, "Table");
+                egui::ComboBox::from_id_salt("craft-scale").selected_text(p.scale.label()).show_ui(ui, |ui| {
+                    for s in Scale::ALL {
+                        ui.selectable_value(&mut p.scale, s, s.label());
+                    }
+                });
+                save = ui.button("Save preview").clicked();
+                if p.mode == PreviewMode::Graph
+                    && ui.button("Export graph as PNG…").on_hover_text("Save this graph as a PNG file; you choose where. The report is not changed.").clicked()
+                {
+                    let name = if p.title.trim().is_empty() { item.heading.clone() } else { p.title.clone() };
+                    *action = Some(CraftAction::SaveGraph { file_name: format!("{}.png", report::slug(&name)) });
+                }
+            });
+            if p.mode == PreviewMode::Graph {
+                ui.horizontal_wrapped(|ui| {
+                    // Hint text, so an empty field still shows where it
+                    // is (#2136: they were invisible).
+                    ui.label("Title");
+                    ui.add(egui::TextEdit::singleline(&mut p.title).hint_text("graph title").desired_width(200.0));
+                    ui.label("x label");
+                    ui.add(egui::TextEdit::singleline(&mut p.x_label).hint_text("x axis").desired_width(140.0));
+                    ui.label("y label");
+                    ui.add(egui::TextEdit::singleline(&mut p.y_label).hint_text("y axis").desired_width(140.0));
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("x:");
+                    for (c, name) in header.iter().enumerate() {
+                        ui.radio_value(&mut p.x_column, c, name);
+                    }
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("series:");
+                    for (c, name) in header.iter().enumerate() {
+                        if c == p.x_column {
+                            continue;
+                        }
+                        let mut on = p.y_columns.is_empty() || p.y_columns.contains(&c);
+                        if ui.checkbox(&mut on, name).changed() {
+                            if p.y_columns.is_empty() {
+                                p.y_columns = (0..header.len()).filter(|&k| k != p.x_column).collect();
+                            }
+                            if on {
+                                p.y_columns.push(c);
+                            } else {
+                                p.y_columns.retain(|&k| k != c);
+                            }
+                            p.y_columns.sort();
+                            p.y_columns.dedup();
+                        }
+                    }
+                });
+                self.graph_rect = Some(plot(ui, &header, &rows, p));
+            } else {
+                self.graph_rect = None;
+                table_ui(ui, &header, &rows, &id);
+            }
+        }
+        if save {
+            if let Some((_, p)) = self.preview.clone() {
+                self.run(root, ReportCommand::SetPreview { doc: self.doc(), id: id.clone(), preview: p, now: now() });
+            }
+        }
+        ui.weak(format!("data: {file}"));
+    }
+
+    /// Show a PNG result (#2136), decoded once per selection and scaled
+    /// to the column's width, never above its own size.
+    fn image_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, id: &str, file: &str) {
+        if self.image.as_ref().map(|(i, _)| i != id).unwrap_or(true) {
+            let slug = self.open.clone().unwrap_or_default();
+            let loaded = match store::read_dataset_bytes(root, &slug, file) {
+                Ok(bytes) => match decode_png(&bytes) {
+                    Ok(img) => Ok(ui.ctx().load_texture(format!("craft-image-{id}"), img, egui::TextureOptions::LINEAR)),
+                    Err(e) => Err(e),
+                },
+                Err(e) => Err(e.to_string()),
+            };
+            self.image = Some((id.to_string(), loaded));
+        }
+        match self.image.as_ref().map(|(_, t)| t) {
+            Some(Ok(tex)) => {
+                let size = tex.size_vec2();
+                let scale = (ui.available_width() / size.x).min(1.0);
+                egui::ScrollArea::vertical().id_salt(("craft-image", id)).max_height(600.0).show(ui, |ui| {
+                    ui.add(egui::Image::new((tex.id(), size * scale)));
+                });
+                ui.label(theme::metadata(&format!("{} × {} px", size.x as u32, size.y as u32)));
+            }
+            Some(Err(e)) => {
+                ui.colored_label(ui.visuals().error_fg_color, e);
+            }
+            None => {}
+        }
     }
 
     // ---------------------------------------------------------- stage 2a
@@ -2094,8 +2221,8 @@ pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Ve
             let pts = rows
                 .iter()
                 .filter_map(|row| {
-                    let x = row.get(p.x_column).and_then(|s| s.parse::<f64>().ok())?;
-                    let y = row.get(c).and_then(|s| s.parse::<f64>().ok())?;
+                    let x = row.get(p.x_column).and_then(|s| report::csv_number(s))?;
+                    let y = row.get(c).and_then(|s| report::csv_number(s))?;
                     Some((axis(x, lx)?, axis(y, ly)?))
                 })
                 .collect();
@@ -2104,12 +2231,92 @@ pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Ve
         .collect()
 }
 
+/// An axis end's label (#2136): a log axis as `1e<v>`; otherwise four
+/// significant figures, in exponent form when very large or small, so the
+/// label fits beside the plot.
+fn tick(v: f64, log: bool) -> String {
+    if log {
+        return format!("1e{v:.1}");
+    }
+    let a = v.abs();
+    if a != 0.0 && !(1e-3..1e5).contains(&a) {
+        return format!("{v:.3e}");
+    }
+    let decimals = if a == 0.0 { 0 } else { (3 - a.log10().floor() as i32).max(0) as usize };
+    let s = format!("{v:.decimals$}");
+    match s.contains('.') {
+        true => s.trim_end_matches('0').trim_end_matches('.').to_string(),
+        false => s,
+    }
+}
+
+/// Decode a PNG result for display (#2136).
+fn decode_png(bytes: &[u8]) -> Result<egui::ColorImage, String> {
+    match image::load_from_memory_with_format(bytes, image::ImageFormat::Png) {
+        Ok(img) => {
+            let rgba = img.to_rgba8();
+            let size = [rgba.width() as usize, rgba.height() as usize];
+            Ok(egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()))
+        }
+        Err(e) => Err(format!("cannot show this PNG: {e}")),
+    }
+}
+
+/// The part of `shot` under `rect` (points, at `ppp` pixels per point),
+/// encoded as a PNG: the graph export (#2136).
+fn graph_png(shot: &egui::ColorImage, rect: egui::Rect, ppp: f32) -> Result<Vec<u8>, String> {
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(shot.size[0] as f32, shot.size[1] as f32) / ppp);
+    if !screen.contains_rect(rect) {
+        return Err("Scroll until the whole graph is on screen, then export it again.".into());
+    }
+    let part = shot.region(&rect, Some(ppp));
+    let [w, h] = part.size;
+    if w == 0 || h == 0 {
+        return Err("the graph was not on screen".into());
+    }
+    let raw: Vec<u8> = part.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
+    let Some(img) = image::RgbaImage::from_raw(w as u32, h as u32, raw) else {
+        return Err("the screenshot had the wrong size".into());
+    };
+    let mut out = std::io::Cursor::new(Vec::new());
+    match img.write_to(&mut out, image::ImageFormat::Png) {
+        Ok(()) => Ok(out.into_inner()),
+        Err(e) => Err(format!("cannot encode the PNG: {e}")),
+    }
+}
+
+/// The CSV as a table (#2136): its header and cells as parsed, nothing
+/// changed, in a grid that scrolls both ways; at most `TABLE_ROWS` rows.
+///
+/// GUI drawing code, exempt from the reaching-test rule; the parse it
+/// shows is `report::csv_table`, tested in kovan-core.
+fn table_ui(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], id: &str) {
+    const TABLE_ROWS: usize = 500;
+    egui::ScrollArea::both().id_salt(("craft-table", id)).max_height(500.0).show(ui, |ui| {
+        egui::Grid::new(("craft-table-grid", id)).striped(true).show(ui, |ui| {
+            for h in header {
+                ui.strong(h);
+            }
+            ui.end_row();
+            for row in rows.iter().take(TABLE_ROWS) {
+                for c in 0..header.len().max(row.len()) {
+                    ui.label(row.get(c).map(String::as_str).unwrap_or(""));
+                }
+                ui.end_row();
+            }
+        });
+    });
+    if rows.len() > TABLE_ROWS {
+        ui.label(theme::metadata(&format!("Showing {TABLE_ROWS} of {} rows; the file holds them all.", rows.len())));
+    }
+}
+
 /// Draw the preview graph: every series as a line with its points, the
 /// axes labelled, a legend. No fitting or transformation (#2106).
 ///
 /// GUI drawing code, exempt from the reaching-test rule; [`series`] holds
 /// its logic and is tested.
-fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview) {
+fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview) -> egui::Rect {
     use egui::{pos2, Color32, Stroke};
     let data = series(header, rows, p);
     let size = egui::vec2(ui.available_width().max(200.0), 300.0);
@@ -2119,7 +2326,7 @@ fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview)
     let all: Vec<(f64, f64)> = data.iter().flat_map(|(_, s)| s.iter().copied()).collect();
     if all.is_empty() {
         painter.text(rect.center(), egui::Align2::CENTER_CENTER, "no numeric data to plot", egui::FontId::default(), Color32::GRAY);
-        return;
+        return rect;
     }
     let (mut x0, mut x1, mut y0, mut y1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
     for (x, y) in &all {
@@ -2134,7 +2341,11 @@ fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview)
     if y1 <= y0 {
         y1 = y0 + 1.0;
     }
-    let inner = rect.shrink2(egui::vec2(40.0, 24.0));
+    // Room left of the plot for the widest y label (#2136: they were cut).
+    let font = egui::FontId::proportional(theme::type_scale::METADATA);
+    let (lx, ly) = p.scale.logs();
+    let label_w = [y0, y1].iter().map(|v| ui.fonts_mut(|f| f.layout_no_wrap(tick(*v, ly), font.clone(), Color32::WHITE).size().x)).fold(0.0f32, f32::max);
+    let inner = egui::Rect::from_min_max(rect.min + egui::vec2(label_w + 10.0, 24.0), rect.max - egui::vec2(12.0, 24.0));
     let to = |x: f64, y: f64| {
         pos2(
             inner.left() + ((x - x0) / (x1 - x0)) as f32 * inner.width(),
@@ -2148,9 +2359,7 @@ fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview)
         Color32::from_rgb(214, 39, 40),
         Color32::from_rgb(148, 103, 189),
     ];
-    let (lx, ly) = p.scale.logs();
-    let fmt = |v: f64, log: bool| if log { format!("1e{v:.1}") } else { format!("{v:.3}") };
-    let font = egui::FontId::proportional(11.0);
+    let fmt = tick;
     let text = ui.visuals().text_color();
     painter.text(pos2(inner.left(), inner.bottom() + 4.0), egui::Align2::LEFT_TOP, fmt(x0, lx), font.clone(), text);
     painter.text(pos2(inner.right(), inner.bottom() + 4.0), egui::Align2::RIGHT_TOP, fmt(x1, lx), font.clone(), text);
@@ -2158,7 +2367,7 @@ fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview)
     painter.text(pos2(inner.left() - 4.0, inner.top()), egui::Align2::RIGHT_TOP, fmt(y1, ly), font.clone(), text);
     painter.text(pos2(inner.center().x, rect.bottom() - 2.0), egui::Align2::CENTER_BOTTOM, &p.x_label, font.clone(), text);
     painter.text(pos2(rect.left() + 2.0, inner.top() - 4.0), egui::Align2::LEFT_BOTTOM, &p.y_label, font.clone(), text);
-    painter.text(pos2(inner.center().x, rect.top() + 2.0), egui::Align2::CENTER_TOP, &p.title, egui::FontId::proportional(13.0), text);
+    painter.text(pos2(inner.center().x, rect.top() + 2.0), egui::Align2::CENTER_TOP, &p.title, egui::FontId::proportional(theme::type_scale::SUPPORTING), text);
     for (k, (name, pts)) in data.iter().enumerate() {
         let c = colours[k % colours.len()];
         let line: Vec<egui::Pos2> = pts.iter().map(|(x, y)| to(*x, *y)).collect();
@@ -2168,8 +2377,9 @@ fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview)
         for q in line {
             painter.circle_filled(q, 2.0, c);
         }
-        painter.text(pos2(inner.right() - 4.0, inner.top() + 14.0 * k as f32), egui::Align2::RIGHT_TOP, name, font.clone(), c);
+        painter.text(pos2(inner.right() - 4.0, inner.top() + 4.0 + (theme::type_scale::METADATA + 4.0) * k as f32), egui::Align2::RIGHT_TOP, name, font.clone(), c);
     }
+    rect
 }
 
 #[cfg(test)]
@@ -2595,7 +2805,13 @@ mod tests {
         bugis::Theme::GruvboxDark.apply(&ctx);
         let bg = ctx.global_style().visuals.panel_fill;
         let sizes = [("1280x800", egui::vec2(1280.0, 800.0)), ("150pc", egui::vec2(853.0, 533.0)), ("phone", egui::vec2(390.0, 800.0))];
-        for page in ["all-reports", "storyline", "peer-review"] {
+        // #2136: Dump Results pictures, from a European-locale CSV and a PNG.
+        let data = tempfile::tempdir().expect("tempdir");
+        let csv = data.path().join("Heater power step.csv");
+        std::fs::write(&csv, "\u{feff}time (s);\"T inlet (K)\";\"T outlet (K)\"\r\n0;300,0;300,0\r\n10;300,4;305,1\r\n20;301,2;311,8\r\n30;302,0;316,0\r\n").expect("csv");
+        let png = data.path().join("Loop photo.png");
+        image::RgbImage::from_fn(320, 200, |x, y| image::Rgb([(x * 255 / 320) as u8, (y * 255 / 200) as u8, 128])).save(&png).expect("png");
+        for page in ["all-reports", "storyline", "dump-graph", "dump-table", "dump-png", "peer-review"] {
             match page {
                 "all-reports" => {
                     app.view = View::CraftReport;
@@ -2618,6 +2834,21 @@ mod tests {
                     let r = app.craft.report.clone().expect("open");
                     assert_eq!(r.missing_template_nodes(Section::Narrative).len(), 1, "{}", app.craft.message);
                     app.craft.stage = Stage::Narrative;
+                }
+                "dump-graph" => {
+                    app.craft.stage = Stage::Dump;
+                    app.craft.import_result(&root, &csv);
+                    assert!(app.craft.dataset.is_some(), "{}", app.craft.message);
+                }
+                "dump-table" => {
+                    let id = app.craft.dataset.clone().expect("dataset");
+                    let mut p = app.craft.report.as_ref().and_then(|r| r.get(&id)).and_then(|i| i.fields.preview.clone()).expect("preview");
+                    p.mode = PreviewMode::Table;
+                    app.craft.preview = Some((id, p));
+                }
+                "dump-png" => {
+                    app.craft.import_result(&root, &png);
+                    assert!(app.craft.message.is_empty(), "{}", app.craft.message);
                 }
                 _ => app.view = View::PeerReview,
             }
@@ -2653,6 +2884,121 @@ mod tests {
         }
     }
 
+    /// #2136: Export graph as PNG writes the graph's part of the window's
+    /// screenshot, at the screen's pixel density, to the file the dialog
+    /// chose, and nothing else: the report is unchanged.
+    #[test]
+    fn a_graph_is_exported_from_the_screenshot() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut s = CraftReportState::default();
+        assert!(s.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        let csv = d.path().join("flow.csv");
+        std::fs::write(&csv, "t,m\n0,1\n1,2\n").expect("csv");
+        s.import_result(&root, &csv);
+        s.stage = Stage::Dump;
+        let slug = s.open.clone().expect("open");
+        let before = store::report_text(&root, &slug).expect("text");
+        let ctx = egui::Context::default();
+        ctx.set_pixels_per_point(2.0);
+        let size = egui::vec2(1000.0, 1400.0);
+        let input = |events: Vec<egui::Event>| egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+            events,
+            ..Default::default()
+        };
+        let mut frame = |s: &mut CraftReportState, events: Vec<egui::Event>| {
+            ctx.run_ui(input(events), |ui| {
+                let _ = s.ui(ui, Some(&root), None);
+                s.graph_export_step(ui.ctx());
+            })
+        };
+        // The pixel density applies from the next frame.
+        let _ = frame(&mut s, Vec::new());
+        let _ = frame(&mut s, Vec::new());
+        assert_eq!(ctx.pixels_per_point(), 2.0);
+        let rect = s.graph_rect.expect("the graph is drawn");
+        assert!(rect.width() < size.x, "{rect:?}");
+        let out = d.path().join("graph.png");
+        s.save_graph(&out);
+        let asked = frame(&mut s, Vec::new());
+        let screenshot_asked = asked.viewport_output.values().any(|v| v.commands.iter().any(|c| matches!(c, egui::ViewportCommand::Screenshot(_))));
+        assert!(screenshot_asked && !out.exists());
+        // The screenshot arrives: white, with the graph's area red.
+        let px = [(size.x * 2.0) as usize, (size.y * 2.0) as usize];
+        let mut shot = egui::ColorImage::filled(px, egui::Color32::WHITE);
+        for y in (rect.top() * 2.0) as usize..(rect.bottom() * 2.0) as usize {
+            for x in (rect.left() * 2.0) as usize..(rect.right() * 2.0) as usize {
+                shot.pixels[y * px[0] + x] = egui::Color32::RED;
+            }
+        }
+        let event = egui::Event::Screenshot { viewport_id: egui::ViewportId::ROOT, user_data: egui::UserData::new(GRAPH_SHOT), image: std::sync::Arc::new(shot) };
+        let _ = frame(&mut s, vec![event]);
+        assert!(s.pending_graph.is_none(), "{}", s.message);
+        let img = image::open(&out).expect("a PNG").to_rgba8();
+        assert_eq!((img.width(), img.height()), ((rect.width() * 2.0).round() as u32, (rect.height() * 2.0).round() as u32));
+        assert!(img.pixels().all(|p| p.0 == [255, 0, 0, 255]), "only the graph");
+        assert_eq!(store::report_text(&root, &slug).expect("text"), before, "the report is not changed");
+        let small = egui::ColorImage::filled([100, 100], egui::Color32::WHITE);
+        assert!(graph_png(&small, rect, 2.0).is_err(), "a graph partly off screen is refused, not cut");
+    }
+
+    /// #2136: axis labels are short enough to fit beside the plot (they
+    /// were cut: 316.000 read as "16.000").
+    #[test]
+    fn axis_labels_are_short() {
+        assert_eq!(tick(316.0, false), "316");
+        assert_eq!(tick(300.4, false), "300.4");
+        assert_eq!(tick(0.0, false), "0");
+        assert_eq!(tick(0.012346, false), "0.01235");
+        assert_eq!(tick(-2.5, false), "-2.5");
+        assert_eq!(tick(1.5e7, false), "1.500e7");
+        assert_eq!(tick(2.0, true), "1e2.0");
+    }
+
+    /// #2136: files dropped on a report's Dump Results: CSVs and PNGs
+    /// become the report's datasets, the same bytes twice once; a PDF
+    /// still goes to the library's import queue. On another stage a CSV
+    /// is not taken.
+    #[test]
+    fn results_dropped_on_dump_results_join_the_report() {
+        use super::super::{DigitiseApp, View};
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let root = app.home.root().cloned().expect("root");
+        assert!(app.craft.create(&root, "Loop", Preset::ScientificJournal).is_some());
+        app.view = View::CraftReport;
+        let files = tempfile::tempdir().expect("tempdir");
+        let csv = files.path().join("flow.csv");
+        std::fs::write(&csv, "t,m\n0,1\n").expect("csv");
+        let png = files.path().join("photo.png");
+        image::RgbImage::from_pixel(4, 3, image::Rgb([9, 9, 9])).save(&png).expect("png");
+        let copy = files.path().join("photo copy.png");
+        std::fs::copy(&png, &copy).expect("copy");
+        let pdf = files.path().join("paper.pdf");
+        std::fs::write(&pdf, b"%PDF-1.4").expect("pdf");
+        app.craft.stage = Stage::Narrative;
+        app.accept_dropped(std::slice::from_ref(&csv));
+        let datasets = |app: &DigitiseApp| app.craft.report.as_ref().map(|r| r.of_role(Role::Dataset).len()).unwrap_or(0);
+        assert_eq!(datasets(&app), 0, "only Dump Results takes results");
+        assert_eq!(app.drops.len(), 0, "and a CSV is no PDF");
+        app.craft.stage = Stage::Dump;
+        app.accept_dropped(&[csv.clone(), png.clone(), copy, pdf]);
+        assert_eq!(datasets(&app), 2, "{}", app.craft.message);
+        assert_eq!(app.drops.len(), 1, "the PDF is queued for the library");
+        let r = app.craft.report.clone().expect("open");
+        let id = app.craft.dataset.clone().expect("selected");
+        assert_eq!(r.get(&id).and_then(|i| i.fields.file.clone()).as_deref(), Some("data/photo.png"), "the duplicate selects the first");
+        // The PNG draws, decoded, headless.
+        let ctx = egui::Context::default();
+        let _ = ctx.run_ui(Default::default(), |ui| {
+            let _ = app.craft.ui(ui, Some(&root), None);
+        });
+        assert!(matches!(app.craft.image.as_ref(), Some((i, Ok(t))) if *i == id && t.size() == [4, 3]));
+    }
+
     #[test]
     fn every_stage_draws_headless() {
         let d = tempfile::tempdir().expect("tempdir");
@@ -2671,7 +3017,7 @@ mod tests {
             assert!(q.iter().all(|q| r.wizard_node(q).is_some()), "{preset:?}");
             let csv = d.path().join("flow.csv");
             std::fs::write(&csv, "t,m\n0,1\n1,2\n").expect("csv");
-            s.import_csv(&root, &csv);
+            s.import_result(&root, &csv);
             assert!(s.dataset.is_some(), "{}", s.message);
             for stage in Stage::ALL {
                 s.stage = stage;

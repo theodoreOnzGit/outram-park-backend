@@ -50,8 +50,8 @@ pub(super) enum FileDialogTarget {
     KeyExport,
     /// Picked file is a key file the "Signing key" window imports (#1020).
     KeyImport,
-    /// Picked CSV becomes a Craft Report dataset (#2106).
-    ReportCsv,
+    /// Picked CSV (#2106) or PNG (#2136) becomes a Craft Report dataset.
+    ReportResult,
     /// Picked file is a reviewer's document, kept unchanged (#2117).
     ReviewerDocument,
     /// Picked directory holds a Give Peer Review (#2118).
@@ -63,9 +63,37 @@ pub(super) enum FileDialogTarget {
     /// maintainer 2026-12-16: "I'd rather have file dialog which shows me
     /// where to export the bib file").
     BibliographyExport,
+    /// Picked path is where a Craft Report graph is saved as a PNG (#2136).
+    GraphPng,
 }
 
 impl FileDialogTarget {
+    /// Every target, for the tests that check each one against the
+    /// dialog's registered filters (#2136).
+    #[cfg(test)]
+    const ALL: [FileDialogTarget; 20] = [
+        Self::Image,
+        Self::Pdf,
+        Self::JsonExport,
+        Self::CsvExport,
+        Self::KovanRootOpen,
+        Self::KovanRootCreate,
+        Self::PdfIngest,
+        Self::KvimFile,
+        Self::SetupFolder,
+        Self::StandardCorpusFolder,
+        Self::CodeMapWorkspace,
+        Self::CodeMapJson,
+        Self::KeyExport,
+        Self::KeyImport,
+        Self::ReportResult,
+        Self::ReviewerDocument,
+        Self::PeerReviewFolder,
+        Self::Manuscript,
+        Self::BibliographyExport,
+        Self::GraphPng,
+    ];
+
     /// Whether this target picks a directory (`pick_directory`) rather than
     /// a file — see [`FilePicker::open`].
     pub(super) fn is_directory(self) -> bool {
@@ -86,7 +114,7 @@ impl FileDialogTarget {
     pub(super) fn is_save(self) -> bool {
         matches!(
             self,
-            Self::JsonExport | Self::CsvExport | Self::KeyExport | Self::BibliographyExport
+            Self::JsonExport | Self::CsvExport | Self::KeyExport | Self::BibliographyExport | Self::GraphPng
         )
     }
 
@@ -100,7 +128,9 @@ impl FileDialogTarget {
             Self::Image => Some("Images"),
             Self::Pdf | Self::PdfIngest => Some("PDF"),
             Self::JsonExport | Self::CodeMapJson => Some("JSON"),
-            Self::CsvExport | Self::ReportCsv => Some("CSV"),
+            Self::CsvExport => Some("CSV"),
+            Self::ReportResult => Some("CSV or PNG"),
+            Self::GraphPng => Some("PNG"),
             Self::Manuscript => Some("PDF"),
             Self::KeyExport | Self::KeyImport => Some("Kovan key"),
             Self::BibliographyExport => Some("BibTeX"),
@@ -139,6 +169,11 @@ impl Default for FilePicker {
                 .add_file_filter_extensions("JSON", vec!["json"])
                 .add_file_filter_extensions("Kovan key", vec!["kovankey"])
                 .add_file_filter_extensions("BibTeX", vec!["bib"])
+                // #2136: Import CSV asked for this filter, never registered,
+                // so the dialog did not show CSV files.
+                .add_file_filter_extensions("CSV", vec!["csv"])
+                .add_file_filter_extensions("CSV or PNG", vec!["csv", "png"])
+                .add_file_filter_extensions("PNG", vec!["png"])
                 .default_file_filter("Images"),
             target: None,
         }
@@ -232,6 +267,21 @@ mod tests {
         assert_eq!(picker.target, Some(FileDialogTarget::CodeMapWorkspace));
         picker.open(FileDialogTarget::KeyExport, "alice.kovankey");
         assert_eq!(picker.target, Some(FileDialogTarget::KeyExport));
+    }
+
+    /// #2136: every target's filter is one the dialog has, so no dialog
+    /// opens unable to show the files it asks for (Import CSV did).
+    #[test]
+    fn every_target_filter_is_registered() {
+        let mut picker = FilePicker::default();
+        let names: Vec<String> = picker.dialog.config_mut().file_filters.iter().map(|f| f.name.clone()).collect();
+        for t in FileDialogTarget::ALL {
+            if let Some(f) = t.default_filter() {
+                assert!(names.iter().any(|n| n == f), "{t:?} asks for filter {f:?}, registered: {names:?}");
+            }
+        }
+        assert_eq!(FileDialogTarget::ReportResult.default_filter(), Some("CSV or PNG"));
+        assert!(FileDialogTarget::GraphPng.is_save());
     }
 
     /// The bibliography's save dialog (#2132) saves a `.bib` and opens in

@@ -32,7 +32,7 @@ use crate::research::relation_ops;
 use crate::research::report::{self, ReportCommand, ReportError};
 use crate::research::sections::{self, SectionError};
 use crate::research::UserRelation;
-use crate::workspace::{ChangeSet, DocKey, FileChange, ResearchWorkspace, Slot};
+use crate::workspace::{BinaryChange, ChangeSet, DocKey, FileChange, ResearchWorkspace, Slot};
 
 /// A change to authored research data.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -226,7 +226,16 @@ fn apply_report(ws: &ResearchWorkspace, command: &ReportCommand) -> Result<Appli
             Err(e) => return Err(e),
         }
     }
-    Ok(Applied { changes: ChangeSet::of(changes), reply: Reply::Report(planned.added) })
+    let mut set = ChangeSet::of(changes);
+    // Binary files (#2136): new files only; the writer refuses one that
+    // already exists (`base: None`), so nothing is overwritten.
+    for (key, bytes) in planned.binaries {
+        match key {
+            DocKey::File(path) => set.binaries.push(BinaryChange { path, base: None, bytes }),
+            DocKey::Mindmap | DocKey::Paper(_) | DocKey::Connections => return Err(ApplyError::Report(ReportError::BadName(String::from("not a file beside the report")))),
+        }
+    }
+    Ok(Applied { changes: set, reply: Reply::Report(planned.added) })
 }
 
 fn apply_link(ws: &ResearchWorkspace, command: &LinkCommand) -> Result<Applied, ApplyError> {

@@ -1292,7 +1292,14 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   schema changed**; it is kept out of `projects/` so it stays off the
   concept map. Stages: **1 Dump Results** (import CSVs into `data/`, graph
   or table preview with linear, semi-log or log-log axes, settings saved;
-  #2106); **2a Craft Narrative** (each preset's wizard, whose answers are
+  #2106; **CHANGED 2026-12-16, #2136:** ~~the import dialog could not show
+  CSVs (its filter was never registered)~~ fixed; **CSV and PNG** results,
+  picked or dropped on the stage, are copied unchanged into `data/` as
+  report artifacts, the same bytes twice selecting the first; CSVs from
+  spreadsheets and codes are read (BOM, `;` or tab, quotes, decimal
+  commas, `#` comment lines); the table is a real grid; a PNG is shown as
+  it is; **Export graph as PNG…** saves the graph where you choose and
+  writes nothing else; list and preview stack on a narrow window); **2a Craft Narrative** (each preset's wizard, whose answers are
   the storyline's subnodes, and the horizontal storyline with a
   headlines-only review; #2107, #2116; a Scientific Journal has three
   wizards since #2135, side by side in writing order (Introduction /

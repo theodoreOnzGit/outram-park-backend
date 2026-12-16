@@ -5286,6 +5286,31 @@ hash = "sha256:56e71ff9ca0cfb04754ebdcfcf4c7dfd5ce97518894322b4eaba2405495b9bf8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."report.rs".function]]
+id = "fn:ff9650e796b3c806"
+name = "ResultImport"
+qual = "ResultImport"
+item = "type"
+shape = "enum"
+hash = "sha256:590fb5b75aff1f1d8f53fdd540882bccce0e2780e85d739de4c789e1f7c6d664"
+doc_hash = "sha256:2d3dafa36d50ae034da2e39bedc04d90db017547d5c9a269904f44e2f6ae3004"
+
+[[module."report.rs".function]]
+id = "fn:45607c165aaf044a"
+name = "ResultKind"
+qual = "ResultKind"
+item = "type"
+shape = "enum"
+hash = "sha256:4e4abb95a816a6b264ae8b8a57542505235d09449b291d3bb57033f86682fcde"
+doc_hash = "sha256:db49418b9b89bea5b48d3a3bd04ae262f03a41980d86961a34cb0c2ba506426b"
+
+[[module."report.rs".function]]
+id = "fn:6632f5fa842e67f4"
+name = "of"
+qual = "ResultKind::of"
+hash = "sha256:5c7b88afd3044250c8aa203d68f3a4e98c856c89a48dc482f03471e15bb4d363"
+doc_hash = "sha256:99424e5830388d3659e1dec16c3093a7d23f34fad38f9e9f3261c253f6b559e6"
+
+[[module."report.rs".function]]
 id = "fn:ac8c8c92e0c813bc"
 name = "ReviewerText"
 qual = "ReviewerText"
@@ -5391,6 +5416,14 @@ hash = "sha256:5cb4a0d98d23224b2cd146292d7d3ed7b788c6ed4e4af33324253fa46c0f716c"
 doc_hash = "sha256:9b4e15dc78922388d9ea4556927d0e334a7a195e75f82b5db5194fb6478a1a73"
 
 [[module."report.rs".function]]
+id = "fn:1bedad3564dd3bec"
+name = "csv_and_png_results_are_report_artifacts"
+qual = "csv_and_png_results_are_report_artifacts"
+hash = "sha256:3bfcd17ace8d91329b7af8a3a49a545570c6c95693cf78e6af7e491138caf719"
+doc_hash = "sha256:78355cfebed39975b30c674383b31595045a2740c35c41372df3a6120cea1100"
+test = true
+
+[[module."report.rs".function]]
 id = "fn:9589fae426cec315"
 name = "datasets_archives_and_reviewer_documents_are_kept"
 qual = "datasets_archives_and_reviewer_documents_are_kept"
@@ -5477,11 +5510,25 @@ hash = "sha256:5f04c08a4c07eafa275b4723c4ea32c85e464ec4d488e900d0e01b4043aa61af"
 doc_hash = "sha256:c835acfbe024dc8d0e03901e316e2c362e2b828284c33e001e9fce592db629f4"
 
 [[module."report.rs".function]]
+id = "fn:8177cb7ac18787a4"
+name = "plan_result_import"
+qual = "plan_result_import"
+hash = "sha256:e310a50dd63a410170aab1639d8a873ea20de32709ac60fa3dd65e3fc77aa509"
+doc_hash = "sha256:50f4aab9881eb5594e8f04db78350a0baad6be5c74d6160d92deffab31989018"
+
+[[module."report.rs".function]]
 id = "fn:efc49faf4b8632fc"
 name = "read_dataset"
 qual = "read_dataset"
 hash = "sha256:c4be6f0aac117925bf473d2987bb1df975a3fa4fe8eb4b3733ef073be2702dcc"
 doc_hash = "sha256:eef6b0169f66f957c42846ad8d4efac635c6a5595317acfb52cbaa815c42f93f"
+
+[[module."report.rs".function]]
+id = "fn:5f8e2836097a5f70"
+name = "read_dataset_bytes"
+qual = "read_dataset_bytes"
+hash = "sha256:a5e4b228e686316f2d56c6c994d80fa210cbaa962786c2ac8f6b78fbf52afe3c"
+doc_hash = "sha256:77a3d165105a6dbf5bce71bcbc28f05991ee7195d20a889e6e92821cfeceb369"
 
 [[module."report.rs".function]]
 id = "fn:ad0b14ef23aa0da0"

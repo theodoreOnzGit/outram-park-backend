@@ -725,6 +725,11 @@ pub enum ReportCommand {
     MoveLink { doc: DocKey, from: String, to: String, target: String, now: String },
     /// Add a dataset (#2106): `data/<file>` written with `csv`.
     AddDataset { doc: DocKey, name: String, file: String, csv: String, now: String },
+    /// Add an image result (#2136, maintainer 2026-12-16: "It should be a
+    /// report artifact"): `data/<file>` written with `bytes`, unchanged,
+    /// and a dataset item naming it, with no graph preview. The file never
+    /// overwrites one already there.
+    AddImage { doc: DocKey, name: String, file: String, bytes: Vec<u8>, now: String },
     /// Change a dataset's preview settings.
     SetPreview { doc: DocKey, id: String, preview: Preview, now: String },
     /// Add a reviewer comment, kept verbatim (#2117).
@@ -778,6 +783,7 @@ impl ReportCommand {
             | Self::Unlink { doc, .. }
             | Self::MoveLink { doc, .. }
             | Self::AddDataset { doc, .. }
+            | Self::AddImage { doc, .. }
             | Self::SetPreview { doc, .. }
             | Self::AddComment { doc, .. }
             | Self::TriageComment { doc, .. }
@@ -802,6 +808,8 @@ pub struct Planned {
     pub text: String,
     /// Further files to create, beside the document.
     pub extra: Vec<(DocKey, String)>,
+    /// Further binary files to create, beside the document (#2136).
+    pub binaries: Vec<(DocKey, Vec<u8>)>,
     /// The id of the item added.
     pub added: Option<String>,
 }
@@ -1143,7 +1151,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
                 return Err(e);
             }
             return match render("", &[h]) {
-                Ok(text) => Ok(Planned { text, extra: extra.clone(), added: None }),
+                Ok(text) => Ok(Planned { text, extra: extra.clone(), binaries: Vec::new(), added: None }),
                 Err(e) => Err(e),
             };
         }
@@ -1156,7 +1164,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
                 return Err(e);
             }
             return match render("", &[h]) {
-                Ok(text) => Ok(Planned { text, extra: extra.clone(), added: None }),
+                Ok(text) => Ok(Planned { text, extra: extra.clone(), binaries: Vec::new(), added: None }),
                 Err(e) => Err(e),
             };
         }
@@ -1167,6 +1175,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
         },
     };
     let mut extra = Vec::new();
+    let mut binaries: Vec<(DocKey, Vec<u8>)> = Vec::new();
     let mut added = None;
     match command {
         ReportCommand::Create { .. } | ReportCommand::CreatePeerReview { .. } => return Err(ReportError::Exists),
@@ -1384,6 +1393,21 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
             extra.push((beside(doc, &rel), csv.clone()));
             added = Some(id);
         }
+        ReportCommand::AddImage { doc, name, file, bytes, now } => {
+            if !plain_name(file) {
+                return Err(ReportError::BadName(file.clone()));
+            }
+            let rel = format!("data/{file}");
+            let id = next_id(&all, "d");
+            let mut a = new_artifact(id.clone(), ArtifactKind::Note, 2, name, "", now);
+            let fields = ReportFields { role: Role::Dataset, file: Some(rel.clone()), ..ReportFields::default() };
+            if let Err(e) = set_fields(&mut a.toml, &fields) {
+                return Err(e);
+            }
+            all.push(a);
+            binaries.push((beside(doc, &rel), bytes.clone()));
+            added = Some(id);
+        }
         ReportCommand::SetPreview { id, preview, now, .. } => {
             let i = match index_of(&all, id) {
                 Ok(i) => i,
@@ -1550,7 +1574,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
         }
     }
     match render(&pre, &all) {
-        Ok(text) => Ok(Planned { text, extra, added }),
+        Ok(text) => Ok(Planned { text, extra, binaries, added }),
         Err(e) => Err(e),
     }
 }
@@ -1913,18 +1937,114 @@ pub fn slug(title: &str) -> String {
     }
 }
 
-/// Parse a CSV preview: the header row and the numeric rows (a cell that is
-/// not a number reads as NaN). Quoted cells are unquoted; no other
-/// processing (#2106: no transformation of the data).
+/// Parse a CSV for the preview: the header row and the data rows, every
+/// cell a string exactly as written apart from its quotes and the spaces
+/// around it (#2106: no transformation of the data; the file itself is
+/// never changed).
+///
+/// ~~Quoted cells are unquoted; no other processing.~~ **CHANGED
+/// 2026-12-16 (#2136**, maintainer: "the dump data (csv) isn't quite
+/// working yet"): what real files hold is read too: a UTF-8 byte-order
+/// mark; `;` or tab as the delimiter, chosen from the header line (the one
+/// of `,`, `;`, tab that occurs most outside quotes, `,` on a tie); quoted
+/// cells holding the delimiter, `""` for a quote, or a line break; `\r\n`
+/// line ends; and `#` comment lines before the header, as simulation codes
+/// write. Blank lines are skipped.
 pub fn csv_table(csv: &str) -> (Vec<String>, Vec<Vec<String>>) {
-    let mut lines = csv.lines().filter(|l| !l.trim().is_empty());
-    let split = |l: &str| -> Vec<String> { l.split(',').map(|c| c.trim().trim_matches('"').to_string()).collect() };
-    let header = match lines.next() {
-        Some(h) => split(h),
-        None => Vec::new(),
-    };
-    let rows = lines.map(split).collect();
-    (header, rows)
+    let text = csv.strip_prefix('\u{feff}').unwrap_or(csv);
+    let mut records = csv_records(text, csv_delimiter(text)).into_iter().filter(|r| !(r.len() == 1 && r[0].is_empty()));
+    let mut header = Vec::new();
+    for r in records.by_ref() {
+        if r.first().map(|c| c.starts_with('#')).unwrap_or(false) {
+            continue;
+        }
+        header = r;
+        break;
+    }
+    (header, records.collect())
+}
+
+/// The delimiter of `text`, from its first line that is not blank or a
+/// `#` comment: see [`csv_table`].
+fn csv_delimiter(text: &str) -> char {
+    let line = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).unwrap_or("");
+    let mut counts = [(',', 0usize), (';', 0), ('\t', 0)];
+    let mut quoted = false;
+    for c in line.chars() {
+        if c == '"' {
+            quoted = !quoted;
+        } else if !quoted {
+            for (d, n) in counts.iter_mut() {
+                if c == *d {
+                    *n += 1;
+                }
+            }
+        }
+    }
+    let mut best = counts[0];
+    for c in counts {
+        if c.1 > best.1 {
+            best = c;
+        }
+    }
+    best.0
+}
+
+/// Split `text` into records of cells at `delim`, honouring quotes.
+fn csv_records(text: &str, delim: char) -> Vec<Vec<String>> {
+    let mut records = Vec::new();
+    let mut record: Vec<String> = Vec::new();
+    let mut cell = String::new();
+    let mut quoted = false;
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if quoted {
+            if c == '"' {
+                if chars.peek() == Some(&'"') {
+                    cell.push('"');
+                    chars.next();
+                } else {
+                    quoted = false;
+                }
+            } else {
+                cell.push(c);
+            }
+            continue;
+        }
+        if c == '"' && cell.trim().is_empty() {
+            cell.clear();
+            quoted = true;
+        } else if c == delim {
+            record.push(cell.trim().to_string());
+            cell.clear();
+        } else if c == '\n' || c == '\r' {
+            if c == '\r' && chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            record.push(cell.trim().to_string());
+            cell.clear();
+            records.push(core::mem::take(&mut record));
+        } else {
+            cell.push(c);
+        }
+    }
+    if !cell.is_empty() || !record.is_empty() {
+        record.push(cell.trim().to_string());
+        records.push(record);
+    }
+    records
+}
+
+/// A preview cell as a number, or `None` (#2136): `1.5`, `-2e-3`, `inf`,
+/// and a decimal comma (`1,5`) as a `;`- or tab-delimited file from a
+/// European locale writes it. The cell's text is not changed.
+pub fn csv_number(cell: &str) -> Option<f64> {
+    let t = cell.trim();
+    match t.parse::<f64>() {
+        Ok(v) => Some(v),
+        Err(_) if t.matches(',').count() == 1 && !t.contains('.') => t.replace(',', ".").parse::<f64>().ok(),
+        Err(_) => None,
+    }
 }
 
 #[cfg(test)]
@@ -2268,5 +2388,30 @@ mod tests {
         let (h, rows) = csv_table("\"t (s)\",m\n0,1.5\n1,x\n");
         assert_eq!(h, ["t (s)", "m"]);
         assert_eq!(rows, vec![vec!["0".to_string(), "1.5".into()], vec!["1".into(), "x".into()]]);
+    }
+
+    /// #2136: CSVs as instruments, spreadsheets and simulation codes write
+    /// them: a BOM and CRLF (Excel), `;` with decimal commas (a European
+    /// locale), tabs, quoted cells holding the delimiter, a quote or a line
+    /// break, and `#` comment lines before the header.
+    #[test]
+    fn real_world_csvs_are_read() {
+        let (h, rows) = csv_table("\u{feff}time (s),\"T, inlet (K)\"\r\n0,300.5\r\n1,301\r\n");
+        assert_eq!(h, ["time (s)", "T, inlet (K)"]);
+        assert_eq!(rows, vec![vec!["0".to_string(), "300.5".into()], vec!["1".into(), "301".into()]]);
+        let (h, rows) = csv_table("t;m\n0;1,5\n1;2,25\n");
+        assert_eq!(h, ["t", "m"]);
+        assert_eq!(rows[0], ["0", "1,5"], "the cell is kept as written");
+        assert_eq!(csv_number(&rows[0][1]), Some(1.5));
+        assert_eq!(csv_number("-2e-3"), Some(-0.002));
+        assert_eq!(csv_number("1,000.5"), None, "a thousands separator is not guessed at");
+        assert_eq!(csv_number("x"), None);
+        let (h, rows) = csv_table("# TUAS loop run 3\n# columns: t, m\n\nt\tm\n0\t1\n");
+        assert_eq!(h, ["t", "m"]);
+        assert_eq!(rows, vec![vec!["0".to_string(), "1".into()]]);
+        let (_, rows) = csv_table("a,b\n\"say \"\"hi\"\"\",\"two\nlines\"\n");
+        assert_eq!(rows, vec![vec!["say \"hi\"".to_string(), "two\nlines".into()]]);
+        let (h, rows) = csv_table("");
+        assert!(h.is_empty() && rows.is_empty());
     }
 }

@@ -750,6 +750,114 @@ fn tidy_pdf_text(text: &str) -> String {
     out
 }
 
+/// The kinds of result Dump Results imports (#2136).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResultKind {
+    /// A CSV, previewed as a graph or a table.
+    Csv,
+    /// A PNG image, shown as it is.
+    Png,
+}
+
+impl ResultKind {
+    /// The kind of `path`, from its extension (any letter case).
+    pub fn of(path: &Path) -> Option<ResultKind> {
+        match path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).as_deref() {
+            Some("csv") => Some(ResultKind::Csv),
+            Some("png") => Some(ResultKind::Png),
+            _ => None,
+        }
+    }
+}
+
+/// What importing a result file into a report does (#2136).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ResultImport {
+    /// The report already holds these exact bytes as dataset `id`: select
+    /// it, add nothing (the PDF ingest's duplicate check, kept to the
+    /// report).
+    Existing(String),
+    /// Run this command to add it.
+    Add(ReportCommand),
+}
+
+/// Plan importing result file `path` (a CSV or a PNG) into report `slug`
+/// as a report artifact (#2136, maintainer 2026-12-16: "It should be a
+/// report artifact"; "Both csv and PNG"): copied unchanged to the report's
+/// `data/` under a free name from the file's own, with a dataset item
+/// named after the file. The caller runs the command (so it can be
+/// undone); nothing is written here.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Io`] when the file cannot be read, is neither a
+/// `.csv` nor a `.png`, is a CSV that is not UTF-8 text, or a PNG without
+/// the PNG signature; [`ReportStoreError::Report`] when the report cannot
+/// be read.
+pub fn plan_result_import(root: &KovanRoot, slug: &str, path: &Path, now: &str) -> Result<ResultImport, ReportStoreError> {
+    let refuse = |why: &str| ReportStoreError::Io(path.to_path_buf(), std::io::Error::new(std::io::ErrorKind::InvalidData, why.to_string()));
+    let Some(kind) = ResultKind::of(path) else {
+        return Err(refuse("not a CSV or PNG file"));
+    };
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(e) => return Err(ReportStoreError::Io(path.to_path_buf(), e)),
+    };
+    let r = match load(root, slug) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    let dir = report_dir(root, slug);
+    for d in r.of_role(report::Role::Dataset) {
+        let Some(file) = d.fields.file.as_deref() else { continue };
+        let held = dir.join(file);
+        let same_size = std::fs::metadata(&held).map(|m| m.len() == bytes.len() as u64).unwrap_or(false);
+        if same_size && std::fs::read(&held).map(|b| b == bytes).unwrap_or(false) {
+            return Ok(ResultImport::Existing(d.id.clone()));
+        }
+    }
+    let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "data".into());
+    let mut base = report::slug(&stem);
+    if base.is_empty() {
+        base = "data".into();
+    }
+    let ext = match kind {
+        ResultKind::Csv => "csv",
+        ResultKind::Png => "png",
+    };
+    let mut file = format!("{base}.{ext}");
+    let mut n = 2;
+    while dir.join("data").join(&file).exists() {
+        file = format!("{base}-{n}.{ext}");
+        n += 1;
+    }
+    let doc = doc_key(slug);
+    let now = now.to_string();
+    match kind {
+        ResultKind::Csv => match String::from_utf8(bytes) {
+            Ok(csv) => Ok(ResultImport::Add(ReportCommand::AddDataset { doc, name: stem, file, csv, now })),
+            Err(_) => Err(refuse("a CSV must be UTF-8 text")),
+        },
+        ResultKind::Png if bytes.starts_with(b"\x89PNG\r\n\x1a\n") => {
+            Ok(ResultImport::Add(ReportCommand::AddImage { doc, name: stem, file, bytes, now }))
+        }
+        ResultKind::Png => Err(refuse("not a PNG image")),
+    }
+}
+
+/// Read a dataset's raw bytes (a PNG result, #2136), relative to its report.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Io`].
+pub fn read_dataset_bytes(root: &KovanRoot, slug: &str, file: &str) -> Result<Vec<u8>, ReportStoreError> {
+    let path = report_dir(root, slug).join(file);
+    match std::fs::read(&path) {
+        Ok(b) => Ok(b),
+        Err(e) => Err(ReportStoreError::Io(path, e)),
+    }
+}
+
 /// Read a dataset's CSV, relative to its report.
 ///
 /// # Errors
@@ -1129,6 +1237,57 @@ mod tests {
         assert_eq!(load(&root, &a).expect("reopen").title(), "TUAS natural circulation");
         let index = crate::index::KnowledgeIndex::rebuild(&root);
         assert!(index.collections.iter().all(|c| !c.path.contains("tuas")), "reports are not map collections");
+    }
+
+    /// #2136: a CSV and a PNG are imported as report artifacts, copied
+    /// byte for byte into `data/`; importing the same bytes again selects
+    /// the dataset already there; a clash of names gets `-2`; anything
+    /// else, a non-UTF-8 CSV or a file that is not a PNG, is refused with
+    /// nothing written; a PNG is never written over a file already there.
+    #[test]
+    fn csv_and_png_results_are_report_artifacts() {
+        let (d, root) = root();
+        let slug = create(&root, "TUAS", Preset::ScientificJournal, NOW).expect("create");
+        let png: Vec<u8> = [b"\x89PNG\r\n\x1a\n".as_slice(), &[0, 1, 2, 255]].concat();
+        let write = |name: &str, bytes: &[u8]| {
+            let p = d.path().join(name);
+            std::fs::write(&p, bytes).expect("write");
+            p
+        };
+        let run = |p: &Path| match plan_result_import(&root, &slug, p, NOW).expect("plan") {
+            ResultImport::Add(c) => apply(&root, c).expect("apply").expect("id"),
+            ResultImport::Existing(id) => panic!("unexpected duplicate {id}"),
+        };
+        let csv_id = run(&write("Flow Rate.csv", b"t;m\n0;1,5\n"));
+        let png_id = run(&write("Loop Photo.PNG", &png));
+        let r = load(&root, &slug).expect("load");
+        let file = |id: &str| r.get(id).and_then(|i| i.fields.file.clone()).expect("file");
+        assert_eq!(file(&csv_id), "data/flow-rate.csv");
+        assert_eq!(file(&png_id), "data/loop-photo.png");
+        assert_eq!(read_dataset(&root, &slug, &file(&csv_id)).expect("csv"), "t;m\n0;1,5\n");
+        assert_eq!(read_dataset_bytes(&root, &slug, &file(&png_id)).expect("png"), png, "byte for byte");
+        assert!(r.get(&png_id).expect("png").fields.preview.is_none(), "an image has no graph preview");
+        assert_eq!(r.get(&png_id).expect("png").heading, "Loop Photo");
+        assert_eq!(r.of_role(report::Role::Dataset).len(), 2);
+        // The same bytes under another name: the dataset already there.
+        let again = plan_result_import(&root, &slug, &write("copy.png", &png), NOW).expect("plan");
+        assert_eq!(again, ResultImport::Existing(png_id.clone()));
+        // Other bytes under the same name: a free name.
+        let other: Vec<u8> = [png.as_slice(), &[7]].concat();
+        let second = run(&write("Loop Photo.png", &other));
+        assert_eq!(load(&root, &slug).expect("load").get(&second).and_then(|i| i.fields.file.clone()).as_deref(), Some("data/loop-photo-2.png"));
+        // Refused, nothing written.
+        let before = report_text(&root, &slug).expect("text");
+        for (name, bytes) in [("x.txt", b"a".as_slice()), ("bad.csv", &[0xff, 0xfe, 0]), ("fake.png", b"not a png")] {
+            assert!(plan_result_import(&root, &slug, &write(name, bytes), NOW).is_err(), "{name}");
+        }
+        assert_eq!(report_text(&root, &slug).expect("text"), before);
+        // A PNG never overwrites a file already in data/.
+        let doc = doc_key(&slug);
+        let clash = ReportCommand::AddImage { doc, name: "x".into(), file: "loop-photo.png".into(), bytes: vec![1], now: NOW.into() };
+        assert!(apply(&root, clash).is_err());
+        assert_eq!(read_dataset_bytes(&root, &slug, "data/loop-photo.png").expect("png"), png);
+        assert_eq!(report_text(&root, &slug).expect("text"), before);
     }
 
     /// #2106 and #2117: a dataset's CSV is written beside the report; an
