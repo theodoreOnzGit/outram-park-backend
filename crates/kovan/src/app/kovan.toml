@@ -878,7 +878,7 @@ name = "VIEWS"
 qual = "VIEWS"
 item = "const"
 shape = "const"
-hash = "sha256:240e5bc1e5187d388eb5a8b847af484668c6d27b4fd5ccff4c785cea6ce2043b"
+hash = "sha256:fbf2baeff5578355e8632c0cd1fddb9f6effb0616d773598eefd32c2620c945b"
 doc_hash = "sha256:2cbb72b6b4a566707c422a5b2baf51fddc677ffddb7f76de3d5f5c4ceda6a1a7"
 test = true
 
@@ -948,14 +948,14 @@ test = true
 id = "fn:25e8ca6faf428f82"
 name = "view_from_key"
 qual = "view_from_key"
-hash = "sha256:7f65324e1c05c37eecec57ab9401e785f395e084ab9fee3c7353265e80d539a1"
+hash = "sha256:e19bf8224902149b0b68d5428f2eb8022f84d716086d5a4fca0274cc1c5db99b"
 doc_hash = "sha256:2094d5f154dd689f8029c24436028dd14d62f6d794244c7a29ee8b45fda287f3"
 
 [[module."bookmarks_menu.rs".function]]
 id = "fn:362db438f5d3fa9b"
 name = "view_key"
 qual = "view_key"
-hash = "sha256:05132e427b12bf1a4eddfca7e6c7d3894a7668daf40c559e80ef72745e92dd47"
+hash = "sha256:57c19ae411732ba629d9074e8a23f4dc80bde377dd1c40efddbe762ea72317b4"
 doc_hash = "sha256:ffb39b7c90a158bcb835073b2f05e1127e6b5446c1982089da417f1e288d8453"
 
 [[module."bookmarks_menu.rs".function]]
@@ -1940,6 +1940,33 @@ shape = "enum"
 hash = "sha256:80c349753588c7a6f084b7f1e4bb557b56b83f4825f4f1643348899f02c1eb9a"
 doc_hash = "sha256:8a7d575b4534c65912bf99148716c98ccb7cfcb01888cf2de1681bfa2dd2e81b"
 
+[module."craft_report.rs"]
+path = "crate::app::craft_report"
+
+[[module."craft_report.rs".function]]
+id = "fn:5efaf6f3e66fad34"
+name = "STAGES"
+qual = "STAGES"
+item = "const"
+shape = "const"
+hash = "sha256:21b6b173fb8e11f928d11e99c0346ccbc06291272ab62ef60d1bf7063242bb42"
+doc_hash = "sha256:8c952ad5cef6188449c4da1658e81ba47a8947c3aaed14e931ccd9354a68d7db"
+
+[[module."craft_report.rs".function]]
+id = "fn:b9f0756db29a84b7"
+name = "craft_report_ui"
+qual = "craft_report_ui"
+hash = "sha256:573f0b7ce5365074d871c0d7408ef0ce4b6a127ec670a826b5b0d1e02ba89153"
+doc_hash = "sha256:b594b358e31ea69b38802b8d473cb46fac899e3f9b09962bc19ad27b1252f6ec"
+
+[[module."craft_report.rs".function]]
+id = "fn:462ead18e51c55cf"
+name = "the_stages_are_listed_in_order"
+qual = "the_stages_are_listed_in_order"
+hash = "sha256:bd5a938eeb5d723b8dde8ac1128b0dfca69e40f0fb2537c67667f5ad7fc21475"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
 [module."csv_preview.rs"]
 path = "crate::app::csv_preview"
 
@@ -2505,7 +2532,7 @@ name = "HomeState"
 qual = "HomeState"
 item = "type"
 shape = "struct"
-hash = "sha256:2f7fa6015dda9ef86e848ff10b05abe739c55db26720c604943378e75147f26c"
+hash = "sha256:2ccd34a4560dd800339e89e1a9cab6ac63d8e5f60750cc14677234aeeca6c7eb"
 doc_hash = "sha256:866b203518a6f5736a8c6d3e1ef4ee7eeafb3593950efcba44bed3d38634461e"
 
 [[module."home.rs".function]]
@@ -2575,7 +2602,7 @@ doc_hash = "sha256:652a09cf1651dc85c43af4de91a485c851f9620aa213d4221a2ed1256b007
 id = "fn:6814572599c96a82"
 name = "ui"
 qual = "HomeState::ui"
-hash = "sha256:1184214d096a0024c5bdd20e594de5adc0b7c64520a798596f795ba66b747a14"
+hash = "sha256:e735783758fe947a92e005cd7ecdc91eece2c6b081dcba93b0bfe141a6e51d11"
 doc_hash = "sha256:d5462a328cefe1e6df5b4662ee9d39cb07618d9de0f84ddcc1844e4301ab32c2"
 
 [[module."home.rs".function]]
@@ -4192,7 +4219,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:ad4301c83a860f45d6daf31be4a4bb6dc4d1359e8cf292f301f3c00ec980826d"
+hash = "sha256:8dbb81027fe4bbd344bf4df906871ee49ac5f8950e60a28f98925cff77702401"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -4521,7 +4548,7 @@ doc_hash = "sha256:485df056dc858bfafcccf96b587fab17402154215bf031c8592cbfb5db5a7
 id = "fn:88d9fd55e67bc6d0"
 name = "ui"
 qual = "DigitiseApp::ui"
-hash = "sha256:1b0ce8b81db0eb9de7201d9a1943d05b89d76c69289445cb24c65fee7e25c61a"
+hash = "sha256:847d81200b6e4db3a5cc452ae2aa4115cdff347d710c68ec4113b872a35db594"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -4564,8 +4591,8 @@ name = "View"
 qual = "View"
 item = "type"
 shape = "enum"
-hash = "sha256:84504e2f9d25840732cdf9fc5cb77d87a4ef9195cfe04e4fb61ef72542f7960f"
-doc_hash = "sha256:ff219d11d136732b8fb60707c51e33056702f2890d785481294c6e99929d0549"
+hash = "sha256:e9a66f862b67b7389c05e33e60ac6ba5ae85fbfefc2af87572f4559afb076e20"
+doc_hash = "sha256:da440747704573496e31ef837496f8eb5ce40cc674171854f39e57bcd2dc7012"
 
 [[module."mod.rs".function]]
 id = "fn:a72380ce57721bda"
@@ -4986,8 +5013,8 @@ test = true
 id = "fn:3ecf2e1a4174f32a"
 name = "switching_major_tabs_comes_back_to_the_pdf_reader"
 qual = "switching_major_tabs_comes_back_to_the_pdf_reader"
-hash = "sha256:a24b722a97a49774ef9d5e4daf882f2b0572920360e237b0fbc951242dd927fa"
-doc_hash = "sha256:c27eb3cb13f671e7225632251a8e96136a662427a860d4135cfc323adbec50cc"
+hash = "sha256:a361d60bef8d71433738f8e262f4751e1816b43faf76962c7e49dbf3e8931476"
+doc_hash = "sha256:aec2682ecf60477a07aeae828ea64c173055b03dd80ec14849172fad34c361c2"
 test = true
 
 [[module."mod.rs".function]]
@@ -5063,14 +5090,14 @@ name = "AppLocation"
 qual = "AppLocation"
 item = "type"
 shape = "struct"
-hash = "sha256:3aae6b04128e848509da1286343f31a62349f7cf81fd849d438bd98fd3ea316f"
+hash = "sha256:22538a35661c4914a90b1275edfef3d2caa41b08562e831a6de35f0864f195be"
 doc_hash = "sha256:ed9db9a24a0d9fc6eec16be112cdc364ad710dc2fe42520409363346f346a5d4"
 
 [[module."nav.rs".function]]
 id = "fn:712a32996f1d8e5a"
 name = "label"
 qual = "AppLocation::label"
-hash = "sha256:023bcc0bd8b6cbe630b590dd07636831d639a71c8d8b5d9b8bb875c573041154"
+hash = "sha256:25bd8a51ddcab57f89f3fd6568d83fe4c8024ae0e717491a6bfca56722c0fc3b"
 doc_hash = "sha256:d9e8f3710440f1d4296eefba99b216134730f333884d75bbbafd2cb5216a45a2"
 
 [[module."nav.rs".function]]
@@ -8817,7 +8844,7 @@ name = "EVERY_VIEW"
 qual = "EVERY_VIEW"
 item = "const"
 shape = "const"
-hash = "sha256:8d96904d68d96cb3859960e70441626efb5d4e68a80974e65f62d3199b3a3e81"
+hash = "sha256:c22a7121da457df2e8dc155f42dce4ca684a8637a24e7beb62fa1fb955b05060"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -8827,7 +8854,7 @@ name = "Group"
 qual = "Group"
 item = "type"
 shape = "enum"
-hash = "sha256:bb376878b3dad31a8efa698413ceada6017faca783115acc3a5839b198eeaf46"
+hash = "sha256:59158e93927d30f35655bd2bb1112f2d1e0f182013f0f8dd414d336a18acd952"
 doc_hash = "sha256:a593d09fdd405847200b1257a059b5acaa44531d8420031be9048f799232cbb3"
 
 [[module."tab_groups.rs".function]]
@@ -8835,27 +8862,27 @@ id = "fn:11e93362b98a4d52"
 name = "after"
 qual = "Group::after"
 hash = "sha256:0f4ac408d57ec1164578c46acd8d26eb1e466a716bc1742449f5b58d6b902dae"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+doc_hash = "sha256:701e076ccd89f4a0c8d029ce3dc5377966d6e1f19248cbb4d1444998212da4b9"
 
 [[module."tab_groups.rs".function]]
 id = "fn:6264b62fe7ca444c"
 name = "holds"
 qual = "Group::holds"
-hash = "sha256:dd6e2f23cb5fcc39d452846e6c0f04b194a6a3b1b881742f9252f484c56344a5"
+hash = "sha256:890853c4d31de5eb9d72f6fc10f87385930af93358e3ba4693a42acb04f32595"
 doc_hash = "sha256:77f43b12c2bfba6954f01d22e800f8e90205d5dfc8d2f1e962b2d05178e31cef"
 
 [[module."tab_groups.rs".function]]
 id = "fn:e6b4930140b5d0da"
 name = "label"
 qual = "Group::label"
-hash = "sha256:36873582f28c8e50309346f88f808bc14a06e3df47672dcc35f1d6fbc9d93a6a"
+hash = "sha256:7d8d8e8ab2a3783da18552daface7084570486a25756cf5b71ddf70b7cf88f95"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."tab_groups.rs".function]]
 id = "fn:d0577847b0b55f4a"
 name = "main"
 qual = "Group::main"
-hash = "sha256:7fc467f7d4e26b807c1bc05a53cfe56bcba0b8a145f8ec668b4382c61c7ac224"
+hash = "sha256:ee29d77514d8675bceebb46b7bac7f665dd2bf52db6e2b6b22f1144fd4ab0368"
 doc_hash = "sha256:6154fb56dd902f9cd1b13d9c6c8067fd16cfd70cdf67ba9a98e510d131ba1dc9"
 
 [[module."tab_groups.rs".function]]
@@ -8863,13 +8890,13 @@ id = "fn:6ae94886cb937e0a"
 name = "offers_back_to_code_review"
 qual = "Group::offers_back_to_code_review"
 hash = "sha256:afb18449c0e88961ebaa7bc31c20b581ec9b4e628e18e64768684a8427882d82"
-doc_hash = "sha256:62f63d3f9d85976352a8a7aa2c457222c0339fb2f1e4c37e49d28035556cc009"
+doc_hash = "sha256:25c112600ebf9691ee683d5c18bdfeeef60721759c2316e99d75d561e3cafcb8"
 
 [[module."tab_groups.rs".function]]
 id = "fn:4751755a77e67f16"
 name = "sub_tabs"
 qual = "Group::sub_tabs"
-hash = "sha256:6833be971ff764e12c077fc7b1266593fd94aad01fde9056f8fb7c5bae4044b8"
+hash = "sha256:aa89332f710a64bc60b8d3799f3ba72d7a5947d7fbbd55ca003f639bf3c485b6"
 doc_hash = "sha256:e23e4b4103bebef3e650739765d406740a14888f4c0b82575dad967e8fdc20d9"
 
 [[module."tab_groups.rs".function]]
@@ -8878,7 +8905,7 @@ name = "LastPages"
 qual = "LastPages"
 item = "type"
 shape = "struct"
-hash = "sha256:0c7b78ec2c0852988c6f8120c55f133bc91c1376ddd975015071d81c97339b5c"
+hash = "sha256:3b896ad70ed1ac7f869b2042b68bbcfcf4d7ee9f1176d6d117ce77bdd4f3c328"
 doc_hash = "sha256:1bfca8c33665a5eabed46716e814b890076186d4be7a7d3e5e97991f979089f3"
 
 [[module."tab_groups.rs".function]]
@@ -8906,39 +8933,39 @@ doc_hash = "sha256:9ce8a1ae6d8dd2d8ff337e52a078f851676be75a96d283d74f552b8aef76c
 id = "fn:78b399bf1f266d85"
 name = "slot"
 qual = "LastPages::slot"
-hash = "sha256:071b18a0bf23cd85dbfda26ea0f7194256c473ff89368495972f183fa24c5f18"
+hash = "sha256:96512e5c26e09476e9e47d72093c5ce4ade7684b504ce254bca2307571e6b507"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."tab_groups.rs".function]]
 id = "fn:06a2ebf77eb09907"
 name = "a_major_tab_returns_to_its_last_page"
 qual = "a_major_tab_returns_to_its_last_page"
-hash = "sha256:f22e276340277861337aa41dd87618cc629b66e5441af7b84cc0ad5b3e034d16"
-doc_hash = "sha256:87025f7761ac00c494b742c230b6b2bf3ecfa038aab870824bb82ff985772d86"
+hash = "sha256:f2987abd58d26de314d24b31c91810841e997201bb581a358d8ba267bb34f0e2"
+doc_hash = "sha256:2a11e78e328b521f2dbcb19bd80e56b9493d4c2e321f8c29246910d813b24cd9"
 test = true
 
 [[module."tab_groups.rs".function]]
 id = "fn:6335bb3751041655"
 name = "back_to_code_review_is_offered_only_away_from_it"
 qual = "back_to_code_review_is_offered_only_away_from_it"
-hash = "sha256:117ed643194629ea7b252d012efc0178ac2773ec7cc128539aa82ffcc404eb70"
-doc_hash = "sha256:85440239a15f280eef345db62c58444d32253a0408f156853e079e8c1a1dff70"
+hash = "sha256:9a1f90ec1c483da337cf1c091fbbd3df9031e5cdf39f10b698e27fcdedc86c8c"
+doc_hash = "sha256:c45200ab9659cbc309beb740dc453e4264d5640c051da0de873eeaffe9ba6be6"
 test = true
 
 [[module."tab_groups.rs".function]]
 id = "fn:f76fe0a4775c3952"
 name = "the_major_tab_follows_the_page"
 qual = "the_major_tab_follows_the_page"
-hash = "sha256:96419b04958db9bde962c2808c67d440047316442b1340627e183ffe3ff1be1e"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+hash = "sha256:b6249a11315b3620f9aebb404b6cc0f3db58b1154b2a61e6c533a46be7a8e702"
+doc_hash = "sha256:2140048165b85d8f796d20f31263cba0b9ab40f8c5048b386fb78f0c4da1e9c8"
 test = true
 
 [[module."tab_groups.rs".function]]
-id = "fn:f40041fd75e4694e"
-name = "the_three_major_tabs_hold_the_pages_asked_for"
-qual = "the_three_major_tabs_hold_the_pages_asked_for"
-hash = "sha256:c42ac38ca59e49b7ff1be3df2a1e53ed1e97ec119159581652ba296c9aceaf26"
-doc_hash = "sha256:57c83246cca9c7713c33257b3f647c9153e52d22c69d260057c16a4e0f2a5004"
+id = "fn:5179260a3347635b"
+name = "the_major_tabs_hold_the_pages_asked_for"
+qual = "the_major_tabs_hold_the_pages_asked_for"
+hash = "sha256:196f442d34fe4a17ad69faeabc0fd493f217da3443ab97f85aea1a678796dd39"
+doc_hash = "sha256:3bd607ac12d75f1a750927004144a47b369752b053481df5c864d2e9aae387ff"
 test = true
 
 [module."table_digitiser.rs"]

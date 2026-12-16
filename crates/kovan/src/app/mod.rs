@@ -17,6 +17,7 @@ mod bookmarks_menu;
 mod code_map_view;
 mod code_review_view;
 mod code_sync;
+mod craft_report;
 mod connection_picker;
 mod index_fresh_view;
 mod key_window;
@@ -61,6 +62,7 @@ mod tab_groups;
 mod table_digitiser;
 mod theme;
 pub(crate) use theme::navigation_style;
+/// Deprecated 2026-12-16 (#2103): no tab reaches the wiki; kept for links.
 mod wiki;
 
 use eframe::egui::{
@@ -105,14 +107,18 @@ use crate::mindmap::{MindmapAction, MindmapState};
 /// `#[default]`, replacing the previous default of launching straight into
 /// `PdfReader`.~~ **CHANGED 2026-09-22 (epic #247):** `Mindmap` is the
 /// default, so Kovan opens on the built-in corpus map even with no folder;
-/// Home is where a folder is opened or created. `DigitiseApp::ui` auto-transitions `Home` -> `Wiki` the
-/// frame a root is opened/created (§8: "after opening a root, land in the
-/// Wiki, not the PDF reader"); the other variants stay reachable from the
+/// Home is where a folder is opened or created. `DigitiseApp::ui` auto-transitions ~~`Home` -> `Wiki`~~
+/// `Home` -> `Mindmap` (CHANGED 2026-12-16, #2103: the Wiki is deprecated) the
+/// frame a root is opened/created; the other variants stay reachable from the
 /// top bar exactly as before this redesign — removing them is `op-9vo6.25`
 /// (Research workspace)'s job, not this pass's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum View {
     Home,
+    /// **Deprecated 2026-12-16 (#2103):** no tab or button reaches the
+    /// wiki any more (maintainer: "Forget the wiki now, deprecate"); the
+    /// Mindmap is where a library opens. The view and its module stay, so
+    /// a bookmark or a link to it still opens.
     Wiki,
     Digitiser,
     PdfReader,
@@ -146,6 +152,9 @@ enum View {
     /// The Code Review UI (`kovan-web`'s) over the Code Map view's
     /// workspace (GitHub #820); see [`code_review_view`].
     CodeReview,
+    /// The Craft Report page (#2103): the report-writing stages, each
+    /// "coming soon" until it is built, and the Bibliography.
+    CraftReport,
 }
 
 /// What a click on the image currently means. Closed set, enum-dispatched.
@@ -1729,8 +1738,9 @@ impl eframe::App for DigitiseApp {
         }
         self.import_next_dropped();
 
-        // §8: "after opening a root, land in the Wiki, not the PDF
-        // reader." A root becomes available asynchronously (the directory
+        // ~~§8: "after opening a root, land in the Wiki, not the PDF
+        // reader."~~ CHANGED 2026-12-16 (#2103): the Wiki is deprecated,
+        // so a newly opened root lands on the Mindmap. A root becomes available asynchronously (the directory
         // picker resolves on a later frame than the button click), so this
         // checks every frame rather than at the click site. Only fires from
         // `Home` — once the user has navigated elsewhere, opening a
@@ -1744,7 +1754,7 @@ impl eframe::App for DigitiseApp {
                 if self.workspace.is_none() {
                     self.refresh_knowledge(&root);
                 }
-                self.view = View::Wiki;
+                self.view = View::Mindmap;
             }
         }
 
@@ -2161,6 +2171,15 @@ impl eframe::App for DigitiseApp {
                             Err(e) => self.set_error(e.to_string()),
                         }
                     }
+                }
+            }
+            View::CraftReport => {
+                let mut open_bibliography = false;
+                egui::CentralPanel::default().show(ui, |ui| {
+                    open_bibliography = craft_report::craft_report_ui(ui);
+                });
+                if open_bibliography {
+                    self.view = View::Bibliography;
                 }
             }
             View::Bibliography => {
@@ -2885,25 +2904,33 @@ mod tests {
     }
 
     /// The maintainer's report (#858), through the app's own two hooks:
-    /// with the PDF Reader showing under Mindmap, a visit to Code Review and
-    /// a click on Mindmap comes back to the PDF Reader; a second click on
-    /// Mindmap reaches the mindmap canvas. Before 2026-10-13 the first
-    /// click back landed on the canvas.
+    /// with the PDF Reader showing under ~~Mindmap~~ Read Literature
+    /// (#2103, 2026-12-16), a visit to Code Review and a click on Read
+    /// Literature comes back to the PDF Reader; a second click reaches the
+    /// group's main page, which is the reader itself. Before 2026-10-13 the
+    /// first click back landed on the group's main page.
     #[test]
     fn switching_major_tabs_comes_back_to_the_pdf_reader() {
         use tab_groups::Group;
         let mut app = DigitiseApp::default();
         app.view = View::PdfReader;
         app.reconcile_tabs();
-        assert_eq!(app.group, Group::Mindmap);
+        assert_eq!(app.group, Group::ReadLiterature);
         app.major_tab_clicked(Group::CodeReview);
         app.reconcile_tabs();
         assert_eq!((app.group, app.view), (Group::CodeReview, View::CodeReview));
-        app.major_tab_clicked(Group::Mindmap);
+        app.major_tab_clicked(Group::ReadLiterature);
         app.reconcile_tabs();
-        assert_eq!((app.group, app.view), (Group::Mindmap, View::PdfReader));
-        app.major_tab_clicked(Group::Mindmap);
-        assert_eq!(app.view, View::Mindmap);
+        assert_eq!((app.group, app.view), (Group::ReadLiterature, View::PdfReader));
+        app.view = View::Digitiser;
+        app.reconcile_tabs();
+        app.major_tab_clicked(Group::ConsolidateKnowledge);
+        app.reconcile_tabs();
+        app.major_tab_clicked(Group::ReadLiterature);
+        app.reconcile_tabs();
+        assert_eq!(app.view, View::Digitiser, "the last page in the group comes back");
+        app.major_tab_clicked(Group::ReadLiterature);
+        assert_eq!(app.view, View::PdfReader, "a second click reaches the main page");
     }
 
     /// Methodology (#858): open a paper, go to another page, click the same

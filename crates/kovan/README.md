@@ -59,8 +59,10 @@ the plain "KOVAN" is used, per GH issue #35's 2026-09-01 checkpoint §1.
 
 Exactly three binaries in one crate, per the final interface spec on GitHub
 issue #30 (2026-08-21): `kovan` (human-facing GUI — ~~the graph digitiser
-window~~ **CORRECTED 2026-11-27:** one window with three major tabs, Mindmap,
-Code Map and Code Review, of which the digitiser is one page; see
+window~~ **CORRECTED 2026-11-27:** one window with ~~three major tabs, Mindmap,
+Code Map and Code Review~~ five major tabs (**CORRECTED 2026-12-16**, #2103):
+Consolidate Knowledge, Read Literature, Craft Report, Code Map and Code
+Review, of which the digitiser is one page; see
 "`kovan`'s GUI, beyond the digitiser window" below and `src/app/tab_groups.rs`), `kovan-cli` (agent-facing CLI), `kovan-tui` (human-facing terminal
 UI). `kovan-cli`/`kovan-tui` wrap the same deterministic, offline sibling
 `kovan-*` crates — `kovan-discovery`, `kovan-literature`, `kovan-semantics`,
@@ -1256,13 +1258,23 @@ The `kovan` binary is one window with a top-bar view switch, growing beyond
 the plot digitiser per GitHub issue #30's wider "PDF-native literature
 workbench" ask (epic `op-9c2e`) — the pieces landed so far:
 
-- **Top bar: three major tabs** (maintainer, 2026-10-12;
+- ~~**Top bar: three major tabs** (maintainer, 2026-10-12;
   `src/app/tab_groups.rs`). The top row has **Mindmap**, **Code Map** and
   **Code Review**; a second row shows the tabs under the selected one.
   Mindmap: Home, Wiki, Repository management (~~Save Repository~~, renamed
   2026-10-12), Digitiser, Table Digitiser, PDF
-  Reader, Kvim Editor, Bibliography. Code Map: a "Go to Code Review" button.
-  Code Review: PDF Reader, Bibliography (the same pages as under Mindmap;
+  Reader, Kvim Editor, Bibliography.~~ **CORRECTED 2026-12-16 (#2103):
+  five major tabs** (`src/app/tab_groups.rs`), each opening on its main
+  page, with a second row of tabs under it:
+  **Consolidate Knowledge** (the Mindmap; Open library, Repository
+  management), **Read Literature** (the PDF Reader; Graph Digitiser, Table
+  Digitiser, Kvim Editor), **Craft Report** (a list of the report-writing
+  stages, each "coming soon"; Bibliography), **Code Map** and **Code
+  Review**. The Wiki is deprecated: no tab reaches it, and opening a
+  library lands on the Mindmap. Open library no longer lists recent
+  folders (deprecated: "too much info"); Kovan still reopens the last one
+  at start-up. Code Map: a "Go to Code Review" button.
+  Code Review: PDF Reader, Bibliography (the same pages as elsewhere;
   the major tab they were opened from stays selected) and a "Back to map"
   button to the Code Map.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
@@ -1271,7 +1283,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   with Image (`png`/`jpg`/`jpeg`) and PDF filters, reused rather than
   hand-rolled (op-689u). Desktop-only, target-gated off Android alongside
   `eframe`/`egui`.
-- **PDF reader** (~~top bar → "PDF Reader"~~ **CORRECTED 2026-10-12**: second row, under the Mindmap or Code Review major tab) — open a PDF, page through it,
+- **PDF reader** (~~top bar → "PDF Reader"~~ **CORRECTED 2026-10-12**: second row, under the Mindmap or Code Review major tab; **CORRECTED 2026-12-16**: the main page of Read Literature, and a second-row tab under Code Review) — open a PDF, page through it,
   zoom (op-95x6). Renders through `kopitiam_pdf::mupdf::rasterize_page`
   (op-6ez3's page-rendering-engine decision — see this crate's `Cargo.toml`
   for the record), one page rasterized and cached at a time so opening a
@@ -1284,7 +1296,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   and tables are digitised with no OCR, in a spreadsheet grid beside the PDF
   (GH #353).
 - **Repository management** (GitHub #840, #841; 2026-10-12; second row,
-  under the Mindmap major tab; `../kovan-review/src/repo_management.rs`,
+  under the ~~Mindmap~~ Consolidate Knowledge major tab; `../kovan-review/src/repo_management.rs`,
   `src/app/repo_management_view.rs`). Lists the Kovan folder's
   repositories and has **Add repository…**: an open corpus, a proprietary
   corpus or a Rust code repository, added as a git submodule when it is

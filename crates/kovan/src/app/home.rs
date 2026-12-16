@@ -3,6 +3,11 @@
 //! replacing the previous default of launching straight into the PDF
 //! reader.
 //!
+//! **CHANGED 2026-12-16 (#2103):** the "Recent Kovan folders" list is no
+//! longer shown (deprecated, "too much info"); the screen keeps the folder
+//! open now, Open, Create and Set up repositories. The recent-roots file
+//! below is still written and read, for reopening the last folder.
+//!
 //! This module owns no [`egui_file_dialog::FileDialog`] of its own —
 //! [`super::DigitiseApp`] already has one shared instance (see
 //! `FileDialogTarget`) — so [`HomeState::ui`] returns a [`HomeAction`] when
@@ -301,25 +306,14 @@ impl HomeState {
                 ui.label(format!("Open now: {}", root.path().display()));
                 ui.weak(
                     "Kovan reopens the most recent folder when it starts. \
-                     Pick another below to switch.",
+                     Open another below to switch.",
                 );
                 ui.add_space(14.0);
             }
-            ui.label("Recent Kovan folders");
-            ui.add_space(6.0);
-            if self.recent_roots.is_empty() {
-                ui.weak("(none yet)");
-            } else {
-                let mut to_open = None;
-                for path in &self.recent_roots {
-                    if ui.button(path.display().to_string()).clicked() {
-                        to_open = Some(path.clone());
-                    }
-                }
-                if let Some(path) = to_open {
-                    self.open_dir(&path);
-                }
-            }
+            // ~~"Recent Kovan folders" list~~ DEPRECATED 2026-12-16 (#2103,
+            // maintainer: "Deprecate the recent lib list, too much info"):
+            // the list is no longer drawn. `recent_roots` is still kept,
+            // since reopening the last folder at start-up reads it.
 
             ui.add_space(24.0);
             ui.horizontal(|ui| {
