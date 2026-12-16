@@ -427,7 +427,7 @@ fn extract_summary(markdown: &str) -> String {
     not(all(feature = "gui", not(target_os = "android"))),
     allow(dead_code)
 )]
-fn create_subtopic(
+pub(crate) fn create_subtopic(
     root: &KovanRoot,
     _index: &KnowledgeIndex,
     parent_path: &str,

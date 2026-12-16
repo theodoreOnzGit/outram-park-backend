@@ -3071,7 +3071,7 @@ mod tests {
             events,
             ..Default::default()
         };
-        let mut frame = |s: &mut CraftReportState, events: Vec<egui::Event>| {
+        let frame = |s: &mut CraftReportState, events: Vec<egui::Event>| {
             ctx.run_ui(input(events), |ui| {
                 let _ = s.ui(ui, Some(&root), None);
                 s.graph_export_step(ui.ctx());

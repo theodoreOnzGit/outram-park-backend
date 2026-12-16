@@ -84,10 +84,17 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."relation_choice.rs".function]]
+id = "fn:31afd1cdb1ae3da9"
+name = "grouped_kind_choice_ui"
+qual = "grouped_kind_choice_ui"
+hash = "sha256:57aaec37edaf049fa1848a537f5d3c194a6339b9c1bdb770d398f4e1cc74d2a7"
+doc_hash = "sha256:b613e48d4c914f006e83d50c33146a873784ae6d1ea93b65c91ec40d1a5d307e"
+
+[[module."relation_choice.rs".function]]
 id = "fn:69d333378001d8f1"
 name = "grouped_kind_menu_ui"
 qual = "grouped_kind_menu_ui"
-hash = "sha256:852c78125c0ecf439b4238c6ce7d05d0e3979a5227f9b7a31174e392d376b08d"
+hash = "sha256:f1d9c58b37ef799e2bda70a78cc0bf827049d7c79231d7655d1bb96317476815"
 doc_hash = "sha256:a6aa2c39f4360b57bc7623517786b6a733f563501d66cea2f2662919895e5e2b"
 
 [[module."relation_choice.rs".function]]

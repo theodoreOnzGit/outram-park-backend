@@ -162,10 +162,12 @@ use crate::entity::Classification;
 use crate::graph::artifact_node;
 use crate::index::KnowledgeIndex;
 use crate::relation;
+use crate::relation::RelationKind;
 use crate::root::KovanRoot;
 use crate::session::PaperSession;
 
 use super::csv_preview::draw_csv_preview;
+use super::theme;
 use super::kvim_editor::{
     CompletionSource, {EditorSignal, KvimEditorState},
 };
@@ -254,6 +256,13 @@ struct Annotation {
 }
 
 impl Annotation {
+    /// This annotation's key in [`PdfReaderState::annotation_titles`]
+    /// (#2104): its page, creation time and corner, which an index shift
+    /// (a delete) does not change.
+    fn title_key(&self, page: usize) -> (usize, String, u32, u32) {
+        (page, self.created_at.clone(), self.min.x.to_bits(), self.min.y.to_bits())
+    }
+
     fn contains(&self, p: Pos2) -> bool {
         p.x >= self.min.x && p.x <= self.max.x && p.y >= self.min.y && p.y <= self.max.y
     }
@@ -323,6 +332,91 @@ enum ConnectionPopup {
         citekey: String,
         artifact_id: String,
     },
+}
+
+/// The annotation form's "This is important for…" (#2104): the reader's
+/// fuzzy finder ([`library_candidates`], concepts first, as in Add
+/// connection) to pick a concept, paper or artifact; **Create concept**
+/// when none fits; and the relation kind, chosen by the researcher from
+/// the grouped dropdown. Leaving it empty keeps the annotation unlinked.
+/// Returns a concept created this frame, `(node, label)`, or why it could
+/// not be.
+///
+/// GUI drawing code, exempt from the reaching-test rule; the pick, the
+/// link and the concept it writes are tested through
+/// [`AnnotateEditor::link`], [`create_concept`] and the reader's save.
+fn important_for_ui(
+    ui: &mut egui::Ui,
+    editor: &mut AnnotateEditor,
+    root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
+) -> Option<Result<(String, String), String>> {
+    let mut created = None;
+    ui.label(theme::prominent("This is important for…"));
+    match editor.important_for.clone() {
+        Some((_, label)) => {
+            ui.add(egui::Label::new(egui::RichText::new(&label).strong().size(theme::type_scale::BODY)).wrap());
+            // A combo box does not wrap: the relation has its own line.
+            ui.horizontal_wrapped(|ui| {
+                ui.label("as");
+                if let Some(k) = relation_choice::grouped_kind_choice_ui(ui, "annotate-important", editor.important_kind) {
+                    editor.important_kind = Some(k);
+                }
+                if theme::icon_button(ui, theme::Icon::Remove, "Leave this annotation unlinked").clicked() {
+                    editor.important_for = None;
+                    editor.important_kind = None;
+                }
+            });
+        }
+        None => {
+            let Some((root, index)) = root_index else {
+                ui.weak("Open a Kovan folder to link this annotation; it can stay unlinked.");
+                return None;
+            };
+            ui.add(
+                egui::TextEdit::singleline(&mut editor.important_query)
+                    .hint_text("a concept, paper or artifact (optional)")
+                    .font(egui::FontId::proportional(theme::type_scale::BODY))
+                    .desired_width(f32::INFINITY),
+            );
+            let query = editor.important_query.trim().to_string();
+            if !query.is_empty() {
+                let candidates = relation_choice::shortlist(library_candidates(root, index, &query, &[]), &query);
+                for c in candidates.iter().take(6) {
+                    let text = format!("{} — {}", c.candidate.label, c.candidate.detail);
+                    if ui.add(egui::Button::new(egui::RichText::new(text).size(theme::type_scale::BODY)).wrap()).clicked() {
+                        editor.important_for = Some((c.node.clone(), c.candidate.label.clone()));
+                    }
+                }
+                if ui
+                    .add(theme::button(format!("Create concept \u{201c}{query}\u{201d}")))
+                    .on_hover_text("Add a new concept to your Concept Map and link this annotation to it, without leaving the reader")
+                    .clicked()
+                {
+                    created = Some(create_concept(root, index, &query));
+                }
+            }
+        }
+    }
+    created
+}
+
+/// Create a top-level concept named `name` (#2104, "Create Concept"), the
+/// Mindmap's own way ([`crate::mindmap::create_subtopic`]), and return its
+/// node and name. A concept already at that path is reused, never
+/// overwritten.
+fn create_concept(root: &KovanRoot, index: &KnowledgeIndex, name: &str) -> Result<(String, String), String> {
+    let slug = crate::classify::slugify(name);
+    if slug.is_empty() {
+        return Err("a concept name needs letters or digits".to_string());
+    }
+    let node = crate::graph::collection_node(&slug);
+    if crate::entity::EntityConfig::is_entity(&root.topics_dir().join(&slug)) {
+        return Ok((node, name.trim().to_string()));
+    }
+    match crate::mindmap::create_subtopic(root, index, "", name.trim(), crate::entity::EntityKind::Topic) {
+        Ok(()) => Ok((node, name.trim().to_string())),
+        Err(e) => Err(format!("could not create the concept: {e}")),
+    }
 }
 
 /// The artifact whose region box is hit at `at`, when several overlap: the
@@ -619,6 +713,16 @@ struct AnnotateEditor {
     /// `Some(i)` when editing annotation `i` on the current page in place;
     /// `None` for a brand-new annotation.
     editing_existing: Option<usize>,
+    /// The annotation's title (#2104).
+    title: String,
+    /// "This is important for…" (#2104): the fuzzy finder's query.
+    important_query: String,
+    /// What it is important for, once picked: `(node, label)`. `None`
+    /// leaves the annotation unlinked, which is allowed.
+    important_for: Option<(String, String)>,
+    /// How it is important for that, chosen by the researcher (maintainer,
+    /// 2026-12-16: "I should choose the link"); never a default.
+    important_kind: Option<RelationKind>,
 }
 
 impl AnnotateEditor {
@@ -645,6 +749,26 @@ impl AnnotateEditor {
             max,
             kvim,
             editing_existing,
+            title: String::new(),
+            important_query: String::new(),
+            important_for: None,
+            important_kind: None,
+        }
+    }
+
+    /// The same editor with its title filled in (#2104).
+    fn with_title(mut self, title: &str) -> Self {
+        self.title = title.to_string();
+        self
+    }
+
+    /// Whether the editor can save (#2104): a link needs both what it is
+    /// for and how. `Err` says what is missing.
+    fn link(&self) -> Result<Option<(String, RelationKind)>, &'static str> {
+        match (&self.important_for, self.important_kind) {
+            (None, _) => Ok(None),
+            (Some((node, _)), Some(kind)) => Ok(Some((node.clone(), kind))),
+            (Some(_), None) => Err("choose how this is important (the relation) or clear the concept"),
         }
     }
 
@@ -944,6 +1068,11 @@ struct RegionDrag {
 pub struct PdfReaderState {
     /// How many times a document has been opened ([`Self::times_opened`]).
     opened: u32,
+    /// The titles of unsaved annotations (#2104), by
+    /// [`Annotation::title_key`]: kept beside [`Annotation`] rather than in
+    /// it, so its shape (and the tests that build one) stay as they are.
+    /// The saved artifact's heading carries the title.
+    annotation_titles: HashMap<(usize, String, u32, u32), String>,
     /// Page context's **Ingest PDF** was pressed (#2131); the app takes it
     /// with [`Self::take_ingest_request`] and starts the ingest of this PDF.
     ingest_requested: bool,
@@ -1646,6 +1775,7 @@ impl PdfReaderState {
         self.view.last_drawn_pass = None;
         self.thumb_synced = None;
         self.annotations.clear();
+        self.annotation_titles.clear();
         self.draw_start = None;
         self.pending_box = None;
         self.popups.context_menu = None;
@@ -2308,24 +2438,30 @@ impl PdfReaderState {
         // "Save" yet — fold it in so the click doesn't silently drop it.
         if let Some(ed) = self.popups.annotate_editor.take() {
             let pending = ed.text();
-            if !pending.trim().is_empty() {
+            if !pending.trim().is_empty() || !ed.title.trim().is_empty() {
                 let page_px = self.current_page_px();
                 let anns = self.annotations.entry(ed.page).or_default();
-                match ed.editing_existing {
+                let i = match ed.editing_existing {
                     Some(i) if i < anns.len() => {
                         anns[i].text = pending;
                         anns[i].min = ed.min;
                         anns[i].max = ed.max;
                         anns[i].page_px = page_px;
+                        i
                     }
-                    _ => anns.push(Annotation {
-                        min: ed.min,
-                        max: ed.max,
-                        text: pending,
-                        created_at: utc_now_iso8601(),
-                        page_px,
-                    }),
-                }
+                    _ => {
+                        anns.push(Annotation {
+                            min: ed.min,
+                            max: ed.max,
+                            text: pending,
+                            created_at: utc_now_iso8601(),
+                            page_px,
+                        });
+                        anns.len() - 1
+                    }
+                };
+                let key = anns[i].title_key(ed.page);
+                self.annotation_titles.insert(key, ed.title.clone());
             }
         }
 
@@ -2357,10 +2493,13 @@ impl PdfReaderState {
                         .take(8)
                         .collect::<Vec<_>>()
                         .join(" ");
-                    let heading = if snippet.is_empty() {
-                        format!("Annotation (p{})", pg + 1)
-                    } else {
-                        format!("Annotation (p{}) — {snippet}", pg + 1)
+                    // #2104: the researcher's title, when given, in place
+                    // of the snippet; the `Annotation (pN)` form is kept.
+                    let title = self.annotation_titles.get(&ann.title_key(*pg)).cloned().unwrap_or_default();
+                    let heading = match (title.trim(), snippet.is_empty()) {
+                        (t, _) if !t.is_empty() => format!("Annotation (p{}) — {t}", pg + 1),
+                        (_, true) => format!("Annotation (p{})", pg + 1),
+                        (_, false) => format!("Annotation (p{}) — {snippet}", pg + 1),
                     };
                     let anchor = SourceAnchor {
                         page: Some((pg + 1) as u32),
@@ -2399,6 +2538,7 @@ impl PdfReaderState {
                     // both saves and escapes editing). The artifacts' own
                     // regions draw the boxes now.
                     self.annotations.clear();
+                    self.annotation_titles.clear();
                     self.pending_box = None;
                     self.popups.context_menu = None;
                     self.tool = AnnotationTool::None;
@@ -3404,7 +3544,7 @@ impl PdfReaderState {
         }
         self.text_selection_panel(ui);
         let mut crop_result =
-            self.annotate_editor_panel(ui, active_paper.as_deref_mut(), context_editor);
+            self.annotate_editor_panel(ui, active_paper.as_deref_mut(), context_editor, completion.map(|c| (c.root, c.index)));
         if let Some(result) = self.figure_prompt_panel(ui) {
             crop_result = Some(result);
         }
@@ -4333,13 +4473,21 @@ impl PdfReaderState {
                                     .get(&self.active_page())
                                     .and_then(|a| a.get(i))
                                 {
-                                    self.popups.annotate_editor = Some(AnnotateEditor::open(
-                                        self.active_page(),
-                                        a.min,
-                                        a.max,
-                                        &a.text,
-                                        Some(i),
-                                    ));
+                                    self.popups.annotate_editor = Some(
+                                        AnnotateEditor::open(
+                                            self.active_page(),
+                                            a.min,
+                                            a.max,
+                                            &a.text,
+                                            Some(i),
+                                        )
+                                        .with_title(
+                                            self.annotation_titles
+                                                .get(&a.title_key(self.active_page()))
+                                                .map(String::as_str)
+                                                .unwrap_or(""),
+                                        ),
+                                    );
                                 }
                                 close = true;
                             }
@@ -4796,18 +4944,11 @@ impl PdfReaderState {
                 if ui.button("\u{1F4CB} Copy").clicked() {
                     ui.ctx().copy_text(text.clone());
                 }
-                if ui.button("Save as annotation").clicked() {
-                    let page_px = self.current_page_px();
-                    self.annotations
-                        .entry(self.active_page())
-                        .or_default()
-                        .push(Annotation {
-                            min,
-                            max,
-                            text: text.clone(),
-                            created_at: utc_now_iso8601(),
-                            page_px,
-                        });
+                // #2104: one entry point. A passage opens the same form as
+                // a drawn box (Title, This is important for…, the note),
+                // its text already in the note.
+                if ui.button("Annotate…").on_hover_text("Annotate this passage: title, what it is important for, and your note").clicked() {
+                    self.popups.annotate_editor = Some(AnnotateEditor::open(self.active_page(), min, max, &text, None));
                     self.selection.text_selection = None;
                 }
                 if ui
@@ -4873,6 +5014,7 @@ impl PdfReaderState {
         ui: &mut egui::Ui,
         mut active_paper: Option<&mut PaperSession>,
         context_editor: &mut KvimEditorState,
+        root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
     ) -> Option<CropResult> {
         let Some(editor) = &mut self.popups.annotate_editor else {
             return None;
@@ -4880,15 +5022,19 @@ impl PdfReaderState {
         let page = editor.page;
         let mut save = false;
         let mut cancel = false;
+        let mut created: Option<Result<(String, String), String>> = None;
         ui.group(|ui| {
-            ui.label(format!(
+            ui.label(theme::metadata(&format!(
                 "Annotate — page {} — bbox [{:.0}, {:.0}, {:.0}, {:.0}]",
                 page + 1,
                 editor.min.x,
                 editor.min.y,
                 editor.max.x,
                 editor.max.y
-            ));
+            )));
+            // #2104: the form begins with Title and This is important for….
+            ui.add(egui::TextEdit::singleline(&mut editor.title).hint_text("Title").font(egui::FontId::proportional(theme::type_scale::BODY)).desired_width(f32::INFINITY));
+            created = important_for_ui(ui, editor, root_index);
             // The modal editor, sized so it does not eat the canvas: kvim's
             // `ui` claims all the space it is given, so it is given a bounded
             // strip rather than the panel's full height.
@@ -4914,46 +5060,27 @@ impl PdfReaderState {
                 None => {}
             }
             ui.horizontal(|ui| {
-                if ui.button("Save").clicked() {
+                if ui.add(theme::button("Save")).clicked() {
                     save = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.add(theme::button("Cancel")).clicked() {
                     cancel = true;
                 }
             });
         });
-        if save {
-            let editor = self.popups.annotate_editor.take().expect("checked above");
-            let page_px = self.current_page_px();
-            let anns = self.annotations.entry(editor.page).or_default();
-            match editor.editing_existing {
-                Some(i) if i < anns.len() => {
-                    anns[i].text = editor.text();
-                    anns[i].min = editor.min;
-                    anns[i].max = editor.max;
-                    anns[i].page_px = page_px;
+        match created {
+            Some(Ok((node, label))) => {
+                if let Some(ed) = self.popups.annotate_editor.as_mut() {
+                    ed.important_for = Some((node, label));
+                    ed.important_query.clear();
                 }
-                _ => anns.push(Annotation {
-                    min: editor.min,
-                    max: editor.max,
-                    text: editor.text(),
-                    created_at: utc_now_iso8601(),
-                    page_px,
-                }),
+                self.session_reloaded = true;
             }
-            self.pending_box = None;
-            // **Saving the note persists the annotations.** The separate
-            // "Save annotations" button was a second, easily-forgotten step
-            // for something the operator has already said they want kept
-            // (maintainer, 2026-09-24: "the save annotations button is quite
-            // a hassle"). A note that is saved but not written to the paper's
-            // markdown survives only until the window closes, which is not
-            // what "Save" means anywhere else.
-            //
-            // The editor was `take`n just above, so the fold-in branch at the
-            // top of `save_annotations_into_project` finds nothing pending
-            // and this is a straight write.
-            self.save_annotations_into_project(active_paper.as_deref_mut(), context_editor);
+            Some(Err(e)) => self.message = e,
+            None => {}
+        }
+        if save {
+            self.save_annotate_editor(active_paper.as_deref_mut(), context_editor, root_index);
         } else if cancel {
             // `:q` and Cancel discard the buffer without touching
             // `self.annotations`, so an edit in progress is reverted rather
@@ -4961,6 +5088,76 @@ impl PdfReaderState {
             self.popups.annotate_editor = None;
         }
         None
+    }
+
+    /// Save the open annotation form (#2104): the note into the paper, its
+    /// title as the artifact's heading, then, when the researcher chose
+    /// what it is important for and how, that relation through the one
+    /// relation writer. A chosen target without a relation is refused,
+    /// and nothing is saved; an unlinked annotation saves as before.
+    fn save_annotate_editor(
+        &mut self,
+        mut active_paper: Option<&mut PaperSession>,
+        context_editor: &mut KvimEditorState,
+        root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
+    ) {
+        let link = match self.popups.annotate_editor.as_ref().map(|e| e.link()) {
+            Some(Ok(link)) => link,
+            Some(Err(why)) => {
+                self.message = why.to_string();
+                return;
+            }
+            None => None,
+        };
+        let editor = self.popups.annotate_editor.take().expect("checked above");
+        let page_px = self.current_page_px();
+        let anns = self.annotations.entry(editor.page).or_default();
+        let at = match editor.editing_existing {
+            Some(i) if i < anns.len() => {
+                anns[i].text = editor.text();
+                anns[i].min = editor.min;
+                anns[i].max = editor.max;
+                anns[i].page_px = page_px;
+                (editor.page, i)
+            }
+            _ => {
+                anns.push(Annotation {
+                    min: editor.min,
+                    max: editor.max,
+                    text: editor.text(),
+                    created_at: utc_now_iso8601(),
+                    page_px,
+                });
+                (editor.page, anns.len() - 1)
+            }
+        };
+        let key = anns[at.1].title_key(at.0);
+        self.annotation_titles.insert(key, editor.title.clone());
+        self.pending_box = None;
+        // **Saving the note persists the annotations.** The separate
+        // "Save annotations" button was a second, easily-forgotten step
+        // for something the operator has already said they want kept
+        // (maintainer, 2026-09-24: "the save annotations button is quite
+        // a hassle"). A note that is saved but not written to the paper's
+        // markdown survives only until the window closes, which is not
+        // what "Save" means anywhere else.
+        //
+        // The editor was `take`n just above, so the fold-in branch at the
+        // top of `save_annotations_into_project` finds nothing pending
+        // and this is a straight write.
+        let citekey = active_paper.as_ref().map(|s| s.citekey().to_string());
+        let saved = self.save_annotations_into_project(active_paper.as_deref_mut(), context_editor);
+        // #2104: then link it to what it is important for, as the
+        // researcher chose, through the one relation writer.
+        let id = saved.into_iter().find(|(k, _)| *k == at).map(|(_, id)| id);
+        if let (Some((node, kind)), Some(citekey), Some(id), Some((root, _))) = (link, citekey, id, root_index) {
+            let source = artifact_node(&citekey, &id);
+            self.message = match relation::add_connection_with_session(root, active_paper.as_deref_mut(), &source, &node, kind) {
+                Ok(_) => format!("saved, and {} {node}", kind.label()),
+                Err(e) => format!("saved, but could not link it: {e}"),
+            };
+            self.session_reloaded = true;
+        }
     }
 
     /// Shows the last "Generate BibTeX" result (op-x3wl), if any — a
@@ -5731,6 +5928,141 @@ mod tests {
         assert!(r.path.is_empty());
         assert!(r.annotations.is_empty());
         assert!(r.search.query.is_empty());
+    }
+
+    /// #2104: the annotation form. Its title becomes the saved artifact's
+    /// heading; "This is important for…" links it to the concept the
+    /// researcher picked, by the relation they chose, through the one
+    /// relation writer; a concept can be created from the form (and one
+    /// already there is reused); a target without a chosen relation is
+    /// refused with nothing saved; an unlinked annotation saves as before.
+    #[test]
+    fn the_annotation_form_titles_links_and_creates_concepts() {
+        use crate::entity::Access;
+        use crate::ingest::{self, IngestChoice};
+        use crate::root::{KovanRoot, RootConfig};
+        use crate::session::PaperSession;
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        let pdf_path = dir.path().join("incoming.pdf");
+        {
+            use lopdf::{dictionary, Document, Object};
+            let mut doc = Document::with_version("1.5");
+            let pages_id = doc.new_object_id();
+            let page_id = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id });
+            let pages = dictionary! { "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1 };
+            doc.objects.insert(pages_id, Object::Dictionary(pages));
+            let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+            doc.trailer.set("Root", catalog_id);
+            let info_id = doc.add_object(dictionary! { "Title" => Object::string_literal("Loop Paper") });
+            doc.trailer.set("Info", info_id);
+            doc.save(&pdf_path).unwrap();
+        }
+        let preview = ingest::preview(&root, &pdf_path).unwrap();
+        let citekey = preview.suggested_citekey.clone();
+        let choice = IngestChoice { citekey: citekey.clone(), access: Access::Open, topics: vec![], projects: vec![], target: None };
+        ingest::ingest(&root, &preview, choice).unwrap();
+        let mut session = PaperSession::open(&root, &citekey).unwrap();
+        let mut editor = KvimEditorState::default();
+        editor.load_text(session.markdown());
+        let index = KnowledgeIndex::rebuild(&root);
+
+        // Create concept, from the form; a second create reuses it.
+        let (node, label) = create_concept(&root, &index, "Natural circulation").unwrap();
+        assert_eq!((node.as_str(), label.as_str()), ("collection:natural-circulation", "Natural circulation"));
+        assert!(crate::entity::EntityConfig::is_entity(&root.topics_dir().join("natural-circulation")));
+        assert_eq!(create_concept(&root, &index, "Natural circulation").unwrap().0, node);
+        assert!(create_concept(&root, &index, " ?! ").is_err());
+        let index = KnowledgeIndex::rebuild(&root);
+
+        let mut state = PdfReaderState::default();
+        let form = |title: &str, y: f32| {
+            AnnotateEditor::open(0, Pos2::new(10.0, y), Pos2::new(30.0, y + 10.0), "the loop flow reverses", None).with_title(title)
+        };
+        // A concept picked but no relation chosen: refused, nothing saved.
+        let mut ed = form("Flow reversal", 20.0);
+        ed.important_for = Some((node.clone(), label.clone()));
+        state.popups.annotate_editor = Some(ed);
+        state.save_annotate_editor(Some(&mut session), &mut editor, Some((&root, &index)));
+        assert!(state.popups.annotate_editor.is_some(), "the form stays open");
+        assert!(state.message.contains("choose how"), "{}", state.message);
+        // The researcher chooses Supports: saved, titled, linked.
+        if let Some(ed) = state.popups.annotate_editor.as_mut() {
+            ed.important_kind = Some(RelationKind::Supports);
+        }
+        state.save_annotate_editor(Some(&mut session), &mut editor, Some((&root, &index)));
+        assert!(state.popups.annotate_editor.is_none(), "{}", state.message);
+        let saved = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = saved.anchored_to_page(1).into_iter().find(|a| a.body.contains("reverses")).cloned().expect("saved");
+        assert_eq!(note.heading, "Annotation (p1) — Flow reversal");
+        let source = artifact_node(&citekey, note.id());
+        let all = relation::connections_all(&root);
+        assert!(
+            all.iter().any(|r| r.source == source && r.target == node && r.kind == RelationKind::Supports),
+            "{all:?} {}",
+            state.message
+        );
+        // Unlinked, and untitled: saved as before, with no new relation.
+        state.popups.annotate_editor = Some(AnnotateEditor::open(0, Pos2::new(10.0, 60.0), Pos2::new(30.0, 70.0), "just a note", None));
+        state.save_annotate_editor(Some(&mut session), &mut editor, Some((&root, &index)));
+        let saved = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let plain = saved.anchored_to_page(1).into_iter().find(|a| a.body.contains("just a note")).cloned().expect("saved");
+        assert_eq!(plain.heading, "Annotation (p1) — just a note");
+        assert_eq!(relation::connections_all(&root).len(), all.len());
+        assert!(state.annotation_titles.is_empty(), "titles go with the saved annotations");
+    }
+
+    /// #2104 visual check: the annotation form with a query typed (the
+    /// candidates and Create concept), then with a concept picked (the
+    /// relation dropdown), at 1100 and 400 pt; `KOVAN_SHOT_DIR` keeps the
+    /// pictures. Nothing is wider than the window.
+    #[test]
+    fn the_annotation_form_fits_and_pictures() {
+        use crate::root::{KovanRoot, RootConfig};
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::topic("natural-circulation-in-the-tuas-loop", "Natural circulation in the TUAS loop")
+            .save(&root.topics_dir().join("natural-circulation-in-the-tuas-loop"))
+            .unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let bg = ctx.global_style().visuals.panel_fill;
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let mut context_editor = KvimEditorState::default();
+        for picked in [false, true] {
+            for (name, width) in [("desktop", 1100.0), ("phone", 400.0)] {
+                let mut r = PdfReaderState::new();
+                let mut ed = AnnotateEditor::open(2, Pos2::new(10.0, 20.0), Pos2::new(200.0, 90.0), "", None)
+                    .with_title("Flow reverses after the second power step");
+                ed.important_query = "natural circ".into();
+                if picked {
+                    ed.important_for = Some(("collection:natural-circulation-in-the-tuas-loop".into(), "Natural circulation in the TUAS loop".into()));
+                }
+                r.popups.annotate_editor = Some(ed);
+                let size = egui::vec2(width, 700.0);
+                let mut draw = |r: &mut PdfReaderState| {
+                    shots.frame(&ctx, size, |ui| {
+                        egui::CentralPanel::default().show(ui, |ui| {
+                            let _ = r.annotate_editor_panel(ui, None, &mut context_editor, Some((&root, &index)));
+                        });
+                    })
+                };
+                for _ in 0..2 {
+                    let _ = draw(&mut r);
+                }
+                let out = draw(&mut r);
+                let used = ctx.globally_used_rect();
+                let shot = format!("annotate-form-{}-{name}.png", if picked { "picked" } else { "search" });
+                if let Some(d) = &out_dir {
+                    shots.save(&ctx, out, size, bg, &d.join(&shot));
+                }
+                assert!(used.width() <= width + 1.0, "{shot}: {used:?}");
+            }
+        }
     }
 
     /// op-q1qj (GH issue #35 2026-09-01 05:37, "project root isn't

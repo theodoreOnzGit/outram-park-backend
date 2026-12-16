@@ -92,16 +92,31 @@ pub(super) fn grouped_kind_menu_ui(
     id: &str,
     current: RelationKind,
 ) -> Option<RelationKind> {
+    grouped_kind_choice_ui(ui, id, Some(current))
+}
+
+/// The same grouped dropdown with possibly nothing chosen yet (#2104: the
+/// annotation form's relation, which the researcher must choose; there is
+/// no default). Reads "choose relation…" until one is chosen. GUI drawing.
+pub(super) fn grouped_kind_choice_ui(
+    ui: &mut egui::Ui,
+    id: &str,
+    current: Option<RelationKind>,
+) -> Option<RelationKind> {
     let mut chosen = None;
+    let shown = match current {
+        Some(k) => menu_label(k),
+        None => "choose relation\u{2026}",
+    };
     egui::ComboBox::from_id_salt(("relation-kind", id))
-        .selected_text(menu_label(current))
+        .selected_text(shown)
         .show_ui(ui, |ui| {
             for (i, group) in MENU_GROUPS.iter().enumerate() {
                 if i > 0 {
                     ui.separator();
                 }
                 for kind in group.iter() {
-                    if ui.selectable_label(current == *kind, menu_label(*kind)).clicked() {
+                    if ui.selectable_label(current == Some(*kind), menu_label(*kind)).clicked() {
                         chosen = Some(*kind);
                     }
                 }
@@ -109,7 +124,7 @@ pub(super) fn grouped_kind_menu_ui(
             ui.separator();
             ui.weak("Other");
             for kind in other_kinds() {
-                if ui.selectable_label(current == kind, menu_label(kind)).clicked() {
+                if ui.selectable_label(current == Some(kind), menu_label(kind)).clicked() {
                     chosen = Some(kind);
                 }
             }

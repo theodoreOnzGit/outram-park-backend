@@ -1372,6 +1372,15 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Literature Review with that node selected. In the PDF reader, Page
   context offers **Ingest PDF** for a PDF that is not a paper yet, and
   comes back to the same page (#2131).
+  The reader's annotation form (#2104) begins with **Title** (the saved
+  artifact's heading, `Annotation (pN) — <title>`) and **This is
+  important for…**: the library's fuzzy finder over concepts, papers and
+  artifacts, **Create concept** when none fits (a top-level topic on the
+  Concept Map, made without leaving the reader), and the relation, which
+  you choose from the grouped dropdown (no default). Left empty, the
+  annotation stays unlinked. A text selection's **Annotate…** opens the
+  same form with the passage as the note (it used to save straight away
+  as an untitled note).
   **Export Bibliography** (far right of the 2b/3 toolbar) saves the
   BibTeX of every paper and artifact the report cites, each once and in
   the order first cited, from the library's bibliography, and names any

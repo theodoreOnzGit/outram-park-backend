@@ -773,7 +773,7 @@ doc_hash = "sha256:24d1167486f40eb0242f6c61d0f8b723c26579cd44d9b1796629c576165a1
 id = "fn:5dfd63812d179b64"
 name = "create_subtopic"
 qual = "create_subtopic"
-hash = "sha256:1d180dc32344a3e13391418d8324d99a6dc3483656b9d34f6b414b5b84f6fd4d"
+hash = "sha256:2d20d96f35154a3100c44df9a9be35555fdbaf4af7d52fd2dcb723adfed90b6f"
 doc_hash = "sha256:e6bedc5a7752657d999d6f54d0dcb2dcaccbb709bbd9ce950a20c3dd4dbeb45d"
 
 [[module."mindmap.rs".function]]
