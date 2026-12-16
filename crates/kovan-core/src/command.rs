@@ -14,7 +14,9 @@
 //! (`kovan::connections`), project-folder sections (`kovan::project`), and
 //! [`ResearchCommand::Rewrite`] for change sets planned outside the core
 //! (`kovan::concept_ops`, whose planning reads the knowledge index and the
-//! entity configs, which have not moved; #2102).
+//! entity configs, which have not moved; #2102), and
+//! [`ResearchCommand::Report`] for Craft Report and Give Peer Review
+//! documents (#2105–#2118, planned in [`crate::research::report`]).
 //!
 //! Needs the `std` feature: the relation operations read artifacts with
 //! [`crate::artifact::literature::parse_document`], which needs
@@ -27,6 +29,7 @@ use crate::artifact::relation::RelationKind;
 use crate::node_id::NodeId;
 use crate::research::links::{self, Connection};
 use crate::research::relation_ops;
+use crate::research::report::{self, ReportCommand, ReportError};
 use crate::research::sections::{self, SectionError};
 use crate::research::UserRelation;
 use crate::workspace::{ChangeSet, DocKey, FileChange, ResearchWorkspace, Slot};
@@ -47,6 +50,9 @@ pub enum ResearchCommand {
     /// whose planning has not moved into the core yet (concept rename,
     /// move and delete).
     Rewrite(ChangeSet),
+    /// Change a Craft Report or Give Peer Review document (#2105–#2118;
+    /// [`crate::research::report`]).
+    Report(ReportCommand),
 }
 
 /// Operations on a paper's artifacts.
@@ -119,6 +125,8 @@ pub enum Reply {
     SectionWritten,
     /// A planned change set was staged.
     Rewritten,
+    /// A report command was applied; the id of the item it added, if one.
+    Report(Option<String>),
 }
 
 /// The changes a command made, and its reply.
@@ -150,6 +158,8 @@ pub enum ApplyError {
     Section(SectionError),
     /// The document an edit needs is not in storage.
     NotFound(DocKey),
+    /// A report command was refused.
+    Report(ReportError),
     /// The paper has no artifact with this id.
     ArtifactNotFound { citekey: String, artifact_id: String },
     /// The paper's own header artifact is never deleted.
@@ -168,6 +178,7 @@ pub fn apply(workspace: &mut ResearchWorkspace, command: &ResearchCommand) -> Re
         ResearchCommand::Link(c) => apply_link(workspace, c),
         ResearchCommand::Section(c) => apply_section(workspace, c),
         ResearchCommand::Rewrite(set) => Ok(Applied { changes: set.clone(), reply: Reply::Rewritten }),
+        ResearchCommand::Report(c) => apply_report(workspace, c),
     };
     match result {
         Ok(applied) => {
@@ -193,6 +204,29 @@ fn text_of(ws: &ResearchWorkspace, key: &DocKey) -> Result<Option<String>, Apply
 fn one_change(ws: &ResearchWorkspace, key: DocKey, new_text: String) -> ChangeSet {
     let base = ws.document(&key).map(|d| d.base());
     ChangeSet::of(alloc::vec![FileChange { key, base, new_text }])
+}
+
+/// Plan a report command: its document, plus any new files beside it,
+/// each of which must not exist yet (a create never overwrites).
+fn apply_report(ws: &ResearchWorkspace, command: &ReportCommand) -> Result<Applied, ApplyError> {
+    let doc = command.doc().clone();
+    let current = match text_of(ws, &doc) {
+        Ok(t) => t,
+        Err(e) => return Err(e),
+    };
+    let planned = match report::plan(current.as_deref(), command) {
+        Ok(p) => p,
+        Err(e) => return Err(ApplyError::Report(e)),
+    };
+    let mut changes = one_change(ws, doc, planned.text).changes;
+    for (key, text) in planned.extra {
+        match text_of(ws, &key) {
+            Ok(None) => changes.push(FileChange { key, base: None, new_text: text }),
+            Ok(Some(_)) => return Err(ApplyError::Report(ReportError::Exists)),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(Applied { changes: ChangeSet::of(changes), reply: Reply::Report(planned.added) })
 }
 
 fn apply_link(ws: &ResearchWorkspace, command: &LinkCommand) -> Result<Applied, ApplyError> {
@@ -258,6 +292,7 @@ impl core::fmt::Display for ApplyError {
             Self::DuplicateLink(a, b) => write!(f, "{a} and {b} are already linked"),
             Self::Section(e) => write!(f, "{e:?}"),
             Self::NotFound(k) => write!(f, "not found: {k:?}"),
+            Self::Report(e) => write!(f, "{e}"),
             Self::ArtifactNotFound { citekey, artifact_id } => write!(f, "no artifact {artifact_id} in {citekey}"),
             Self::CannotDeletePaper(c) => write!(f, "{c}'s own header is never deleted"),
         }

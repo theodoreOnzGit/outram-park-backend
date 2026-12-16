@@ -5105,6 +5105,212 @@ qual = "run"
 hash = "sha256:dac788def4a5806848175057095d50bdb5547a327b79896371d9e9e8f8da1e3f"
 doc_hash = "sha256:984469295779abf4fdeb934be748d6c7156bbad7ec6b11c1ab03560629b78665"
 
+[module."report.rs"]
+path = "crate::report"
+
+[[module."report.rs".function]]
+id = "fn:8e713730964f4b73"
+name = "NOW"
+qual = "NOW"
+item = "const"
+shape = "const"
+hash = "sha256:0669b92b52cd66151b96e6699ca461e6107009686b4c8d494018e7a8e399919e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:0ce8f15935cba96b"
+name = "REPORTS_DIR"
+qual = "REPORTS_DIR"
+item = "const"
+shape = "const"
+hash = "sha256:88a9b47e29c2cd2c02f3fe18d228351b1f0a7df19a2bfca993fbf4a781ae3e65"
+doc_hash = "sha256:5bea6837f0a2240444e20d637e2bd0af79011f7d3a909c9a51555db5e2e22b6d"
+
+[[module."report.rs".function]]
+id = "fn:5df8b88f672eeaa6"
+name = "ReportEntry"
+qual = "ReportEntry"
+item = "type"
+shape = "struct"
+hash = "sha256:6acaf8f7310db41e73770674fe1ae6d8ebca10273fbfa65cbb50b1aeeb0d98c9"
+doc_hash = "sha256:58f2f0c3e769f6e749234289e83d1f1ecd042129821bc21d06be7ea6eada2500"
+
+[[module."report.rs".function]]
+id = "fn:7cc1dc1596ca8306"
+name = "ReportStoreError"
+qual = "ReportStoreError"
+item = "type"
+shape = "enum"
+hash = "sha256:958d87c106c935812ccb5bcb75878cededf6989e8b030e78b4f0167fc95ce29b"
+doc_hash = "sha256:0bc79025b3ec25dacc5c1c2d1d7e421924f10b380c799e6479fe5e19789fbf3e"
+
+[[module."report.rs".function]]
+id = "fn:e29f3aa08fe80d8a"
+name = "fmt"
+qual = "ReportStoreError::fmt"
+hash = "sha256:dc0994927b3cb060a6f53c76265d7aef2d20990a7f25a948f2ad94184e7dd0f3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."report.rs".function]]
+id = "fn:1775dd833d2f5dd3"
+name = "a_peer_review_folder_holds_only_its_comments"
+qual = "a_peer_review_folder_holds_only_its_comments"
+hash = "sha256:c0935af1da426255f74e4eb9792a4fd8d443c7c5b77907eafdb77af869c5e864"
+doc_hash = "sha256:51f09056395835378ab8f47d9a90166c27a0758f64ed8ca5950f1e8a2525ca2e"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:24ec80ff641a17f2"
+name = "apply"
+qual = "apply"
+hash = "sha256:623d9dcd176baa7bb239217a44715613d1e218ca6ae69a6ef346176ebfe01e40"
+doc_hash = "sha256:0a36af0cfd3c9db26ee948c2205a1abf20155203a2b31447817ab58db7e4b4cd"
+
+[[module."report.rs".function]]
+id = "fn:40d982cc24eefea7"
+name = "apply_in_folder"
+qual = "apply_in_folder"
+hash = "sha256:4359c29ebb8a6c87ea72df8f3db8578d1ea2e9dd59fa8bea2c9fc5b281195e64"
+doc_hash = "sha256:be09121e0a474a6dcb51eef134871c7a58eb42b42b6d61402d93ad9c3517db3c"
+
+[[module."report.rs".function]]
+id = "fn:00e6d34266277306"
+name = "archive"
+qual = "archive"
+hash = "sha256:a996645ce172540d7b546a95f0dd4b636969c802b16ce45b73ca6e9a8779b2e9"
+doc_hash = "sha256:047dd6bf90f2f144346bea322981af06e70368ec4f2e0d866771d32c99df897d"
+
+[[module."report.rs".function]]
+id = "fn:c80e0c2b96836a48"
+name = "archives"
+qual = "archives"
+hash = "sha256:52936d65efb1dbdc913e443c865313d6557c2d62110d48af9d433f032e180caa"
+doc_hash = "sha256:b96c45d63d6e698f985b037f2fb4f99b70899db26784d477c7c3aab3af470393"
+
+[[module."report.rs".function]]
+id = "fn:95221d90ea72dc8f"
+name = "create"
+qual = "create"
+hash = "sha256:4d2cb82ff07caffaca59c4db3673fc2f0c38706e8e3a35cccd2f3c647c7a7a5c"
+doc_hash = "sha256:1a5f9fec7a9c2dd1ce8c1e5b22d7f6454679e6ef6b7aa9b103b13ca6e95df79d"
+
+[[module."report.rs".function]]
+id = "fn:fe713423139d2015"
+name = "create_peer_review"
+qual = "create_peer_review"
+hash = "sha256:5cb4a0d98d23224b2cd146292d7d3ed7b788c6ed4e4af33324253fa46c0f716c"
+doc_hash = "sha256:9b4e15dc78922388d9ea4556927d0e334a7a195e75f82b5db5194fb6478a1a73"
+
+[[module."report.rs".function]]
+id = "fn:9589fae426cec315"
+name = "datasets_archives_and_reviewer_documents_are_kept"
+qual = "datasets_archives_and_reviewer_documents_are_kept"
+hash = "sha256:0070e1d18254a68b524d1b3f26e656454ebb325c2bfb015325d4bf270d1a770e"
+doc_hash = "sha256:8ff54d0e4de3deb4630501eb622c5cfaf549fbd82842349481fe6fbd07c23934"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:26c9c36bd44de56a"
+name = "doc_key"
+qual = "doc_key"
+hash = "sha256:6284aa85ac8160df140a2dfcd3101be50e2f1b1c17aa3d6ca1748e2b29a15129"
+doc_hash = "sha256:9de3fb24895c1ba4487a3c5a191e047992dd48e6f42e6fe6b28b3169ecb428af"
+
+[[module."report.rs".function]]
+id = "fn:8d338e439099deaa"
+name = "files_under"
+qual = "files_under"
+hash = "sha256:c07a794251af106f615bfa81cefab61d8f655f4de205c88108bccc151de8c641"
+doc_hash = "sha256:53b590269921663bdbad2b51546da346830837636b26d42cc11d33a65217d3d0"
+
+[[module."report.rs".function]]
+id = "fn:e76a15ebfd84463c"
+name = "keep_reviewer_document"
+qual = "keep_reviewer_document"
+hash = "sha256:a3b54a5de0add5f19b69578599c867e3f3ca3f2954b8e1b2d0e68b4373b5d62a"
+doc_hash = "sha256:c5847e55914bb3b018d29500c0ddeb29eacc82994039942c88ef7fe568de7f2c"
+
+[[module."report.rs".function]]
+id = "fn:773b9c06fd18970d"
+name = "list"
+qual = "list"
+hash = "sha256:bdbaec6b8052e8f35e16ac9419e414391e39bbae03e4b614d852abd8549734db"
+doc_hash = "sha256:e7c66a7b725fc01c72040c3333090b4203733ed29d00c77112815a7f2e642dd1"
+
+[[module."report.rs".function]]
+id = "fn:d1f531282ffca450"
+name = "load"
+qual = "load"
+hash = "sha256:6cadf59b0028e7b85fe73c671fbc456385e3ba811afe940a6df68d4d80b73269"
+doc_hash = "sha256:cb5787aa350cbaf5be0a6bd12a39fe5c59a2470e917a350f89f9ffe39be12374"
+
+[[module."report.rs".function]]
+id = "fn:26c6bf20677ec6df"
+name = "load_peer_review"
+qual = "load_peer_review"
+hash = "sha256:1cc2dc9c23edc24998435a5c6ca9f31a55b22e9903df70afee00795cff671e47"
+doc_hash = "sha256:816776344099659e5a2e502c25059d79705f91b4712c6be9edcda4870d61b1e3"
+
+[[module."report.rs".function]]
+id = "fn:7764994be2c4f12d"
+name = "pasted_reviewer_text_splits_at_blank_lines"
+qual = "pasted_reviewer_text_splits_at_blank_lines"
+hash = "sha256:6e0e141f5791d92cdac5b6b69ef546ff1699028435180fbf0b4eaa0f76402fd8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:efc49faf4b8632fc"
+name = "read_dataset"
+qual = "read_dataset"
+hash = "sha256:c4be6f0aac117925bf473d2987bb1df975a3fa4fe8eb4b3733ef073be2702dcc"
+doc_hash = "sha256:eef6b0169f66f957c42846ad8d4efac635c6a5595317acfb52cbaa815c42f93f"
+
+[[module."report.rs".function]]
+id = "fn:7c056671e03e93a1"
+name = "report_dir"
+qual = "report_dir"
+hash = "sha256:bb1dfad76971827a884d24734bd27677541630f258fc9bb872124090dc3dcde6"
+doc_hash = "sha256:bce147802c1463192823419936b03f7625d17426f5513f9467cfbd0d1b0a38b9"
+
+[[module."report.rs".function]]
+id = "fn:d410f60995f203ce"
+name = "reports_are_created_listed_reopened_and_kept_out_of_the_map"
+qual = "reports_are_created_listed_reopened_and_kept_out_of_the_map"
+hash = "sha256:17b2413f6668ea726e02c0355f1f247770dcc9ae8d44914130bcf14b439eaa70"
+doc_hash = "sha256:07afdb18da51e6970d17a4c627af4564e8b6bdf35b53e4f6800567ae8c77a07b"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:71c05f37eb932eb6"
+name = "reports_dir"
+qual = "reports_dir"
+hash = "sha256:566631253f2ecc22dcf2a98f17547c2dcb22d9953894e57ede6fae7e0a2313e2"
+doc_hash = "sha256:deb93a1ebcbd930caee2cc146738fdddecbf8a199983e7ea1ad80815f43258cc"
+
+[[module."report.rs".function]]
+id = "fn:9b40443e66dbf57c"
+name = "root"
+qual = "root"
+hash = "sha256:37bba31b42199898392b765a6c5a729f00aadd69fa7280b27bac91e5cd838e3d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:10a09aeb6e1249f8"
+name = "split_comments"
+qual = "split_comments"
+hash = "sha256:c7742955756c5223f8f08ba9261d5699917fda9041ecb027d00d426a36b01ed8"
+doc_hash = "sha256:1736f5fd21321ef083e0d983b6448a8f398974027bdeead5fde6f4d164116f0c"
+
+[[module."report.rs".function]]
+id = "fn:53318189cd3bb3be"
+name = "write_export"
+qual = "write_export"
+hash = "sha256:0cc68378f3bbd9b4566e7c1c23e1f67035b37c858a2684c342de77e51f242e43"
+doc_hash = "sha256:9365a6d9a5307eae80639c1cf0bd224a89cd010f29692d8ed60f512d1fa56b93"
+
 [module."repository.rs"]
 path = "crate::repository"
 

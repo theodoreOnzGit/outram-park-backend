@@ -72,14 +72,14 @@ name = "ApplyError"
 qual = "ApplyError"
 item = "type"
 shape = "enum"
-hash = "sha256:86fc315085495791173cc837fc084395f7dae7a8dffbde08298bc7c216badba5"
+hash = "sha256:780624f9433ee2f6d93676bd7298294dbc766e5e325cc7a035ac77f812232d28"
 doc_hash = "sha256:54427bc4b8f046ed3505001cc75af5fe8eaecdc59e96014203c8408b4f7ff4a6"
 
 [[module."command.rs".function]]
 id = "fn:571b42f84ccc16d9"
 name = "fmt"
 qual = "ApplyError::fmt"
-hash = "sha256:2f2c0a35c7678f687b72faec4eb901cb4a4a6f019e321c4b6b4bf99a3af55b19"
+hash = "sha256:7eae4e295df96f9995f2a94a2e9132a041fa3825eae91821b9976422900d40e7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."command.rs".function]]
@@ -115,7 +115,7 @@ name = "Reply"
 qual = "Reply"
 item = "type"
 shape = "enum"
-hash = "sha256:e00efb89976eb4696616a8a0f250435354d89fedf6d871348cd168723428b6c1"
+hash = "sha256:3472044dd46213bc3ae03bce344f543732a77f0770ea812980bca726b9107416"
 doc_hash = "sha256:8c351a9e2513df6ea7a5937e0342ca5fb84d06d4375322ab2ed9bd68266b5b1f"
 
 [[module."command.rs".function]]
@@ -124,7 +124,7 @@ name = "ResearchCommand"
 qual = "ResearchCommand"
 item = "type"
 shape = "enum"
-hash = "sha256:5f54838c293711f4481c84051d0b1bad01ccfc7c2a82cc19be0e82e5f76f7acb"
+hash = "sha256:ac5586c97833774a28f36392dd100751b0d2c8fadf9a5a1ccf8eea86eaf254bb"
 doc_hash = "sha256:c9176f0a79bf0cfecc26263f089504856830866be59b4811df682bc9cd8a3576"
 
 [[module."command.rs".function]]
@@ -140,7 +140,7 @@ doc_hash = "sha256:ccb1b609155ed32735bbcdbfe9c2bad1625252d168763a8b00f66c7a5d86d
 id = "fn:c32c2f2a6629136e"
 name = "apply"
 qual = "apply"
-hash = "sha256:ecaf24851247da238a184df697c842138bd560950e3cba4688b392539f82eb56"
+hash = "sha256:8b4efa622d229cd9cc86b50f465a09b2c0395a67a1465f0058c2d11719f20fa6"
 doc_hash = "sha256:cc7a14f39ee2ea446bab2907e115ff1921b93db494812e7db7ce7579d797301c"
 
 [[module."command.rs".function]]
@@ -149,6 +149,13 @@ name = "apply_link"
 qual = "apply_link"
 hash = "sha256:3830f0f088a40dcc12af8412a762b0d9fecc3d21808f5e932236d6ae2ec557f8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."command.rs".function]]
+id = "fn:f9c83b68319ed45e"
+name = "apply_report"
+qual = "apply_report"
+hash = "sha256:3b22f1332e84f065e770002d2837f430ceaa7c2c44e1d348482b35eb2cbe6d7e"
+doc_hash = "sha256:c4f16c2916a90fbfffc699c58ba87f2a7e244a7296af031bc8d11dd8533ae7c0"
 
 [[module."command.rs".function]]
 id = "fn:5e930e61900e430f"

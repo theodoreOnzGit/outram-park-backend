@@ -50,6 +50,15 @@ pub(super) enum FileDialogTarget {
     KeyExport,
     /// Picked file is a key file the "Signing key" window imports (#1020).
     KeyImport,
+    /// Picked CSV becomes a Craft Report dataset (#2106).
+    ReportCsv,
+    /// Picked file is a reviewer's document, kept unchanged (#2117).
+    ReviewerDocument,
+    /// Picked directory holds a Give Peer Review (#2118).
+    PeerReviewFolder,
+    /// Picked PDF is a confidential manuscript, read without ingesting it
+    /// (#2118).
+    Manuscript,
 }
 
 impl FileDialogTarget {
@@ -63,6 +72,7 @@ impl FileDialogTarget {
                 | Self::SetupFolder
                 | Self::StandardCorpusFolder
                 | Self::CodeMapWorkspace
+                | Self::PeerReviewFolder
         )
     }
 
@@ -86,14 +96,17 @@ impl FileDialogTarget {
             Self::Image => Some("Images"),
             Self::Pdf | Self::PdfIngest => Some("PDF"),
             Self::JsonExport | Self::CodeMapJson => Some("JSON"),
-            Self::CsvExport => Some("CSV"),
+            Self::CsvExport | Self::ReportCsv => Some("CSV"),
+            Self::Manuscript => Some("PDF"),
             Self::KeyExport | Self::KeyImport => Some("Kovan key"),
             Self::KovanRootOpen
             | Self::KovanRootCreate
             | Self::SetupFolder
             | Self::StandardCorpusFolder
             | Self::CodeMapWorkspace
-            | Self::KvimFile => None,
+            | Self::KvimFile
+            | Self::ReviewerDocument
+            | Self::PeerReviewFolder => None,
         }
     }
 }

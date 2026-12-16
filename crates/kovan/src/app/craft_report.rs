@@ -1,8 +1,34 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! The Craft Report page (#2103): the stages of writing a report from a
-//! Kovan library, in order. None is built yet, so each says "coming soon"
-//! (maintainer, 2026-12-16: "U can show a coming soon"); the Bibliography,
-//! which exists, is one click away.
+//! The Craft Report page (#2103, epic #2115): the entry screen (#2105) and
+//! the six stages over one report, plus Give Peer Review (#2118).
+//!
+//! ~~Each stage says "coming soon" (2026-12-16, first pass).~~ **CHANGED
+//! 2026-12-16 (maintainer: "build backends for the new craft paper … And
+//! wire it in"):** the stages work, over
+//! `kovan_core::research::report` (the model and every edit, as
+//! `ResearchCommand::Report`) and `kovan::report` (folders, archives,
+//! reviewer documents). This module only draws and turns clicks into those
+//! commands; it holds no report data of its own beyond edit buffers.
+//!
+//! What is not built yet, and says so on the page: drag and drop (buttons
+//! move nodes and evidence instead), Save to Concept Map and linking to the
+//! existing map (#2109), and reading a reviewer's DOCX or PDF into comments
+//! (the original is kept; its text is pasted in).
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use kovan_core::artifact::relation::RelationKind;
+use kovan_core::research::report::{
+    self, Assessment, Item, Preset, Preview, PreviewMode, Question, Report, ReportCommand, ResponseKind, Role, Scale,
+    Section, Stance, Triage, Work, EVIDENCE_KINDS, PEER_REVIEW_DOC,
+};
+use kovan_core::workspace::DocKey;
+
+use crate::autocomplete::{library_candidates, CandidateKind, LibraryCandidate};
+use crate::index::KnowledgeIndex;
+use crate::report as store;
+use crate::root::KovanRoot;
 
 /// The report-writing stages, in the order the page lists them (#2103).
 pub(super) const STAGES: [&str; 7] = [
@@ -15,22 +41,1305 @@ pub(super) const STAGES: [&str; 7] = [
     "Give Peer Review",
 ];
 
-/// Draws the page; true when the user asked for the Bibliography.
-///
-/// GUI drawing code, exempt from the reaching-test rule: it only lays out
-/// [`STAGES`] and one button.
-pub(super) fn craft_report_ui(ui: &mut egui::Ui) -> bool {
-    ui.heading("Craft Report");
-    ui.label("Write a report from this library, stage by stage.");
-    ui.add_space(8.0);
-    for stage in STAGES {
-        ui.horizontal_wrapped(|ui| {
-            ui.strong(stage);
-            ui.weak("coming soon");
+/// The stage a report is open on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) enum Stage {
+    Dump,
+    #[default]
+    Narrative,
+    Literature,
+    Results,
+    Framing,
+    Respond,
+}
+
+impl Stage {
+    const ALL: [Stage; 6] =
+        [Stage::Dump, Stage::Narrative, Stage::Literature, Stage::Results, Stage::Framing, Stage::Respond];
+
+    fn label(self) -> &'static str {
+        match self {
+            Stage::Dump => STAGES[0],
+            Stage::Narrative => STAGES[1],
+            Stage::Literature => STAGES[2],
+            Stage::Results => STAGES[3],
+            Stage::Framing => STAGES[4],
+            Stage::Respond => STAGES[5],
+        }
+    }
+}
+
+/// What the page asks the app to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum CraftAction {
+    /// Pick a CSV to add as a dataset.
+    PickCsv,
+    /// Pick a reviewer's document to keep.
+    PickReviewerDocument,
+    /// Pick (or create) a Give Peer Review folder.
+    PickPeerFolder,
+    /// Pick the confidential manuscript to read.
+    PickManuscript,
+    /// Open a piece of evidence: a paper, or a paper then its artifact.
+    OpenEvidence { citekey: String, artifact: Option<String> },
+    /// Start the library's ingest (#2108 step 2).
+    Ingest,
+    /// Open the Bibliography.
+    Bibliography,
+}
+
+/// Where an evidence target opens: `paper:<citekey>` opens the paper,
+/// `artifact:<citekey>#<id>` the paper then the artifact; anything else
+/// (a topic, a dataset in this report) opens nothing here.
+pub(super) fn evidence_opens(target: &str) -> Option<(String, Option<String>)> {
+    if let Some(key) = target.strip_prefix("paper:") {
+        return Some((key.to_string(), None));
+    }
+    if let Some(rest) = target.strip_prefix("artifact:") {
+        return match rest.split_once('#') {
+            Some((key, id)) if !key.is_empty() && !id.is_empty() => Some((key.to_string(), Some(id.to_string()))),
+            Some(_) | None => None,
+        };
+    }
+    None
+}
+
+/// The time now, for a command's `created`/`modified`.
+fn now() -> String {
+    kovan_common::review::signed_at::now_utc()
+}
+
+/// Today as `YYYYMMDD`, for an archive's name.
+fn today() -> String {
+    now().chars().take(10).filter(|c| *c != '-').collect()
+}
+
+/// The page's state: which report is open, and edit buffers.
+#[derive(Default)]
+pub(super) struct CraftReportState {
+    new_title: String,
+    new_preset: Preset,
+    search: String,
+    open: Option<String>,
+    report: Option<Report>,
+    stage: Stage,
+    selected: Option<String>,
+    /// Heading and body buffers, by item id.
+    buffers: HashMap<String, (String, String)>,
+    /// New-answer buffers, by wizard question key.
+    new_answer: HashMap<String, String>,
+    headlines_only: bool,
+    framing: Section,
+    dataset: Option<String>,
+    preview: Option<(String, Preview)>,
+    csv: Option<(String, String)>,
+    evidence_query: String,
+    evidence_kind: Option<RelationKind>,
+    candidates: Option<(String, Vec<LibraryCandidate>)>,
+    review_round: u32,
+    reviewer: String,
+    paste: String,
+    split: Vec<String>,
+    task_text: String,
+    task_comments: Vec<String>,
+    triage: HashMap<String, Triage>,
+    message: String,
+    peer: Option<PathBuf>,
+    peer_report: Option<Report>,
+    peer_step: u8,
+    peer_page: u32,
+    peer_mpage: String,
+    peer_mline: String,
+    peer_text: String,
+}
+
+impl CraftReportState {
+    /// Open report `slug`.
+    pub(super) fn open_report(&mut self, root: &KovanRoot, slug: &str) {
+        self.open = Some(slug.to_string());
+        self.buffers.clear();
+        self.selected = None;
+        self.dataset = None;
+        self.preview = None;
+        self.csv = None;
+        self.reload(root);
+    }
+
+    fn reload(&mut self, root: &KovanRoot) {
+        match &self.open {
+            Some(slug) => match store::load(root, slug) {
+                Ok(r) => self.report = Some(r),
+                Err(e) => {
+                    self.message = e.to_string();
+                    self.report = None;
+                }
+            },
+            None => self.report = None,
+        }
+    }
+
+    /// Apply `command` and reread the report; the id it added, if one.
+    fn run(&mut self, root: &KovanRoot, command: ReportCommand) -> Option<String> {
+        let out = match store::apply(root, command) {
+            Ok(added) => {
+                self.message.clear();
+                added
+            }
+            Err(e) => {
+                self.message = e.to_string();
+                None
+            }
+        };
+        self.reload(root);
+        out
+    }
+
+    fn doc(&self) -> DocKey {
+        store::doc_key(self.open.as_deref().unwrap_or("-"))
+    }
+
+    /// Create a report and open it.
+    pub(super) fn create(&mut self, root: &KovanRoot, title: &str, preset: Preset) -> Option<String> {
+        match store::create(root, title, preset, &now()) {
+            Ok(slug) => {
+                self.open_report(root, &slug);
+                let sections: &[Section] = match preset {
+                    Preset::BusinessManagement => &[Section::Brief, Section::Narrative],
+                    Preset::ScientificJournal | Preset::FundingProgress => &[Section::Narrative],
+                };
+                for s in sections {
+                    self.run(root, ReportCommand::Scaffold { doc: self.doc(), section: *s, now: now() });
+                }
+                Some(slug)
+            }
+            Err(e) => {
+                self.message = e.to_string();
+                None
+            }
+        }
+    }
+
+    /// A CSV the user picked becomes a dataset (#2106).
+    pub(super) fn import_csv(&mut self, root: &KovanRoot, path: &Path) {
+        let Some(slug) = self.open.clone() else { return };
+        let csv = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => {
+                self.message = format!("{}: {e}", path.display());
+                return;
+            }
+        };
+        let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "data".into());
+        let base = report::slug(&stem);
+        let mut file = format!("{base}.csv");
+        let mut n = 2;
+        while store::report_dir(root, &slug).join("data").join(&file).exists() {
+            file = format!("{base}-{n}.csv");
+            n += 1;
+        }
+        let id = self.run(root, ReportCommand::AddDataset { doc: self.doc(), name: stem, file, csv, now: now() });
+        if id.is_some() {
+            self.dataset = id;
+            self.preview = None;
+            self.csv = None;
+        }
+    }
+
+    /// A reviewer document the user picked is kept unchanged (#2117 §9.1);
+    /// a text file's text is put in the paste box.
+    pub(super) fn keep_reviewer_document(&mut self, root: &KovanRoot, path: &Path) {
+        let Some(slug) = self.open.clone() else { return };
+        let round = self.review_round.max(1);
+        match store::keep_reviewer_document(root, &slug, round, path) {
+            Ok(rel) => {
+                let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+                self.message = match ext.as_str() {
+                    "txt" | "md" => match std::fs::read_to_string(path) {
+                        Ok(t) => {
+                            self.paste = t;
+                            format!("Kept {rel}; its text is below, ready to split into comments.")
+                        }
+                        Err(e) => format!("Kept {rel}, but could not read its text: {e}"),
+                    },
+                    _ => format!("Kept {rel} unchanged. Paste its comments below to split them."),
+                };
+            }
+            Err(e) => self.message = e.to_string(),
+        }
+    }
+
+    /// A Give Peer Review folder the user picked: opened, or created with
+    /// its `review.md` when it has none.
+    pub(super) fn open_peer_folder(&mut self, dir: &Path) {
+        if !dir.join(PEER_REVIEW_DOC).is_file() {
+            let title = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            if let Err(e) = store::create_peer_review(dir, &title, &now()) {
+                self.message = e.to_string();
+                return;
+            }
+        }
+        self.peer = Some(dir.to_path_buf());
+        self.peer_step = 0;
+        self.reload_peer();
+    }
+
+    fn reload_peer(&mut self) {
+        self.peer_report = match &self.peer {
+            Some(dir) => match store::load_peer_review(dir) {
+                Ok(r) => Some(r),
+                Err(e) => {
+                    self.message = e.to_string();
+                    None
+                }
+            },
+            None => None,
+        };
+    }
+
+    /// Whether a Give Peer Review is open.
+    pub(super) fn peer_active(&self) -> bool {
+        self.peer.is_some()
+    }
+
+    /// Draw the page.
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; reached by the
+    /// headless test below.
+    pub(super) fn ui(&mut self, ui: &mut egui::Ui, root: Option<&KovanRoot>, index: Option<&KnowledgeIndex>) -> Option<CraftAction> {
+        let mut action = None;
+        if !self.message.is_empty() {
+            ui.colored_label(egui::Color32::from_rgb(200, 120, 40), &self.message);
+        }
+        let Some(root) = root else {
+            ui.heading("Craft Report");
+            ui.label("Open or create a library (Consolidate Knowledge → Open library) to write a report.");
+            if ui.button("Give Peer Review…").clicked() {
+                action = Some(CraftAction::PickPeerFolder);
+            }
+            return action;
+        };
+        if self.open.is_some() && self.report.is_none() {
+            self.reload(root);
+        }
+        match (&self.open, &self.report) {
+            (Some(_), Some(_)) => self.report_ui(ui, root, index, &mut action),
+            _ => self.entry_ui(ui, root, &mut action),
+        }
+        action
+    }
+
+    /// #2105: create on the left, the existing reports on the right.
+    fn entry_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, action: &mut Option<CraftAction>) {
+        ui.heading("Craft Report");
+        ui.columns(2, |cols| {
+            let ui = &mut cols[0];
+            ui.strong("Create New Report");
+            ui.label("Working title");
+            ui.text_edit_singleline(&mut self.new_title);
+            ui.label("Communication preset");
+            egui::ComboBox::from_id_salt("craft-preset")
+                .selected_text(self.new_preset.label())
+                .show_ui(ui, |ui| {
+                    for p in Preset::ALL {
+                        ui.selectable_value(&mut self.new_preset, p, p.label());
+                    }
+                });
+            if ui.button("Create Report").clicked() {
+                let (title, preset) = (self.new_title.clone(), self.new_preset);
+                if self.create(root, &title, preset).is_some() {
+                    self.new_title.clear();
+                }
+            }
+            ui.add_space(16.0);
+            ui.separator();
+            ui.label("Reviewing someone else's manuscript? Its comments stay in a folder of their own, outside the library.");
+            if ui.button("Give Peer Review…").clicked() {
+                *action = Some(CraftAction::PickPeerFolder);
+            }
+            if ui.button("Bibliography").clicked() {
+                *action = Some(CraftAction::Bibliography);
+            }
+
+            let ui = &mut cols[1];
+            ui.strong("Existing Reports");
+            ui.text_edit_singleline(&mut self.search).on_hover_text("Fuzzy search by title");
+            let mut reports: Vec<(i32, store::ReportEntry)> = store::list(root)
+                .into_iter()
+                .filter_map(|r| {
+                    if self.search.trim().is_empty() {
+                        Some((0, r))
+                    } else {
+                        crate::fuzzy::fuzzy_score(&self.search, &r.title).map(|s| (s, r))
+                    }
+                })
+                .collect();
+            reports.sort_by(|a, b| b.0.cmp(&a.0));
+            if reports.is_empty() {
+                ui.weak("(none yet)");
+            }
+            let mut open = None;
+            egui::ScrollArea::vertical().id_salt("craft-reports").show(ui, |ui| {
+                for (_, r) in &reports {
+                    if ui.button(&r.title).on_hover_text(r.preset.label()).clicked() {
+                        open = Some(r.slug.clone());
+                    }
+                }
+            });
+            if let Some(slug) = open {
+                self.open_report(root, &slug);
+            }
         });
     }
-    ui.add_space(12.0);
-    ui.button("Open the Bibliography").clicked()
+
+    fn report_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, index: Option<&KnowledgeIndex>, action: &mut Option<CraftAction>) {
+        let Some(r) = self.report.clone() else { return };
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("← All reports").clicked() {
+                self.open = None;
+                self.report = None;
+            }
+            ui.heading(r.title());
+            ui.weak(r.preset().label());
+            if ui.button("Export guide").on_hover_text("The Research Narrative Guide (#2113): your scaffold as Markdown, to keep beside LaTeX, Word or PowerPoint").clicked() {
+                self.export(ui.ctx(), root, "guide.md", &report::guide(&r));
+            }
+        });
+        if self.open.is_none() {
+            return;
+        }
+        ui.horizontal_wrapped(|ui| {
+            for s in Stage::ALL {
+                ui.selectable_value(&mut self.stage, s, s.label());
+            }
+        });
+        ui.separator();
+        match self.stage {
+            Stage::Dump => self.dump_ui(ui, root, &r, action),
+            Stage::Narrative => self.narrative_ui(ui, root, &r),
+            Stage::Literature | Stage::Results => self.evidence_ui(ui, root, index, &r, action),
+            Stage::Framing => self.framing_ui(ui, root, &r),
+            Stage::Respond => self.respond_ui(ui, root, &r, action),
+        }
+    }
+
+    fn export(&mut self, ctx: &egui::Context, root: &KovanRoot, name: &str, text: &str) {
+        let Some(slug) = self.open.clone() else { return };
+        let path = store::report_dir(root, &slug).join("exports").join(name);
+        ctx.copy_text(text.to_string());
+        self.message = match store::write_export(&path, text) {
+            Ok(()) => format!("Wrote {} (also copied to the clipboard).", path.display()),
+            Err(e) => e.to_string(),
+        };
+    }
+
+    // ---------------------------------------------------------- stage 1
+
+    fn dump_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, action: &mut Option<CraftAction>) {
+        ui.columns(2, |cols| {
+            let ui = &mut cols[0];
+            ui.strong("Datasets");
+            ui.weak("CSV files are the authoritative data; previews only say how to look at them.");
+            if ui.button("Import CSV…").clicked() {
+                *action = Some(CraftAction::PickCsv);
+            }
+            for d in r.of_role(Role::Dataset) {
+                let chosen = self.dataset.as_deref() == Some(d.id.as_str());
+                if ui.selectable_label(chosen, &d.heading).clicked() {
+                    self.dataset = Some(d.id.clone());
+                    self.preview = None;
+                    self.csv = None;
+                }
+            }
+            let ui = &mut cols[1];
+            let Some(id) = self.dataset.clone() else {
+                ui.weak("Select a dataset to preview it.");
+                return;
+            };
+            let Some(item) = r.get(&id) else { return };
+            let file = item.fields.file.clone().unwrap_or_default();
+            if self.csv.as_ref().map(|(i, _)| i != &id).unwrap_or(true) {
+                let slug = self.open.clone().unwrap_or_default();
+                let text = store::read_dataset(root, &slug, &file).unwrap_or_else(|e| format!("# {e}"));
+                self.csv = Some((id.clone(), text));
+            }
+            if self.preview.as_ref().map(|(i, _)| i != &id).unwrap_or(true) {
+                self.preview = Some((id.clone(), item.fields.preview.clone().unwrap_or_default()));
+            }
+            let csv = self.csv.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+            let (header, rows) = report::csv_table(&csv);
+            let mut save = false;
+            if let Some((_, p)) = self.preview.as_mut() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.selectable_value(&mut p.mode, PreviewMode::Graph, "Graph");
+                    ui.selectable_value(&mut p.mode, PreviewMode::Table, "Table");
+                    egui::ComboBox::from_id_salt("craft-scale").selected_text(p.scale.label()).show_ui(ui, |ui| {
+                        for s in Scale::ALL {
+                            ui.selectable_value(&mut p.scale, s, s.label());
+                        }
+                    });
+                    save = ui.button("Save preview").clicked();
+                });
+                if p.mode == PreviewMode::Graph {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label("Title");
+                        ui.text_edit_singleline(&mut p.title);
+                        ui.label("x label");
+                        ui.text_edit_singleline(&mut p.x_label);
+                        ui.label("y label");
+                        ui.text_edit_singleline(&mut p.y_label);
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label("x:");
+                        for (c, name) in header.iter().enumerate() {
+                            ui.radio_value(&mut p.x_column, c, name);
+                        }
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label("series:");
+                        for (c, name) in header.iter().enumerate() {
+                            if c == p.x_column {
+                                continue;
+                            }
+                            let mut on = p.y_columns.is_empty() || p.y_columns.contains(&c);
+                            if ui.checkbox(&mut on, name).changed() {
+                                if p.y_columns.is_empty() {
+                                    p.y_columns = (0..header.len()).filter(|&k| k != p.x_column).collect();
+                                }
+                                if on {
+                                    p.y_columns.push(c);
+                                } else {
+                                    p.y_columns.retain(|&k| k != c);
+                                }
+                                p.y_columns.sort();
+                                p.y_columns.dedup();
+                            }
+                        }
+                    });
+                    plot(ui, &header, &rows, p);
+                } else {
+                    super::csv_preview::draw_csv_preview(ui, &csv, &format!("craft-csv-{id}"));
+                }
+            }
+            if save {
+                if let Some((_, p)) = self.preview.clone() {
+                    self.run(root, ReportCommand::SetPreview { doc: self.doc(), id: id.clone(), preview: p, now: now() });
+                }
+            }
+            ui.weak(format!("data: {file}"));
+        });
+    }
+
+    // ---------------------------------------------------------- stage 2a
+
+    fn wizard_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, section: Section) {
+        let questions = report::wizard(r.preset(), section);
+        if questions.is_empty() {
+            return;
+        }
+        let needed: Vec<Section> = {
+            let mut v: Vec<Section> = questions.iter().map(|q| q.section).collect();
+            v.dedup();
+            v
+        };
+        if questions.iter().any(|q| r.wizard_node(q).is_none()) {
+            if ui.button("Start the wizard (adds its nodes)").clicked() {
+                for s in needed {
+                    self.run(root, ReportCommand::Scaffold { doc: self.doc(), section: s, now: now() });
+                }
+            }
+            return;
+        }
+        for (k, q) in questions.iter().enumerate() {
+            self.question_ui(ui, root, r, section, k, q);
+        }
+    }
+
+    fn question_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, section: Section, k: usize, q: &Question) {
+        let Some(node) = r.wizard_node(q) else { return };
+        ui.strong(format!("{}. {}", k + 1, q.text));
+        let answers: Vec<Item> = r.answers(q).into_iter().cloned().collect();
+        for (n, a) in answers.iter().enumerate() {
+            ui.horizontal(|ui| {
+                ui.label(format!("{}.", n + 1));
+                self.heading_edit(ui, root, a);
+                if ui.small_button("✕").on_hover_text("Remove this answer").clicked() {
+                    self.run(root, ReportCommand::Delete { doc: self.doc(), id: a.id.clone() });
+                }
+            });
+        }
+        let key = format!("{section:?}-{k}");
+        let mut add = false;
+        ui.horizontal(|ui| {
+            let buf = self.new_answer.entry(key.clone()).or_default();
+            let resp = ui.add(egui::TextEdit::singleline(buf).hint_text("add an answer"));
+            add = ui.small_button("+").clicked() || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+        });
+        if add {
+            let text = self.new_answer.get(&key).cloned().unwrap_or_default();
+            if !text.trim().is_empty() {
+                self.run(root, ReportCommand::AddNode {
+                    doc: self.doc(),
+                    parent: Some(node.id.clone()),
+                    section,
+                    heading: text,
+                    body: String::new(),
+                    stance: q.stance,
+                    now: now(),
+                });
+                self.new_answer.insert(key, String::new());
+            }
+        }
+        ui.add_space(6.0);
+    }
+
+    /// A single-line edit of an item's heading, saved when it loses focus.
+    fn heading_edit(&mut self, ui: &mut egui::Ui, root: &KovanRoot, item: &Item) {
+        let buf = self.buffers.entry(item.id.clone()).or_insert_with(|| (item.heading.clone(), item.body.clone()));
+        let resp = ui.add(egui::TextEdit::singleline(&mut buf.0).desired_width(260.0));
+        if resp.lost_focus() && buf.0 != item.heading {
+            let h = buf.0.clone();
+            self.run(root, ReportCommand::EditNode { doc: self.doc(), id: item.id.clone(), heading: Some(h), body: None, stance: None, now: now() });
+            self.buffers.remove(&item.id);
+        }
+    }
+
+    /// A multi-line edit of an item's body, saved when it loses focus.
+    fn body_edit(&mut self, ui: &mut egui::Ui, root: &KovanRoot, item: &Item, hint: &str, rows: usize) {
+        let buf = self.buffers.entry(item.id.clone()).or_insert_with(|| (item.heading.clone(), item.body.clone()));
+        let resp = ui.add(egui::TextEdit::multiline(&mut buf.1).desired_rows(rows).hint_text(hint).desired_width(f32::INFINITY));
+        if resp.lost_focus() && buf.1 != item.body {
+            let b = buf.1.clone();
+            self.run(root, ReportCommand::EditNode { doc: self.doc(), id: item.id.clone(), heading: None, body: Some(b), stance: None, now: now() });
+            self.buffers.remove(&item.id);
+        }
+    }
+
+    fn narrative_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report) {
+        ui.horizontal_wrapped(|ui| {
+            ui.checkbox(&mut self.headlines_only, "Headlines only")
+                .on_hover_text("Only the main messages, in order: does the story come through without the detail? (#2116)");
+            ui.weak("Write raw text; nothing is polished or generated for you. Drag and drop is not built yet: use the arrows.");
+        });
+        if self.headlines_only {
+            ui.weak("Prefer a headline that states a finding over one that names a topic.");
+            self.storyline_list(ui, root, r, Section::Narrative);
+            return;
+        }
+        egui::CollapsingHeader::new("Narrative wizard").default_open(true).show(ui, |ui| {
+            self.wizard_ui(ui, root, r, Section::Narrative);
+        });
+        ui.separator();
+        ui.strong("Storyline");
+        egui::ScrollArea::horizontal().id_salt("craft-storyline").show(ui, |ui| {
+            ui.horizontal_top(|ui| {
+                let roots: Vec<Item> = r.roots(Section::Narrative).into_iter().cloned().collect();
+                let count = roots.len();
+                for (pos, n) in roots.iter().enumerate() {
+                    egui::Frame::group(ui.style()).show(ui, |ui| {
+                        ui.set_width(280.0);
+                        ui.vertical(|ui| {
+                            ui.horizontal(|ui| {
+                                if pos > 0 && ui.small_button("◀").clicked() {
+                                    self.move_node(root, &n.id, None, Section::Narrative, pos - 1);
+                                }
+                                if pos + 1 < count && ui.small_button("▶").clicked() {
+                                    self.move_node(root, &n.id, None, Section::Narrative, pos + 1);
+                                }
+                                if ui.small_button("✕").on_hover_text("Delete with its subnodes").clicked() {
+                                    self.run(root, ReportCommand::Delete { doc: self.doc(), id: n.id.clone() });
+                                }
+                            });
+                            self.heading_edit(ui, root, n);
+                            self.body_edit(ui, root, n, "why it matters (supporting message)", 2);
+                            self.subtree_ui(ui, root, r, n, 0);
+                        });
+                    });
+                }
+                if ui.button("+ main node").clicked() {
+                    self.run(root, ReportCommand::AddNode {
+                        doc: self.doc(), parent: None, section: Section::Narrative, heading: "New point".into(),
+                        body: String::new(), stance: None, now: now(),
+                    });
+                }
+            });
+        });
+    }
+
+    /// The main nodes of `section` as an ordered, editable list.
+    fn storyline_list(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, section: Section) {
+        let roots: Vec<Item> = r.roots(section).into_iter().cloned().collect();
+        let count = roots.len();
+        for (pos, n) in roots.iter().enumerate() {
+            ui.horizontal(|ui| {
+                ui.label(format!("{}.", pos + 1));
+                if pos > 0 && ui.small_button("↑").clicked() {
+                    self.move_node(root, &n.id, None, section, pos - 1);
+                }
+                if pos + 1 < count && ui.small_button("↓").clicked() {
+                    self.move_node(root, &n.id, None, section, pos + 1);
+                }
+                self.heading_edit(ui, root, n);
+            });
+        }
+    }
+
+    fn move_node(&mut self, root: &KovanRoot, id: &str, parent: Option<String>, section: Section, index: usize) {
+        self.run(root, ReportCommand::MoveNode { doc: self.doc(), id: id.to_string(), parent, section, index, now: now() });
+    }
+
+    fn subtree_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, parent: &Item, depth: usize) {
+        let children: Vec<Item> = r.children(&parent.id).into_iter().cloned().collect();
+        let count = children.len();
+        for (pos, c) in children.iter().enumerate() {
+            ui.horizontal(|ui| {
+                ui.add_space(12.0 * (depth + 1) as f32);
+                let mark = match c.fields.stance {
+                    Some(Stance::Supporting) => "(+)",
+                    Some(Stance::Refuting) => "(−)",
+                    None => "•",
+                };
+                ui.label(mark);
+                self.heading_edit(ui, root, c);
+                if pos > 0 && ui.small_button("↑").clicked() {
+                    self.move_node(root, &c.id, Some(parent.id.clone()), Section::Narrative, pos - 1);
+                }
+                if pos + 1 < count && ui.small_button("↓").clicked() {
+                    self.move_node(root, &c.id, Some(parent.id.clone()), Section::Narrative, pos + 1);
+                }
+                if ui.small_button("+").on_hover_text("Add a subnode").clicked() {
+                    self.run(root, ReportCommand::AddNode {
+                        doc: self.doc(), parent: Some(c.id.clone()), section: Section::Narrative, heading: "New subpoint".into(),
+                        body: String::new(), stance: None, now: now(),
+                    });
+                }
+                if ui.small_button("✕").clicked() {
+                    self.run(root, ReportCommand::Delete { doc: self.doc(), id: c.id.clone() });
+                }
+            });
+            self.subtree_ui(ui, root, r, c, depth + 1);
+        }
+        if depth == 0 && ui.small_button("+ subnode").clicked() {
+            self.run(root, ReportCommand::AddNode {
+                doc: self.doc(), parent: Some(parent.id.clone()), section: Section::Narrative, heading: "New subpoint".into(),
+                body: String::new(), stance: None, now: now(),
+            });
+        }
+    }
+
+    // ---------------------------------------------------- stages 2b and 3
+
+    fn evidence_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, index: Option<&KnowledgeIndex>, r: &Report, action: &mut Option<CraftAction>) {
+        let results = self.stage == Stage::Results;
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Ingest Literature…").clicked() {
+                *action = Some(CraftAction::Ingest);
+            }
+            ui.add_enabled(false, egui::Button::new("Link to Existing Concept Map")).on_disabled_hover_text("Coming soon (#2109)");
+            if !results {
+                ui.add_enabled(false, egui::Button::new("Save to Concept Map")).on_disabled_hover_text("Coming soon (#2109)");
+            }
+            if results {
+                ui.weak("Link your own results (stage 1 datasets) and literature to the claims. Results stay tentative until scrutinised.");
+            }
+        });
+        ui.columns(2, |cols| {
+            let ui = &mut cols[0];
+            ui.strong("Narrative");
+            egui::ScrollArea::vertical().id_salt("craft-ev-tree").show(ui, |ui| {
+                for n in r.items.iter().filter(|i| i.fields.role == Role::Node && i.fields.section.unwrap_or_default() == Section::Narrative) {
+                    let sup = n.links.iter().filter(|(_, k)| supports(*k)).count();
+                    let con = n.links.iter().filter(|(_, k)| *k == RelationKind::Contradicts).count();
+                    let chosen = self.selected.as_deref() == Some(n.id.as_str());
+                    let label = format!("{}{} (+{sup} −{con})", "  ".repeat(usize::from(n.level.saturating_sub(2))), n.heading);
+                    if ui.selectable_label(chosen, label).clicked() {
+                        self.selected = Some(n.id.clone());
+                    }
+                }
+            });
+            let ui = &mut cols[1];
+            let Some(sel) = self.selected.clone().and_then(|s| r.get(&s).cloned()) else {
+                ui.weak("Select a claim on the left.");
+                return;
+            };
+            egui::ScrollArea::vertical().id_salt("craft-ev-bubble").show(ui, |ui| {
+                self.bubble_ui(ui, root, index, r, &sel, results, action);
+            });
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn bubble_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, index: Option<&KnowledgeIndex>, r: &Report, sel: &Item, results: bool, action: &mut Option<CraftAction>) {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            self.heading_edit(ui, root, sel);
+            self.body_edit(ui, root, sel, "the claim in more words", 2);
+            for (title, pick) in [("Supporting", 0u8), ("Contradicting", 1), ("Related", 2)] {
+                let links: Vec<(String, RelationKind)> = sel
+                    .links
+                    .iter()
+                    .filter(|(_, k)| match pick {
+                        0 => supports(*k),
+                        1 => *k == RelationKind::Contradicts,
+                        _ => !supports(*k) && *k != RelationKind::Contradicts,
+                    })
+                    .cloned()
+                    .collect();
+                ui.strong(format!("{title} ({})", links.len()));
+                for (t, k) in links {
+                    self.link_row(ui, root, r, sel, &t, k, action);
+                }
+            }
+            ui.horizontal_wrapped(|ui| {
+                if ui.small_button("+ supporting subnode").clicked() {
+                    self.add_sub(root, &sel.id, Some(Stance::Supporting));
+                }
+                if ui.small_button("+ refuting subnode").clicked() {
+                    self.add_sub(root, &sel.id, Some(Stance::Refuting));
+                }
+            });
+        });
+        ui.separator();
+        ui.strong("Link evidence to this claim");
+        ui.horizontal_wrapped(|ui| {
+            let kind = self.evidence_kind.unwrap_or(RelationKind::Supports);
+            egui::ComboBox::from_id_salt("craft-ev-kind").selected_text(kind.label()).show_ui(ui, |ui| {
+                for k in EVIDENCE_KINDS {
+                    if ui.selectable_label(kind == k, k.label()).clicked() {
+                        self.evidence_kind = Some(k);
+                    }
+                }
+            });
+            ui.add(egui::TextEdit::singleline(&mut self.evidence_query).hint_text("search papers and artifacts"));
+        });
+        let kind = self.evidence_kind.unwrap_or(RelationKind::Supports);
+        let mut link = None;
+        if results {
+            for d in r.of_role(Role::Dataset) {
+                if ui.button(format!("result: {}", d.heading)).clicked() {
+                    link = Some(format!("#{}", d.id));
+                }
+            }
+        }
+        if let Some(index) = index {
+            let stale = self.candidates.as_ref().map(|(q, _)| q != &self.evidence_query).unwrap_or(true);
+            if stale {
+                let found = library_candidates(root, index, &self.evidence_query, &[CandidateKind::Paper, CandidateKind::Artifact]);
+                self.candidates = Some((self.evidence_query.clone(), found));
+            }
+            if let Some((_, found)) = &self.candidates {
+                for c in found.iter().take(30) {
+                    if ui.button(format!("{} — {}", c.candidate.label, c.candidate.detail)).clicked() {
+                        link = Some(c.node.clone());
+                    }
+                }
+            }
+        } else {
+            ui.weak("The library index is not loaded yet.");
+        }
+        if let Some(target) = link {
+            self.run(root, ReportCommand::Link { doc: self.doc(), from: sel.id.clone(), target, kind, now: now() });
+        }
+    }
+
+    fn add_sub(&mut self, root: &KovanRoot, parent: &str, stance: Option<Stance>) {
+        let heading = match stance {
+            Some(Stance::Refuting) => "Counterargument",
+            Some(Stance::Supporting) | None => "Supporting point",
+        };
+        self.run(root, ReportCommand::AddNode {
+            doc: self.doc(), parent: Some(parent.to_string()), section: Section::Narrative, heading: heading.into(),
+            body: String::new(), stance, now: now(),
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn link_row(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, sel: &Item, target: &str, kind: RelationKind, action: &mut Option<CraftAction>) {
+        ui.horizontal_wrapped(|ui| {
+            let label = match target.strip_prefix('#').and_then(|id| r.get(id)) {
+                Some(i) => format!("result: {}", i.heading),
+                None => target.to_string(),
+            };
+            if ui.link(label).on_hover_text("Open the source").clicked() {
+                match evidence_opens(target) {
+                    Some((citekey, artifact)) => *action = Some(CraftAction::OpenEvidence { citekey, artifact }),
+                    None => {
+                        if let Some(id) = target.strip_prefix('#') {
+                            self.dataset = Some(id.to_string());
+                            self.stage = Stage::Dump;
+                        }
+                    }
+                }
+            }
+            egui::ComboBox::from_id_salt(format!("craft-k-{}-{target}", sel.id)).selected_text(kind.label()).show_ui(ui, |ui| {
+                for k in EVIDENCE_KINDS {
+                    if ui.selectable_label(kind == k, k.label()).clicked() && k != kind {
+                        self.run(root, ReportCommand::Link { doc: self.doc(), from: sel.id.clone(), target: target.to_string(), kind: k, now: now() });
+                    }
+                }
+            });
+            egui::ComboBox::from_id_salt(format!("craft-m-{}-{target}", sel.id)).selected_text("move to…").show_ui(ui, |ui| {
+                for n in r.ranked_nodes(None) {
+                    if n.id != sel.id && ui.selectable_label(false, &n.heading).clicked() {
+                        self.run(root, ReportCommand::MoveLink { doc: self.doc(), from: sel.id.clone(), to: n.id.clone(), target: target.to_string(), now: now() });
+                    }
+                }
+            });
+            if ui.small_button("✕").clicked() {
+                self.run(root, ReportCommand::Unlink { doc: self.doc(), from: sel.id.clone(), target: target.to_string(), now: now() });
+            }
+        });
+    }
+
+    // ---------------------------------------------------------- stage 4
+
+    fn framing_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report) {
+        ui.horizontal(|ui| {
+            for s in [Section::Introduction, Section::Conclusion, Section::Abstract] {
+                ui.selectable_value(&mut self.framing, s, s.label());
+            }
+        });
+        if !matches!(self.framing, Section::Introduction | Section::Conclusion | Section::Abstract) {
+            self.framing = Section::Introduction;
+        }
+        match self.framing {
+            Section::Abstract => self.abstract_ui(ui, root, r),
+            s => {
+                self.wizard_ui(ui, root, r, s);
+                if !r.roots(s).is_empty() {
+                    ui.separator();
+                    ui.strong("Order");
+                    self.storyline_list(ui, root, r, s);
+                }
+            }
+        }
+    }
+
+    fn abstract_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report) {
+        let abs = r.roots(Section::Abstract).first().map(|i| (*i).clone());
+        let Some(abs) = abs else {
+            if ui.button("Start the abstract").clicked() {
+                self.run(root, ReportCommand::Scaffold { doc: self.doc(), section: Section::Abstract, now: now() });
+            }
+            return;
+        };
+        ui.columns(2, |cols| {
+            let ui = &mut cols[0];
+            ui.strong("Outline");
+            egui::ScrollArea::vertical().id_salt("craft-outline").show(ui, |ui| {
+                for s in [Section::Introduction, Section::Narrative, Section::Conclusion] {
+                    for n in r.roots(s) {
+                        egui::CollapsingHeader::new(&n.heading).id_salt(format!("craft-o-{}", n.id)).show(ui, |ui| {
+                            if !n.body.is_empty() {
+                                ui.label(&n.body);
+                            }
+                            for c in r.children(&n.id) {
+                                ui.label(format!("• {}", c.heading));
+                            }
+                            for (t, k) in &n.links {
+                                ui.weak(format!("{}: {t}", k.label()));
+                            }
+                        });
+                    }
+                }
+            });
+            let ui = &mut cols[1];
+            ui.strong("Abstract / executive summary");
+            self.body_edit(ui, root, &abs, "write it last, from the outline", 14);
+        });
+    }
+
+    // ---------------------------------------------------------- stage 5
+
+    fn respond_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, action: &mut Option<CraftAction>) {
+        ui.weak("Reviewer comments and manuscripts are confidential: nothing here is sent anywhere.");
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Round");
+            ui.add(egui::DragValue::new(&mut self.review_round).range(1..=20));
+            ui.label("Reviewer");
+            ui.add(egui::TextEdit::singleline(&mut self.reviewer).desired_width(80.0));
+            if ui.button("Keep reviewer document…").on_hover_text("Copied unchanged into the report's review folder").clicked() {
+                *action = Some(CraftAction::PickReviewerDocument);
+            }
+            if ui.button("Archive Before Revision").clicked() {
+                if let Some(slug) = self.open.clone() {
+                    self.message = match store::archive(root, &slug, &today()) {
+                        Ok(name) => format!("Archived as {name}."),
+                        Err(e) => e.to_string(),
+                    };
+                }
+            }
+            if ui.button("Export point-by-point").clicked() {
+                self.export(ui.ctx(), root, "response-to-reviewers.md", &report::point_by_point(r));
+            }
+        });
+        if let Some(slug) = &self.open {
+            let archives = store::archives(root, slug);
+            if !archives.is_empty() {
+                ui.weak(format!("Archives: {}", archives.join(", ")));
+            }
+        }
+        egui::CollapsingHeader::new("Add comments").default_open(r.of_role(Role::ReviewComment).is_empty()).show(ui, |ui| {
+            ui.add(egui::TextEdit::multiline(&mut self.paste).desired_rows(5).hint_text("paste the reviewer's comments; a blank line separates them").desired_width(f32::INFINITY));
+            if ui.button("Split into comments").clicked() {
+                self.split = store::split_comments(&self.paste);
+            }
+            let mut remove = None;
+            for (n, c) in self.split.iter_mut().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.label(format!("{}.", n + 1));
+                    ui.add(egui::TextEdit::multiline(c).desired_rows(2).desired_width(500.0));
+                    if ui.small_button("✕").clicked() {
+                        remove = Some(n);
+                    }
+                });
+            }
+            if let Some(n) = remove {
+                self.split.remove(n);
+            }
+            if !self.split.is_empty() && ui.button(format!("Add {} comments", self.split.len())).clicked() {
+                for text in std::mem::take(&mut self.split) {
+                    self.run(root, ReportCommand::AddComment { doc: self.doc(), round: self.review_round.max(1), reviewer: self.reviewer.clone(), text, now: now() });
+                }
+                self.paste.clear();
+            }
+        });
+        egui::ScrollArea::vertical().id_salt("craft-comments").show(ui, |ui| {
+            for c in r.of_role(Role::ReviewComment).into_iter().cloned().collect::<Vec<Item>>() {
+                self.comment_ui(ui, root, r, &c);
+            }
+            ui.separator();
+            self.tasks_ui(ui, root, r);
+        });
+    }
+
+    fn comment_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, c: &Item) {
+        egui::CollapsingHeader::new(&c.heading).id_salt(format!("craft-c-{}", c.id)).show(ui, |ui| {
+            egui::Frame::group(ui.style()).show(ui, |ui| {
+                ui.label(egui::RichText::new(&c.body).italics());
+            });
+            let t = self.triage.entry(c.id.clone()).or_insert_with(|| c.fields.triage.clone().unwrap_or_default());
+            ui.horizontal_wrapped(|ui| {
+                egui::ComboBox::from_id_salt(format!("craft-a-{}", c.id))
+                    .selected_text(t.assessment.map(|a| a.label()).unwrap_or("assessment…"))
+                    .show_ui(ui, |ui| {
+                        for a in Assessment::ALL {
+                            ui.selectable_value(&mut t.assessment, Some(a), a.label());
+                        }
+                    });
+                egui::ComboBox::from_id_salt(format!("craft-r-{}", c.id))
+                    .selected_text(t.response.map(|a| a.label()).unwrap_or("response…"))
+                    .show_ui(ui, |ui| {
+                        for a in ResponseKind::ALL {
+                            ui.selectable_value(&mut t.response, Some(a), a.label());
+                        }
+                    });
+                for w in Work::ALL {
+                    let mut on = t.work.contains(&w);
+                    if ui.checkbox(&mut on, w.label()).changed() {
+                        if on {
+                            t.work.push(w);
+                        } else {
+                            t.work.retain(|x| *x != w);
+                        }
+                    }
+                }
+                ui.label("effort");
+                ui.add(egui::TextEdit::singleline(&mut t.effort).desired_width(80.0));
+            });
+            let t = t.clone();
+            if Some(&t) != c.fields.triage.as_ref() && ui.button("Save triage").clicked() {
+                self.run(root, ReportCommand::TriageComment { doc: self.doc(), id: c.id.clone(), triage: t, now: now() });
+            }
+            let buf = self.buffers.entry(c.id.clone()).or_insert_with(|| (c.fields.response.clone(), c.fields.changes.clone()));
+            ui.label("Your response");
+            let r1 = ui.add(egui::TextEdit::multiline(&mut buf.0).desired_rows(2).desired_width(f32::INFINITY));
+            ui.label("Changes to the manuscript");
+            let r2 = ui.add(egui::TextEdit::multiline(&mut buf.1).desired_rows(2).desired_width(f32::INFINITY));
+            if (r1.lost_focus() || r2.lost_focus()) && (buf.0 != c.fields.response || buf.1 != c.fields.changes) {
+                let (response, changes) = buf.clone();
+                self.run(root, ReportCommand::Respond { doc: self.doc(), id: c.id.clone(), response, changes, now: now() });
+                self.buffers.remove(&c.id);
+            }
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Affects:");
+                for (t, _) in &c.links {
+                    let name = t.strip_prefix('#').and_then(|id| r.get(id)).map(|i| i.heading.clone()).unwrap_or_else(|| t.clone());
+                    if ui.small_button(format!("{name} ✕")).clicked() {
+                        self.run(root, ReportCommand::Unlink { doc: self.doc(), from: c.id.clone(), target: t.clone(), now: now() });
+                    }
+                }
+                egui::ComboBox::from_id_salt(format!("craft-af-{}", c.id)).selected_text("+ node").show_ui(ui, |ui| {
+                    for n in r.ranked_nodes(None) {
+                        if ui.selectable_label(false, &n.heading).clicked() {
+                            self.run(root, ReportCommand::Link { doc: self.doc(), from: c.id.clone(), target: format!("#{}", n.id), kind: RelationKind::RelatedTo, now: now() });
+                        }
+                    }
+                });
+            });
+        });
+    }
+
+    fn tasks_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report) {
+        ui.strong("Revision tasks");
+        for t in r.of_role(Role::RevisionTask) {
+            let mut done = t.fields.done == Some(true);
+            ui.horizontal_wrapped(|ui| {
+                if ui.checkbox(&mut done, &t.heading).changed() {
+                    let (id, d) = (t.id.clone(), done);
+                    self.run(root, ReportCommand::SetTaskDone { doc: self.doc(), id, done: d, now: now() });
+                }
+                let names: Vec<String> = t
+                    .links
+                    .iter()
+                    .filter_map(|(x, _)| x.strip_prefix('#').and_then(|id| r.get(id)).map(|i| i.heading.clone()))
+                    .collect();
+                ui.weak(names.join(", "));
+            });
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.task_text).hint_text("new task"));
+            for c in r.of_role(Role::ReviewComment) {
+                let mut on = self.task_comments.contains(&c.id);
+                if ui.checkbox(&mut on, &c.heading).changed() {
+                    if on {
+                        self.task_comments.push(c.id.clone());
+                    } else {
+                        self.task_comments.retain(|x| *x != c.id);
+                    }
+                }
+            }
+            if ui.button("Add task").clicked() && !self.task_text.trim().is_empty() {
+                let (text, comments) = (std::mem::take(&mut self.task_text), std::mem::take(&mut self.task_comments));
+                self.run(root, ReportCommand::AddTask { doc: self.doc(), text, comments, now: now() });
+            }
+        });
+    }
+
+    // ---------------------------------------------------- Give Peer Review
+
+    /// The Give Peer Review window (#2118), over whatever page is showing,
+    /// so the manuscript stays readable in the PDF reader beside it.
+    /// `pdf_page` is the reader's current page, 1-based.
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; reached by the
+    /// headless test below.
+    pub(super) fn peer_window(&mut self, ctx: &egui::Context, pdf_page: u32) -> Option<CraftAction> {
+        let dir = self.peer.clone()?;
+        let mut action = None;
+        let mut open = true;
+        egui::Window::new("Give Peer Review").open(&mut open).default_width(420.0).show(ctx, |ui| {
+            ui.weak(format!("Confidential. Kept in {} only; never ingested or sent anywhere.", dir.display()));
+            if ui.button("Open manuscript PDF…").clicked() {
+                action = Some(CraftAction::PickManuscript);
+            }
+            ui.separator();
+            if self.peer_step == 0 {
+                if self.peer_page == 0 {
+                    self.peer_page = pdf_page.max(1);
+                }
+                ui.strong("Step 1: where");
+                ui.horizontal(|ui| {
+                    ui.label("PDF page");
+                    ui.add(egui::DragValue::new(&mut self.peer_page).range(1..=100_000));
+                    if ui.small_button("current").clicked() {
+                        self.peer_page = pdf_page.max(1);
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.label("Manuscript page");
+                    ui.add(egui::TextEdit::singleline(&mut self.peer_mpage).desired_width(60.0));
+                    ui.label("line");
+                    ui.add(egui::TextEdit::singleline(&mut self.peer_mline).desired_width(60.0));
+                });
+                if ui.button("Next").clicked() {
+                    self.peer_step = 1;
+                }
+            } else {
+                ui.strong("Step 2: comment");
+                ui.add(egui::TextEdit::multiline(&mut self.peer_text).desired_rows(4).desired_width(f32::INFINITY));
+                ui.horizontal(|ui| {
+                    if ui.button("Back").clicked() {
+                        self.peer_step = 0;
+                    }
+                    if ui.button("Add comment").clicked() && !self.peer_text.trim().is_empty() {
+                        let command = ReportCommand::AddReviewNote {
+                            doc: DocKey::File(PEER_REVIEW_DOC.to_string()),
+                            pdf_page: self.peer_page,
+                            manuscript_page: std::mem::take(&mut self.peer_mpage),
+                            manuscript_line: std::mem::take(&mut self.peer_mline),
+                            text: std::mem::take(&mut self.peer_text),
+                            now: now(),
+                        };
+                        if let Err(e) = store::apply_in_folder(&dir, command) {
+                            self.message = e.to_string();
+                        }
+                        self.peer_step = 0;
+                        self.peer_page = 0;
+                        self.reload_peer();
+                    }
+                });
+            }
+            ui.separator();
+            if let Some(r) = self.peer_report.clone() {
+                egui::ScrollArea::vertical().max_height(240.0).id_salt("craft-peer").show(ui, |ui| {
+                    for (n, note) in r.of_role(Role::ReviewNote).into_iter().enumerate() {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.strong(format!("{}.", n + 1));
+                            ui.weak(format!("p.{} l.{}", note.fields.manuscript_page, note.fields.manuscript_line));
+                            ui.label(&note.body);
+                            if ui.small_button("✕").clicked() {
+                                let command = ReportCommand::Delete { doc: DocKey::File(PEER_REVIEW_DOC.to_string()), id: note.id.clone() };
+                                if let Err(e) = store::apply_in_folder(&dir, command) {
+                                    self.message = e.to_string();
+                                }
+                            }
+                        });
+                    }
+                });
+                if ui.button("Export numbered comments").clicked() {
+                    let text = report::numbered_review(&r);
+                    ctx.copy_text(text.clone());
+                    let path = dir.join("review-comments.txt");
+                    self.message = match store::write_export(&path, &text) {
+                        Ok(()) => format!("Wrote {} (also copied).", path.display()),
+                        Err(e) => e.to_string(),
+                    };
+                }
+                self.reload_peer_if_changed(&r);
+            }
+            if !self.message.is_empty() {
+                ui.weak(&self.message);
+            }
+        });
+        if !open {
+            self.peer = None;
+            self.peer_report = None;
+        }
+        action
+    }
+
+    fn reload_peer_if_changed(&mut self, shown: &Report) {
+        if let Some(dir) = &self.peer {
+            if let Ok(now) = store::load_peer_review(dir) {
+                if &now != shown {
+                    self.peer_report = Some(now);
+                }
+            }
+        }
+    }
+}
+
+/// Whether `k` argues for the claim.
+fn supports(k: RelationKind) -> bool {
+    matches!(k, RelationKind::Supports | RelationKind::Validates | RelationKind::VerifiedAgainst)
+}
+
+/// The value of `cell` on a `log` axis, or as is.
+fn axis(v: f64, log: bool) -> Option<f64> {
+    if !v.is_finite() {
+        return None;
+    }
+    if log {
+        if v > 0.0 {
+            Some(v.log10())
+        } else {
+            None
+        }
+    } else {
+        Some(v)
+    }
+}
+
+/// The series of a preview: per y column, its name and (x, y) points on
+/// the preview's axes (a point a log axis cannot show is left out).
+pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Vec<(String, Vec<(f64, f64)>)> {
+    let (lx, ly) = p.scale.logs();
+    let ys: Vec<usize> = if p.y_columns.is_empty() {
+        (0..header.len()).filter(|&c| c != p.x_column).collect()
+    } else {
+        p.y_columns.clone()
+    };
+    ys.into_iter()
+        .filter(|&c| c < header.len())
+        .map(|c| {
+            let pts = rows
+                .iter()
+                .filter_map(|row| {
+                    let x = row.get(p.x_column).and_then(|s| s.parse::<f64>().ok())?;
+                    let y = row.get(c).and_then(|s| s.parse::<f64>().ok())?;
+                    Some((axis(x, lx)?, axis(y, ly)?))
+                })
+                .collect();
+            (header[c].clone(), pts)
+        })
+        .collect()
+}
+
+/// Draw the preview graph: every series as a line with its points, the
+/// axes labelled, a legend. No fitting or transformation (#2106).
+///
+/// GUI drawing code, exempt from the reaching-test rule; [`series`] holds
+/// its logic and is tested.
+fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview) {
+    use egui::{pos2, Color32, Stroke};
+    let data = series(header, rows, p);
+    let size = egui::vec2(ui.available_width().max(200.0), 300.0);
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let painter = ui.painter_at(rect);
+    painter.rect_stroke(rect, 0.0, Stroke::new(1.0, Color32::GRAY), egui::StrokeKind::Inside);
+    let all: Vec<(f64, f64)> = data.iter().flat_map(|(_, s)| s.iter().copied()).collect();
+    if all.is_empty() {
+        painter.text(rect.center(), egui::Align2::CENTER_CENTER, "no numeric data to plot", egui::FontId::default(), Color32::GRAY);
+        return;
+    }
+    let (mut x0, mut x1, mut y0, mut y1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+    for (x, y) in &all {
+        x0 = x0.min(*x);
+        x1 = x1.max(*x);
+        y0 = y0.min(*y);
+        y1 = y1.max(*y);
+    }
+    if x1 <= x0 {
+        x1 = x0 + 1.0;
+    }
+    if y1 <= y0 {
+        y1 = y0 + 1.0;
+    }
+    let inner = rect.shrink2(egui::vec2(40.0, 24.0));
+    let to = |x: f64, y: f64| {
+        pos2(
+            inner.left() + ((x - x0) / (x1 - x0)) as f32 * inner.width(),
+            inner.bottom() - ((y - y0) / (y1 - y0)) as f32 * inner.height(),
+        )
+    };
+    let colours = [
+        Color32::from_rgb(31, 119, 180),
+        Color32::from_rgb(255, 127, 14),
+        Color32::from_rgb(44, 160, 44),
+        Color32::from_rgb(214, 39, 40),
+        Color32::from_rgb(148, 103, 189),
+    ];
+    let (lx, ly) = p.scale.logs();
+    let fmt = |v: f64, log: bool| if log { format!("1e{v:.1}") } else { format!("{v:.3}") };
+    let font = egui::FontId::proportional(11.0);
+    let text = ui.visuals().text_color();
+    painter.text(pos2(inner.left(), inner.bottom() + 4.0), egui::Align2::LEFT_TOP, fmt(x0, lx), font.clone(), text);
+    painter.text(pos2(inner.right(), inner.bottom() + 4.0), egui::Align2::RIGHT_TOP, fmt(x1, lx), font.clone(), text);
+    painter.text(pos2(inner.left() - 4.0, inner.bottom()), egui::Align2::RIGHT_BOTTOM, fmt(y0, ly), font.clone(), text);
+    painter.text(pos2(inner.left() - 4.0, inner.top()), egui::Align2::RIGHT_TOP, fmt(y1, ly), font.clone(), text);
+    painter.text(pos2(inner.center().x, rect.bottom() - 2.0), egui::Align2::CENTER_BOTTOM, &p.x_label, font.clone(), text);
+    painter.text(pos2(rect.left() + 2.0, inner.top() - 4.0), egui::Align2::LEFT_BOTTOM, &p.y_label, font.clone(), text);
+    painter.text(pos2(inner.center().x, rect.top() + 2.0), egui::Align2::CENTER_TOP, &p.title, egui::FontId::proportional(13.0), text);
+    for (k, (name, pts)) in data.iter().enumerate() {
+        let c = colours[k % colours.len()];
+        let line: Vec<egui::Pos2> = pts.iter().map(|(x, y)| to(*x, *y)).collect();
+        if line.len() > 1 {
+            painter.add(egui::Shape::line(line.clone(), Stroke::new(1.5, c)));
+        }
+        for q in line {
+            painter.circle_filled(q, 2.0, c);
+        }
+        painter.text(pos2(inner.right() - 4.0, inner.top() + 14.0 * k as f32), egui::Align2::RIGHT_TOP, name, font.clone(), c);
+    }
 }
 
 #[cfg(test)]
@@ -42,5 +1351,80 @@ mod tests {
         assert_eq!(STAGES.len(), 7);
         assert_eq!(STAGES[0], "1. Dump Results");
         assert_eq!(STAGES[6], "Give Peer Review");
+        assert_eq!(Stage::Respond.label(), "5. Respond to Peer Review");
+    }
+
+    #[test]
+    fn evidence_opens_its_paper_or_artifact() {
+        assert_eq!(evidence_opens("paper:wang2018"), Some(("wang2018".into(), None)));
+        assert_eq!(evidence_opens("artifact:wang2018#fig-2"), Some(("wang2018".into(), Some("fig-2".into()))));
+        assert_eq!(evidence_opens("#d1"), None);
+        assert_eq!(evidence_opens("artifact:#x"), None);
+    }
+
+    #[test]
+    fn a_log_axis_drops_what_it_cannot_show() {
+        let header = vec!["x".to_string(), "a".into(), "b".into()];
+        let rows = vec![vec!["1".to_string(), "10".into(), "0".into()], vec!["10".into(), "100".into(), "x".into()]];
+        let p = Preview { scale: Scale::LogLog, ..Preview::default() };
+        let s = series(&header, &rows, &p);
+        assert_eq!(s[0], ("a".to_string(), vec![(0.0, 1.0), (1.0, 2.0)]));
+        assert!(s[1].1.is_empty(), "zero and text are not on a log axis");
+        let p = Preview { y_columns: vec![2], ..Preview::default() };
+        assert_eq!(series(&header, &rows, &p), vec![("b".to_string(), vec![(1.0, 0.0)])]);
+    }
+
+    /// Headless: create a report of each preset through the entry screen's
+    /// own path, then draw every stage and the Give Peer Review window. It
+    /// must not panic, and the wizard's nodes exist.
+    #[test]
+    fn every_stage_draws_headless() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = match KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false) {
+            Ok(r) => r,
+            Err(e) => panic!("{e:?}"),
+        };
+        let index = KnowledgeIndex::rebuild(&root);
+        let ctx = egui::Context::default();
+        for preset in Preset::ALL {
+            let mut s = CraftReportState::default();
+            assert!(s.create(&root, "TUAS validation", preset).is_some(), "{}", s.message);
+            let r = s.report.clone().expect("open");
+            let q = report::wizard(preset, Section::Narrative);
+            assert!(q.iter().all(|q| r.wizard_node(q).is_some()), "{preset:?}");
+            let csv = d.path().join("flow.csv");
+            std::fs::write(&csv, "t,m\n0,1\n1,2\n").expect("csv");
+            s.import_csv(&root, &csv);
+            assert!(s.dataset.is_some(), "{}", s.message);
+            for stage in Stage::ALL {
+                s.stage = stage;
+                s.selected = r.roots(Section::Narrative).first().map(|n| n.id.clone());
+                let _ = ctx.run_ui(Default::default(), |ui| {
+                        let _ = s.ui(ui, Some(&root), Some(&index));
+                });
+            }
+            s.headlines_only = true;
+            s.stage = Stage::Narrative;
+            let _ = ctx.run_ui(Default::default(), |ui| {
+                    let _ = s.ui(ui, Some(&root), Some(&index));
+            });
+        }
+        let peer = d.path().join("peer");
+        std::fs::create_dir_all(&peer).expect("dir");
+        let mut s = CraftReportState::default();
+        s.open_peer_folder(&peer);
+        assert!(s.peer_active() && peer.join(PEER_REVIEW_DOC).is_file(), "{}", s.message);
+        for step in [0u8, 1] {
+            s.peer_step = step;
+            let _ = ctx.run_ui(Default::default(), |ui| {
+                let _ = s.peer_window(ui.ctx(), 3);
+            });
+        }
+        assert_eq!(s.peer_page, 3, "the PDF page comes from the reader");
+        let mut entry = CraftReportState::default();
+        let _ = ctx.run_ui(Default::default(), |ui| {
+                let _ = entry.ui(ui, Some(&root), Some(&index));
+                let _ = entry.ui(ui, None, None);
+        });
     }
 }

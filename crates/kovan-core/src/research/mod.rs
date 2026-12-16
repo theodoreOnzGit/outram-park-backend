@@ -8,6 +8,8 @@ pub mod concepts;
 pub mod links;
 #[cfg(feature = "std")]
 pub mod relation_ops;
+#[cfg(feature = "std")]
+pub mod report;
 pub mod sections;
 
 /// One user-authored relation between two graph nodes, in memory.

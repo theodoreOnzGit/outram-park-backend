@@ -472,6 +472,21 @@ citekey = "njoy2016"; sha256 = "<64 hex>"  # referenced, never copied
   library unchanged; duplicate, case clash, oversize and too many entries
   refused in the core; the three-way table one assertion per row.
 
+### 5.3 Craft Report on the one writer (2026-12-16) [implemented]
+
+Reports (#2105–#2118) are a new command, `ResearchCommand::Report`, planned
+in `research::report` (pure: the document text in, the new text out) and
+persisted by `research_store::run` like every other command; nothing writes
+a report another way. The document is ordinary artifacts. Because only a
+level-1 heading starts an artifact (`artifact::scan`), every report item is
+a `#` block and a subnode names its parent in `[report] parent`; the depth
+is derived. A report command refuses a document a rewrite could lose text
+of (an unreadable block, or a `#` heading that is not an artifact).
+Creating a report writes its project `kovan.toml` in the same change set.
+Archives and reviewer documents are `Rewrite` change sets of new files
+(text, or binary by hash, §5.2), so they are journalled and never
+overwrite.
+
 ## 6. PR sequence and gates [proposal]
 | PR | Change | Gate (all `--release`) |
 |---|---|---|

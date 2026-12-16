@@ -1268,8 +1268,9 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   page, with a second row of tabs under it:
   **Consolidate Knowledge** (the Mindmap; Open library, Repository
   management), **Read Literature** (the PDF Reader; Graph Digitiser, Table
-  Digitiser, Kvim Editor), **Craft Report** (a list of the report-writing
-  stages, each "coming soon"; Bibliography), **Code Map** and **Code
+  Digitiser, Kvim Editor), **Craft Report** (~~a list of the report-writing
+  stages, each "coming soon"~~ the reports and their stages, see "Craft
+  Report" below; Bibliography), **Code Map** and **Code
   Review**. The Wiki is deprecated: no tab reaches it, and opening a
   library lands on the Mindmap. Open library no longer lists recent
   folders (deprecated: "too much info"); Kovan still reopens the last one
@@ -1277,6 +1278,34 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Code Review: PDF Reader, Bibliography (the same pages as elsewhere;
   the major tab they were opened from stays selected) and a "Back to map"
   button to the Code Map.
+- **Craft Report** (2026-12-16, epic #2115; `src/app/craft_report.rs`
+  over `kovan_core::research::report` and `kovan_notes::report`). The entry
+  screen creates a report from a working title and one of three presets
+  (Scientific Journal, Business / Management Report, Research Funding /
+  Progress Report) or reopens one by fuzzy search (#2105). A report is
+  `reports/<slug>/` in the library: a project `kovan.toml` and
+  `report.md`, ordinary `note` artifacts with a `[report]` table, so **no
+  schema changed**; it is kept out of `projects/` so it stays off the
+  concept map. Stages: **1 Dump Results** (import CSVs into `data/`, graph
+  or table preview with linear, semi-log or log-log axes, settings saved;
+  #2106); **2a Craft Narrative** (each preset's wizard, whose answers are
+  the storyline's subnodes, and the horizontal storyline with a
+  headlines-only review; #2107, #2116); **2b Literature Review** and **3
+  Results & Discussion** (per claim: supporting, contradicting and related
+  evidence, linked from the library's papers and artifacts or the report's
+  own datasets, opened in the reader, moved between claims; #2108,
+  #2110); **4 Final Framing** (introduction and conclusion wizards, the
+  abstract beside the outline; #2111); **5 Respond to Peer Review**
+  (keep the reviewer document unchanged, split pasted comments, triage,
+  tasks, Archive Before Revision, point-by-point export; #2117). **Export
+  guide** writes the Research Narrative Guide or Presentation Brief
+  (#2113). **Give Peer Review** (#2118) keeps its comments in a folder
+  outside the library, in a window beside the reader, and opens the
+  manuscript without offering to ingest it. Not built yet, and marked on
+  the page: drag and drop (arrows instead), Save to / Link to Concept Map
+  (#2109), concept-aware reuse (#2112), and reading a reviewer's DOCX or
+  PDF into comments (the text is pasted). Nothing is written for the
+  researcher, and nothing is sent anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared
   [`egui-file-dialog`](https://crates.io/crates/egui-file-dialog) instance

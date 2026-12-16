@@ -78,6 +78,9 @@ pub mod relation;
 /// persist (#2119 PR 6, #2095).
 #[cfg(feature = "std")]
 pub mod research_store;
+/// Craft Report storage (#2105).
+#[cfg(feature = "std")]
+pub mod report;
 #[cfg(feature = "std")]
 pub mod repository;
 #[cfg(feature = "std")]

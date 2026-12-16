@@ -392,6 +392,8 @@ pub struct DigitiseApp {
     pdf_reader: PdfReaderState,
     // bibliography (op-9vml, migrated onto KovanRoot by op-9r26)
     bibliography: BibliographyState,
+    /// The Craft Report page and Give Peer Review (#2105–#2118).
+    craft: craft_report::CraftReportState,
     // table digitiser (op-hnhp)
     table_digitiser: TableDigitiserState,
     /// Whether the PDF reader is currently in the table digitiser's
@@ -512,6 +514,7 @@ impl Default for DigitiseApp {
             auto_ingest_opened_pdfs: false,
             pdf_reader: PdfReaderState::new(),
             bibliography: BibliographyState::default(),
+            craft: craft_report::CraftReportState::default(),
             table_digitiser: TableDigitiserState::default(),
             reader_in_table_mode: false,
             repo_save_fingerprint: None,
@@ -1281,6 +1284,24 @@ impl DigitiseApp {
     }
 
     /// Route a just-picked file path to whichever action requested it.
+    /// Do what the Craft Report page asked (#2105–#2118).
+    ///
+    /// GUI glue, exempt from the reaching-test rule: each arm calls a
+    /// tested function (`craft_report`, `kovan::report`) or opens a picker.
+    fn craft_action(&mut self, action: craft_report::CraftAction) {
+        use craft_report::CraftAction;
+        match action {
+            CraftAction::PickCsv => self.open_picker(FileDialogTarget::ReportCsv),
+            CraftAction::PickReviewerDocument => self.open_picker(FileDialogTarget::ReviewerDocument),
+            CraftAction::PickPeerFolder => self.open_picker(FileDialogTarget::PeerReviewFolder),
+            CraftAction::PickManuscript => self.open_picker(FileDialogTarget::Manuscript),
+            CraftAction::OpenEvidence { citekey, artifact: None } => self.open_paper_or_corpus_document(&citekey),
+            CraftAction::OpenEvidence { citekey, artifact: Some(id) } => self.open_paper_then_artifact(&citekey, &id),
+            CraftAction::Ingest => self.open_picker(FileDialogTarget::PdfIngest),
+            CraftAction::Bibliography => self.view = View::Bibliography,
+        }
+    }
+
     fn handle_picked_file(&mut self, picked: PickedFile) {
         let path = picked.path.to_string_lossy().into_owned();
         match picked.target {
@@ -1310,6 +1331,25 @@ impl DigitiseApp {
                 if let Some(root) = self.home.root().cloned() {
                     self.begin_ingest(&root, std::path::Path::new(&path));
                 }
+            }
+            FileDialogTarget::ReportCsv => {
+                if let Some(root) = self.home.root().cloned() {
+                    self.craft.import_csv(&root, &picked.path);
+                }
+            }
+            FileDialogTarget::ReviewerDocument => {
+                if let Some(root) = self.home.root().cloned() {
+                    self.craft.keep_reviewer_document(&root, &picked.path);
+                }
+            }
+            FileDialogTarget::PeerReviewFolder => self.craft.open_peer_folder(&picked.path),
+            // A confidential manuscript (#2118): shown in the reader, never
+            // offered for ingest, and no paper's notes take its notes.
+            FileDialogTarget::Manuscript => {
+                self.active_paper = None;
+                self.reader_path = Some(picked.path.clone());
+                self.view = View::PdfReader;
+                self.pdf_reader.open(&path);
             }
             FileDialogTarget::KvimFile => match std::fs::read_to_string(&path) {
                 Ok(text) => {
@@ -1731,6 +1771,12 @@ impl eframe::App for DigitiseApp {
             self.handle_picked_file(picked);
         }
         self.ingest_prompt_ui(ui.ctx());
+        if self.craft.peer_active() {
+            let page = self.pdf_reader.page_index() as u32 + 1;
+            if let Some(action) = self.craft.peer_window(ui.ctx(), page) {
+                self.craft_action(action);
+            }
+        }
         drop_import::hover_overlay(ui.ctx(), self.home.root().is_some());
         let dropped = drop_import::dropped_paths(ui.ctx());
         if !dropped.is_empty() {
@@ -2174,12 +2220,22 @@ impl eframe::App for DigitiseApp {
                 }
             }
             View::CraftReport => {
-                let mut open_bibliography = false;
+                let root = self.home.root().cloned();
+                if let Some(root) = &root {
+                    if self.workspace.is_none() {
+                        self.refresh_knowledge(root);
+                    }
+                }
+                let mut action = None;
+                let index = self.workspace.as_ref().map(|w| &w.index);
+                let craft = &mut self.craft;
                 egui::CentralPanel::default().show(ui, |ui| {
-                    open_bibliography = craft_report::craft_report_ui(ui);
+                    egui::ScrollArea::vertical().id_salt("craft-page").show(ui, |ui| {
+                        action = craft.ui(ui, root.as_ref(), index);
+                    });
                 });
-                if open_bibliography {
-                    self.view = View::Bibliography;
+                if let Some(action) = action {
+                    self.craft_action(action);
                 }
             }
             View::Bibliography => {

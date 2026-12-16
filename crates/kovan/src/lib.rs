@@ -103,6 +103,8 @@ pub mod site_search;
 pub use kovan_notes::standard_corpus;
 pub use kovan_notes::project;
 pub use kovan_notes::relation;
+/// Craft Report storage (#2105), in `kovan-notes`.
+pub use kovan_notes::report;
 /// Moved to `kovan-notes` on 2026-12-15 (#2098); see its documentation there.
 pub use kovan_notes::research_store;
 pub use kovan_review::repo_management;
