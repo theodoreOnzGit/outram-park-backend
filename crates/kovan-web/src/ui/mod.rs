@@ -477,6 +477,9 @@ impl CodeReview {
             if self.mode == Mode::Web {
                 self.theme.apply(&ctx);
             }
+            // The shared fonts (bugis): icons draw the same in the browser
+            // as on the desktop. Once per context, so harmless inside kovan.
+            bugis::style::install_fonts(&ctx);
             self.store.start(Self::repaint(&ctx));
             self.started = true;
         }

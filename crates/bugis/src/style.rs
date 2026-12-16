@@ -1,0 +1,321 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The workspace's GUI style guide, in code (maintainer, 2026-12-16: "the
+//! style guide should be hardcoded in BUGIS, and every gui crate should use
+//! BUGIS"; first written for kovan's Craft Report, #2125).
+//!
+//! Every egui front end takes its text sizes, button heights and page
+//! spacing from here, as it takes its colours from [`crate::Theme`]: no
+//! literal font size at a call site. The rules that go with it are in
+//! `crates/bugis/AGENTS.md`, "GUI style guide".
+//!
+//! | Element | Size (logical points) |
+//! |---|---:|
+//! | Page heading | 26 |
+//! | Section heading | 20 |
+//! | Main and secondary navigation tabs | 18 |
+//! | Workflow-stage tabs | 16 |
+//! | Questions, card titles, listed titles | 17.5 |
+//! | Research content, labels, inputs, buttons | 16 |
+//! | Supporting descriptions | 14 |
+//! | Nonessential metadata | 13 |
+//!
+//! Sizes are logical points: the platform's DPI scaling (Windows, Wayland,
+//! the browser) applies on top, and so does egui's zoom (Ctrl + / Ctrl −).
+
+use alloc::string::String;
+
+/// The type scale and control sizes.
+pub mod type_scale {
+    /// A page's own heading.
+    pub const PAGE_HEADING: f32 = 26.0;
+    /// A section heading.
+    pub const SECTION_HEADING: f32 = 20.0;
+    /// Main and secondary navigation tabs and their buttons.
+    pub const NAVIGATION: f32 = 18.0;
+    /// Workflow-stage tabs.
+    pub const STAGE_TAB: f32 = 16.0;
+    /// A question, a card's title, a title in a list.
+    pub const PROMINENT: f32 = 17.5;
+    /// Research content, labels, inputs and buttons.
+    pub const BODY: f32 = 16.0;
+    /// Supporting descriptions.
+    pub const SUPPORTING: f32 = 14.0;
+    /// Nonessential metadata.
+    pub const METADATA: f32 = 13.0;
+    /// A standard button's height.
+    pub const BUTTON_HEIGHT: f32 = 40.0;
+    /// The widest a page's content grows; wider windows leave a margin.
+    pub const MAX_CONTENT_WIDTH: f32 = 1200.0;
+    /// The smallest click target of a compact icon-only control (KOVAN 2027
+    /// storyline fix: "approximately 28–32 logical-point").
+    pub const ICON_TARGET: f32 = 30.0;
+    /// An icon glyph's size inside such a control.
+    pub const ICON: f32 = 18.0;
+}
+
+/// The fonts every OUTRAM PARK GUI draws with: egui's bundled fonts, with
+/// egui's bundled **Hack** (MIT/Bitstream Vera licence, shipped in
+/// `epaint_default_fonts` beside its licence) added as the last fallback of
+/// the proportional family.
+///
+/// **Why (KOVAN 2027 storyline fix, 2026-12-16).** egui's proportional text
+/// is Ubuntu-Light, then NotoEmoji, then emoji-icon-font; Hack serves only
+/// monospace. Arrows and shapes such as `↑ ↓ ▲ ▼ ≡ □` are in Hack and in
+/// none of the three, so a button labelled with one drew a missing-glyph box
+/// on every platform (it is not a system-font question: egui never reads
+/// system fonts). Adding Hack as a fallback costs no new bytes and leaves
+/// every glyph the three already had drawn as before. `✕` (U+2715) is in no
+/// font egui ships, so [`Icon`] never uses it.
+pub fn font_definitions() -> egui::FontDefinitions {
+    let mut defs = egui::FontDefinitions::default();
+    if defs.font_data.contains_key("Hack") {
+        if let Some(list) = defs.families.get_mut(&egui::FontFamily::Proportional) {
+            if !list.iter().any(|f| f == "Hack") {
+                list.push("Hack".into());
+            }
+        }
+    }
+    defs
+}
+
+/// Installs [`font_definitions`] on `ctx` once; later calls do nothing, so a
+/// front end may call it every frame beside `Theme::apply`. It takes effect
+/// from the next frame. The renderer stays the application's.
+pub fn install_fonts(ctx: &egui::Context) {
+    let id = egui::Id::new("bugis-style-fonts-installed");
+    if ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) {
+        return;
+    }
+    ctx.set_fonts(font_definitions());
+    ctx.data_mut(|d| d.insert_temp(id, true));
+}
+
+/// The shared icons of compact controls. Each glyph is drawn by a font
+/// egui ships once [`install_fonts`] has run, on desktop and in the
+/// browser alike; `icons_render_after_install` pins that.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Icon {
+    /// A drag handle: drawn by [`grip`], never as a button.
+    Drag,
+    /// Move earlier in a row.
+    MoveLeft,
+    /// Move later in a row.
+    MoveRight,
+    /// Move earlier in a list.
+    MoveUp,
+    /// Move later in a list.
+    MoveDown,
+    /// Add an item.
+    Add,
+    /// Delete an item (the item is gone).
+    Delete,
+    /// Remove a link or an entry from a list (the item itself stays).
+    Remove,
+}
+
+impl Icon {
+    /// Every icon.
+    pub const ALL: [Icon; 8] =
+        [Icon::Drag, Icon::MoveLeft, Icon::MoveRight, Icon::MoveUp, Icon::MoveDown, Icon::Add, Icon::Delete, Icon::Remove];
+
+    /// The glyph, and the font that draws it.
+    pub fn glyph(self) -> &'static str {
+        match self {
+            Icon::Drag => "\u{2630}",      // ☰ emoji-icon-font
+            Icon::MoveLeft => "\u{25C0}",  // ◀ NotoEmoji
+            Icon::MoveRight => "\u{25B6}", // ▶ NotoEmoji
+            Icon::MoveUp => "\u{25B2}",    // ▲ Hack (after install_fonts)
+            Icon::MoveDown => "\u{25BC}",  // ▼ Hack (after install_fonts)
+            Icon::Add => "+",              // Ubuntu-Light
+            Icon::Delete => "\u{1F5D1}",   // 🗑 emoji-icon-font
+            Icon::Remove => "\u{00D7}",    // × Ubuntu-Light
+        }
+    }
+}
+
+/// A compact icon-only button: at least [`type_scale::ICON_TARGET`] square,
+/// the glyph at [`type_scale::ICON`], and `tooltip` on hover, which every
+/// icon-only control must have.
+pub fn icon_button(ui: &mut egui::Ui, icon: Icon, tooltip: &str) -> egui::Response {
+    let side = type_scale::ICON_TARGET;
+    ui.add(egui::Button::new(egui::RichText::new(icon.glyph()).size(type_scale::ICON)).min_size(egui::vec2(side, side)))
+        .on_hover_text(tooltip)
+}
+
+/// A drag handle: [`Icon::Drag`] as a frameless, weak label of the same
+/// target size, so it never reads as a move, add or delete button. Draw it
+/// inside the app's `dnd_drag_source`, which supplies the grab cursor.
+pub fn grip(ui: &mut egui::Ui, tooltip: &str) -> egui::Response {
+    let side = type_scale::ICON_TARGET;
+    let text = egui::RichText::new(Icon::Drag.glyph()).size(type_scale::ICON).color(ui.visuals().weak_text_color());
+    ui.add_sized([side * 0.8, side], egui::Label::new(text).selectable(false)).on_hover_text(tooltip)
+}
+
+/// Text in a page heading's size, strong.
+pub fn page_heading(text: impl Into<String>) -> egui::RichText {
+    egui::RichText::new(text).size(type_scale::PAGE_HEADING).strong()
+}
+
+/// Text in a section heading's size, strong.
+pub fn section_heading(text: impl Into<String>) -> egui::RichText {
+    egui::RichText::new(text).size(type_scale::SECTION_HEADING).strong()
+}
+
+/// Prominent text: a question, a card title, a listed title.
+pub fn prominent(text: impl Into<String>) -> egui::RichText {
+    egui::RichText::new(text).size(type_scale::PROMINENT)
+}
+
+/// Supporting text, weaker.
+pub fn supporting(text: impl Into<String>) -> egui::RichText {
+    egui::RichText::new(text).size(type_scale::SUPPORTING).weak()
+}
+
+/// Metadata text, small and weak.
+pub fn metadata(text: impl Into<String>) -> egui::RichText {
+    egui::RichText::new(text).size(type_scale::METADATA).weak()
+}
+
+/// The readable page style: body, button and input text at
+/// [`type_scale::BODY`], small text at [`type_scale::METADATA`], headings at
+/// [`type_scale::SECTION_HEADING`], roomier buttons and spacing. Call it at
+/// the start of a page's own `ui`; colours are the theme's, untouched.
+pub fn reading_style(ui: &mut egui::Ui) {
+    let style = ui.style_mut();
+    for (text_style, size) in [
+        (egui::TextStyle::Body, type_scale::BODY),
+        (egui::TextStyle::Button, type_scale::BODY),
+        (egui::TextStyle::Small, type_scale::METADATA),
+        (egui::TextStyle::Heading, type_scale::SECTION_HEADING),
+    ] {
+        if let Some(font) = style.text_styles.get_mut(&text_style) {
+            font.size = size;
+        }
+    }
+    style.spacing.button_padding = egui::vec2(12.0, 7.0);
+    style.spacing.item_spacing = egui::vec2(10.0, 8.0);
+    style.spacing.interact_size.y = 30.0;
+}
+
+/// Navigation rows (the tab bars, breadcrumbs): button and label text at
+/// [`type_scale::NAVIGATION`], larger padding. Call it at the start of the
+/// row's own `ui`, so it applies to that row and not the page around it.
+pub fn navigation_style(ui: &mut egui::Ui) {
+    let style = ui.style_mut();
+    for text_style in [egui::TextStyle::Button, egui::TextStyle::Body] {
+        if let Some(font) = style.text_styles.get_mut(&text_style) {
+            font.size = type_scale::NAVIGATION;
+        }
+    }
+    style.spacing.button_padding = egui::vec2(10.0, 6.0);
+    style.spacing.item_spacing.x = 8.0;
+}
+
+/// A page's primary action: filled with the theme's selection colour and
+/// full height, so it stands out from the page's other buttons.
+pub fn primary_button(ui: &egui::Ui, text: impl Into<String>) -> egui::Button<'static> {
+    egui::Button::new(egui::RichText::new(text).size(type_scale::BODY).strong().color(ui.visuals().strong_text_color()))
+        .fill(ui.visuals().selection.bg_fill)
+        .min_size(egui::vec2(180.0, type_scale::BUTTON_HEIGHT))
+}
+
+/// A standard button, full height.
+pub fn button(text: impl Into<String>) -> egui::Button<'static> {
+    egui::Button::new(egui::RichText::new(text).size(type_scale::BODY)).min_size(egui::vec2(0.0, type_scale::BUTTON_HEIGHT))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The hierarchy the style guide asks for: headings over prominent text
+    /// over body over supporting over metadata; buttons at least 38 pt.
+    #[test]
+    fn the_type_scale_keeps_its_hierarchy() {
+        use type_scale::*;
+        assert!(PAGE_HEADING > SECTION_HEADING && SECTION_HEADING > PROMINENT);
+        assert!(NAVIGATION >= PROMINENT && PROMINENT > BODY && BODY > SUPPORTING && SUPPORTING > METADATA);
+        assert!((38.0..=42.0).contains(&BUTTON_HEIGHT));
+    }
+
+    /// Whether `c` draws as itself in the proportional family, judged by
+    /// the atlas image egui lays out for it: a missing glyph shares the
+    /// replacement box's image. (`Fonts::has_glyph` is not used: in egui
+    /// 0.36 it answers false for any glyph of the face that also holds the
+    /// replacement box, NotoEmoji here, so `◀` read as missing.)
+    fn draws(ctx: &egui::Context, c: char) -> bool {
+        let font = egui::FontId::proportional(type_scale::ICON);
+        let uv = |c: char| {
+            let g = ctx.fonts_mut(|f| f.layout_no_wrap(alloc::string::ToString::to_string(&c), font.clone(), egui::Color32::WHITE));
+            g.rows[0].row.glyphs[0].uv_rect
+        };
+        uv(c) != uv('\u{10FFFD}')
+    }
+
+    /// The cause of the missing-glyph boxes, and the fix: without
+    /// [`install_fonts`] the proportional family has no `▲ ▼ ↑ ↓`; with it
+    /// every [`Icon`] draws. `✕`, which the storyline used for delete, is
+    /// in no font egui ships, so no icon may use it.
+    #[test]
+    fn icons_render_after_install() {
+        let plain = egui::Context::default();
+        let _ = plain.run_ui(Default::default(), |_| {});
+        for c in ['\u{25B2}', '\u{25BC}', '\u{2191}', '\u{2193}', '\u{2715}'] {
+            assert!(!draws(&plain, c), "{c} should be a box by default");
+        }
+        assert!(draws(&plain, '\u{25C0}') && draws(&plain, 'a'));
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        install_fonts(&ctx);
+        let _ = ctx.run_ui(Default::default(), |_| {});
+        for icon in Icon::ALL {
+            for c in icon.glyph().chars() {
+                assert!(draws(&ctx, c), "{icon:?} draws a box");
+            }
+        }
+        assert!(!draws(&ctx, '\u{2715}'));
+        // Ordinary text keeps its own font: Hack is the last fallback.
+        let defs = font_definitions();
+        let list = defs.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
+        assert_eq!(list.last().map(|s| s.as_str()), Some("Hack"));
+        assert_eq!(list.first().map(|s| s.as_str()), Some("Ubuntu-Light"));
+    }
+
+    /// Icon buttons and the grip meet the click target.
+    #[test]
+    fn icon_controls_meet_the_click_target_headless() {
+        let ctx = egui::Context::default();
+        let _ = ctx.run_ui(Default::default(), |ui| {
+            for icon in Icon::ALL {
+                let r = icon_button(ui, icon, "tip");
+                assert!(r.rect.width() >= type_scale::ICON_TARGET && r.rect.height() >= type_scale::ICON_TARGET);
+            }
+            let g = grip(ui, "drag");
+            assert!(g.rect.height() >= type_scale::ICON_TARGET);
+        });
+    }
+
+    /// The styles reach the page's text sizes, headless.
+    #[test]
+    fn the_styles_set_the_page_sizes_headless() {
+        let ctx = egui::Context::default();
+        let _ = ctx.run_ui(Default::default(), |ui| {
+            reading_style(ui);
+            let body = ui.style().text_styles.get(&egui::TextStyle::Body).map(|f| f.size);
+            assert_eq!(body, Some(type_scale::BODY));
+            let _ = ui.label(page_heading("All Reports"));
+            let _ = ui.label(section_heading("s"));
+            let _ = ui.label(prominent("p"));
+            let _ = ui.label(supporting("s"));
+            let _ = ui.label(metadata("m"));
+            let _ = ui.add(primary_button(ui, "Create"));
+            let b = ui.add(button("Open"));
+            assert!(b.rect.height() >= type_scale::BUTTON_HEIGHT);
+            ui.horizontal(|ui| {
+                navigation_style(ui);
+                let nav = ui.style().text_styles.get(&egui::TextStyle::Button).map(|f| f.size);
+                assert_eq!(nav, Some(type_scale::NAVIGATION));
+            });
+        });
+    }
+}

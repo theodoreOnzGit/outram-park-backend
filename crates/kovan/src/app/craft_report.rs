@@ -36,6 +36,8 @@ use crate::index::KnowledgeIndex;
 use crate::report as store;
 use crate::root::KovanRoot;
 
+use super::theme;
+
 /// The report-writing stages, in the order the page lists them (#2103).
 pub(super) const STAGES: [&str; 7] = [
     "1. Dump Results",
@@ -90,8 +92,8 @@ pub(super) enum CraftAction {
     OpenEvidence { citekey: String, artifact: Option<String> },
     /// Start the library's ingest (#2108 step 2).
     Ingest,
-    /// Open the Bibliography.
-    Bibliography,
+    /// Show the open report (from the Peer Review page).
+    ShowReport,
     /// Go to a concept on the KOVAN Concept Map (#2109): its topic path.
     GoToConcept(String),
 }
@@ -131,6 +133,15 @@ pub(super) fn evidence_opens(target: &str) -> Option<(String, Option<String>)> {
         };
     }
     None
+}
+
+/// One line under the preset picker: what the preset is for.
+fn preset_hint(p: Preset) -> &'static str {
+    match p {
+        Preset::ScientificJournal => "A paper: narrative, literature, results, then introduction, conclusion and abstract.",
+        Preset::BusinessManagement => "A brief for decision makers: the problem, your contribution and next steps first.",
+        Preset::FundingProgress => "A progress report to a funder: aims, progress against them, and what comes next.",
+    }
 }
 
 /// The time now, for a command's `created`/`modified`.
@@ -189,11 +200,14 @@ pub(super) struct CraftReportState {
     ingest_claim: Option<(String, String)>,
     /// Undo and Redo for the open report.
     history: store::History,
+    /// The All Reports page is showing over the open report (#2125).
+    home: bool,
 }
 
 impl CraftReportState {
     /// Open report `slug`.
     pub(super) fn open_report(&mut self, root: &KovanRoot, slug: &str) {
+        self.home = false;
         self.open = Some(slug.to_string());
         self.buffers.clear();
         self.selected = None;
@@ -465,63 +479,135 @@ impl CraftReportState {
     /// GUI drawing code, exempt from the reaching-test rule; reached by the
     /// headless test below.
     pub(super) fn ui(&mut self, ui: &mut egui::Ui, root: Option<&KovanRoot>, index: Option<&KnowledgeIndex>) -> Option<CraftAction> {
+        theme::reading_style(ui);
         let mut action = None;
         if !self.message.is_empty() {
-            ui.colored_label(egui::Color32::from_rgb(200, 120, 40), &self.message);
+            ui.colored_label(ui.visuals().warn_fg_color, &self.message);
         }
         let Some(root) = root else {
-            ui.heading("Craft Report");
-            ui.label("Open or create a library (Consolidate Knowledge → Open library) to write a report.");
-            if ui.button("Give Peer Review…").clicked() {
-                action = Some(CraftAction::PickPeerFolder);
-            }
+            ui.label(theme::page_heading("All Reports"));
+            ui.label("Open or create a library (Consolidate Knowledge → Open library) to write a report. Give Peer Review needs no library: it is under the Peer Review tab.");
             return action;
         };
         if self.open.is_some() && self.report.is_none() {
             self.reload(root);
         }
-        match (&self.open, &self.report) {
-            (Some(_), Some(_)) => self.report_ui(ui, root, index, &mut action),
-            _ => self.entry_ui(ui, root, &mut action),
+        if self.editing() {
+            self.report_ui(ui, root, index, &mut action);
+        } else {
+            self.entry_ui(ui, root);
         }
         action
     }
 
-    /// #2105: create on the left, the existing reports on the right.
-    fn entry_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, action: &mut Option<CraftAction>) {
-        ui.heading("Craft Report");
-        ui.columns(2, |cols| {
-            let ui = &mut cols[0];
-            ui.strong("Create New Report");
+    /// Whether a report's stages are showing (not the All Reports page).
+    pub(super) fn editing(&self) -> bool {
+        self.open.is_some() && self.report.is_some() && !self.home
+    }
+
+    /// Show the All Reports page; the open report stays open behind it
+    /// (#2125: returning Home does not close or reset the report).
+    pub(super) fn go_home(&mut self) {
+        self.home = true;
+    }
+
+    /// #2105, #2125: the **All Reports** page. Create on the left, the
+    /// existing reports on the right; an open report stays open behind it
+    /// and is offered first. Peer Review and the Bibliography are tabs
+    /// (#2125), not buttons here.
+    fn entry_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot) {
+        ui.label(theme::page_heading("All Reports"));
+        if let Some(r) = &self.report {
+            let title = r.title().to_string();
+            ui.horizontal_wrapped(|ui| {
+                if ui.add(theme::button(format!("Continue: {title}"))).on_hover_text("Back to the report you were working on, as you left it").clicked() {
+                    self.home = false;
+                }
+            });
+        }
+        ui.add_space(8.0);
+        let width = ui.available_width().min(theme::type_scale::MAX_CONTENT_WIDTH);
+        ui.allocate_ui(egui::vec2(width, 0.0), |ui| {
+            if ui.available_width() < 720.0 {
+                self.create_section(ui, root);
+                ui.add_space(12.0);
+                self.reports_section(ui, root);
+            } else {
+                ui.columns(2, |cols| {
+                    self.create_section(&mut cols[0], root);
+                    self.reports_section(&mut cols[1], root);
+                });
+            }
+        });
+    }
+
+    /// The Peer Review workspace (#2125): Give Peer Review (#2118) and
+    /// Respond to Peer Review (#2117), both the existing workflows.
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; reached by the
+    /// headless test below.
+    pub(super) fn peer_review_page(&mut self, ui: &mut egui::Ui, root: Option<&KovanRoot>) -> Option<CraftAction> {
+        theme::reading_style(ui);
+        let mut action = None;
+        if !self.message.is_empty() {
+            ui.colored_label(ui.visuals().warn_fg_color, &self.message);
+        }
+        ui.label(theme::page_heading("Peer Review"));
+        ui.label(theme::supporting("Reviewer comments and manuscripts are confidential: nothing here is sent anywhere."));
+        ui.add_space(8.0);
+        let width = ui.available_width().min(theme::type_scale::MAX_CONTENT_WIDTH);
+        ui.allocate_ui(egui::vec2(width, 0.0), |ui| {
+            if ui.available_width() < 720.0 {
+                self.give_section(ui, &mut action);
+                ui.add_space(12.0);
+                self.respond_section(ui, root, &mut action);
+            } else {
+                ui.columns(2, |cols| {
+                    self.give_section(&mut cols[0], &mut action);
+                    self.respond_section(&mut cols[1], root, &mut action);
+                });
+            }
+        });
+        action
+    }
+
+    /// All Reports, left: Create New Report. GUI drawing code (exempt;
+    /// reached by the headless tests).
+    fn create_section(&mut self, ui: &mut egui::Ui, root: &KovanRoot) {
+        egui::Frame::group(ui.style()).inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(theme::section_heading("Create New Report"));
+            ui.add_space(8.0);
             ui.label("Working title");
-            ui.text_edit_singleline(&mut self.new_title);
+            ui.add(egui::TextEdit::singleline(&mut self.new_title).hint_text("what the report is about").min_size(egui::vec2(0.0, 32.0)).desired_width(f32::INFINITY));
+            ui.add_space(6.0);
             ui.label("Communication preset");
             egui::ComboBox::from_id_salt("craft-preset")
                 .selected_text(self.new_preset.label())
+                .width(ui.available_width().min(360.0))
                 .show_ui(ui, |ui| {
                     for p in Preset::ALL {
                         ui.selectable_value(&mut self.new_preset, p, p.label());
                     }
                 });
-            if ui.button("Create Report").clicked() {
+            ui.label(theme::supporting(preset_hint(self.new_preset)));
+            ui.add_space(10.0);
+            if ui.add(theme::primary_button(ui, "Create Report")).clicked() {
                 let (title, preset) = (self.new_title.clone(), self.new_preset);
                 if self.create(root, &title, preset).is_some() {
                     self.new_title.clear();
                 }
             }
-            ui.add_space(16.0);
-            ui.separator();
-            ui.label("Reviewing someone else's manuscript? Its comments stay in a folder of their own, outside the library.");
-            if ui.button("Give Peer Review…").clicked() {
-                *action = Some(CraftAction::PickPeerFolder);
-            }
-            if ui.button("Bibliography").clicked() {
-                *action = Some(CraftAction::Bibliography);
-            }
+        });
+    }
 
-            let ui = &mut cols[1];
-            ui.strong("Existing Reports");
-            ui.text_edit_singleline(&mut self.search).on_hover_text("Fuzzy search by title");
+    /// All Reports, right: Existing Reports. GUI drawing code (exempt).
+    fn reports_section(&mut self, ui: &mut egui::Ui, root: &KovanRoot) {
+        egui::Frame::group(ui.style()).inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(theme::section_heading("Existing Reports"));
+            ui.add_space(8.0);
+            ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("search by title").min_size(egui::vec2(0.0, 32.0)).desired_width(f32::INFINITY));
             let mut reports: Vec<(i32, store::ReportEntry)> = store::list(root)
                 .into_iter()
                 .filter_map(|r| {
@@ -534,18 +620,95 @@ impl CraftReportState {
                 .collect();
             reports.sort_by(|a, b| b.0.cmp(&a.0));
             if reports.is_empty() {
-                ui.weak("(none yet)");
+                ui.label(theme::supporting("No reports yet: create one with Create Report."));
             }
             let mut open = None;
-            egui::ScrollArea::vertical().id_salt("craft-reports").show(ui, |ui| {
+            // No inner scroll area: the page scrolls, and a nested one
+            // clipped all but the first report (#2125 visual check).
+            {
                 for (_, r) in &reports {
-                    if ui.button(&r.title).on_hover_text(r.preset.label()).clicked() {
+                    let current = self.open.as_deref() == Some(r.slug.as_str());
+                    let row = egui::Frame::NONE.inner_margin(egui::Margin::symmetric(8, 6)).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(theme::prominent(&r.title).strong());
+                        ui.label(theme::metadata(if current { format!("{} · open", r.preset.label()) } else { r.preset.label().to_string() }));
+                    });
+                    let resp = ui.interact(row.response.rect, egui::Id::new(("craft-report-row", r.slug.as_str())), egui::Sense::click());
+                    if resp.hovered() {
+                        ui.painter().rect_stroke(row.response.rect, 4.0, ui.visuals().widgets.hovered.bg_stroke, egui::StrokeKind::Inside);
+                    }
+                    if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                         open = Some(r.slug.clone());
                     }
+                    ui.separator();
                 }
-            });
+            }
             if let Some(slug) = open {
-                self.open_report(root, &slug);
+                if self.open.as_deref() == Some(slug.as_str()) && self.report.is_some() {
+                    // The report open behind the list: as it was left.
+                    self.home = false;
+                } else {
+                    self.open_report(root, &slug);
+                }
+            }
+        });
+    }
+
+    /// Peer Review, left: Give Peer Review. GUI drawing code (exempt).
+    fn give_section(&mut self, ui: &mut egui::Ui, action: &mut Option<CraftAction>) {
+        egui::Frame::group(ui.style()).inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(theme::section_heading("Give Peer Review"));
+            ui.label("Review another researcher's manuscript. Your comments stay in a folder you choose, outside the library; the manuscript opens in the reader and is never ingested.");
+            ui.add_space(8.0);
+            match &self.peer {
+                Some(dir) => {
+                    ui.label(theme::metadata(format!("Open: {}", dir.display())));
+                    ui.label(theme::supporting("The review window is beside the reader."));
+                    if ui.add(theme::button("Choose another folder…")).clicked() {
+                        *action = Some(CraftAction::PickPeerFolder);
+                    }
+                }
+                None => {
+                    if ui.add(theme::primary_button(ui, "Give Peer Review…")).on_hover_text("Choose or create the folder for this review").clicked() {
+                        *action = Some(CraftAction::PickPeerFolder);
+                    }
+                }
+            }
+        });
+    }
+
+    /// Peer Review, right: Respond to Peer Review. GUI drawing code (exempt).
+    fn respond_section(&mut self, ui: &mut egui::Ui, root: Option<&KovanRoot>, action: &mut Option<CraftAction>) {
+        egui::Frame::group(ui.style()).inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(theme::section_heading("Respond to Peer Review"));
+            ui.label("Organise reviewers' comments on your own report and prepare your responses: stage 5 of the report.");
+            ui.add_space(8.0);
+            let Some(root) = root else {
+                ui.label(theme::supporting("Open a library (Consolidate Knowledge → Open library) to see your reports."));
+                return;
+            };
+            let reports = store::list(root);
+            if reports.is_empty() {
+                ui.label(theme::supporting("No reports yet: create one under Home."));
+            }
+            let mut respond = None;
+            for r in &reports {
+                ui.horizontal_wrapped(|ui| {
+                    if ui.add(theme::button(format!("Respond: {}", r.title))).clicked() {
+                        respond = Some(r.slug.clone());
+                    }
+                    ui.label(theme::metadata(r.preset.label()));
+                });
+            }
+            if let Some(slug) = respond {
+                if self.open.as_deref() != Some(slug.as_str()) || self.report.is_none() {
+                    self.open_report(root, &slug);
+                }
+                self.home = false;
+                self.stage = Stage::Respond;
+                *action = Some(CraftAction::ShowReport);
             }
         });
     }
@@ -553,29 +716,31 @@ impl CraftReportState {
     fn report_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, index: Option<&KnowledgeIndex>, action: &mut Option<CraftAction>) {
         let Some(r) = self.report.clone() else { return };
         ui.horizontal_wrapped(|ui| {
-            if ui.button("← All reports").clicked() {
-                self.open = None;
-                self.report = None;
+            if ui.add(theme::button("All Reports")).on_hover_text("The report stays open: Continue on the All Reports page brings you back").clicked() {
+                self.go_home();
             }
-            ui.heading(r.title());
-            ui.weak(r.preset().label());
+            ui.label(theme::page_heading(r.title()));
+            ui.label(theme::metadata(r.preset().label()));
             let tip = "Undo cannot take back a step that changed the concept map";
-            if ui.add_enabled(self.history.can_undo(), egui::Button::new("↶ Undo")).on_hover_text(tip).clicked() {
+            if ui.add_enabled(self.history.can_undo(), theme::button("Undo")).on_hover_text(tip).clicked() {
                 self.step_history(root, false);
             }
-            if ui.add_enabled(self.history.can_redo(), egui::Button::new("↷ Redo")).clicked() {
+            if ui.add_enabled(self.history.can_redo(), theme::button("Redo")).clicked() {
                 self.step_history(root, true);
             }
-            if ui.button("Export guide").on_hover_text("The Research Narrative Guide (#2113): your scaffold as Markdown, to keep beside LaTeX, Word or PowerPoint").clicked() {
+            if ui.add(theme::button("Export guide")).on_hover_text("The Research Narrative Guide (#2113): your scaffold as Markdown, to keep beside LaTeX, Word or PowerPoint").clicked() {
                 self.export(ui.ctx(), root, "guide.md", &report::guide(&r));
             }
         });
-        if self.open.is_none() {
+        if !self.editing() {
             return;
         }
+        ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
             for s in Stage::ALL {
-                ui.selectable_value(&mut self.stage, s, s.label());
+                let text = egui::RichText::new(s.label()).size(theme::type_scale::STAGE_TAB);
+                let text = if self.stage == s { text.strong() } else { text };
+                ui.selectable_value(&mut self.stage, s, text);
             }
         });
         ui.separator();
@@ -707,28 +872,58 @@ impl CraftReportState {
             v.dedup();
             v
         };
-        if questions.iter().any(|q| r.wizard_node(q).is_none()) {
-            if ui.button("Start the wizard (adds its nodes)").clicked() {
+        // A new report with none of its template nodes: add them all.
+        if needed.iter().all(|s| r.roots(*s).is_empty()) {
+            if ui.add(theme::button("Start the wizard (adds its nodes)")).clicked() {
                 for s in needed {
                     self.run(root, ReportCommand::Scaffold { doc: self.doc(), section: s, now: now() });
                 }
             }
             return;
         }
+        // Template parent nodes missing from the storyline (deleted, or
+        // dragged under another node): each can be added back, empty, in
+        // its template place; drag subnodes into it yourself.
+        let missing: Vec<(Section, u32, &'static str)> =
+            needed.iter().flat_map(|s| r.missing_template_nodes(*s).into_iter().map(move |(k, t)| (*s, k, t))).collect();
+        if !missing.is_empty() {
+            egui::Frame::group(ui.style()).show(ui, |ui| {
+                ui.label(theme::prominent("Template nodes not in the storyline"));
+                ui.label(theme::supporting("Add one back as an empty parent node in its template place, then drag subnodes into it. Nothing else moves."));
+                for (s, slot, title) in missing {
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.add(theme::button("Add this node")).clicked() {
+                            self.run(root, ReportCommand::AddTemplateNode { doc: self.doc(), section: s, slot, now: now() });
+                        }
+                        ui.label(theme::prominent(title));
+                        if s != section {
+                            ui.label(theme::metadata(s.label()));
+                        }
+                    });
+                }
+            });
+            ui.add_space(6.0);
+        }
         for (k, q) in questions.iter().enumerate() {
-            self.question_ui(ui, root, r, section, k, q);
+            if r.wizard_node(q).is_some() {
+                self.question_ui(ui, root, r, section, k, q);
+            } else {
+                ui.add(egui::Label::new(theme::prominent(format!("{}. {}", k + 1, q.text)).weak()).wrap());
+                ui.label(theme::supporting("Its node is not in the storyline: add it above to answer here."));
+                ui.add_space(6.0);
+            }
         }
     }
 
     fn question_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, section: Section, k: usize, q: &Question) {
         let Some(node) = r.wizard_node(q) else { return };
-        ui.strong(format!("{}. {}", k + 1, q.text));
+        ui.add(egui::Label::new(theme::prominent(format!("{}. {}", k + 1, q.text)).strong()).wrap());
         let answers: Vec<Item> = r.answers(q).into_iter().cloned().collect();
         for (n, a) in answers.iter().enumerate() {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(format!("{}.", n + 1));
                 self.heading_edit(ui, root, a);
-                if ui.small_button("✕").on_hover_text("Remove this answer").clicked() {
+                if theme::icon_button(ui, theme::Icon::Delete, "Delete this answer").clicked() {
                     self.run(root, ReportCommand::Delete { doc: self.doc(), id: a.id.clone() });
                 }
             });
@@ -738,7 +933,7 @@ impl CraftReportState {
         ui.horizontal(|ui| {
             let buf = self.new_answer.entry(key.clone()).or_default();
             let resp = ui.add(egui::TextEdit::singleline(buf).hint_text("add an answer"));
-            add = ui.small_button("+").clicked() || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+            add = ui.add(theme::button("Add")).clicked() || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
         });
         if add {
             let text = self.new_answer.get(&key).cloned().unwrap_or_default();
@@ -761,7 +956,11 @@ impl CraftReportState {
     /// A single-line edit of an item's heading, saved when it loses focus.
     fn heading_edit(&mut self, ui: &mut egui::Ui, root: &KovanRoot, item: &Item) {
         let buf = self.buffers.entry(item.id.clone()).or_insert_with(|| (item.heading.clone(), item.body.clone()));
-        let resp = ui.add(egui::TextEdit::singleline(&mut buf.0).desired_width(260.0));
+        let resp = ui.add(
+            egui::TextEdit::singleline(&mut buf.0)
+                .font(egui::FontId::proportional(theme::type_scale::PROMINENT))
+                .desired_width(ui.available_width().clamp(120.0, 320.0)),
+        );
         if resp.lost_focus() && buf.0 != item.heading {
             let h = buf.0.clone();
             self.run(root, ReportCommand::EditNode { doc: self.doc(), id: item.id.clone(), heading: Some(h), body: None, stance: None, now: now() });
@@ -791,12 +990,8 @@ impl CraftReportState {
             self.storyline_list(ui, root, r, Section::Narrative);
             return;
         }
-        let moved = r.wizard_moved(Section::Narrative);
-        egui::CollapsingHeader::new("Narrative wizard").default_open(!moved).show(ui, |ui| {
-            if moved {
-                ui.weak("The storyline was rearranged by dragging a question's node under another node, so the wizard is off. Undo, or drag that node back between the main nodes, to turn it on again.");
-            }
-            ui.add_enabled_ui(!moved, |ui| self.wizard_ui(ui, root, r, Section::Narrative));
+        egui::CollapsingHeader::new(theme::section_heading("Narrative wizard")).id_salt("craft-narrative-wizard").default_open(true).show(ui, |ui| {
+            self.wizard_ui(ui, root, r, Section::Narrative);
         });
         ui.separator();
         ui.horizontal_wrapped(|ui| {
@@ -812,17 +1007,17 @@ impl CraftReportState {
                 for (pos, n) in roots.iter().enumerate() {
                     self.drop_gap(ui, root, &roots, pos);
                     let frame = egui::Frame::group(ui.style()).show(ui, |ui| {
-                        ui.set_width(280.0);
+                        ui.set_width(320.0);
                         ui.vertical(|ui| {
                             ui.horizontal(|ui| {
                                 drag_handle(ui, &n.id);
-                                if pos > 0 && ui.small_button("◀").clicked() {
+                                if pos > 0 && theme::icon_button(ui, theme::Icon::MoveLeft, "Move this main node one place earlier").clicked() {
                                     self.move_node(root, &n.id, None, Section::Narrative, pos - 1);
                                 }
-                                if pos + 1 < count && ui.small_button("▶").clicked() {
+                                if pos + 1 < count && theme::icon_button(ui, theme::Icon::MoveRight, "Move this main node one place later").clicked() {
                                     self.move_node(root, &n.id, None, Section::Narrative, pos + 1);
                                 }
-                                if ui.small_button("✕").on_hover_text("Delete with its subnodes").clicked() {
+                                if theme::icon_button(ui, theme::Icon::Delete, "Delete this main node with its subnodes").clicked() {
                                     self.run(root, ReportCommand::Delete { doc: self.doc(), id: n.id.clone() });
                                 }
                             });
@@ -860,10 +1055,10 @@ impl CraftReportState {
         for (pos, n) in roots.iter().enumerate() {
             ui.horizontal(|ui| {
                 ui.label(format!("{}.", pos + 1));
-                if pos > 0 && ui.small_button("↑").clicked() {
+                if pos > 0 && theme::icon_button(ui, theme::Icon::MoveUp, "Move this node one place earlier").clicked() {
                     self.move_node(root, &n.id, None, section, pos - 1);
                 }
-                if pos + 1 < count && ui.small_button("↓").clicked() {
+                if pos + 1 < count && theme::icon_button(ui, theme::Icon::MoveDown, "Move this node one place later").clicked() {
                     self.move_node(root, &n.id, None, section, pos + 1);
                 }
                 self.heading_edit(ui, root, n);
@@ -905,36 +1100,46 @@ impl CraftReportState {
         let children: Vec<Item> = r.children(&parent.id).into_iter().cloned().collect();
         let count = children.len();
         for (pos, c) in children.iter().enumerate() {
-            let row = ui.horizontal(|ui| {
-                ui.add_space(12.0 * (depth + 1) as f32);
-                drag_handle(ui, &c.id);
-                let mark = match c.fields.stance {
-                    Some(Stance::Supporting) => "(+)",
-                    Some(Stance::Refuting) => "(−)",
-                    None => "•",
-                };
-                ui.label(mark);
-                self.heading_edit(ui, root, c);
-                if pos > 0 && ui.small_button("↑").clicked() {
-                    self.move_node(root, &c.id, Some(parent.id.clone()), Section::Narrative, pos - 1);
-                }
-                if pos + 1 < count && ui.small_button("↓").clicked() {
-                    self.move_node(root, &c.id, Some(parent.id.clone()), Section::Narrative, pos + 1);
-                }
-                if ui.small_button("+").on_hover_text("Add a subnode").clicked() {
-                    self.run(root, ReportCommand::AddNode {
-                        doc: self.doc(), parent: Some(c.id.clone()), section: Section::Narrative, heading: "New subpoint".into(),
-                        body: String::new(), stance: None, now: now(),
-                    });
-                }
-                if ui.small_button("✕").clicked() {
-                    self.run(root, ReportCommand::Delete { doc: self.doc(), id: c.id.clone() });
-                }
+            // The heading on its own line, beside its grip; the controls on
+            // the line under it, so neither squeezes the other in a card.
+            let indent = 12.0 * (depth + 1) as f32;
+            let row = ui.vertical(|ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(indent);
+                    drag_handle(ui, &c.id);
+                    let mark = match c.fields.stance {
+                        Some(Stance::Supporting) => "(+)",
+                        Some(Stance::Refuting) => "(−)",
+                        None => "•",
+                    };
+                    ui.label(mark);
+                    self.heading_edit(ui, root, c);
+                });
+                ui.horizontal(|ui| {
+                    ui.add_space(indent + theme::type_scale::ICON_TARGET);
+                    if pos > 0 && theme::icon_button(ui, theme::Icon::MoveUp, "Move this subnode one place earlier").clicked() {
+                        self.move_node(root, &c.id, Some(parent.id.clone()), Section::Narrative, pos - 1);
+                    }
+                    if pos + 1 < count && theme::icon_button(ui, theme::Icon::MoveDown, "Move this subnode one place later").clicked() {
+                        self.move_node(root, &c.id, Some(parent.id.clone()), Section::Narrative, pos + 1);
+                    }
+                    if theme::icon_button(ui, theme::Icon::Add, "Add a subnode under this one").clicked() {
+                        self.run(root, ReportCommand::AddNode {
+                            doc: self.doc(), parent: Some(c.id.clone()), section: Section::Narrative, heading: "New subpoint".into(),
+                            body: String::new(), stance: None, now: now(),
+                        });
+                    }
+                    if theme::icon_button(ui, theme::Icon::Delete, "Delete this subnode with its subnodes").clicked() {
+                        self.run(root, ReportCommand::Delete { doc: self.doc(), id: c.id.clone() });
+                    }
+                });
             });
             self.drop_on_node(root, r, &row.response, &c.id);
             self.subtree_ui(ui, root, r, c, depth + 1);
         }
-        if depth == 0 && ui.small_button("+ subnode").clicked() {
+        if depth == 0
+            && ui.add(egui::Button::new("+ subnode").min_size(egui::vec2(0.0, theme::type_scale::ICON_TARGET))).on_hover_text("Add a subnode under this main node").clicked()
+        {
             self.run(root, ReportCommand::AddNode {
                 doc: self.doc(), parent: Some(parent.id.clone()), section: Section::Narrative, heading: "New subpoint".into(),
                 body: String::new(), stance: None, now: now(),
@@ -1117,7 +1322,7 @@ impl CraftReportState {
                 if ui.small_button("go").clicked() {
                     *action = Some(CraftAction::GoToConcept(concept_path(&c).to_string()));
                 }
-                if ui.small_button("✕").clicked() {
+                if theme::icon_button(ui, theme::Icon::Remove, "Unlink this concept from the node (the concept stays on the map)").clicked() {
                     self.run(root, ReportCommand::UnlinkConcept { doc: self.doc(), id: sel.id.clone(), concept: c.clone(), now: now() });
                 }
             });
@@ -1166,7 +1371,7 @@ impl CraftReportState {
         ui.horizontal_wrapped(|ui| {
             let id = egui::Id::new(("craft-link-drag", sel.id.as_str(), target));
             ui.dnd_drag_source(id, LinkDrag(sel.id.clone(), target.to_string()), |ui| {
-                ui.label("☰").on_hover_text("Drag onto another claim on the left to move this evidence there");
+                theme::grip(ui, "Drag onto another claim on the left to move this evidence there");
             });
             let label = match target.strip_prefix('#').and_then(|id| r.get(id)) {
                 Some(i) => format!("result: {}", i.heading),
@@ -1197,7 +1402,7 @@ impl CraftReportState {
                     }
                 }
             });
-            if ui.small_button("✕").clicked() {
+            if theme::icon_button(ui, theme::Icon::Remove, "Remove this evidence from the claim (the evidence itself stays)").clicked() {
                 self.run(root, ReportCommand::Unlink { doc: self.doc(), from: sel.id.clone(), target: target.to_string(), now: now() });
             }
         });
@@ -1301,7 +1506,7 @@ impl CraftReportState {
                 ui.horizontal(|ui| {
                     ui.label(format!("{}.", n + 1));
                     ui.add(egui::TextEdit::multiline(c).desired_rows(2).desired_width(500.0));
-                    if ui.small_button("✕").clicked() {
+                    if theme::icon_button(ui, theme::Icon::Remove, "Remove this piece").clicked() {
                         remove = Some(n);
                     }
                 });
@@ -1377,7 +1582,7 @@ impl CraftReportState {
                 ui.label("Affects:");
                 for (t, _) in &c.links {
                     let name = t.strip_prefix('#').and_then(|id| r.get(id)).map(|i| i.heading.clone()).unwrap_or_else(|| t.clone());
-                    if ui.small_button(format!("{name} ✕")).clicked() {
+                    if ui.small_button(format!("{name} \u{00D7}")).on_hover_text("Unlink this node from the comment").clicked() {
                         self.run(root, ReportCommand::Unlink { doc: self.doc(), from: c.id.clone(), target: t.clone(), now: now() });
                     }
                 }
@@ -1500,7 +1705,7 @@ impl CraftReportState {
                             ui.strong(format!("{}.", n + 1));
                             ui.weak(format!("p.{} l.{}", note.fields.manuscript_page, note.fields.manuscript_line));
                             ui.label(&note.body);
-                            if ui.small_button("✕").clicked() {
+                            if theme::icon_button(ui, theme::Icon::Delete, "Delete this review note").clicked() {
                                 let command = ReportCommand::Delete { doc: DocKey::File(PEER_REVIEW_DOC.to_string()), id: note.id.clone() };
                                 if let Err(e) = store::apply_in_folder(&dir, command) {
                                     self.message = e.to_string();
@@ -1549,7 +1754,7 @@ impl CraftReportState {
 /// headless test below.
 fn drag_handle(ui: &mut egui::Ui, id: &str) {
     ui.dnd_drag_source(egui::Id::new(("craft-node-drag", id)), NodeDrag(id.to_string()), |ui| {
-        ui.label("☰").on_hover_text("Drag onto a node to make this its subnode, or between main nodes to reorder");
+        theme::grip(ui, "Drag onto a node to make this its subnode, or between main nodes to reorder");
     });
 }
 
@@ -1829,6 +2034,101 @@ mod tests {
         assert!(s.open.is_none(), "a report that is gone goes back to the list");
     }
 
+    /// #2125 visual check: pictures of All Reports, a report's storyline
+    /// and Peer Review under the top bar, in Gruvbox Dark, at a 1280×800
+    /// window, the same window at 150 % (853×533 points) and phone width.
+    /// `KOVAN_SHOT_DIR` keeps them. Asserts that nothing is wider than the
+    /// window and that Home is the selected Craft Report tab.
+    #[test]
+    fn craft_report_pictures_at_default_and_larger_scale() {
+        use super::super::{tab_groups::Group, DigitiseApp, View};
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = match KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false) {
+            Ok(r) => r,
+            Err(e) => panic!("{e:?}"),
+        };
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let root = app.home.root().cloned().expect("root");
+        let index = KnowledgeIndex::rebuild(&root);
+        assert!(app.craft.create(&root, "Natural circulation in the TUAS loop: what the heater power steps show", Preset::ScientificJournal).is_some());
+        assert!(app.craft.create(&root, "HTR-10 decay heat brief", Preset::BusinessManagement).is_some());
+        app.group = Group::CraftReport;
+        app.view = View::CraftReport;
+        for e in std::fs::read_dir(store::reports_dir(&root)).expect("reports").flatten() {
+            let slug = e.file_name().to_string_lossy().to_string();
+            if let Err(err) = store::load(&root, &slug) {
+                panic!("{slug}: {err}");
+            }
+        }
+        assert_eq!(store::list(&root).len(), 2, "both reports are listed");
+        let dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let out_dir = dir.unwrap_or_else(|| tmp.path().to_path_buf());
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let bg = ctx.global_style().visuals.panel_fill;
+        let sizes = [("1280x800", egui::vec2(1280.0, 800.0)), ("150pc", egui::vec2(853.0, 533.0)), ("phone", egui::vec2(390.0, 800.0))];
+        for page in ["all-reports", "storyline", "peer-review"] {
+            match page {
+                "all-reports" => {
+                    app.view = View::CraftReport;
+                    app.craft.go_home();
+                }
+                "storyline" => {
+                    // The journal report, its first template node dragged
+                    // under the second: the wizard offers it back.
+                    app.view = View::CraftReport;
+                    let journal = store::list(&root).into_iter().find(|e| e.preset == Preset::ScientificJournal).expect("journal");
+                    app.craft.open_report(&root, &journal.slug);
+                    let roots: Vec<String> = app.craft.report.as_ref().expect("open").roots(Section::Narrative).iter().map(|n| n.id.clone()).collect();
+                    app.craft.move_node(&root, &roots[0], Some(roots[1].clone()), Section::Narrative, 0);
+                    // A second subnode, so the move-up and move-down icons draw.
+                    let doc = app.craft.doc();
+                    app.craft.run(&root, ReportCommand::AddNode {
+                        doc, parent: Some(roots[1].clone()), section: Section::Narrative, heading: "Pump trips are rare".into(),
+                        body: String::new(), stance: None, now: now(),
+                    });
+                    let r = app.craft.report.clone().expect("open");
+                    assert_eq!(r.missing_template_nodes(Section::Narrative).len(), 1, "{}", app.craft.message);
+                    app.craft.stage = Stage::Narrative;
+                }
+                _ => app.view = View::PeerReview,
+            }
+            // Tall enough to show the storyline cards under the wizard.
+            let tall = [("tall", egui::vec2(1280.0, 2000.0))];
+            let extra: &[(&str, egui::Vec2)] = if page == "storyline" { &tall } else { &[] };
+            for &(name, size) in sizes.iter().chain(extra) {
+                let mut frame = |app: &mut DigitiseApp| {
+                    shots.frame(&ctx, size, |ui| {
+                        egui::Panel::top("topbar").show(ui, |ui| app.top_bar(ui));
+                        egui::CentralPanel::default().show(ui, |ui| {
+                            egui::ScrollArea::vertical().show(ui, |ui| {
+                                if app.view == View::PeerReview {
+                                    let _ = app.craft.peer_review_page(ui, Some(&root));
+                                } else {
+                                    let _ = app.craft.ui(ui, Some(&root), Some(&index));
+                                }
+                            });
+                        });
+                    })
+                };
+                for _ in 0..3 {
+                    let _ = frame(&mut app);
+                }
+                let out = frame(&mut app);
+                let used = ctx.globally_used_rect();
+                shots.save(&ctx, out, size, bg, &out_dir.join(format!("craft-{page}-{name}.png")));
+                assert!(used.width() <= size.x + 1.0, "{page} {name}: {used:?} wider than {size:?}");
+            }
+            if page == "all-reports" {
+                assert!(!app.craft.editing() && app.view == View::CraftReport, "Home shows All Reports");
+            }
+        }
+    }
+
     #[test]
     fn every_stage_draws_headless() {
         let d = tempfile::tempdir().expect("tempdir");
@@ -1838,6 +2138,7 @@ mod tests {
         };
         let index = KnowledgeIndex::rebuild(&root);
         let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
         for preset in Preset::ALL {
             let mut s = CraftReportState::default();
             assert!(s.create(&root, "TUAS validation", preset).is_some(), "{}", s.message);
@@ -1877,6 +2178,19 @@ mod tests {
         let _ = ctx.run_ui(Default::default(), |ui| {
                 let _ = entry.ui(ui, Some(&root), Some(&index));
                 let _ = entry.ui(ui, None, None);
+                let _ = entry.peer_review_page(ui, Some(&root));
+                let _ = entry.peer_review_page(ui, None);
         });
+        // #2125: Home shows All Reports and keeps the report open behind it.
+        let mut s = CraftReportState::default();
+        let slug = s.create(&root, "Kept open", Preset::ScientificJournal).expect("create");
+        assert!(s.editing());
+        s.go_home();
+        assert!(!s.editing() && s.open.as_deref() == Some(slug.as_str()) && s.report.is_some());
+        let _ = ctx.run_ui(Default::default(), |ui| {
+            let _ = s.ui(ui, Some(&root), Some(&index));
+        });
+        s.open_report(&root, &slug);
+        assert!(s.editing(), "opening a report leaves Home");
     }
 }

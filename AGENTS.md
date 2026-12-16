@@ -16,6 +16,7 @@ gh issue comment <number> --body "..."           # progress
 
 ## Rules
 
+- **Every GUI uses BUGIS (HARD RULE, maintainer 2026-12-16):** colours, type scale, controls and egui come from `bugis` (`bugis::Theme`, `bugis::style`, `bugis::egui`), never a literal font size or a local theme; the style guide is in [`crates/bugis/AGENTS.md`](crates/bugis/AGENTS.md) and every GUI crate's `AGENTS.md` points to it.
 - Use `gh` issues for ALL task and roadmap tracking. Do not use TodoWrite,
   TaskCreate or markdown TODO lists.
 - **Do not close issues on your own initiative.** Propose the closure with its

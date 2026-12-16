@@ -616,6 +616,12 @@ pub enum ReportCommand {
     Retitle { doc: DocKey, title: String, now: String },
     /// Add the scaffold's main nodes `section` is missing, by slot.
     Scaffold { doc: DocKey, section: Section, now: String },
+    /// Add one parent node of the report's template (`scaffold(preset,
+    /// section)[slot]`), empty, at its template position among the main
+    /// nodes; nothing when a main node already holds that slot. Subnodes
+    /// and every other node are left exactly as they are: the researcher
+    /// drags content into the new node (maintainer, 2026-12-16).
+    AddTemplateNode { doc: DocKey, section: Section, slot: u32, now: String },
     /// Add a node: a main node of `section` when `parent` is `None`, else
     /// the last child of `parent`.
     AddNode {
@@ -695,6 +701,7 @@ impl ReportCommand {
             | Self::CreatePeerReview { doc, .. }
             | Self::Retitle { doc, .. }
             | Self::Scaffold { doc, .. }
+            | Self::AddTemplateNode { doc, .. }
             | Self::AddNode { doc, .. }
             | Self::EditNode { doc, .. }
             | Self::MoveNode { doc, .. }
@@ -1117,6 +1124,38 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
                 }
             }
         }
+        ReportCommand::AddTemplateNode { section, slot, now, .. } => {
+            let preset = fields_of(&all[0].toml).preset.unwrap_or_default();
+            let Some(title) = scaffold(preset, *section).get(*slot as usize) else {
+                return Err(ReportError::NoItem(format!("template node {slot} of {section:?}")));
+            };
+            // The section's main nodes, in order, with their slots.
+            let roots: Vec<(usize, Option<u32>)> = all
+                .iter()
+                .enumerate()
+                .skip(1)
+                .filter(|(_, a)| a.level == 2 && fields_of(&a.toml).role == Role::Node && section_of(a) == *section)
+                .map(|(i, a)| (i, fields_of(&a.toml).slot))
+                .collect();
+            if roots.iter().any(|(_, s)| *s == Some(*slot)) {
+                return Err(ReportError::Exists);
+            }
+            // After the last main node of an earlier slot; else before the
+            // first of a later slot; else after the section's last node.
+            let after = roots.iter().rev().find(|(_, s)| matches!(s, Some(x) if x < slot));
+            let before = roots.iter().find(|(_, s)| matches!(s, Some(x) if x > slot));
+            let at = match (after, before) {
+                (Some((i, _)), _) => subtree_end(&all, *i),
+                (None, Some((i, _))) => *i,
+                (None, None) => insertion_point(&all, None, *section),
+            };
+            let id = next_id(&all, "n");
+            match node(id.clone(), 2, *section, title, "", None, Some(*slot), now) {
+                Ok(a) => all.insert(at, a),
+                Err(e) => return Err(e),
+            }
+            added = Some(id);
+        }
         ReportCommand::AddNode { parent, section, heading, body, stance, now, .. } => {
             let (p, level, section) = match parent {
                 Some(pid) => match index_of(&all, pid) {
@@ -1507,17 +1546,18 @@ impl Report {
         self.roots(question.section).into_iter().find(|n| n.fields.slot == Some(question.slot))
     }
 
-    /// Whether a wizard node of `section` was moved under another node (by
-    /// drag and drop): the wizard finds its questions as main nodes, so it
-    /// is off until the move is undone, rather than offering to add its
-    /// nodes again.
-    pub fn wizard_moved(&self, section: Section) -> bool {
-        self.items.iter().any(|i| {
-            i.fields.role == Role::Node
-                && i.fields.slot.is_some()
-                && i.fields.section.unwrap_or_default() == section
-                && self.parent(&i.id).is_some()
-        })
+    /// The template's parent nodes `section` has no main node for, as
+    /// `(slot, heading)` in template order: what the wizard offers to add
+    /// back (maintainer, 2026-12-16). A template node moved under another
+    /// node no longer counts as a parent.
+    pub fn missing_template_nodes(&self, section: Section) -> Vec<(u32, &'static str)> {
+        let roots = self.roots(section);
+        scaffold(self.preset(), section)
+            .iter()
+            .enumerate()
+            .map(|(k, t)| (k as u32, *t))
+            .filter(|(k, _)| !roots.iter().any(|n| n.fields.slot == Some(*k)))
+            .collect()
     }
 
     /// A wizard question's answers: the node's children of its stance.
@@ -2037,24 +2077,52 @@ mod tests {
         assert!(hints(&read(&t).unwrap(), &a).is_empty());
     }
 
-    /// A wizard node moved under another node turns the wizard off; moved
-    /// back as a main node, it is on again.
+    /// Add this node (maintainer, 2026-12-16): a missing template parent
+    /// comes back empty at its template position (beginning, middle, end),
+    /// never twice, and every other node, subnodes included, is unchanged.
     #[test]
-    fn a_wizard_node_moved_under_another_turns_the_wizard_off() {
+    fn a_missing_template_node_is_added_back_in_place_and_nothing_else_moves() {
         let mut t = created(Preset::ScientificJournal);
         t = run(Some(&t), ReportCommand::Scaffold { doc: doc(), section: Section::Narrative, now: NOW.into() }).text;
         let r = read(&t).unwrap();
-        assert!(!r.wizard_moved(Section::Narrative));
-        let (a, b) = (r.roots(Section::Narrative)[0].id.clone(), r.roots(Section::Narrative)[1].id.clone());
-        // Reordering main nodes keeps the wizard.
-        t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: a.clone(), parent: None, section: Section::Narrative, index: 2, now: NOW.into() }).text;
-        assert!(!read(&t).unwrap().wizard_moved(Section::Narrative));
-        t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: a.clone(), parent: Some(b), section: Section::Narrative, index: 0, now: NOW.into() }).text;
+        let roots: Vec<String> = r.roots(Section::Narrative).iter().map(|n| n.id.clone()).collect();
+        assert!(r.missing_template_nodes(Section::Narrative).is_empty());
+        // Content under the middle node, then the first, middle and last
+        // template nodes dragged under the second.
+        t = run(Some(&t), ReportCommand::AddNode { doc: doc(), parent: Some(roots[2].clone()), section: Section::Narrative, heading: "my finding".into(), body: "my words".into(), stance: None, now: NOW.into() }).text;
+        for k in [0usize, 2, 4] {
+            t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: roots[k].clone(), parent: Some(roots[1].clone()), section: Section::Narrative, index: 0, now: NOW.into() }).text;
+        }
+        let before = read(&t).unwrap();
+        let missing: Vec<u32> = before.missing_template_nodes(Section::Narrative).iter().map(|(k, _)| *k).collect();
+        assert_eq!(missing, vec![0, 2, 4]);
+        for slot in [2u32, 4, 0] {
+            let p = run(Some(&t), ReportCommand::AddTemplateNode { doc: doc(), section: Section::Narrative, slot, now: NOW.into() });
+            assert!(p.added.is_some());
+            t = p.text;
+        }
         let r = read(&t).unwrap();
-        assert!(r.wizard_moved(Section::Narrative));
-        assert!(r.get(&a).is_some(), "the moved node is kept, under its new parent");
-        t = run(Some(&t), ReportCommand::MoveNode { doc: doc(), id: a, parent: None, section: Section::Narrative, index: 0, now: NOW.into() }).text;
-        assert!(!read(&t).unwrap().wizard_moved(Section::Narrative));
+        let slots: Vec<Option<u32>> = r.roots(Section::Narrative).iter().map(|n| n.fields.slot).collect();
+        assert_eq!(slots, vec![Some(0), Some(1), Some(2), Some(3), Some(4)], "template order: beginning, middle, end");
+        let headings: Vec<&str> = r.roots(Section::Narrative).iter().map(|n| n.heading.as_str()).collect();
+        assert_eq!(headings, JOURNAL_SCAFFOLD.to_vec());
+        for n in r.roots(Section::Narrative) {
+            if [0, 2, 4].contains(&n.fields.slot.unwrap_or(9)) {
+                assert!(n.body.is_empty() && r.children(&n.id).is_empty(), "added empty, with no subnodes");
+            }
+        }
+        // Every earlier node is unchanged: same text, same parent.
+        for old in &before.items {
+            let new = r.get(&old.id).expect("kept");
+            assert_eq!((&new.heading, &new.body, new.fields.slot), (&old.heading, &old.body, old.fields.slot));
+            assert_eq!(r.parent(&old.id).map(|p| p.id.clone()), before.parent(&old.id).map(|p| p.id.clone()));
+        }
+        assert!(r.missing_template_nodes(Section::Narrative).is_empty());
+        assert!(matches!(
+            plan(Some(&t), &ReportCommand::AddTemplateNode { doc: doc(), section: Section::Narrative, slot: 1, now: NOW.into() }),
+            Err(ReportError::Exists)
+        ), "never a second parent for a slot");
+        assert!(plan(Some(&t), &ReportCommand::AddTemplateNode { doc: doc(), section: Section::Narrative, slot: 99, now: NOW.into() }).is_err());
     }
 
     #[test]

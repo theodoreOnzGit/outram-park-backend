@@ -4,6 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **TUAS** (Thermo-hydraulic Uniphase Advection and Convection Solver for Salt Flows) is a Rust thermal-hydraulics library for single-phase, nearly-incompressible fluid systems using the Boussinesq approximation. It was developed as part of a PhD thesis (Theodore Ong, UC Berkeley, supervisor Prof. Per F. Peterson) to simulate the CIET integral effects test and Gen-IV FHR reactors.
 
+## GUI style guide (HARD RULE, 2026-12-16)
+
+This crate's GUI follows the workspace GUI style guide in
+[`crates/bugis/AGENTS.md`](../bugis/AGENTS.md) ("GUI style guide: BUGIS is
+the central GUI library"), which binds here in full (maintainer: "every gui
+crate should use BUGIS"). Take colours from `bugis::Theme`, sizes and
+controls from `bugis::style` (never a literal font size), and shared
+widgets from bugis; extend bugis rather than styling a view locally.
+
 ## Maturity: DECLARED MATURE (2026-09-05)
 
 The API-usability rules in the root `CLAUDE.md` ("Human interface layer",

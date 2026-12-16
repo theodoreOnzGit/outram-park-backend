@@ -884,6 +884,264 @@ doc_hash = "sha256:29af2618fb3d48fc7bbca7f9ef92cb179436a131244469f0871eb1bdadf25
 [module."lib.rs"]
 path = "crate"
 
+[module."style.rs"]
+path = "crate::style"
+
+[[module."style.rs".function]]
+id = "fn:6cc110553e84553f"
+name = "BODY"
+qual = "BODY"
+item = "const"
+shape = "const"
+hash = "sha256:99d76eaa9769c58a1357503140d79e9dce451347fbe997f620194f6683989bc6"
+doc_hash = "sha256:3152b4d86c47d1a70441dfd882ae7a69ee2ec723c504d20a8d9db08c686336bf"
+
+[[module."style.rs".function]]
+id = "fn:cbc6c00a03455fc1"
+name = "BUTTON_HEIGHT"
+qual = "BUTTON_HEIGHT"
+item = "const"
+shape = "const"
+hash = "sha256:793d12ee9593f51416ae6c6024dcc522cbf890a2f1427d5fbc9a91267e36b2f1"
+doc_hash = "sha256:ef45385ff6660e253bc8057ecb5aaef70a84306f16fd838243e5877df24f9f0e"
+
+[[module."style.rs".function]]
+id = "fn:4fa2f365710117e2"
+name = "ICON"
+qual = "ICON"
+item = "const"
+shape = "const"
+hash = "sha256:aaa95cb7ebff12eeb26263344b63d60b09ca51c4bb2d839c1b8cfa6cdeaa50ef"
+doc_hash = "sha256:10fef2bfd3ae9b0d0ede933372aea0fcad2dcd7bedff1fe7ee9e869df6472a5f"
+
+[[module."style.rs".function]]
+id = "fn:fd23cd3199316884"
+name = "ICON_TARGET"
+qual = "ICON_TARGET"
+item = "const"
+shape = "const"
+hash = "sha256:2522f6ced0a2cd2ea4204b58e7a0e5fdc7efa6c21e0117d58ac28eca61917a66"
+doc_hash = "sha256:38a18a6c2d3b84fba304119aeb68e0c1313b1b227a8400be60533c95c31f7fc5"
+
+[[module."style.rs".function]]
+id = "fn:c86bba80e87ee54c"
+name = "Icon"
+qual = "Icon"
+item = "type"
+shape = "enum"
+hash = "sha256:0258351dea7c19bf7a2ffdc761b3caa2dda8a4f101510b02977843a11841ba0d"
+doc_hash = "sha256:cd3bb687188679fd8789692902b891254601d9fb6ddb9589731654c737727cfb"
+
+[[module."style.rs".function]]
+id = "fn:324b07cf2edc72f0"
+name = "glyph"
+qual = "Icon::glyph"
+hash = "sha256:4a09d72973a954833ae724bd3cd02c7343e782ca3d43801d92d0eef5aab441f0"
+doc_hash = "sha256:5132eab09a497cbc2c4a7d658198a228143f5f54e7426daaaea5d0233d29d51a"
+
+[[module."style.rs".function]]
+id = "fn:38a7a5fc09c267e1"
+name = "MAX_CONTENT_WIDTH"
+qual = "MAX_CONTENT_WIDTH"
+item = "const"
+shape = "const"
+hash = "sha256:240ba0592b9d8019bd79f037b008b9deed011b22dbbbd217494e8f65266d0933"
+doc_hash = "sha256:d4461ee2d985735332e1c4d82ba494af58d3e8be183755f121f980dce4e9f5bb"
+
+[[module."style.rs".function]]
+id = "fn:440d2232e82eb4ef"
+name = "METADATA"
+qual = "METADATA"
+item = "const"
+shape = "const"
+hash = "sha256:a9f4990f410831f12e5418e9d6a74234f168c42d4309fcf9f3ae971f8aab39cb"
+doc_hash = "sha256:b1614827bc0cceb039f7c009bc64d4fb3a79387557972a7ee8f3b36603b2a750"
+
+[[module."style.rs".function]]
+id = "fn:89bd379761c3b0f4"
+name = "NAVIGATION"
+qual = "NAVIGATION"
+item = "const"
+shape = "const"
+hash = "sha256:aaa95cb7ebff12eeb26263344b63d60b09ca51c4bb2d839c1b8cfa6cdeaa50ef"
+doc_hash = "sha256:b4dbc39d375fed10c591eed66dd1b8c1f88543ad7321dcb0f67337b322a16b58"
+
+[[module."style.rs".function]]
+id = "fn:351db6a407da381a"
+name = "PAGE_HEADING"
+qual = "PAGE_HEADING"
+item = "const"
+shape = "const"
+hash = "sha256:5f2694ffd4fe2f593b07cc43d9d2fa78d6c0bfa9e3cf790d25e4eab2467b6b13"
+doc_hash = "sha256:c42d8f912edca5aaa4c3911d6f8fb330d4a2267a9d8af4e02c8f600254fe8503"
+
+[[module."style.rs".function]]
+id = "fn:c8c9a66d1636cd44"
+name = "PROMINENT"
+qual = "PROMINENT"
+item = "const"
+shape = "const"
+hash = "sha256:4ce0f4be322221e3feb42e747d1251d0add4c9aaa9c980138ecdc64bc52f8afe"
+doc_hash = "sha256:a47c6169d02dd4a420b91ef6af3c659f025da0ad16cbec4d89ca82a2fe9f522f"
+
+[[module."style.rs".function]]
+id = "fn:9ecc0fb884f07200"
+name = "SECTION_HEADING"
+qual = "SECTION_HEADING"
+item = "const"
+shape = "const"
+hash = "sha256:a93748ea1d1c792c096252a3f566ff70feaf919e7b7c53603899d2915ae630af"
+doc_hash = "sha256:d0b5359ff2c9e13c4ce7d5684794fe46893cd15e088914f5c3b04c8bfaac908f"
+
+[[module."style.rs".function]]
+id = "fn:5a1edf545b73f34a"
+name = "STAGE_TAB"
+qual = "STAGE_TAB"
+item = "const"
+shape = "const"
+hash = "sha256:99d76eaa9769c58a1357503140d79e9dce451347fbe997f620194f6683989bc6"
+doc_hash = "sha256:7bd644fe4eb61d6a3dca3056b60c60abe145b9d3d02c7ea9ac3b588e8137bd23"
+
+[[module."style.rs".function]]
+id = "fn:77cfba2762ca85aa"
+name = "SUPPORTING"
+qual = "SUPPORTING"
+item = "const"
+shape = "const"
+hash = "sha256:1456b02ec05fda5f5cb81089adfac411a26c6aa69bd124b3ef592f4cb0c513a2"
+doc_hash = "sha256:9d56d86402c4159922b866105bcb3c535779373cceb4700f3ae83d004b3c72ed"
+
+[[module."style.rs".function]]
+id = "fn:181117310d3d9976"
+name = "button"
+qual = "button"
+hash = "sha256:74c847cc36e74a0ca26c8fc0521b1582e9da2b4cbfb12ac618094245f721b486"
+doc_hash = "sha256:49a0b992a7e6bb02e1c4ca313ee39539f652ec202fd29be6afe70e95300eaccd"
+
+[[module."style.rs".function]]
+id = "fn:702b12fc0c99c38d"
+name = "draws"
+qual = "draws"
+hash = "sha256:4aa4f401248971f332ded89b5b08d20bc780a06209344069c0118f2780e5a771"
+doc_hash = "sha256:6930211c232f38bcb680d728c60943ce797bea710efb39017975f1a8f285b077"
+test = true
+
+[[module."style.rs".function]]
+id = "fn:8de0767cb8516dae"
+name = "font_definitions"
+qual = "font_definitions"
+hash = "sha256:552b86861569769435dbbc27858616eb9e9c4af01b356333e2ef33d1cd2aa1bb"
+doc_hash = "sha256:d52da45ed2908e0f392dd45e32a2afa47ac766f9bb7f52f165d11fad61cb9111"
+
+[[module."style.rs".function]]
+id = "fn:9f5604fa9822c17b"
+name = "grip"
+qual = "grip"
+hash = "sha256:e6e97b1803101aee2c385d5779e1ccf04d147deea58746e3d442ba581ab38abf"
+doc_hash = "sha256:c50aca59cee7ff87568afd5d6c5427cd2cbf5a99ebcc33c171cc291c5baa9f88"
+
+[[module."style.rs".function]]
+id = "fn:88f723320bd10854"
+name = "icon_button"
+qual = "icon_button"
+hash = "sha256:90683e0c4d1a173803668e02379091bad0495935a595564e72183ad15f745128"
+doc_hash = "sha256:43a787cb748c277c255244434a51278ab93588b725458f6120ef77ff83c760e0"
+
+[[module."style.rs".function]]
+id = "fn:ff357624be4b763e"
+name = "icon_controls_meet_the_click_target_headless"
+qual = "icon_controls_meet_the_click_target_headless"
+hash = "sha256:80854c1528fe3400720e341dfb6b27507064a0f8f800e789ddaf0a281bb1489d"
+doc_hash = "sha256:b9a2d12716613329e65b625ee77bf4fec4f72082b7e375a8be4f6533fb05c9bb"
+test = true
+
+[[module."style.rs".function]]
+id = "fn:bbc6950b98d59063"
+name = "icons_render_after_install"
+qual = "icons_render_after_install"
+hash = "sha256:5bf29c035df7d1944ced2758c34aa2a5eb19f5fab781b4105c9b044c13ac884d"
+doc_hash = "sha256:a7ec4d3bddede4d652bca3514b8244d9e4c80e08f8ca19270ea5e40645c83792"
+test = true
+
+[[module."style.rs".function]]
+id = "fn:2029a5744238170a"
+name = "install_fonts"
+qual = "install_fonts"
+hash = "sha256:42648a07bddcbea562f5dd64cbcf551cacdcc471e58f3b942f5a201eda1547a1"
+doc_hash = "sha256:6d1bdbb53bfc05f116c94045e9166cca508c2f42f4a20226f026126a49f7d868"
+
+[[module."style.rs".function]]
+id = "fn:888d67b056c40780"
+name = "metadata"
+qual = "metadata"
+hash = "sha256:81ffc4cc7c6ef3dbddb278c893855ce21d060bf465b8841424469a577a28cae0"
+doc_hash = "sha256:02070352823cfbdd8ca7fd49d8ff16f95360f69f4f79bbae00e80897d0a849c8"
+
+[[module."style.rs".function]]
+id = "fn:16936deb61b7ea1f"
+name = "navigation_style"
+qual = "navigation_style"
+hash = "sha256:b5d2720cebba46b31116e26632930e41f40f0acab739a7bb0007929a4fb5d9a6"
+doc_hash = "sha256:beab6e8329f41a9dc4ea7377bf120d7f6b363ad1540b19cc848b0a7bc096aa37"
+
+[[module."style.rs".function]]
+id = "fn:fbd5edefd7856668"
+name = "page_heading"
+qual = "page_heading"
+hash = "sha256:4c178b9c6e5095ead339f753b15f04fed2d4377d6a554992ab4eac222376e632"
+doc_hash = "sha256:3db7fb0b222aeb5a5fce66f3aaad8f5805e6e1174df05e83ef2358d01d148245"
+
+[[module."style.rs".function]]
+id = "fn:d3c9c646441e8444"
+name = "primary_button"
+qual = "primary_button"
+hash = "sha256:f491a6fd245c845fa05d568a1a13b353c76a979abf3ee2d5ccaa921675f7ebc5"
+doc_hash = "sha256:b35a9e86bff089fbf93c491fb8a4eb0439f65fe38fd81ab3a9e20bec53d2c71c"
+
+[[module."style.rs".function]]
+id = "fn:7eaecc04f7130381"
+name = "prominent"
+qual = "prominent"
+hash = "sha256:193eb81ffa4096d612ac51c74e1d73bb55e0dcbadece8854809410d9f5703e3b"
+doc_hash = "sha256:caf8f7c79bb3146238f3f619d5d72d588761f230da4ff220ff04a9b09ef58b07"
+
+[[module."style.rs".function]]
+id = "fn:6a0f1b5f25084d2d"
+name = "reading_style"
+qual = "reading_style"
+hash = "sha256:993e74edb0e3162051fcf6f17ac0814ee78b8f9bafb02a9fd6f402b3bacf2483"
+doc_hash = "sha256:aae714d1b0d1f9a39c837058a25aa06e21f1da4833c1b6bd2274f0b4895cf5a3"
+
+[[module."style.rs".function]]
+id = "fn:d4f552b8e1a8ce48"
+name = "section_heading"
+qual = "section_heading"
+hash = "sha256:8be4de044d4f1e91b8abaa0bc9c6d9c2c3fd13444e53da2e28c30af72233acbe"
+doc_hash = "sha256:6e38657101f607834dc718fd5685cfb68eb88c0ed0d8062015746078d3877666"
+
+[[module."style.rs".function]]
+id = "fn:cdb8e19ba6b59f66"
+name = "supporting"
+qual = "supporting"
+hash = "sha256:1f93af6f9791e9dbdeb596211d96def67b0acd1c0534b323a9df07cc621a0d78"
+doc_hash = "sha256:5c8ca6683174c14486ba6e2d80458690fdaa89c5d65ad3b04dad5fbe0096dd18"
+
+[[module."style.rs".function]]
+id = "fn:35391d1183726b44"
+name = "the_styles_set_the_page_sizes_headless"
+qual = "the_styles_set_the_page_sizes_headless"
+hash = "sha256:abcc748f1d75a4d87e526d306f1ee7cc3ed68c8be4a7f696f843fc0bdb0f37cf"
+doc_hash = "sha256:494f7df200390ebbd95ff20ea67feff8ab4e86de156d4af502a700f780c38cf2"
+test = true
+
+[[module."style.rs".function]]
+id = "fn:632c96fe2dc1ec57"
+name = "the_type_scale_keeps_its_hierarchy"
+qual = "the_type_scale_keeps_its_hierarchy"
+hash = "sha256:a5facd893848f754248eb9a75d37ba30c0e89ff4e697ae772879d62a0c7d37d9"
+doc_hash = "sha256:4290b6876fe5ac9dce1933c34143b17e2b9f8150d71ec4c29758267a97af3eac"
+test = true
+
 [module."tab_bar.rs"]
 path = "crate::tab_bar"
 

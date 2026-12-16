@@ -217,7 +217,7 @@ impl BibliographyState {
                     ui.horizontal(|ui| {
                         ui.add(egui::TextEdit::singleline(name).desired_width(100.0));
                         ui.text_edit_multiline(value);
-                        if ui.small_button("✕").clicked() {
+                        if super::theme::icon_button(ui, super::theme::Icon::Remove, "Remove this field").clicked() {
                             remove_field = Some(i);
                         }
                     });

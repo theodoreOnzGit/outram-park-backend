@@ -1320,9 +1320,20 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   add. A paper ingested from 2b is linked to the selected claim as
   `related_to`. **Undo / Redo** (beside the title) step the report document
   back and forth, up to 100 steps; a step that changed the concept map
-  clears them. Dragging a question's node under another node greys the
+  clears them. ~~Dragging a question's node under another node greys the
   wizard out (it finds questions as main nodes) until Undo or dragging it
-  back; dropping a node on empty storyline makes it the last main node.
+  back;~~ **CHANGED 2026-12-16:** the wizard stays usable for the report's
+  whole life: a template main node that is no longer in the storyline is
+  listed under **Template nodes not in the storyline** with **Add this
+  node**, which puts back an empty main node at its template place
+  (nothing else moves; drag subnodes into it yourself), and its question
+  says to add it first. Dropping a node on empty storyline makes it the
+  last main node. The **Home | Peer Review | Bibliography** row under
+  Craft Report leads to All Reports, the Give and Respond peer-review
+  workspace, and the bibliography (#2125). The storyline's controls are
+  bugis's shared icons (grip, ◀ ▶ ▲ ▼, +, delete), 30 pt targets, each
+  with a tooltip; they draw from egui's own bundled fonts, so no system
+  font is needed (KOVAN 2027 storyline icon fix).
   Nothing is written for the researcher, and nothing is sent anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared

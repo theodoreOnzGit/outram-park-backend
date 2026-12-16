@@ -65,6 +65,112 @@ binds here in full.
 - **Only Gruvbox Dark and Gruvbox Light** (GitHub issue #30: "only gruvbox
   light and dark work"). Add a theme only when the maintainer asks.
 
+## GUI style guide: BUGIS is the central GUI library (HARD RULE)
+
+**Maintainer, 2026-12-16:** "the style guide should be hardcoded in BUGIS,
+and every gui crate should use BUGIS"; "BUGIS becomes the central GUI
+library, exporting predefined and configured EGUI modules for re-use, that
+carries the style guide. So that all Outram Park GUI uses BUGIS." First
+written for kovan's Craft Report (#2125, the KOVAN 2027 UI/UX handover).
+
+**Every OUTRAM PARK GUI crate** (kovan, kovan-web, dhoby-ghaut, the digital
+twin engine, every simulator and demo) takes from bugis: its colours
+(`bugis::Theme`, Gruvbox), its type scale and controls (`bugis::style`), its
+shared widgets, and egui itself (`bugis::egui`). These rules bind every GUI
+crate as if written in its own `AGENTS.md`, which points here.
+
+### The type scale is code, not advice
+
+`bugis::style::type_scale` holds the sizes (logical points; platform DPI
+and egui zoom apply on top):
+
+| Element | Points |
+|---|---:|
+| Page heading | 26 |
+| Section heading | 20 |
+| Main and secondary navigation tabs | 18 |
+| Workflow-stage tabs | 16 |
+| Questions, card titles, listed titles | 17.5 |
+| Research content, labels, inputs, buttons | 16 |
+| Supporting descriptions | 14 |
+| Nonessential metadata | 13 |
+
+Standard buttons are 40 pt tall (`style::button`), a page's primary action
+is `style::primary_button`, a page calls `style::reading_style` and a
+navigation row `style::navigation_style`. **Never write a literal font size
+or button height at a call site**: add a role to `bugis::style` instead,
+so every GUI changes together.
+
+### The rules
+
+1. **Human-first design.** Organise a page around the user's activity, not
+   the implementation's modules. For every UI change, state the user's
+   goal, the information they need, the next natural action, and the
+   interactions that can go. Never remove a scientific capability to
+   simplify a page.
+2. **Readability is mandatory.** Use the shared styles above. Default text
+   is comfortably readable; page headings, navigation, questions and
+   user-authored content form a clear hierarchy. Never shrink text to fit
+   more on screen.
+3. **Consistent controls.** One set of font sizes, button heights, padding,
+   spacing, selected states, dialog sizes and form fields, from bugis, not
+   per-view styling.
+4. **Content has priority.** The scientific content (the research, the
+   simulation, the figure) is the visual focus; controls support reading,
+   reasoning, annotating, linking and communicating without dominating.
+5. **Minimise unnecessary interaction.** Prefer direct, meaningful actions
+   (e.g. kovan's Supports / Contradicts over a generic Add then a choice).
+   No cycling buttons, redundant dialogs or needless navigation. **Keep an
+   explicit confirmation for every destructive operation.**
+6. **Navigation preserves context.** Switching views never silently
+   discards an open document, an editing session, unsaved work, research
+   context or navigation history. Reuse the app's navigation; never add a
+   second router.
+7. **Responsive layouts.** Usable at every window size and scale factor
+   (the mobile-first HARD RULE still binds demos): text wraps, dialogs do
+   not grow without bound, controls stay reachable, nothing clips or
+   overlaps. Use `type_scale::MAX_CONTENT_WIDTH` for text-heavy pages.
+8. **Desktop and web are consistent.** The same interaction principles and
+   semantics; platform differences only where infrastructure requires them.
+   Never duplicate domain logic in a front end.
+9. **The UI thread only draws** (the no-lagging HARD RULE): no expensive
+   filesystem, Git, PDF, indexing or physics work inside a render callback;
+   use the existing workers and caches, and show progress.
+10. **Visual verification.** A UI change is checked by rendering it: the
+    default scale, a larger one (150 %), a small window, long labels and
+    titles, empty and populated states, wrapping, button reach, navigation.
+    Compiling is not proof. When a screenshot or interactive check could not
+    be made, say so in the hand-off.
+11. **No data changes for cosmetic work.** Typography, navigation and layout
+    changes never touch a schema, an identity, provenance or relationship
+    semantics; authored data still changes only through the app's one write
+    path.
+12. **Keep the look.** Gruvbox Dark (default) and Light only; no decorative
+    clutter, gratuitous animation or a second design system.
+
+### Fonts and icons are bugis's (HARD RULE, 2026-12-16)
+
+**Maintainer decision (KOVAN 2027 storyline fix):** reusable font assets,
+symbols and icon definitions come from bugis, not from each application.
+
+- `style::install_fonts(ctx)` gives every GUI the same fonts: egui's
+  bundled set with egui's own **Hack** added as the proportional family's
+  last fallback (no new font bytes; Hack's licence ships in
+  `epaint_default_fonts`). Call it once per context beside
+  `Theme::apply`; the renderer stays the application's.
+- `style::Icon` is the shared icon set; `style::icon_button` (30 pt
+  target, tooltip required) and `style::grip` (a drag handle that never
+  looks like a button) draw it. A new icon is a new `Icon` variant whose
+  glyph `icons_render_after_install` proves draws; never a symbol egui's
+  fonts lack (`✕` U+2715 is in none of them).
+- **Large font files are not here yet.** `kopitiam-neovim` (separate
+  repository, crates.io) embeds the 2.4 MB JetBrains Mono Nerd Font (OFL-1.1)
+  for terminals. bugis does not depend on it (it pulls a terminal editor
+  stack, and bugis is `no_std` at its core), and no GUI here needs a Nerd
+  glyph today. When one does, the font moves here behind its own feature
+  with its OFL licence beside it, and kopitiam-neovim depends on bugis for
+  it: one copy, never two.
+
 ## The HTR-10 plant reports where its steam generator is (gh:#2036, 2026-12-01)
 
 `components::htr10_plant::draw_htr10_plant_layout` returns the canvas and

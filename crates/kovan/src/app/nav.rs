@@ -59,6 +59,7 @@ impl AppLocation {
             View::Wiki => "Wiki",
             View::Mindmap => "Mindmap",
             View::CraftReport => "Craft Report",
+            View::PeerReview => "Peer Review",
             View::CodeMap => "Code Map",
             View::CodeReview => "Code Review",
             View::AdvancedGit => "Repository management",

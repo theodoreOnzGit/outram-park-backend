@@ -134,6 +134,15 @@ pub mod fault_tree;
 #[cfg(feature = "egui")]
 pub mod tab_bar;
 
+/// The egui every OUTRAM PARK GUI draws with, re-exported so a front end
+/// can take egui, the theme and the style guide from one place
+/// (maintainer, 2026-12-16: "BUGIS becomes the central GUI library").
+#[cfg(feature = "egui")]
+pub use egui;
+/// The GUI style guide in code: type scale, headings, buttons, page and
+/// navigation styles (#2125). Rules: `AGENTS.md`, "GUI style guide".
+#[cfg(feature = "egui")]
+pub mod style;
 #[cfg(feature = "egui")]
 mod gui;
 #[cfg(feature = "egui")]

@@ -177,6 +177,71 @@ half-screen window, and typed text slid out of view (#2058).
 | `app::pdf_reader::tests::the_add_connection_window_shrinks_by_either_edge` | dragging the bottom or top edge 240 pt reaches the 200 pt minimum; 243 pt before (#2076) |
 | `app::pdf_reader::tests::the_page_context_panel_stays_inside_a_half_screen_window_while_editing` | the panel's right edge stays inside an 800, 960 or 1920 pt window while a block is edited; 910 pt in an 800 pt window before (#2058) |
 
+## KOVAN UI/UX Engineering Rules (HARD RULE, 2026-12-16)
+
+**Maintainer handover, 2026-12-16 (#2125, "KOVAN 2027 — Craft Report UI/UX
+Refinement").** These rules govern all future KOVAN desktop and web
+interface work. Their full text, with the type scale, is the workspace GUI
+style guide in [`crates/bugis/AGENTS.md`](../bugis/AGENTS.md), and the
+sizes are code in `bugis::style` (maintainer, same day: "the style guide
+should be hardcoded in BUGIS, and every gui crate should use BUGIS").
+kovan reaches them as `app::theme::…`, re-exports of `bugis::style`.
+
+1. **Human-first design.** KOVAN optimises for the researcher's cognitive
+   load: organise pages around researcher activities, not modules. Every UI
+   change names the researcher's goal, the information needed, the next
+   natural action, and the interactions it removes. Never remove a
+   scientific capability to simplify the interface.
+2. **Readability is mandatory.** Shared semantic typography only (page
+   heading 26, section 20, navigation 18, stage tabs 16, questions and card
+   titles 17.5, research content, labels, inputs and buttons 16, supporting
+   14, metadata 13). No tiny text for density.
+3. **Consistent controls.** Sizes, button heights (40 pt), padding,
+   spacing, selected states, dialog sizes and form fields from the shared
+   theme, not per-view styling.
+4. **Research content has priority.** Controls support reading, reasoning,
+   annotation, evidence linking and scientific communication without
+   dominating them.
+5. **Minimise unnecessary interaction.** Direct actions (Supports /
+   Contradicts, not a generic Add); no cycling buttons, redundant dialogs or
+   needless navigation. **Destructive operations keep an explicit
+   confirmation.**
+6. **Navigation preserves context.** Switching views never silently
+   discards active PDFs, report editing sessions, unsaved annotations,
+   research context or navigation history. Extend `View`, `Group`,
+   `LastPages` and `nav`; never add a parallel router.
+7. **Responsive layouts.** Usable at every window size and scale; text
+   wraps; dialogs do not expand uncontrollably (see the picker-window tests
+   above); nothing clips or overlaps.
+8. **Desktop/web consistency.** Shared interaction principles and research
+   semantics; scientific logic lives in `kovan-core` / `kovan-notes`, never
+   in a front end.
+9. **UI responsiveness.** No synchronous filesystem, Git, PDF or indexing
+   work in a render callback; reuse the caches and workers, show progress.
+10. **Visual verification.** Check default scale, 150 %, small windows,
+    long labels and titles, empty and populated states, wrapping, button
+    reach and navigation. Compiling is not proof; report when screenshots or
+    interactive checks could not be made.
+11. **No research-data changes for cosmetic work.** Typography, navigation
+    and layout never change schemas, artifact identities, provenance or
+    relationship semantics; authored data changes only through
+    `ResearchCommand`.
+12. **Cross-platform fonts, icons and control accessibility** (maintainer,
+    2026-12-16, "KOVAN 2027 — Storyline Button and Icon UI Fix"):
+    Essential KOVAN controls must use consistently rendered, recognizable
+    icons. Reuse shared font and symbol resources from BUGIS instead of
+    introducing application-specific font dependencies or relying on
+    system-installed fonts. Icon-only controls require descriptive
+    tooltips, adequate click targets and clear interaction states. Verify
+    rendering on Windows, KDE Plasma/Wayland and WASM where applicable.
+    Preserve existing keyboard accessibility and research workflows.
+    In code: `theme::install_fonts` once per context (the app does it
+    beside `Theme::apply`), `theme::icon_button(ui, Icon::…, tooltip)` for
+    an icon-only control, `theme::grip` for a drag handle; never a bare
+    symbol in `small_button`. egui draws only the fonts it is given, so a
+    glyph missing from them is a box on every platform: add the glyph to
+    `bugis::style::Icon`, where `icons_render_after_install` checks it.
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**

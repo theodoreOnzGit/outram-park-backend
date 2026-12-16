@@ -5109,6 +5109,66 @@ doc_hash = "sha256:984469295779abf4fdeb934be748d6c7156bbad7ec6b11c1ab03560629b78
 path = "crate::report"
 
 [[module."report.rs".function]]
+id = "fn:ad83bdf16b89d2f0"
+name = "HISTORY_STEPS"
+qual = "HISTORY_STEPS"
+item = "const"
+shape = "const"
+hash = "sha256:9a0344dd9de83a2bc7974f962c0ffe59d287a7a27260d0b5403d2c34a61a23bc"
+doc_hash = "sha256:b6b895868cc942b7512c049a58bd23cc0c29ed2f0b27d9032ae06d20e0ec817b"
+
+[[module."report.rs".function]]
+id = "fn:baf3db495253cfff"
+name = "History"
+qual = "History"
+item = "type"
+shape = "struct"
+hash = "sha256:c016414a25cc76c403445e6982bcf97ad267106afa3bcfdaf0025404ae897fba"
+doc_hash = "sha256:045897b513240859bfd1aa90cdcacf4ca35b80b045891116c0bc12af0b57169a"
+
+[[module."report.rs".function]]
+id = "fn:ffd1a62d31e1cfc7"
+name = "can_redo"
+qual = "History::can_redo"
+hash = "sha256:ad08b217f9d25485e8b06a84abfd7fdb11de65f0d64e44b5359a223a0cc53074"
+doc_hash = "sha256:ca0c1e350412f86dc624b64b92e638008ddef4d77497be4576c4bc0d665b077d"
+
+[[module."report.rs".function]]
+id = "fn:791e26b80633f8f3"
+name = "can_undo"
+qual = "History::can_undo"
+hash = "sha256:bd86d66e7a50763f130f170428982b12be5ed3c918b6bc5704c0ca0ee2530c6c"
+doc_hash = "sha256:a28eb93c9d8fa3cc8dce4538c41896bbb95a40b01e069a7f9f63ec7b347f071b"
+
+[[module."report.rs".function]]
+id = "fn:688e8b9b42c2617a"
+name = "clear"
+qual = "History::clear"
+hash = "sha256:9f95f1c81d44f1a980d555e7096b2b465ae84169002f396a40386ad5fae6c12b"
+doc_hash = "sha256:1449883806461e4125870ef46d292efb5103b2395a07c62de16f3bc57708f566"
+
+[[module."report.rs".function]]
+id = "fn:59df8850b113239f"
+name = "record"
+qual = "History::record"
+hash = "sha256:1e2a91773b35be408aa2328806ca622ca0d815df26e88d6ca2b1e6cc415325ef"
+doc_hash = "sha256:b271c22bed4b964c9c91354d55aeacae1f6408f5b5adc4744cba9d6091bb2bad"
+
+[[module."report.rs".function]]
+id = "fn:3149c4f4d66f06d8"
+name = "redo"
+qual = "History::redo"
+hash = "sha256:bddea551407b048b8eba1a568817b3a7a3ae1eac3d5bc9f1fba11ca035ed2eb0"
+doc_hash = "sha256:b191129e5fce5c2685d4cf38a6328fb37db78282e5d55241b728ab2961747018"
+
+[[module."report.rs".function]]
+id = "fn:f9516824b7f74070"
+name = "undo"
+qual = "History::undo"
+hash = "sha256:a9817639160e392fe712211730491c70b309dc45a45c935b07140834a186574d"
+doc_hash = "sha256:c909766f07acd52c1206cae0066d6cf00d3052579f9e3d40d3d0c305c963f106"
+
+[[module."report.rs".function]]
 id = "fn:8e713730964f4b73"
 name = "NOW"
 qual = "NOW"
@@ -5329,6 +5389,13 @@ hash = "sha256:bb1dfad76971827a884d24734bd27677541630f258fc9bb872124090dc3dcde6"
 doc_hash = "sha256:bce147802c1463192823419936b03f7625d17426f5513f9467cfbd0d1b0a38b9"
 
 [[module."report.rs".function]]
+id = "fn:5df8ae621260f713"
+name = "report_text"
+qual = "report_text"
+hash = "sha256:a08e0084d85f7a23368942e30888e8cadcc42d8db2a99622d8985723dfd3d076"
+doc_hash = "sha256:907bfb9064365a838427c01f2038df13c9c416e7ee82f045804c1e5b0fba310b"
+
+[[module."report.rs".function]]
 id = "fn:d410f60995f203ce"
 name = "reports_are_created_listed_reopened_and_kept_out_of_the_map"
 qual = "reports_are_created_listed_reopened_and_kept_out_of_the_map"
@@ -5342,6 +5409,13 @@ name = "reports_dir"
 qual = "reports_dir"
 hash = "sha256:566631253f2ecc22dcf2a98f17547c2dcb22d9953894e57ede6fae7e0a2313e2"
 doc_hash = "sha256:deb93a1ebcbd930caee2cc146738fdddecbf8a199983e7ea1ad80815f43258cc"
+
+[[module."report.rs".function]]
+id = "fn:6ab5387bedd3c870"
+name = "restore"
+qual = "restore"
+hash = "sha256:d28923b93cdf99665b8ea611dad054b857f898c974a63a83361be6144affe561"
+doc_hash = "sha256:46a610774db9ef303e0779d890fe99246974a65e72d5654d4edf3496986a9807"
 
 [[module."report.rs".function]]
 id = "fn:90707fc2f8c2155e"
@@ -5400,6 +5474,14 @@ name = "topic_marker_key"
 qual = "topic_marker_key"
 hash = "sha256:854f927b711c621c4900be053f7e0bef83ce67b26f781ab8cfda830bbe555f78"
 doc_hash = "sha256:134cfd992ff044e48d217b7d9296b663e920ac52faaa1a509138d6d23d24bbbc"
+
+[[module."report.rs".function]]
+id = "fn:bb0703956726cc6b"
+name = "undo_and_redo_restore_the_document_and_refuse_a_stale_file"
+qual = "undo_and_redo_restore_the_document_and_refuse_a_stale_file"
+hash = "sha256:b885b348e0717039e860b8ed6a3517ce99057beae7d9e63d0da708ca3b8f3d5e"
+doc_hash = "sha256:3c51e3d15990cf444d41e8b7ceb45b743bb18880895505df24595a97572c84aa"
+test = true
 
 [[module."report.rs".function]]
 id = "fn:53318189cd3bb3be"
@@ -5642,6 +5724,21 @@ name = "diff_against_head"
 qual = "diff_against_head"
 hash = "sha256:863965919de58cd57b90d65512329917551783b35f778d3d6396516032d68d51"
 doc_hash = "sha256:8a7c35ab1d138f89f2778b3ce8aa37ee0e08f7604120b7c417f139f212a8a01b"
+
+[[module."repository.rs".function]]
+id = "fn:479eed1eaa9076b8"
+name = "discard_changes"
+qual = "discard_changes"
+hash = "sha256:8d1b4a8602e4beccac85043c0a5814c83edf51756cb1e0252414fe279feb363b"
+doc_hash = "sha256:e94320f3b8e53e197acc07a811b3aba05482eaeb41b81e8a1877233e086e8ad3"
+
+[[module."repository.rs".function]]
+id = "fn:977aa1434376b9cf"
+name = "discarding_changes_returns_to_the_last_save"
+qual = "discarding_changes_returns_to_the_last_save"
+hash = "sha256:bc1c8a2a88cad76da302dad425b1e6bb26cb851b5443b1c0df6adb7c892b3369"
+doc_hash = "sha256:0de2faecbce0e7501aa1f4c4ce543a5991f209b7fc2820cd3ee8e24b3a63414a"
+test = true
 
 [[module."repository.rs".function]]
 id = "fn:ba90d8ca664ec4ec"

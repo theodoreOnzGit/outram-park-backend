@@ -152,9 +152,14 @@ enum View {
     /// The Code Review UI (`kovan-web`'s) over the Code Map view's
     /// workspace (GitHub #820); see [`code_review_view`].
     CodeReview,
-    /// The Craft Report page (#2103): the report-writing stages, each
-    /// "coming soon" until it is built, and the Bibliography.
+    /// The Craft Report page (#2103): ~~the report-writing stages, each
+    /// "coming soon" until it is built, and the Bibliography~~ (CORRECTED
+    /// 2026-12-16: the stages are built) the All Reports homepage and the
+    /// open report's stages; its tab is "Home" (#2125).
     CraftReport,
+    /// Craft Report's Peer Review workspace (#2125): Give Peer Review
+    /// (#2118) and Respond to Peer Review (#2117).
+    PeerReview,
 }
 
 /// What a click on the image currently means. Closed set, enum-dispatched.
@@ -1242,7 +1247,16 @@ impl DigitiseApp {
         // The second row: the tabs under the selected major tab.
         ui.horizontal_wrapped(|ui| {
             for (view, label) in self.group.sub_tabs() {
-                ui.selectable_value(&mut self.view, *view, *label);
+                // Craft Report's Home is its All Reports page: selected
+                // there, not while a report is being edited, and a click
+                // shows the list without closing the report (#2125).
+                let editing = *view == View::CraftReport && self.craft.editing();
+                if ui.selectable_label(self.view == *view && !editing, *label).clicked() {
+                    if *view == View::CraftReport {
+                        self.craft.go_home();
+                    }
+                    self.view = *view;
+                }
             }
             if self.group == tab_groups::Group::CodeMap
                 && ui
@@ -1302,7 +1316,7 @@ impl DigitiseApp {
             CraftAction::OpenEvidence { citekey, artifact: None } => self.open_paper_or_corpus_document(&citekey),
             CraftAction::OpenEvidence { citekey, artifact: Some(id) } => self.open_paper_then_artifact(&citekey, &id),
             CraftAction::Ingest => self.open_picker(FileDialogTarget::PdfIngest),
-            CraftAction::Bibliography => self.view = View::Bibliography,
+            CraftAction::ShowReport => self.view = View::CraftReport,
             CraftAction::GoToConcept(path) => {
                 // A path that is not a valid concept path (never one kovan
                 // stored) opens the map without a concept.
@@ -1741,6 +1755,9 @@ impl eframe::App for DigitiseApp {
     // CentralPanel last (same pattern as the workspace's digital-twin GUIs).
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.theme.apply(ui.ctx());
+        // The shared fonts (bugis), once: the storyline's icons draw on every
+        // platform without system fonts.
+        theme::install_fonts(ui.ctx());
         // Lock the signing key when kovan closes (GitHub #1020): it lives
         // in memory only and is zeroised as it drops.
         if ui.ctx().input(|i| i.viewport().close_requested()) {
@@ -2246,6 +2263,19 @@ impl eframe::App for DigitiseApp {
                 egui::CentralPanel::default().show(ui, |ui| {
                     egui::ScrollArea::vertical().id_salt("craft-page").show(ui, |ui| {
                         action = craft.ui(ui, root.as_ref(), index);
+                    });
+                });
+                if let Some(action) = action {
+                    self.craft_action(action);
+                }
+            }
+            View::PeerReview => {
+                let root = self.home.root().cloned();
+                let mut action = None;
+                let craft = &mut self.craft;
+                egui::CentralPanel::default().show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt("peer-review-page").show(ui, |ui| {
+                        action = craft.peer_review_page(ui, root.as_ref());
                     });
                 });
                 if let Some(action) = action {

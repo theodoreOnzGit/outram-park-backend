@@ -8,17 +8,20 @@
 //!
 //! ```text
 //!  top row:    [ Consolidate Knowledge ] [ Read Literature ] [ Craft Report ] [ Code Map ] [ Code Review ]
-//!  second row:  Open library,             Graph Digitiser,    Bibliography     Go to Code   PDF Reader,
-//!               Repository management     Table Digitiser,                     Review       Bibliography
-//!                                         Kvim Editor
+//!  second row:  Open library,             Graph Digitiser,    Home,            Go to Code   PDF Reader,
+//!               Repository management     Table Digitiser,    Peer Review,     Review       Bibliography
+//!                                         Kvim Editor         Bibliography
 //! ```
 //!
 //! - **Consolidate Knowledge** is the mindmap (renamed), opening on the 19
 //!   IAEA infrastructure areas, kovan's home screen.
 //! - **Read Literature** opens on the PDF reader; the digitisers and Kvim
 //!   sit under it.
-//! - **Craft Report** opens on its stage list; the stages not built yet say
-//!   "coming soon" (maintainer, 2026-12-16).
+//! - **Craft Report** ~~opens on its stage list; the stages not built yet say
+//!   "coming soon" (maintainer, 2026-12-16)~~ (CHANGED 2026-12-16, #2125):
+//!   **Home | Peer Review | Bibliography**. Home is the All Reports page
+//!   (an open report stays open behind it); Peer Review holds Give and
+//!   Respond to Peer Review.
 //! - The global **Home** and **Wiki** tabs are gone. Home's page stays as
 //!   "Open library" (open or create a folder; its recent-folders list is
 //!   deprecated, maintainer 2026-12-16: "too much info"). The Wiki is
@@ -89,7 +92,13 @@ impl Group {
                 (View::TableDigitiser, "Table Digitiser"),
                 (View::KvimEditor, "Kvim Editor"),
             ],
-            Group::CraftReport => &[(View::Bibliography, "Bibliography")],
+            // #2125 (maintainer, 2026-12-16): Home | Peer Review |
+            // Bibliography, in that order. Home is the All Reports page.
+            Group::CraftReport => &[
+                (View::CraftReport, "Home"),
+                (View::PeerReview, "Peer Review"),
+                (View::Bibliography, "Bibliography"),
+            ],
             // Its second row is one button, "Go to Code Review".
             Group::CodeMap => &[],
             Group::CodeReview => &[
@@ -203,7 +212,7 @@ mod tests {
         assert_eq!(last.on_click(Group::ConsolidateKnowledge, Group::CodeMap), View::CodeMap);
     }
 
-    const EVERY_VIEW: [View; 13] = [
+    const EVERY_VIEW: [View; 14] = [
         View::Home,
         View::Wiki,
         View::Digitiser,
@@ -217,6 +226,7 @@ mod tests {
         View::CodeMap,
         View::CodeReview,
         View::CraftReport,
+        View::PeerReview,
     ];
 
     /// The layout the maintainer asked for (#2103, 2026-12-16): five major
@@ -232,12 +242,16 @@ mod tests {
         );
         assert_eq!(labels(Group::ConsolidateKnowledge), ["Open library", "Repository management"]);
         assert_eq!(labels(Group::ReadLiterature), ["Graph Digitiser", "Table Digitiser", "Kvim Editor"]);
-        assert_eq!(labels(Group::CraftReport), ["Bibliography"]);
+        // ~~["Bibliography"]~~ CHANGED 2026-12-16 (#2125).
+        assert_eq!(labels(Group::CraftReport), ["Home", "Peer Review", "Bibliography"]);
         assert!(labels(Group::CodeMap).is_empty());
         assert_eq!(labels(Group::CodeReview), ["PDF Reader", "Bibliography"]);
         assert_eq!(Group::ReadLiterature.main(), View::PdfReader, "the reader is Read Literature's own page");
         for g in Group::ALL {
-            assert!(!labels(g).iter().any(|l| *l == "Home" || *l == "Wiki"), "{g:?}");
+            // No global Home or Wiki tab; Craft Report's own Home is its
+            // All Reports page (#2125).
+            assert!(!labels(g).iter().any(|l| *l == "Wiki"), "{g:?}");
+            assert!(g == Group::CraftReport || !labels(g).contains(&"Home"), "{g:?}");
         }
         for v in EVERY_VIEW {
             assert!(Group::ALL.iter().any(|g| g.holds(v)), "{v:?} is under no major tab");
