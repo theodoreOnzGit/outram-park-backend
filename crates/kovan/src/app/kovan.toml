@@ -1949,7 +1949,7 @@ name = "CraftAction"
 qual = "CraftAction"
 item = "type"
 shape = "enum"
-hash = "sha256:f2293639ca756f4e46e5b15f793210d715d80aa81aa20d2a9a95a42e9db0b6bf"
+hash = "sha256:aaf5ba2901f24e721c84d6e7999c8e4c96deee40a8b45fdf182da105ee8b79d9"
 doc_hash = "sha256:bcd2e2f3f6e1b75993cf299bf85dab04c89f504815eb91baf464019ca7a7e390"
 
 [[module."craft_report.rs".function]]
@@ -1958,7 +1958,7 @@ name = "CraftReportState"
 qual = "CraftReportState"
 item = "type"
 shape = "struct"
-hash = "sha256:fce215ada170de6723ea7ad0d3a666ab3a8660c658846824d22d9f57f3f3e3e7"
+hash = "sha256:23c717258170da7cdc756091b69746fb6b33dc76a8d16e8e73467b5e26d06b22"
 doc_hash = "sha256:aab0584c0277ae805a2c9f3c84a742426ec1fd7b01a10f5845aef9650c72417e"
 
 [[module."craft_report.rs".function]]
@@ -2063,7 +2063,7 @@ doc_hash = "sha256:1835f5bde58089d0903d1e6e8c3004b57cf8409b34bc740550da6a4012c3b
 id = "fn:d7fe1e685e53f4c5"
 name = "evidence_ui"
 qual = "CraftReportState::evidence_ui"
-hash = "sha256:f9eae603f55fd7f0ac148306d7e8bc8a00cf0173c41e7a0fa015aafce9e868f2"
+hash = "sha256:5b625bf6a0a25a34cf2be84349baf90c801e547f366dbd33b7d14350033ab102"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."craft_report.rs".function]]
@@ -2077,8 +2077,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:ed8b839e943f2087"
 name = "export_bibliography"
 qual = "CraftReportState::export_bibliography"
-hash = "sha256:d30abd757e18426fe1b5f478b058c723b6d08da50efa7a048e2c1b7d38d4fdff"
-doc_hash = "sha256:966d760d6ef38c0766682730c49dd6b3046e8c7e7960e2579d7503143bb1328f"
+hash = "sha256:7d8e71c3c63ed283664376e831eeabede1ed7fe9b417adae7f6509881bcc334c"
+doc_hash = "sha256:3214132abb4fb1f8f66753f45d615b34c52d2e72e661541f24790c0dfceeae4e"
 
 [[module."craft_report.rs".function]]
 id = "fn:92bdf6fa788e61f2"
@@ -2268,6 +2268,13 @@ name = "run"
 qual = "CraftReportState::run"
 hash = "sha256:dce057c8441d29e40da708466ced4b35ac5e2d5d52348f735fb65cb4da39501d"
 doc_hash = "sha256:59c2007e367737e15dfdede4b399ff7916a38e6ef91ddbb6eb5bdde8a21d55b2"
+
+[[module."craft_report.rs".function]]
+id = "fn:b45710a012c188b2"
+name = "save_bibliography"
+qual = "CraftReportState::save_bibliography"
+hash = "sha256:355de1d9c3f487a68a8bfa17bf96f3d8b4b0d42a2660ee446abc7c5d4bdab199"
+doc_hash = "sha256:f7b465bfc8327b8de97fc0eb7933b9d2e01dc15a5d1bfc69271f90d875da90b4"
 
 [[module."craft_report.rs".function]]
 id = "fn:e665a8a0beaffffd"
@@ -2503,7 +2510,7 @@ test = true
 id = "fn:c21217b128f21dd2"
 name = "export_bibliography_writes_the_cited_references_and_names_the_missing"
 qual = "export_bibliography_writes_the_cited_references_and_names_the_missing"
-hash = "sha256:085c833acbce2dd186bc16b36be757a9a5838e1390ba18efb10147af83539ba3"
+hash = "sha256:b1c0b301ae2262d0ad6f0b64169c3feec8c8476819d2f9430a1617af80aa07d0"
 doc_hash = "sha256:ce4b68b59cc0f2a8a7705438fca855ec3469c6aeeb12e1c59f8ddb251c48429a"
 test = true
 
@@ -3041,14 +3048,14 @@ name = "FileDialogTarget"
 qual = "FileDialogTarget"
 item = "type"
 shape = "enum"
-hash = "sha256:e38c92265eeeb272822631663e237f5a3a7a8ab79836e8b5e3425c89f8255678"
+hash = "sha256:eda8738166f58d41190911fdff491253059c676a7a9fe1c1133dcf9bc902d577"
 doc_hash = "sha256:88fe3e7fd8463651891212f9672de4e6fb151e9d1954fc1f9e3f9c01f010d556"
 
 [[module."file_picker.rs".function]]
 id = "fn:0f318fb9a663b5ed"
 name = "default_filter"
 qual = "FileDialogTarget::default_filter"
-hash = "sha256:b8a036294c9d332733797fe94e48e254eaa7ae0aaa7afe274d72b166b9f1850f"
+hash = "sha256:de63750cf4c0d9a25821f33278b5a8e52f5bcaf326bab5f68c4d345794bacb01"
 doc_hash = "sha256:0f4cee77bf08a6ae7bc5eee6a42011db6605330721d5b935f7cc50746939d1c7"
 
 [[module."file_picker.rs".function]]
@@ -3062,7 +3069,7 @@ doc_hash = "sha256:1be331a7df141e216b7e4447ba524c9f74f6d76344b69a1626ecdb508a86b
 id = "fn:4325df73630a1088"
 name = "is_save"
 qual = "FileDialogTarget::is_save"
-hash = "sha256:b9f7faa19b66b90bf0ace111f77e586d5f522c4bc81d2e45725538b56dde0f1b"
+hash = "sha256:6a3301b446910ee987f34d37d408ee0e6022e471251c788ba8aad155d0ef6cbd"
 doc_hash = "sha256:e02cee1fb3a6fa4d2a5b337efb9cfa7583a91def461674b0feeaf53fe8235a6b"
 
 [[module."file_picker.rs".function]]
@@ -3071,22 +3078,36 @@ name = "FilePicker"
 qual = "FilePicker"
 item = "type"
 shape = "struct"
-hash = "sha256:6dc3f99ebedd4a4d6ff44d9b068de824f15ba2dec50c7f6b4f5b31150ff84046"
+hash = "sha256:50da005bd35d5911229e4db19a64c24f218ada197641c05f861d1733313ef553"
 doc_hash = "sha256:c9f068fb19708bd071237533536458d72d5c4c97aae0d654dd87df586a10c65a"
 
 [[module."file_picker.rs".function]]
 id = "fn:3ff24620163ccbae"
 name = "default"
 qual = "FilePicker::default"
-hash = "sha256:a94a15eaf6a5dcbbbba69d2bcd5367facd7b6a3d91907863a49a2d3b73b8106b"
+hash = "sha256:4367330bf0f7aef98c1f4109f874b1355f7578a10be5693728263095dfc6cd6b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."file_picker.rs".function]]
 id = "fn:498db2c68463b840"
 name = "open"
 qual = "FilePicker::open"
-hash = "sha256:88d65682ba0b21b5e7ba0514ecaeedc8bfe67f1c661b6c1efa9e492c07aa7a01"
+hash = "sha256:77b35397c9fb4895dffb5db08a2d7479904a05b7b20299867d7410b1d9c84706"
 doc_hash = "sha256:c963d651422d535719b72d2e9322380c3e8c1a74739567a2861d47677cda8337"
+
+[[module."file_picker.rs".function]]
+id = "fn:30bc9e82d1e8070f"
+name = "open_in"
+qual = "FilePicker::open_in"
+hash = "sha256:ebe41c69c355af610be5671e68f2c893af5ea906d8d4293112dca15f5a3cbb5e"
+doc_hash = "sha256:db08e1f889851663d4ea58a9f4950e7bcdf9d2cad8f9e16840047291f041b860"
+
+[[module."file_picker.rs".function]]
+id = "fn:8ae49cb899d44adc"
+name = "open_target"
+qual = "FilePicker::open_target"
+hash = "sha256:a62b2712a7d6f6b72fa598d382d30409a332834b9825fc84ff09e88f8d3c0dcb"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."file_picker.rs".function]]
 id = "fn:a2548631bc624db7"
@@ -3125,6 +3146,14 @@ name = "each_target_picks_the_right_kind_of_path"
 qual = "each_target_picks_the_right_kind_of_path"
 hash = "sha256:790c7dcef01a2bceb428bd8c8d67f65e52c8ee91d1af8e715d8a82ff0c6bdc19"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."file_picker.rs".function]]
+id = "fn:4edf57aa0a46f53e"
+name = "the_bibliography_dialog_saves_a_bib_in_the_given_folder"
+qual = "the_bibliography_dialog_saves_a_bib_in_the_given_folder"
+hash = "sha256:68905ab3963e6d48da5fdc179ed1852967517517c7bc7c9b2ca5521f7e4559a6"
+doc_hash = "sha256:dcecd810029573812b54026176b00d552016bf9c3b3fed8bbdda00fbabbfab26"
 test = true
 
 [module."headless_shot.rs"]
@@ -4869,7 +4898,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:3f5472206dee6a82f163980641fca7855eb466028b1cb755a85dcf7b5ef94dc4"
+hash = "sha256:c14431c22f4b607a67f2e4e24f8225a3ad78081da6071113718efb7c35dbb5d0"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -4904,7 +4933,7 @@ doc_hash = "sha256:ebfcba9feade56ec80729bef37a1bc2542b3b27fba3a0f3ae99e659ed8915
 id = "fn:ff79c94424250fa1"
 name = "craft_action"
 qual = "DigitiseApp::craft_action"
-hash = "sha256:a94ca04f411cfefc9586425965cf0ec35b7dc34591d84ab5bae88acdb1b92247"
+hash = "sha256:808d838a66b152e837f4bd6990c95b2eac22731c1e0d3af9f0660b66198c2354"
 doc_hash = "sha256:55a48228e554c2460f1a1e72a369e2fc2d31560ba34612316145bdc3f6e3bca9"
 
 [[module."mod.rs".function]]
@@ -4939,7 +4968,7 @@ doc_hash = "sha256:b31f1c255439184bb7e04dd74aa9e22abcc0dfcac90ebf7505dad192292fb
 id = "fn:8603c1a0f5edb253"
 name = "handle_picked_file"
 qual = "DigitiseApp::handle_picked_file"
-hash = "sha256:3987138ad9f1e06ed69b43b2196a0798d1ed39aa7af995543f125409034761c5"
+hash = "sha256:271974f34d14000551770a4d4ea1c7bbdeb4a4ef9ac85a0d645dde420055bf5e"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]

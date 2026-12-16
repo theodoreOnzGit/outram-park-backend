@@ -1348,11 +1348,14 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Literature Review with that node selected. In the PDF reader, Page
   context offers **Ingest PDF** for a PDF that is not a paper yet, and
   comes back to the same page (#2131).
-  **Export Bibliography** (far right of the 2b/3 toolbar) writes the
+  **Export Bibliography** (far right of the 2b/3 toolbar) saves the
   BibTeX of every paper and artifact the report cites, each once and in
-  the order first cited, from the library's bibliography to the report's
-  `exports/references.bib` (and the clipboard), and names any cited key
-  the library lacks (#2132).
+  the order first cited, from the library's bibliography, and names any
+  cited key the library lacks (#2132). ~~It writes the report's
+  `exports/references.bib` and the clipboard~~ **CHANGED 2026-12-16
+  (maintainer: "I'd rather have file dialog"):** a save dialog asks where,
+  opening in the folder last saved to, else the report's folder, with
+  `<report>.bib` suggested.
   Nothing is written for the researcher, and nothing is sent anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared

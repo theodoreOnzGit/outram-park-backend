@@ -59,6 +59,10 @@ pub(super) enum FileDialogTarget {
     /// Picked PDF is a confidential manuscript, read without ingesting it
     /// (#2118).
     Manuscript,
+    /// Picked path is where a Craft Report's bibliography is saved (#2132,
+    /// maintainer 2026-12-16: "I'd rather have file dialog which shows me
+    /// where to export the bib file").
+    BibliographyExport,
 }
 
 impl FileDialogTarget {
@@ -82,7 +86,7 @@ impl FileDialogTarget {
     pub(super) fn is_save(self) -> bool {
         matches!(
             self,
-            Self::JsonExport | Self::CsvExport | Self::KeyExport
+            Self::JsonExport | Self::CsvExport | Self::KeyExport | Self::BibliographyExport
         )
     }
 
@@ -99,6 +103,7 @@ impl FileDialogTarget {
             Self::CsvExport | Self::ReportCsv => Some("CSV"),
             Self::Manuscript => Some("PDF"),
             Self::KeyExport | Self::KeyImport => Some("Kovan key"),
+            Self::BibliographyExport => Some("BibTeX"),
             Self::KovanRootOpen
             | Self::KovanRootCreate
             | Self::SetupFolder
@@ -133,6 +138,7 @@ impl Default for FilePicker {
                 .add_file_filter_extensions("PDF", vec!["pdf"])
                 .add_file_filter_extensions("JSON", vec!["json"])
                 .add_file_filter_extensions("Kovan key", vec!["kovankey"])
+                .add_file_filter_extensions("BibTeX", vec!["bib"])
                 .default_file_filter("Images"),
             target: None,
         }
@@ -146,6 +152,20 @@ impl FilePicker {
     /// `file_name` is the default name for a save target (the exported
     /// key's own name, GitHub #1020); empty for none.
     pub(super) fn open(&mut self, target: FileDialogTarget, file_name: &str) {
+        // The dialog's own default: the folder the last pick came from.
+        self.dialog.config_mut().opening_mode = egui_file_dialog::OpeningMode::LastPickedDir;
+        self.open_target(target, file_name);
+    }
+
+    /// [`Self::open`] in folder `dir`, whatever was picked before: the
+    /// picker opens where the current value is (the file-picker rule).
+    pub(super) fn open_in(&mut self, target: FileDialogTarget, dir: &std::path::Path, file_name: &str) {
+        self.dialog.config_mut().opening_mode = egui_file_dialog::OpeningMode::AlwaysInitialDir;
+        self.dialog.config_mut().initial_directory = dir.to_path_buf();
+        self.open_target(target, file_name);
+    }
+
+    fn open_target(&mut self, target: FileDialogTarget, file_name: &str) {
         self.dialog.config_mut().default_file_name = file_name.to_string();
         self.target = Some(target);
         if target.is_directory() {
@@ -212,5 +232,24 @@ mod tests {
         assert_eq!(picker.target, Some(FileDialogTarget::CodeMapWorkspace));
         picker.open(FileDialogTarget::KeyExport, "alice.kovankey");
         assert_eq!(picker.target, Some(FileDialogTarget::KeyExport));
+    }
+
+    /// The bibliography's save dialog (#2132) saves a `.bib` and opens in
+    /// the folder it is given, every time; an ordinary open goes back to
+    /// the folder of the last pick.
+    #[test]
+    fn the_bibliography_dialog_saves_a_bib_in_the_given_folder() {
+        assert!(FileDialogTarget::BibliographyExport.is_save());
+        assert!(!FileDialogTarget::BibliographyExport.is_directory());
+        assert_eq!(FileDialogTarget::BibliographyExport.default_filter(), Some("BibTeX"));
+        let d = tempfile::tempdir().expect("tempdir");
+        let mut picker = FilePicker::default();
+        picker.open_in(FileDialogTarget::BibliographyExport, d.path(), "loop.bib");
+        assert_eq!(picker.target, Some(FileDialogTarget::BibliographyExport));
+        assert_eq!(picker.dialog.config_mut().initial_directory, d.path());
+        assert_eq!(picker.dialog.config_mut().default_file_name, "loop.bib");
+        assert_eq!(picker.dialog.config_mut().opening_mode, egui_file_dialog::OpeningMode::AlwaysInitialDir);
+        picker.open(FileDialogTarget::Pdf, "");
+        assert_eq!(picker.dialog.config_mut().opening_mode, egui_file_dialog::OpeningMode::LastPickedDir);
     }
 }

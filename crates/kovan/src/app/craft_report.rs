@@ -96,6 +96,9 @@ pub(super) enum CraftAction {
     ShowReport,
     /// Go to a concept on the KOVAN Concept Map (#2109): its topic path.
     GoToConcept(String),
+    /// Choose where to save the bibliography (#2132): the save dialog
+    /// opens in `dir` with `file_name` suggested.
+    SaveBibliography { dir: std::path::PathBuf, file_name: String },
 }
 
 /// A storyline node being dragged (#2107).
@@ -171,6 +174,11 @@ pub(super) struct CraftReportState {
     focus: Option<String>,
     /// The report title being edited in place (#2131); `None` when not.
     retitle: Option<String>,
+    /// The bibliography waiting for the save dialog's answer (#2132).
+    pending_bibliography: Option<store::Bibliography>,
+    /// The folder the bibliography was last saved to, where the dialog
+    /// opens next time.
+    bibliography_dir: Option<std::path::PathBuf>,
     /// New-answer buffers, by wizard question key.
     new_answer: HashMap<String, String>,
     headlines_only: bool,
@@ -776,11 +784,14 @@ impl CraftReportState {
         };
     }
 
-    /// Export Bibliography (#2132): the report's cited references as
-    /// BibTeX, written to the report's `exports/references.bib` and copied
-    /// to the clipboard like Export guide; keys the library lacks are named
-    /// in the message. Reads the report and the library, writes nothing else.
-    fn export_bibliography(&mut self, ctx: &egui::Context, root: &KovanRoot, r: &Report) {
+    /// Export Bibliography (#2132): builds the report's cited references
+    /// as BibTeX and asks where to save them. The save dialog opens in the
+    /// folder last saved to, else the report's own folder, with
+    /// `<report>.bib` suggested; [`Self::save_bibliography`] writes it.
+    /// Reads the report and the library, writes nothing until a file is
+    /// chosen.
+    fn export_bibliography(&mut self, root: &KovanRoot, r: &Report, action: &mut Option<CraftAction>) {
+        let Some(slug) = self.open.clone() else { return };
         let bib = match store::bibliography(root, r) {
             Ok(b) => b,
             Err(e) => {
@@ -792,13 +803,33 @@ impl CraftReportState {
             self.message = "This report cites no papers or artifacts yet.".into();
             return;
         }
-        self.export(ctx, root, "references.bib", &bib.bibtex);
-        if !bib.unresolved.is_empty() {
-            self.message = format!(
-                "{} {} of {} cited references are not in the library's bibliography: {}.",
-                self.message, bib.unresolved.len(), bib.cited, bib.unresolved.join(", ")
-            );
-        }
+        let dir = match self.bibliography_dir.clone() {
+            Some(d) if d.is_dir() => d,
+            _ => store::report_dir(root, &slug),
+        };
+        self.pending_bibliography = Some(bib);
+        *action = Some(CraftAction::SaveBibliography { dir, file_name: format!("{slug}.bib") });
+    }
+
+    /// Write the bibliography [`Self::export_bibliography`] built to `path`,
+    /// the file the save dialog chose; keys the library lacks are named in
+    /// the message. Nothing is written without a pending bibliography.
+    pub(super) fn save_bibliography(&mut self, path: &std::path::Path) {
+        let Some(bib) = self.pending_bibliography.take() else { return };
+        self.message = match store::write_export(path, &bib.bibtex) {
+            Ok(()) => {
+                self.bibliography_dir = path.parent().map(std::path::Path::to_path_buf);
+                let mut m = format!("Saved {} reference(s) to {}.", bib.cited - bib.unresolved.len(), path.display());
+                if !bib.unresolved.is_empty() {
+                    m = format!(
+                        "{m} {} of {} cited references are not in the library's bibliography: {}.",
+                        bib.unresolved.len(), bib.cited, bib.unresolved.join(", ")
+                    );
+                }
+                m
+            }
+            Err(e) => e.to_string(),
+        };
     }
 
     // ---------------------------------------------------------- stage 1
@@ -1274,8 +1305,8 @@ impl CraftReportState {
                 ui.weak("Link your own results (stage 1 datasets) and literature to the claims. Results stay tentative until scrutinised.");
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add(theme::button("Export Bibliography")).on_hover_text("BibTeX of every paper and artifact this report cites, each once, from the library's bibliography (#2132)").clicked() {
-                    self.export_bibliography(ui.ctx(), root, r);
+                if ui.add(theme::button("Export Bibliography")).on_hover_text("Save the BibTeX of every paper and artifact this report cites, each once, from the library's bibliography; you choose where (#2132)").clicked() {
+                    self.export_bibliography(root, r, action);
                 }
             });
         });
@@ -2259,11 +2290,31 @@ mod tests {
         s.stage = Stage::Literature;
         page_frame(&ctx, &mut s, &root, &index, Vec::new());
         let r = s.report.clone().expect("open");
-        s.export_bibliography(&ctx, &root, &r);
-        let out = std::fs::read_to_string(store::report_dir(&root, &slug).join("exports/references.bib")).expect("written");
+        // The click asks where to save, in the report's folder, writing nothing.
+        let mut action = None;
+        s.export_bibliography(&root, &r, &mut action);
+        match action {
+            Some(CraftAction::SaveBibliography { dir, file_name }) => {
+                assert_eq!((dir, file_name), (store::report_dir(&root, &slug), format!("{slug}.bib")));
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(!store::report_dir(&root, &slug).join("exports").exists(), "nothing written before a file is chosen");
+        // The chosen file gets the references; the missing key is named.
+        let chosen = d.path().join("elsewhere").join("paper.bib");
+        s.save_bibliography(&chosen);
+        let out = std::fs::read_to_string(&chosen).expect("written");
         assert!(out.contains("@article{wang2018") && out.contains("Pebble Flow"), "{out}");
         assert!(s.message.contains("1 of 2") && s.message.contains("gone2001"), "{}", s.message);
         assert_eq!(store::report_text(&root, &slug).expect("text"), text, "report untouched");
+        // The next export opens where the last one was saved.
+        let mut action = None;
+        s.export_bibliography(&root, &r, &mut action);
+        assert!(matches!(action, Some(CraftAction::SaveBibliography { ref dir, .. }) if *dir == d.path().join("elsewhere")), "{action:?}");
+        // A pick with nothing pending writes nothing.
+        s.pending_bibliography = None;
+        s.save_bibliography(&d.path().join("stray.bib"));
+        assert!(!d.path().join("stray.bib").exists());
     }
 
     /// Click-to-edit: a click inside a heading puts the caret where it

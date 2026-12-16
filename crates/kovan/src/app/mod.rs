@@ -1390,6 +1390,9 @@ impl DigitiseApp {
             CraftAction::OpenEvidence { citekey, artifact: Some(id) } => self.open_paper_then_artifact(&citekey, &id),
             CraftAction::Ingest => self.open_picker(FileDialogTarget::PdfIngest),
             CraftAction::ShowReport => self.view = View::CraftReport,
+            CraftAction::SaveBibliography { dir, file_name } => {
+                self.file_picker.open_in(FileDialogTarget::BibliographyExport, &dir, &file_name);
+            }
             CraftAction::GoToConcept(path) => {
                 // A path that is not a valid concept path (never one kovan
                 // stored) opens the map without a concept.
@@ -1442,6 +1445,7 @@ impl DigitiseApp {
                     self.craft.keep_reviewer_document(&root, &picked.path);
                 }
             }
+            FileDialogTarget::BibliographyExport => self.craft.save_bibliography(&picked.path),
             FileDialogTarget::PeerReviewFolder => self.craft.open_peer_folder(&picked.path),
             // A confidential manuscript (#2118): shown in the reader, never
             // offered for ingest, and no paper's notes take its notes.
