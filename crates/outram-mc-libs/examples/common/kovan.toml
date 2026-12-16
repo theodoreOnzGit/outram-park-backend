@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/outram-mc-libs/examples/common"
+test_ids = ["crates/outram-mc-libs/tests/model_lct008_tutorial.rs::tutorial_lct008_transports_like_the_hand_built_model"]
 
 [module."fhr_unit_cell.rs"]
 path = "crate::mc_demo::dhshort::model::fhr"
@@ -349,3 +350,18 @@ name = "report_omissions"
 qual = "report_omissions"
 hash = "sha256:40846d7b2cd0f788fae84202e00f7229e89296439c322b8eb2e73f62cccf4c57"
 doc_hash = "sha256:671ebbd95c51b8b28bcc78267c436c9f7d408c2aab5612a085b6a8408531ef91"
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = ["#0"]
+failed = []
+targets = ["#0"]

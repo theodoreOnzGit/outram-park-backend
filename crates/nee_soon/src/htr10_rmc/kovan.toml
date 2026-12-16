@@ -3,6 +3,13 @@ kind = "code_folder"
 crate = "nee_soon"
 dir = "crates/nee_soon/src/htr10_rmc"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::the_native_pipeline_builds_the_core_and_runs_it",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_godiva_keff_run_counts_close_and_crosses_the_worker_boundary",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_hst009_rung_thermalises_and_runs_its_keff",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_jemima_rung_tracks_neutrons_and_runs_its_keff",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_lct008_rung_runs_a_whole_core_keff",
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/nee_soon/src/htr10_rmc/bed.rs::a_seker_bed_of_n_layers_is_as_tall_as_the_tabulated_height",
     "crates/nee_soon/src/htr10_rmc/bed.rs::a_taller_loading_does_not_reshuffle_the_balls_below",
     "crates/nee_soon/src/htr10_rmc/bed.rs::every_kept_seker_ball_is_whole",
@@ -52,6 +59,7 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/explicit_bed_tests.rs::the_paper_assignment_leaves_the_conus_dummy",
     "crates/nee_soon/src/htr10_rmc/parametric.rs::a_refused_setting_builds_nothing",
     "crates/nee_soon/src/htr10_rmc/parametric.rs::a_slot_off_its_zone_temperature_moves_only_that_slot",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::a_worth_case_runs_end_to_end",
     "crates/nee_soon/src/htr10_rmc/parametric.rs::one_temperature_is_the_single_temperature_model",
     "crates/nee_soon/src/htr10_rmc/parametric.rs::the_command_line_sets_every_setting",
     "crates/nee_soon/src/htr10_rmc/parametric.rs::the_rods_in_case_and_the_poured_bed_are_the_records",
@@ -84,6 +92,7 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/zones.rs::the_reflector_boxes_fall_into_three_regions",
     "crates/nee_soon/src/htr10_rmc/zones.rs::the_split_is_the_identity_at_one_temperature",
     "crates/nee_soon/src/htr10_rmc/zones.rs::the_temperature_range_and_the_triso_warning",
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
 ]
 
 [module."bed.rs"]
@@ -4859,17 +4868,10 @@ hash = "sha256:8b1918d69554ec19957e8dcb823548ee77348bab77afe92bc87e94b9cd80c00f"
 doc_hash = "sha256:4f933468c945430db0ffb6084a37dd09c19d5f3c4ee37a17995d42befa6923cd"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
     "#7",
     "#8",
     "#9",
@@ -4919,7 +4921,6 @@ passed = [
     "#53",
     "#54",
     "#55",
-    "#56",
     "#57",
     "#58",
     "#59",
@@ -4944,12 +4945,37 @@ passed = [
     "#78",
     "#79",
     "#80",
+    "#81",
+    "#82",
+    "#83",
+    "#84",
+    "#85",
+    "#86",
+    "#87",
+    "#88",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#1",
+    "#2",
+    "#4",
+    "#6",
+    "#89",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#56",
+    "#89",
+]

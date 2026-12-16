@@ -70,6 +70,8 @@ test_ids = [
     "crates/outram-mc-libs/tests/surface_source_two_stage.rs::a_replayed_crossing_carries_its_recorded_weight",
     "crates/outram-mc-libs/tests/surface_source_two_stage.rs::a_truncated_bank_is_refused_rather_than_replayed",
     "crates/outram-mc-libs/tests/surface_source_two_stage.rs::a_two_stage_surface_source_run_reproduces_the_single_stage_answer",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::cell_instance_vs_openmc",
+    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::distribcell_vs_openmc",
     "crates/outram-mc-libs/tests/temperature_precedence.rs::which_temperature_takes_precedence",
     "crates/outram-mc-libs/tests/track_capture.rs::a_surface_source_records_every_crossing_with_its_weight",
     "crates/outram-mc-libs/tests/track_capture.rs::track_capture_does_not_perturb_the_run",
@@ -395,8 +397,6 @@ passed = [
     "#64",
     "#65",
     "#66",
-    "#67",
-    "#68",
     "#69",
     "#70",
     "#71",
@@ -410,12 +410,23 @@ passed = [
     "#79",
     "#80",
     "#81",
+    "#82",
+    "#83",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#37",
+    "#67",
+    "#68",
+]
 failed = []
+targets = [
+    "#37",
+    "#67",
+    "#68",
+]

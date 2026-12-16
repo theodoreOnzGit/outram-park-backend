@@ -211,3 +211,17 @@ qual = "FHRSimulatorApp::four_branch_pri_and_intermediate_loop_single_time_step"
 hash = "sha256:3cc89536f2bec6de27166c992cdaa7592aa350dc5e4e8e5b7ad600b2b3f474f0"
 doc_hash = "sha256:3d03a5f257ad012337640d0140313f1f20dda3cd5d11282850ef6c96773779e0"
 physical_interface = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/distributions"
 test_ids = [
+    "crates/outram-mc-libs/tests/secondary_samplers_vs_openmc_code_to_code.rs::maxwell_and_watt_spectra_match_openmc",
     "crates/raffles/src/distributions/seeded.rs::sample_exp_mean",
     "crates/raffles/src/distributions/seeded.rs::sample_normal_mean_and_variance",
     "crates/raffles/src/distributions/seeded.rs::uniform_stays_in_range",
@@ -78,19 +79,20 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
+    "#3",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = ["#0"]
 failed = []
+targets = ["#0"]

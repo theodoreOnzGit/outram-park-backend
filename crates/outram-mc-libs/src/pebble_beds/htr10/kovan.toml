@@ -17,6 +17,7 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/tests.rs::every_boron_bearing_material_carries_natural_b11",
     "crates/nee_soon/src/htr10_rmc/tests.rs::every_stated_quantity_closes_against_its_derivation",
     "crates/nee_soon/tests/htr10_correct_physics_is_default.rs::the_default_materials_carry_c13_helium_and_nickel",
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
     "crates/outram-mc-libs/src/pebble_beds/htr10/tests.rs::natural_carbon_is_split_c12_c13_and_conserved",
     "crates/outram-mc-libs/src/pebble_beds/htr10/tests.rs::the_atom_densities_match_values_computed_independently_from_table_2",
     "crates/outram-mc-libs/src/pebble_beds/htr10/tests.rs::the_boron_readings_are_genuinely_different_compositions",
@@ -539,7 +540,6 @@ passed = [
     "#11",
     "#12",
     "#13",
-    "#14",
     "#15",
     "#16",
     "#17",
@@ -550,12 +550,14 @@ passed = [
     "#22",
     "#23",
     "#24",
+    "#25",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = ["#14"]
 failed = []
+targets = ["#14"]

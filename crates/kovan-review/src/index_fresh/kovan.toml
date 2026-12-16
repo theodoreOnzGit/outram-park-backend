@@ -2,6 +2,20 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-review"
 dir = "crates/kovan-review/src/index_fresh"
+test_ids = [
+    "crates/kovan-review/src/index_fresh/tests.rs::a_corrupt_root_is_restored_from_the_last_committed_version_that_parses",
+    "crates/kovan-review/src/index_fresh/tests.rs::a_fresh_root_parses_both_ways_and_leaves_an_unknown_founder_visibly_unset",
+    "crates/kovan-review/src/index_fresh/tests.rs::a_missing_root_is_created_and_a_corrupt_one_is_never_silently_overwritten",
+    "crates/kovan-review/src/index_fresh/tests.rs::an_index_that_matches_no_crate_is_refused_and_nothing_is_written",
+    "crates/kovan-review/src/index_fresh/tests.rs::each_index_backend_says_what_it_costs_and_sets_its_flag",
+    "crates/kovan-review/src/index_fresh/tests.rs::founder_comes_only_from_keystore_identities",
+    "crates/kovan-review/src/index_fresh/tests.rs::index_runs_append_the_rust_analyzer_used_and_never_rewrite_the_root",
+    "crates/kovan-review/src/index_fresh/tests.rs::old_roots_still_load_and_are_kept_untouched",
+    "crates/kovan-review/src/index_fresh/tests.rs::recent_workspaces_are_their_own_list",
+    "crates/kovan-review/src/index_fresh/tests.rs::review_skeletons_parse_and_never_overwrite",
+    "crates/kovan-review/src/index_fresh/tests.rs::the_plan_of_a_single_crate_lists_its_files_and_cost",
+    "crates/kovan-review/src/index_fresh/tests.rs::workspace_or_crate_comes_from_cargo_toml_alone",
+]
 
 [module."cli.rs"]
 path = "crate::index_fresh::cli"
@@ -648,3 +662,30 @@ qual = "write"
 hash = "sha256:19e76396db45add0ddabb76f3193ed507bdcf282a61597571ab885a85380028c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

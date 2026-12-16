@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/openfoam"
+test_ids = [
+    "crates/petir/src/openfoam/scalar_matrices.rs::openfoam_elimination_reports_singular_and_short_rhs",
+    "crates/petir/src/openfoam/scalar_matrices.rs::openfoam_elimination_solves_3x3_and_pivots",
+]
 
 [module."mod.rs"]
 path = "crate::openfoam"
@@ -38,3 +42,20 @@ name = "solve_gaussian"
 qual = "solve_gaussian"
 hash = "sha256:7e8f576056d9ca98b90514e0e38ea13f1340860818c5d3bc6a6d3d440d892ec7"
 doc_hash = "sha256:7a4165151b7ed3206faebe0a8f3d68c93c73ce49d33ea7f985c7f90c909d302b"
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

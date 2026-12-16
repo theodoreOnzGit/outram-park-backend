@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "outram-blender"
 dir = "crates/outram-blender/src/csg/lattice"
 test_ids = [
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::distance_from_center_matches_hex_face_geometry",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::from_rings_3d_single_level_matches_2d",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::from_rings_3d_stacks_axial_levels",
@@ -13,6 +14,10 @@ test_ids = [
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::ring_fill_round_trip_y",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::valid_tile_count_matches_hexagon_formula",
     "crates/outram-blender/src/csg/lattice/hex_tests.rs::x_orientation_round_trip",
+    "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/openmc_notebooks/hexagonal_lattice.rs::hexagonal_lattice_keff_smoke",
+    "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::csg_nested_lattice_keff_is_bit_identical",
 ]
 
 [module."hex.rs"]
@@ -471,11 +476,10 @@ hash = "sha256:b6f3d5ebf7ef3ce14213cc4b6698c84c740d331aa47c9f177a582fc1993066a5"
 doc_hash = "sha256:ac2e7039f8c54c907a6180937420e7f034065aabc2967976dd76fc4d96096d96"
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -485,12 +489,26 @@ passed = [
     "#7",
     "#8",
     "#9",
+    "#10",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+]
 failed = []
+targets = [
+    "#0",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+]

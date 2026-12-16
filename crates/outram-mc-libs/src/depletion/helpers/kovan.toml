@@ -61,3 +61,10 @@ qual = "table"
 hash = "sha256:09c00cd132b3ba9bf5e2c7e45b34a4848a2563472a116738e1fc3468b653d9dc"
 doc_hash = "sha256:fbf4f372bea70b7f8d8013c597a1c220c749f73a2685695216972af5d37b5093"
 test = true
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

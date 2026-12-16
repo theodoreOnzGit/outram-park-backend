@@ -8,6 +8,7 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/mod.rs::statistics_are_the_issue_501_settings",
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/script.rs::script_is_deterministic_and_carries_no_timing",
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/script.rs::table_reports_residual_with_sigma",
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
 ]
 
 [module."mod.rs"]
@@ -269,8 +270,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
@@ -282,8 +283,9 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = []
+passed = ["#5"]
 failed = []
+targets = ["#5"]

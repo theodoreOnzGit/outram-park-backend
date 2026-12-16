@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-mc-libs"
 dir = "crates/outram-mc-libs/src/depletion/spectrum_depletion"
+test_ids = [
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::thorium_breeding_and_pa_removal",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::tracking_on_transport_spectra",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::zinc68_isomer_branching_is_the_default",
+]
 
 [module."tests.rs"]
 path = "crate::depletion::spectrum_depletion::tests"
@@ -53,3 +58,19 @@ qual = "zinc68_isomer_branching_is_the_default"
 hash = "sha256:07c6846d26ee22a7e7757d66fb29da00acca44c99e9f2b32223c6946264dd148"
 doc_hash = "sha256:75d5c5fb5b49570b3e41e5597d3a86b9a78bb7fbf1edb5e34ca65e0027e688ba"
 test = true
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

@@ -2,6 +2,38 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-review"
 dir = "crates/kovan-review/src/stamping/review_mode"
+test_ids = [
+    "crates/kovan-review/src/stamping/review_mode/code_words.rs::names_in_the_buffer_come_first",
+    "crates/kovan-review/src/stamping/review_mode/code_words.rs::the_real_index_ranks_this_file_first",
+    "crates/kovan-review/src/stamping/review_mode/code_words.rs::the_word_being_typed_ends_at_the_cursor",
+    "crates/kovan-review/src/stamping/review_mode/code_words.rs::words_come_nearest_first_and_tests_are_left_out",
+    "crates/kovan-review/src/stamping/review_mode/diff.rs::fn_source_finds_items_by_qual",
+    "crates/kovan-review/src/stamping/review_mode/diff.rs::huge_inputs_degrade_visibly",
+    "crates/kovan-review/src/stamping/review_mode/diff.rs::line_diff_is_unified_and_ordered",
+    "crates/kovan-review/src/stamping/review_mode/diff.rs::repeated_lines_are_tracked_in_order",
+    "crates/kovan-review/src/stamping/review_mode/highlight.rs::highlight_appends_and_reanchors",
+    "crates/kovan-review/src/stamping/review_mode/prefill.rs::architecture_suggestion_prefers_membership",
+    "crates/kovan-review/src/stamping/review_mode/prefill.rs::port_prefill_and_form_rules",
+    "crates/kovan-review/src/stamping/review_mode/prefill.rs::upstream_links_are_pinned_with_lines",
+    "crates/kovan-review/src/stamping/review_mode/quick_fix.rs::a_second_save_works_without_reopening",
+    "crates/kovan-review/src/stamping/review_mode/quick_fix.rs::deviation_template_is_indented",
+    "crates/kovan-review/src/stamping/review_mode/quick_fix.rs::save_writes_only_the_function_and_refuses_a_stale_file",
+    "crates/kovan-review/src/stamping/review_mode/section.rs::sections_are_this_functions_entries_only",
+    "crates/kovan-review/src/stamping/review_mode/section.rs::splice_changes_only_the_comments",
+    "crates/kovan-review/src/stamping/review_mode/tests.rs::a_concept_is_linked_from_the_wizard",
+    "crates/kovan-review/src/stamping/review_mode/tests.rs::a_port_prefills_no_concept_and_links_upstream",
+    "crates/kovan-review/src/stamping/review_mode/tests.rs::flow_refuses_a_changed_hash_and_signs_no_concept",
+    "crates/kovan-review/src/stamping/review_mode/tests.rs::function_view_diff_sections_blockers_and_walk",
+    "crates/kovan-review/src/stamping/review_mode/tests.rs::inherited_stale_is_reconfirmed_without_the_wizard",
+    "crates/kovan-review/src/stamping/review_mode/tests.rs::sections_highlights_and_cancel",
+    "crates/kovan-review/src/stamping/review_mode/tests.rs::the_wizard_names_what_is_unstamped_underneath",
+    "crates/kovan-review/src/stamping/review_mode/walk.rs::a_callee_pending_a_workspace_test_does_not_block",
+    "crates/kovan-review/src/stamping/review_mode/walk.rs::blockers_follow_the_bottom_up_rule",
+    "crates/kovan-review/src/stamping/review_mode/walk.rs::bottom_up_orders_callees_first_and_groups_recursion",
+    "crates/kovan-review/src/stamping/review_mode/walk.rs::next_trail_and_summary",
+    "crates/kovan-review/src/stamping/review_mode/walk.rs::size_and_huge_warning",
+    "crates/kovan-review/src/stamping/review_mode/watch.rs::a_saved_edit_to_the_function_is_seen_once",
+]
 
 [module."code_words.rs"]
 path = "crate::stamping::review_mode::code_words"
@@ -1236,3 +1268,48 @@ name = "fingerprint"
 qual = "fingerprint"
 hash = "sha256:862af854e4e495becb81b56346191f3af2e8ac607a82b23e461756b1f187bb22"
 doc_hash = "sha256:39150ffd18ed96768a19d7374d868bc2d0fbf347923cf3220902f7e275db910d"
+
+[test_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+]
+failed = []
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = []
+failed = []

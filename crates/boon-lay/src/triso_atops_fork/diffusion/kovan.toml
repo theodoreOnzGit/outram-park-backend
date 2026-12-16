@@ -67,7 +67,6 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_bounding_table_is_off_by_default_and_labelled",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_chi_over_q_table_is_the_maps_dilution_factor",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_crossings_recompute_at_250_mwth",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_crossings_recompute_at_600_mwth",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_dose_rate_table_is_deterministic",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_dose_rate_table_is_the_pixel_and_the_buangkok_sum",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
@@ -202,8 +201,9 @@ reached_by = [
     "#60",
     "#61",
     "#63",
+    "#85",
     "#86",
-    "#87",
+    "#139",
     "#140",
     "#141",
     "#142",
@@ -231,7 +231,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 
 [[module."mod.rs".function]]
@@ -307,6 +306,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -409,7 +409,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 
 [[module."mod.rs".function]]
@@ -478,6 +477,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -580,7 +580,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 
 [[module."mod.rs".function]]
@@ -656,6 +655,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -758,7 +758,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 
 [[module."mod.rs".function]]
@@ -825,6 +824,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -927,7 +927,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 
 [[module."mod.rs".function]]
@@ -1015,6 +1014,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -1117,7 +1117,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 physical_interface = true
 
@@ -1165,6 +1164,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -1267,7 +1267,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 physical_interface = true
 
@@ -1334,6 +1333,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -1436,7 +1436,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 physical_interface = true
 
@@ -1483,6 +1482,7 @@ reached_by = [
     "#61",
     "#62",
     "#63",
+    "#64",
     "#65",
     "#66",
     "#67",
@@ -1585,7 +1585,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 physical_interface = true
 
@@ -1618,8 +1617,9 @@ reached_by = [
     "#60",
     "#61",
     "#63",
+    "#85",
     "#86",
-    "#87",
+    "#139",
     "#140",
     "#141",
     "#142",
@@ -1647,7 +1647,6 @@ reached_by = [
     "#164",
     "#165",
     "#166",
-    "#167",
 ]
 physical_interface = true
 
@@ -1727,8 +1726,8 @@ doc_hash = "sha256:6d62f23412aa5b4c208c4af570b67de8fe88cfc4888f28e12adbd9dfd600b
 test = true
 
 [test_run]
-commit = "c668111735b006c943149fdc58c97f3155b70467"
-cargo_lock = "sha256:42ecfe5b6c3304954a95361152a3346806d4883def0ff0cbc6c2cde78287b9f7"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "full"
 passed = [
     "#0",
@@ -1778,111 +1777,12 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
 suite = "targeted"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#8",
-    "#11",
-    "#12",
-    "#13",
-    "#16",
-    "#17",
-    "#18",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#140",
-    "#141",
-    "#142",
-    "#143",
-    "#144",
-    "#145",
-    "#146",
-    "#147",
-    "#148",
-    "#149",
-    "#150",
-    "#151",
-    "#152",
-    "#153",
-    "#154",
-    "#155",
-    "#156",
-    "#159",
-    "#160",
-    "#161",
-    "#162",
-    "#163",
-    "#164",
-    "#165",
-    "#166",
-    "#167",
-]
+passed = []
 failed = []
 targets = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#8",
-    "#11",
-    "#12",
-    "#13",
-    "#16",
-    "#17",
-    "#18",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
     "#43",
     "#44",
     "#45",
@@ -1892,95 +1792,7 @@ targets = [
     "#49",
     "#50",
     "#51",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
-    "#83",
-    "#84",
-    "#85",
-    "#86",
-    "#87",
-    "#88",
-    "#89",
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-    "#95",
-    "#96",
-    "#97",
-    "#98",
-    "#99",
-    "#104",
-    "#105",
-    "#106",
-    "#107",
-    "#108",
-    "#109",
-    "#110",
-    "#111",
-    "#114",
-    "#115",
-    "#116",
-    "#117",
-    "#119",
-    "#120",
-    "#121",
-    "#122",
-    "#123",
-    "#125",
-    "#128",
-    "#129",
-    "#131",
-    "#132",
-    "#133",
-    "#135",
-    "#136",
-    "#138",
-    "#140",
-    "#141",
-    "#142",
-    "#143",
-    "#144",
-    "#145",
-    "#146",
-    "#147",
-    "#148",
-    "#149",
-    "#150",
-    "#151",
-    "#152",
-    "#153",
-    "#154",
-    "#155",
-    "#156",
-    "#159",
-    "#160",
-    "#161",
-    "#162",
-    "#163",
-    "#164",
-    "#165",
-    "#166",
-    "#167",
+    "#52",
 ]
 
 [[review]]

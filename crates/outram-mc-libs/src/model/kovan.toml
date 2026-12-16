@@ -2,6 +2,26 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-mc-libs"
 dir = "crates/outram-mc-libs/src/model"
+test_ids = [
+    "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::kinf_runs_end_to_end",
+    "crates/outram-mc-libs/tests/majorant_temperature_cover.rs::advanced_cover_reaches_the_region_majorant_and_bounds_the_table",
+    "crates/outram-mc-libs/tests/model_diagnostics.rs::a_foreign_component_is_refused",
+    "crates/outram-mc-libs/tests/model_diagnostics.rs::diagnostics_change_nothing_are_independent_and_consistent",
+    "crates/outram-mc-libs/tests/model_lct008_tutorial.rs::tutorial_lct008_transports_like_the_hand_built_model",
+    "crates/outram-mc-libs/tests/model_lowering_bit_for_bit.rs::godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit",
+    "crates/outram-mc-libs/tests/model_lowering_bit_for_bit.rs::the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test",
+    "crates/outram-mc-libs/tests/model_pebble.rs::a_dh_region_is_delta_tracked_and_refuses_diagnostics",
+    "crates/outram-mc-libs/tests/model_pebble.rs::a_lattice_packed_dh_region_is_the_lattice_delta_tracked",
+    "crates/outram-mc-libs/tests/model_pebble.rs::lattice_in_a_sphere_lowers_to_the_htr10_core_lattice",
+    "crates/outram-mc-libs/tests/model_pebble.rs::random_packing_lowers_to_pack_in_ball_and_create_triso_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::the_run_gives_the_same_k_and_diagnostics_on_any_number_of_threads",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::triso_lattice_lowers_to_a_hand_built_rect_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube",
+    "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
+    "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/region_temperature.rs::every_region_at_the_model_temperature_is_the_uniform_run_bit_for_bit",
+]
 
 [module."advanced.rs"]
 path = "crate::model::advanced"
@@ -5631,3 +5651,48 @@ qual = "sphere_geometry_helpers"
 hash = "sha256:05f076ee53947b50ab9b0fc5f9dd64a99f1d7fbea38c319fe73d6908cd2dc5ee"
 doc_hash = "sha256:6ee75c8b836b0ac1b4898b98612a097c3fea43d1f712ef79be58c8535cda5db0"
 test = true
+
+[targeted_run]
+commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
+cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+suite = "targeted"
+passed = [
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+]
