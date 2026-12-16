@@ -1748,6 +1748,10 @@ mod tests {
     /// index entry is current, twice: (1) at once, while the first refresh
     /// is still running (the worst case: both on the workers); (2) after
     /// that refresh has settled (the usual case: its evaluation is kept).
+    /// The clone needs current index entries: run `kovan-cli index` in it, or
+    /// copy an indexed checkout's derived cache (`target/kovan/derived`,
+    /// #1776) into it. Without either, every function is "index out of
+    /// date" and the setup finds no target to stamp.
     /// Each time it draws frames until the dialog leaves "Checking the
     /// function at HEAD", and prints the time and the slowest frame.
     ///

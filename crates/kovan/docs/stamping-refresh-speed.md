@@ -134,6 +134,47 @@ of all-core work (the warm refresh row above), on top of the load.
 In both cases every frame stays under 10 ms, so the window never freezes. The
 work is on worker threads.
 
+### Re-measured 2026-12-16, after the crate split (#2098)
+
+The same two benchmarks were run on `develop` at `d57a8cefb`, after the
+stamping code moved to `kovan-review` (#2098) and the caches moved into
+`KovanContext` (#2096). They ran in the same kind of 4-core container, on a
+`git clone --shared` of this repository with no other build running.
+Prediction before the run: unchanged within noise, because the moves were
+`git mv` with paths changed only.
+
+Refresh (`bench_refresh_on_a_real_workspace`, peak resident memory 2.7 GB):
+
+| Refresh | 2026-12-06 | 2026-12-16 |
+|---|---|---|
+| Warm (nothing changed) | 2.2 s (git 0.86, engine 0.74) | **2.1 s** (git 0.85, engine 0.70) |
+| After a `review.md` commit, carried | 3.9 s (git 1.1) | **3.9 s** (git 1.2) |
+| The same `HEAD`, no in-process store | 27 s | 17.8 s |
+| After a `review.md` commit, not carried (as before #2061) | 6.2 s | 5.9 s |
+| First run in a fresh clone (no on-disk hash or message store yet) | 347 s (2026-12-06, before the on-disk stores) | 312 s (git 302 s) |
+
+The carried refresh is still byte-identical to the brute force (241 states,
+91 MB of evaluation). The "first run" row is a clone's one-off cost of
+building the on-disk stores. The "no in-process store" row (kovan just
+started, stores on disk) is the cost on an ordinary launch.
+
+Stamp dialog (`bench_stamp_dialog_on_a_real_workspace`, peak resident memory
+3.7 GB):
+
+| Stamp dialog opened | 2026-12-06 | 2026-12-16 |
+|---|---|---|
+| While the first refresh of a fresh process is still running | 22.7 s, slowest frame 9.5 ms | 17.7 s, slowest frame 8.6 ms |
+| After the refresh has settled (the usual case) | 0.42 s, slowest frame 3.0 ms | **0.90 s**, slowest frame 4.1 ms |
+
+The settled case is about 0.5 s slower than on 2026-12-06. The cause is
+not known; it is one run each, and it is still under a second with every
+frame under 10 ms. **Not measured: the maintainer's desktop.**
+
+This time the clone was not indexed. Since #1776 the call-graph fields
+live in a derived cache (`target/kovan/derived`), which a fresh clone lacks,
+so every function reads "index out of date" and the dialog benchmark finds no
+target. The cache was copied from this indexed checkout (33 MB) instead.
+
 ### Memory and CPU, against a weak desktop
 
 The maintainer's target (2026-12-06) is **4 cores and about 12 GB, shared with
