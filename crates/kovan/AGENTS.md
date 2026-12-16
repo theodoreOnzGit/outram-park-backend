@@ -241,6 +241,23 @@ kovan reaches them as `app::theme::…`, re-exports of `bugis::style`.
     symbol in `small_button`. egui draws only the fonts it is given, so a
     glyph missing from them is a box on every platform: add the glyph to
     `bugis::style::Icon`, where `icons_render_after_install` checks it.
+13. **Text wraps and editing starts where the researcher clicks**
+    (maintainer, 2026-12-16, Craft Narrative storyline fix). Research text
+    (headings, bullet points, subnodes, answers) wraps within its card or
+    column and the card grows downwards; it is never clipped sideways, and
+    indentation, drag handles and action controls stay reachable. A click
+    on existing text enters editing with the caret **where the click
+    landed**; never select all text on focus or click (normal selection
+    shortcuts, double-click and drag-select stay egui's). An entry the
+    researcher has just created empty takes the keyboard focus at once.
+    In code: a multi-line `TextEdit` with a **stable, place-specific id**
+    (the same item drawn twice needs two ids, or a keystroke lands in
+    both: `craft_report::heading_id`), no `select_all`/`CCursorRange`
+    on focus, `request_focus` only for a just-created entry, and save on
+    focus loss through `ResearchCommand` as before. Pinned by
+    `a_click_places_the_caret_and_selects_nothing`,
+    `a_new_empty_node_takes_the_keyboard_focus` and
+    `a_long_heading_wraps_inside_its_card`.
 
 ## Files and folders are chosen with a file picker (HARD RULE)
 

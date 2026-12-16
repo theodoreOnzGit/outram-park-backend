@@ -1335,6 +1335,10 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   with a tooltip. Fonts come from bugis: egui's bundled fonts, then
   kopitiam-neovim's JetBrains Mono Nerd Font (desktop) and egui's Hack as
   fallbacks, so no system font is needed (KOVAN 2027 storyline icon fix).
+  Long headings and subnodes wrap inside their card, which grows
+  downwards; a click puts the caret where it lands (nothing is selected
+  for you), Enter or clicking away saves, and a node added with **+** or
+  **+ subnode** starts empty with the cursor in it.
   Nothing is written for the researcher, and nothing is sent anywhere.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared

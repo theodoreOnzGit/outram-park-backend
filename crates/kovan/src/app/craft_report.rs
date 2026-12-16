@@ -166,6 +166,9 @@ pub(super) struct CraftReportState {
     selected: Option<String>,
     /// Heading and body buffers, by item id.
     buffers: HashMap<String, (String, String)>,
+    /// A node just added empty, whose heading takes the keyboard focus
+    /// when it is next drawn, so the researcher types at once.
+    focus: Option<String>,
     /// New-answer buffers, by wizard question key.
     new_answer: HashMap<String, String>,
     headlines_only: bool,
@@ -256,6 +259,14 @@ impl CraftReportState {
         let out = match store::apply(root, command.clone()) {
             Ok(added) => {
                 self.message.clear();
+                let empty = match &command {
+                    ReportCommand::AddNode { heading, .. } => heading.is_empty(),
+                    ReportCommand::AddTemplateNode { .. } => true,
+                    _ => false,
+                };
+                if empty {
+                    self.focus = added.clone();
+                }
                 if self.follow_map(root, before.as_ref(), &command, added.as_deref()) {
                     // Undo cannot take back the concept map.
                     self.history.clear();
@@ -922,7 +933,7 @@ impl CraftReportState {
         for (n, a) in answers.iter().enumerate() {
             ui.horizontal_wrapped(|ui| {
                 ui.label(format!("{}.", n + 1));
-                self.heading_edit(ui, root, a);
+                self.heading_edit(ui, root, a, Place::Wizard);
                 if theme::icon_button(ui, theme::Icon::Delete, "Delete this answer").clicked() {
                     self.run(root, ReportCommand::Delete { doc: self.doc(), id: a.id.clone() });
                 }
@@ -954,14 +965,32 @@ impl CraftReportState {
     }
 
     /// A single-line edit of an item's heading, saved when it loses focus.
-    fn heading_edit(&mut self, ui: &mut egui::Ui, root: &KovanRoot, item: &Item) {
-        let buf = self.buffers.entry(item.id.clone()).or_insert_with(|| (item.heading.clone(), item.body.clone()));
+    /// An item's heading: wraps to as many lines as it needs within the
+    /// width it has (never clipped sideways), and is saved when it loses
+    /// focus or Enter is pressed (a heading holds no line breaks). A click
+    /// puts the caret where it lands; nothing is selected for you. A node
+    /// just added empty takes the keyboard focus.
+    fn heading_edit(&mut self, ui: &mut egui::Ui, root: &KovanRoot, item: &Item, place: Place) {
+        let stored = shown_heading(&item.heading);
+        let buf = self.buffers.entry(item.id.clone()).or_insert_with(|| (stored.to_string(), item.body.clone()));
         let resp = ui.add(
-            egui::TextEdit::singleline(&mut buf.0)
+            egui::TextEdit::multiline(&mut buf.0)
+                .id(heading_id(&item.id, place))
                 .font(egui::FontId::proportional(theme::type_scale::PROMINENT))
-                .desired_width(ui.available_width().clamp(120.0, 320.0)),
+                .desired_rows(1)
+                .hint_text("New point")
+                .desired_width(ui.available_width().clamp(60.0, 320.0)),
         );
-        if resp.lost_focus() && buf.0 != item.heading {
+        if place != Place::Wizard && self.focus.as_deref() == Some(item.id.as_str()) {
+            resp.request_focus();
+            self.focus = None;
+        }
+        let entered = buf.0.contains('\n');
+        if entered {
+            buf.0 = buf.0.replace(['\r', '\n'], "");
+            resp.surrender_focus();
+        }
+        if (resp.lost_focus() || entered) && buf.0 != stored {
             let h = buf.0.clone();
             self.run(root, ReportCommand::EditNode { doc: self.doc(), id: item.id.clone(), heading: Some(h), body: None, stance: None, now: now() });
             self.buffers.remove(&item.id);
@@ -1021,7 +1050,7 @@ impl CraftReportState {
                                     self.run(root, ReportCommand::Delete { doc: self.doc(), id: n.id.clone() });
                                 }
                             });
-                            self.heading_edit(ui, root, n);
+                            self.heading_edit(ui, root, n, Place::Card);
                             self.body_edit(ui, root, n, "why it matters (supporting message)", 2);
                             hints_ui(ui, r, &n.id);
                             self.subtree_ui(ui, root, r, n, 0);
@@ -1032,7 +1061,7 @@ impl CraftReportState {
                 self.drop_gap(ui, root, &roots, count);
                 if ui.button("+ main node").clicked() {
                     self.run(root, ReportCommand::AddNode {
-                        doc: self.doc(), parent: None, section: Section::Narrative, heading: "New point".into(),
+                        doc: self.doc(), parent: None, section: Section::Narrative, heading: String::new(),
                         body: String::new(), stance: None, now: now(),
                     });
                 }
@@ -1061,7 +1090,7 @@ impl CraftReportState {
                 if pos + 1 < count && theme::icon_button(ui, theme::Icon::MoveDown, "Move this node one place later").clicked() {
                     self.move_node(root, &n.id, None, section, pos + 1);
                 }
-                self.heading_edit(ui, root, n);
+                self.heading_edit(ui, root, n, Place::List);
             });
         }
     }
@@ -1113,7 +1142,7 @@ impl CraftReportState {
                         None => "•",
                     };
                     ui.label(mark);
-                    self.heading_edit(ui, root, c);
+                    self.heading_edit(ui, root, c, Place::Card);
                 });
                 ui.horizontal(|ui| {
                     ui.add_space(indent + theme::type_scale::ICON_TARGET);
@@ -1125,7 +1154,7 @@ impl CraftReportState {
                     }
                     if theme::icon_button(ui, theme::Icon::Add, "Add a subnode under this one").clicked() {
                         self.run(root, ReportCommand::AddNode {
-                            doc: self.doc(), parent: Some(c.id.clone()), section: Section::Narrative, heading: "New subpoint".into(),
+                            doc: self.doc(), parent: Some(c.id.clone()), section: Section::Narrative, heading: String::new(),
                             body: String::new(), stance: None, now: now(),
                         });
                     }
@@ -1141,7 +1170,7 @@ impl CraftReportState {
             && ui.add(egui::Button::new("+ subnode").min_size(egui::vec2(0.0, theme::type_scale::ICON_TARGET))).on_hover_text("Add a subnode under this main node").clicked()
         {
             self.run(root, ReportCommand::AddNode {
-                doc: self.doc(), parent: Some(parent.id.clone()), section: Section::Narrative, heading: "New subpoint".into(),
+                doc: self.doc(), parent: Some(parent.id.clone()), section: Section::Narrative, heading: String::new(),
                 body: String::new(), stance: None, now: now(),
             });
         }
@@ -1221,7 +1250,7 @@ impl CraftReportState {
     #[allow(clippy::too_many_arguments)]
     fn bubble_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, index: Option<&KnowledgeIndex>, r: &Report, sel: &Item, results: bool, action: &mut Option<CraftAction>) {
         egui::Frame::group(ui.style()).show(ui, |ui| {
-            self.heading_edit(ui, root, sel);
+            self.heading_edit(ui, root, sel, Place::Claim);
             self.body_edit(ui, root, sel, "the claim in more words", 2);
             for (title, pick) in [("Supporting", 0u8), ("Contradicting", 1), ("Related", 2)] {
                 let links: Vec<(String, RelationKind)> = sel
@@ -1747,7 +1776,38 @@ impl CraftReportState {
     }
 }
 
-/// Whether `k` argues for the claim.
+/// A heading as the editor shows it: kovan-core stores an empty heading
+/// as "(untitled)" so the file parses; the researcher sees an empty box
+/// with its hint instead, and types straight in.
+fn shown_heading(heading: &str) -> &str {
+    if heading == "(untitled)" {
+        ""
+    } else {
+        heading
+    }
+}
+
+/// Where a heading's edit box is drawn. A node's heading can be on screen
+/// twice (a wizard answer is also a storyline subnode), and each box needs
+/// its own id, or one keystroke lands in both.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum Place {
+    /// A wizard question's answer list.
+    Wizard,
+    /// A storyline card, main node or subnode.
+    Card,
+    /// The headlines-only list.
+    List,
+    /// The evidence page's claim heading.
+    Claim,
+}
+
+/// The text edit id of item `id`'s heading in `place`: stable, so a click
+/// keeps its caret and a new node can be focused.
+fn heading_id(id: &str, place: Place) -> egui::Id {
+    egui::Id::new(("craft-heading", id, place))
+}
+
 /// The ☰ handle that drags node `id` (#2107).
 ///
 /// GUI drawing code, exempt from the reaching-test rule; reached by the
@@ -2034,6 +2094,108 @@ mod tests {
         assert!(s.open.is_none(), "a report that is gone goes back to the list");
     }
 
+    /// A journal report open at the storyline, its first main node's
+    /// heading set to `heading`: the state, the index and that node's id.
+    fn storyline_with(root: &KovanRoot, heading: &str) -> (CraftReportState, KnowledgeIndex, String) {
+        let mut s = CraftReportState::default();
+        assert!(s.create(root, "Loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        s.stage = Stage::Narrative;
+        let first = s.report.as_ref().expect("open").roots(Section::Narrative)[0].id.clone();
+        s.run(root, ReportCommand::EditNode { doc: s.doc(), id: first.clone(), heading: Some(heading.into()), body: None, stance: None, now: now() });
+        (s, KnowledgeIndex::rebuild(root), first)
+    }
+
+    /// One 1280×2000 frame of the page with `events`.
+    fn page_frame(ctx: &egui::Context, s: &mut CraftReportState, root: &KovanRoot, index: &KnowledgeIndex, events: Vec<egui::Event>) {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2000.0))),
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run_ui(input, |ui| {
+            let _ = s.ui(ui, Some(root), Some(index));
+        });
+    }
+
+    fn click(at: egui::Pos2) -> Vec<egui::Event> {
+        let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        vec![egui::Event::PointerMoved(at), button(true), button(false)]
+    }
+
+    /// Click-to-edit: a click inside a heading puts the caret where it
+    /// landed and selects nothing (maintainer, 2026-12-16: "without
+    /// automatically selecting all text").
+    #[test]
+    fn a_click_places_the_caret_and_selects_nothing() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let heading = "Natural circulation stays stable";
+        let (mut s, index, first) = storyline_with(&root, heading);
+        let ctx = egui::Context::default();
+        for _ in 0..2 {
+            page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        }
+        let rect = ctx.read_response(heading_id(&first, Place::Card)).expect("heading drawn").rect;
+        let at = egui::pos2(rect.left() + 60.0, rect.top() + 12.0);
+        page_frame(&ctx, &mut s, &root, &index, click(at));
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        assert!(ctx.memory(|m| m.has_focus(heading_id(&first, Place::Card))), "the click focuses the heading");
+        let range = egui::TextEdit::load_state(&ctx, heading_id(&first, Place::Card)).and_then(|st| st.cursor.char_range()).expect("caret");
+        assert_eq!(range.primary, range.secondary, "nothing is selected");
+        let n = heading.chars().count();
+        let at = range.primary.index.0;
+        assert!(at > 0 && at < n, "the caret is where the click landed: {at}");
+    }
+
+    /// A node added empty takes the keyboard focus: typing goes straight
+    /// into it, and Enter saves it.
+    #[test]
+    fn a_new_empty_node_takes_the_keyboard_focus() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let (mut s, index, first) = storyline_with(&root, "Main");
+        let ctx = egui::Context::default();
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        let new = s.run(&root, ReportCommand::AddNode {
+            doc: s.doc(), parent: Some(first.clone()), section: Section::Narrative, heading: String::new(),
+            body: String::new(), stance: None, now: now(),
+        }).expect("added");
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        assert!(ctx.memory(|m| m.has_focus(heading_id(&new, Place::Card))), "the new node is focused");
+        page_frame(&ctx, &mut s, &root, &index, vec![egui::Event::Text("Pump trips are rare".into())]);
+        assert_eq!(s.buffers.get(&new).map(|b| b.0.as_str()), Some("Pump trips are rare"), "typing lands in the new heading");
+        let enter = egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
+        page_frame(&ctx, &mut s, &root, &index, vec![enter]);
+        page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        let r = s.report.as_ref().expect("open");
+        assert_eq!(r.get(&new).map(|i| i.heading.as_str()), Some("Pump trips are rare"), "{}", s.message);
+        // A wizard answer typed in its own box is not empty: no focus jump.
+        assert!(s.focus.is_none());
+    }
+
+    /// A long heading wraps inside its 320 pt card and grows downwards; a
+    /// long subnode heading does too, beside its grip.
+    #[test]
+    fn a_long_heading_wraps_inside_its_card() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let long = "The heater power steps show that natural circulation in the TUAS loop settles within minutes, even at the lowest power, which matters for passive decay heat removal";
+        let (mut s, index, first) = storyline_with(&root, long);
+        let sub = s.run(&root, ReportCommand::AddNode {
+            doc: s.doc(), parent: Some(first.clone()), section: Section::Narrative, heading: long.into(),
+            body: String::new(), stance: None, now: now(),
+        }).expect("added");
+        let ctx = egui::Context::default();
+        for _ in 0..3 {
+            page_frame(&ctx, &mut s, &root, &index, Vec::new());
+        }
+        for id in [&first, &sub] {
+            let rect = ctx.read_response(heading_id(id, Place::Card)).expect("drawn").rect;
+            assert!(rect.width() <= 321.0, "{id}: {rect:?} wider than its card");
+            assert!(rect.height() > 3.0 * theme::type_scale::PROMINENT, "{id}: {rect:?} did not wrap");
+        }
+    }
+
     /// #2125 visual check: pictures of All Reports, a report's storyline
     /// and Peer Review under the top bar, in Gruvbox Dark, at a 1280×800
     /// window, the same window at 150 % (853×533 points) and phone width.
@@ -2088,7 +2250,7 @@ mod tests {
                     // A second subnode, so the move-up and move-down icons draw.
                     let doc = app.craft.doc();
                     app.craft.run(&root, ReportCommand::AddNode {
-                        doc, parent: Some(roots[1].clone()), section: Section::Narrative, heading: "Pump trips are rare".into(),
+                        doc, parent: Some(roots[1].clone()), section: Section::Narrative, heading: "Pump trips are rare, but when one happens the loop must still remove decay heat by natural circulation alone".into(),
                         body: String::new(), stance: None, now: now(),
                     });
                     let r = app.craft.report.clone().expect("open");

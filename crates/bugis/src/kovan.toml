@@ -906,6 +906,15 @@ hash = "sha256:793d12ee9593f51416ae6c6024dcc522cbf890a2f1427d5fbc9a91267e36b2f1"
 doc_hash = "sha256:ef45385ff6660e253bc8057ecb5aaef70a84306f16fd838243e5877df24f9f0e"
 
 [[module."style.rs".function]]
+id = "fn:9ff9b861538ac2ea"
+name = "HAS_NERD_FONT"
+qual = "HAS_NERD_FONT"
+item = "const"
+shape = "const"
+hash = "sha256:d60ff0e3c3f6f94e9e737ad7881ca5c06003a7bc6b9328629eace76f51c3c7da"
+doc_hash = "sha256:84c4c16b56a110018f1db6258bde6364be7b83ac28801b93a7478a3683fceeec"
+
+[[module."style.rs".function]]
 id = "fn:4fa2f365710117e2"
 name = "ICON"
 qual = "ICON"
@@ -965,6 +974,15 @@ item = "const"
 shape = "const"
 hash = "sha256:aaa95cb7ebff12eeb26263344b63d60b09ca51c4bb2d839c1b8cfa6cdeaa50ef"
 doc_hash = "sha256:b4dbc39d375fed10c591eed66dd1b8c1f88543ad7321dcb0f67337b322a16b58"
+
+[[module."style.rs".function]]
+id = "fn:c66e1ad709dc2755"
+name = "NERD_FONT"
+qual = "NERD_FONT"
+item = "const"
+shape = "const"
+hash = "sha256:56ba3bf69f8c1f1524bc75c28373448f403bc6da8568df33f72256f997e2e998"
+doc_hash = "sha256:5cac63a88387c034d6869d58b503d2a22ef334bfc6b2aa406aa6e5d292d9c53c"
 
 [[module."style.rs".function]]
 id = "fn:351db6a407da381a"
@@ -1030,8 +1048,8 @@ test = true
 id = "fn:8de0767cb8516dae"
 name = "font_definitions"
 qual = "font_definitions"
-hash = "sha256:552b86861569769435dbbc27858616eb9e9c4af01b356333e2ef33d1cd2aa1bb"
-doc_hash = "sha256:d52da45ed2908e0f392dd45e32a2afa47ac766f9bb7f52f165d11fad61cb9111"
+hash = "sha256:dc454ff9599b41de9f4f7fbc8571f77e74d4b29d4fcbb3a425b1e1a21c0d133e"
+doc_hash = "sha256:41de160f5d8959609fb37d67c8c1d5ef86a22c2f24654c8e7078644005d5826f"
 
 [[module."style.rs".function]]
 id = "fn:9f5604fa9822c17b"
@@ -1059,8 +1077,8 @@ test = true
 id = "fn:bbc6950b98d59063"
 name = "icons_render_after_install"
 qual = "icons_render_after_install"
-hash = "sha256:5bf29c035df7d1944ced2758c34aa2a5eb19f5fab781b4105c9b044c13ac884d"
-doc_hash = "sha256:a7ec4d3bddede4d652bca3514b8244d9e4c80e08f8ca19270ea5e40645c83792"
+hash = "sha256:a4411360331934ee4da62b97d67add463e308e4e0834281247019629c1565b44"
+doc_hash = "sha256:8b3562e886f38a7cf782b51fd0c81288ba77863c9022ba27dbcf7fd67f0319fb"
 test = true
 
 [[module."style.rs".function]]
