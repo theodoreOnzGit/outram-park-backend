@@ -583,7 +583,7 @@ name = "Preview"
 qual = "Preview"
 item = "type"
 shape = "struct"
-hash = "sha256:0d0fb2f6f041d8e9a1b7492a618565ed9995564bff3b590635005ba2b4504dc0"
+hash = "sha256:08cb078fe5759482d846c77a630277d9a5912cabc7a03204b93e7473eeaf30de"
 doc_hash = "sha256:3aa7d4a7780fe90c015367ea93237827e404cd8d11e14ace05f816fd36edf4f3"
 
 [[module."report.rs".function]]
@@ -867,6 +867,29 @@ name = "storyline_rows"
 qual = "Section::storyline_rows"
 hash = "sha256:a36c0c0bd70a80b736754f939b8fd510df181eecb36b5b310283549984379c71"
 doc_hash = "sha256:5dfde04974a24d5d7fd7790d82c222d9175058c367d40412238510bc7fa17894"
+
+[[module."report.rs".function]]
+id = "fn:30fd8e632ce2a48d"
+name = "Series"
+qual = "Series"
+item = "type"
+shape = "struct"
+hash = "sha256:166957876b619867d404f9148aec10755f617d0ff507f4ae9b43bea49127413e"
+doc_hash = "sha256:c0395e643f726f3515fdc39e1f118c9e7b1b441d594a69874aa4b21b9488c30d"
+
+[[module."report.rs".function]]
+id = "fn:6c941d0261d4c296"
+name = "points"
+qual = "Series::points"
+hash = "sha256:823ae9bcf4d4714be6e8f1078fc5b546baf0e4a444d094e9fe030a7b2083bc6f"
+doc_hash = "sha256:01d572bed00bf1c7d29aadd4d66df6afbd25ee665397225e65574d4256f9bb99"
+
+[[module."report.rs".function]]
+id = "fn:fb78ecd0a1f6713c"
+name = "rows"
+qual = "Series::rows"
+hash = "sha256:16dc62c2ba81e14bac785698ab2dd51eed52a5aa538d647c55a667a41b55f569"
+doc_hash = "sha256:270b6db76307d90c642c0a0131d5409a35b6b09bc43271d1c55552f7310113c7"
 
 [[module."report.rs".function]]
 id = "fn:f1a46ce75181a36c"
@@ -1258,6 +1281,28 @@ name = "section_of"
 qual = "section_of"
 hash = "sha256:1b269144cf6c6c636f8fe97555ea6f23e8fa27def1ddd417e7c2c846d5a3564a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."report.rs".function]]
+id = "fn:405056be4bab6b9e"
+name = "series_by_group"
+qual = "series_by_group"
+hash = "sha256:c14c86a90888cb0311d08a58761b6326916dd2108fcd502643ea187403a89d43"
+doc_hash = "sha256:ba7b7360953750a4b8d55befe07d24cd6d0ed689a0f9d0f13dde30587f547922"
+
+[[module."report.rs".function]]
+id = "fn:f3f2305592e24858"
+name = "series_by_restart"
+qual = "series_by_restart"
+hash = "sha256:a0bcf83911ca3bb4fc5aabb9a991d62cdb9c4231b439459f6517e38ed8e5a391"
+doc_hash = "sha256:f4d73333e7864c39b0450ac7e4eadb6db2c4f10ccca4edeb89d1588dcadb2659"
+
+[[module."report.rs".function]]
+id = "fn:896ea35c330bbf20"
+name = "series_take_their_own_columns_and_rows"
+qual = "series_take_their_own_columns_and_rows"
+hash = "sha256:b5ccc357e16729eab40d70b86bcdf943e8dc02620ba0cccd8c9508c038981ef6"
+doc_hash = "sha256:c854b61d5632df2cc056fbc1f7d62d66eaff15d6d09d5a927b90cb74a5d0f3c7"
+test = true
 
 [[module."report.rs".function]]
 id = "fn:e5f86ef4ee529f74"

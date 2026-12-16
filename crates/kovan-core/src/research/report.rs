@@ -287,6 +287,133 @@ pub struct Preview {
     /// The columns plotted as series; empty means every other column.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub y_columns: Vec<usize>,
+    /// The data series, each with its own columns and rows, as in a
+    /// spreadsheet chart (#2136, schema addition approved by the
+    /// maintainer 2026-12-16: "Has to be like libre office where I can
+    /// have multiple data series"). When empty, [`Self::x_column`] and
+    /// [`Self::y_columns`] say what is plotted, as before; a preview saved
+    /// without series is written byte for byte as it was.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub series: Vec<Series>,
+}
+
+/// One data series of a preview (#2136): its points are the rows in
+/// [`Self::first_row`]..=[`Self::last_row`] (1-based data rows, header
+/// not counted; open ends mean the first or last row) whose
+/// [`Self::group_column`] holds [`Self::group_value`], if one is set,
+/// taking x from [`Self::x_column`] and y from [`Self::y_column`]. That
+/// covers paired columns (`t1,T1,t2,T2`), stacked blocks (row ranges) and
+/// long tables (a label column).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(crate = "serde")]
+pub struct Series {
+    /// The legend name.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// The column of x values (0-based).
+    #[serde(default)]
+    pub x_column: usize,
+    /// The column of y values (0-based).
+    #[serde(default)]
+    pub y_column: usize,
+    /// The first data row, 1-based; `None` from the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_row: Option<usize>,
+    /// The last data row, 1-based, inclusive; `None` to the last.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_row: Option<usize>,
+    /// A column whose value picks the rows (a long table's label column).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_column: Option<usize>,
+    /// The value [`Self::group_column`] must hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_value: Option<String>,
+}
+
+impl Series {
+    /// The rows of `rows` this series takes, in file order (see the type).
+    pub fn rows<'a>(&self, rows: &'a [Vec<String>]) -> Vec<&'a Vec<String>> {
+        let first = self.first_row.unwrap_or(1).max(1);
+        let last = self.last_row.unwrap_or(rows.len());
+        rows.iter()
+            .enumerate()
+            .filter(|(i, _)| *i + 1 >= first && *i + 1 <= last)
+            .map(|(_, r)| r)
+            .filter(|r| match (self.group_column, &self.group_value) {
+                (Some(c), Some(v)) => r.get(c).map(|cell| cell == v).unwrap_or(false),
+                _ => true,
+            })
+            .collect()
+    }
+
+    /// The series' numeric points `(x, y)`, in file order; a row whose x
+    /// or y is not a number ([`csv_number`]) is left out.
+    pub fn points(&self, rows: &[Vec<String>]) -> Vec<(f64, f64)> {
+        self.rows(rows)
+            .into_iter()
+            .filter_map(|r| {
+                let x = r.get(self.x_column).and_then(|c| csv_number(c))?;
+                let y = r.get(self.y_column).and_then(|c| csv_number(c))?;
+                Some((x, y))
+            })
+            .collect()
+    }
+}
+
+/// One series per value of `group_column`, in order of first appearance,
+/// each named after its value: a long table's runs (#2136).
+pub fn series_by_group(rows: &[Vec<String>], x_column: usize, y_column: usize, group_column: usize) -> Vec<Series> {
+    let mut values: Vec<String> = Vec::new();
+    for r in rows {
+        if let Some(v) = r.get(group_column) {
+            if !values.contains(v) {
+                values.push(v.clone());
+            }
+        }
+    }
+    values
+        .into_iter()
+        .map(|v| Series {
+            name: v.clone(),
+            x_column,
+            y_column,
+            group_column: Some(group_column),
+            group_value: Some(v),
+            ..Series::default()
+        })
+        .collect()
+}
+
+/// One series per block of rows in which x keeps rising, a new block
+/// starting where x falls back: stacked runs in one pair of columns
+/// (#2136). Blocks are named `<y header> 1`, `2`, …; rows without a
+/// numeric x stay in the block they sit in.
+pub fn series_by_restart(header: &[String], rows: &[Vec<String>], x_column: usize, y_column: usize) -> Vec<Series> {
+    let mut starts: Vec<usize> = Vec::new();
+    let mut last: Option<f64> = None;
+    for (i, r) in rows.iter().enumerate() {
+        let Some(x) = r.get(x_column).and_then(|c| csv_number(c)) else { continue };
+        match last {
+            Some(prev) if x < prev => starts.push(i),
+            None => starts.push(i),
+            Some(_) => {}
+        }
+        last = Some(x);
+    }
+    let y_name = header.get(y_column).cloned().unwrap_or_default();
+    let n = starts.len();
+    starts
+        .iter()
+        .enumerate()
+        .map(|(k, &start)| Series {
+            name: format!("{y_name} {}", k + 1),
+            x_column,
+            y_column,
+            first_row: Some(start + 1),
+            last_row: if k + 1 < n { Some(starts[k + 1]) } else { None },
+            ..Series::default()
+        })
+        .collect()
 }
 
 /// The researcher's scientific assessment of a reviewer comment (#2117).
@@ -2388,6 +2515,33 @@ mod tests {
         let (h, rows) = csv_table("\"t (s)\",m\n0,1.5\n1,x\n");
         assert_eq!(h, ["t (s)", "m"]);
         assert_eq!(rows, vec![vec!["0".to_string(), "1.5".into()], vec!["1".into(), "x".into()]]);
+    }
+
+    /// #2136: a preview's series take paired columns, row ranges or a
+    /// label column; the two splitters find stacked runs and long-table
+    /// groups; a preview saved before series existed reads and writes the
+    /// same (the field is skipped when empty).
+    #[test]
+    fn series_take_their_own_columns_and_rows() {
+        let (h, rows) = csv_table("t1,T1,t2,T2,run\n0,10,0,20,a\n1,11,5,25,a\n2,12,,,b\n0,13,,,b\n1,14,,,b\n");
+        let paired = Series { name: "second".into(), x_column: 2, y_column: 3, ..Series::default() };
+        assert_eq!(paired.points(&rows), vec![(0.0, 20.0), (5.0, 25.0)], "blank cells are left out");
+        let ranged = Series { x_column: 0, y_column: 1, first_row: Some(2), last_row: Some(3), ..Series::default() };
+        assert_eq!(ranged.points(&rows), vec![(1.0, 11.0), (2.0, 12.0)]);
+        let groups = series_by_group(&rows, 0, 1, 4);
+        assert_eq!(groups.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!(groups[1].points(&rows), vec![(2.0, 12.0), (0.0, 13.0), (1.0, 14.0)]);
+        let blocks = series_by_restart(&h, &rows, 0, 1);
+        assert_eq!(blocks.iter().map(|s| (s.first_row, s.last_row)).collect::<Vec<_>>(), [(Some(1), Some(3)), (Some(4), None)]);
+        assert_eq!(blocks[0].name, "T1 1");
+        assert_eq!(blocks[1].points(&rows), vec![(0.0, 13.0), (1.0, 14.0)]);
+        // Old previews: no series field, read and written unchanged.
+        let old = Preview { title: "Loop".into(), x_column: 1, y_columns: vec![2], ..Preview::default() };
+        let text = toml::to_string(&old).expect("toml");
+        assert!(!text.contains("series"), "{text}");
+        assert_eq!(toml::from_str::<Preview>(&text).expect("read"), old);
+        let new = Preview { series: groups, ..old.clone() };
+        assert_eq!(toml::from_str::<Preview>(&toml::to_string(&new).expect("toml")).expect("read"), new);
     }
 
     /// #2136: CSVs as instruments, spreadsheets and simulation codes write

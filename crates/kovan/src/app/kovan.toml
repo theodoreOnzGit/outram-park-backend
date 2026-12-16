@@ -1996,7 +1996,7 @@ name = "CraftReportState"
 qual = "CraftReportState"
 item = "type"
 shape = "struct"
-hash = "sha256:3629478ee7e8273fd9236caec417e0d83b7c0815b9f6d1adef3a14d48928bc7c"
+hash = "sha256:3bb091bf0319bae2850af28a8c94e00f1b0c7b5726bbcadbb864bc92235f5664"
 doc_hash = "sha256:aab0584c0277ae805a2c9f3c84a742426ec1fd7b01a10f5845aef9650c72417e"
 
 [[module."craft_report.rs".function]]
@@ -2073,7 +2073,7 @@ doc_hash = "sha256:237dc456a76aabb3c158ee05e407a590d425f7e3c35dea229067da0736902
 id = "fn:514ad01da4669a0e"
 name = "dataset_preview"
 qual = "CraftReportState::dataset_preview"
-hash = "sha256:2ecdf79b8b946896e0e57363460901af5b1700efc33791d7e28518c48e6707e1"
+hash = "sha256:48415371c12728d0ad6ecb1c6e1e6b7b29a6fb6ee6ed36cdcdf580d6d57675bc"
 doc_hash = "sha256:573005603dd840ec9cee84e3f021a87b54611e59edce444bbcb799a47284cd5e"
 
 [[module."craft_report.rs".function]]
@@ -2576,6 +2576,14 @@ doc_hash = "sha256:9a2690a832c50c191afa75ff7eaabe0da8f33740f54ea8c676b8f3ffb6d23
 test = true
 
 [[module."craft_report.rs".function]]
+id = "fn:91b08ed1d446bda9"
+name = "a_preview_plots_its_own_series"
+qual = "a_preview_plots_its_own_series"
+hash = "sha256:b8c908555ebc370023810231b1f7697eaa611cc27b228c6f30b7d51e68d0e008"
+doc_hash = "sha256:036e40b1bbf7728c7f00c36da432bf1d21e62ecd4cb33115843498f148f6bf3f"
+test = true
+
+[[module."craft_report.rs".function]]
 id = "fn:5150b17342963fc2"
 name = "a_report_is_retitled_in_place_and_a_node_opens_its_literature_review"
 qual = "a_report_is_retitled_in_place_and_a_node_opens_its_literature_review"
@@ -2631,7 +2639,7 @@ doc_hash = "sha256:abd0e90ecbba0a281a75c085c147e3ee8501058e208d8116c7558ccf53a7b
 id = "fn:aac66189f17a0ab0"
 name = "craft_report_pictures_at_default_and_larger_scale"
 qual = "craft_report_pictures_at_default_and_larger_scale"
-hash = "sha256:5a0512528558e90419b99d36d17eed7f1d4b55e4d36691f764541d7739fc9165"
+hash = "sha256:f59a2e3f7374dc581f710cf6c42cd6466a924e53a103f99a2d727d5f853f4002"
 doc_hash = "sha256:569e66dbbb08dfe15d7d297365e7369ec3f2ff00a2efe98d8137b0a9c1777b13"
 test = true
 
@@ -2680,6 +2688,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."craft_report.rs".function]]
+id = "fn:0900a8769590d98d"
+name = "explicit_series"
+qual = "explicit_series"
+hash = "sha256:f4c765dfaa1fa561b673a0074c009acf3f8aecc326cba77bd170d30148d8fec5"
+doc_hash = "sha256:0e3e99b6379014b5b572fe38a338359a491637c8119c2e653375a36fd15eea59"
+
+[[module."craft_report.rs".function]]
 id = "fn:c21217b128f21dd2"
 name = "export_bibliography_writes_the_cited_references_and_names_the_missing"
 qual = "export_bibliography_writes_the_cited_references_and_names_the_missing"
@@ -2707,6 +2722,13 @@ name = "hints_ui"
 qual = "hints_ui"
 hash = "sha256:724086d6396e401666cbfa31cfb41a2257740d4b700f7a8cb9b9493958c30944"
 doc_hash = "sha256:80384eb5359acc54ba79e73175164c5ff2fa5c164e5af83552725ff246b5a0b0"
+
+[[module."craft_report.rs".function]]
+id = "fn:9ef803ae57b9e5a2"
+name = "next_series"
+qual = "next_series"
+hash = "sha256:ffce7b0c24400878e61f7ad67273d33c5c652078d1aa7797efd3d3c455814b60"
+doc_hash = "sha256:2ac9865bf7c720c49c9462c28c7684af2284087d003d92e8197a37221e971bfd"
 
 [[module."craft_report.rs".function]]
 id = "fn:2d4869553e4dcdb8"
@@ -2756,8 +2778,22 @@ doc_hash = "sha256:110eb570d5da12e8d17cfc6372269499d264cae9e429b5a481852af594176
 id = "fn:4056292eb5fe5899"
 name = "series"
 qual = "series"
-hash = "sha256:dd626e64fa16c30155f0c597f6206997c6f5d749ce190b4c67f71cd9958e6cd4"
-doc_hash = "sha256:eb4f18d8debab71ebe50fa7b3d256facdbf3a297b47cff24007d2a4a5b1116f2"
+hash = "sha256:7b4146e42ebe42b3c910204d3bbc4109272fc300f3c36405d4b711b26ebd8a72"
+doc_hash = "sha256:1b3632455ee5260755faa6453d85139360a857d5dd10cdebd0876ac4962ee6d8"
+
+[[module."craft_report.rs".function]]
+id = "fn:7002d4bbf594a0f0"
+name = "series_buttons"
+qual = "series_buttons"
+hash = "sha256:655282c02f292d0a3649410f796e96df1ff2c8594d24cdfc91cc81607b8c11ac"
+doc_hash = "sha256:9eb6377c59eb796d43c2006a8c75ad187b11252c4f43002440cfff168271cb8a"
+
+[[module."craft_report.rs".function]]
+id = "fn:0fc119d324a58c3f"
+name = "series_editor"
+qual = "series_editor"
+hash = "sha256:1d82de225b7d3bd073e649315fcbaa4f73d314e1b3bd6b1b9653a39535051581"
+doc_hash = "sha256:df399184983b5ab471ed0af8dc8869ec74ede6a0675aacecebeab514b297a48e"
 
 [[module."craft_report.rs".function]]
 id = "fn:13a43a674cdb6396"

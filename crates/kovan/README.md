@@ -1299,7 +1299,15 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   spreadsheets and codes are read (BOM, `;` or tab, quotes, decimal
   commas, `#` comment lines); the table is a real grid; a PNG is shown as
   it is; **Export graph as PNG…** saves the graph where you choose and
-  writes nothing else; list and preview stack on a narrow window); **2a Craft Narrative** (each preset's wizard, whose answers are
+  writes nothing else; list and preview stack on a narrow window;
+  **data series as in a spreadsheet chart** (maintainer: "Has to be like
+  libre office where I can have multiple data series"): each series has
+  its own name, x and y columns, rows and an optional label column and
+  value, so paired columns (`t1,T1,t2,T2`), runs stacked in one column
+  (**Split where x restarts**) and long tables (**Split by column…**) all
+  plot; saved with the preview as an optional `series` list, an additive
+  schema change approved by the maintainer; a preview without one reads
+  and writes as before); **2a Craft Narrative** (each preset's wizard, whose answers are
   the storyline's subnodes, and the horizontal storyline with a
   headlines-only review; #2107, #2116; a Scientific Journal has three
   wizards since #2135, side by side in writing order (Introduction /

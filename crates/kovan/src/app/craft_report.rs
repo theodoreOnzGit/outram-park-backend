@@ -1016,33 +1016,38 @@ impl CraftReportState {
                     ui.label("y label");
                     ui.add(egui::TextEdit::singleline(&mut p.y_label).hint_text("y axis").desired_width(140.0));
                 });
-                ui.horizontal_wrapped(|ui| {
-                    ui.label("x:");
-                    for (c, name) in header.iter().enumerate() {
-                        ui.radio_value(&mut p.x_column, c, name);
-                    }
-                });
-                ui.horizontal_wrapped(|ui| {
-                    ui.label("series:");
-                    for (c, name) in header.iter().enumerate() {
-                        if c == p.x_column {
-                            continue;
+                if p.series.is_empty() {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label("x:");
+                        for (c, name) in header.iter().enumerate() {
+                            ui.radio_value(&mut p.x_column, c, name);
                         }
-                        let mut on = p.y_columns.is_empty() || p.y_columns.contains(&c);
-                        if ui.checkbox(&mut on, name).changed() {
-                            if p.y_columns.is_empty() {
-                                p.y_columns = (0..header.len()).filter(|&k| k != p.x_column).collect();
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label("series:");
+                        for (c, name) in header.iter().enumerate() {
+                            if c == p.x_column {
+                                continue;
                             }
-                            if on {
-                                p.y_columns.push(c);
-                            } else {
-                                p.y_columns.retain(|&k| k != c);
+                            let mut on = p.y_columns.is_empty() || p.y_columns.contains(&c);
+                            if ui.checkbox(&mut on, name).changed() {
+                                if p.y_columns.is_empty() {
+                                    p.y_columns = (0..header.len()).filter(|&k| k != p.x_column).collect();
+                                }
+                                if on {
+                                    p.y_columns.push(c);
+                                } else {
+                                    p.y_columns.retain(|&k| k != c);
+                                }
+                                p.y_columns.sort();
+                                p.y_columns.dedup();
                             }
-                            p.y_columns.sort();
-                            p.y_columns.dedup();
                         }
-                    }
-                });
+                    });
+                } else {
+                    series_editor(ui, &header, &mut p.series);
+                }
+                series_buttons(ui, &header, &rows, p);
                 self.graph_rect = Some(plot(ui, &header, &rows, p));
             } else {
                 self.graph_rect = None;
@@ -2207,9 +2212,21 @@ fn axis(v: f64, log: bool) -> Option<f64> {
 }
 
 /// The series of a preview: per y column, its name and (x, y) points on
-/// the preview's axes (a point a log axis cannot show is left out).
+/// the preview's axes (a point a log axis cannot show is left out). Since
+/// #2136 a preview with its own series plots those instead.
 pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Vec<(String, Vec<(f64, f64)>)> {
     let (lx, ly) = p.scale.logs();
+    if !p.series.is_empty() {
+        return p
+            .series
+            .iter()
+            .map(|s| {
+                let name = if s.name.trim().is_empty() { header.get(s.y_column).cloned().unwrap_or_default() } else { s.name.clone() };
+                let pts = s.points(rows).into_iter().filter_map(|(x, y)| Some((axis(x, lx)?, axis(y, ly)?))).collect();
+                (name, pts)
+            })
+            .collect();
+    }
     let ys: Vec<usize> = if p.y_columns.is_empty() {
         (0..header.len()).filter(|&c| c != p.x_column).collect()
     } else {
@@ -2229,6 +2246,135 @@ pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Ve
             (header[c].clone(), pts)
         })
         .collect()
+}
+
+/// The series a preview without its own shows, written out (#2136): one
+/// per y column against the x column, so adding a series keeps them.
+fn explicit_series(header: &[String], p: &Preview) -> Vec<report::Series> {
+    let ys: Vec<usize> = if p.y_columns.is_empty() { (0..header.len()).filter(|&c| c != p.x_column).collect() } else { p.y_columns.clone() };
+    ys.into_iter()
+        .filter(|&c| c < header.len())
+        .map(|c| report::Series { name: header[c].clone(), x_column: p.x_column, y_column: c, ..report::Series::default() })
+        .collect()
+}
+
+/// A new series after `list` (#2136): the next pair of columns after the
+/// last series' (`t1,T1,t2,T2`), or the first two columns when they run
+/// out.
+fn next_series(header: &[String], list: &[report::Series]) -> report::Series {
+    let (x, y) = match list.last() {
+        Some(s) if s.x_column.max(s.y_column) + 2 < header.len() => (s.x_column + 2, s.y_column + 2),
+        _ => (0, 1.min(header.len().saturating_sub(1))),
+    };
+    report::Series { name: header.get(y).cloned().unwrap_or_default(), x_column: x, y_column: y, ..report::Series::default() }
+}
+
+/// The buttons that make series (#2136): add one (paired columns), split
+/// at x restarts (stacked runs), split by a label column (a long table),
+/// and back to plain columns.
+///
+/// GUI drawing code, exempt from the reaching-test rule; what each button
+/// makes is [`explicit_series`], [`next_series`],
+/// `report::series_by_restart` and `report::series_by_group`, tested.
+fn series_buttons(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &mut Preview) {
+    let (x, y) = match p.series.first() {
+        Some(s) => (s.x_column, s.y_column),
+        None => (p.x_column, explicit_series(header, p).first().map(|s| s.y_column).unwrap_or(1)),
+    };
+    ui.horizontal_wrapped(|ui| {
+        if ui.button("+ Add series").on_hover_text("A series with its own x and y columns and rows, as in a spreadsheet chart").clicked() {
+            if p.series.is_empty() {
+                p.series = explicit_series(header, p);
+            }
+            let next = next_series(header, &p.series);
+            p.series.push(next);
+        }
+        if ui.button("Split where x restarts").on_hover_text("One series per run stacked in these columns: a new run starts where x falls back").clicked() {
+            p.series = report::series_by_restart(header, rows, x, y);
+        }
+        // A menu button, not a combo box: it wraps like the buttons beside
+        // it (a combo box widened the column at 150 %).
+        ui.menu_button("Split by column…", |ui| {
+            for (c, name) in header.iter().enumerate() {
+                if ui.button(name).on_hover_text("One series per value in this column").clicked() {
+                    p.series = report::series_by_group(rows, x, y, c);
+                    ui.close();
+                }
+            }
+        });
+        if !p.series.is_empty() && ui.button("Plain columns").on_hover_text("Drop the series and plot columns against one x column again").clicked() {
+            p.series.clear();
+        }
+    });
+}
+
+/// Edit each series (#2136): its name, x and y columns, rows (0: from the
+/// first, to the last) and an optional label column and value.
+///
+/// GUI drawing code, exempt from the reaching-test rule; the series it
+/// edits are plotted through `report::Series::points`, tested.
+fn series_editor(ui: &mut egui::Ui, header: &[String], list: &mut Vec<report::Series>) {
+    let column = |c: usize| header.get(c).cloned().unwrap_or_else(|| format!("column {}", c + 1));
+    let mut remove = None;
+    for (k, s) in list.iter_mut().enumerate() {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut s.name).hint_text("series name").desired_width(180.0));
+                if theme::icon_button(ui, theme::Icon::Delete, "Remove this series").clicked() {
+                    remove = Some(k);
+                }
+            });
+            // Combo boxes do not wrap: x and y get a line of their own.
+            ui.horizontal_wrapped(|ui| {
+                ui.label("x");
+                egui::ComboBox::from_id_salt(("craft-series-x", k)).selected_text(column(s.x_column)).show_ui(ui, |ui| {
+                    for (c, name) in header.iter().enumerate() {
+                        ui.selectable_value(&mut s.x_column, c, name);
+                    }
+                });
+                ui.label("y");
+                egui::ComboBox::from_id_salt(("craft-series-y", k)).selected_text(column(s.y_column)).show_ui(ui, |ui| {
+                    for (c, name) in header.iter().enumerate() {
+                        ui.selectable_value(&mut s.y_column, c, name);
+                    }
+                });
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.label("rows");
+                let mut first = s.first_row.unwrap_or(0);
+                let mut last = s.last_row.unwrap_or(0);
+                ui.add(egui::DragValue::new(&mut first).range(0..=usize::MAX).custom_formatter(|v, _| if v == 0.0 { "first".into() } else { format!("{v}") }));
+                ui.label("to");
+                ui.add(egui::DragValue::new(&mut last).range(0..=usize::MAX).custom_formatter(|v, _| if v == 0.0 { "last".into() } else { format!("{v}") }));
+                s.first_row = (first > 0).then_some(first);
+                s.last_row = (last > 0).then_some(last);
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.label("where");
+                let shown = match s.group_column {
+                    Some(c) => column(c),
+                    None => "any column".into(),
+                };
+                egui::ComboBox::from_id_salt(("craft-series-group", k)).selected_text(shown).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut s.group_column, None, "any column");
+                    for (c, name) in header.iter().enumerate() {
+                        ui.selectable_value(&mut s.group_column, Some(c), name);
+                    }
+                });
+                if s.group_column.is_some() {
+                    ui.label("is");
+                    let mut v = s.group_value.clone().unwrap_or_default();
+                    ui.add(egui::TextEdit::singleline(&mut v).hint_text("value").desired_width(100.0));
+                    s.group_value = Some(v);
+                } else {
+                    s.group_value = None;
+                }
+            });
+        });
+    }
+    if let Some(k) = remove {
+        list.remove(k);
+    }
 }
 
 /// An axis end's label (#2136): a log axis as `1e<v>`; otherwise four
@@ -2811,7 +2957,9 @@ mod tests {
         std::fs::write(&csv, "\u{feff}time (s);\"T inlet (K)\";\"T outlet (K)\"\r\n0;300,0;300,0\r\n10;300,4;305,1\r\n20;301,2;311,8\r\n30;302,0;316,0\r\n").expect("csv");
         let png = data.path().join("Loop photo.png");
         image::RgbImage::from_fn(320, 200, |x, y| image::Rgb([(x * 255 / 320) as u8, (y * 255 / 200) as u8, 128])).save(&png).expect("png");
-        for page in ["all-reports", "storyline", "dump-graph", "dump-table", "dump-png", "peer-review"] {
+        let runs = data.path().join("Three power steps.csv");
+        std::fs::write(&runs, "time (s),T outlet (K)\n0,300\n10,305\n20,311\n0,300\n10,303\n20,307\n0,300\n10,301\n20,303\n").expect("csv");
+        for page in ["all-reports", "storyline", "dump-graph", "dump-table", "dump-series", "dump-png", "peer-review"] {
             match page {
                 "all-reports" => {
                     app.view = View::CraftReport;
@@ -2846,6 +2994,17 @@ mod tests {
                     p.mode = PreviewMode::Table;
                     app.craft.preview = Some((id, p));
                 }
+                "dump-series" => {
+                    // Stacked runs, split where x restarts (#2136).
+                    app.craft.import_result(&root, &runs);
+                    let id = app.craft.dataset.clone().expect("dataset");
+                    let (h, rows) = report::csv_table(&std::fs::read_to_string(&runs).expect("csv"));
+                    let mut p = Preview::default();
+                    p.series = report::series_by_restart(&h, &rows, 0, 1);
+                    assert_eq!(p.series.len(), 3);
+                    p.title = "Outlet temperature, three heater power steps".into();
+                    app.craft.preview = Some((id, p));
+                }
                 "dump-png" => {
                     app.craft.import_result(&root, &png);
                     assert!(app.craft.message.is_empty(), "{}", app.craft.message);
@@ -2854,8 +3013,13 @@ mod tests {
             }
             // Tall enough to show the storyline cards under the wizard.
             let tall = [("tall", egui::vec2(1280.0, 2000.0))];
-            let extra: &[(&str, egui::Vec2)] = if page == "storyline" { &tall } else { &[] };
-            for &(name, size) in sizes.iter().chain(extra) {
+            let tall_dump = [("tall", egui::vec2(853.0, 1600.0))];
+            let extra: &[(&str, egui::Vec2)] = match page {
+                "storyline" => &tall,
+                "dump-graph" | "dump-series" => &tall_dump,
+                _ => &[],
+            };
+            for &(name, size) in extra.iter().chain(sizes.iter()) {
                 let mut frame = |app: &mut DigitiseApp| {
                     shots.frame(&ctx, size, |ui| {
                         egui::Panel::top("topbar").show(ui, |ui| app.top_bar(ui));
@@ -2941,6 +3105,27 @@ mod tests {
         assert_eq!(store::report_text(&root, &slug).expect("text"), before, "the report is not changed");
         let small = egui::ColorImage::filled([100, 100], egui::Color32::WHITE);
         assert!(graph_png(&small, rect, 2.0).is_err(), "a graph partly off screen is refused, not cut");
+    }
+
+    /// #2136: series like a spreadsheet chart's: the plain columns a
+    /// preview shows are written out before a series is added, the next
+    /// series takes the next pair of columns, and a preview with series
+    /// plots those (paired columns, a row range, a label column).
+    #[test]
+    fn a_preview_plots_its_own_series() {
+        let (h, rows) = report::csv_table("t1,T1,t2,T2,run\n0,10,0,20,a\n1,11,5,25,b\n");
+        let mut p = Preview { x_column: 0, y_columns: vec![1], ..Preview::default() };
+        let plain = series(&h, &rows, &p);
+        p.series = explicit_series(&h, &p);
+        assert_eq!(series(&h, &rows, &p), plain, "writing them out changes nothing");
+        let next = next_series(&h, &p.series);
+        assert_eq!((next.x_column, next.y_column, next.name.as_str()), (2, 3, "T2"));
+        p.series.push(next);
+        p.series.push(report::Series { name: String::new(), x_column: 0, y_column: 1, group_column: Some(4), group_value: Some("b".into()), ..report::Series::default() });
+        let drawn = series(&h, &rows, &p);
+        assert_eq!(drawn[1], ("T2".to_string(), vec![(0.0, 20.0), (5.0, 25.0)]));
+        assert_eq!(drawn[2], ("T1".to_string(), vec![(1.0, 11.0)]), "an unnamed series takes its y header");
+        assert_eq!(next_series(&h, &p.series[1..2]).x_column, 0, "past the last pair: the first columns");
     }
 
     /// #2136: axis labels are short enough to fit beside the plot (they
