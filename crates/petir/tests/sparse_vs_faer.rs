@@ -40,8 +40,8 @@
 //!
 //! **Off x86-64 (CHANGED 2026-12-17):** `lu_random_unsymmetric`,
 //! `lu_two_group_3d_diffusion` and `llt_grid_laplacians_and_random_spd` are
-//! `#[ignore]`d, with the reason: faer takes other kernels on another CPU, so its answers, not ours, move
-//! (found on an aarch64 phone in the v0.0.7 release run, where the same
+//! `#[ignore]`d, with the reason: faer takes other kernels on another CPU,
+//! so its answers, not ours, move (found on an aarch64 phone in the v0.0.7 release run, where the same
 //! pin in `src/sparse/dense/vs_faer.rs` failed by about one ulp).
 //!
 //! # Results
