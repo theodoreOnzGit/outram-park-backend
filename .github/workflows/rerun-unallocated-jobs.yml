@@ -29,6 +29,7 @@ on:
   workflow_run:
     workflows:
       - fast tests
+      - core crates on five platforms
       - full tests
       - njoy ACE and LEAPR tests
       - kovan nightly tests
