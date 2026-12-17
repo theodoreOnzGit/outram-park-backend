@@ -19,6 +19,12 @@ browser (wasm32, Pages `code-review/`) and, later, desktop kovan. Decisions
 are recorded on #735, #738 and #740 (all 2026-10-06); the crate README says
 what is on screen.
 
+**Since 2026-12-17 (#2133)** it also has the research library page
+(`library`, `ui::LibraryView`): a library ZIP exported by desktop kovan,
+checked and listed by `kovan-core` (`archive`, `library`), read-only. The
+schema, ZIP format and listing rules live in `kovan-core`; never copy
+them here. Edits go through `ResearchCommand` (#2133 step 3).
+
 ## Rules
 
 - **Never depend on `kovan` or `dhoby-ghaut`.** Desktop kovan will embed

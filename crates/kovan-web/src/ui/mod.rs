@@ -23,8 +23,10 @@ mod bar;
 mod camera;
 mod canvas;
 mod ivv;
+mod library;
 mod source;
 pub mod syntax_ui;
+pub use library::LibraryView;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

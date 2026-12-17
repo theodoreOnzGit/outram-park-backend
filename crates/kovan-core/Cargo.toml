@@ -32,6 +32,9 @@ toml-nostd.workspace = true
 pulldown-cmark = { workspace = true, optional = true }
 # NFC check of ZIP entry names (interop, Flow 5, gh:#2102).
 unicode-normalization-nostd.workspace = true
+# The library ZIP's bytes (archive, #2133): read and written by the desktop
+# and the browser through one implementation. The `zip` crate needs `std`.
+zip = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The relation load-old-data test reads and writes TOML with the same toml
@@ -44,3 +47,5 @@ toml.workspace = true
 # target by scripts/check-nostd.sh). `std` forwards to every dependency.
 default = ["std"]
 std = ["serde-nostd/std", "sha2-nostd/std", "toml-nostd/std", "unicode-normalization-nostd/std", "dep:pulldown-cmark"]
+# `archive`: read and write the library ZIP (#2133).
+zip = ["std", "dep:zip"]

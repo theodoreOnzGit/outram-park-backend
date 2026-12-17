@@ -60,6 +60,13 @@ The design, its PR sequence and the open decisions are in
   writing with `toml` 0.8, so the bytes on disk are unchanged).
   `EntityConfig::from_toml` reads it without `std`, so the browser reads the
   same files; `SourceRef::pdf` is now a `String` path.
+- **Implemented (#2133 step 2, 2026-12-17):** `archive` (feature `zip`,
+  needs `std`): `read_zip` and `write_zip`, the library ZIP's bytes, moved
+  from `kovan_notes::interop` (re-exported there) so the browser and the
+  desktop share them; and `library::Listing`, a library's concepts and
+  papers listed from its files in memory by the desktop index's rules
+  (`no_std`), pinned against `KnowledgeIndex` by `kovan-notes`'
+  `a_zip_lists_the_same_concepts_and_papers_as_the_desktop`.
 
 ## Bookkeeping status
 

@@ -42,6 +42,8 @@ extern crate serde_nostd as serde;
 extern crate sha2_nostd as sha2;
 extern crate unicode_normalization_nostd as unicode_normalization;
 
+#[cfg(feature = "zip")]
+pub mod archive;
 pub mod artifact;
 pub mod classification;
 #[cfg(feature = "std")]
@@ -49,6 +51,7 @@ pub mod command;
 pub mod document;
 pub mod entity;
 pub mod interop;
+pub mod library;
 pub mod research;
 pub mod workspace;
 pub mod node_id;

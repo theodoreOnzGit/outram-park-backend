@@ -4195,6 +4195,14 @@ doc_hash = "sha256:0b9526161296e301a08c3688e1bba0be5c22f8fd02f00fe76e9dbba7162ab
 test = true
 
 [[module."interop.rs".function]]
+id = "fn:b04710fb7fac1ad2"
+name = "a_zip_lists_the_same_concepts_and_papers_as_the_desktop"
+qual = "a_zip_lists_the_same_concepts_and_papers_as_the_desktop"
+hash = "sha256:c5310703953e9ded6b258cd042d5f4e5cd01255d160b5f73a4e771f2bbcd38ee"
+doc_hash = "sha256:aa58e50990988b77ddbfb1ac3221a015068ee2fa40042c178576ba702bc775b3"
+test = true
+
+[[module."interop.rs".function]]
 id = "fn:aff8c83a520dc7e1"
 name = "corpus_references_are_found_by_paper_folder_and_node_id"
 qual = "corpus_references_are_found_by_paper_folder_and_node_id"
@@ -4249,13 +4257,6 @@ doc_hash = "sha256:f122aac94fc73349fcf76622815fb563e5c371e9d426e03010663ef8dd769
 test = true
 
 [[module."interop.rs".function]]
-id = "fn:b7a939b624a094e6"
-name = "read_zip"
-qual = "read_zip"
-hash = "sha256:f7023f816ddece4528cb9b8e7477bb17589c80c5371504128987ba2b1d093681"
-doc_hash = "sha256:1b7d9ae67287bed70064f769ddb653e9c4fe840e2dd3bf9b724422e5f9edf866"
-
-[[module."interop.rs".function]]
 id = "fn:5a516a4c1d788c13"
 name = "reimport"
 qual = "reimport"
@@ -4275,13 +4276,6 @@ name = "tracked"
 qual = "tracked"
 hash = "sha256:ffab9f29e36cb9a7016b5a9aed31c1d071fe86a932d773a02ee146d9d54cf069"
 doc_hash = "sha256:287aed5919f3ecf68fef4d753123b0fce1ab37fca8cd1ba41387fd8ac14dccc6"
-
-[[module."interop.rs".function]]
-id = "fn:7c0f98ac407080ea"
-name = "write_zip"
-qual = "write_zip"
-hash = "sha256:5eab1a23864e1298c533152422d204e25e2f12884150a9ab05ca7ba1f2e5d09d"
-doc_hash = "sha256:1788606e2b64d9756be4cda460ad04693bd74a24181fb0938174af5a70c1f511"
 
 [module."lib.rs"]
 path = "crate"

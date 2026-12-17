@@ -533,6 +533,155 @@ qual = "show"
 hash = "sha256:6bfd925df45c78bdd15e4b816de1b89fab5d7d2e737cb6347a709e6e36725214"
 doc_hash = "sha256:d950ac43ab3722efa06eaaf177cac8f48ea48d97eb69dede38be8b3e35d5f05d"
 
+[module."library.rs"]
+path = "crate::ui::library"
+
+[[module."library.rs".function]]
+id = "fn:3fcc7e442ab5ebec"
+name = "LibraryView"
+qual = "LibraryView"
+item = "type"
+shape = "struct"
+hash = "sha256:cce1950bbf9decae79da5229dc03230079de73d8ff09ecb86597a84caef20da8"
+doc_hash = "sha256:bb619fa23f4e8fccaec4f370f541f4f28e44985a38a3a02877df01231202ed62"
+
+[[module."library.rs".function]]
+id = "fn:3da1f5bb665e3386"
+name = "concept_tree"
+qual = "LibraryView::concept_tree"
+hash = "sha256:59d1104730a22ed7a1f66c41f089cec7d8e6cb566de1c04b4ca489afef99924a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:b808bc9c1c3b1943"
+name = "default"
+qual = "LibraryView::default"
+hash = "sha256:75eba7766f42238c60949e319b31a28091e84de874ab63687993afa0dae336e6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:0633f92850d5888e"
+name = "main_area"
+qual = "LibraryView::main_area"
+hash = "sha256:637588799153a7075ffaf14e7a03b3fe936e8b2f1859b18a73772b7fe8b17e8b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:d79033afef263bc4"
+name = "new"
+qual = "LibraryView::new"
+hash = "sha256:c2daae597f3ada8a0eb0860dcfb293bcc12f9375c319aae3615853c0c636d6af"
+doc_hash = "sha256:2669e9dfcc49d788dfeba06b7bb7d2b207eab71fe029c952572eefb5e75246f0"
+
+[[module."library.rs".function]]
+id = "fn:8db326b3bb7a39bd"
+name = "open_bytes"
+qual = "LibraryView::open_bytes"
+hash = "sha256:e865e0654e1bb764f9e506ba76b2f91cc4889a5755a75521e9c6511082808a35"
+doc_hash = "sha256:61e0d7efa7065359cd10b10a988a97c9c01a8b3b3ede9e58d84600e54f5b81e4"
+
+[[module."library.rs".function]]
+id = "fn:3b005227bcada8b9"
+name = "pick"
+qual = "LibraryView::pick"
+hash = "sha256:d14e9e62b7d89d7636dd1424e46b2667ccef7efeb50a11f3569261f7ccdc099d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:2dd8807e22669be1"
+name = "poll_picker"
+qual = "LibraryView::poll_picker"
+hash = "sha256:c74219d581df534dbe042bf3dbbd7166b616182e3747efddb685f503045c5738"
+doc_hash = "sha256:95c49c59f4d610386f25f306331babf57616f74e497b1e805da296c08916b250"
+
+[[module."library.rs".function]]
+id = "fn:6708f5b0eca9348b"
+name = "show"
+qual = "LibraryView::show"
+hash = "sha256:0834c0328590f45b450304249d79768a4d98a81ad10c8249676a387fbfbdf0d6"
+doc_hash = "sha256:b9d5b2fed91d08e6f2a43edbb432b0ddf18ced1c8a6dcf477f16553f04f409ba"
+
+[[module."library.rs".function]]
+id = "fn:91656f1d4833ce08"
+name = "top_bar"
+qual = "LibraryView::top_bar"
+hash = "sha256:440bc7af3317f860e639f4a76644932e116369c155f368f8cb08dbff1b961339"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:2baa11d1d7e509cc"
+name = "Selected"
+qual = "Selected"
+item = "type"
+shape = "enum"
+hash = "sha256:bb24fdeb3d0af79d67acfcd83bc3d50391ee6b264505285484ebb24af35a8055"
+doc_hash = "sha256:b81d8aa94dd1de7678a027bb6f2b3e196ee15844a5103ab55ab382091634f79e"
+
+[[module."library.rs".function]]
+id = "fn:f22e37c3bcbd50d7"
+name = "count"
+qual = "count"
+hash = "sha256:3f32eaf54a5a16d849a74fd4fcd387f84be895b0df80ed362b37a8ab8c8f0ddf"
+doc_hash = "sha256:ae4ab38cd7fb149389d8f26291a28a4f5ce05588ff9f7292f9e3b10612a05a2d"
+
+[[module."library.rs".function]]
+id = "fn:8c6661cdc3d43294"
+name = "counts_read_as_english"
+qual = "counts_read_as_english"
+hash = "sha256:a036389ed4bc4402d57990e126d535774c702bfc391878b8674ade758e452092"
+doc_hash = "sha256:e6fee0747c79cbc478632689c032bc94efacb898a9c9cc1e079b316d428fa62f"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:8286e83564adde60"
+name = "empty_page"
+qual = "empty_page"
+hash = "sha256:beade8b3aaa154129dc7eec1264548ffab5830f247e0b210b280c748e7db3aa9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:dbeb5d56abc6673b"
+name = "kind_word"
+qual = "kind_word"
+hash = "sha256:d5266ddbb235bd07420f427411f3f89d7044e97387fda5f867cc6aabdb782307"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:f33fdd1aa6c5aafd"
+name = "notes"
+qual = "notes"
+hash = "sha256:f01d671cb61540de87201c055054eeb8c33e69a86ae015b4282065cf627d2026"
+doc_hash = "sha256:0493834c9451b52b55af802f1f4ea57436606920cd51f3cd93085779ba43616c"
+
+[[module."library.rs".function]]
+id = "fn:b7e09be18941a519"
+name = "paper_list"
+qual = "paper_list"
+hash = "sha256:173d0a97758e88be542cef3a590a8f79b82596b33a36656cc4f833b2135efe53"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:af74d88506719a78"
+name = "paper_page"
+qual = "paper_page"
+hash = "sha256:8fcdd00e6ca26c28d86aed6bd478283e22b44c4c994771af94487befeda57d09"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:cb8657ae7c3f207d"
+name = "the_library_page_draws_empty_and_opened"
+qual = "the_library_page_draws_empty_and_opened"
+hash = "sha256:5bfc78aeda99ad187d3e34fc375cc26c304b1c36a9e94498a76b88ffc7883b62"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:2fe5089eeb1345f7"
+name = "tree_level"
+qual = "tree_level"
+hash = "sha256:38cb76acb5bff935254c164c9b859d5de6e15440612c895bbcc1f9b9bf831f27"
+doc_hash = "sha256:520b881bb2154054fae362d8cbebd2a7bde971dd3b8d4bbacc3ead8e20845989"
+
 [module."mod.rs"]
 path = "crate::ui"
 
@@ -542,7 +691,7 @@ name = "CodeReview"
 qual = "CodeReview"
 item = "type"
 shape = "struct"
-hash = "sha256:fb819e721eeb5bde15b6842297e975a460b26c3dedaf1b369fc3371cde97d788"
+hash = "sha256:ce9432e1a92d98960e98f5d5adf23e95762bf91645a7e49c0810720273d3adb8"
 doc_hash = "sha256:26a2939f47bad4940db0634dfcda48e26643aa6ce36fddab84770ad151e6f1f1"
 
 [[module."mod.rs".function]]
@@ -759,7 +908,7 @@ doc_hash = "sha256:451e9cf001f1d4de70136f26ba276f177fda749c2f89ad00200bfae59bc97
 id = "fn:efc8d30137b32735"
 name = "show"
 qual = "CodeReview::show"
-hash = "sha256:27da62b4cc5e1f9d843cb341b224abb9a945b3cc89dcec207e9ee90252c77302"
+hash = "sha256:25570ac2f48e4a01572204f3ce01b08e7786fa2ba5cc6b38ce6e2ec0d6373076"
 doc_hash = "sha256:5c78623f4e2b4a401e900d436182791e583afabedc4cc40b1a7ef8e842427122"
 
 [[module."mod.rs".function]]

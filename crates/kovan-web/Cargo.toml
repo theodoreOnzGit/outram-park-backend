@@ -41,7 +41,7 @@ petir = { workspace = true }
 kovan-common = { workspace = true }
 # The research data model (`kovan.toml` entities, the library ZIP), shared
 # with desktop kovan; no_std, wasm-clean (#2133).
-kovan-core = { workspace = true, features = ["std"] }
+kovan-core = { workspace = true, features = ["std", "zip"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # Syntax colours for the source panel (#857): a pure-Rust line lexer.
@@ -51,7 +51,13 @@ kopitiam-syntax = { workspace = true }
 # model, `model` and `data`, still builds and is tested there).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 egui = { workspace = true }
-bugis = { workspace = true }
+# `web_demo`: the browser's file chooser for the research library page (#2133).
+bugis = { workspace = true, features = ["web_demo"] }
+
+# The native file dialog for the research library page (file-picker HARD
+# RULE); in the browser the page uses the browser's own chooser.
+[target.'cfg(all(not(target_os = "android"), not(target_arch = "wasm32")))'.dependencies]
+egui-file-dialog = { workspace = true }
 
 # Browser plumbing: fetch, the URL hash, opening a tab, the clock.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -65,6 +71,11 @@ web-sys = { workspace = true, features = [
 
 # The page: `examples/web.rs` runs the UI in eframe, natively (reading the
 # data from a folder) and in the browser (web/build.sh).
+[dev-dependencies]
+# The library tests write `kovan.toml` as the desktop does (toml 0.8).
+toml = { workspace = true }
+tempfile = { workspace = true }
+
 [target.'cfg(not(target_os = "android"))'.dev-dependencies]
 eframe = { workspace = true }
 

@@ -28,14 +28,12 @@
 //!   CORRECTED 2026-12-16 (#2123): [`corpus_refs`] defines and lists them.
 
 use std::collections::BTreeMap;
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use kovan_core::command::ResearchCommand;
 use kovan_core::document::Revision;
 use kovan_core::interop::{
-    check_entries, plan_reimport, safe_entry_name, sha256_hex, verify, CorpusRef, Decision, EntryMeta, Manifest, ManifestFile,
-    Submodule, FORMAT, MANIFEST,
+    plan_reimport, sha256_hex, CorpusRef, Decision, Manifest, ManifestFile, Submodule, FORMAT,
 };
 use kovan_core::workspace::{BinaryChange, ChangeSet, DeleteChange, DocKey, FileChange};
 
@@ -196,115 +194,10 @@ pub fn corpus_refs(
     refs
 }
 
-/// A ZIP of `manifest` and `files`, deterministic (module doc of
-/// [`export`]). Shared by every exporter, so a web export writes the same
-/// bytes for the same files.
-///
-/// # Errors
-/// The ZIP writer's message.
-pub fn write_zip(manifest: &Manifest, files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
-    let text = match manifest.to_toml() {
-        Ok(t) => t,
-        Err(e) => return Err(e),
-    };
-    let opts = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated)
-        .last_modified_time(zip::DateTime::default())
-        .unix_permissions(0o644);
-    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    let entries = std::iter::once((MANIFEST, text.as_bytes())).chain(files.iter().map(|(p, b)| (p.as_str(), b.as_slice())));
-    for (name, bytes) in entries {
-        if let Err(e) = zip.start_file(name, opts) {
-            return Err(format!("{name}: {e}"));
-        }
-        if let Err(e) = zip.write_all(bytes) {
-            return Err(format!("{name}: {e}"));
-        }
-    }
-    match zip.finish() {
-        Ok(cursor) => Ok(cursor.into_inner()),
-        Err(e) => Err(e.to_string()),
-    }
-}
-
-/// Read and check a ZIP: every entry passes `check_entries` before any is
-/// read, no entry yields more bytes than it declares, the manifest parses,
-/// its paths are safe, and every file matches its hash. Returns the
-/// manifest and the files (manifest excluded).
-///
-/// # Errors
-/// The first refusal, as text; nothing has been written.
-pub fn read_zip(bytes: &[u8]) -> Result<(Manifest, BTreeMap<String, Vec<u8>>), String> {
-    let mut zip = match zip::ZipArchive::new(std::io::Cursor::new(bytes)) {
-        Ok(z) => z,
-        Err(e) => return Err(format!("not a ZIP: {e}")),
-    };
-    let mut metas = Vec::with_capacity(zip.len());
-    for i in 0..zip.len() {
-        match zip.by_index_raw(i) {
-            Ok(e) => metas.push(EntryMeta {
-                name: e.name().to_string(),
-                size: e.size(),
-                compressed: e.compressed_size(),
-                symlink: e.is_symlink(),
-                dir: e.is_dir(),
-            }),
-            Err(e) => return Err(e.to_string()),
-        }
-    }
-    if let Err(e) = check_entries(&metas) {
-        return Err(e.to_string());
-    }
-    let mut manifest_text: Option<String> = None;
-    let mut files = BTreeMap::new();
-    for (i, meta) in metas.iter().enumerate() {
-        if meta.dir {
-            continue;
-        }
-        let mut entry = match zip.by_index(i) {
-            Ok(e) => e,
-            Err(e) => return Err(format!("{}: {e}", meta.name)),
-        };
-        // Never more than the entry declares (the caps were checked on it).
-        let mut buf = Vec::new();
-        if let Err(e) = (&mut entry).take(meta.size + 1).read_to_end(&mut buf) {
-            return Err(format!("{}: {e}", meta.name));
-        }
-        if buf.len() as u64 != meta.size {
-            return Err(format!("refusing entry {:?}: its size is not the one it declares", meta.name));
-        }
-        let name = match safe_entry_name(&meta.name) {
-            Ok(n) => n,
-            Err(e) => return Err(e.to_string()),
-        };
-        if name == MANIFEST {
-            match String::from_utf8(buf) {
-                Ok(t) => manifest_text = Some(t),
-                Err(_) => return Err(format!("{MANIFEST}: not UTF-8")),
-            }
-        } else {
-            files.insert(name, buf);
-        }
-    }
-    let manifest = match manifest_text {
-        Some(t) => match Manifest::from_toml(&t) {
-            Ok(m) => m,
-            Err(e) => return Err(e.to_string()),
-        },
-        None => return Err(format!("no {MANIFEST} in the ZIP")),
-    };
-    for path in manifest.files.iter().map(|f| &f.path).chain(manifest.removed.iter().map(|r| &r.path)) {
-        match safe_entry_name(path) {
-            Ok(n) if n == *path => {}
-            Ok(_) => return Err(format!("{MANIFEST}: path {path:?} is not '/'-separated")),
-            Err(e) => return Err(format!("{MANIFEST}: {e}")),
-        }
-    }
-    match verify(&manifest, &files) {
-        Ok(()) => Ok((manifest, files)),
-        Err(e) => Err(e.to_string()),
-    }
-}
+// `read_zip` and `write_zip` moved to `kovan_core::archive` (#2133,
+// 2026-12-17) so the browser reads and writes the same ZIPs; re-exported
+// here so every path keeps working.
+pub use kovan_core::archive::{read_zip, write_zip};
 
 /// What a re-import did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -440,7 +333,8 @@ pub fn reimport_with(root: &Path, bytes: &[u8], confirm_deletions: bool) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kovan_core::interop::RemovedFile;
+    use kovan_core::interop::{RemovedFile, MANIFEST};
+    use std::io::Write;
 
     const AT: &str = "2026-12-15T00:00:00Z";
 
@@ -508,6 +402,68 @@ mod tests {
         want.sort_by(|a, b| a.citekey.cmp(&b.citekey));
         assert_eq!(refs, want);
         assert!(corpus_refs(&BTreeMap::new(), "papers", &corpus).is_empty());
+    }
+
+    /// Methodology (#2133 gate): a library made by the desktop's own
+    /// writers (nested topics, a project, papers flat and in a year folder,
+    /// a topic under a plain folder the desktop does not reach, a broken
+    /// `kovan.toml`) is committed, exported to a ZIP, read back with
+    /// `read_zip` and listed by `kovan_core::library::Listing`, as the
+    /// browser does. Pass: the same collections (path, kind, name) and
+    /// papers (citekey, access, topics, projects) as the desktop's
+    /// `KnowledgeIndex::rebuild`, and every paper's notes file is in the ZIP.
+    ///
+    /// Result (2026-12-17): passes; 4 collections, 3 papers.
+    #[test]
+    fn a_zip_lists_the_same_concepts_and_papers_as_the_desktop() {
+        use crate::entity::{ensure_collection_path, Access, CiteKey, EntityConfig, EntityFiles as _, EntityKind};
+        use crate::index::KnowledgeIndex;
+        use crate::root::{KovanRoot, RootConfig};
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path();
+        let root = KovanRoot::create(p, RootConfig::new("lib", "Lib"), false).unwrap();
+        git(p, &["init", "-q", "-b", "main"]);
+        for (k, v) in [("user.email", "t@example.org"), ("user.name", "T"), ("commit.gpgsign", "false")] {
+            git(p, &["config", k, v]);
+        }
+        ensure_collection_path(&root, EntityKind::Topic, "htgrs/neutronics").unwrap();
+        ensure_collection_path(&root, EntityKind::Topic, "materials").unwrap();
+        ensure_collection_path(&root, EntityKind::Project, "thesis").unwrap();
+        EntityConfig::topic("deep", "Deep").save(&root.topics_dir().join("plain/deep")).unwrap();
+        std::fs::create_dir_all(root.topics_dir().join("broken")).unwrap();
+        std::fs::write(root.topics_dir().join("broken/kovan.toml"), "kind = [").unwrap();
+        let key = |k: &str| CiteKey::parse(k).unwrap();
+        EntityConfig::paper(key("wang2018"), Access::Open)
+            .with_topics(["htgrs/neutronics"])
+            .with_projects(["thesis"])
+            .save_paper(&root.papers_dir().join("2018/wang2018"))
+            .unwrap();
+        EntityConfig::paper(key("old"), Access::Restricted).save_paper(&root.papers_dir().join("old")).unwrap();
+        EntityConfig::paper(key("lee2020"), Access::Open)
+            .with_topics(["materials"])
+            .save_paper(&root.papers_dir().join("2020/lee2020"))
+            .unwrap();
+        git(p, &["add", "-A"]);
+        git(p, &["commit", "-q", "-m", "library"]);
+
+        let desktop = KnowledgeIndex::rebuild(&root);
+        let (zip, _) = export(p, AT).unwrap();
+        let (_, files) = read_zip(&zip).unwrap();
+        let browser = kovan_core::library::Listing::from_files(&files).unwrap();
+
+        let want: Vec<_> = desktop.collections.iter().map(|c| (c.path.clone(), c.kind, c.name.clone())).collect();
+        let got: Vec<_> = browser.collections.iter().map(|c| (c.path.clone(), c.kind, c.name.clone())).collect();
+        assert_eq!(got, want);
+        assert_eq!(got.len(), 4, "{got:?}");
+        let want: Vec<_> =
+            desktop.papers.iter().map(|p| (p.citekey.clone(), p.access, p.topics.clone(), p.projects.clone())).collect();
+        let got: Vec<_> =
+            browser.papers.iter().map(|p| (p.citekey.clone(), p.access, p.topics.clone(), p.projects.clone())).collect();
+        assert_eq!(got, want);
+        assert_eq!(got.len(), 3);
+        for paper in &browser.papers {
+            assert!(files.contains_key(&paper.notes), "{}", paper.notes);
+        }
     }
 
     /// Methodology (§5.1 round-trip gate): export a library, re-import the

@@ -23,7 +23,7 @@ maturity = 1
 # kovan-core.
 default = ["std"]
 std = [
-    "dep:kovan-common", "dep:kovan-core",
+    "dep:kovan-common", "dep:kovan-core", "kovan-core/zip",
     "dep:kovan-discovery", "dep:gix", "dep:kovan-literature",
     "dep:kovan-semantics", "dep:zip", "dep:kovan-metrics",
     "dep:serde_json", "dep:dunce", "dep:directories", "dep:toml",

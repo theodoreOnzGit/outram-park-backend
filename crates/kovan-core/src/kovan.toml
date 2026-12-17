@@ -22,6 +22,23 @@ test_ids = [
     "crates/kovan-core/src/workspace.rs::a_workspace_stages_and_records_changes",
 ]
 
+[module."archive.rs"]
+path = "crate::archive"
+
+[[module."archive.rs".function]]
+id = "fn:b7a939b624a094e6"
+name = "read_zip"
+qual = "read_zip"
+hash = "sha256:f7023f816ddece4528cb9b8e7477bb17589c80c5371504128987ba2b1d093681"
+doc_hash = "sha256:1b7d9ae67287bed70064f769ddb653e9c4fe840e2dd3bf9b724422e5f9edf866"
+
+[[module."archive.rs".function]]
+id = "fn:7c0f98ac407080ea"
+name = "write_zip"
+qual = "write_zip"
+hash = "sha256:5eab1a23864e1298c533152422d204e25e2f12884150a9ab05ca7ba1f2e5d09d"
+doc_hash = "sha256:d4c64f3b5701bc1a755616660b99b281fe4bd800ac4181562ff265086956549e"
+
 [module."classification.rs"]
 path = "crate::classification"
 
@@ -853,6 +870,165 @@ qual = "the_scope_names_the_research_engine"
 hash = "sha256:dc8fae538037c820ceeb9a55e8ab977b302519acf6ac706a4d2086ca647d3246"
 doc_hash = "sha256:52c3b9f201d7d11c8701b14640731c2927a4dd4a2d7b20efa1a496c70b44cf91"
 test = true
+
+[module."library.rs"]
+path = "crate::library"
+
+[[module."library.rs".function]]
+id = "fn:b40badddf3c0fd8e"
+name = "Collection"
+qual = "Collection"
+item = "type"
+shape = "struct"
+hash = "sha256:b6ed11f42d0dc7c1201bdf108bc4999f0673cd09e1cda5c73abcf97ef367a925"
+doc_hash = "sha256:9f4c052eb5f666323e6c2ac16a490925e97dd27f45fb3f15aa6a2f10cbad4eca"
+
+[[module."library.rs".function]]
+id = "fn:7c2e28016542442c"
+name = "LayoutPaths"
+qual = "LayoutPaths"
+item = "type"
+shape = "struct"
+hash = "sha256:04130c67ccb84d255854798280cd831284d008cb1915c1855bd2f953f585243a"
+doc_hash = "sha256:43e37f1d2c8efa639ab3b7322a5329250ba8d6be20d1154fd9753de11e96782d"
+
+[[module."library.rs".function]]
+id = "fn:b915db90f9c72e99"
+name = "default"
+qual = "LayoutPaths::default"
+hash = "sha256:0bfaec821c058abe1e86d6354b4ebbdefe7412f7aca0bb2b1e2325d16930bca8"
+doc_hash = "sha256:e77a6ce2d917d45b717536cdb861bc1fb648ab048bf9ea338b7e6591edebfab2"
+
+[[module."library.rs".function]]
+id = "fn:0502285be131f885"
+name = "from_root_toml"
+qual = "LayoutPaths::from_root_toml"
+hash = "sha256:5bb476fc630d57bab7086b4e0336d03ece4d9248320449b86c0a1aff9851f596"
+doc_hash = "sha256:741858a9ef4869d936d7c7c42c21d201644f411e76a7c2715baabe7d88fbf6dc"
+
+[[module."library.rs".function]]
+id = "fn:f6d8ffd0d63b277a"
+name = "Listing"
+qual = "Listing"
+item = "type"
+shape = "struct"
+hash = "sha256:365722567bd7bcb07f5d1508174c265bc9e3af20b4ce81f7d69d2c03969aa192"
+doc_hash = "sha256:4ca3435960c97603afe23c938e37467dec0de50b88ee7ee280fffb1e98e38ab4"
+
+[[module."library.rs".function]]
+id = "fn:01368c11fa8b8964"
+name = "children"
+qual = "Listing::children"
+hash = "sha256:ab5f1c4a4c07c9791e905bb4316ca70767b9dc7c777f318ed2db36b98e3d8e77"
+doc_hash = "sha256:16e7a190c8cc9bf53227493cf33569a51588be6723bc88df7828e043f0ac09df"
+
+[[module."library.rs".function]]
+id = "fn:4066c5460bab54c2"
+name = "from_files"
+qual = "Listing::from_files"
+hash = "sha256:1ab7ae2bb953ac7f12ad64539939a3fc1d1a234e28967973cacdded115272276"
+doc_hash = "sha256:1bbd5bae1bdb799f0d39a015c6e6b333139d488111f7e6c64b46ecda5a865c86"
+
+[[module."library.rs".function]]
+id = "fn:dfd6db044803db5a"
+name = "papers_in"
+qual = "Listing::papers_in"
+hash = "sha256:bb04dd2dd7c1a3b9915d8e3e476bd3bac097c9ff8bef9a9d79abbdbae4dec18b"
+doc_hash = "sha256:2011c6acbb5d0189521180f768a36d9671d98da11dba95e99fe1dfd782e6d2b6"
+
+[[module."library.rs".function]]
+id = "fn:db3339a8c90d18ba"
+name = "with_layout"
+qual = "Listing::with_layout"
+hash = "sha256:805d14d615c95940dc77f79abce4a88835ef1d3a128c5fb6a9bfbfff36ae91d8"
+doc_hash = "sha256:afd095efc278c464d7b85f9bf82ae27d56b22b1cfebff2aec24f72f86d4571ba"
+
+[[module."library.rs".function]]
+id = "fn:cb4b083d3d36c929"
+name = "Paper"
+qual = "Paper"
+item = "type"
+shape = "struct"
+hash = "sha256:a235f494c8540d85ac2cf9d8727be14528ab4ef0064152a5a4368d3ba897bb5e"
+doc_hash = "sha256:58ec4a4123652adab7abe66533cdb323181be0228fa5467408a9ddb4232a238e"
+
+[[module."library.rs".function]]
+id = "fn:22702f4a86b6e6a3"
+name = "ROOT_MARKER"
+qual = "ROOT_MARKER"
+item = "const"
+shape = "const"
+hash = "sha256:672e8aff3e35c2fe076e830e81a00eaacb1d02b141eefcf6075c33c222265c06"
+doc_hash = "sha256:6e11260ea36f68107f92569a8837dfcbe88ed1bc4b13f0e8d490bc05180d951e"
+
+[[module."library.rs".function]]
+id = "fn:88a2799ba4819dd3"
+name = "RootLayout"
+qual = "RootLayout"
+item = "type"
+shape = "struct"
+hash = "sha256:a119d5d46f84847d68006a2a4e94866b7cb1f541f5a371c890be12cb0a6d362b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:be5618a6fd4f31f4"
+name = "a_library_lists_its_concepts_and_papers_by_the_desktops_rules"
+qual = "a_library_lists_its_concepts_and_papers_by_the_desktops_rules"
+hash = "sha256:4d528632615433024143d23f4dd176c9931627a0b171de4bb894f560b330fd12"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:da7fd8179f3e704a"
+name = "a_zip_without_a_root_is_not_a_library_and_paths_follow_the_root"
+qual = "a_zip_without_a_root_is_not_a_library_and_paths_follow_the_root"
+hash = "sha256:782bd4a39febf6ca1de63376311a5d787dce7c087e36cda68a6b3bbee47035b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:7698cbaa469a56dc"
+name = "collect_tree"
+qual = "collect_tree"
+hash = "sha256:89cf9f665f15850c53d85b804b6587a9325bd136e7124f2b5496b7dc5640ad4a"
+doc_hash = "sha256:3d664b5d833318008a090eb9caa5eabd0a170e42d219e3da88953ea364f311e8"
+
+[[module."library.rs".function]]
+id = "fn:b80a804958cb1b5b"
+name = "entity_at"
+qual = "entity_at"
+hash = "sha256:ec80f73e765b54603a150a971cf2e57f242bcf12b40dd31b73170ecc9fc3be4f"
+doc_hash = "sha256:296021c680350588a8054ef723c7a5acc844481ab4380bb991b1a8cc5faba1a4"
+
+[[module."library.rs".function]]
+id = "fn:e43a50ee3cc92764"
+name = "put"
+qual = "put"
+hash = "sha256:df2a6399f7008b875151cc025064b7b9c8c62639cd80faac4c1f8a900b9df8ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:fa8af50897c8e374"
+name = "toml_of"
+qual = "toml_of"
+hash = "sha256:902a5de4311f8be83e264f1c56531ebecd1c451bbec07a50fc53c421efa33a91"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:00cc660330f4e4ad"
+name = "trim_slashes"
+qual = "trim_slashes"
+hash = "sha256:e18377d683e55a8cf5472f72b6a3d9a0752883441cd8ca93c30636ec6bc87e2b"
+doc_hash = "sha256:65e2fef950632e0ff02648f2c7adc06a58b4539b7c546a418135870979206bc3"
+
+[[module."library.rs".function]]
+id = "fn:02c36e95db27ba08"
+name = "under"
+qual = "under"
+hash = "sha256:f01fc2ca030970d14e769e7c750794046a77f455150e3171003b0f6ece64c929"
+doc_hash = "sha256:5438572676dfa1c7905214f1652d60e65f4b1cd281e7ef713ba46dc12b64f412"
 
 [module."node_id.rs"]
 path = "crate::node_id"

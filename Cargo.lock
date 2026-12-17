@@ -5929,6 +5929,7 @@ dependencies = [
  "toml 0.8.23",
  "toml 0.9.12+spec-1.1.0",
  "unicode-normalization",
+ "zip 2.6.1",
 ]
 
 [[package]]
@@ -6049,12 +6050,16 @@ dependencies = [
  "bugis",
  "eframe",
  "egui",
+ "egui-file-dialog",
  "js-sys",
  "kopitiam-syntax",
  "kovan-common",
+ "kovan-core",
  "petir",
  "serde",
  "serde_json",
+ "tempfile",
+ "toml 0.8.23",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
