@@ -187,7 +187,7 @@ doc_hash = "sha256:f5ba9a89a55d0ca7c7beb1a3aa10deebb8a6efd5eb082faa969c1e9e15c88
 id = "fn:1d10cc826504eca7"
 name = "write"
 qual = "write"
-hash = "sha256:173544eaefedf7e96a5713071b59eeaa6e604a35e6ac21c33a649cfcbcc01420"
+hash = "sha256:583c79961c34c50c9392a3e4343c055c010381b98ea11b8b7eecb5d70d38b446"
 doc_hash = "sha256:2636c396c46708bfe33d79ddc1dac9574f415be4e848e5c174252fe60fde85a5"
 
 [module."load.rs"]

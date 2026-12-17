@@ -414,6 +414,7 @@ mod tests {
     }
 
     use super::*;
+    use crate::entity::EntityFiles as _;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::root::{KovanRoot, RootConfig};
 

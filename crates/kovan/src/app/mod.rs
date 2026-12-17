@@ -9,6 +9,7 @@
 //! disclosed scope cut for this pass; the rename is a
 //! follow-up rename.
 
+use crate::entity::EntityFiles as _;
 use petir::mathf::RealMath;
 
 mod advanced_git_view;

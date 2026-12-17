@@ -39,6 +39,9 @@ petir = { workspace = true }
 # The code map, call graph and star-layout data and geometry (wasm-clean;
 # moved out of `kovan` for this crate on 2026-10-06).
 kovan-common = { workspace = true }
+# The research data model (`kovan.toml` entities, the library ZIP), shared
+# with desktop kovan; no_std, wasm-clean (#2133).
+kovan-core = { workspace = true, features = ["std"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # Syntax colours for the source panel (#857): a pure-Rust line lexer.

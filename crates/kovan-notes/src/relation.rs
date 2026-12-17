@@ -417,6 +417,7 @@ pub fn delete_incident(
 
 #[cfg(test)]
 mod tests {
+    use crate::entity::EntityFiles as _;
     use super::*;
     use crate::artifact::{parse_document, ArtifactKind};
     use crate::classify::insert_artifact;

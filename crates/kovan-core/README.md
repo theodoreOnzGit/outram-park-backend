@@ -53,6 +53,13 @@ The design, its PR sequence and the open decisions are in
   `Rewrite`) is the one entry point for authored-data changes (PR 6 and
   #2095). `research::concepts` plans concept-path moves (#2102), and `interop`
   holds the ZIP manifest and re-import plan (Flow 5).
+- **Implemented (#2133, 2026-12-17):** `entity`, the `kovan.toml` schema
+  (`EntityConfig`, `EntityKind`, `Access`, `StorageMode`, `SourceRef`,
+  `CiteKey`, `SchemaError`), moved from `kovan_notes::entity`, which
+  re-exports it and keeps the file operations (`EntityFiles`: load, save,
+  writing with `toml` 0.8, so the bytes on disk are unchanged).
+  `EntityConfig::from_toml` reads it without `std`, so the browser reads the
+  same files; `SourceRef::pdf` is now a `String` path.
 
 ## Bookkeeping status
 

@@ -1622,6 +1622,7 @@ fn follow_moved(last: &mut Option<(CellPos, CellRange)>, now: (CellPos, CellRang
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entity::EntityFiles as _;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::root::RootConfig;
 

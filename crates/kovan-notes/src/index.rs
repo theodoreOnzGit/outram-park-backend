@@ -19,6 +19,7 @@
 //! is later still — both build on this module rather than duplicating its
 //! scan.
 
+use crate::entity::EntityFiles as _;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};

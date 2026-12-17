@@ -505,6 +505,7 @@ pub fn build_model(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entity::EntityFiles as _;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::root::RootConfig;
 

@@ -68,6 +68,7 @@
 //! that already records the corpus PDF (an earlier ingest in place) is
 //! reused as the notes instead of a second one being made.
 
+use crate::entity::EntityFiles as _;
 use crate::corpus::{CorpusLiterature, LiteratureKind, SourceStatus, LITERATURE};
 use crate::entity::{Access, CiteKey, EntityConfig, EntityError};
 use crate::root::KovanRoot;
@@ -342,7 +343,7 @@ pub fn ensure_paper(
     // Filed under the document's citekey (2026-12-14, maintainer: "We will
     // use citekeys consistently"); before that, under its corpus id.
     let key = crate::corpus_citekeys::citekey_of(lit.id).unwrap_or(lit.id);
-    let citekey = CiteKey::parse(key).map_err(StandardPaperError::Entity)?;
+    let citekey = CiteKey::parse(key).map_err(|e| StandardPaperError::Entity(e.into()))?;
     if root
         .paper_dir(key)
         .join(crate::entity::ENTITY_MARKER)
@@ -381,7 +382,7 @@ pub fn ensure_paper(
         _ => None,
     };
     if let Some(pdf) = inside {
-        config = config.with_pdf(crate::ingest::relative_to(&paper_dir, &pdf));
+        config = config.with_pdf_path(&crate::ingest::relative_to(&paper_dir, &pdf));
     }
     config
         .save_paper(&paper_dir)
@@ -560,7 +561,7 @@ mod tests {
         let dir = root.new_paper_dir("nrc1975reactor", Some("1975"));
         let pdf = corpus.locate(wash()).unwrap();
         EntityConfig::paper(CiteKey::parse("nrc1975reactor").unwrap(), Access::Open)
-            .with_pdf(crate::ingest::relative_to(&dir, &pdf))
+            .with_pdf_path(&crate::ingest::relative_to(&dir, &pdf))
             .save_paper(&dir)
             .unwrap();
         assert_eq!(

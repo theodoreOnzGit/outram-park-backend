@@ -22,7 +22,9 @@
 //! (PR 4):** the scanner, the literature artifact schema, reader and writer
 //! (formerly `kovan::artifact`) and [`classification`] moved here too. The
 //! scanner and `parse_document` need the `std` feature, because
-//! `pulldown-cmark` has no `no_std` build.
+//! `pulldown-cmark` has no `no_std` build. Since #2133 (2026-12-17),
+//! [`entity`]: the `kovan.toml` schema, moved from `kovan_notes::entity`,
+//! with [`entity::EntityConfig::from_toml`] for the browser.
 //!
 //! **Planned, not implemented** (see `docs/hexagonal-architecture.md`):
 //! the artifact schema and its Markdown splicing, document sessions with
@@ -45,6 +47,7 @@ pub mod classification;
 #[cfg(feature = "std")]
 pub mod command;
 pub mod document;
+pub mod entity;
 pub mod interop;
 pub mod research;
 pub mod workspace;

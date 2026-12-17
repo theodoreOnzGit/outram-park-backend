@@ -35,6 +35,7 @@
 //! app-wide (the Mindmap and the PDF reader open it too) and so is not the
 //! Wiki page's to report on.
 
+use crate::entity::EntityFiles as _;
 use eframe::egui::{self, Color32};
 
 use crate::entity::{Access, Classification, EntityConfig};

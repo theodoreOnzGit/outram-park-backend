@@ -13,6 +13,7 @@
 //! shape, `zotero_item` kept), and the loss accounting is kovan-metrics'
 //! `import_library` report.
 
+use crate::entity::EntityFiles as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -550,19 +551,19 @@ pub fn write(
                         let mut r = std::fs::File::open(src).map_err(io(src))?;
                         std::io::copy(&mut r, &mut f).map_err(io(&dest))?;
                         recorded = crate::ingest::relative_to(&p.dir, &dest);
-                        config = config.with_pdf(&recorded).with_repo(repo.name.clone());
+                        config = config.with_pdf_path(&recorded).with_repo(repo.name.clone());
                         out.copied.push(dest);
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
                         out.copy_collisions.push(dest);
                         out.referenced += 1;
-                        config = config.with_pdf(&recorded);
+                        config = config.with_pdf_path(&recorded);
                     }
                     Err(e) => return Err(format!("{}: {e}", dest.display())),
                 }
             } else {
                 out.referenced += 1;
-                config = config.with_pdf(&recorded);
+                config = config.with_pdf_path(&recorded);
             }
         }
         config.save_paper(&p.dir).map_err(|e| e.to_string())?;

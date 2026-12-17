@@ -236,6 +236,7 @@ impl PaperSession {
 
 #[cfg(test)]
 mod tests {
+    use crate::entity::EntityFiles as _;
     use super::*;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::root::RootConfig;

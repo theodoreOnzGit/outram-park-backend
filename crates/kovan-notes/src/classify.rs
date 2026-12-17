@@ -765,6 +765,7 @@ pub fn delete_artifact_cascade_with_session(
 
 #[cfg(test)]
 mod tests {
+    use crate::entity::EntityFiles as _;
     use super::*;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::root::{KovanRoot, RootConfig};

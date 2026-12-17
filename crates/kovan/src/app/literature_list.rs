@@ -21,6 +21,7 @@
 //! or the user refreshes it; walking the corpora every frame would not scale
 //! to a large corpus.
 
+use crate::entity::EntityFiles as _;
 use crate::corpus::{CorpusLiterature, STANDARD_CORPUS_FOLDER};
 use crate::entity::EntityConfig;
 use crate::root::KovanRoot;

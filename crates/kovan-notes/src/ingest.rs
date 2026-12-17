@@ -68,6 +68,7 @@
 //! from the caller, defaulting to [`Access::Restricted`] per §41 and
 //! `DATA_POLICY.md`.
 
+use crate::entity::EntityFiles as _;
 use std::path::{Path, PathBuf};
 
 use kovan_literature::{parse_bib_entries, render_entries, to_bibtex, BibEntry};
@@ -628,7 +629,7 @@ pub fn ingest_with(
     preview: &IngestPreview,
     choice: IngestChoice,
 ) -> Result<(), IngestError> {
-    let citekey = CiteKey::parse(&choice.citekey).map_err(IngestError::Entity)?;
+    let citekey = CiteKey::parse(&choice.citekey).map_err(|e| IngestError::Entity(e.into()))?;
 
     if root
         .paper_dir(citekey.as_str())
@@ -697,7 +698,7 @@ pub fn ingest_with(
     // else: leave EntityConfig::paper's default Classification::unsorted()
     // in place — §7's inbox for rapid ingestion, and what keeps `validate`
     // satisfiable without forcing the user to classify before ingesting.
-    let mut config = config.with_pdf(relative_to(&paper_dir, &dest_pdf));
+    let mut config = config.with_pdf_path(&relative_to(&paper_dir, &dest_pdf));
     if let Some(repo) = repo_name {
         config = config.with_repo(repo);
     }

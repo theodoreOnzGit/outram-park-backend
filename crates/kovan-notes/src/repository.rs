@@ -1026,6 +1026,7 @@ pub fn discard_changes(root: &KovanRoot) -> Result<SaveSummary, RepositoryError>
 
 #[cfg(test)]
 mod tests {
+    use crate::entity::EntityFiles as _;
     use super::*;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::root::RootConfig;

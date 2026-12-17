@@ -30,6 +30,7 @@
 //! ([`create_peer_review`]), so the manuscript and the comments never enter
 //! the library or its concept map.
 
+use crate::entity::EntityFiles as _;
 use std::path::{Path, PathBuf};
 
 use kovan_core::command::{Reply, ResearchCommand};

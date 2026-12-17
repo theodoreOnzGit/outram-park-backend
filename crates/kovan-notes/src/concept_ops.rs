@@ -40,6 +40,7 @@
 //! which `plan` can be run again to finish — the opposite order would leave
 //! references pointing at a directory that is already gone.
 
+use crate::entity::EntityFiles as _;
 use std::path::PathBuf;
 
 use crate::classify::{retarget_document, PathChange};

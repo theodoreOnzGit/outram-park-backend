@@ -2531,6 +2531,7 @@ fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entity::EntityFiles as _;
 
     #[test]
     fn the_stages_are_listed_in_order() {

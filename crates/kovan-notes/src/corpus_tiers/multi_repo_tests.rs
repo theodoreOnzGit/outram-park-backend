@@ -14,6 +14,7 @@
 //! | proprietary | `proprietary` (`[corpora]`) | `literature/proprietary` | `papers/c.pdf` |
 //! | proprietary | `prop2` | `literature/prop2` | `books/d.pdf` |
 
+use crate::entity::EntityFiles as _;
 use super::*;
 use crate::ingest::{self, ExistingEntry, IngestChoice, IngestError};
 use crate::repository::save_repository_with_message;

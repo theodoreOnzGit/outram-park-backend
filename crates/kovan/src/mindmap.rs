@@ -96,6 +96,7 @@
 //! headless (Android/Termux, `kovan-cli`/`kovan-tui`) build of this crate
 //! can still use them.
 
+use crate::entity::EntityFiles as _;
 use crate::artifact::ArtifactKind;
 use crate::entity::{EntityConfig, EntityKind};
 use crate::graph::{self, EdgeKind, KnowledgeGraph};
@@ -3694,7 +3695,7 @@ mod tests {
         // One frame; with KOVAN_SHOT_DIR set and a `shot` name, its picture.
         let mut frame_shot = |state: &mut MindmapState, index: &KnowledgeIndex, graph: &KnowledgeGraph, events: Vec<egui::Event>, shot: Option<&str>| {
             let out = shots.frame_with_events(&ctx, size, events, |ui| {
-                egui::CentralPanel::default().show_inside(ui, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = state.ui(ui, Some(&root), Some(index), Some(graph), None, None);
                 });
             });

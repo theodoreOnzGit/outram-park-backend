@@ -2920,194 +2920,46 @@ test = true
 path = "crate::entity"
 
 [[module."entity.rs".function]]
-id = "fn:6a7ce24a66c166a1"
-name = "Access"
-qual = "Access"
-item = "type"
-shape = "enum"
-hash = "sha256:fb8ca251b040aabb7b67a2435a99c6ce87f980b7e711c4720c937d9791477e0d"
-doc_hash = "sha256:7dd19c9c292de8fd5f6e29496407686659995b0531e2da6732ca2af29d0d2ed8"
-
-[[module."entity.rs".function]]
-id = "fn:2f9080cf08df7120"
-name = "is_committable"
-qual = "Access::is_committable"
-hash = "sha256:8ab8618368bc877e92320fcb3fa135f8edf4c0dc49d5e18d6effc518fd30dd77"
-doc_hash = "sha256:dcc75fe49a5a4c7aab32bc526cac20b8048203aa705e1a7e7ef27440a4cfa6a5"
-
-[[module."entity.rs".function]]
-id = "fn:7f13ecc52d24c2d8"
-name = "CiteKey"
-qual = "CiteKey"
-item = "type"
-shape = "struct"
-hash = "sha256:071b905e0402d4b7b3e4aed93ceccee2f551b02f917d48acbcc6d1291d5e500b"
-doc_hash = "sha256:5298fc21423603fe90ab7d8d4d3898599149a4316df11e606ecfb853d8c7bce8"
-
-[[module."entity.rs".function]]
-id = "fn:f129b33fac75ab31"
-name = "as_str"
-qual = "CiteKey::as_str"
-hash = "sha256:ecf1be9d91f73c03a1e4fccceb296279eaf1ab531275aba30e2429bdb0f312d3"
-doc_hash = "sha256:0889911bf97da790f5c0a6e4580bde2870dbb9382d04e55da96455da4043af51"
-
-[[module."entity.rs".function]]
-id = "fn:180a09541c20639c"
-name = "fmt"
-qual = "CiteKey::fmt"
-hash = "sha256:9405a23c2f8bc7dde8c3c3bf7245e40b2ea4ccca46b4c6854b1f0b706128ac13"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."entity.rs".function]]
-id = "fn:ccac8e682063f02c"
-name = "parse"
-qual = "CiteKey::parse"
-hash = "sha256:74dbebb101395b0e9cef874ad7bcbc74d1ae6b0536fe9bc9c80c0b432e1c550e"
-doc_hash = "sha256:760b05b5be5623e4c0b89290ff5b343f35e5ba380466f2681e2b84ecfc723e68"
-
-[[module."entity.rs".function]]
-id = "fn:734da4c13a83c712"
-name = "sanitise"
-qual = "CiteKey::sanitise"
-hash = "sha256:53044c12f2b5c9d2355c62920f5fd141783a8247a4c55dd1b976f2627807e444"
-doc_hash = "sha256:cea334cada487658fb1b2fcefa9c91578041b74d59d3b15df67940ade3a8ed1a"
-
-[[module."entity.rs".function]]
-id = "fn:a52304fa8bdf0f6a"
-name = "try_from"
-qual = "CiteKey::try_from"
-hash = "sha256:5cd29ec39c81771eadc9f117e5e3dcefe945ba1aaea14c50218fee085a63ea3e"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."entity.rs".function]]
-id = "fn:8a72e27564b66f20"
-name = "ENTITY_MARKER"
-qual = "ENTITY_MARKER"
-item = "const"
-shape = "const"
-hash = "sha256:798e5121594bb7322774e999a22506eda5c7bfa77282d2c582d9d117d12ddb94"
-doc_hash = "sha256:8a96d8299306ce3ea5cfcdb93fc7402c00cf692fd46ce4c129b36a4bd9067d1f"
-
-[[module."entity.rs".function]]
-id = "fn:4592a7efc201a037"
-name = "EntityConfig"
-qual = "EntityConfig"
-item = "type"
-shape = "struct"
-hash = "sha256:9d10a83d7d9310dcdd5eceac56aa0743df61509647779ba0a2eea051bc434c76"
-doc_hash = "sha256:0cf0ad8d5def31292470451591af50f82c1b70338a2172976d048225394f903d"
-
-[[module."entity.rs".function]]
-id = "fn:5c800660bbc24adc"
-name = "collection"
-qual = "EntityConfig::collection"
-hash = "sha256:d0184c8ed207938cd227104f7d5369b0889441932579b4c823f5f4b8821e42f9"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
-
-[[module."entity.rs".function]]
 id = "fn:6ebc63600c156241"
 name = "is_entity"
 qual = "EntityConfig::is_entity"
-hash = "sha256:420a10c485ee458a393be6699e4477c7a992bd770f41cd5ce3b7b6bf8501f666"
+hash = "sha256:d20d08a1a4b7923d4d4dde2244e58f1e32f2d0dd00a4b6ad3efc4f7225ff0753"
 doc_hash = "sha256:cd383b8dee79aec447791bc9afae6690965a22e59d85c2c6e2ddf692cbc7bfcb"
 
 [[module."entity.rs".function]]
 id = "fn:294ea93bc62bd9e8"
 name = "load"
 qual = "EntityConfig::load"
-hash = "sha256:585ed10da7857bfe6ec83a0f958d65f5b910f53c737eb26f4b5e3c34a7d48554"
+hash = "sha256:5acf4607117c914785577d772f0389c28b4d47525c6916a651a47be414c0326e"
 doc_hash = "sha256:6dc2ab685682194eca7beaa70792ea8e079938f4dc2a431dca9057e1e4d3372a"
-
-[[module."entity.rs".function]]
-id = "fn:d888c2a3af994f82"
-name = "paper"
-qual = "EntityConfig::paper"
-hash = "sha256:e8b4456d97f1ac48ac638872fd6256d36901b2f676e71e2ce1453b3870be5279"
-doc_hash = "sha256:98b01942adcf480e75d234befe577eb8c43589520b04009df2fd1af9b1b6fd87"
-
-[[module."entity.rs".function]]
-id = "fn:98db61e090c8ef96"
-name = "project"
-qual = "EntityConfig::project"
-hash = "sha256:669f4e02303de4477962cfa1b2889e6a903b6f67e9046b47916fc28dde27be5b"
-doc_hash = "sha256:75112d55e1620a44ee5ceea2f78e22333682836ff2a594bf3e4c6c9049ad3ab2"
 
 [[module."entity.rs".function]]
 id = "fn:b997586627fa22a8"
 name = "save"
 qual = "EntityConfig::save"
-hash = "sha256:08ad7c766715883938cd4e540c7fb67ea386d8be612c81be980ec2fd46aa440b"
+hash = "sha256:e5d90a30b431a7c21d01ab18263710ed43898263532a35e7e8f52ab1e3d791a7"
 doc_hash = "sha256:f5b845f30c24a38f332b3e1c1db78f726a56e95a0ce58d8efafab73e2f163b0e"
 
 [[module."entity.rs".function]]
 id = "fn:091d90b89fcfc937"
 name = "save_paper"
 qual = "EntityConfig::save_paper"
-hash = "sha256:86aa919c5ce3e4f18caf64740c81e73a85dcfbd0999a30371aed9ff1125ce2f4"
+hash = "sha256:707882cce9ca92b29c0260fa5e2eba58457146db3f68606efb648d77973bff2a"
 doc_hash = "sha256:2ab2960e3e287ca127ea75319ed84b90b9329f089e09d4cb9f414bb540196495"
 
 [[module."entity.rs".function]]
 id = "fn:37575e866090e830"
 name = "to_toml"
 qual = "EntityConfig::to_toml"
-hash = "sha256:2f37e8369478a872a169ccf9d02dbf9d341fa0629185ac3207ac55c4408b7cce"
+hash = "sha256:3fa369a1df4c184bd49dcf0361c65b70bf030a4340c57b65f936d11c4acc17c4"
 doc_hash = "sha256:c7a2e848810033bb8a335c6be8db006d3246a636895efcbcf4a0e6966ea51b65"
 
 [[module."entity.rs".function]]
-id = "fn:b6fcd57f72a19935"
-name = "topic"
-qual = "EntityConfig::topic"
-hash = "sha256:1acaa5f9d692334b2ef035e5d7e687452aca3498b8a9385cb9e4af4df885fb14"
-doc_hash = "sha256:69cba9c9181a7f54ae2cbe17532bc38c46dbe1b5de4f429aaf0cfe4281c60f4e"
-
-[[module."entity.rs".function]]
-id = "fn:cf37c14ee65ecd1d"
-name = "validate"
-qual = "EntityConfig::validate"
-hash = "sha256:b09c7ab6c6d2e0baa748026a70e0fcf54ea1094bd5dde655674f90807e9bebe7"
-doc_hash = "sha256:51752d660e32075f3b6bdc0aeed4f0fd0d838355f9b9056bb9d97e94c057b7dc"
-
-[[module."entity.rs".function]]
-id = "fn:63c5c818ec8ea74c"
-name = "with_corpus"
-qual = "EntityConfig::with_corpus"
-hash = "sha256:c4bbb2eec0624cfe52a9eb47478435af87206f1cd7a9d5985ffe2a462a537f6c"
-doc_hash = "sha256:b954fbfa860dda8cf3f6c88311a779f31cc1e772255d384f607e03cf180b7dca"
-
-[[module."entity.rs".function]]
-id = "fn:743650f1b81bd3fd"
-name = "with_pdf"
-qual = "EntityConfig::with_pdf"
-hash = "sha256:b7bfffa884b054e4f00c2efaff13be38061b39781506f3fea422598b1f256dee"
-doc_hash = "sha256:52a995722f02fa136825feed458eb3653d2ab0f995982bb3f347a6e09525ea91"
-
-[[module."entity.rs".function]]
-id = "fn:c392545909e884a8"
-name = "with_projects"
-qual = "EntityConfig::with_projects"
-hash = "sha256:390d3f9898742073efb6729befe9fb38750b1c8c0b1cc0725b88e55bcd3000ec"
-doc_hash = "sha256:0ba56d7e451ade19afaeb8158cd6ff2cafa85fed2ee3bf376317a265457ec841"
-
-[[module."entity.rs".function]]
-id = "fn:45126694bea566f5"
-name = "with_repo"
-qual = "EntityConfig::with_repo"
-hash = "sha256:7e806a8d0477d226f062ebe5c721f3aee6a63ce0a0e3c9ed1f9751fd4c7d18f6"
-doc_hash = "sha256:c7d6bda5e4d6ecc67901d7ffbe918f1b6402ac27b6b75b1458daea2c9affd711"
-
-[[module."entity.rs".function]]
-id = "fn:76bd56c9fb8bddfe"
-name = "with_storage"
-qual = "EntityConfig::with_storage"
-hash = "sha256:f05b63e97719ffebc44bfd9b10f23b93b55310ab10748e218ef5c12b003df243"
-doc_hash = "sha256:783ec000686ce0c02a314b6cd21db04f74d88fd73dbd63c612faa1de162185b7"
-
-[[module."entity.rs".function]]
-id = "fn:8ee5e55be41750b7"
-name = "with_topics"
-qual = "EntityConfig::with_topics"
-hash = "sha256:9c0589592fedc8d76df37ea8003f4d1929cfaf45b6284fcc3e4585d123f26689"
-doc_hash = "sha256:a02640eae785c5e1c6a5551e909da2c0b8c394f4e61cd06c7c35a4e6a7675345"
+id = "fn:0a43ffbba9408758"
+name = "with_pdf_path"
+qual = "EntityConfig::with_pdf_path"
+hash = "sha256:e51128172e68b3f084aabf1f403431f0b08ab7ab8e770bb681b0349cc6450b69"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."entity.rs".function]]
 id = "fn:1223665e14b73260"
@@ -3115,87 +2967,79 @@ name = "EntityError"
 qual = "EntityError"
 item = "type"
 shape = "enum"
-hash = "sha256:986217ebb5c0269c73f0d4201de066968b6822fdc7b8d2dd05cc9204795e73b7"
-doc_hash = "sha256:9c000bc1d718333cfad7be6051990231f653c6ab241de7f5501c8df0d994231c"
+hash = "sha256:8deed7ff01fa8e742735217c3b1f6e744ffb52f2a27ccfe420d3c925e6a948c9"
+doc_hash = "sha256:22c3757d74472c04a1e5035366bf4e73f664bd5f5a5e3b7af89ada8dfda2f1ae"
 
 [[module."entity.rs".function]]
 id = "fn:6cc760dcf561f238"
 name = "fmt"
 qual = "EntityError::fmt"
-hash = "sha256:28a14eb96463c61e0ab2b57f0e86bb76dd645ac2e4bab641a922ff49f9a1ea11"
+hash = "sha256:d8e30b4d4a882fb389e82216c2f9e305ff0b9024876dd9fcdd12dbe63bf0b30c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."entity.rs".function]]
-id = "fn:01e3943c16c76788"
-name = "EntityKind"
-qual = "EntityKind"
-item = "type"
-shape = "enum"
-hash = "sha256:2bc610cdd8993a3cc39d9bee144c36ff6360d676ce75c82c41964cbb7f845e52"
-doc_hash = "sha256:86f5fa8ee9dca816faa128c7e98901dda61462a754f83e7a02b9c5612da0b98b"
-
-[[module."entity.rs".function]]
-id = "fn:88e7bd785dfdb651"
-name = "conventional_dir"
-qual = "EntityKind::conventional_dir"
-hash = "sha256:49f0a49b4374c1be7c725b499d89f61a16a250901ea3e06407751e1f695a57cb"
-doc_hash = "sha256:4ab22acf3f2abc81887223fecfa0f0fa6fdb8759f6f1beb4f6bacf92398c362e"
-
-[[module."entity.rs".function]]
-id = "fn:3e3b8b864cc56e70"
-name = "is_collection"
-qual = "EntityKind::is_collection"
-hash = "sha256:1e9c12a5de865be0b0bb6d12944cc3e7ddb55ac6dfca19e2054742d6a561b9bf"
-doc_hash = "sha256:a6c8d4ea3476517684bb0cd4060ff06dadeeaa61e406a20e7c99f98656b2a5b7"
-
-[[module."entity.rs".function]]
-id = "fn:b08fc7068bdb987b"
-name = "SCHEMA_VERSION"
-qual = "SCHEMA_VERSION"
-item = "const"
-shape = "const"
-hash = "sha256:ffdc87a4f63f5b5a33270fb90a44b3530b9d3f2f849c714e09d3e5a17dd94286"
-doc_hash = "sha256:6288ad4d4a6b485fa684562afd28c0605daa3469c04321e2c095f6bb9008a721"
-
-[[module."entity.rs".function]]
-id = "fn:9664b45745f37cd2"
-name = "SourceRef"
-qual = "SourceRef"
-item = "type"
-shape = "struct"
-hash = "sha256:41754cbb872048a48d2313c5bbe4f10555f5142fdca5195ad6594258a4acaaa8"
-doc_hash = "sha256:cd8d88bc390427d37a33d017e8ea7cf4c18ec18603917364567d13bcc80c46d3"
-
-[[module."entity.rs".function]]
-id = "fn:65f24fba2c11c202"
-name = "StorageMode"
-qual = "StorageMode"
-item = "type"
-shape = "enum"
-hash = "sha256:13179d89dd2e6c2839768f0fc9b3b4526f1a8c8329bb4afa98c3e5b80df0b790"
-doc_hash = "sha256:d5320218b9c2d8ced26a9924d3305ea81594fa9729b224a7cb7acdd5ffe81344"
-
-[[module."entity.rs".function]]
-id = "fn:2643b3d31c21d577"
+id = "fn:142603f769a57080"
 name = "from"
-qual = "String::from"
-hash = "sha256:8776652f83eb3f3f37ba3634c64366b2d16ef735037e18aec0538ffb39025320"
+qual = "EntityError::from"
+hash = "sha256:9f7e729e5d42871c4aadf2eb6a5983755b67f89d1a1d2ea3c2a4118e5568aa51"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."entity.rs".function]]
-id = "fn:51dece1df20a37de"
-name = "WINDOWS_RESERVED"
-qual = "WINDOWS_RESERVED"
-item = "const"
-shape = "const"
-hash = "sha256:746870da51b31669745459a981335551ab34a63fe6773da20fce1bfc849e65fb"
-doc_hash = "sha256:4d58c91ea2c6ddde475060cff3c3439456563c490778cb5a5bdd69282ecfa153"
+id = "fn:dfb6ba88a6152c53"
+name = "EntityFiles"
+qual = "EntityFiles"
+item = "type"
+shape = "trait"
+hash = "sha256:aa62d56333500120da72eed7b3e959b65cf690cb587be9cf3a7f185f4f18772a"
+doc_hash = "sha256:c99cbcf1a093e272296dceb8b71ba946ee67ee5f02e0a243cc02c8b232e7f5b5"
+
+[[module."entity.rs".function]]
+id = "fn:1beb2219b392e3e5"
+name = "is_entity"
+qual = "EntityFiles::is_entity"
+hash = "sha256:9bd5e6bb604ff0960dc3eaf4120dc1eb8e31c09d5fb3485783c1291fc728ff99"
+doc_hash = "sha256:91d28008bf3c73d6ca71dddbd8f5fa6bc489830ad3bfb28fad01e048841b1dd6"
+
+[[module."entity.rs".function]]
+id = "fn:acf9b3b6b01021df"
+name = "load"
+qual = "EntityFiles::load"
+hash = "sha256:d9af2bf2910125cbf411635dca67f739c3771909856873276599e16de92a9a55"
+doc_hash = "sha256:f264d9efb4b657381876318e1f37ea429ebdb3a5e516a09ab0ab1af71d9c10b5"
+
+[[module."entity.rs".function]]
+id = "fn:6df6161be084dd7c"
+name = "save"
+qual = "EntityFiles::save"
+hash = "sha256:237d17c2cb10c057fc585b385c2de9e0378323d958e623dde4c9583d30542122"
+doc_hash = "sha256:a0080bdbbb286f9e7e71ee77772987b3a99e67031cc08634ab58ce7580ce5a26"
+
+[[module."entity.rs".function]]
+id = "fn:abf16c604ba3e16e"
+name = "save_paper"
+qual = "EntityFiles::save_paper"
+hash = "sha256:237d17c2cb10c057fc585b385c2de9e0378323d958e623dde4c9583d30542122"
+doc_hash = "sha256:4c7e0d1b59c41e69a94b20a3eeb38d5ff6aec7e5aae9fc3876654519f745c963"
+
+[[module."entity.rs".function]]
+id = "fn:4ccab5b25b15ba1a"
+name = "to_toml"
+qual = "EntityFiles::to_toml"
+hash = "sha256:816bbf8a45ae2b2d9b879638c99ffdbcf26a6336786fce638dc3be77908b8f9c"
+doc_hash = "sha256:a98372574ed09808297cad296c21a4a167fd1504951e2cdc12b968d4c9f8108d"
+
+[[module."entity.rs".function]]
+id = "fn:326983a8a6ae4dcf"
+name = "with_pdf_path"
+qual = "EntityFiles::with_pdf_path"
+hash = "sha256:bb5b9f54ba5311dd7ee00f47dab2c157bed0f71acf7600f396d7c2c4d7c4151c"
+doc_hash = "sha256:96d066310bbdd196c1f4cecc815dcc22948d983bd0fa07b52fa18949c977f75a"
 
 [[module."entity.rs".function]]
 id = "fn:c2178792848f6b34"
 name = "a_collection_carrying_a_source_section_is_rejected"
 qual = "a_collection_carrying_a_source_section_is_rejected"
-hash = "sha256:0fc2a571c07149fa8bddb3e142b67aba4b8cb337c752dd4d94fe5281a03c3113"
+hash = "sha256:ab6465c287c7122959b94aea1242167f7852447634d202af03ee5748f268e6dd"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3227,7 +3071,7 @@ test = true
 id = "fn:4946f94b2e672c88"
 name = "a_paper_belonging_to_nothing_is_rejected"
 qual = "a_paper_belonging_to_nothing_is_rejected"
-hash = "sha256:9ba7b173d56c36b2a79ae483a1d92095a6eebab296229e6edd4e73649ee66af0"
+hash = "sha256:1d2ee9cc057a55283612a24ccde53bcd18e43753287145dd75ef202b9013cca2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3259,7 +3103,7 @@ test = true
 id = "fn:48d2d025bfc01fac"
 name = "an_unsafe_citekey_in_a_file_is_rejected_at_deserialisation"
 qual = "an_unsafe_citekey_in_a_file_is_rejected_at_deserialisation"
-hash = "sha256:77810391c7801c374fa0dfe45f09febc3ee70ac3ef29947fc9cf8748e3c57db5"
+hash = "sha256:11003d09cbace7f6b8269242ab5f210b7a758664cc5eb51470c4b50e8f7716fa"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3270,13 +3114,6 @@ qual = "auto_generated_style_keys_are_accepted_as_is"
 hash = "sha256:2bae92c73aec7ce5acc914c2d32c6c44d99810cd132d478a1fa2e9522b2805b7"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
-
-[[module."entity.rs".function]]
-id = "fn:8625e36401e5605b"
-name = "classification_is_empty"
-qual = "classification_is_empty"
-hash = "sha256:178e1c8a1c727b721b08e92f6df0f922585194d86753547941086eadc22f59f5"
-doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."entity.rs".function]]
 id = "fn:4343ca65bf0bd82b"
@@ -3384,7 +3221,7 @@ test = true
 id = "fn:5d50f57070b5f786"
 name = "path_separators_are_rejected_so_a_key_cannot_escape_the_papers_directory"
 qual = "path_separators_are_rejected_so_a_key_cannot_escape_the_papers_directory"
-hash = "sha256:5bc2bad122cfa8c29228841528fe830c4e78d284d9e7a3076961978253f9ad93"
+hash = "sha256:14a0bc5f833f667210fdb3db7668ec64f542e896d00499ddcc9a7f69aae2246d"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3392,7 +3229,7 @@ test = true
 id = "fn:be1b0a6250b1d401"
 name = "restricted_access_cannot_use_main_repo_storage"
 qual = "restricted_access_cannot_use_main_repo_storage"
-hash = "sha256:0b496536e6d96e29105d4ff7cde608f0ef6070f82be2b06a0f8c332b073a0da0"
+hash = "sha256:ddace78a2e0978387f972a3224becd458db5f8670459278e450cd21fc4e6530a"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3416,7 +3253,7 @@ test = true
 id = "fn:e5edae81e592d557"
 name = "sanitise_fails_rather_than_inventing_an_identity"
 qual = "sanitise_fails_rather_than_inventing_an_identity"
-hash = "sha256:3a4b1ed37d62c1ce93ba21c1249f29b0468846e69013cc009ee46abcb452dab6"
+hash = "sha256:716e3e6b136cd4c32e9a67468101791e65ba8219378715c261fc5e4b2d0dea57"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3493,6 +3330,14 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."entity.rs".function]]
+id = "fn:661236d855c0748f"
+name = "the_browser_reads_every_entity_the_desktop_writes"
+qual = "the_browser_reads_every_entity_the_desktop_writes"
+hash = "sha256:e31100a2a18664b40898b935e9fea9a12e06d7f08764363d26b1aa30e7bfd19f"
+doc_hash = "sha256:a8ab2575ec8e9cd0a2eb079c2c5c284ae0874e383103689c0cc4cdbcb1c276c6"
+test = true
+
+[[module."entity.rs".function]]
 id = "fn:0efa8adf79c9fb48"
 name = "topics_and_projects_are_collections_and_papers_are_not"
 qual = "topics_and_projects_are_collections_and_papers_are_not"
@@ -3504,7 +3349,7 @@ test = true
 id = "fn:3450c9323eeeac97"
 name = "windows_hostile_keys_are_rejected"
 qual = "windows_hostile_keys_are_rejected"
-hash = "sha256:b1597e980bff16ee6f8d5a3a8d5ed64394444aff1613b075fad5029152dc039d"
+hash = "sha256:2fdf2dda0ce912ea9f1b47a167d4b4634d1ab4cde7f98493b7aa49abcfda28a3"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3512,7 +3357,7 @@ test = true
 id = "fn:b16f1b460242890b"
 name = "windows_reserved_device_names_are_rejected_with_or_without_extension"
 qual = "windows_reserved_device_names_are_rejected_with_or_without_extension"
-hash = "sha256:1468fdf369f1b90da3ae55ab6191e977c3ad0f005e84d186c88ad1b98a5b1fa4"
+hash = "sha256:89594c0609806bd987168da11192033265f5d723948a3521e2ef42b7cb9a42af"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -4155,7 +4000,7 @@ doc_hash = "sha256:50ba67a62295ac40ebf152fab34ca3e081e5fddc16eb0b9eee631aea894bf
 id = "fn:a8b4ede4d7a1b652"
 name = "ingest_with"
 qual = "ingest_with"
-hash = "sha256:c02b88a295f0886a538c35b423796434e7d7007981a8f443a5298d8040b0e5be"
+hash = "sha256:fd9738faf109e19f083ee522c38fae7207123eb2264352e5989aeead7b35c8f1"
 doc_hash = "sha256:963f313184ad63a1b4f926a77a359248a1b7c1b0ef71caba8333f8e8fa260126"
 
 [[module."ingest.rs".function]]
@@ -8060,7 +7905,7 @@ test = true
 id = "fn:fa3820124e56f814"
 name = "an_earlier_in_place_ingest_is_reused"
 qual = "an_earlier_in_place_ingest_is_reused"
-hash = "sha256:07dffe336e934caa656eaca4d05a0da805e82256b0691b3a2a6356f554a77541"
+hash = "sha256:667a72a7a55ce8cdb420653f816a835244c8d594fe232f14f233ad6dc0fb49b7"
 doc_hash = "sha256:73049027b4e34c42b75cbb1dfd5b94369eddff13c1477af88e73c5a760fb95dd"
 test = true
 
@@ -8090,7 +7935,7 @@ doc_hash = "sha256:7c316d5a0ef820edf714cc82b4ea11edfd0ea6856c11a4f934458772a5ae1
 id = "fn:59377c0caf56edbd"
 name = "ensure_paper"
 qual = "ensure_paper"
-hash = "sha256:d86c19f7695fb7e79fe6a042596f142e96f5560b261392858e2624507f10579f"
+hash = "sha256:010eaa75266da0bc28cb0606ebe1778327ea7b4a5504edaa2a9c5249960af10e"
 doc_hash = "sha256:7b5c2b300fb49a14387c66266ce08134ad12369c815e7c1fceb826f9d5da0d74"
 
 [[module."standard_corpus.rs".function]]

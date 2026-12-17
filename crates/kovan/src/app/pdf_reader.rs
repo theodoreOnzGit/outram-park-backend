@@ -142,6 +142,7 @@
 //! graph-walking, relation deletion, or partial write ever happens in the
 //! egui layer itself — a cancelled dialog leaves everything untouched.
 
+use crate::entity::EntityFiles as _;
 use std::collections::HashMap;
 
 use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke};
