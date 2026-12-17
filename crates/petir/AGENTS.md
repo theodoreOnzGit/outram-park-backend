@@ -349,7 +349,9 @@ binds future work as follows:
   which steps are fused, the 64- and 512-deep blocks and faer's stride-driven
   kernel choice are all load-bearing. The pin assumes the CPU the replay
   reproduces (x86-64, AVX2+FMA, no AVX-512); PETIR's numbers never depend on
-  the CPU.
+  the CPU. The bit-for-bit tests against faer are `#[ignore]`d off x86-64
+  (2026-12-17: on an aarch64 phone faer's NEON kernels moved its own
+  answers by about one ulp).
 - **The supernodal path is SLOWER in PETIR, not faster** (measured
   2026-10-20, i9-13900K, one thread): on `bedok`'s n = 10 404 operator,
   simplicial 0.7 s, supernodal 7.5-8 s (2.1e9 FMAs at ~1.3 ns, each a

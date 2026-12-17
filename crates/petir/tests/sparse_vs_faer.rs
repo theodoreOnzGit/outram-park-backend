@@ -38,6 +38,12 @@
 //! identity (n = 30^2 and 120^2) like `outram-blender`'s `I + lambda L`, and a
 //! seeded random sparse SPD matrix.
 //!
+//! **Off x86-64 (CHANGED 2026-12-17):** `lu_random_unsymmetric`,
+//! `lu_two_group_3d_diffusion` and `llt_grid_laplacians_and_random_spd` are
+//! `#[ignore]`d, with the reason: faer takes other kernels on another CPU,
+//! so its answers, not ours, move (found on an aarch64 phone in the v0.0.7 release run, where the same
+//! pin in `src/sparse/dense/vs_faer.rs` failed by about one ulp).
+//!
 //! # Results
 //!
 //! **2026-10-20, faer 0.24.4, x86_64 Linux (i9-13900K: AVX2+FMA, no
@@ -415,6 +421,7 @@ fn check_amd(name: &str, n: usize, t: &[(usize, usize, f64)]) {
 }
 
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn lu_random_unsymmetric() {
     for (n, per_col, seed) in [(1, 0, 1), (5, 2, 2), (40, 3, 3), (300, 4, 4), (1500, 5, 5)] {
         check_lu(&format!("random{n}"), n, &random_unsym(n, per_col, seed));
@@ -422,6 +429,7 @@ fn lu_random_unsymmetric() {
 }
 
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn lu_two_group_3d_diffusion() {
     for m in [12, 24] {
         let t = diffusion_3d(m);
@@ -430,6 +438,7 @@ fn lu_two_group_3d_diffusion() {
 }
 
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn llt_grid_laplacians_and_random_spd() {
     for m in [30, 120] {
         let t = laplacian_2d_lower(m, 0.7);
