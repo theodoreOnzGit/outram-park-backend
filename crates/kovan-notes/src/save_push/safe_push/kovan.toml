@@ -2,6 +2,14 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-notes"
 dir = "crates/kovan-notes/src/save_push/safe_push"
+test_ids = [
+    "crates/kovan-notes/src/save_push/safe_push/tests.rs::a_branch_that_is_not_checked_out_is_refused",
+    "crates/kovan-notes/src/save_push/safe_push/tests.rs::a_conflicting_remote_is_a_typed_error_and_the_local_commit_stays",
+    "crates/kovan-notes/src/save_push/safe_push/tests.rs::a_moved_remote_is_merged_and_pushed_keeping_the_local_commit",
+    "crates/kovan-notes/src/save_push/safe_push/tests.rs::a_moved_remote_with_unsaved_files_is_not_merged",
+    "crates/kovan-notes/src/save_push/safe_push/tests.rs::any_other_push_failure_is_a_git_error",
+    "crates/kovan-notes/src/save_push/safe_push/tests.rs::never_main_refuses_main_and_pushes_develop",
+]
 
 [module."tests.rs"]
 path = "crate::save_push::safe_push::tests"
@@ -112,9 +120,23 @@ hash = "sha256:ec65661efa71981464259bcf3bfd45968a7dd1b280855ee551d48c44c56bb0a2"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]
+failed = []
+
 [targeted_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []

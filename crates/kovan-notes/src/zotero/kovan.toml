@@ -2,6 +2,13 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-notes"
 dir = "crates/kovan-notes/src/zotero"
+test_ids = [
+    "crates/kovan-notes/src/zotero/import.rs::a_taken_citekey_gets_a_letter_suffix",
+    "crates/kovan-notes/src/zotero/import.rs::generated_keys_decode_to_their_index",
+    "crates/kovan-notes/src/zotero/mod.rs::a_reactor_literature_folder_is_protected_and_a_temp_folder_is_not",
+    "crates/kovan-notes/src/zotero/mod.rs::document_path_is_named_after_the_citekey",
+    "crates/kovan-notes/src/zotero/mod.rs::this_crates_own_folder_is_protected",
+]
 
 [module."import.rs"]
 path = "crate::zotero::import"
@@ -331,9 +338,22 @@ hash = "sha256:c1576c3779f6260f52d222f6343f35e1ff02814395c4ea34c8ecc3e98dcaa460"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []
+
 [targeted_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []
