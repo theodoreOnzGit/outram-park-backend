@@ -11,12 +11,15 @@ test_ids = [
     "crates/kovan-core/src/research/report.rs::a_csv_is_split_without_changing_its_values",
     "crates/kovan-core/src/research/report.rs::a_document_with_text_a_rewrite_would_lose_is_refused",
     "crates/kovan-core/src/research/report.rs::a_given_review_is_numbered_with_its_places",
+    "crates/kovan-core/src/research/report.rs::a_journal_has_three_narrative_columns_and_old_reports_load_unchanged",
     "crates/kovan-core/src/research/report.rs::a_missing_template_node_is_added_back_in_place_and_nothing_else_moves",
     "crates/kovan-core/src/research/report.rs::a_report_is_created_scaffolded_and_read_back",
     "crates/kovan-core/src/research/report.rs::archive_names_never_collide_and_slugs_are_plain",
     "crates/kovan-core/src/research/report.rs::concepts_are_stored_linked_and_hinted",
     "crates/kovan-core/src/research/report.rs::evidence_links_move_between_claims_and_deletion_drops_local_links",
+    "crates/kovan-core/src/research/report.rs::real_world_csvs_are_read",
     "crates/kovan-core/src/research/report.rs::reviewer_comments_stay_verbatim_and_feed_the_point_by_point_response",
+    "crates/kovan-core/src/research/report.rs::series_take_their_own_columns_and_rows",
     "crates/kovan-core/src/research/report.rs::the_stakeholder_wizard_keeps_question_three_and_fills_evidence_and_risks",
     "crates/kovan-core/src/research/report.rs::wizard_answers_are_the_nodes_children_and_ids_survive_reordering",
     "crates/kovan-core/src/research/sections.rs::sections_scan_write_and_append",
@@ -1434,8 +1437,8 @@ hash = "sha256:fee65a4b17b38ce434d3427c60131ea3f24563cf76e6231e914691fa9efd51b8"
 doc_hash = "sha256:99aa24f464276af3d4c90752e13d091ca1e1c7f6c76d2fe0ae51584e19a9139f"
 
 [test_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
     "#0",
@@ -1455,12 +1458,15 @@ passed = [
     "#14",
     "#15",
     "#16",
+    "#17",
+    "#18",
+    "#19",
 ]
 failed = []
 
 [targeted_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []

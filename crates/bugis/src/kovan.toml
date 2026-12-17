@@ -10,8 +10,10 @@ test_ids = [
     "crates/bugis/src/gui.rs::apply_sets_the_context_visuals",
     "crates/bugis/src/gui.rs::dark_is_the_default_and_each_theme_round_trips",
     "crates/bugis/src/gui.rs::ink_follows_the_theme",
+    "crates/bugis/src/style.rs::applying_the_theme_installs_the_fonts",
     "crates/bugis/src/style.rs::icon_controls_meet_the_click_target_headless",
     "crates/bugis/src/style.rs::icons_render_after_install",
+    "crates/bugis/src/style.rs::simulator_symbols_render_after_install",
     "crates/bugis/src/style.rs::the_styles_set_the_page_sizes_headless",
     "crates/bugis/src/style.rs::the_type_scale_keeps_its_hierarchy",
     "crates/bugis/src/tab_bar.rs::degenerate_inputs_stay_well_formed",
@@ -1415,8 +1417,8 @@ doc_hash = "sha256:8670f693e07abdb37086a83dec220759504ffa0f022574bb8859700e8bb0a
 test = true
 
 [test_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
     "#0",
@@ -1433,12 +1435,14 @@ passed = [
     "#11",
     "#12",
     "#13",
+    "#14",
+    "#15",
 ]
 failed = []
 
 [targeted_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []
