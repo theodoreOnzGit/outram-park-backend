@@ -28,6 +28,7 @@ mod corpus_folder;
 mod download_progress_view;
 mod drop_import;
 mod file_picker;
+mod freehand_paint;
 mod ingest_prompt;
 mod digitiser_state;
 mod digitiser_view;
@@ -56,6 +57,8 @@ mod saved_digitisation;
 mod edit_digitisation_tests;
 #[cfg(test)]
 mod axes_lock_tests;
+#[cfg(test)]
+mod freehand_tests;
 mod series_select;
 mod setup;
 mod stamp_dialog;
@@ -191,6 +194,13 @@ enum ClickMode {
     /// anymore. It will be manual, were i draw a line and it will be snapped
     /// to the curve after i let go of the mouse").
     DrawTrace,
+    /// Drag draws with a pen; letting go keeps the points of the drawn
+    /// trajectory itself, simplified within a declared tolerance, with no
+    /// snapping to the ink (GitHub #2141: "draw continuously over a
+    /// published curve using a coloured pen"). For dense, overlapping or
+    /// noisy curves where snapping picks the wrong line. See
+    /// [`crate::digitiser::freehand`].
+    Freehand,
     /// Click, or drag, removes points under the cursor (gh:#277).
     ///
     /// Right-click already deletes the nearest marker in **every** mode and
@@ -2708,7 +2718,7 @@ mod tests {
         assert_eq!(app.ingest_resume_page, None);
     }
 
-    fn make_root() -> (tempfile::TempDir, KovanRoot) {
+    pub(super) fn make_root() -> (tempfile::TempDir, KovanRoot) {
         let dir = tempfile::tempdir().unwrap();
         let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
         (dir, root)
@@ -2733,7 +2743,7 @@ mod tests {
         doc.save(path).unwrap();
     }
 
-    fn ingest_one(root: &KovanRoot, dir: &std::path::Path, title: &str, access: Access) -> String {
+    pub(super) fn ingest_one(root: &KovanRoot, dir: &std::path::Path, title: &str, access: Access) -> String {
         let pdf_path = dir.join(format!("{title}.pdf"));
         write_test_pdf(&pdf_path, title);
         let preview = ingest::preview(root, &pdf_path).unwrap();
@@ -3896,6 +3906,7 @@ mod tests {
                 origin: PointOrigin::HandPlaced {
                     by: "unit test".into(),
                 },
+                stroke: None,
             }],
         }
     }

@@ -7,6 +7,7 @@
 //! ([`super::digitiser_state::DigitiserState`]).
 
 use super::*;
+use crate::digitiser::freehand::FREEHAND_MARK;
 
 impl DigitiseApp {
     /// Load `path` as the working plot image (PNG/JPEG).
@@ -254,6 +255,7 @@ impl DigitiseApp {
                     x_px: px.map(|p| p.0),
                     y_px: px.map(|p| p.1),
                     origin: PointOrigin::HandPlaced { by: by.clone() },
+                    stroke: None,
                 });
             }
             let name = series.name.clone().filter(|n| !n.trim().is_empty());
@@ -621,6 +623,119 @@ impl DigitiseApp {
         ));
     }
 
+    /// Keep the points of the freehand stroke just drawn (GitHub #2141).
+    ///
+    /// The stroke's own trajectory, simplified within
+    /// `digitiser.freehand.tolerance_px` and resampled when asked
+    /// ([`crate::digitiser::freehand::reconstruct`]), is appended to the
+    /// series **in drawing order**, so a curve that doubles back keeps its
+    /// shape. Nothing is snapped to the ink and nothing is fitted. The
+    /// dataset's `digitised_by` gains [`FREEHAND_MARK`], which every export
+    /// carries (the CSV's `# digitised_by:` line, the saved artifact's
+    /// `[extraction]`, the JSON), so freehand-reconstructed data is never
+    /// mistaken for numbers read off a table or placed point by point.
+    pub(super) fn commit_freehand_stroke(&mut self) {
+        let raw = std::mem::take(&mut self.digitiser.stroke);
+        let settings = self.digitiser.freehand;
+        let points = crate::digitiser::freehand::reconstruct(&raw, &settings);
+        if points.len() < 2 {
+            return; // a click, not a stroke
+        }
+        if self.digitiser.dataset.is_none() {
+            self.start_empty();
+            self.digitiser.mode = ClickMode::Freehand;
+            if self.digitiser.dataset.is_none() {
+                return; // start_empty has said why
+            }
+        }
+        let stroke = self.next_stroke_number();
+        for &(px, py) in &points {
+            self.append_point(px, py, Some(stroke));
+        }
+        if let Some(d) = &mut self.digitiser.dataset {
+            if !d.digitised_by.contains(FREEHAND_MARK) {
+                d.digitised_by.push_str("; ");
+                d.digitised_by.push_str(FREEHAND_MARK);
+            }
+        }
+        self.set_status(format!(
+            "freehand: kept {} point(s) of the {} drawn, within {} px of the stroke",
+            points.len(),
+            raw.len(),
+            settings.tolerance_px
+        ));
+    }
+
+    /// The number the next freehand stroke of the live series gets: one
+    /// more than the highest it holds (1 for the first).
+    pub(super) fn next_stroke_number(&self) -> u32 {
+        self.digitiser
+            .dataset
+            .as_ref()
+            .and_then(|d| d.points.iter().filter_map(|p| p.stroke).max())
+            .map_or(1, |s| s + 1)
+    }
+
+    /// Append a point at the END of the series, in drawing order, as part
+    /// of freehand stroke `stroke`; [`Self::add_point`] inserts by x instead.
+    pub(super) fn append_point(&mut self, px: f64, py: f64, stroke: Option<u32>) {
+        let Some(d) = &mut self.digitiser.dataset else {
+            self.set_error("draw a stroke or Start empty first");
+            return;
+        };
+        let idx = d.points.len();
+        d.points.push(DigitisedPoint {
+            x: 0.0,
+            y: 0.0,
+            x_minus: 0.0,
+            x_plus: 0.0,
+            y_minus: 0.0,
+            y_plus: 0.0,
+            x_px: Some(px),
+            y_px: Some(py),
+            origin: PointOrigin::HandPlaced { by: String::new() },
+            stroke,
+        });
+        self.set_point_pixels(idx, px, py, true);
+        self.mark_edited();
+    }
+
+    /// The runs of the live series that freehand strokes drew, in image
+    /// pixels: consecutive points with the same stroke number. What the
+    /// ink is drawn along; a point with no stroke has none.
+    pub(super) fn freehand_runs(&self) -> Vec<Vec<(f64, f64)>> {
+        let Some(d) = &self.digitiser.dataset else {
+            return Vec::new();
+        };
+        let mut runs: Vec<Vec<(f64, f64)>> = Vec::new();
+        let mut run: Vec<(f64, f64)> = Vec::new();
+        for pair in d.points.windows(2) {
+            let same_stroke = pair[0].stroke.is_some() && pair[0].stroke == pair[1].stroke;
+            let linked = match (pair[0].x_px, pair[0].y_px, pair[1].x_px, pair[1].y_px) {
+                (Some(ax), Some(ay), Some(bx), Some(by)) if same_stroke => Some(((ax, ay), (bx, by))),
+                _ => None,
+            };
+            match linked {
+                Some((a, b)) => {
+                    if run.is_empty() {
+                        run.push(a);
+                    }
+                    run.push(b);
+                }
+                None => {
+                    if run.len() >= 2 {
+                        runs.push(std::mem::take(&mut run));
+                    }
+                    run.clear();
+                }
+            }
+        }
+        if run.len() >= 2 {
+            runs.push(run);
+        }
+        runs
+    }
+
     /// Start an empty dataset from the calibration alone, for figures
     /// digitised entirely by hand-placed points.
     pub(super) fn start_empty(&mut self) {
@@ -710,6 +825,9 @@ impl DigitiseApp {
         next.review = ReviewStatus::Unreviewed;
         next.trace = None;
         next.digitised_at = utc_now_iso8601();
+        // The mark describes how THIS series' points were made; the next
+        // one earns it only by being drawn freehand.
+        next.digitised_by = next.digitised_by.replace(&format!("; {FREEHAND_MARK}"), "");
         self.digitiser.dataset = Some(next);
         self.digitiser.series_name.clear();
         self.digitiser.selected = None;
@@ -790,6 +908,7 @@ impl DigitiseApp {
                 x_px: Some(px),
                 y_px: Some(py),
                 origin: PointOrigin::HandPlaced { by: String::new() },
+                stroke: None,
             },
         );
         self.set_point_pixels(idx, px, py, true);
@@ -817,7 +936,22 @@ impl DigitiseApp {
         let Some(i) = self.digitiser.selected else { return };
         if let Some(d) = &mut self.digitiser.dataset {
             if i < d.points.len() {
-                d.points.remove(i);
+                let gone = d.points.remove(i);
+                // #2141: erasing inside a freehand stroke splits it, so the
+                // ink never bridges the gap: the rest of the stroke after
+                // the erased point becomes a stroke of its own.
+                let before = i.checked_sub(1).and_then(|k| d.points.get(k)).and_then(|p| p.stroke);
+                if let (Some(s), Some(b)) = (gone.stroke, before) {
+                    if b == s && d.points.get(i).and_then(|p| p.stroke) == Some(s) {
+                        let fresh = d.points.iter().filter_map(|p| p.stroke).max().map_or(1, |m| m + 1);
+                        for p in d.points[i..].iter_mut() {
+                            if p.stroke != Some(s) {
+                                break;
+                            }
+                            p.stroke = Some(fresh);
+                        }
+                    }
+                }
                 self.digitiser.selected = None;
                 self.mark_edited();
                 self.set_status("point deleted");
@@ -1209,17 +1343,36 @@ impl DigitiseApp {
                         self.start_empty();
                     }
                 }
+                if ui
+                    .selectable_label(self.digitiser.mode == ClickMode::Freehand, "Freehand")
+                    .on_hover_text(
+                        "draw over the curve with a pen; the points are the path you draw, \
+                         with no snapping. Hold the right button and drag to erase",
+                    )
+                    .clicked()
+                {
+                    if self.digitiser.dataset.is_none() {
+                        self.start_empty();
+                    }
+                    self.digitiser.mode = ClickMode::Freehand;
+                }
                 if ui.button("Start empty (hand-place)").clicked() {
                     self.start_empty();
                 }
-        });
+            });
+            if self.digitiser.mode == ClickMode::Freehand {
+                self.freehand_controls(ui);
+            }
         ui.separator();
 
         ui.label("3. Verify & correct:");
-        ui.horizontal(|ui| {
+        // Wraps (#2141): with Freehand added the row no longer fits a
+        // narrow side panel, and a clipped Delete is a lost control.
+        ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.digitiser.mode, ClickMode::EditPoints, "Edit/drag");
             ui.selectable_value(&mut self.digitiser.mode, ClickMode::AddPoint, "Add points");
             ui.selectable_value(&mut self.digitiser.mode, ClickMode::DrawTrace, "\u{270F} Draw trace");
+            ui.selectable_value(&mut self.digitiser.mode, ClickMode::Freehand, "Freehand");
             ui.selectable_value(&mut self.digitiser.mode, ClickMode::Erase, "\u{1F9FD} Eraser")
                 .on_hover_text(
                     "click or drag over points to remove them; right-click still \
@@ -1452,6 +1605,44 @@ impl DigitiseApp {
         ui.label(&self.message);
     }
 
+    /// Freehand mode's settings (GitHub #2141): the pen, which is display
+    /// only, and how a stroke becomes points. GUI drawing code: reached by
+    /// `a_freehand_stroke_keeps_its_path_and_draws_as_ink`'s frames.
+    pub(super) fn freehand_controls(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label("pen");
+            ui.color_edit_button_srgba(&mut self.digitiser.pen.colour)
+                .on_hover_text("ink colour (display only)");
+            ui.add(egui::Slider::new(&mut self.digitiser.pen.width, 1.0..=8.0).text("width"));
+            ui.checkbox(&mut self.digitiser.pen.smooth, "smooth the drawn line")
+                .on_hover_text("smooths the ink you see; the points are never smoothed");
+        });
+        ui.add(
+            egui::Slider::new(&mut self.digitiser.freehand.tolerance_px, 0.1..=3.0)
+                .text("tolerance (px)"),
+        )
+        .on_hover_text(
+            "every point you draw stays within this distance of the points kept; \
+             0.5 px is the reading uncertainty of a placed point",
+        );
+        ui.horizontal_wrapped(|ui| {
+            let mut resample = self.digitiser.freehand.resample_px.is_some();
+            if ui
+                .checkbox(&mut resample, "also add points every")
+                .on_hover_text("points along the kept path at this spacing; every bend and extremum stays")
+                .changed()
+            {
+                self.digitiser.freehand.resample_px = resample.then_some(self.digitiser.snap_spacing);
+            }
+            if let Some(spacing) = &mut self.digitiser.freehand.resample_px {
+                ui.add(egui::Slider::new(spacing, 1.0..=20.0).text("px"));
+            }
+        });
+        ui.label(super::theme::supporting(
+            "the points are the path you draw, kept within the tolerance · right-drag erases",
+        ));
+    }
+
     pub(super) fn image_panel(&mut self, ui: &mut egui::Ui) {
         let Some(raster) = &self.digitiser.raster else {
             ui.centered_and_justified(|ui| {
@@ -1609,6 +1800,57 @@ impl DigitiseApp {
                 }
                 if response.drag_stopped_by(egui::PointerButton::Primary) {
                     self.snap_drawn_stroke();
+                }
+            }
+            // GitHub #2141: Freehand. Every pointer event of the drag is
+            // recorded, not one position per frame, so the trajectory's
+            // density follows the hand and not the display's refresh rate;
+            // `commit_freehand_stroke` then keeps what the shape needs.
+            // Positions become image pixels as they arrive, so zooming or
+            // scrolling never touches what is stored. Right-drag erases, as
+            // in Draw trace.
+            if points_live && self.digitiser.mode == ClickMode::Freehand {
+                let erasing = response.dragged_by(egui::PointerButton::Secondary);
+                response.clone().on_hover_cursor(if erasing {
+                    egui::CursorIcon::NoDrop
+                } else {
+                    egui::CursorIcon::Crosshair
+                });
+                if erasing {
+                    if let Some(pos) = response.interact_pointer_pos() {
+                        let (px, py) = to_image(pos);
+                        self.erase_near(px, py, 12.0 / zoom as f64);
+                    }
+                }
+                if response.drag_started_by(egui::PointerButton::Primary) {
+                    let origin = ui.input(|i| i.pointer.press_origin());
+                    if let Some(pos) = origin {
+                        self.digitiser.stroke.push(to_image(pos));
+                    }
+                }
+                if response.dragged_by(egui::PointerButton::Primary) {
+                    let moves: Vec<Pos2> = ui.input(|i| {
+                        i.events
+                            .iter()
+                            .filter_map(|e| match e {
+                                egui::Event::PointerMoved(p) => Some(*p),
+                                _ => None,
+                            })
+                            .collect()
+                    });
+                    let moves = match (moves.is_empty(), response.interact_pointer_pos()) {
+                        (true, Some(pos)) => vec![pos],
+                        _ => moves,
+                    };
+                    for pos in moves {
+                        let p = to_image(pos);
+                        if self.digitiser.stroke.last() != Some(&p) {
+                            self.digitiser.stroke.push(p);
+                        }
+                    }
+                }
+                if response.drag_stopped_by(egui::PointerButton::Primary) {
+                    self.commit_freehand_stroke();
                 }
             }
             // Adding a point is a double left-click (graphReader precedent) —
@@ -1804,6 +2046,14 @@ impl DigitiseApp {
             // The other curves on this figure, faint (the hovered one bold),
             // under the live one.
             self.paint_banked_series(&painter, to_screen);
+            // #2141: the ink of the freehand strokes still in the series,
+            // under its markers.
+            for run in self.freehand_runs() {
+                let screen: Vec<Pos2> = run.iter().map(|&(x, y)| to_screen(x, y)).collect();
+                for shape in freehand_paint::stroke_shapes(&screen, &self.digitiser.pen) {
+                    painter.add(shape);
+                }
+            }
             if let Some(d) = &self.digitiser.dataset {
                 for (i, p) in d.points.iter().enumerate() {
                     let (Some(x), Some(y)) = (p.x_px, p.y_px) else {
@@ -1825,7 +2075,17 @@ impl DigitiseApp {
             // #290: the stroke as it is being drawn. Without it the gesture
             // is invisible until the button comes up, and a stroke you
             // cannot see is one you cannot aim.
-            if self.digitiser.stroke.len() >= 2 {
+            if self.digitiser.stroke.len() >= 2 && self.digitiser.mode == ClickMode::Freehand {
+                // #2141: the pen as it draws, from every recorded position.
+                let path: Vec<Pos2> = self
+                    .digitiser.stroke
+                    .iter()
+                    .map(|&(px, py)| to_screen(px, py))
+                    .collect();
+                for shape in freehand_paint::stroke_shapes(&path, &self.digitiser.pen) {
+                    painter.add(shape);
+                }
+            } else if self.digitiser.stroke.len() >= 2 {
                 let path: Vec<Pos2> = self
                     .digitiser.stroke
                     .iter()

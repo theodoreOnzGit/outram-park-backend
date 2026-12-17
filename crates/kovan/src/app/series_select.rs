@@ -278,6 +278,7 @@ mod tests {
             origin: PointOrigin::HandPlaced {
                 by: "unit test".into(),
             },
+            stroke: None,
         }
     }
 

@@ -490,7 +490,7 @@ name = "DigitisedDataset"
 qual = "DigitisedDataset"
 item = "type"
 shape = "struct"
-hash = "sha256:d895a7df7af1705003d061c1e9c5ce5bde1d266c972cf612e5a5438ecc93b932"
+hash = "sha256:bc230307602a6cbfc8f02051491286ca578580b8329b0fcbf8d04739149cb38d"
 doc_hash = "sha256:62249469e874c3331c446609503a86e67900e14f3b358728bc3d1ac46c0aad77"
 
 [[module."dataset.rs".function]]
@@ -518,7 +518,7 @@ doc_hash = "sha256:d3dcd1b105c25e56c8cbce4d9cce894e194341f00d23f7cdb824ef682cb80
 id = "fn:3a6d0f11fd48010d"
 name = "from_pixel_trace"
 qual = "DigitisedDataset::from_pixel_trace"
-hash = "sha256:e8d4f06e232fdaafe5b709e52326b60b48b8b2259ac5b46b16f0dc78aa40b250"
+hash = "sha256:a12d03668f6302366cc0cf46e9b3a9d78c62d8a6e80f928fd2d250716492a680"
 doc_hash = "sha256:656e82b2ca01db25fdf78781136cdfffb861e21ef91d82e4572c055f72a9a4b1"
 
 [[module."dataset.rs".function]]
@@ -583,7 +583,7 @@ name = "DigitisedPoint"
 qual = "DigitisedPoint"
 item = "type"
 shape = "struct"
-hash = "sha256:6c4da97367fe2c3bff8cf777059677a95a737cf32cb73bfcbcce31566100205c"
+hash = "sha256:986c777071f8efb278f98e6700963bd16e0b0396957cca0371e5b88928119207"
 doc_hash = "sha256:6d9ea9db47111b17681e103e021fb168084c5a1eec506a3d15c2cd151419da8b"
 
 [[module."dataset.rs".function]]
@@ -652,6 +652,14 @@ name = "a_series_name_with_a_comma_is_quoted"
 qual = "a_series_name_with_a_comma_is_quoted"
 hash = "sha256:ece26f4db8b55e71c39bee08ff882af730a81823be6aa2b8f8cfb1dd6fd74ecd"
 doc_hash = "sha256:ceb42b10bddb140b3f21de68c46f6357df12da26ae4ad017b4c30df922b2220c"
+test = true
+
+[[module."dataset.rs".function]]
+id = "fn:c87d1f024a51875a"
+name = "a_stroke_number_is_additive_to_the_dataset_record"
+qual = "a_stroke_number_is_additive_to_the_dataset_record"
+hash = "sha256:5c4f95db04136353e5ec24393f93e40f9b38b79f141f6f023b3d532426783090"
+doc_hash = "sha256:62b0b27bc0f9ca5a3c6651501e8f6e08a6c71f3f098b614630fa854956d6cb49"
 test = true
 
 [[module."dataset.rs".function]]
@@ -892,6 +900,172 @@ name = "longest_dark_run"
 qual = "longest_dark_run"
 hash = "sha256:70db457d21d730f3e84f48979a60ec9330da33f0a63d1b4aeb58f004af521a79"
 doc_hash = "sha256:b5b9afe861923f88173c65f72a0d590fdf257faf2355e6a837e23730f2234ca9"
+
+[module."freehand.rs"]
+path = "crate::digitiser::freehand"
+
+[[module."freehand.rs".function]]
+id = "fn:ac8b4742489baa2b"
+name = "DEFAULT_TOLERANCE_PX"
+qual = "DEFAULT_TOLERANCE_PX"
+item = "const"
+shape = "const"
+hash = "sha256:827af758a332f6ec5f9d09307bc457f7cf4562030c7ffa1e9d1d0efa23ee09c3"
+doc_hash = "sha256:ebe2c9596174cd47d57075c8e69274e1a53c9b77473dda5d34c77a1e43e28034"
+
+[[module."freehand.rs".function]]
+id = "fn:37cee9820db1299d"
+name = "FREEHAND_MARK"
+qual = "FREEHAND_MARK"
+item = "const"
+shape = "const"
+hash = "sha256:5d91e73fb1c212e4f21efcdd0a926255b5ed09116bbb218c4316daa5f1f471ed"
+doc_hash = "sha256:8e1692ae90057311ba42819f707e2937101e8eb5a6861e9cf2e82e8348ce90d9"
+
+[[module."freehand.rs".function]]
+id = "fn:ccaf11c4c9dc13db"
+name = "FreehandSettings"
+qual = "FreehandSettings"
+item = "type"
+shape = "struct"
+hash = "sha256:27d235debe6aa259203f047aaee9e819332bb435e54318299008bc7a76584fbf"
+doc_hash = "sha256:9a9fa4f92f2ef4863c2650a6d843995320bf803d43c0c09b634fcf6a4e0970a3"
+
+[[module."freehand.rs".function]]
+id = "fn:024dbf413abbd31e"
+name = "default"
+qual = "FreehandSettings::default"
+hash = "sha256:972be59119acc869863acecbc74888a17816ff4009489a667b9e124d93c22cbc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."freehand.rs".function]]
+id = "fn:05952ace9251fc2e"
+name = "a_sharp_bend_keeps_its_corner"
+qual = "a_sharp_bend_keeps_its_corner"
+hash = "sha256:0c253bc3a4ced4c9812557447c1803e69b52c6a99a4bc55262728324354ccd51"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:4003e5ca83fda1ad"
+name = "a_straight_run_collapses_to_its_ends"
+qual = "a_straight_run_collapses_to_its_ends"
+hash = "sha256:6505264653a3220a8a9168db4b9827c3ca6496f70c1fdeb00599a6a936ab911b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:bfd0c2093bb6ebaa"
+name = "a_stroke_that_doubles_back_keeps_its_order_and_its_turn"
+qual = "a_stroke_that_doubles_back_keeps_its_order_and_its_turn"
+hash = "sha256:cfa6dc1e4f346e2141e699703cdfd76ebc65926a7bca2f7223dfbd4e8d9eeaf3"
+doc_hash = "sha256:8a9e2df01ee1b079e8f030650c810bd32debe0e11e48a8adf658f23f9c28f0f0"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:704340ce8b7810e4"
+name = "an_oscillation_keeps_its_extrema_within_the_tolerance"
+qual = "an_oscillation_keeps_its_extrema_within_the_tolerance"
+hash = "sha256:ed96579a0fa44418100c11ae2bcacd3d18c283fd58cb5afdac69fbc25ee30e47"
+doc_hash = "sha256:203a04d38d895eb613160867e4dcded0158ff61001bc0ba81c98732181593b57"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:c5057e9f1c769642"
+name = "clean"
+qual = "clean"
+hash = "sha256:00d46c2de31181662dda01a1a435031369bf5622d135033b03d9562b8e3c9be9"
+doc_hash = "sha256:4882fafdada698285c462a4e0945911f8a09c4d3109d308e8f092cdf81023423"
+
+[[module."freehand.rs".function]]
+id = "fn:2959eb0f23b56e19"
+name = "distance_to_segment"
+qual = "distance_to_segment"
+hash = "sha256:7fd1aa8c86df93fb10d8429d3e0baf4285e01bb2404e27f006d8b6389674b51a"
+doc_hash = "sha256:8ddd925c4dedfb413651e24b648278d3c5ecffe5f227c8c34da6d6b7c7d55b7f"
+
+[[module."freehand.rs".function]]
+id = "fn:fea216b504177f98"
+name = "max_deviation"
+qual = "max_deviation"
+hash = "sha256:307a00ac2ae0ad60e23d0ebfe37022b8f6fa9ee188f0c0de3d32aa4a1977d1e5"
+doc_hash = "sha256:72a9a14d10143d460897bf230066e8f84588db4df3d46537048f2ee1938ba8ef"
+
+[[module."freehand.rs".function]]
+id = "fn:b01dadbddea8f36d"
+name = "oscillation"
+qual = "oscillation"
+hash = "sha256:9494f5c89b833b6ab9c19244295a3bb6b8bc0cbefaf07128a7c40c135cc08e9f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:070d077652f55bbf"
+name = "reconstruct"
+qual = "reconstruct"
+hash = "sha256:fa31415be7dae9633783ae493fe4f1392a7494005f8517f651ca383e1fb344a1"
+doc_hash = "sha256:02460607004f13e4824f4cee8d279387e3b2ac9d25a30c9dd1468f1a6d66ed69"
+
+[[module."freehand.rs".function]]
+id = "fn:60a3dc8de00d4363"
+name = "reconstruct_drops_repeats_and_non_finite_points_and_is_deterministic"
+qual = "reconstruct_drops_repeats_and_non_finite_points_and_is_deterministic"
+hash = "sha256:7a0522f682ab099b9f138a5de4eb346096a0ab5fca271502266446dd4e916b0f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:101f75ae08dfde8f"
+name = "resample"
+qual = "resample"
+hash = "sha256:00e93fc58c577025e16ee6f3c53c0c59f147d0f6da88362b630a02f2c4c6b5c7"
+doc_hash = "sha256:910f8000a6e41531251ce37b374193cd221260299db7584b1213c72dc329d831"
+
+[[module."freehand.rs".function]]
+id = "fn:9ecb8a84b53820b5"
+name = "resampling_keeps_every_vertex_and_stays_on_the_polyline"
+qual = "resampling_keeps_every_vertex_and_stays_on_the_polyline"
+hash = "sha256:d32aeb9a0b1620c2c0b49671aadb6ac9c426ffafcc126ed00be1203bad985737"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:fedce1d4955c2b6b"
+name = "sampled"
+qual = "sampled"
+hash = "sha256:b4c18d92f179c4b0e7e1aecdb4e4d022bed57e81e19b3b49292c64c6153cf63e"
+doc_hash = "sha256:ddc02debbe7da59f805a824870b08f84b9bbeb118c4e9357fa19c4324db1bd91"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:b72d875b69820491"
+name = "simplify"
+qual = "simplify"
+hash = "sha256:b12fa67be6b836c48fd33f380d949bc487421e2757c9d5e8587c61502148054b"
+doc_hash = "sha256:7f68c7d270e2f9c0a93a9ef94662baedde2114975289d4c70e9521ef9b293f8f"
+
+[[module."freehand.rs".function]]
+id = "fn:44d797e333bf7ed6"
+name = "simplify_indices"
+qual = "simplify_indices"
+hash = "sha256:8ffb8032b40ea4c1eedf5cf4b1216e74452b9b9f09545fc3dd454419899865dc"
+doc_hash = "sha256:46a9be59557eab274e695eb59f808460e2045252e7ffeee3d5724be2f7a3ef07"
+
+[[module."freehand.rs".function]]
+id = "fn:0e42660830deddd7"
+name = "the_ends_of_a_stroke_are_always_kept"
+qual = "the_ends_of_a_stroke_are_always_kept"
+hash = "sha256:d7ba21a70d7311e8bf70cc4324069cfd4f29a89593f0e56ec290322b318e3c33"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."freehand.rs".function]]
+id = "fn:30fab0b94ef67482"
+name = "the_kept_shape_does_not_depend_on_the_input_rate"
+qual = "the_kept_shape_does_not_depend_on_the_input_rate"
+hash = "sha256:cf83f089637e44639df9f6c2a0cbf7958dad66205835ad93cf335954e7e3a187"
+doc_hash = "sha256:9194850728cbc3fbd5a72c7c9675a31903cb1b5e16d2a9c824d19b7cad832d63"
+test = true
 
 [module."frontend.rs"]
 path = "crate::digitiser::frontend"

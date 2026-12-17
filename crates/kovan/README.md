@@ -1238,8 +1238,34 @@ crate — collapsed from five standalone binaries to three later the same day
   standalone `kovan-digitise-tui` binary's review mechanics unchanged
   (nudge/delete/duplicate/mark-reviewed/save); only the phase machine and
   key/draw dispatch were adapted to fit alongside `kovan-tui`'s other tabs.
-- **`kovan`** — automatic pass, then an egui review window
-  (graphreader-style: drag/add/delete points by mouse). This is the
+- **`kovan`** — ~~automatic pass, then an egui review window
+  (graphreader-style: drag/add/delete points by mouse).~~ **CORRECTED
+  2026-12-17:** the GUI has had no automatic pass since 2026-09-23 (#290;
+  `src/digitiser/mod.rs` says so). Every point is placed by hand: **Draw
+  trace** (draw along a curve, the stroke snaps onto the ink), **Add
+  points**, **Edit/drag**, the **Eraser** (and right-drag in a drawing
+  mode), and since 2026-12-17 **Freehand** (#2141): draw over the curve
+  with a pen (colour and width yours, display only) and the points are the
+  path you drew, with no snapping, for dense, overlapping or noisy curves
+  where snapping picks the wrong line. Every pointer event is recorded,
+  then simplified so that each drawn position stays within the
+  **tolerance** (0.5 px by default, the reading uncertainty of a placed
+  point) of the points kept; bends, extrema and oscillations keep their
+  points, straight runs collapse to their ends, and the points stay in
+  drawing order, so a curve that doubles back keeps its shape. "Also add
+  points every … px" resamples along the kept path, keeping every bend.
+  "Smooth the drawn line" smooths the ink only, never the points. Two
+  strokes are never joined; erasing removes points and breaks the ink
+  there. A series with freehand points has `freehand-reconstructed` in its
+  `digitised_by`, which the CSV, the JSON and the saved artifact all
+  carry. The ink is drawn by the `freedraw` crate from the same
+  trajectory. Each point records which stroke drew it (`stroke`, an
+  optional field the maintainer approved on GitHub #2142; old records load
+  unchanged and a point without one is written as before), and the JSON
+  export carries it. The digitisation saved into a paper does not yet: its
+  CSV is `x, y` only, so one re-opened from the paper shows its points, in
+  drawing order, without ink (#2142 asks whether to carry it there too).
+  The digitiser has no undo. This is the
   renamed-from-`kovan-gui` binary itself — built by default on desktop (its
   `gui` feature is a default feature) but never on Android (see "Android"
   below for why):

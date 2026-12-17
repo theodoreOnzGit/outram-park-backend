@@ -3870,7 +3870,6 @@ mod tests {
             assert_eq!(purples.len(), 1, "one purple parent card: {purples:?}");
             purples[0]
         };
-        let purple = purple_now();
         let ptr = |pos: egui::Pos2, pressed: Option<bool>| {
             let mut e = vec![egui::Event::PointerMoved(pos)];
             if let Some(pressed) = pressed {
@@ -3897,7 +3896,7 @@ mod tests {
         let rings = widgets(|w| w.sense.senses_drag() && w.sense.is_focusable());
         let from = rings[0].center();
         frame(&mut state, &index, &graph, ptr(from, Some(true)), None);
-        let mut to = purple.center();
+        let mut to;
         for k in 1..=10 {
             let t = k as f32 / 10.0;
             to = purple_now().center();

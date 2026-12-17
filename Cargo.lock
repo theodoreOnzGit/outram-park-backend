@@ -3463,6 +3463,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "freedraw"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4670cd0ba2bee070cd4931b9baa8a4e6825b074ee5eb9fa3b2f1e7a8f6437a03"
+
+[[package]]
 name = "fs2"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5717,6 +5723,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui-file-dialog",
+ "freedraw",
  "gix",
  "image",
  "kopitiam-neovim",

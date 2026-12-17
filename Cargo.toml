@@ -591,6 +591,11 @@ js-sys = "0.3.104"
 # In-app file/directory picker widget (pure egui, no GTK/native-dialog
 # backend). 0.15.0 is the first version pinned to egui 0.36.
 egui-file-dialog = "0.15.0"
+# kovan's graph digitiser, Freehand mode (GitHub #2141): `freedraw` (a port
+# of perfect-freehand; MIT, no dependencies, std) processes the pen stroke
+# that is drawn. Display only: the stored points come from the pointer's
+# trajectory, never from the drawn stroke.
+freedraw = "1.0.4"
 # ~~egui_graphs = "0.32.0"~~ -- REMOVED 2026-09-22 (GitHub issue #243, epic
 # #241): kovan's Mindmap now draws its own cards on a scroll-area canvas. It
 # had no other consumer. The petgraph bump above was made for it and is left

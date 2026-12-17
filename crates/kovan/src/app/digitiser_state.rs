@@ -122,6 +122,11 @@ pub(crate) struct DigitiserState {
     /// pixels, in the order it was drawn (#290). Empty unless a drag is in
     /// progress; consumed and cleared when the button comes up.
     pub(crate) stroke: Vec<(f64, f64)>,
+    /// How a [`ClickMode::Freehand`] stroke becomes points (GitHub #2141):
+    /// the simplification tolerance and optional resampling.
+    pub(crate) freehand: crate::digitiser::freehand::FreehandSettings,
+    /// What Freehand's ink looks like. Display only, not saved.
+    pub(crate) pen: freehand_paint::Pen,
     pub(crate) json_out: String,
     pub(crate) csv_out: String,
     /// An export waiting on a destination: set when an export button is
@@ -178,6 +183,8 @@ impl Default for DigitiserState {
             selected: None,
             dragging: None,
             stroke: Vec::new(),
+            freehand: crate::digitiser::freehand::FreehandSettings::default(),
+            pen: freehand_paint::Pen::default(),
             json_out: String::new(),
             csv_out: String::new(),
             pending_export: None,

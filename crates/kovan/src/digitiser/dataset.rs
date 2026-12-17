@@ -167,6 +167,17 @@ pub struct DigitisedPoint {
     pub y_px: Option<f64>,
     /// How the point came to be.
     pub origin: PointOrigin,
+    /// Which freehand stroke drew this point (GitHub #2141, #2142), numbered
+    /// from 1 within its series in the order the strokes were drawn; `None`
+    /// for a point not drawn freehand. Consecutive points of one stroke are
+    /// joined by its ink; erasing a point in the middle of a stroke splits
+    /// it in two, so the ink never bridges the gap.
+    ///
+    /// Additive (maintainer approval, #2142: "Add the additional field"):
+    /// a record without it loads with `None`, and a point without one is
+    /// written exactly as before, so [`DATASET_SCHEMA_VERSION`] stays 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stroke: Option<u32>,
 }
 
 /// Record of the automatic pass that produced the auto-traced points: the
@@ -279,6 +290,7 @@ impl DigitisedDataset {
                     x_px: Some(p.x_px),
                     y_px: Some(p.y_px),
                     origin: PointOrigin::AutoTraced,
+                    stroke: None,
                 }
             })
             .collect();
@@ -767,6 +779,30 @@ mod tests {
         p.x = x;
         p.y = y;
         p
+    }
+
+    /// #2142's additive field: a record written before it loads, a point
+    /// with no stroke is written exactly as before, and a stroke number
+    /// survives the JSON round trip.
+    #[test]
+    fn a_stroke_number_is_additive_to_the_dataset_record() {
+        let plain = dataset();
+        let json = plain.to_json_string();
+        assert!(!json.contains("stroke"), "a point with no stroke writes no key");
+        match DigitisedDataset::from_json_str(&json) {
+            Ok(back) => assert_eq!(back, plain),
+            Err(e) => panic!("a record without strokes must load: {e}"),
+        }
+        let mut drawn = plain.clone();
+        drawn.points[0].stroke = Some(3);
+        let json = drawn.to_json_string();
+        assert!(json.contains("\"stroke\": 3"), "{json}");
+        match DigitisedDataset::from_json_str(&json) {
+            Ok(back) => assert_eq!(back.points[0].stroke, Some(3)),
+            Err(e) => panic!("{e}"),
+        }
+        // The CSV is still x and y only.
+        assert_eq!(drawn.to_csv_data_only(), plain.to_csv_data_only());
     }
 
     #[test]
