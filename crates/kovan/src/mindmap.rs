@@ -39,6 +39,10 @@
 //! another concept of the same kind moves under it, after a confirmation
 //! ([`DropMove`], [`drop_allowed`]), through the same
 //! [`crate::concept_ops`] Move as the right-click "Move…".
+//! The purple parent card ("↑ up one level") is a drop target as well,
+//! when the parent is a topic or project ([`parent_drop_kind`]): a concept
+//! dropped on it moves up under the parent, by the same confirmation and
+//! Move; a click on it still navigates up.
 //!
 //! # Scope: what this step implements, and what it defers
 //!
@@ -564,6 +568,16 @@ pub(crate) struct DropMove {
 pub(crate) fn drop_allowed(src: &str, src_kind: EntityKind, dst: &str, dst_kind: EntityKind) -> bool {
     let parent = src.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
     src_kind == dst_kind && src != dst && !dst.starts_with(&format!("{src}/")) && parent != dst
+}
+
+/// The entity kind a concept card offers as a drop target: the user's own
+/// topics and projects; anything else (the corpus) is read-only.
+pub(crate) fn parent_drop_kind(kind: crate::runtime_graph::ConceptKind) -> Option<EntityKind> {
+    match kind {
+        crate::runtime_graph::ConceptKind::Topic => Some(EntityKind::Topic),
+        crate::runtime_graph::ConceptKind::Project => Some(EntityKind::Project),
+        _ => None,
+    }
 }
 
 /// The card a dragged concept would be dropped on, if the pointer is over
@@ -1520,6 +1534,14 @@ impl MindmapState {
             Some(None) => "the top".to_string(),
             None => String::new(),
         };
+        // The parent as a drop target: its path, kind and title, when it is
+        // one of the user's own concepts and a library is open.
+        let up_target: Option<(String, EntityKind, String)> = match (&up, root) {
+            (Some(Some(parent)), Some(_)) => crate::runtime_graph::concept(index, parent).and_then(|c| {
+                parent_drop_kind(c.kind).map(|kind| (parent.path.clone(), kind, c.title.clone()))
+            }),
+            _ => None,
+        };
         ui.horizontal(|ui| {
             crate::app::navigation_style(ui);
             let up_label = &up_label;
@@ -1986,6 +2008,14 @@ impl MindmapState {
             // Every user concept card this frame, as a place to drop a
             // dragged card; and the card being dragged, if any.
             let mut targets: Vec<(egui::Rect, String, EntityKind, String)> = Vec::new();
+            // The purple parent card is a drop target too (maintainer,
+            // 2026-12-17): a concept dropped on it moves up under that
+            // parent, through the same highlight, confirmation and
+            // `concept_ops` Move as a drop on a green card. Only the user's
+            // own topics and projects; the corpus stays read-only.
+            if let (Some(parent), Some((path, kind, title))) = (parent_at, up_target.as_ref()) {
+                targets.push((egui::Rect::from_center_size(at(parent), card_size), path.clone(), *kind, title.clone()));
+            }
             let mut dragging: Option<(String, EntityKind, String, String, bool)> = None;
             for (c, p, role) in &cards {
                 let concept = &c.concept;
@@ -3770,6 +3800,177 @@ mod tests {
         index = KnowledgeIndex::rebuild(&root);
         graph = KnowledgeGraph::rebuild(&root, &index);
         let _ = (&index, &graph);
+    }
+
+    /// The purple parent card takes drops (maintainer, 2026-12-17: "the
+    /// purple parent concept card ... accepts concept drops"). Headless, by
+    /// real pointer events: a map centred on `format/tables`, whose one ring
+    /// card is `TAB1`; `TAB1` dragged onto the purple `format` card is
+    /// highlighted there, asks first through the same confirmation as a
+    /// drop on a green card, and on Move goes to `format/tab1` through
+    /// `concept_ops`. A drag that ends on empty map pins the card as
+    /// before, and a double-click on the purple card still goes up.
+    #[test]
+    fn a_concept_dropped_on_the_purple_parent_card_moves_up_under_it() {
+        let (_dir, root) = make_root();
+        for (path, title) in [("format", "format"), ("format/tables", "Tables"), ("format/tables/tab1", "TAB1")] {
+            EntityConfig::topic(path.rsplit('/').next().unwrap(), title).save(&root.topics_dir().join(path)).unwrap();
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        let graph = KnowledgeGraph::rebuild(&root, &index);
+        let mut state = MindmapState::default();
+        let tables = crate::node_id::NodeId::concept(crate::node_id::Namespace::Library, "format/tables");
+        state.set_current(Some(tables.clone()));
+        // 100 %: at the fitted zoom of a three-card star, TAB1 sits under
+        // the bottom edge.
+        state.viewport.zoom = Some(1.0);
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let bg = ctx.global_style().visuals.panel_fill;
+        let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let size = egui::vec2(1400.0, 1200.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut frame = |state: &mut MindmapState, index: &KnowledgeIndex, graph: &KnowledgeGraph, events: Vec<egui::Event>, shot: Option<&str>| {
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = state.ui(ui, Some(&root), Some(index), Some(graph), None, None);
+                });
+            });
+            if let (Some(d), Some(name)) = (&out_dir, shot) {
+                shots.save(&ctx, out, size, bg, &d.join(name));
+            }
+        };
+        for _ in 0..3 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        let card_sized = |w: &&egui::WidgetRect| w.rect.width() > 60.0 && w.rect.width() < 400.0 && w.rect.height() > 30.0;
+        let widgets = |pick: fn(&egui::WidgetRect) -> bool| -> Vec<egui::Rect> {
+            ctx.viewport(|v| v.prev_pass.widgets.layers().flat_map(|(_, ws)| ws.iter()).filter(card_sized).filter(|w| pick(w)).map(|w| w.rect).collect())
+        };
+        // TAB1, the one ring card (drags); the purple card (clicks, no drag).
+        let rings = widgets(|w| w.sense.senses_drag() && w.sense.is_focusable());
+        assert_eq!(rings.len(), 1, "TAB1 is the one ring card: {rings:?}");
+        // The purple card: card-sized, clicked but never dragged (the
+        // centre card is larger).
+        // The purple card: card-sized, clicked but never dragged (the
+        // centre card is larger). Read again each step: the map may shift
+        // while a card is dragged.
+        let ring_width = rings[0].width();
+        let purple_now = || -> egui::Rect {
+            let purples: Vec<egui::Rect> = ctx.viewport(|v| {
+                v.prev_pass
+                    .widgets
+                    .layers()
+                    .flat_map(|(_, ws)| ws.iter())
+                    .filter(|w| w.sense.senses_click() && !w.sense.senses_drag() && (w.rect.width() - ring_width).abs() < 1.0 && w.rect.height() > 30.0)
+                    .map(|w| w.rect)
+                    .collect()
+            });
+            assert_eq!(purples.len(), 1, "one purple parent card: {purples:?}");
+            purples[0]
+        };
+        let purple = purple_now();
+        let ptr = |pos: egui::Pos2, pressed: Option<bool>| {
+            let mut e = vec![egui::Event::PointerMoved(pos)];
+            if let Some(pressed) = pressed {
+                e.push(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+            }
+            e
+        };
+        // A drag that ends on empty map pins the card there, as before: no
+        // drop, nothing moved.
+        let start = rings[0].center();
+        let empty = start + egui::vec2(300.0, 0.0);
+        frame(&mut state, &index, &graph, ptr(start, Some(true)), None);
+        for k in 1..=5 {
+            frame(&mut state, &index, &graph, ptr(start + (empty - start) * (k as f32 / 5.0), None), None);
+        }
+        frame(&mut state, &index, &graph, ptr(empty, Some(false)), None);
+        frame(&mut state, &index, &graph, vec![], None);
+        assert!(state.drop_draft.is_none(), "empty map is not a drop target");
+        assert!(state.pinned.keys().any(|(_, card)| card.ends_with("format/tables/tab1")), "the card is pinned where it was left: {:?}", state.pinned);
+        assert!(root.topics_dir().join("format/tables/tab1").exists());
+        for _ in 0..40 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        let rings = widgets(|w| w.sense.senses_drag() && w.sense.is_focusable());
+        let from = rings[0].center();
+        frame(&mut state, &index, &graph, ptr(from, Some(true)), None);
+        let mut to = purple.center();
+        for k in 1..=10 {
+            let t = k as f32 / 10.0;
+            to = purple_now().center();
+            frame(&mut state, &index, &graph, ptr(from + (to - from) * t, None), None);
+        }
+        // Hold over the card until the map stops moving, then the picture.
+        for _ in 0..3 {
+            to = purple_now().center();
+            frame(&mut state, &index, &graph, ptr(to, None), None);
+        }
+        to = purple_now().center();
+        frame(&mut state, &index, &graph, ptr(to, None), Some("mindmap-drop-on-parent-highlight.png"));
+        frame(&mut state, &index, &graph, ptr(to, Some(false)), None);
+        frame(&mut state, &index, &graph, vec![], None);
+        frame(&mut state, &index, &graph, vec![], Some("mindmap-drop-on-parent-confirm.png"));
+        let drop = state.drop_draft.clone().unwrap_or_else(|| panic!("the drop on the purple card asks first; pinned {:?}", state.pinned));
+        assert_eq!((drop.path.as_str(), drop.new_parent.as_str(), drop.parent_title.as_str()), ("format/tables/tab1", "format", "format"));
+        assert!(root.topics_dir().join("format/tables/tab1").exists(), "nothing moved yet");
+        assert!(!state.pinned.keys().any(|(_, card)| card.ends_with("format/tables/tab1")), "the dropped card is not left pinned on the purple card");
+        assert_eq!(state.current.as_ref(), Some(&tables), "a drop is not a navigation");
+
+        // Move, in the same confirmation as a drop on a green card.
+        let button = ctx.viewport(|v| {
+            v.prev_pass
+                .widgets
+                .layers()
+                .filter(|(l, _)| l.id == egui::Id::new("mindmap-drop-move"))
+                .flat_map(|(_, ws)| ws.iter())
+                .filter(|w| w.sense.senses_click() && w.sense.is_focusable())
+                .min_by(|a, b| a.rect.min.x.total_cmp(&b.rect.min.x))
+                .map(|w| w.rect)
+        });
+        let button = button.expect("the Move button is shown");
+        frame(&mut state, &index, &graph, ptr(button.center(), Some(true)), None);
+        frame(&mut state, &index, &graph, ptr(button.center(), Some(false)), None);
+        assert!(state.drop_draft.is_none(), "{}", state.message);
+        assert!(root.topics_dir().join("format/tab1").exists(), "TAB1 is under format now: {}", state.message);
+        assert!(!root.topics_dir().join("format/tables/tab1").exists());
+
+        // The purple card still goes up on a double-click.
+        let index = KnowledgeIndex::rebuild(&root);
+        let graph = KnowledgeGraph::rebuild(&root, &index);
+        for _ in 0..3 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        let at = purple_now().center();
+        let mut dbl = ptr(at, Some(true));
+        dbl.extend(ptr(at, Some(false)));
+        let _ = dbl;
+        // egui counts a third click within 0.6 s as a triple, not a
+        // double: let the Move click age (40 frames at 1/60 s).
+        for _ in 0..40 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        // The pointer comes to rest on the card first, as a hand's does;
+        // the map settles after the move once the pointer is over it.
+        for _ in 0..5 {
+            let at = purple_now().center();
+            frame(&mut state, &index, &graph, ptr(at, None), None);
+        }
+        let at = purple_now().center();
+        // Two clicks 0.1 s apart, as a hand makes them.
+        for click in 0..2 {
+            frame(&mut state, &index, &graph, ptr(at, Some(true)), None);
+            frame(&mut state, &index, &graph, ptr(at, Some(false)), None);
+            if click == 0 {
+                for _ in 0..6 {
+                    frame(&mut state, &index, &graph, ptr(at, None), None);
+                }
+            }
+        }
+        frame(&mut state, &index, &graph, vec![], None);
+        assert_eq!(state.current.as_ref().map(|n| n.path.as_str()), Some("format"), "double-click on the purple card goes up");
     }
 
     /// The mindmap's "Add hyperlink" and "Add literature" windows keep their

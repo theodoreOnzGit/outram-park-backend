@@ -1417,6 +1417,9 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   does what the right-click **Move…** does: everything under it moves
   too, and every reference follows. Dropped anywhere else, a card is
   pinned as before. The map's zoom holds still while a card is dragged.
+  The purple parent card ("↑ up one level") is a drop target too: drop
+  a concept on it to move it up under the parent, through the same
+  confirmation. A click on the purple card still goes up a level.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared
   [`egui-file-dialog`](https://crates.io/crates/egui-file-dialog) instance

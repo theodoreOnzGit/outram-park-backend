@@ -482,7 +482,7 @@ name = "MindmapState"
 qual = "MindmapState"
 item = "type"
 shape = "struct"
-hash = "sha256:6f4199223f825c95c3be64b072251829eb5b71a13c28528e60be419f4daf7763"
+hash = "sha256:7f094e922ece6cb295418d93ff1cd3f8cc1a818cf70a6f4fae228f51622a51e8"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mindmap.rs".function]]
@@ -622,7 +622,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:cfeaca36df600eea"
 name = "ui"
 qual = "MindmapState::ui"
-hash = "sha256:978ad9f2059304b43626e429c5bab1373bc7915dd7e5aeb0ac011d4cf9e25e6b"
+hash = "sha256:9f1b42d1179c50275ffebcb3a7740eeb4194b289f088c59a2c11215e1c23f64a"
 doc_hash = "sha256:e932e2a619a707a17263a07613af3df93fb232b22e5b8bc1e6a6d35d9b584edf"
 
 [[module."mindmap.rs".function]]
@@ -665,6 +665,14 @@ name = "a_candidates_node_id_is_read_in_either_syntax"
 qual = "a_candidates_node_id_is_read_in_either_syntax"
 hash = "sha256:ee104385919d3737f6e91c16d9b967bec352c67f2125bceebcde90f94cd379c6"
 doc_hash = "sha256:9d7150aa79054d792e3810184d29857f1be41a967de90897d98cc1490c41a029"
+test = true
+
+[[module."mindmap.rs".function]]
+id = "fn:5aae932e40e41e33"
+name = "a_concept_dropped_on_the_purple_parent_card_moves_up_under_it"
+qual = "a_concept_dropped_on_the_purple_parent_card_moves_up_under_it"
+hash = "sha256:24b89567524ed5fd377f6aae5d799298ff4aa4d8976e0e4cbfdd5263e5c3f37f"
+doc_hash = "sha256:96f060c7c56aba2a7cc0ef3f57705fd0656593ac5ec3a241c5d7dbb056e6e3ac"
 test = true
 
 [[module."mindmap.rs".function]]
@@ -948,6 +956,13 @@ name = "node_title"
 qual = "node_title"
 hash = "sha256:a635b06a5f4adf1af8b2d7fc1ae1e6a97facbadabb54e8c6c6487522fd71a1c0"
 doc_hash = "sha256:8acbec796d5df09bdbce59366b3a49984d4825c72c8651b33d122e8769b3eeea"
+
+[[module."mindmap.rs".function]]
+id = "fn:e038e6b004e3ce98"
+name = "parent_drop_kind"
+qual = "parent_drop_kind"
+hash = "sha256:5a79c5915c98b747b287de0b236cbaa5d5648e01a8ddbeb7a88ca7e3f5e0a43a"
+doc_hash = "sha256:1f1cd269271fc3d615debe0e426872742789bcdf2f5406c97f675f9f14c18f36"
 
 [[module."mindmap.rs".function]]
 id = "fn:88ddd94506c0fc85"
