@@ -193,3 +193,17 @@ call one reusable workflow, `.github/workflows/per-crate-tests.yml`:
 the full job, which turns a data-skip into a hard failure. Whether the whole
 workspace passes with it on has **not been measured**; switching it on
 unmeasured would paint the job red for the wrong reason. Measure, then enable.
+
+### Jobs GitHub never gives a runner are re-run automatically (2026-12-17)
+
+**Maintainer, 2026-12-17:** "the scripts should take care of GitHub runner
+allocation so it don't fail". A job GitHub cannot place (macOS arm64 capacity,
+run 50017595686: cancelled after 15 minutes with runner id 0, no steps and the
+annotation "was not acquired by Runner") fails its run without any test
+failing. `.github/workflows/rerun-unallocated-jobs.yml` watches the test
+workflows; when one fails, `scripts/rerun-unallocated-jobs.sh` re-runs it only
+if a job was never placed, waits, and repeats up to attempt 3. Real test
+failures and runs cancelled as a whole are never retried on their own. A
+`workflow_run` workflow runs only from the default branch, so it acts once it
+is on `main`; by hand: `DRY_RUN=1 scripts/rerun-unallocated-jobs.sh <run id>`
+reports what it would do.

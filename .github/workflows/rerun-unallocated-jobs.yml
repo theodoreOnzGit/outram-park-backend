@@ -1,0 +1,75 @@
+# Re-run jobs GitHub never gave a runner (maintainer, 2026-12-17: "the
+# scripts should take care of GitHub runner allocation so it don't fail").
+#
+# WHY. On 2026-12-17 the njoy ACE and LEAPR run 50017595686 failed with no
+# test failing: `macos-latest` waited 15 minutes, GitHub annotated it "The job
+# was not acquired by Runner of type hosted even after multiple attempts"
+# (macOS arm64 capacity), and cancelled it. Re-running the job passed. That
+# re-run was done by hand; this workflow does it.
+#
+# HOW. When a test workflow below completes with `failure` or `timed_out`,
+# `scripts/rerun-unallocated-jobs.sh` looks at its jobs. Only jobs GitHub
+# never placed (runner id 0, no steps, GitHub's "not acquired" annotation)
+# cause a re-run, through the REST `rerun-failed-jobs`, and the script waits
+# for the re-run and repeats, up to attempt 3. A run whose failures are all
+# real is left alone; a run cancelled as a whole (superseded, or by hand) is
+# not a `failure` and never starts this. The script's header has the rules.
+#
+# The script waits inside this job (POLL_SECONDS between looks) instead of
+# relying on this workflow being started again by the re-run's completion:
+# events caused by the workflow token do not reliably start new runs.
+#
+# NOTE. GitHub runs a `workflow_run` workflow only from the DEFAULT branch
+# (`main`): this file takes effect once it is on `main`. Until then, run it
+# by hand on any branch with `workflow_dispatch` and a run id.
+
+name: rerun unallocated jobs
+
+on:
+  workflow_run:
+    workflows:
+      - fast tests
+      - full tests
+      - njoy ACE and LEAPR tests
+      - kovan nightly tests
+      - kovan daily
+      - manual tests
+      - acceptance tests
+      - libm gate
+      - wasm demos
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The run to check and, if GitHub left jobs unplaced, re-run"
+        required: true
+
+permissions:
+  actions: write # re-run the failed jobs of the watched run
+  checks: read   # read the jobs' annotations
+
+concurrency:
+  # One watcher per watched run; a second completion of the same run waits.
+  group: rerun-unallocated-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'timed_out'
+    runs-on: ubuntu-latest
+    # full tests jobs can take hours; the re-run of one is waited for here.
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/rerun-unallocated-jobs.sh
+          sparse-checkout-cone-mode: false
+      - name: Re-run jobs GitHub never placed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_ATTEMPTS: "3"
+          POLL_SECONDS: "120"
+        run: bash scripts/rerun-unallocated-jobs.sh "${{ github.event.workflow_run.id || inputs.run_id }}" "${{ github.repository }}"
