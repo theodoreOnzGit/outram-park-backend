@@ -17,6 +17,7 @@
 use super::tests::{graph_bodies, ingest_one, make_root};
 use super::*;
 use crate::digitiser::freehand::{self, FREEHAND_MARK};
+use petir::mathf::RealMath;
 use crate::entity::Access;
 
 /// A 500 x 400 figure with two dark, overlapping oscillating curves, and a
@@ -27,8 +28,8 @@ fn freehand_app() -> DigitiseApp {
     app.set_raster(
         PlotRaster::from_rgb_fn(500, 400, |c, r| {
             let x = c as f64;
-            let a = 200.0 + 40.0 * (x / 15.0).sin();
-            let b = 210.0 + 35.0 * (x / 13.0).sin();
+            let a = 200.0 + 40.0 * (x / 15.0).r_sin();
+            let b = 210.0 + 35.0 * (x / 13.0).r_sin();
             if (r as f64 - a).abs() < 1.2 || (r as f64 - b).abs() < 1.2 {
                 [20, 20, 20]
             } else {
@@ -75,7 +76,7 @@ fn hand_path() -> Vec<Pos2> {
     let mut path: Vec<Pos2> = (0..=220)
         .map(|i| {
             let x = 80.0 + i as f32;
-            Pos2::new(x, 200.0 + 40.0 * (x / 15.0).sin())
+            Pos2::new(x, 200.0 + 40.0 * (x / 15.0).r_sin())
         })
         .collect();
     path.extend((1..=60).map(|i| Pos2::new(300.0 - i as f32, 255.0 + 0.2 * i as f32)));
@@ -210,7 +211,7 @@ fn a_freehand_stroke_keeps_its_path_and_draws_as_ink() {
     for gone in after_two.iter().filter(|p| !after_erase.contains(p)) {
         let (gx, gy) = (gone.2.unwrap(), gone.3.unwrap());
         let dx = (mid.0 - gx).max(gx - (mid.0 + 8.0)).max(0.0);
-        let reach = dx.hypot(gy - mid.1);
+        let reach = dx.r_hypot(gy - mid.1);
         assert!(reach <= 12.0, "a point {reach} px from the sweep was erased");
     }
     assert_eq!(app.freehand_runs().len(), 3, "the first stroke's ink is split where it was erased");

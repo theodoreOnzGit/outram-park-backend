@@ -45,6 +45,8 @@
 //! Everything here is plain arithmetic on `(f64, f64)` pairs: no `egui`, no
 //! I/O, only `core` maths and `Vec`, deterministic; it would move to a
 //! `no_std + alloc` crate unchanged but for `sqrt` (std or `libm`).
+use petir::mathf::RealMath;
+
 
 /// What a dataset's `digitised_by` carries once any of its points were
 /// drawn freehand, so every export says the data are a freehand
@@ -117,7 +119,7 @@ pub fn distance_to_segment(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
         0.0
     };
     let (cx, cy) = (a.0 + t * dx, a.1 + t * dy);
-    ((p.0 - cx).powi(2) + (p.1 - cy).powi(2)).sqrt()
+    ((p.0 - cx).r_powi(2) + (p.1 - cy).r_powi(2)).sqrt()
 }
 
 /// Indices into `path` of the points [`simplify`] keeps, in increasing order.
@@ -191,7 +193,7 @@ pub fn resample(polyline: &[(f64, f64)], spacing: f64) -> Vec<(f64, f64)> {
     out.push(polyline[0]);
     for pair in polyline.windows(2) {
         let (a, b) = (pair[0], pair[1]);
-        let len = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
+        let len = ((b.0 - a.0).r_powi(2) + (b.1 - a.1).r_powi(2)).sqrt();
         let parts = (len / spacing).ceil().max(1.0) as usize;
         for k in 1..parts {
             let t = k as f64 / parts as f64;

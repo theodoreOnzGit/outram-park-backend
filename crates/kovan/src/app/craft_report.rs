@@ -24,6 +24,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use petir::mathf::RealMath;
 use kovan_core::artifact::relation::RelationKind;
 use kovan_core::research::report::{
     self, Assessment, Item, Preset, Preview, PreviewMode, Question, Report, ReportCommand, ResponseKind, Role, Scale,
@@ -2336,7 +2337,7 @@ fn axis(v: f64, log: bool) -> Option<f64> {
     }
     if log {
         if v > 0.0 {
-            Some(v.log10())
+            Some(v.r_log10())
         } else {
             None
         }
@@ -2578,7 +2579,7 @@ fn tick(v: f64, log: bool) -> String {
     if a != 0.0 && !(1e-3..1e5).contains(&a) {
         return format!("{v:.3e}");
     }
-    let decimals = if a == 0.0 { 0 } else { (3 - a.log10().floor() as i32).max(0) as usize };
+    let decimals = if a == 0.0 { 0 } else { (3 - a.r_log10().floor() as i32).max(0) as usize };
     let s = format!("{v:.decimals$}");
     match s.contains('.') {
         true => s.trim_end_matches('0').trim_end_matches('.').to_string(),
