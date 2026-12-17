@@ -797,6 +797,21 @@ impl DigitiseApp {
         self.begin_ingest(&root, &path);
     }
 
+    /// A connection's **Go to** in the PDF reader (2026-12-17): travel to
+    /// the other end by the routes Craft Report's links use, so the
+    /// reader's history keeps the way back.
+    fn take_reader_go_to(&mut self) {
+        use pdf_reader::ConnectionGoTo;
+        match self.pdf_reader.take_go_to() {
+            Some(ConnectionGoTo::Concept(id)) => {
+                self.apply_location(nav::AppLocation { view: View::Mindmap, concept: Some(id), paper: None });
+            }
+            Some(ConnectionGoTo::Paper(citekey)) => self.open_paper_or_corpus_document(&citekey),
+            Some(ConnectionGoTo::Artifact { citekey, artifact }) => self.open_paper_then_artifact(&citekey, &artifact),
+            None => {}
+        }
+    }
+
     /// Draw the sort-a-paper dialog, on whichever tab asked for it.
     ///
     /// Like the ingest form, this is app-wide rather than owned by the Wiki
@@ -1942,6 +1957,7 @@ impl eframe::App for DigitiseApp {
         }
         self.literature_finder_ui(ui.ctx());
         self.take_reader_ingest_request();
+        self.take_reader_go_to();
         self.ingest_form_ui(ui);
         self.sort_form_ui(ui);
         self.poll_library_clone();
@@ -2770,6 +2786,42 @@ mod tests {
         app.load_pending_artifact();
         assert!(app.pending_artifact.is_none());
         assert_eq!(app.pdf_reader.requested_page(), (Some(0), 0), "page 1, 0-based");
+    }
+
+    /// Methodology (2026-12-17, "go to the node that is connected"): the
+    /// Connections window's **Go to** hands the other end to the app. A
+    /// concept opens the Mindmap on that concept; a paper opens it; an
+    /// artifact opens its paper and queues the jump to the artifact.
+    /// Pass: each lands where named.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn a_connections_go_to_travels_to_the_other_end() {
+        let (dir, root) = make_root();
+        let citekey = ingest_one(&root, dir.path(), "Pebble Bed Packing", Access::Open);
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+
+        let concept = crate::node_id::NodeId::parse("library:concept/htgrs/fuel").unwrap();
+        app.pdf_reader.press_go_to(pdf_reader::connection_go_to("collection:htgrs/fuel").unwrap());
+        app.take_reader_go_to();
+        assert_eq!(app.view, View::Mindmap);
+        assert_eq!(app.mindmap.current(), Some(&concept));
+
+        app.pdf_reader.press_go_to(pdf_reader::connection_go_to(&format!("paper:{citekey}")).unwrap());
+        app.take_reader_go_to();
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(app.active_paper.as_ref().map(|p| p.session.citekey()), Some(citekey.as_str()));
+
+        app.pdf_reader.press_go_to(pdf_reader::connection_go_to(&format!("artifact:{citekey}#a-note")).unwrap());
+        app.take_reader_go_to();
+        assert_eq!(
+            app.pending_artifact,
+            Some(PendingArtifact { citekey: citekey.clone(), artifact_id: "a-note".to_string() })
+        );
+        // Nothing pressed: nothing moves.
+        app.take_reader_go_to();
+        assert_eq!(app.view, View::PdfReader);
     }
 
     /// Step two gives up rather than yank the user back: another paper

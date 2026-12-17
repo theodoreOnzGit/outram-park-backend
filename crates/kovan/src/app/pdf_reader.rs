@@ -130,6 +130,14 @@
 //! `DigitisedGraph` to a digitiser re-crop. This is deliberately **one**
 //! menu, not five (op-30um.6's stated anti-goal).
 //!
+//! **Edit connections…** opens the "Connections" window: one row per
+//! connection with its relation kind, **Go to** (since 2026-12-17: the
+//! concept on the Mindmap, or the paper, or the annotation in its paper,
+//! through the app's own routes, [`ConnectionGoTo`]) and **Delete**; the
+//! other end is named for a reader ("Concept: TRISO fuel"), its stored id
+//! in the tooltip. The window uses the shared type scale (16 pt text,
+//! 40 pt buttons).
+//!
 //! The entry list itself — which buttons appear, in what order, enabled or
 //! not, and what each does when clicked — is [`saved_artifact_menu_entries`],
 //! a plain function from `(ArtifactKind, bool)` to `Vec<MenuEntry>` with no
@@ -1026,6 +1034,67 @@ pub(super) fn relation_other_end<'a>(
     }
 }
 
+/// Where a connection's other end is, for the Connections window's
+/// **Go to** (maintainer, 2026-12-17: "when i click edit connections, and
+/// see connections, i want to be able to go to the node that is
+/// connected").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum ConnectionGoTo {
+    /// A concept: the Mindmap, on that concept.
+    Concept(crate::node_id::NodeId),
+    /// A paper (or a standard-corpus document): open it.
+    Paper(String),
+    /// An artifact: open its paper, then go to it.
+    Artifact { citekey: String, artifact: String },
+}
+
+/// Where `other` (a connection's other end, as `relation_other_end` gives
+/// it) can be gone to; `None` for a node kovan cannot open.
+///
+/// Reads the graph's node forms (`collection:<path>`, `paper:<citekey>`,
+/// `artifact:<citekey>#<id>`, through Craft Report's
+/// [`super::craft_report::evidence_opens`]) and the typed node ids
+/// (`library:concept/<path>`, `corpus:literature/<id>#<artifact>`).
+pub(super) fn connection_go_to(other: &str) -> Option<ConnectionGoTo> {
+    if let Some(path) = other.strip_prefix("collection:") {
+        return match crate::node_id::NodeId::parse(&format!("library:concept/{path}")) {
+            Ok(id) => Some(ConnectionGoTo::Concept(id)),
+            Err(_) => None,
+        };
+    }
+    if let Some((citekey, artifact)) = super::craft_report::evidence_opens(other) {
+        return Some(match artifact {
+            Some(artifact) => ConnectionGoTo::Artifact { citekey, artifact },
+            None => ConnectionGoTo::Paper(citekey),
+        });
+    }
+    match crate::node_id::NodeId::parse(other) {
+        Ok(id) => match id.kind {
+            crate::node_id::EntryKind::Concept => Some(ConnectionGoTo::Concept(id)),
+            crate::node_id::EntryKind::Literature => Some(match id.artifact {
+                Some(artifact) => ConnectionGoTo::Artifact { citekey: id.path, artifact },
+                None => ConnectionGoTo::Paper(id.path),
+            }),
+        },
+        Err(_) => None,
+    }
+}
+
+/// A connection's other end as a reader names it: a concept by its name,
+/// a paper by its citekey, an annotation by its paper and id; anything else
+/// as stored. The stored id stays in the row's tooltip.
+pub(super) fn connection_label(index: &KnowledgeIndex, other: &str) -> String {
+    match connection_go_to(other) {
+        Some(ConnectionGoTo::Concept(id)) => {
+            let name = index.collections.iter().find(|c| c.path == id.path).map(|c| c.name.clone());
+            format!("Concept: {}", name.unwrap_or(id.path))
+        }
+        Some(ConnectionGoTo::Paper(key)) => format!("Paper: {key}"),
+        Some(ConnectionGoTo::Artifact { citekey, artifact }) => format!("Annotation: {artifact} in {citekey}"),
+        None => other.to_string(),
+    }
+}
+
 /// A completed crop-then-right-click gesture (op-p17q / op-hnhp), returned
 /// from [`PdfReaderState::ui`] the frame it happens.
 pub enum CropResult {
@@ -1105,6 +1174,9 @@ pub struct PdfReaderState {
     /// Page context's **Ingest PDF** was pressed (#2131); the app takes it
     /// with [`Self::take_ingest_request`] and starts the ingest of this PDF.
     ingest_requested: bool,
+    /// A connection's **Go to** was pressed: the other end, for the app to
+    /// travel to ([`Self::take_go_to`]).
+    go_to: Option<ConnectionGoTo>,
     path: String,
     source: ReaderSource,
     /// The page currently in view on the continuous canvas — the top page
@@ -3171,6 +3243,18 @@ impl PdfReaderState {
         std::mem::take(&mut self.ingest_requested)
     }
 
+    /// Press a connection's **Go to**, for the app's tests.
+    #[cfg(test)]
+    pub(super) fn press_go_to(&mut self, dest: ConnectionGoTo) {
+        self.go_to = Some(dest);
+    }
+
+    /// The node a connection's **Go to** asked for since the last call;
+    /// clears it.
+    pub(super) fn take_go_to(&mut self) -> Option<ConnectionGoTo> {
+        self.go_to.take()
+    }
+
     /// Draw the toolbar and the continuous page canvas. `on_open_clicked` is
     /// called when the user asks to open a different document — the caller
     /// owns the file dialog (shared with the digitiser's "Load image"
@@ -4734,15 +4818,21 @@ impl PdfReaderState {
             ConnectionPopup::Manage { node } => {
                 crate::mindmap::picker_window("Connections", ctx) // #281
                     .show(ctx, |ui| {
+                        // The shared type scale (2026-12-17: "correct the
+                        // font sizing in the edit connections popup"):
+                        // 16 pt text, the shared 40 pt buttons.
+                        theme::reading_style(ui);
                         let Some((root, index)) = root_index else {
                             ui.label("no library open");
-                            if ui.button("Close").clicked() {
+                            if ui.add(theme::button("Close")).clicked() {
                                 close = true;
                             }
                             return;
                         };
                         let conns = relation::connections(root, index, &node);
-                        let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
+                        // Under the list: a separator and the 40 pt Close, plus the message
+                        // when there is one (reading-style spacing).
+                        let below = if self.connection_message.is_empty() { 66.0 } else { 104.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
                             // egui keeps a scrolled list at least 64 pt tall
@@ -4777,7 +4867,18 @@ impl PdfReaderState {
                                         }
                                         self.session_reloaded = true;
                                     }
-                                    if ui.button("Delete").clicked() {
+                                    // Go to the other end (2026-12-17).
+                                    if let Some(dest) = connection_go_to(other) {
+                                        if ui
+                                            .add(theme::button("Go to"))
+                                            .on_hover_text(format!("Open {other}"))
+                                            .clicked()
+                                        {
+                                            self.go_to = Some(dest);
+                                            close = true;
+                                        }
+                                    }
+                                    if ui.add(theme::button("Delete")).clicked() {
                                         let message = match relation::delete_connection_with_session(
                                             root,
                                             active_paper.as_deref_mut(),
@@ -4793,7 +4894,8 @@ impl PdfReaderState {
                                     }
                                     // After the buttons, so it wraps in the
                                     // width left and never widens the window.
-                                    ui.add(egui::Label::new(format!("{arrow} {other}")).wrap());
+                                    ui.add(egui::Label::new(format!("{arrow} {}", connection_label(index, other))).wrap())
+                                        .on_hover_text(other);
                                 });
                             }
                             });
@@ -4802,7 +4904,7 @@ impl PdfReaderState {
                             ui.label(&self.connection_message);
                         }
                         ui.separator();
-                        if ui.button("Close").clicked() {
+                        if ui.add(theme::button("Close")).clicked() {
                             close = true;
                         }
                     });
@@ -6835,6 +6937,136 @@ t_s,power_mw
     // relation_other_end (op-30um.3 — the "Edit connections…"/"Delete
     // connection…" list's direction logic).
     // -------------------------------------------------------------------
+
+    /// Methodology (2026-12-17): the "Connections" window for a note
+    /// connected to a concept, drawn headless at 900 x 600 pt. Pass: its
+    /// buttons are the shared 40 pt buttons (Go to, Delete, Close), and a
+    /// click on the row's Go to closes the window and asks the app to go
+    /// to the concept. With `KOVAN_SHOT_DIR` set, a picture.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn the_connections_window_goes_to_the_other_end_at_the_shared_sizes() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::topic("fuel", "TRISO fuel").save(&root.topics_dir().join("fuel")).unwrap();
+        crate::entity::EntityConfig::paper(crate::entity::CiteKey::parse("src").unwrap(), crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+            .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let records = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = classify::insert_artifact(
+            &mut session,
+            &records,
+            "Kernel temperature",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            "body",
+        )
+        .unwrap();
+        session.save_document().unwrap();
+        let node = artifact_node("src", note.id());
+        relation::add_connection(&root, &node, &crate::graph::collection_node("fuel"), RelationKind::Supports).unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let mut r = PdfReaderState::new();
+        r.popups.connection_popup = Some(ConnectionPopup::Manage { node });
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        let size = egui::vec2(900.0, 600.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut out = None;
+        for _ in 0..4 {
+            out = Some(shots.frame(&ctx, size, |ui| {
+                r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+            }));
+        }
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            let path = std::path::Path::new(&dir).join("connections_window.png");
+            shots.save(&ctx, out.unwrap(), size, Color32::from_gray(30), &path);
+        }
+        // The window's clickable widgets at the shared button height.
+        let tall: Vec<Rect> = ctx.viewport(|v| {
+            v.prev_pass
+                .widgets
+                .layers()
+                .flat_map(|(_, ws)| ws.iter())
+                .filter(|w| w.sense.senses_click() && w.rect.height() >= theme::type_scale::BUTTON_HEIGHT - 0.5)
+                .map(|w| w.rect)
+                .collect()
+        });
+        assert!(tall.len() >= 3, "Go to, Delete and Close at 40 pt: {tall:?}");
+        // Go to: the leftmost tall button on the first row (Close is
+        // below, alone).
+        let row_y = tall.iter().map(|r| r.top()).fold(f32::INFINITY, f32::min);
+        let go = tall
+            .iter()
+            .filter(|r| (r.top() - row_y).abs() < 1.0)
+            .min_by(|a, b| a.left().total_cmp(&b.left()))
+            .copied()
+            .unwrap();
+        let at = go.center();
+        let click = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        for events in [vec![egui::Event::PointerMoved(at)], vec![click(true)], vec![click(false)], vec![]] {
+            shots.frame_with_events(&ctx, size, events, |ui| {
+                r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+            });
+        }
+        assert_eq!(
+            r.take_go_to(),
+            Some(ConnectionGoTo::Concept(crate::node_id::NodeId::parse("library:concept/fuel").unwrap()))
+        );
+        assert!(r.popups.connection_popup.is_none(), "Go to closes the window");
+    }
+
+    /// Every node form a connection's other end takes maps to where
+    /// **Go to** travels; a form kovan cannot open offers no Go to.
+    #[test]
+    fn a_connections_other_end_maps_to_where_go_to_travels() {
+        use crate::node_id::NodeId;
+        assert_eq!(
+            connection_go_to("collection:htgrs/fuel"),
+            Some(ConnectionGoTo::Concept(NodeId::parse("library:concept/htgrs/fuel").unwrap()))
+        );
+        assert_eq!(connection_go_to("paper:wang2018"), Some(ConnectionGoTo::Paper("wang2018".into())));
+        assert_eq!(
+            connection_go_to("artifact:wang2018#table-4"),
+            Some(ConnectionGoTo::Artifact { citekey: "wang2018".into(), artifact: "table-4".into() })
+        );
+        assert_eq!(
+            connection_go_to("corpus:literature/la-ur-17-20093#fig-1"),
+            Some(ConnectionGoTo::Artifact { citekey: "la-ur-17-20093".into(), artifact: "fig-1".into() })
+        );
+        assert_eq!(connection_go_to("corpus:literature/wash-1400"), Some(ConnectionGoTo::Paper("wash-1400".into())));
+        assert_eq!(
+            connection_go_to("corpus:concept/02-nuclear-safety"),
+            Some(ConnectionGoTo::Concept(NodeId::parse("corpus:concept/02-nuclear-safety").unwrap()))
+        );
+        assert_eq!(connection_go_to("artifact:no-id"), None);
+        assert_eq!(connection_go_to("dataset:x"), None);
+        assert_eq!(connection_go_to("collection:"), None);
+
+        // Named for a reader.
+        let index = KnowledgeIndex {
+            collections: vec![crate::index::CollectionEntry {
+                path: "htgrs/fuel".into(),
+                kind: crate::entity::EntityKind::Topic,
+                name: "TRISO fuel".into(),
+            }],
+            ..KnowledgeIndex::default()
+        };
+        assert_eq!(connection_label(&index, "collection:htgrs/fuel"), "Concept: TRISO fuel");
+        assert_eq!(connection_label(&index, "collection:other"), "Concept: other");
+        assert_eq!(connection_label(&index, "paper:wang2018"), "Paper: wang2018");
+        assert_eq!(connection_label(&index, "artifact:wang2018#table-4"), "Annotation: table-4 in wang2018");
+        assert_eq!(connection_label(&index, "dataset:x"), "dataset:x");
+    }
 
     #[test]
     fn relation_other_end_points_forward_when_node_is_the_source() {

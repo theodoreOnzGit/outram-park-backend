@@ -5144,7 +5144,7 @@ name = "DigitiseApp"
 qual = "DigitiseApp"
 item = "type"
 shape = "struct"
-hash = "sha256:e4cb1409f4a39b34374e383b5609f4a5d4ef3f8d44e7ef50d2c60281fcaf661d"
+hash = "sha256:596909d1bbceb0b8088b0435812047fb7e8797c6b1731c2162c6ff55cfe4e708"
 doc_hash = "sha256:9caed3dfe141c7d659a9b642e846ca6bc5392333ef989e5699c68ef013ac2316"
 
 [[module."mod.rs".function]]
@@ -5498,6 +5498,13 @@ hash = "sha256:98f8c3ae6f31713171233f3019163f18a3c4be25613cf2e0ce0db2fa72a3240c"
 doc_hash = "sha256:56d5c1bee30ff68b6d300536dd828a131e3ff22b439e5feffee6334ca4458db2"
 
 [[module."mod.rs".function]]
+id = "fn:70457a0be17cd457"
+name = "take_reader_go_to"
+qual = "DigitiseApp::take_reader_go_to"
+hash = "sha256:d9fc643935a8b8a540b4aac88fcd80d7767e3183603840ade081d7ed0ddca23a"
+doc_hash = "sha256:b572e00cd0d3485eb64ef562bade39fbd3448585615cd0234290f9d4e7c7f247"
+
+[[module."mod.rs".function]]
 id = "fn:176d1da1518d38e5"
 name = "take_reader_ingest_request"
 qual = "DigitiseApp::take_reader_ingest_request"
@@ -5515,7 +5522,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:88d9fd55e67bc6d0"
 name = "ui"
 qual = "DigitiseApp::ui"
-hash = "sha256:6cd11127b269023e301e5d7e2fca4cf118bf0ede2dcafd95f40e4e9b54134cff"
+hash = "sha256:a198c1eda242a0659901d1ba3d3f39a895b7ba56b9901150fbead9b8527a167b"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -5585,6 +5592,14 @@ name = "a_banked_series_is_what_gets_written_not_the_emptied_live_one"
 qual = "a_banked_series_is_what_gets_written_not_the_emptied_live_one"
 hash = "sha256:af5a5f1e8de24e5ee088a33bc764a9c6c903adcbdd690eff6a8a2150374b5a97"
 doc_hash = "sha256:2ab59dfb851d07d4484fdb3c353b0967a6d1981342ad262d25ef052888bb91b9"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:5e22271eeab90d8c"
+name = "a_connections_go_to_travels_to_the_other_end"
+qual = "a_connections_go_to_travels_to_the_other_end"
+hash = "sha256:670440781c38eaf8a8c05eb9fd863dd880181cb9ab86a85c7ff548cdc60a84a8"
+doc_hash = "sha256:97b84d00dc35c5506486bc1f28ff19cf81824305a01fbbd810cdf7d06c4a68b2"
 test = true
 
 [[module."mod.rs".function]]
@@ -6806,6 +6821,15 @@ hash = "sha256:414142de8753f18a7954be6c5f6a81b1eb3c0f56fae7674366d8761d15a2c5eb"
 doc_hash = "sha256:e840b1ac25a7e067511c8e7390607be30bc37a7dbbbe86346345a04fbd76010e"
 
 [[module."pdf_reader.rs".function]]
+id = "fn:3aa95dc6ab278c38"
+name = "ConnectionGoTo"
+qual = "ConnectionGoTo"
+item = "type"
+shape = "enum"
+hash = "sha256:650300f0a598058e1574c04a472336567976be797076a468c5b5e0ebdc8b8e18"
+doc_hash = "sha256:6a0eb9efb183a686677c5bc07351d1a41d085275aa2a2827f79686fb4dda79bf"
+
+[[module."pdf_reader.rs".function]]
 id = "fn:cb3e75f5cca5fabe"
 name = "ConnectionPopup"
 qual = "ConnectionPopup"
@@ -6918,7 +6942,7 @@ name = "PdfReaderState"
 qual = "PdfReaderState"
 item = "type"
 shape = "struct"
-hash = "sha256:7ba6472fd74a8a82d31b47bc6d158d39f85a822900d2cdc1f07b1769777428d0"
+hash = "sha256:7bc795a090629f3a6660ef60c196bde84c8d7aa6fb2b207b8f0c33ee6138faab"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."pdf_reader.rs".function]]
@@ -7009,7 +7033,7 @@ doc_hash = "sha256:a0d7e9069919b15705bbb990b36fd5383f8c01d454a5cbccced5feeed9720
 id = "fn:6c1edb0aef54009e"
 name = "connection_popup_ui"
 qual = "PdfReaderState::connection_popup_ui"
-hash = "sha256:14a7be029bb409ddba91cf303f7303164dd6b40d9e044c6c1f996db604b838fc"
+hash = "sha256:30fa75f3201fcd1eb2fa025e803bdd2031ce36f10bb5ac4d03fc8279aa4b5af5"
 doc_hash = "sha256:0f5ff77bb404e1d108a4d2029e04b32579fbb2a9d7a5f0c093d06b04c61a97b3"
 
 [[module."pdf_reader.rs".function]]
@@ -7181,6 +7205,13 @@ hash = "sha256:7e73f9cb60a62de9727dea63e5f2c023f25b0b4251a67cb9c3fbf55b3e860c32"
 doc_hash = "sha256:9cc56585b45ca4fef5024ad11354801a0d5dbef200041069a7a4e68fa9aac159"
 
 [[module."pdf_reader.rs".function]]
+id = "fn:d1fb22bee703f035"
+name = "press_go_to"
+qual = "PdfReaderState::press_go_to"
+hash = "sha256:2e1281daa44263a0df163bd35b5f612e4082628fe4b89a50633b5c8a0ca2daf8"
+doc_hash = "sha256:9ba28dbf5c7b3040bdcdb1d367e945e2e3cc39d228165b6e138c9c7c90ec8a3b"
+
+[[module."pdf_reader.rs".function]]
 id = "fn:1b23595ec3055532"
 name = "press_ingest_pdf"
 qual = "PdfReaderState::press_ingest_pdf"
@@ -7270,6 +7301,13 @@ name = "stext_for_page"
 qual = "PdfReaderState::stext_for_page"
 hash = "sha256:88c2e78e2a5f9cbb3d2ae7f3e560a5470b3236f8cbf08629f6ab31f2cf1136b7"
 doc_hash = "sha256:181a3a22ebd07d4debe0489f9e623531ea554722d48e0f5a60270a1a1502a715"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:b6ab9906cd1135b4"
+name = "take_go_to"
+qual = "PdfReaderState::take_go_to"
+hash = "sha256:098ec20730ced84eb14a4afc80a2f56c6558b703a25071c0a4242bc6aa02e08a"
+doc_hash = "sha256:9f26f13db9ed048eb0d37bb19bcd029fb8d5530e7a35ef228bb9a0f50225dd98"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:f38277c49170d5ea"
@@ -7477,6 +7515,14 @@ doc_hash = "sha256:e68eda831b251b728b821b6a7fa2e0b78ea93a018ea3a7cd005fb30228e08
 test = true
 
 [[module."pdf_reader.rs".function]]
+id = "fn:378a9329307670b1"
+name = "a_connections_other_end_maps_to_where_go_to_travels"
+qual = "a_connections_other_end_maps_to_where_go_to_travels"
+hash = "sha256:ff520522892852df8f6cc697c46d50b174a86bdf394a8d2943f148550bba70fb"
+doc_hash = "sha256:cf69431e875891a4e615ef100877e9a3e2856eb816c5a1c20452f10efc177c8b"
+test = true
+
+[[module."pdf_reader.rs".function]]
 id = "fn:373e7c1691710055"
 name = "a_huge_selection_keeps_the_panel_short_and_escape_dismisses_it"
 qual = "a_huge_selection_keeps_the_panel_short_and_escape_dismisses_it"
@@ -7678,6 +7724,20 @@ name = "char_selection_runs"
 qual = "char_selection_runs"
 hash = "sha256:5e3c214038bbbc8848fdc58e9fd4f666b63776ec557eb8f07a7a4608b380d688"
 doc_hash = "sha256:f67592026ba7f869523c5d2fd1a625f7c2d88755afd119fab66f43a2b85cbacf"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:056f081040fa69c5"
+name = "connection_go_to"
+qual = "connection_go_to"
+hash = "sha256:bc6e16851e232fbf3e85ec71d65acb6f5d6ecfe8b9bc712b7b68f621e794ffd9"
+doc_hash = "sha256:a4cd7d137d885bf0461bdcc76d62475eb505bf12a9fb67c9f7047e749624ff7b"
+
+[[module."pdf_reader.rs".function]]
+id = "fn:599d737ee102a7cc"
+name = "connection_label"
+qual = "connection_label"
+hash = "sha256:3eea76846d7045f0e5493382ef2b2767b6b79736343751e061c54c6c6f9993fd"
+doc_hash = "sha256:e9516a420da91b25e670f624662aced2b22eac62b5ebee75c3177016eb6e50f0"
 
 [[module."pdf_reader.rs".function]]
 id = "fn:97afb0e05147ced0"
@@ -8225,6 +8285,14 @@ name = "the_connection_windows_fit_a_narrow_screen_with_long_text"
 qual = "the_connection_windows_fit_a_narrow_screen_with_long_text"
 hash = "sha256:26886ae09f1a6f649165225eeecfd70f559bb847bba3932fd3f434b7cc0b3d18"
 doc_hash = "sha256:39b0b861fa13364284d95d9c92deb8e50e27b4232f6aa41d7547565fcc8ba94d"
+test = true
+
+[[module."pdf_reader.rs".function]]
+id = "fn:90f19bb465c2aef1"
+name = "the_connections_window_goes_to_the_other_end_at_the_shared_sizes"
+qual = "the_connections_window_goes_to_the_other_end_at_the_shared_sizes"
+hash = "sha256:8a1210af6bf3ded92cab75fd20ced3797190a75e46e1febddda6542195d628c3"
+doc_hash = "sha256:050580dc652a494a402256c1b0af517816368444ed2d4d1fb2ac35a89bdfc874"
 test = true
 
 [[module."pdf_reader.rs".function]]
