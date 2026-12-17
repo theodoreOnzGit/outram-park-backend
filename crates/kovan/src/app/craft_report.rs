@@ -1094,6 +1094,11 @@ impl CraftReportState {
                     ui.label("y label");
                     ui.add(egui::TextEdit::singleline(&mut p.y_label).hint_text("y axis").desired_width(140.0));
                 });
+                if no_series_chosen(p) {
+                    // #2136 (maintainer, 2026-12-17): a graph starts empty
+                    // and the researcher picks what to plot.
+                    ui.label(egui::RichText::new(ADD_SERIES_PROMPT).strong());
+                }
                 if p.series.is_empty() {
                     ui.horizontal_wrapped(|ui| {
                         ui.label("x:");
@@ -1107,11 +1112,8 @@ impl CraftReportState {
                             if c == p.x_column {
                                 continue;
                             }
-                            let mut on = p.y_columns.is_empty() || p.y_columns.contains(&c);
+                            let mut on = p.y_columns.contains(&c);
                             if ui.checkbox(&mut on, name).changed() {
-                                if p.y_columns.is_empty() {
-                                    p.y_columns = (0..header.len()).filter(|&k| k != p.x_column).collect();
-                                }
                                 if on {
                                     p.y_columns.push(c);
                                 } else {
@@ -2289,9 +2291,21 @@ fn axis(v: f64, log: bool) -> Option<f64> {
     }
 }
 
+/// What the graph shows before the researcher has chosen a series (#2136).
+pub(super) const ADD_SERIES_PROMPT: &str = "Add a series to begin plotting.";
+
+/// Whether the researcher has chosen nothing to plot yet: no series and no
+/// y columns. A new dataset starts so (#2136, maintainer 2026-12-17: "Begin
+/// with no automatically generated series"); before that, no y columns
+/// meant every column but x, which drew unrelated variables on one axis.
+pub(super) fn no_series_chosen(p: &Preview) -> bool {
+    p.series.is_empty() && p.y_columns.is_empty()
+}
+
 /// The series of a preview: per y column, its name and (x, y) points on
 /// the preview's axes (a point a log axis cannot show is left out). Since
-/// #2136 a preview with its own series plots those instead.
+/// #2136 a preview with its own series plots those instead, and one with
+/// neither plots nothing ([`no_series_chosen`]).
 pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Vec<(String, Vec<(f64, f64)>)> {
     let (lx, ly) = p.scale.logs();
     if !p.series.is_empty() {
@@ -2305,12 +2319,9 @@ pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Ve
             })
             .collect();
     }
-    let ys: Vec<usize> = if p.y_columns.is_empty() {
-        (0..header.len()).filter(|&c| c != p.x_column).collect()
-    } else {
-        p.y_columns.clone()
-    };
-    ys.into_iter()
+    p.y_columns
+        .iter()
+        .copied()
         .filter(|&c| c < header.len())
         .map(|c| {
             let pts = rows
@@ -2327,10 +2338,12 @@ pub(super) fn series(header: &[String], rows: &[Vec<String>], p: &Preview) -> Ve
 }
 
 /// The series a preview without its own shows, written out (#2136): one
-/// per y column against the x column, so adding a series keeps them.
+/// per chosen y column against the x column, so adding a series keeps
+/// them; none when nothing is chosen yet.
 fn explicit_series(header: &[String], p: &Preview) -> Vec<report::Series> {
-    let ys: Vec<usize> = if p.y_columns.is_empty() { (0..header.len()).filter(|&c| c != p.x_column).collect() } else { p.y_columns.clone() };
-    ys.into_iter()
+    p.y_columns
+        .iter()
+        .copied()
         .filter(|&c| c < header.len())
         .map(|c| report::Series { name: header[c].clone(), x_column: p.x_column, y_column: c, ..report::Series::default() })
         .collect()
@@ -2347,6 +2360,15 @@ fn next_series(header: &[String], list: &[report::Series]) -> report::Series {
     report::Series { name: header.get(y).cloned().unwrap_or_default(), x_column: x, y_column: y, ..report::Series::default() }
 }
 
+/// The y column the split buttons use when there are no series yet: the
+/// first chosen y column, else the first column that is not x (#2136).
+fn split_y_column(header: &[String], p: &Preview) -> usize {
+    match p.y_columns.first() {
+        Some(&c) => c,
+        None => (0..header.len()).find(|&c| c != p.x_column).unwrap_or(0),
+    }
+}
+
 /// The buttons that make series (#2136): add one (paired columns), split
 /// at x restarts (stacked runs), split by a label column (a long table),
 /// and back to plain columns.
@@ -2357,7 +2379,7 @@ fn next_series(header: &[String], list: &[report::Series]) -> report::Series {
 fn series_buttons(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &mut Preview) {
     let (x, y) = match p.series.first() {
         Some(s) => (s.x_column, s.y_column),
-        None => (p.x_column, explicit_series(header, p).first().map(|s| s.y_column).unwrap_or(1)),
+        None => (p.x_column, split_y_column(header, p)),
     };
     ui.horizontal_wrapped(|ui| {
         if ui.button("+ Add series").on_hover_text("A series with its own x and y columns and rows, as in a spreadsheet chart").clicked() {
@@ -2549,7 +2571,8 @@ fn plot(ui: &mut egui::Ui, header: &[String], rows: &[Vec<String>], p: &Preview)
     painter.rect_stroke(rect, 0.0, Stroke::new(1.0, Color32::GRAY), egui::StrokeKind::Inside);
     let all: Vec<(f64, f64)> = data.iter().flat_map(|(_, s)| s.iter().copied()).collect();
     if all.is_empty() {
-        painter.text(rect.center(), egui::Align2::CENTER_CENTER, "no numeric data to plot", egui::FontId::default(), Color32::GRAY);
+        let text = if no_series_chosen(p) { ADD_SERIES_PROMPT } else { "no numeric data to plot" };
+        painter.text(rect.center(), egui::Align2::CENTER_CENTER, text, egui::FontId::default(), Color32::GRAY);
         return rect;
     }
     let (mut x0, mut x1, mut y0, mut y1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
@@ -2631,7 +2654,7 @@ mod tests {
     fn a_log_axis_drops_what_it_cannot_show() {
         let header = vec!["x".to_string(), "a".into(), "b".into()];
         let rows = vec![vec!["1".to_string(), "10".into(), "0".into()], vec!["10".into(), "100".into(), "x".into()]];
-        let p = Preview { scale: Scale::LogLog, ..Preview::default() };
+        let p = Preview { scale: Scale::LogLog, y_columns: vec![1, 2], ..Preview::default() };
         let s = series(&header, &rows, &p);
         assert_eq!(s[0], ("a".to_string(), vec![(0.0, 1.0), (1.0, 2.0)]));
         assert!(s[1].1.is_empty(), "zero and text are not on a log axis");
@@ -3238,6 +3261,82 @@ mod tests {
         assert_eq!(store::report_text(&root, &slug).expect("text"), before, "the report is not changed");
         let small = egui::ColorImage::filled([100, 100], egui::Color32::WHITE);
         assert!(graph_png(&small, rect, 2.0).is_err(), "a graph partly off screen is refused, not cut");
+    }
+
+    /// #2136 (maintainer acceptance, 2026-12-17): a CSV's graph starts with
+    /// no series and asks for one; only what the researcher picks is
+    /// plotted; a saved choice comes back as saved; the CSV never changes.
+    #[test]
+    fn a_new_csv_graph_waits_for_the_researcher_to_choose_a_series() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut s = CraftReportState::default();
+        assert!(s.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        let csv = d.path().join("loop.csv");
+        let text = "t (s),T (K),p (Pa),flow (kg/s)\n0,300,1e5,0.1\n1,305,2e5,0.2\n2,311,3e5,0.3\n";
+        std::fs::write(&csv, text).expect("csv");
+        s.import_result(&root, &csv);
+        s.stage = Stage::Dump;
+        let slug = s.open.clone().expect("open");
+        let id = s.dataset.clone().expect("the import selects it");
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        theme::apply_type_scale(&ctx);
+        let size = egui::vec2(1000.0, 1400.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let draw = |s: &mut CraftReportState, shots: &mut super::super::headless_shot::Shooter| {
+            let mut out = None;
+            for _ in 0..3 {
+                out = Some(shots.frame(&ctx, size, |ui| {
+                    let _ = s.ui(ui, Some(&root), None);
+                }));
+            }
+            out.expect("a frame")
+        };
+        let texts = |out: &egui::FullOutput| -> Vec<String> {
+            out.shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some(t.galley.job.text.clone()),
+                    _ => None,
+                })
+                .collect()
+        };
+        // First visit: Graph view, nothing plotted, the prompt shown, and
+        // the series controls there to start from.
+        let out = draw(&mut s, &mut shots);
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            shots.save(&ctx, out.clone(), size, egui::Color32::from_gray(30), &std::path::Path::new(&dir).join("craft-graph-no-series.png"));
+        }
+        let (h, rows) = report::csv_table(text);
+        let p = s.preview.as_ref().map(|(_, p)| p.clone()).expect("preview");
+        assert_eq!(p.mode, PreviewMode::Graph);
+        assert!(no_series_chosen(&p) && series(&h, &rows, &p).is_empty(), "no automatic series");
+        let shown = texts(&out);
+        assert!(shown.iter().any(|t| t == ADD_SERIES_PROMPT), "the prompt is shown: {shown:?}");
+        assert!(shown.iter().any(|t| t == "+ Add series") && shown.iter().any(|t| t == "flow (kg/s)"), "the series controls are there");
+        // "+ Add series" from nothing gives one series, the first two
+        // columns, not every column.
+        let added = { let mut q = p.clone(); q.series = explicit_series(&h, &q); q.series.push(next_series(&h, &q.series)); q };
+        assert_eq!(series(&h, &rows, &added).len(), 1);
+        assert_eq!((added.series[0].x_column, added.series[0].y_column), (0, 1));
+        // Ticking one plain column plots that column only; the split
+        // buttons start from it.
+        let chosen = Preview { y_columns: vec![3], ..p.clone() };
+        let plotted = series(&h, &rows, &chosen);
+        assert_eq!(plotted.len(), 1);
+        assert_eq!(plotted[0].0, "flow (kg/s)");
+        assert_eq!(split_y_column(&h, &chosen), 3);
+        assert_eq!(split_y_column(&h, &p), 1);
+        // Saved, then the dataset opened afresh: the choice comes back.
+        s.run(&root, ReportCommand::SetPreview { doc: s.doc(), id: id.clone(), preview: chosen.clone(), now: now() });
+        assert!(s.message.is_empty(), "{}", s.message);
+        s.preview = None;
+        let out = draw(&mut s, &mut shots);
+        let back = s.preview.as_ref().map(|(_, p)| p.clone()).expect("preview");
+        assert_eq!(back, chosen, "the saved graph is restored, not reset");
+        assert!(!texts(&out).iter().any(|t| t == ADD_SERIES_PROMPT));
+        assert_eq!(store::read_dataset(&root, &slug, "data/loop.csv").expect("csv"), text, "the CSV is untouched");
     }
 
     /// #2136: series like a spreadsheet chart's: the plain columns a

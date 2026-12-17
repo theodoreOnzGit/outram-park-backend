@@ -586,7 +586,7 @@ name = "Preview"
 qual = "Preview"
 item = "type"
 shape = "struct"
-hash = "sha256:08cb078fe5759482d846c77a630277d9a5912cabc7a03204b93e7473eeaf30de"
+hash = "sha256:24bea49c467fdc515f90dd9484457223d703f17f65086d0904bfaa7784e611ec"
 doc_hash = "sha256:3aa7d4a7780fe90c015367ea93237827e404cd8d11e14ace05f816fd36edf4f3"
 
 [[module."report.rs".function]]

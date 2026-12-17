@@ -284,7 +284,11 @@ pub struct Preview {
     /// The column plotted along x (0-based).
     #[serde(default)]
     pub x_column: usize,
-    /// The columns plotted as series; empty means every other column.
+    /// The columns plotted as series. ~~Empty means every other column.~~
+    /// **CHANGED 2026-12-17 (#2136, maintainer: "Begin with no
+    /// automatically generated series"):** empty means none chosen yet, and
+    /// Kovan plots nothing until the researcher picks a column or adds a
+    /// series. The stored form is unchanged; only how Kovan shows it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub y_columns: Vec<usize>,
     /// The data series, each with its own columns and rows, as in a

@@ -4522,6 +4522,14 @@ doc_hash = "sha256:0b9526161296e301a08c3688e1bba0be5c22f8fd02f00fe76e9dbba7162ab
 test = true
 
 [[module."interop.rs".function]]
+id = "fn:024e62bea25c0376"
+name = "a_report_s_csv_png_and_graph_settings_survive_a_zip_round_trip"
+qual = "a_report_s_csv_png_and_graph_settings_survive_a_zip_round_trip"
+hash = "sha256:6c79daedb107fba58460870ab6e8b39625cf544851704d0c98b5a82be4cdc606"
+doc_hash = "sha256:e0b71a178f866f0ce824a830e18ea39917cdda5b437856efd13ed21ff633f616"
+test = true
+
+[[module."interop.rs".function]]
 id = "fn:b04710fb7fac1ad2"
 name = "a_zip_lists_the_same_concepts_and_papers_as_the_desktop"
 qual = "a_zip_lists_the_same_concepts_and_papers_as_the_desktop"

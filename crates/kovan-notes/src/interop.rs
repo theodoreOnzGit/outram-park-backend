@@ -494,6 +494,73 @@ mod tests {
         assert_eq!(export(&c, AT).unwrap().0, z1, "export -> import -> export is byte-identical");
     }
 
+    /// Methodology (#2136 acceptance, 2026-12-17, "ZIP export/import
+    /// preserves CSV and PNG artifacts"): a report made through the
+    /// desktop's own path, with a CSV and a PNG imported as datasets and the
+    /// CSV's graph settings saved (one chosen y column and one series), is
+    /// committed and exported; the ZIP is re-imported into a clone and the
+    /// clone exported again. Pass: the ZIP holds both data files byte for
+    /// byte; the re-import is all `Same` and writes nothing; the clone's
+    /// report loads with the same datasets and the same saved preview; the
+    /// two exports are the same bytes.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn a_report_s_csv_png_and_graph_settings_survive_a_zip_round_trip() {
+        use crate::report::{self as store, ResultImport};
+        use crate::root::{KovanRoot, RootConfig};
+        use kovan_core::research::report::{Preset, Preview, ReportCommand, Role, Series};
+        const NOW: &str = "2026-12-17T00:00:00Z";
+        let d = tempfile::tempdir().unwrap();
+        let lib = d.path().join("lib");
+        std::fs::create_dir_all(&lib).unwrap();
+        let root = KovanRoot::create(&lib, RootConfig::new("t", "T"), true).unwrap();
+        for (k, v) in [("user.email", "t@example.org"), ("user.name", "T"), ("commit.gpgsign", "false")] {
+            git(&lib, &["config", k, v]);
+        }
+        let slug = store::create(&root, "Loop", Preset::ScientificJournal, NOW).unwrap();
+        let csv = b"t (s),T (K),flow (kg/s)\n0,300,0.1\n1,305,0.2\n".to_vec();
+        let png: Vec<u8> = [b"\x89PNG\r\n\x1a\n".as_slice(), &[0, 1, 2, 255, 0xfe]].concat();
+        let mut ids = Vec::new();
+        for (name, bytes) in [("loop.csv", &csv), ("photo.png", &png)] {
+            let path = d.path().join(name);
+            std::fs::write(&path, bytes).unwrap();
+            match store::plan_result_import(&root, &slug, &path, NOW).unwrap() {
+                ResultImport::Add(c) => ids.push(store::apply(&root, c).unwrap().unwrap()),
+                ResultImport::Existing(id) => panic!("unexpected duplicate {id}"),
+            }
+        }
+        let preview = Preview {
+            y_columns: vec![2],
+            series: vec![Series { name: "outlet".into(), x_column: 0, y_column: 1, first_row: Some(1), ..Series::default() }],
+            title: "Loop".into(),
+            ..Preview::default()
+        };
+        store::apply(&root, ReportCommand::SetPreview { doc: store::doc_key(&slug), id: ids[0].clone(), preview: preview.clone(), now: NOW.into() }).unwrap();
+        git(&lib, &["add", "-A"]);
+        git(&lib, &["commit", "-q", "-m", "report"]);
+
+        let (z, m) = export(&lib, AT).unwrap();
+        let (_, files) = read_zip(&z).unwrap();
+        let data = |f: &str| files.get(&format!("reports/{slug}/{f}")).cloned();
+        assert_eq!(data("data/loop.csv"), Some(csv.clone()), "the CSV, byte for byte");
+        assert_eq!(data("data/photo.png"), Some(png.clone()), "the PNG, byte for byte");
+        assert!(m.files.iter().any(|f| f.path == format!("reports/{slug}/data/photo.png")));
+
+        let c = d.path().join("clone");
+        let out = std::process::Command::new("git").args(["clone", "-q"]).arg(&lib).arg(&c).output().unwrap();
+        assert!(out.status.success());
+        let r = reimport(&c, &z).unwrap();
+        assert!(r.decisions.iter().all(|(_, d)| *d == Decision::Same), "{:?}", r.decisions);
+        assert!(r.written.is_empty() && r.conflicts.is_empty());
+        let clone = KovanRoot::open(&c).unwrap();
+        let back = store::load(&clone, &slug).unwrap();
+        assert_eq!(back.of_role(Role::Dataset).len(), 2);
+        assert_eq!(back.get(&ids[0]).and_then(|i| i.fields.preview.clone()), Some(preview), "graph settings kept");
+        assert_eq!(store::read_dataset_bytes(&clone, &slug, "data/photo.png").unwrap(), png);
+        assert_eq!(export(&c, AT).unwrap().0, z, "export -> import -> export is byte-identical");
+    }
+
     /// Methodology: a ZIP edited after export (as the web side would:
     /// `base_sha256` set, a file added, one removed), re-imported into a
     /// library where one file also changed. Pass: the §5 table per file:

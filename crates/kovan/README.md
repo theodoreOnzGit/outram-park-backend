@@ -1310,7 +1310,12 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   (**Split where x restarts**) and long tables (**Split by column…**) all
   plot; saved with the preview as an optional `series` list, an additive
   schema change approved by the maintainer; a preview without one reads
-  and writes as before); **2a Craft Narrative** (each preset's wizard, whose answers are
+  and writes as before; **since 2026-12-17** (#2136, maintainer
+  acceptance) a CSV's graph starts with **no series**, saying "Add a
+  series to begin plotting.", and plots only the columns or series the
+  researcher picks; a saved choice is restored as saved; a preview with
+  no y columns and no series, which until then plotted every column but
+  x, now plots nothing until one is picked); **2a Craft Narrative** (each preset's wizard, whose answers are
   the storyline's subnodes, and the horizontal storyline with a
   headlines-only review; #2107, #2116; a Scientific Journal has three
   wizards since #2135, side by side in writing order (Introduction /
