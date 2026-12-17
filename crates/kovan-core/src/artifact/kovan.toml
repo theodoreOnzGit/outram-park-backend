@@ -237,14 +237,14 @@ name = "Extraction"
 qual = "Extraction"
 item = "type"
 shape = "struct"
-hash = "sha256:f81e6f5d34789fee4d6f9849430edfff405242e522570076ae8bce5570792f9b"
+hash = "sha256:1be37c6edad38bf6f2d07aeba5fd430f0d541f079173b32b5e095165885a288d"
 doc_hash = "sha256:7b2e187a1335310bcbbd30f69747a9d55280dea3c7d170616153eb42049c2848"
 
 [[module."literature.rs".function]]
 id = "fn:26220a7adff09241"
 name = "new"
 qual = "Extraction::new"
-hash = "sha256:a1ca763acae4949d2c9710836d09b11175f85cd648ea23dca1b679d4bed91b1d"
+hash = "sha256:155ab1699e874a4998fbf167dfec860007c26c1534870df081df1cb5a835d161"
 doc_hash = "sha256:91832dbc900fca1bd602e23d34551b511413c68992d140497cbbd21dcb1183f9"
 
 [[module."literature.rs".function]]

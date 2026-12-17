@@ -226,8 +226,22 @@ impl DigitiseApp {
         let (mut unplaced, mut outside) = (0usize, 0usize);
         let mut restored: Vec<DigitisedDataset> = Vec::new();
         for (i, series) in saved.series.iter().enumerate() {
+            // #2142: a saved freehand record puts each stroke back together,
+            // in drawing order; without one (or one that disagrees with the
+            // CSV) the rows come back as saved, with no strokes.
+            let positions = saved
+                .freehand
+                .get(i)
+                .filter(|r| !r.is_empty())
+                .and_then(|r| crate::digitiser::freehand::parse_record(r, series.points.len()));
+            let order: Vec<usize> = match &positions {
+                Some(p) => crate::digitiser::freehand::drawing_order(p),
+                None => (0..series.points.len()).collect(),
+            };
             let mut points = Vec::with_capacity(series.points.len());
-            for &(x, y) in &series.points {
+            for row in order {
+                let (x, y) = series.points[row];
+                let stroke = positions.as_ref().and_then(|p| p[row]).map(|p| p.stroke);
                 let px = place_by.pixel_at(x, y);
                 let (vx, vy) = match (px, keep_values) {
                     (Some((c, r)), false) => cal.point_at(c, r),
@@ -255,7 +269,7 @@ impl DigitiseApp {
                     x_px: px.map(|p| p.0),
                     y_px: px.map(|p| p.1),
                     origin: PointOrigin::HandPlaced { by: by.clone() },
-                    stroke: None,
+                    stroke,
                 });
             }
             let name = series.name.clone().filter(|n| !n.trim().is_empty());
@@ -1107,6 +1121,15 @@ impl DigitiseApp {
         // GH issue #35 2026-09-02: save the CSV as a real `[kovan]`
         // artifact (so the page-context panel can re-open it), replacing the
         // source block in place on a re-digitise.
+        // The freehand record covers every series on the figure, in the
+        // order they are saved (#2142), or is absent when none was drawn.
+        let mut extraction = d.extraction("manual_digitisation", None);
+        let records: Vec<String> = self
+            .all_series()
+            .iter()
+            .map(|s| s.freehand_record().unwrap_or_default())
+            .collect();
+        extraction.freehand = records.iter().any(|r| !r.is_empty()).then_some(records);
         if let Some(active) = self.active_paper.as_mut() {
             let prov = self.digitiser.crop_provenance.clone();
             let anchor = prov.as_ref().map(|p| crate::artifact::SourceAnchor {
@@ -1121,7 +1144,7 @@ impl DigitiseApp {
                 crate::artifact::ArtifactKind::DigitisedGraph,
                 &title,
                 anchor,
-                Some(d.extraction("manual_digitisation", None)),
+                Some(extraction),
                 replace_id.as_deref(),
                 &csv_body,
             )

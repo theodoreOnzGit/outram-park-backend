@@ -490,7 +490,7 @@ name = "DigitisedDataset"
 qual = "DigitisedDataset"
 item = "type"
 shape = "struct"
-hash = "sha256:bc230307602a6cbfc8f02051491286ca578580b8329b0fcbf8d04739149cb38d"
+hash = "sha256:3194a8965707ce5f7708f84e88514fda895ebaa033af52da27e121682e859a57"
 doc_hash = "sha256:62249469e874c3331c446609503a86e67900e14f3b358728bc3d1ac46c0aad77"
 
 [[module."dataset.rs".function]]
@@ -501,11 +501,25 @@ hash = "sha256:94db4c2b9a34b39d23e7405efa50e2e2f1b5ed584f9c19361b7722e27d0a81b5"
 doc_hash = "sha256:cda640ff3a25c72dcf1b147f2c6b1ee0ad6e750364be7d319cfe4e76f71ad5f1"
 
 [[module."dataset.rs".function]]
+id = "fn:16c39dfcdc8ed520"
+name = "csv_order"
+qual = "DigitisedDataset::csv_order"
+hash = "sha256:6a2f2568c1b3d005381bba4e6b5f4614d58925476249eb6edbbc1deb1508af48"
+doc_hash = "sha256:86321747c119efca04b8fe8d9f95c34b9137409d11c3867d625906c8d294d6c2"
+
+[[module."dataset.rs".function]]
 id = "fn:cf7d6e982a66893e"
 name = "extraction"
 qual = "DigitisedDataset::extraction"
-hash = "sha256:1842f8db09e04d543fc37feba99ae92eb648fded12fb46f49911ff5c67b663c2"
+hash = "sha256:9744f9d998340d2f623a2b7e13a1417660777b07deb7bb17fc0cf0c7d58c61d5"
 doc_hash = "sha256:114b4cacd936f7d3eaf7309683402b90be2623304fce3059a114374595af913e"
+
+[[module."dataset.rs".function]]
+id = "fn:b0e9fc3d46841a32"
+name = "freehand_record"
+qual = "DigitisedDataset::freehand_record"
+hash = "sha256:46b7fef1261fb56d1e4d8280a6d4a9ecd129841f8a8bc07962bf8a481937c6c6"
+doc_hash = "sha256:d9faa3961a29d4ac5d59ff36cb87d61cb1d60b428a770597ea43dafc62774b6c"
 
 [[module."dataset.rs".function]]
 id = "fn:8197ad843153fcde"
@@ -525,7 +539,7 @@ doc_hash = "sha256:656e82b2ca01db25fdf78781136cdfffb861e21ef91d82e4572c055f72a9a
 id = "fn:a2435394e8ecfbb8"
 name = "many_to_csv_data_only"
 qual = "DigitisedDataset::many_to_csv_data_only"
-hash = "sha256:da45843f7cbb9aefa36e2acf90bd23dbe956f643dfd756461d2516d705670265"
+hash = "sha256:ddeb1e7b3fd2ae82318792516be212c4132e33d459f82530ae89c81753cc09ec"
 doc_hash = "sha256:9464eb1a7c7f6ae65bc6578ea20bc72939906a590f81e83ffb9495b2054cbcb5"
 
 [[module."dataset.rs".function]]
@@ -546,7 +560,7 @@ doc_hash = "sha256:f52f747816075e0f63d431d575ee0e074d78bfddfc97c42a2643d03e07ff9
 id = "fn:8d4e601040b77030"
 name = "to_csv_data_only"
 qual = "DigitisedDataset::to_csv_data_only"
-hash = "sha256:f224936881f832ac0cae0a9c93824b1efe91eaa7a25ee56b4c5a309fbbf09b5b"
+hash = "sha256:3d4680706662d9e55bb9f16e0795a853b1430c2b60318dc170d4e1ee837ddc52"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."dataset.rs".function]]
@@ -939,6 +953,23 @@ hash = "sha256:972be59119acc869863acecbc74888a17816ff4009489a667b9e124d93c22cbc"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."freehand.rs".function]]
+id = "fn:73b2ebc015f53f6a"
+name = "StrokePosition"
+qual = "StrokePosition"
+item = "type"
+shape = "struct"
+hash = "sha256:c4d77204bd3864f49506a705f5dc884ff950ac94738fb473c8a7a7d1a6b7c024"
+doc_hash = "sha256:4751fb8b9b8787259b82edb814463adb12e5a1c020781821ff97a4211c024dc0"
+
+[[module."freehand.rs".function]]
+id = "fn:f7a1aa6505ed95a6"
+name = "a_freehand_record_round_trips_a_looping_stroke"
+qual = "a_freehand_record_round_trips_a_looping_stroke"
+hash = "sha256:134ee9746a0511b0c2b4fef1d8550dc33c6f07bd0e1b86d3642cb9a7bcd451e2"
+doc_hash = "sha256:711a7de1b2866fd16c62c8ec06d98620c7a01745f1224c884628f98a03055af6"
+test = true
+
+[[module."freehand.rs".function]]
 id = "fn:05952ace9251fc2e"
 name = "a_sharp_bend_keeps_its_corner"
 qual = "a_sharp_bend_keeps_its_corner"
@@ -985,6 +1016,13 @@ hash = "sha256:7fd1aa8c86df93fb10d8429d3e0baf4285e01bb2404e27f006d8b6389674b51a"
 doc_hash = "sha256:8ddd925c4dedfb413651e24b648278d3c5ecffe5f227c8c34da6d6b7c7d55b7f"
 
 [[module."freehand.rs".function]]
+id = "fn:9ab4a4f6f4241fcd"
+name = "drawing_order"
+qual = "drawing_order"
+hash = "sha256:df26d77b8fda337140983c614412dc8bd3c00c3393aa13d3801017f2646c4fbd"
+doc_hash = "sha256:cd4b2b348311c75ff1812d56a82b6b4141b8a139e7493672ac5bf7a14810d2cf"
+
+[[module."freehand.rs".function]]
 id = "fn:fea216b504177f98"
 name = "max_deviation"
 qual = "max_deviation"
@@ -1000,6 +1038,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."freehand.rs".function]]
+id = "fn:322626b65a9e71da"
+name = "parse_record"
+qual = "parse_record"
+hash = "sha256:80a21de9f2f2203078e68aa1e1538887d8060c07c69065136c41f00a0de49c02"
+doc_hash = "sha256:07c2816a900db312c5913307a3c9e1e0850da502d4d9a6ef62e9592b8cd42bab"
+
+[[module."freehand.rs".function]]
 id = "fn:070d077652f55bbf"
 name = "reconstruct"
 qual = "reconstruct"
@@ -1013,6 +1058,13 @@ qual = "reconstruct_drops_repeats_and_non_finite_points_and_is_deterministic"
 hash = "sha256:7a0522f682ab099b9f138a5de4eb346096a0ab5fca271502266446dd4e916b0f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
+
+[[module."freehand.rs".function]]
+id = "fn:bb35d5467fe91573"
+name = "record"
+qual = "record"
+hash = "sha256:1675f48883b5c32493ebf037d8569519c7cb70fa76bdb016e3991302931c444f"
+doc_hash = "sha256:2b0f49deb4b05c94a4b602fb83a038411084dee6d0a99adf4f3fa595e05e0cd4"
 
 [[module."freehand.rs".function]]
 id = "fn:101f75ae08dfde8f"

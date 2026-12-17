@@ -3132,7 +3132,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:34650f027f89acff"
 name = "restore_saved_series"
 qual = "DigitiseApp::restore_saved_series"
-hash = "sha256:6cf1811fc60e71ea72dc88b8a85b8d8685675688e3ec1bec2343753f719e667b"
+hash = "sha256:b1722cbead175bbc5a130f2ea6c325ca4df1698b643f0e710839e207c69f4a34"
 doc_hash = "sha256:e4d80e6c1cd2e8f63f523aedf9c163feccea4e6983018e3c7bf67bde8a4c1360"
 
 [[module."digitiser_view.rs".function]]
@@ -3146,7 +3146,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:e7d843643152c568"
 name = "save_into_project"
 qual = "DigitiseApp::save_into_project"
-hash = "sha256:ec12dfc61ad798eb5a42cbcc18b7d6bc5ec4e16f299c053a0ef7e5d3f184dae8"
+hash = "sha256:2c20c666230e4c2b07de8d04676a124eaf16b88a503ea27e0c2f838028794bba"
 doc_hash = "sha256:be3f2b7533e9dfb478c5872f7259583b8c61d8315d8b5ce6b786b4f7c6bf751d"
 
 [[module."digitiser_view.rs".function]]
@@ -3596,7 +3596,7 @@ test = true
 id = "fn:a5c7e261bbca8ff2"
 name = "a_freehand_stroke_keeps_its_path_and_draws_as_ink"
 qual = "a_freehand_stroke_keeps_its_path_and_draws_as_ink"
-hash = "sha256:71509fcf8a1246fef8f39fbe092743c48b2a81dd95dbdef13364e7f443747a1c"
+hash = "sha256:0aaa8d7c7e353b641f34195b199b71f648f4904f82e34b2c117159ee45bbe1eb"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -3604,7 +3604,7 @@ test = true
 id = "fn:fa27de24ad1c94e3"
 name = "a_saved_freehand_series_reopens_in_drawing_order"
 qual = "a_saved_freehand_series_reopens_in_drawing_order"
-hash = "sha256:f87f40a72007ea6b5f2d344eec8d651dc5bd23e87ffa9c734fc4cac7425b9c23"
+hash = "sha256:c93871b00d8036b3225955134f0d2639d64a5943c944c6588f0b81efdabf448b"
 doc_hash = "sha256:42b4ed31a5c1f9e19d76a5e773cc4d0c40b69710f6340bad12979c90826f0af8"
 test = true
 
@@ -9632,14 +9632,14 @@ name = "SavedDigitisation"
 qual = "SavedDigitisation"
 item = "type"
 shape = "struct"
-hash = "sha256:2e51fb169724c625bd5470ca4f677db672e4a0dfb517549e04ef391485f17cb7"
+hash = "sha256:06c0bb1c167c59076805043ee34a96ac1278c57e11265baa4501bb5c90b22e29"
 doc_hash = "sha256:858b6b3a43d5cbef93491abbe3a3cb78eaf5c1a7cbb1e66f73077a8cdccf8b27"
 
 [[module."saved_digitisation.rs".function]]
 id = "fn:23c9ea7c841413e7"
 name = "from_artifact"
 qual = "SavedDigitisation::from_artifact"
-hash = "sha256:d05a9502a13026345096345500eaffe7f41a24dc6a1b3dd66c2209c9c6587a60"
+hash = "sha256:88e1f02517882dc62fb787e695eb3147280bacb79f00719b4bde7c6822a65151"
 doc_hash = "sha256:f9c04fac860e48105f3299d97458312b720549ab801414f4825efb7954ada6dc"
 
 [[module."saved_digitisation.rs".function]]

@@ -600,6 +600,17 @@ pub struct Extraction {
     /// see the workspace digitiser rules.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub review: Option<String>,
+    /// A digitised graph's freehand strokes (GitHub #2141, #2142;
+    /// maintainer, 2026-12-17: "Metadata table, so it is easy to plot
+    /// csv"): one string per series, in the order the series are saved,
+    /// each listing that series' CSV rows in turn as `s:k` (point `k`, from
+    /// 0 in drawing order, of stroke `s`) or `-` (not drawn freehand),
+    /// space-separated; an empty string for a series with no freehand
+    /// points. The CSV stays `x, y`, sorted by x, so it plots as it is.
+    /// Absent when no series was drawn freehand, which is every artifact
+    /// written before it existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub freehand: Option<Vec<String>>,
 }
 
 impl Extraction {
@@ -618,6 +629,7 @@ impl Extraction {
             digitised_by: None,
             digitised_at: None,
             review: None,
+            freehand: None,
         }
     }
 }

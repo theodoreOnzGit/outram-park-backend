@@ -224,6 +224,13 @@ fn a_freehand_stroke_keeps_its_path_and_draws_as_ink() {
     assert!(csv.contains(&format!("{FREEHAND_MARK}\n")), "{csv}");
     let rows = csv.lines().filter(|l| !l.starts_with('#')).count();
     assert_eq!(rows, after_erase.len() + 1, "a header and one row per point");
+    let xs: Vec<f64> = csv
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .skip(1)
+        .map(|l| l.split(',').next().unwrap().parse::<f64>().unwrap())
+        .collect();
+    assert!(xs.windows(2).all(|w| w[0] <= w[1]), "the CSV is sorted by x, not drawing order");
 
     // The side panel's Freehand controls, at the panel's usual width.
     let panel = egui::vec2(420.0, 1100.0);
@@ -295,6 +302,17 @@ fn a_saved_freehand_series_reopens_in_drawing_order() {
     let bodies = graph_bodies(&app);
     assert_eq!(bodies.len(), 1);
     let id = bodies[0].0.clone();
+    // The saved CSV is x, y sorted by x, so it plots as a curve in a
+    // spreadsheet; the strokes are in the metadata table beside it.
+    let xs: Vec<f64> = bodies[0]
+        .1
+        .lines()
+        .filter_map(|l| l.split(',').next().and_then(|x| x.trim().parse::<f64>().ok()))
+        .collect();
+    assert_eq!(xs.len(), 5, "{}", bodies[0].1);
+    assert!(xs.windows(2).all(|w| w[0] <= w[1]), "rows by x: {xs:?}");
+    let md = app.active_paper.as_ref().unwrap().session.markdown().to_string();
+    assert!(md.contains("freehand = [\"1:0 1:1 1:3 1:2 1:4\"]"), "{md}");
 
     app.route_crop(pdf_reader::CropResult::Plot(
         PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
@@ -314,6 +332,8 @@ fn a_saved_freehand_series_reopens_in_drawing_order() {
     let d = app.digitiser.dataset.as_ref().unwrap();
     let after: Vec<(f64, f64)> = d.points.iter().map(|p| (p.x, p.y)).collect();
     assert_eq!(after, before, "every point, in drawing order");
+    assert!(d.points.iter().all(|p| p.stroke == Some(1)), "the stroke comes back");
+    assert_eq!(app.freehand_runs().len(), 1, "and so does its ink");
     assert!(d.digitised_by.contains(FREEHAND_MARK), "{}", d.digitised_by);
     app.save_into_project_then_read();
     assert_eq!(graph_bodies(&app), bodies, "an untouched re-save writes the same artifact");

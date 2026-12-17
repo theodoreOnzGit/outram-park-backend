@@ -496,7 +496,7 @@ impl DigitisedDataset {
                 .filter(|n| !n.trim().is_empty())
                 .unwrap_or_else(|| format!("series-{}", i + 1));
             let name = Self::csv_field(&name, "series");
-            for pt in &d.points {
+            for pt in d.csv_order().into_iter().map(|i| &d.points[i]) {
                 let _ = writeln!(s, "{name},{},{}", pt.x, pt.y);
             }
         }
@@ -515,6 +515,34 @@ impl DigitisedDataset {
         } else {
             l.to_string()
         }
+    }
+
+    /// The order every CSV export writes the points in: by x value,
+    /// ascending, points with equal x in their stored order (maintainer,
+    /// 2026-12-17: "Csv should be arranged by x coordinates by default, so
+    /// opening it in libre office produces the right curve shape").
+    ///
+    /// The dataset itself keeps the order the points were made in, which
+    /// for a freehand stroke is drawing order; the JSON export and
+    /// [`Self::freehand_record`] carry that.
+    ///
+    /// ~~The rows were written in stored order.~~ **CHANGED 2026-12-17:**
+    /// hand-placed and snapped points were already stored by pixel column,
+    /// so their CSV is unchanged unless the x axis runs right to left
+    /// (values falling with the column), whose rows now come out reversed.
+    pub fn csv_order(&self) -> Vec<usize> {
+        let mut order: Vec<usize> = (0..self.points.len()).collect();
+        order.sort_by(|&a, &b| self.points[a].x.total_cmp(&self.points[b].x));
+        order
+    }
+
+    /// The `[extraction]` record of this series' freehand strokes, one
+    /// token per CSV row in [`Self::csv_order`]
+    /// ([`crate::digitiser::freehand::record`]); `None` when no point was
+    /// drawn freehand.
+    pub fn freehand_record(&self) -> Option<String> {
+        let strokes: Vec<Option<u32>> = self.points.iter().map(|p| p.stroke).collect();
+        crate::digitiser::freehand::record(&strokes, &self.csv_order())
     }
 
     pub fn to_csv_data_only(&self) -> String {
@@ -542,7 +570,7 @@ impl DigitisedDataset {
             field(&self.x_label, "x"),
             field(&self.y_label, "y")
         );
-        for p in &self.points {
+        for p in self.csv_order().into_iter().map(|i| &self.points[i]) {
             let _ = writeln!(s, "{},{}", p.x, p.y);
         }
         s
@@ -609,6 +637,9 @@ impl DigitisedDataset {
                     Some(format!("reviewed by {by} at {at} via {interface:?}"))
                 }
             },
+            // One series' record; the save path records every series on
+            // the figure (`DigitiseApp::save_into_project`).
+            freehand: self.freehand_record().map(|r| vec![r]),
         }
     }
 

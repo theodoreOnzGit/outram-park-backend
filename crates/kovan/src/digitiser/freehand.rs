@@ -202,6 +202,109 @@ pub fn resample(polyline: &[(f64, f64)], spacing: f64) -> Vec<(f64, f64)> {
     out
 }
 
+/// One position in a saved freehand record: point `k` (from 0, drawing
+/// order) of stroke `stroke`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StrokePosition {
+    /// The stroke's number within its series.
+    pub stroke: u32,
+    /// The point's place in that stroke, from 0, in drawing order.
+    pub k: usize,
+}
+
+/// The freehand record of a series, as saved in the digitisation's
+/// `[extraction]` table (maintainer, 2026-12-17, #2142: "Metadata table, so
+/// it is easy to plot csv"): the CSV stays `x, y`, sorted by x, and this
+/// says, for each CSV row in turn, `s:k` (point `k` of stroke `s`) or `-`
+/// (a point not drawn freehand), separated by spaces.
+///
+/// `strokes` is each point's stroke in stored (drawing) order; `rows` is
+/// the CSV's row order as indices into it. `None` when no point has a
+/// stroke, so a series without freehand points records nothing.
+pub fn record(strokes: &[Option<u32>], rows: &[usize]) -> Option<String> {
+    if strokes.iter().all(|s| s.is_none()) {
+        return None;
+    }
+    let mut seen: Vec<(u32, usize)> = Vec::new();
+    let mut place: Vec<Option<StrokePosition>> = Vec::with_capacity(strokes.len());
+    for s in strokes {
+        place.push(s.map(|stroke| {
+            let k = match seen.iter_mut().find(|(n, _)| *n == stroke) {
+                Some((_, count)) => {
+                    *count += 1;
+                    *count - 1
+                }
+                None => {
+                    seen.push((stroke, 1));
+                    0
+                }
+            };
+            StrokePosition { stroke, k }
+        }));
+    }
+    let tokens: Vec<String> = rows
+        .iter()
+        .map(|&i| match place.get(i).copied().flatten() {
+            Some(p) => format!("{}:{}", p.stroke, p.k),
+            None => "-".to_string(),
+        })
+        .collect();
+    Some(tokens.join(" "))
+}
+
+/// Read a [`record`] back for a series of `rows` CSV rows. `None` when it
+/// does not describe exactly that many rows or a token does not parse: a
+/// record that disagrees with its CSV is not guessed at.
+pub fn parse_record(text: &str, rows: usize) -> Option<Vec<Option<StrokePosition>>> {
+    let mut out: Vec<Option<StrokePosition>> = Vec::with_capacity(rows);
+    for token in text.split_whitespace() {
+        if token == "-" {
+            out.push(None);
+            continue;
+        }
+        let (s, k) = token.split_once(':')?;
+        let stroke = match s.parse::<u32>() {
+            Ok(n) => n,
+            Err(_) => return None,
+        };
+        let k = match k.parse::<usize>() {
+            Ok(n) => n,
+            Err(_) => return None,
+        };
+        out.push(Some(StrokePosition { stroke, k }));
+    }
+    (out.len() == rows).then_some(out)
+}
+
+/// The order to rebuild a saved series in, as indices into its CSV rows:
+/// rows not drawn freehand in CSV order, and each stroke whole, in drawing
+/// order, where its first row falls. Each stroke comes back contiguous, so
+/// its ink is drawn again.
+pub fn drawing_order(positions: &[Option<StrokePosition>]) -> Vec<usize> {
+    let mut order: Vec<usize> = Vec::with_capacity(positions.len());
+    let mut placed: Vec<u32> = Vec::new();
+    for (row, p) in positions.iter().enumerate() {
+        match p {
+            None => order.push(row),
+            Some(p) if placed.contains(&p.stroke) => {}
+            Some(p) => {
+                placed.push(p.stroke);
+                let mut stroke: Vec<(usize, usize)> = positions
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(r, q)| match q {
+                        Some(q) if q.stroke == p.stroke => Some((q.k, r)),
+                        _ => None,
+                    })
+                    .collect();
+                stroke.sort();
+                order.extend(stroke.into_iter().map(|(_, r)| r));
+            }
+        }
+    }
+    order
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -299,6 +402,27 @@ mod tests {
         let turn = kept.iter().position(|p| *p == (100.0, 50.0)).unwrap();
         assert!(kept[..turn].windows(2).all(|w| w[1].0 > w[0].0));
         assert!(kept[turn..].windows(2).all(|w| w[1].0 < w[0].0));
+    }
+
+    /// A record lists the CSV's rows (sorted by x) with each one's place in
+    /// its stroke, reads back, and rebuilds the strokes in drawing order.
+    #[test]
+    fn a_freehand_record_round_trips_a_looping_stroke() {
+        // Stored (drawing) order: stroke 1 goes right then back left; a
+        // hand-placed point; stroke 2.
+        let xs: [f64; 6] = [10.0, 30.0, 20.0, 5.0, 40.0, 50.0];
+        let strokes = [Some(1), Some(1), Some(1), None, Some(2), Some(2)];
+        let mut rows: Vec<usize> = (0..xs.len()).collect();
+        rows.sort_by(|&a, &b| xs[a].total_cmp(&xs[b]));
+        assert_eq!(rows, vec![3, 0, 2, 1, 4, 5]);
+        let text = record(&strokes, &rows).unwrap();
+        assert_eq!(text, "- 1:0 1:2 1:1 2:0 2:1");
+        let back = parse_record(&text, rows.len()).unwrap();
+        let rebuilt: Vec<usize> = drawing_order(&back).into_iter().map(|r| rows[r]).collect();
+        assert_eq!(rebuilt, vec![3, 0, 1, 2, 4, 5], "each stroke whole, in drawing order");
+        assert_eq!(record(&[None, None], &[0, 1]), None, "no strokes, no record");
+        assert_eq!(parse_record(&text, 5), None, "a record for another row count is refused");
+        assert_eq!(parse_record("1:x -", 2), None);
     }
 
     #[test]

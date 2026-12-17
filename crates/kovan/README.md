@@ -1262,10 +1262,13 @@ crate — collapsed from five standalone binaries to three later the same day
   trajectory. Each point records which stroke drew it (`stroke`, an
   optional field the maintainer approved on GitHub #2142; old records load
   unchanged and a point without one is written as before), and the JSON
-  export carries it. The digitisation saved into a paper does not yet: its
-  CSV is `x, y` only, so one re-opened from the paper shows its points, in
-  drawing order, without ink (#2142 asks whether to carry it there too).
-  The digitiser has no undo. This is the
+  export carries it. Every CSV lists its rows **sorted by x** (maintainer,
+  2026-12-17), so a spreadsheet plots it as a curve whatever order it was
+  drawn in; the digitisation saved into a paper keeps its CSV `x, y` and
+  records the strokes beside it in the `[extraction]` table, as
+  `freehand = ["1:0 1:1 1:3 …"]` (for each CSV row, point `k` of stroke
+  `s`, or `-`). Re-opened, each stroke comes back whole, in drawing order,
+  with its ink. The digitiser has no undo. This is the
   renamed-from-`kovan-gui` binary itself — built by default on desktop (its
   `gui` feature is a default feature) but never on Android (see "Android"
   below for why):

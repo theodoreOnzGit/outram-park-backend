@@ -230,6 +230,9 @@ pub struct SavedDigitisation {
     pub series: Vec<SavedSeries>,
     /// Who digitised it, from `[extraction].digitised_by`.
     pub digitised_by: Option<String>,
+    /// The freehand record of each series, from `[extraction].freehand`
+    /// ([`crate::digitiser::freehand::record`]); empty when none was saved.
+    pub freehand: Vec<String>,
 }
 
 impl SavedDigitisation {
@@ -361,6 +364,7 @@ impl SavedDigitisation {
             y,
             series,
             digitised_by: ex.and_then(|e| e.digitised_by.clone()),
+            freehand: ex.and_then(|e| e.freehand.clone()).unwrap_or_default(),
         }
     }
 
